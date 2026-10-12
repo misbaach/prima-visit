@@ -1,0 +1,15 @@
+# Akhir baris konsisten di semua mesin
+* text=auto eol=lf
+
+# Skrip Windows: CRLF (PowerShell 5.1 & cmd)
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Biner
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
+*.xlsx binary
+*.pdf binary

@@ -1,0 +1,249 @@
+/*
+ * Sumber Tailwind CSS v3. Jangan edit assets/css/app.css langsung — file itu hasil build.
+ *   npm run dev    → build ulang otomatis saat file view berubah
+ *   npm run build  → build minified untuk production
+ * Satu-satunya file CSS kustom proyek; selebihnya utility Tailwind.
+ */
+
+/* Font di-host sendiri (lisensi OFL di assets/fonts). Path relatif terhadap assets/css/app.css */
+@font-face {
+	font-family: 'Plus Jakarta Sans Variable';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 200 800;
+	src: url('../fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2-variations');
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+	font-family: 'Plus Jakarta Sans Variable';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 200 800;
+	src: url('../fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2') format('woff2-variations');
+	unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+	font-family: 'Fraunces Variable';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 900;
+	src: url('../fonts/fraunces-latin-full-normal.woff2') format('woff2-variations');
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+	font-family: 'Fraunces Variable';
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 900;
+	src: url('../fonts/fraunces-latin-ext-full-normal.woff2') format('woff2-variations');
+	unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+	/* Fokus keyboard selalu terlihat: cincin aksen 2px + jarak (7,4:1 terhadap putih) */
+	:focus-visible {
+		outline: 2px solid theme('colors.accent.DEFAULT');
+		outline-offset: 2px;
+	}
+	/* Checkbox, radio, range bawaan memakai warna aksen (tanpa plugin forms) */
+	input[type="checkbox"],
+	input[type="radio"],
+	input[type="range"],
+	progress {
+		accent-color: theme('colors.accent.DEFAULT');
+	}
+	::selection {
+		background: theme('colors.brand-pink.200');
+		color: theme('colors.ink.900');
+	}
+	/* Judul halaman (h1) & .font-display: Fraunces dengan sumbu SOFT agar lembut, opsz mengikuti ukuran */
+	h1 {
+		font-family: theme('fontFamily.display');
+	}
+	h1,
+	.font-display {
+		font-variation-settings: 'SOFT' 50, 'WONK' 0;
+		font-optical-sizing: auto;
+		letter-spacing: -0.01em;
+	}
+	/* Perangkat sentuh (HP & tablet, termasuk iPad lanskap): teks isian min. 16px agar iOS tidak memperbesar halaman saat mengetik */
+	@media (pointer: coarse) {
+		input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+		select,
+		textarea {
+			font-size: 16px !important;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		*, *::before, *::after {
+			animation-duration: 0.01ms !important;
+			transition-duration: 0.01ms !important;
+		}
+	}
+}
+
+@layer utilities {
+	.tabular {
+		font-variant-numeric: tabular-nums;
+	}
+
+	.scrollbar-thin {
+		scrollbar-width: thin;
+		scrollbar-color: theme('colors.line.300') transparent;
+	}
+	.scrollbar-thin::-webkit-scrollbar {
+		width: 6px;
+		height: 6px;
+	}
+	.scrollbar-thin::-webkit-scrollbar-thumb {
+		background: theme('colors.line.300');
+		border-radius: 9999px;
+	}
+}
+
+@layer components {
+	/* Elemen absolute (mis. label .sr-only di judul kolom) harus tetap di dalam kontainer scroll tabel,
+	   jika tidak halaman ikut melebar secara horizontal. */
+	.overflow-x-auto,
+	.overflow-auto {
+		position: relative;
+	}
+
+	/*
+	 * Tabel daftar → kartu di HP & tablet (< 1280px, sama dengan batas rel navigasi), tabel biasa di desktop.
+	 * Pemakaian: <table data-cards>. Label tiap nilai diambil dari <th> (diisi skrip layout ke data-label).
+	 * <th data-card="title"> = judul kartu (di atas, tanpa label); <th data-card="actions"> = baris tombol.
+	 */
+	@media (max-width: 1279.98px) {
+		table[data-cards] {
+			display: block;
+			min-width: 0 !important;
+		}
+		table[data-cards] > thead {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0 0 0 0);
+			white-space: nowrap;
+		}
+		table[data-cards] > tbody {
+			display: block;
+		}
+		table[data-cards] > tbody > tr {
+			display: flex;
+			flex-direction: column;
+			gap: 0.375rem;
+			padding: 0.875rem 1rem;
+			border-bottom: 1px solid theme('colors.line.200');
+		}
+		table[data-cards] > tbody > tr.hidden,
+		table[data-cards] > tbody > tr[hidden] {
+			display: none !important;
+		}
+		/* Label kolom mengambang di kiri, isi rata kanan (isi beberapa elemen tetap rapat, tidak terpencar) */
+		table[data-cards] > tbody > tr > td {
+			display: block;
+			min-width: 0;
+			padding: 0 !important;
+			border: 0 !important;
+			text-align: right;
+			white-space: normal !important;
+			overflow-wrap: anywhere;
+		}
+		table[data-cards] > tbody > tr > td::after {
+			content: "";
+			display: table;
+			clear: both;
+		}
+		/* Isi berupa blok/flex (angka + satuan + badge, bilah progres) ikut rata kanan & boleh turun baris */
+		table[data-cards] > tbody > tr > td:not([data-card]) > :is(div, p) {
+			margin-left: auto;
+		}
+		table[data-cards] > tbody > tr > td:not([data-card]) > .flex,
+		table[data-cards] > tbody > tr > td:not([data-card]) > .inline-flex {
+			flex-wrap: wrap;
+			justify-content: flex-end;
+		}
+		table[data-cards] > tbody > tr > td::before {
+			content: attr(data-label);
+			float: left;
+			max-width: 45%;
+			margin-right: 0.75rem;
+			text-align: left;
+			text-transform: none;
+			letter-spacing: normal;
+			font-size: 0.75rem;
+			line-height: 1.25rem;
+			font-weight: 500;
+			color: theme('colors.ink.600');
+		}
+		table[data-cards] > tbody > tr > td[data-label=""]::before,
+		table[data-cards] > tbody > tr > td[data-card="title"]::before,
+		table[data-cards] > tbody > tr > td[data-card="actions"]::before,
+		table[data-cards] > tbody > tr > td[colspan]::before {
+			content: none;
+		}
+		table[data-cards] > tbody > tr > td[data-card="title"] {
+			order: -1;
+			display: block;
+			text-align: left;
+		}
+		table[data-cards] > tbody > tr > td[data-card="actions"] {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.5rem;
+			justify-content: flex-start;
+			padding-top: 0.375rem !important;
+		}
+		table[data-cards] > tbody > tr > td[data-card="actions"]::after {
+			content: none;
+		}
+		table[data-cards] > tbody > tr > td[colspan] {
+			display: block;
+			text-align: center;
+		}
+		table[data-cards] > tbody > tr > td:empty {
+			display: none;
+		}
+	}
+	/* Tablet: kartu dua kolom */
+	@media (min-width: 768px) and (max-width: 1279.98px) {
+		table[data-cards] > tbody {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		table[data-cards] > tbody > tr {
+			border-right: 1px solid theme('colors.line.200');
+		}
+		table[data-cards] > tbody > tr:has(> td[colspan]) {
+			grid-column: 1 / -1;
+			border-right: 0;
+		}
+	}
+
+	/* Tabel matriks (jadwal, permission, target): tetap bisa digulir menyamping, kolom pertama menempel */
+	table[data-matrix] > thead > tr > th:first-child,
+	table[data-matrix] > tbody > tr > :first-child {
+		position: sticky;
+		left: 0;
+		z-index: 1;
+		background-color: theme('colors.white');
+		box-shadow: 1px 0 0 theme('colors.line.200');
+	}
+	table[data-matrix] > thead > tr > th:first-child {
+		z-index: 11;
+		background-color: theme('colors.paper');
+	}
+}
+
+@layer utilities {
+	/* Area aman layar HP (notch / home indicator) untuk bilah yang menempel di bawah */
+	.pb-safe {
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+	}
+}

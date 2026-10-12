@@ -1,0 +1,140 @@
+# Sistem Desain Primaderma — MASTER
+
+Acuan tunggal tampilan aplikasi **Prima Field** (by Primaderma). Token ada di `tailwind.config.js`, komponen di
+`application/helpers/ui_helper.php` (konstanta `UI_*` + helper), CSS kustom hanya di `assets/src/app.css`.
+Halaman baru **memakai token & konstanta ini**, bukan warna/kelas mentah.
+
+Arah: Minimalism & Swiss — padat informasi, garis pemisah & spacing lebih diutamakan daripada bayangan dan dekorasi.
+
+## 1. Warna
+
+### Palet brand (skala diturunkan di OKLCH, hue tetap; ★ = warna asli)
+
+| Token | 50 | 100 | 200 | 300 | 400 | 600 | 700 | 800 |
+|---|---|---|---|---|---|---|---|---|
+| `brand-pink` | `#FFF4F3` | `#FFE8E8` | `#FFD6D5` | `#FFBEBD` | `#FF9D9D`★ | `#BF4B51` | `#9A3038` | `#7A1623` |
+| `brand-peach` | `#FFF4F0` | `#FFEAE0` | `#FFD8C6` | `#FFC5AA`★ | `#E9A586` | `#A56546` | `#83492D` | `#663217` |
+| `brand-cream` | `#F4FCDA` | `#EEF8CD`★ | `#DDE8B4` | `#CCD8A5` | `#B3BE8E` | `#737D4E` | `#576034` | `#3F471E` |
+| `brand-mint` | `#E4FFEF` | `#D2FAE3` | `#BBF1D2`★ | `#A0E3BD` | `#89C8A5` | `#468766` | `#2C694B` | `#124E34` |
+
+**Aturan:** step 50–200 hanya untuk **latar**. Keempat warna asli gagal sebagai teks di atas putih (1,1–2,0:1).
+
+| Peran | Warna |
+|---|---|
+| Identitas, menu aktif | pink (latar 100, bilah aksen 700) |
+| Status menunggu | peach |
+| Status terkirim/berjalan, info | cream |
+| Status disetujui/berhasil | mint |
+| Seri grafik | `viz-series` = pink-600 (tervalidasi dataviz: semua cek PASS) |
+
+### Aksen utama — `accent` = `#9A3038` (brand-pink-700)
+Tombol primer, fokus, menu aktif. Teks putih 7,4:1; outline fokus vs putih 7,4:1. Hover `accent-strong` `#7A1623`.
+Dipilih dari pink karena paling melekat pada citra kosmetik Primaderma; mint/cream yang digelapkan menjadi zaitun.
+
+### Netral (wajib — palet brand terlalu terang untuk teks & garis)
+| Token | Hex | Peran | Kontras |
+|---|---|---|---|
+| `paper` | `#FAF7F4` | latar halaman | — |
+| `ink-900` | `#2B211E` | teks utama | 14,7:1 |
+| `ink-700` | `#4A3F3A` | teks sekunder | ≥ 7,7:1 di semua tint |
+| `ink-600` | `#5F5450` | teks muted — **minimum untuk teks** | ≥ 5,5:1 di semua tint |
+| `ink-500` | `#766A65` | ikon & placeholder saja | 5,2:1 di putih, 3,9:1 di tint-200 |
+| `line-100/200/300` | `#F2ECE7` / `#E7DED8` / `#D5CAC3` | latar sekunder, pemisah, border kartu/tabel | dekoratif |
+| `line-500` | `#8C807A` | **border input & kontrol** | 3,8:1 (WCAG 1.4.11) |
+
+Merah Tailwind (`red-700`) khusus untuk error validasi & aksi destruktif.
+
+## 2. Status (warna + label + ikon — aman buta warna)
+
+| Keluarga | Gaya | Ikon | Dipakai untuk |
+|---|---|---|---|
+| Draft | putih, garis putus-putus, `ink-700` | pensil | Draft, Belum Mulai, Nonaktif, Dibatalkan, Belum diisi, Belum dicek (tester) |
+| Terkirim | `cream-100` / `cream-800` | kirim | Terkirim, Berjalan, Terjadwal |
+| Menunggu | `peach-100` / `peach-800` | jam | Menunggu, Menipis, Ditutup Otomatis, Kurang baik (tester) |
+| Disetujui | `mint-100` / `mint-800` | centang | Disetujui, Selesai, Aman, Aktif, Baik (tester) |
+| Ditolak | `pink-100` / `pink-800` + garis tegas | silang | Ditolak, Habis |
+
+Selalu lewat `status_badge($status)`. Jenis produk (`type_badge`) memakai badge netral + penanda warna kecil, **bukan** warna status.
+
+## 3. Tipografi (2 keluarga, di-host sendiri di `assets/fonts`, lisensi OFL)
+- **Plus Jakarta Sans** (Tokotype, Indonesia) — seluruh UI, form, tabel; angka tabel `.tabular`.
+- **Fraunces** (sumbu SOFT) — hanya `h1` judul halaman, wordmark, judul kartu kunjungan.
+
+| Elemen | Ukuran |
+|---|---|
+| Judul halaman (`h1`, otomatis Fraunces) | 24–28 px |
+| Judul seksi | 16 px semibold |
+| Isi & tabel | 14 px |
+| Input | 16 px di layar kecil (cegah zoom iOS), 14 px ≥ sm |
+| Minimum | 12 px (`text-xs`) — tidak ada 10–11 px |
+
+## 4. Spacing & bentuk
+Grid 4 px. Sel tabel `px-4 py-2.5`. Jarak antarseksi 24 px. Sudut: kontrol 6 px (`rounded-md`), kontainer 8 px (`rounded-lg`), pill hanya untuk penghitung.
+Bayangan **hanya** untuk elemen melayang (modal, dropdown, toast).
+
+## 5. Komponen (`ui_helper.php`)
+| Konstanta | Fungsi |
+|---|---|
+| `UI_CARD` | kartu: border `line-200`, tanpa bayangan |
+| `UI_LABEL`, `UI_HELP`, `UI_INPUT`, `UI_FILTER` | form; input border `line-500`, fokus cincin aksen, merah otomatis saat `aria-invalid` |
+| `UI_BTN_PRIMARY` | aksi utama (ajukan, setujui, simpan, kirim) — min. tinggi 40 px |
+| `UI_BTN` | aksi sekunder (batal, kembali, unduh PDF, periksa) |
+| `UI_BTN_DANGER_OUTLINE` | **pemicu** aksi destruktif (tolak, hapus) — selalu diikuti konfirmasi |
+| `UI_BTN_DANGER` | tombol **final** destruktif di dalam dialog |
+| `UI_ICON_BTN` | tombol ikon 40 px, wajib `aria-label` |
+| `UI_TABLE_WRAP`, `UI_TH`, `UI_TD` | tabel: scroll di dalam wrapper, header sticky |
+| `UI_TABS`, `UI_TAB`, `UI_TAB_ACTIVE` | segmen/tab (aktif = latar putih + cincin) |
+
+Helper: `page_header()` (judul & subjudul **selalu di-escape**), `status_badge()`, `type_badge()`, `role_badge()`, `avatar()`, `empty_state()`.
+
+## 6. Pola interaksi
+- **Aksi:** primer di kanan; Tolak/Hapus = outline destruktif. Urutan dalam dialog: Batal, lalu aksi.
+- **Konfirmasi:** `data-confirm="…" data-confirm-url="…"`; nada primer (bukan merah) untuk aksi non-destruktif: `data-confirm-tone="primary"`. Dari JS: `confirmAction({title, text, ok, tone, onConfirm})`.
+- **Form:** label di atas input, error di bawah field (otomatis `aria-invalid` + `aria-describedby`), **satu tombol submit per form**, state loading otomatis (spinner + `aria-busy`).
+- **Tabel:** header sticky, kolom aksi paling kanan, angka rata kanan, state kosong lewat `empty_state()`.
+- **Navigasi:** aktif = latar `pink-100` + bilah kiri aksen 3 px + teks tebal + `aria-current="page"`; menu mengikuti permission (role).
+- **Data di `<script>`:** selalu `js_json()`; HTML yang dirakit JS memakai `escapeHtml()`.
+- **Dropdown panjang / data bertingkat** (mis. provinsi → kab/kota → kecamatan): `<select data-combobox data-placeholder="Cari…" data-empty="Pilih … dulu">` — otomatis menjadi combobox ARIA (ketik untuk mencari, ↑↓ Enter Esc). Select asli tetap menyimpan nilai; setelah mengganti opsi panggil `select._cb.refresh()`.
+- **Pilihan tunggal ≤ 4 opsi** (mis. kondisi tester): radio berbentuk kartu 2 kolom, min. 40 px, terpilih = `border-accent` + `bg-brand-pink-50` (`has-[:checked]:`), dikelompokkan `fieldset` + `legend`.
+- **Filter daftar:** dimensi utama = tab (`UI_TABS`, di HP membagi lebar rata), dimensi kedua = chip (`aria-pressed`), keduanya menampilkan jumlah; selalu ada teks "Menampilkan X dari Y" + "Hapus filter" saat filter aktif, dan state kosong menyebut filternya. Filter di URL, bukan diingat diam-diam antar kunjungan.
+- **Simpan di daftar yang terfilter:** perbarui baris di tempat (tanpa reload); baris yang tak lagi cocok ditahan dengan keterangan sampai filter diubah; fokus kembali ke tombol pemicu.
+- **Ringkasan di dashboard:** tampilkan hanya yang perlu tindakan (maks. 3 per kelompok, paling mendesak dulu) + "Selengkapnya" ke halaman lengkap yang sudah terfilter; kelompok kosong menampilkan konfirmasi "aman", bukan disembunyikan.
+- **Alur bertingkat** (mis. validasi surat): linimasa `<ol data-timeline>` per tahap dengan state `done / current / rejected / todo / skip` — status ditulis sebagai teks ("Menunggu Manager Retail"), bukan hanya warna; tab daftar "Perlu tindakan" berisi yang menunggu pengguna ini saja.
+- **Tanda tangan di layar (kanvas):** `window.signaturePad(root)` (layout) — kanvas lebar penuh (`touch-action:none`, skala HiDPI), petunjuk "Tanda tangan di sini" yang hilang saat mulai menggambar, tombol *Ulangi*; kanvas kosong = pesan error, bukan dikirim. Skrip halaman yang memakainya dijalankan pada `DOMContentLoaded` (helper global didefinisikan di footer). Di HP, menggambar = opsi default; unggah foto = tab kedua.
+- **Prasyarat di tengah form** (mis. tanda tangan pemohon sebelum kirim surat): kartu prasyarat di atas tombol kirim + modal untuk memenuhinya **tanpa meninggalkan form** (`data-reload="false"`, perbarui kartu dari respons); kirim tanpa prasyarat → pesan di kartu + fokus ke tombolnya.
+- **Daftar panjang di HP** (mis. Stok Toko): pisahkan jenis berbeda ke tab (jangan dicampur), **bilah tab + cari menempel** (`sticky top-16`, di bawah topbar h-16), urutkan yang perlu tindakan di atas, baris ringkas (nama `line-clamp-2`, merek berulang dibuang lewat `nama_ringkas()` dengan nama lengkap di `title`, metadata satu baris), chip status tetap **wrap** (bukan scroll horizontal yang memotong label).
+- **Pilihan yang tidak tersedia** (mis. produk stok 0): tetap tampil tetapi `disabled`, alasan di labelnya ("— stok habis"), diletakkan di bawah yang tersedia; batas jumlah di tombol +/− dan pesan merah di baris bila diketik melebihi; server tetap memvalidasi & mengirim nilai terbaru agar form diperbarui tanpa reload.
+- **Konteks pendukung keputusan** (mis. riwayat customer repeat): panel terpisah di bawah ringkasan/aksi utama di desktop (aksi utama tidak bergeser), dipindah tepat di bawah bagian pemicunya di HP (`matchMedia`), angka besar diringkas ("Rp 3,9 jt") dengan nilai lengkap di `title`, aksi cepat kontekstual ("Beli lagi").
+- **Gambar di dalam teks rata tengah** (mis. tanda tangan di surat): `display:inline-block` — preflight Tailwind membuat `img` menjadi block sehingga `text-align:center` tidak berlaku.
+
+## 6a. Responsif — mobile/tablet-first
+
+BA bekerja di HP, TL & Admin Wilayah sering di tablet. Rancang dari HP dulu, lalu tambah breakpoint.
+
+| Layar | Lebar | Navigasi | Daftar data |
+|---|---|---|---|
+| HP | < 768px | **Bilah bawah** (`nav.md:hidden`): maks. 4 menu utama per role (urutan prioritas di `layouts/header.php`) + **Menu** → laci berisi semua menu. Badge menu tersembunyi dijumlah ke tombol Menu. | Kartu 1 kolom |
+| Tablet | 768–1279px | **Rel ikon** 96px (`nav.md:flex xl:hidden`), semua menu, label lengkap maks. 2 baris | Kartu 2 kolom |
+| Desktop | ≥ 1280px | Sidebar penuh 256px | Tabel |
+
+- **Tabel daftar** = `<table data-cards>`; label kolom otomatis dari `<th>` (skrip layout). `<th data-card="title">` = judul kartu, `<th data-card="actions">` = baris tombol, `data-card-label` mengganti label. Kolom yang bisa diurutkan di desktop perlu pilihan **Urutkan** untuk HP/tablet (lihat Performa).
+- **Tabel matriks** (jadwal, permission, target) = `<table data-matrix>`: tetap digulir menyamping, kolom pertama menempel. Bila dipakai harian di HP, sediakan tampilan alternatif (Jadwal → agenda per hari, `xl:hidden`).
+- **Filter** = `<form data-filter-form>`; elemen `[data-filter-main]` (cari/tanggal) & `[data-filter-actions]` selalu terlihat, sisanya dilipat di HP di balik tombol **Filter** (jumlah filter aktif ditampilkan).
+- **Target sentuh**: 44px di bawah desktop (`min-h-11 lg:min-h-10`, `UI_ICON_BTN` 44px), bilah bawah 64px, + umpan balik ketuk `active:bg-line-100`.
+- **Isian 16px** di semua perangkat sentuh (`@media (pointer: coarse)` di `app.css`) agar iOS tidak memperbesar halaman; tetap 14px untuk mouse di desktop.
+- **Area aman**: `viewport-fit=cover`; bilah yang menempel di bawah memakai `pb-safe` / `env(safe-area-inset-bottom)`. Toast naik di atas bilah bawah.
+- **Halaman tugas berbilah aksi sendiri** (form LogBook): bilah bawah disembunyikan, menu lewat tombol ☰ di header.
+- **Detail dengan aksi** (surat permohonan): kartu status & tombol aksi tampil **sebelum** dokumen di HP/tablet (`order-first xl:order-none`).
+- Uji: 320 (setara zoom 200%), 375, 390, 768, 1024 (sentuh & mouse), 844×390 lanskap — tanpa gulir horizontal.
+
+## 7. Jangan
+Gradient, lingkaran dekoratif, ikon dalam kotak tanpa fungsi, emoji, ungu, teks marketing, warna mentah (`#…`, `slate-*`, `stone-*`) di view, teks `ink-500` di latar tint-200, status yang hanya dibedakan warna.
+
+## 8. Verifikasi (Oktober 2026)
+- axe-core 4.13 (WCAG 2 A/AA) di 14 halaman 3 role: **0 pelanggaran** (termasuk kontras).
+- Tes e2e: v12–13 (kode barang, stok hanya produk jual + stok opname, kondisi tester oleh BA, tanpa validasi, profil customer & wilayah, Excel) 73, filter stok 31, UI/UX 23, permohonan bertingkat v14 (TL → MR → Admin Wilayah → TTD Toko kanvas → email + PDF) 65, sanitasi 35, smoke 4 role 27 — semua lulus (254).
+- Tes e2e v15 (tanda tangan BA gambar/unggah + wajib di surat, lokasi toko tanpa retailer, sample tanpa kode, stok produk jual tidak bisa minus di LogBook, riwayat customer + Beli lagi) 42, Stok Toko baru (tab terpisah, cari, bilah menempel, baris ringkas ±86 px, axe HP & desktop) 42, v12 diperbarui 75, permohonan 65, UI/UX 23, sanitasi 35, smoke 27 — semua lulus (309), dijalankan di database uji terpisah.
+- Tes e2e v16 (Admin Wilayah provinsi: toko/surat/email lintas kota se-provinsi & bukan provinsi lain, form pengguna & kota, kebutuhan kulit tidak otomatis, riwayat customer ringkas, kartu stok dashboard BA, axe) 43 — seluruh 8 suite 353 cek lulus; migrasi 016 diuji naik-turun pada salinan data nyata.
+- **Kartu ringkasan berisi tugas + informasi** (mis. Stok di Toko Hari Ini): pisahkan bagian *tugas* (progres "X dari Y", satu tombol utama ke daftar yang sudah terfilter) dari bagian *informasi* (jumlah per status, maks. 3 contoh, siapa yang mengurus); masalah ditampilkan sebagai label terpisah, bukan kalimat bersambung.
+- Crawl semua halaman 5 role (termasuk Manager Retail & surat di tiap tahap): tanpa error.
+- Audit responsif 37 halaman × 3 ukuran (Oktober 2026): tabel yang harus digulir menyamping di HP 30 → 6 (sisa = tabel matriks dengan kolom menempel), isian < 16px di perangkat sentuh 130 → 0, tanpa gulir horizontal di 320/375/390/768/1024/lanskap. Tes e2e UI responsif 37 cek lulus; seluruh suite lain tetap lulus.

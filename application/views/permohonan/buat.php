@@ -1,0 +1,123 @@
+<?php defined('BASEPATH') OR exit('No direct script access allowed');
+/** Variabel: $stores, $store_id, $products (Tester|Sample|Jual => [id, kode, nama, satuan] — Sample tanpa kode), $stok (store_id => produk_id => stok produk jual), $my_ttd (data URI tanda tangan BA | NULL) */
+$groups = array(
+	'Tester' => array('label' => 'Tester', 'hint' => 'Produk tester untuk dicobakan ke customer di toko.'),
+	'Sample' => array('label' => 'Sample', 'hint' => 'Sachet sample untuk dibagikan ke customer.'),
+	'Jual'   => array('label' => 'Produk Jual', 'hint' => 'Stok produk jual untuk toko — stok saat ini ikut ditampilkan.'),
+);
+?>
+
+<?= page_header('Buat Surat Permohonan', 'Surat divalidasi Team Leader lalu Manager Retail; surat berisi Produk Jual juga divalidasi Admin Wilayah dan ditandatangani pihak toko. Anda mendapat notifikasi di setiap tahap penting.') ?>
+
+<?php if ( ! $stores): ?>
+	<section class="<?= UI_CARD ?>"><?= empty_state('Belum ada toko di kota tugas Anda', 'Hubungi Admin untuk mengatur kota tugas dan toko.', 'store') ?></section>
+<?php else: ?>
+<form action="<?= site_url('permohonan/simpan') ?>" data-ajax-form data-reset="false" data-request-form novalidate class="space-y-6">
+	<section class="<?= UI_CARD ?> p-5">
+		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+			<div data-field>
+				<label for="rq-store" class="<?= UI_LABEL ?>">Untuk toko <span class="text-red-600">*</span></label>
+				<select id="rq-store" name="store_id" required class="<?= UI_INPUT ?>">
+					<option value="">Pilih toko</option>
+					<?php foreach ($stores as $s): ?><option value="<?= $s['id'] ?>" <?= $store_id === $s['id'] ? 'selected' : '' ?>><?= html_escape($s['nama_toko']) ?> — <?= html_escape($s['nama_kota']) ?></option><?php endforeach; ?>
+				</select>
+				<?php if ($store_id): ?><p class="mt-1 text-xs text-ink-600">Otomatis terisi toko jadwal Anda hari ini.</p><?php endif; ?>
+			</div>
+			<div data-field class="sm:col-span-2">
+				<label for="rq-need" class="<?= UI_LABEL ?>">Keperluan <span class="text-red-600">*</span></label>
+				<textarea id="rq-need" name="keperluan" rows="3" required minlength="10" maxlength="1000" class="<?= UI_INPUT ?>" placeholder="Mis. Stok sample sunscreen habis, banyak customer meminta untuk dicoba sebelum membeli."></textarea>
+			</div>
+		</div>
+	</section>
+
+	<?php foreach ($groups as $key => $g): ?>
+		<section class="<?= UI_CARD ?>" data-group="<?= $key ?>">
+			<div class="flex items-start justify-between gap-3 border-b border-line-200 px-5 py-4">
+				<div class="flex items-start gap-2">
+					<?= type_badge($key) ?>
+					<div>
+						<h2 class="text-base font-semibold text-ink-900"><?= $g['label'] ?></h2>
+						<p class="text-sm text-ink-600"><?= $g['hint'] ?></p>
+					</div>
+				</div>
+				<button type="button" class="<?= UI_BTN ?> shrink-0" data-add="<?= $key ?>" <?= $products[$key] ? '' : 'disabled' ?>><?= icon('plus', 'h-4 w-4') ?> Tambah</button>
+			</div>
+			<div class="divide-y divide-line-100" data-rows></div>
+			<p class="px-5 py-4 text-sm text-ink-500" data-empty><?= $products[$key] ? 'Belum ada '.strtolower($g['label']).' yang diminta.' : 'Tidak ada produk '.strtolower($g['label']).' aktif.' ?></p>
+		</section>
+	<?php endforeach; ?>
+
+	<!-- Tanda tangan pemohon: wajib, dibubuhkan otomatis di surat -->
+	<section class="<?= UI_CARD ?> p-5" aria-labelledby="ttd-pemohon" data-my-sign>
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<div class="min-w-0">
+				<h2 id="ttd-pemohon" class="text-base font-semibold text-ink-900">Tanda tangan pemohon <span class="text-red-600" aria-hidden="true">*</span></h2>
+				<p class="text-sm text-ink-600" data-my-sign-text><?= $my_ttd ? 'Dibubuhkan otomatis di surat, di bagian Pemohon.' : 'Belum ada — buat sekali, lalu dipakai untuk surat-surat berikutnya.' ?></p>
+			</div>
+			<button type="button" class="<?= $my_ttd ? UI_BTN : UI_BTN_PRIMARY ?> shrink-0" data-modal-open="#my-sign-modal" data-my-sign-btn><?= icon('pencil', 'h-4 w-4') ?> <span data-my-sign-label><?= $my_ttd ? 'Ganti' : 'Buat tanda tangan' ?></span></button>
+		</div>
+		<div class="mt-3 grid h-24 place-items-center rounded-md border border-line-200 bg-white p-2 <?= $my_ttd ? '' : 'hidden' ?>" data-my-sign-preview>
+			<?php if ($my_ttd): ?><img src="<?= $my_ttd ?>" alt="Tanda tangan Anda" class="max-h-20 max-w-full object-contain"><?php endif; ?>
+		</div>
+		<p class="mt-2 hidden text-sm font-medium text-red-700" data-my-sign-error role="alert">Buat tanda tangan Anda terlebih dahulu.</p>
+	</section>
+
+	<div class="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+		<p class="text-sm text-ink-600" data-summary>Belum ada produk dipilih.</p>
+		<div class="flex gap-2">
+			<a href="<?= site_url('permohonan') ?>" class="<?= UI_BTN ?>">Batal</a>
+			<button type="submit" class="<?= UI_BTN_PRIMARY ?>"><?= icon('document', 'h-4 w-4') ?> Kirim Surat Permohonan</button>
+		</div>
+	</div>
+</form>
+
+<!-- Modal: gambar tanda tangan tanpa meninggalkan form (isi form tetap) -->
+<div id="my-sign-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-4 sm:items-center" data-modal role="dialog" aria-modal="true" aria-labelledby="my-sign-title">
+	<form class="flex max-h-full w-full max-w-lg flex-col rounded-lg bg-white shadow-xl" action="<?= site_url('akun/simpan_ttd') ?>" data-ajax-form data-reload="false" data-my-sign-form>
+		<input type="hidden" name="inline" value="1" data-keep>
+		<div class="flex items-center justify-between border-b border-line-200 px-5 py-4">
+			<h3 id="my-sign-title" class="text-base font-semibold text-ink-900">Tanda tangan Anda</h3>
+			<button type="button" class="<?= UI_ICON_BTN ?>" data-modal-close aria-label="Tutup"><?= icon('x', 'h-5 w-5') ?></button>
+		</div>
+		<div class="scrollbar-thin overflow-y-auto px-5 py-4" data-field>
+			<div class="flex items-center justify-between">
+				<span class="<?= UI_LABEL ?> mb-0" id="ms-canvas-label">Gambar tanda tangan <span class="text-red-600">*</span></span>
+				<button type="button" class="inline-flex min-h-[36px] items-center gap-1 rounded-md px-2 text-sm font-medium text-accent-strong hover:bg-brand-pink-50" data-sign-clear><?= icon('refresh', 'h-4 w-4') ?> Ulangi</button>
+			</div>
+			<div class="relative mt-1 rounded-lg border-2 border-dashed border-line-500 bg-white">
+				<canvas class="block h-52 w-full touch-none rounded-lg" role="img" aria-labelledby="ms-canvas-label" aria-describedby="ms-canvas-help" data-sign-canvas></canvas>
+				<span class="pointer-events-none absolute inset-x-6 bottom-10 border-b border-line-300" aria-hidden="true"></span>
+				<span class="pointer-events-none absolute inset-0 grid place-items-center text-sm text-ink-500" data-sign-hint>Tanda tangan di sini</span>
+			</div>
+			<p class="mt-1 text-xs text-ink-600" id="ms-canvas-help">Gunakan jari atau stylus. Tersimpan di akun Anda dan dipakai untuk surat berikutnya — bisa juga diunggah dari foto di menu Tanda Tangan.</p>
+			<input type="hidden" name="ttd_kanvas" data-sign-value>
+		</div>
+		<div class="flex justify-end gap-2 border-t border-line-200 px-5 py-4">
+			<button type="button" class="<?= UI_BTN ?>" data-modal-close>Batal</button>
+			<button type="submit" class="<?= UI_BTN_PRIMARY ?>"><?= icon('check', 'h-4 w-4') ?> Simpan tanda tangan</button>
+		</div>
+	</form>
+</div>
+
+<template data-row-template>
+	<div class="grid grid-cols-12 items-start gap-2 px-5 py-3" data-item>
+		<div class="col-span-12 sm:col-span-6">
+			<label class="sr-only">Produk</label>
+			<select class="<?= UI_INPUT ?> !mt-0" required data-product></select>
+		</div>
+		<div class="col-span-4 sm:col-span-2">
+			<label class="sr-only">Jumlah</label>
+			<input type="number" min="1" max="9999" value="1" required class="<?= UI_INPUT ?> !mt-0 tabular" data-qty aria-label="Jumlah">
+		</div>
+		<div class="col-span-6 sm:col-span-3">
+			<input type="text" maxlength="255" placeholder="Catatan (opsional)" class="<?= UI_INPUT ?> !mt-0" data-note aria-label="Catatan">
+		</div>
+		<div class="col-span-2 sm:col-span-1 flex justify-end">
+			<button type="button" class="<?= UI_ICON_BTN ?> mt-1 hover:text-red-600" aria-label="Hapus baris" data-remove><?= icon('trash', 'h-4 w-4') ?></button>
+		</div>
+	</div>
+</template>
+
+<?= page_data('permohonan-buat-data', array('products' => $products, 'stok' => $stok, 'hasSign' => (bool) $my_ttd, 'signedButtonClass' => UI_BTN.' shrink-0')) ?>
+<?= page_script('permohonan-buat') ?>
+<?php endif; ?>

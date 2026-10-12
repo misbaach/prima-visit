@@ -1,0 +1,36 @@
+# ------------------------------------------------------------------
+# Prima Field — berkas yang TIDAK boleh masuk repository
+# ------------------------------------------------------------------
+
+# Kredensial database lokal (akun prima_app) — buat ulang di tiap mesin
+application/config/database.local.php
+
+# Data yang ditulis aplikasi saat dipakai (berisi data pribadi):
+# tanda tangan, outbox email, sesi, log
+application/uploads/ttd/*
+!application/uploads/ttd/index.html
+application/cache/*
+!application/cache/index.html
+application/logs/*
+!application/logs/index.html
+
+# Dump database berisi data customer — simpan di C:\laragon\backup\, bukan di folder ini
+*.sql
+*.sql.gz
+
+# Dependensi (dipasang ulang dengan composer install / npm install)
+/vendor/
+node_modules/
+
+# Hasil & data uji otomatis (tools/tests)
+tools/tests/.out/
+tools/tests/.storage/
+
+# Alat lokal editor / asisten
+.claude/
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+Thumbs.db

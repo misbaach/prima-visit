@@ -1,0 +1,31 @@
+# Prima Field — URL bersih & pengamanan akses langsung (Apache / Laragon)
+# Hanya front controller (index.php) dan aset statis (assets/) yang disajikan sebagai berkas.
+# Path lain (mis. /logbook/tambah) diteruskan ke index.php — termasuk path berkas sensitif seperti dump
+# database (*.sql), vendor/, system/, application/, tools/, README, .git*, sehingga isinya tidak pernah terkirim.
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+	RewriteEngine On
+	RewriteRule ^$ - [L]
+	RewriteRule ^index\.php(/.*)?$ - [L]
+	RewriteRule ^assets/[A-Za-z0-9._/-]+\.(css|js|woff2|png|jpg|jpeg|svg|ico|webp)$ - [L,NC]
+	RewriteRule ^(.*)$ index.php/$1 [L]
+</IfModule>
+
+# Lapis kedua bila mod_rewrite tidak aktif: tolak berkas sensitif berdasarkan nama/ekstensi
+<FilesMatch "(^\.|\.(sql|sql\.gz|zip|bak|log|md|rst|json|lock|bat|cmd|sh|ps1|ini|env|txt|yml|yaml|dist|config\.js)$)">
+	<IfModule authz_core_module>
+		Require all denied
+	</IfModule>
+	<IfModule !authz_core_module>
+		Deny from all
+	</IfModule>
+</FilesMatch>
+
+# Header keamanan juga dikirim aplikasi (application/hooks/Security_headers.php); ini untuk aset statis
+<IfModule mod_headers.c>
+	Header always set X-Content-Type-Options "nosniff"
+	Header always set X-Frame-Options "DENY"
+	Header always set Referrer-Policy "same-origin"
+</IfModule>

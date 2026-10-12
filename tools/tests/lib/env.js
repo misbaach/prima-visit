@@ -1,0 +1,64 @@
+// Konfigurasi bersama uji otomatis Prima Field. Semua nilai bisa ditimpa lewat environment variable
+// (lihat tools/tests/README.md). Uji hanya boleh menyentuh database berakhiran _test.
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '../../..').replace(/\\/g, '/');
+const TESTS = ROOT + '/tools/tests';
+const LARAGON = (process.env.LARAGON_DIR || 'C:/laragon').replace(/\\/g, '/');
+
+/** Biner pertama yang ada: environment variable, lalu pola folder Laragon */
+function findBinary(envName, dir, pattern, exe) {
+  if (process.env[envName]) return process.env[envName];
+  const base = LARAGON + '/bin/' + dir;
+  const found = fs.existsSync(base) ? fs.readdirSync(base).filter(d => pattern.test(d)).sort().reverse() : [];
+  for (const d of found) if (fs.existsSync(`${base}/${d}/${exe}`)) return `${base}/${d}/${exe}`;
+  throw new Error(`${exe} tidak ditemukan — atur ${envName}`);
+}
+
+const DB = process.env.PF_TEST_DB || 'offline_primaderma_test';
+const DB_USER = process.env.PF_TEST_DB_USER || 'root';
+const DB_PASS = process.env.PF_TEST_DB_PASS || '';
+if (!/_test$/.test(DB)) throw new Error(`PF_TEST_DB harus berakhiran _test (sekarang: ${DB}) — uji menghapus & mengisi ulang database`);
+
+const STORAGE = (process.env.PF_STORAGE_DIR || TESTS + '/.storage').replace(/\\/g, '/').replace(/\/?$/, '/');
+const OUT = TESTS + '/.out';
+
+const env = {
+  ROOT,
+  DB,
+  STORAGE,
+  OUT,
+  /** Server uji utama: mode production lewat tools/router.php (+ PF_IZINKAN_SANDI_DEMO) */
+  BASE: process.env.PF_TEST_URL || 'http://127.0.0.1:8099',
+  /** Server uji tanpa router, seperti Laragon (dipakai uji keamanan) */
+  BASE_PLAIN: process.env.PF_TEST_URL_PLAIN || 'http://127.0.0.1:8098',
+  CHROME: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  PHP: findBinary('PHP_BIN', 'php', /^php-8\.1/, 'php.exe'),
+  MYSQL: findBinary('MYSQL_BIN', 'mysql', /^mysql-8/, 'bin/mysql.exe'),
+  /** Folder tanda tangan & outbox milik server uji (bukan milik aplikasi yang dipakai) */
+  TTD: STORAGE + 'uploads/ttd/',
+  OUTBOX: STORAGE + 'cache/outbox',
+  /** Pembaca sheet .xlsx → JSON (dipakai uji ekspor) */
+  XLSX_DUMP: TESTS + '/lib/xlsx_dump.php',
+  FIXTURES: TESTS + '/fixtures',
+};
+
+/** Jalankan SQL di database uji; hasil kolom-kolom dipisah tab, baris dipisah newline */
+env.sql = q => execFileSync(env.MYSQL, ['-u' + DB_USER, '-h127.0.0.1', DB, '-N', '-e', q],
+  { stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, MYSQL_PWD: DB_PASS } }).toString().trim();
+
+/** Path berkas contoh di tools/tests/fixtures */
+env.fixture = name => env.FIXTURES + '/' + name;
+
+/** Path berkas hasil uji di tools/tests/.out (folder dibuat bila belum ada) */
+env.out = name => { fs.mkdirSync(OUT, { recursive: true }); return OUT + '/' + name; };
+
+/** Skrip axe-core untuk audit aksesibilitas (disuntik lewat page.evaluate — CSP aplikasi memblokir skrip inline) */
+env.axe = () => fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+
+/** Opsi peluncuran Chrome untuk playwright-core */
+env.browserOptions = () => ({ executablePath: env.CHROME });
+
+module.exports = env;

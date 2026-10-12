@@ -1,0 +1,217 @@
+<?php defined('BASEPATH') OR exit('No direct script access allowed');
+/**
+ * Detail surat permohonan + alur persetujuan bertingkat.
+ * Variabel: $r (Stock_request_model::find), $surat (HTML isi surat), $can_decide (tahap berjalan = tahap pengguna),
+ *           $can_store (boleh menggambar TTD toko), $can_email (boleh kirim ulang email), $penerima (email tujuan), $my_ttd
+ */
+$actions = '<a href="'.site_url('permohonan').'" class="'.UI_BTN.'">'.icon('arrow-left', 'h-4 w-4').' Kembali</a>'
+	.'<a href="'.site_url('permohonan/pdf/'.$r['id']).'" class="'.UI_BTN.'" data-pdf>'.icon('download', 'h-4 w-4').' Ekspor PDF</a>';
+$fmt = function ($dt) { return $dt ? tanggal_indo(substr($dt, 0, 10), 'short').' '.substr($dt, 11, 5) : ''; };
+$step_title = $step_labels;
+
+// Linimasa: Diajukan → tiap tahap jalur (→ dikirim ke distributor untuk produk jual)
+$timeline = array(array('judul' => 'Diajukan', 'state' => 'done', 'ket' => $r['ba_nama'].' (Beauty Advisor) · '.$fmt($r['dibuat_pada'])));
+foreach ($r['steps'] as $step)
+{
+	$t = array('judul' => $step === 'TOKO' ? 'Tanda tangan toko' : 'Validasi '.$step_title[$step], 'state' => 'todo', 'ket' => '');
+	$a = isset($r['approvals'][$step]) ? $r['approvals'][$step] : NULL;
+	if ($step === 'TOKO' && $r['ttd_toko_pada'])
+	{
+		$t['state'] = 'done';
+		$t['ket']   = $r['ttd_toko_nama'].($r['ttd_toko_jabatan'] ? ', '.$r['ttd_toko_jabatan'] : '').' · '.$fmt($r['ttd_toko_pada']);
+	}
+	elseif ($a)
+	{
+		$t['state'] = $a['keputusan'] === 'Disetujui' ? 'done' : 'rejected';
+		$t['ket']   = ($a['keputusan'] === 'Disetujui' ? 'Disetujui' : 'Ditolak').' oleh '.$a['nama_lengkap'].' · '.$fmt($a['waktu']);
+	}
+	elseif ($r['status'] === 'Menunggu' && $r['tahap'] === $step)
+	{
+		$t['state'] = 'current';
+		$names = $step === 'TOKO' ? array() : array_column($r['penanggung'][$step], 'nama');
+		$t['ket']   = $step === 'TOKO' ? 'Menunggu tanda tangan pihak '.$r['nama_toko'].' (lewat '.$r['ba_nama'].')' : 'Menunggu '.($names ? implode(', ', $names) : 'Admin Primaderma');
+	}
+	elseif ($r['status'] !== 'Menunggu')
+	{
+		$t['state'] = 'skip';
+		$t['ket']   = $r['status'] === 'Ditolak' ? 'Tidak dilanjutkan' : 'Tidak tercatat (surat lama)';
+	}
+	$timeline[] = $t;
+}
+if ($r['jalur'] === 'jual')
+{
+	$last = $r['emails'] ? $r['emails'][0] : NULL;
+	$timeline[] = array('judul' => 'Dikirim ke distributor', 'state' => $last && $last['status'] !== 'Gagal' ? 'done' : ($last ? 'rejected' : ($r['status'] === 'Ditolak' ? 'skip' : 'todo')),
+		'ket' => $last ? $last['status'].' · '.$fmt($last['dibuat_pada']) : 'Otomatis setelah tanda tangan toko');
+}
+$dot = array(
+	'done'     => array('bg-brand-mint-100 text-brand-mint-800 ring-brand-mint-300', 'check'),
+	'current'  => array('bg-brand-peach-100 text-brand-peach-800 ring-brand-peach-300', 'clock'),
+	'rejected' => array('bg-brand-pink-100 text-brand-pink-800 ring-brand-pink-700/50', 'x'),
+	'todo'     => array('bg-white text-ink-500 ring-line-300', 'minus-circle'),
+	'skip'     => array('bg-line-100 text-ink-500 ring-line-300', 'minus-circle'),
+);
+?>
+
+<?= page_header('Surat '.$r['nomor'], 'Dari '.$r['ba_nama'].' · '.$r['nama_toko'].', '.$r['nama_kota'], $actions) ?>
+
+<!-- HP/tablet: status, alur & tombol aksi di atas surat (tidak perlu menggulir melewati surat); desktop: di samping -->
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+	<!-- Surat -->
+	<section class="<?= UI_CARD ?> overflow-x-auto p-4 sm:p-8 xl:col-span-2" data-surat>
+		<?= $surat ?>
+	</section>
+
+	<aside class="order-first space-y-4 md:grid md:grid-cols-2 md:gap-4 md:space-y-0 xl:order-none xl:block xl:space-y-4">
+		<!-- Status & alur -->
+		<section class="<?= UI_CARD ?> p-5">
+			<div class="flex items-center justify-between gap-3">
+				<h2 class="text-sm font-medium text-ink-600">Status</h2>
+				<span data-status><?= status_badge($r['label']) ?></span>
+			</div>
+			<p class="mt-2 text-xs text-ink-600">Jalur <b class="font-medium text-ink-900"><?= $r['jalur'] === 'jual' ? 'Produk Jual' : 'Tester & Sample' ?></b> · <?= count($r['steps']) ?> tahap persetujuan</p>
+			<ol class="mt-4 space-y-3" data-timeline>
+				<?php foreach ($timeline as $i => $t): list($cls, $ic) = $dot[$t['state']]; ?>
+					<li class="relative flex gap-3" data-step-state="<?= $t['state'] ?>">
+						<?php if ($i < count($timeline) - 1): ?><span class="absolute left-[13px] top-7 h-[calc(100%-12px)] w-px bg-line-200" aria-hidden="true"></span><?php endif; ?>
+						<span class="relative grid h-7 w-7 shrink-0 place-items-center rounded-full ring-1 ring-inset <?= $cls ?>" aria-hidden="true"><?= icon($ic, 'h-3.5 w-3.5') ?></span>
+						<div class="min-w-0 pb-1 text-sm">
+							<p class="font-medium <?= $t['state'] === 'current' ? 'text-brand-peach-800' : 'text-ink-900' ?>"><?= html_escape($t['judul']) ?><span class="sr-only"> — <?= array('done' => 'selesai', 'current' => 'sedang berjalan', 'rejected' => 'ditolak', 'todo' => 'belum', 'skip' => 'dilewati')[$t['state']] ?></span></p>
+							<?php if ($t['ket'] !== ''): ?><p class="text-xs text-ink-600"><?= html_escape($t['ket']) ?></p><?php endif; ?>
+						</div>
+					</li>
+				<?php endforeach; ?>
+			</ol>
+			<?php if ($r['status'] === 'Ditolak'): ?>
+				<p class="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" data-alasan><span class="font-medium">Alasan penolakan:</span> <?= nl2br(html_escape($r['alasan_penolakan'])) ?></p>
+			<?php endif; ?>
+		</section>
+
+		<?php if ($can_decide): ?>
+			<!-- Keputusan tahap pengguna -->
+			<section class="<?= UI_CARD ?> p-5" data-decide>
+				<h2 class="text-base font-semibold text-ink-900">Validasi sebagai <?= $step_title[$r['tahap']] ?></h2>
+				<?php if ($my_ttd): ?>
+					<p class="mt-1 text-sm text-ink-600">Tanda tangan Anda akan dibubuhkan pada surat ini:</p>
+					<div class="mt-3 grid h-24 place-items-center rounded-lg border border-dashed border-line-300 bg-paper p-2">
+						<img src="<?= $my_ttd ?>" alt="Tanda tangan Anda" class="max-h-20 max-w-full object-contain" data-my-ttd>
+					</div>
+					<p class="mt-1 text-right text-xs"><a href="<?= site_url('akun/tanda_tangan') ?>" class="font-medium text-accent-strong hover:text-brand-pink-800">Ganti tanda tangan</a></p>
+				<?php else: ?>
+					<p class="mt-2 rounded-lg bg-brand-peach-50 p-3 text-sm text-brand-peach-800" data-no-ttd>Anda belum mengunggah tanda tangan. <a href="<?= site_url('akun/tanda_tangan') ?>" class="font-medium underline">Unggah tanda tangan</a> terlebih dahulu untuk menyetujui surat.</p>
+				<?php endif; ?>
+				<?php
+				$i_step = array_search($r['tahap'], $r['steps'], TRUE);
+				$next   = isset($r['steps'][$i_step + 1]) ? $r['steps'][$i_step + 1] : NULL;
+				$after  = $next === NULL ? 'Surat selesai disetujui.' : ($next === 'TOKO' ? 'Surat lanjut ke tanda tangan toko oleh '.$r['ba_nama'].'.' : 'Surat lanjut ke '.$step_title[$next].'.');
+				?>
+				<div class="mt-4 grid grid-cols-2 gap-2">
+					<button type="button" class="<?= UI_BTN_DANGER_OUTLINE ?>" data-modal-open="#reject-modal"><?= icon('x-circle', 'h-4 w-4') ?> Tolak</button>
+					<button type="button" class="<?= UI_BTN_PRIMARY ?>" <?= $my_ttd ? '' : 'disabled' ?> data-approve
+						data-confirm="Surat <?= html_escape($r['nomor']) ?> disetujui dengan tanda tangan Anda. <?= html_escape($after) ?>"
+						data-confirm-tone="primary" data-confirm-title="Setujui surat permohonan?" data-confirm-ok="Setujui &amp; Tanda Tangani" data-confirm-url="permohonan/setujui/<?= $r['id'] ?>"><?= icon('check-circle', 'h-4 w-4') ?> Setujui</button>
+				</div>
+			</section>
+		<?php endif; ?>
+
+		<?php if ($can_store): ?>
+			<!-- TTD toko (tahap terakhir produk jual) -->
+			<section class="<?= UI_CARD ?> p-5" data-store-sign>
+				<h2 class="text-base font-semibold text-ink-900">Tanda tangan toko</h2>
+				<p class="mt-1 text-sm text-ink-600">Surat sudah disetujui Team Leader, Manager Retail, dan Admin Wilayah. Minta pemilik / PIC <b class="font-medium text-ink-900"><?= html_escape($r['nama_toko']) ?></b> menandatangani langsung di layar.</p>
+				<button type="button" class="<?= UI_BTN_PRIMARY ?> mt-4 w-full" data-modal-open="#store-sign-modal"><?= icon('pencil', 'h-4 w-4') ?> Minta tanda tangan toko</button>
+				<p class="mt-2 text-xs text-ink-600">Setelah ditandatangani, surat otomatis dikirim ke email distributor &amp; Admin Wilayah.</p>
+			</section>
+		<?php endif; ?>
+
+		<?php if ($r['jalur'] === 'jual' && ($r['emails'] || $can_email)): ?>
+			<!-- Email ke distributor & Admin Wilayah -->
+			<section class="<?= UI_CARD ?> p-5" data-email-log>
+				<h2 class="text-base font-semibold text-ink-900">Email ke distributor</h2>
+				<p class="mt-1 text-xs text-ink-600">Tujuan: <?= $penerima ? html_escape(implode(', ', $penerima)) : '<span class="font-medium text-red-700">belum ada — isi email distributor di Data Master → Kota</span>' ?></p>
+				<?php if ($r['emails']): ?>
+					<ul class="mt-3 space-y-2 text-sm">
+						<?php foreach ($r['emails'] as $e): ?>
+							<li class="rounded-lg bg-paper p-2.5">
+								<div class="flex items-center justify-between gap-2">
+									<?= status_badge($e['status']) ?>
+									<span class="text-xs text-ink-600"><?= $fmt($e['dibuat_pada']) ?></span>
+								</div>
+								<p class="mt-1 break-words text-xs text-ink-700"><?= $e['status'] === 'Gagal' ? 'Gagal' : 'Ke' ?> <?= html_escape($e['penerima']) ?><?= $e['pengirim'] ? ' · oleh '.html_escape($e['pengirim']) : '' ?></p>
+								<?php if ($e['keterangan']): ?><p class="mt-0.5 break-words text-xs text-ink-600"><?= html_escape($e['keterangan']) ?></p><?php endif; ?>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+				<?php endif; ?>
+				<?php if ($can_email): ?>
+					<button type="button" class="<?= UI_BTN ?> mt-3 w-full" data-confirm="Kirim ulang surat <?= html_escape($r['nomor']) ?> (PDF) ke distributor &amp; Admin Wilayah?" data-confirm-tone="primary"
+						data-confirm-title="Kirim ulang email?" data-confirm-ok="Kirim" data-confirm-url="permohonan/kirim_email/<?= $r['id'] ?>"><?= icon('send', 'h-4 w-4') ?> Kirim ulang email</button>
+				<?php endif; ?>
+			</section>
+		<?php endif; ?>
+	</aside>
+</div>
+
+<?php if ($can_decide): ?>
+<div id="reject-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-4 sm:items-center" data-modal role="dialog" aria-modal="true" aria-labelledby="reject-title">
+	<form class="w-full max-w-md rounded-lg bg-white shadow-xl" action="<?= site_url('permohonan/tolak/'.$r['id']) ?>" data-ajax-form>
+		<div class="flex items-center justify-between border-b border-line-200 px-5 py-4">
+			<h3 id="reject-title" class="text-base font-semibold text-ink-900">Tolak surat <?= html_escape($r['nomor']) ?></h3>
+			<button type="button" class="<?= UI_ICON_BTN ?>" data-modal-close aria-label="Tutup"><?= icon('x', 'h-5 w-5') ?></button>
+		</div>
+		<div class="px-5 py-4" data-field>
+			<label for="rj-alasan" class="<?= UI_LABEL ?>">Alasan penolakan <span class="text-red-600">*</span></label>
+			<textarea id="rj-alasan" name="alasan" rows="4" required minlength="5" maxlength="1000" class="<?= UI_INPUT ?>" placeholder="Mis. Stok gudang tester sedang kosong, ajukan kembali minggu depan."></textarea>
+			<p class="mt-1 text-xs text-ink-600">Surat berhenti di tahap ini. Alasan dikirim ke <?= html_escape($r['ba_nama']) ?> lewat notifikasi dan tercantum di surat.</p>
+		</div>
+		<div class="flex justify-end gap-2 border-t border-line-200 px-5 py-4">
+			<button type="button" class="<?= UI_BTN ?>" data-modal-close>Batal</button>
+			<button type="submit" class="<?= UI_BTN_DANGER ?>" data-modal-submit>Tolak Surat</button>
+		</div>
+	</form>
+</div>
+<?php endif; ?>
+
+<?php if ($can_store): ?>
+<!-- Modal tanda tangan toko (kanvas) -->
+<div id="store-sign-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-4 sm:items-center" data-modal role="dialog" aria-modal="true" aria-labelledby="store-sign-title">
+	<form class="flex max-h-full w-full max-w-lg flex-col rounded-lg bg-white shadow-xl" action="<?= site_url('permohonan/ttd_toko/'.$r['id']) ?>" data-ajax-form data-store-sign-form>
+		<div class="flex items-center justify-between border-b border-line-200 px-5 py-4">
+			<h3 id="store-sign-title" class="text-base font-semibold text-ink-900">Tanda tangan <?= html_escape($r['nama_toko']) ?></h3>
+			<button type="button" class="<?= UI_ICON_BTN ?>" data-modal-close aria-label="Tutup"><?= icon('x', 'h-5 w-5') ?></button>
+		</div>
+		<div class="scrollbar-thin space-y-4 overflow-y-auto px-5 py-4">
+			<p class="rounded-lg bg-paper p-3 text-sm text-ink-700">Dengan menandatangani, pihak toko menyetujui permohonan <?= count($r['items']) ?> produk pada surat <b class="font-medium text-ink-900"><?= html_escape($r['nomor']) ?></b>.</p>
+			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+				<div data-field>
+					<label for="st-nama" class="<?= UI_LABEL ?>">Nama penanda tangan <span class="text-red-600">*</span></label>
+					<input id="st-nama" name="nama" type="text" required minlength="3" maxlength="100" autocomplete="off" class="<?= UI_INPUT ?>" placeholder="Nama pemilik / PIC toko">
+				</div>
+				<div data-field>
+					<label for="st-jabatan" class="<?= UI_LABEL ?>">Jabatan</label>
+					<input id="st-jabatan" name="jabatan" type="text" maxlength="100" list="st-jabatan-list" class="<?= UI_INPUT ?>" placeholder="Mis. Pemilik toko">
+					<datalist id="st-jabatan-list"><option value="Pemilik toko"><option value="Store manager"><option value="Kepala toko"><option value="Staf toko"></datalist>
+				</div>
+			</div>
+			<div data-field>
+				<div class="flex items-center justify-between">
+					<span class="<?= UI_LABEL ?> mb-0" id="st-canvas-label">Tanda tangan <span class="text-red-600">*</span></span>
+					<button type="button" class="inline-flex min-h-[32px] items-center gap-1 rounded-md px-2 text-sm font-medium text-accent-strong hover:bg-brand-pink-50" data-sign-clear><?= icon('refresh', 'h-4 w-4') ?> Ulangi</button>
+				</div>
+				<div class="relative mt-1 rounded-lg border-2 border-dashed border-line-500 bg-white" data-sign-pad>
+					<canvas class="block h-48 w-full touch-none rounded-lg" role="img" aria-labelledby="st-canvas-label" aria-describedby="st-canvas-help" data-sign-canvas></canvas>
+					<span class="pointer-events-none absolute inset-x-6 bottom-10 border-b border-line-300" aria-hidden="true"></span>
+					<span class="pointer-events-none absolute inset-0 grid place-items-center text-sm text-ink-500" data-sign-hint>Tanda tangan di sini</span>
+				</div>
+				<p class="mt-1 text-xs text-ink-600" id="st-canvas-help">Gunakan jari atau stylus. Tekan "Ulangi" bila salah.</p>
+				<input type="hidden" name="ttd" data-sign-value>
+			</div>
+		</div>
+		<div class="flex justify-end gap-2 border-t border-line-200 px-5 py-4">
+			<button type="button" class="<?= UI_BTN ?>" data-modal-close>Batal</button>
+			<button type="submit" class="<?= UI_BTN_PRIMARY ?>"><?= icon('check', 'h-4 w-4') ?> Simpan &amp; kirim</button>
+		</div>
+	</form>
+</div>
+<?= page_script('permohonan-lihat') ?>
+<?php endif; ?>
