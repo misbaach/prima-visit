@@ -1,5 +1,7 @@
 # Prima Field — aplikasi lapangan Beauty Advisor Primaderma
 
+Repository: **`prima-visit`**
+
 **Prima Field** (by Primaderma): kunjungan toko, LogBook customer, stok toko, dan surat permohonan produk untuk Beauty Advisor, Team Leader, Manager Retail, Admin Wilayah, dan Admin.
 
 Aplikasi web (CodeIgniter 3 + MySQL + Tailwind CSS 3) untuk mencatat kunjungan harian Beauty Advisor, LogBook customer, stok toko & kondisi tester, jadwal tim, dan laporan. Spesifikasi lengkap ada di [prd.md](prd.md).
