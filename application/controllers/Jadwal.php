@@ -3,8 +3,6 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Jadwal tim mingguan (TL / Admin), jadwal manual, rotasi otomatis, dan hari libur.
- *
  * @property Schedule_model $schedule_model
  * @property Holiday_model  $holiday_model
  * @property Master_model   $master_model
@@ -29,7 +27,6 @@ class Jadwal extends MY_Controller {
 		'kota_id'    => array('Wilayah', 'is_natural'),
 	);
 
-	/** Minggu yang bisa dilihat: 12 minggu ke belakang / ke depan */
 	const MAX_WEEK_OFFSET = 12;
 
 	public function __construct()
@@ -48,7 +45,6 @@ class Jadwal extends MY_Controller {
 		$this->render('jadwal/index', array_merge($this->_week_data($week, $offset, $holidays), $this->_form_options($kota)), array('title' => 'Jadwal Tim', 'active' => 'jadwal'));
 	}
 
-	/** POST id (kosong = jadwal baru), ba_id, store_id, tanggal */
 	public function simpan()
 	{
 		$this->require_perm('jadwal.manage');
@@ -94,10 +90,6 @@ class Jadwal extends MY_Controller {
 		$this->json_ok('Hari libur dihapus.', array('reload' => TRUE));
 	}
 
-	/* ------------------------------------------------------------------
-	 * Halaman
-	 * ------------------------------------------------------------------ */
-
 	protected function _week_data(array $week, $offset, array $holidays)
 	{
 		return array(
@@ -111,7 +103,6 @@ class Jadwal extends MY_Controller {
 		);
 	}
 
-	/** Pilihan form jadwal / rotasi / libur dan hak aksi */
 	protected function _form_options($kota)
 	{
 		return array(
@@ -125,16 +116,11 @@ class Jadwal extends MY_Controller {
 		);
 	}
 
-	/** Wilayah satu kota (TL): kota itu. Wilayah provinsi: kota pilihan bila termasuk wilayahnya. Tanpa wilayah: kota pilihan. */
 	protected function _region_city($kota)
 	{
 		if ( ! $this->region) return $kota;
 		return $this->region['kota_id'] ?: (in_array($kota, $this->region['kota_ids'], TRUE) ? $kota : 0);
 	}
-
-	/* ------------------------------------------------------------------
-	 * Input
-	 * ------------------------------------------------------------------ */
 
 	protected function _rotation_plan()
 	{
@@ -148,23 +134,19 @@ class Jadwal extends MY_Controller {
 		);
 	}
 
-	/** Kota hari libur baru; 0 = libur nasional (hanya pengguna tanpa batas wilayah) */
 	protected function _holiday_city()
 	{
 		$kota_id = $this->_region_city((int) $this->input->post('kota_id'));
 		if ($this->region && ! $kota_id) throw $this->_missing_holiday_city();
-		if ( ! $this->region && $kota_id && ! $this->master_model->exists('cities', $kota_id))
-		{
+		if ( ! $this->region && $kota_id && ! $this->master_model->exists('cities', $kota_id)){
 			throw new Domain_exception('Kota tidak ditemukan.', array('kota_id' => 'Kota tidak ditemukan.'));
 		}
 		return $kota_id;
 	}
 
-	/** Admin Wilayah wajib memilih kota di provinsinya; akun berwilayah tanpa kota sama sekali harus diatur Admin */
 	protected function _missing_holiday_city()
 	{
-		if ($this->region['provinsi'] && $this->region['kota_ids'])
-		{
+		if ($this->region['provinsi'] && $this->region['kota_ids']){
 			return new Domain_exception('Pilih kota tempat hari libur ini berlaku.', array('kota_id' => 'Pilih kota di wilayah Anda.'));
 		}
 		return new Domain_exception('Akun Anda belum punya wilayah (kota tugas / provinsi). Hubungi Admin.');

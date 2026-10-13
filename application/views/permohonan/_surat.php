@@ -3,7 +3,8 @@
  * Isi surat permohonan — gaya inline & tabel agar sama di browser dan dompdf (PDF).
  * Variabel: $r (Stock_request_model::find), $ttd (data URI tanda tangan: BA = pemohon, per tahap TL, MR, AW, TOKO),
  *           $step_labels (Request_approval_model::STEP_LABELS)
- * Kode barang hanya untuk Tester & Produk Jual (Sample/sachet tanpa kode). Toko: nama + lokasi (tanpa retailer).
+ * Kode barang hanya untuk Produk Jual: kolom Kode muncul bila surat memuat Produk Jual; Tester & Sample tanpa kode.
+ * Toko: nama + lokasi (tanpa retailer).
  */
 $jenis_label = array('Tester' => 'Tester', 'Sample' => 'Sample', 'Jual' => 'Produk Jual');
 $warna = array('Menunggu' => '#663217', 'Disetujui' => '#124E34', 'Ditolak' => '#7A1623');
@@ -15,6 +16,7 @@ $cell  = 'border:1px solid #D5CAC3; padding:4px 7px; vertical-align:top;';
 $n = 0;
 $per_jenis = array();
 foreach ($r['items'] as $it) $per_jenis[$it['jenis']][] = $it;
+$with_code = ! empty($per_jenis['Jual']);
 ?>
 <div style="font-family:'DejaVu Sans', Arial, sans-serif; font-size:11px; line-height:1.45; color:#2B211E;">
 	<table style="width:100%; border-collapse:collapse;">
@@ -39,6 +41,9 @@ foreach ($r['items'] as $it) $per_jenis[$it['jenis']][] = $it;
 	</table>
 
 	<p style="margin:0 0 10px;">Kepada Yth.<br><?php foreach ($r['kepada'] as $k): ?><b><?= html_escape($k) ?></b><br><?php endforeach; ?>di tempat</p>
+	<?php if ( ! empty($r['tanpa_tl'])): ?>
+		<p style="margin:-4px 0 10px; font-size:10px; font-style:italic; <?= $muted ?>">Wilayah <?= html_escape($r['nama_kota']) ?> belum memiliki Team Leader saat surat ini dibuat, sehingga surat langsung divalidasi Manager Retail.</p>
+	<?php endif; ?>
 
 	<p style="margin:0 0 6px;">Dengan hormat,</p>
 	<p style="margin:0 0 6px;">Saya yang bertanda tangan di bawah ini:</p>
@@ -55,7 +60,7 @@ foreach ($r['items'] as $it) $per_jenis[$it['jenis']][] = $it;
 		<thead>
 			<tr style="background:#FAF7F4;">
 				<th style="<?= $cell ?> width:28px; text-align:center;">No</th>
-				<th style="<?= $cell ?> width:72px; text-align:left;">Kode</th>
+				<?php if ($with_code): ?><th style="<?= $cell ?> width:72px; text-align:left;">Kode</th><?php endif; ?>
 				<th style="<?= $cell ?> text-align:left;">Nama Produk</th>
 				<th style="<?= $cell ?> width:70px; text-align:right;">Jumlah</th>
 				<th style="<?= $cell ?> width:150px; text-align:left;">Catatan</th>
@@ -63,15 +68,15 @@ foreach ($r['items'] as $it) $per_jenis[$it['jenis']][] = $it;
 		</thead>
 		<tbody>
 			<?php foreach ($jenis_label as $j => $label): if (empty($per_jenis[$j])) continue; ?>
-				<tr><td colspan="5" style="<?= $cell ?> background:#FFF4F3; font-weight:bold; color:#7A1623;"><?= $label ?></td></tr>
+				<tr><td colspan="<?= $with_code ? 5 : 4 ?>" style="<?= $cell ?> background:#FFF4F3; font-weight:bold; color:#7A1623;"><?= $label ?></td></tr>
 				<?php foreach ($per_jenis[$j] as $it): ?>
 					<tr>
 						<td style="<?= $cell ?> text-align:center;"><?= ++$n ?></td>
-						<?php if ($j === 'Sample'): ?>
-							<td style="<?= $cell ?>" colspan="2"><?= html_escape($it['nama_produk']) ?></td>
-						<?php else: ?>
+						<?php if ($j === 'Jual'): ?>
 							<td style="<?= $cell ?> font-family:'DejaVu Sans Mono', monospace; font-size:10px; white-space:nowrap;"><?= html_escape($it['kode_barang']) ?></td>
 							<td style="<?= $cell ?>"><?= html_escape($it['nama_produk']) ?></td>
+						<?php else: ?>
+							<td style="<?= $cell ?>"<?= $with_code ? ' colspan="2"' : '' ?>><?= html_escape($it['nama_produk']) ?></td>
 						<?php endif; ?>
 						<td style="<?= $cell ?> text-align:right; white-space:nowrap;"><?= number_format((int) $it['jumlah'], 0, ',', '.') ?> <?= html_escape($it['satuan']) ?></td>
 						<td style="<?= $cell ?> <?= $muted ?>"><?= $it['catatan'] !== NULL ? html_escape($it['catatan']) : '—' ?></td>

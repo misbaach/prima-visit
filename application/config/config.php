@@ -23,7 +23,6 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 | a PHP script and you can easily do that on your own.
 |
 */
-// HTTPS langsung, atau di belakang tunnel/proxy (ngrok, Cloudflare) yang meneruskan X-Forwarded-Proto
 $_https = ( ! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
 	|| (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
 $config['base_url'] = ($_https ? 'https' : 'http').'://'.(isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost').rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/').'/';
@@ -38,7 +37,7 @@ $config['base_url'] = ($_https ? 'https' : 'http').'://'.(isset($_SERVER['HTTP_H
 | variable so that it is blank.
 |
 */
-$config['index_page'] = ''; // URL bersih (tanpa index.php) — nginx vhost, tools/router.php & .htaccess meneruskan semua path ke index.php
+$config['index_page'] = '';
 
 /*
 |--------------------------------------------------------------------------
@@ -141,7 +140,7 @@ $config['subclass_prefix'] = 'MY_';
 | Note: This will NOT disable or override the CodeIgniter-specific
 |	autoloading (application/config/autoload.php)
 */
-$config['composer_autoload'] = FCPATH.'vendor/autoload.php'; // dompdf (PDF surat permohonan)
+$config['composer_autoload'] = FCPATH.'vendor/autoload.php';
 
 /*
 |--------------------------------------------------------------------------
@@ -414,8 +413,8 @@ $config['sess_regenerate_destroy'] = FALSE;
 $config['cookie_prefix']	= '';
 $config['cookie_domain']	= '';
 $config['cookie_path']		= '/';
-$config['cookie_secure']	= $_https; // cookie hanya lewat HTTPS bila diakses via HTTPS
-$config['cookie_httponly'] 	= TRUE; // cookie CSRF tidak perlu dibaca JS (token diambil dari <meta>)
+$config['cookie_secure']	= $_https;
+$config['cookie_httponly'] 	= TRUE;
 $config['cookie_samesite'] 	= 'Lax';
 
 /*

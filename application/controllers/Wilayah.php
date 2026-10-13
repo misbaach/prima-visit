@@ -3,9 +3,6 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Data dropdown wilayah berantai (provinsi → kabupaten/kota → kecamatan) untuk form LogBook.
- * GET wilayah/kabupaten/35, GET wilayah/kecamatan/35.71 → JSON {ok, items: [{kode, nama}]}
- *
  * @property Area_model 
  */
 class Wilayah extends MY_Controller {
@@ -29,7 +26,6 @@ class Wilayah extends MY_Controller {
 		$this->_cached(array('ok' => TRUE, 'items' => $items));
 	}
 
-	/** Data wilayah jarang berubah: boleh di-cache browser 1 hari */
 	protected function _cached(array $data)
 	{
 		$this->output->set_header('Cache-Control: private, max-age=86400');

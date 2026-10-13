@@ -3,26 +3,32 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Dashboard sesuai peran: BA, Manager Retail (antrean surat), atau tim (TL / Admin / Admin Wilayah).
- *
  * @property Dashboard_model $dashboard_model
  */
 class Dashboard extends MY_Controller {
 
-	/** Pilihan panjang grafik LogBook (hari) */
 	const CHART_PERIODS = array(7, 30, 90);
+
+	const TEAM_PERMISSION = 'logbook.view_all';
 
 	public function index()
 	{
 		$this->load->model(array('dashboard_model', 'request_approval_model'));
-		$page = array('title' => 'Dashboard', 'active' => 'dashboard');
-		if ($this->is_role('manager_retail'))
-		{
-			return $this->render('dashboard/mr', $this->dashboard_model->retail_manager(Request_approval_model::steps_for($this->perms)), $page);
+		$page    = array('title' => 'Dashboard', 'active' => 'dashboard');
+		$actions = Request_approval_model::steps_for($this->perms);
+		if ($this->is_role('manager_retail') && ! $this->can(self::TEAM_PERMISSION)){
+			return $this->render('dashboard/mr', $this->dashboard_model->retail_manager($actions), $page);
 		}
+		if ($this->is_role('admin_wilayah')) return $this->render('dashboard/aw', $this->dashboard_model->regional_admin($actions) + array('can' => $this->_shortcuts()), $page);
 		$is_ba = $this->is_role('ba');
-		$data  = $is_ba ? $this->dashboard_model->ba($this->user, $this->can('target.view_own')) : $this->dashboard_model->manager($this->_chart_period());
+		$data  = $is_ba ? $this->dashboard_model->ba($this->user, $this->can('target.view_own')) : $this->_team_data($actions);
 		$this->render($is_ba ? 'dashboard/ba' : 'dashboard/manager', $data + array('can' => $this->_shortcuts()), $page);
+	}
+
+	protected function _team_data(array $actions)
+	{
+		$data = $this->dashboard_model->manager($this->_chart_period());
+		return $this->is_role('manager_retail') ? $data + array('antrean' => $this->dashboard_model->request_queue($actions)) : $data;
 	}
 
 	protected function _chart_period()
@@ -31,7 +37,6 @@ class Dashboard extends MY_Controller {
 		return in_array($days, self::CHART_PERIODS, TRUE) ? $days : self::CHART_PERIODS[0];
 	}
 
-	/** Tombol pintas sesuai permission */
 	protected function _shortcuts()
 	{
 		return array(

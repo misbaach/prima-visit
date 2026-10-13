@@ -3,8 +3,6 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Pengguna & role (akses.users): buat / ubah akun, aktif-nonaktif, reset kata sandi.
- *
  * @property Master_model   $master_model
  * @property Area_model     $area_model
  * @property Password_model $password_model
@@ -31,7 +29,6 @@ class Pengguna extends MY_Controller {
 		), array('title' => 'Pengguna & Role', 'active' => 'pengguna'));
 	}
 
-	/** POST id (kosong = akun baru), nama_lengkap, email, role, kota_id / provinsi_kode, password (akun baru), status_aktif */
 	public function simpan()
 	{
 		$this->require_post();
@@ -65,7 +62,6 @@ class Pengguna extends MY_Controller {
 		}, $this->user_model->all());
 	}
 
-	/** Role berwilayah: BA wajib punya kota tugas; Admin Wilayah wajib punya provinsi (semua kota di provinsi itu) */
 	protected function _account_rules($id)
 	{
 		$rules = array(
@@ -79,7 +75,6 @@ class Pengguna extends MY_Controller {
 		return $rules;
 	}
 
-	/** Kotak informasi kata sandi baru (ditampilkan sekali) */
 	protected function _new_password_notice(array $user, $password)
 	{
 		return array(

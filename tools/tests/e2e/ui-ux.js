@@ -1,5 +1,3 @@
-// Uji perilaku UI/UX baru: hapus tanda tangan, konfirmasi nonaktif akun, nada dialog, error a11y,
-// state loading, header tabel sticky, fokus terlihat, satu submit per form, audit axe-core (WCAG AA)
 const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 const fs = require('fs');
@@ -21,7 +19,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     return p;
   }
 
-  /* ===== Hapus tanda tangan (opsi B) ===== */
   const bayu = await login('bayu.tl@primaderma.id');
   const oldFile = sql('SELECT ttd_file FROM users WHERE id=2');
   const usedByLetters = +sql(`SELECT (SELECT COUNT(*) FROM stock_requests WHERE ttd_file='${oldFile}') + (SELECT COUNT(*) FROM stock_request_approvals WHERE ttd_file='${oldFile}')`);
@@ -36,7 +33,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const pending = sql("SELECT id FROM stock_requests WHERE status='Menunggu' AND tahap='TL' AND store_id IN (1,2,3) LIMIT 1");
   await bayu.goto(B + '/permohonan/lihat/' + pending);
   ok(!(await bayu.isEnabled('[data-approve]')) && await bayu.locator('[data-no-ttd]').count() === 1, 'Tanpa tanda tangan: tombol Setujui nonaktif');
-  // Unggah baru lalu hapus → file tidak dipakai surat mana pun → ikut terhapus dari disk
   await bayu.goto(B + '/akun/tanda_tangan'); await bayu.click('#tab-unggah');
   await bayu.setInputFiles('#ttd-file', env.fixture('ttd_uji.jpg'));
   ok((await bayu.textContent('[data-file-name]')) === 'ttd_uji.jpg' && await bayu.isVisible('[data-preview]'), 'Pilih file: nama file & pratinjau tampil (teks Indonesia)');
@@ -52,7 +48,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const r = await bayu.evaluate(() => api('akun/hapus_ttd', {}));
   ok(!r.ok && /Belum ada tanda tangan/.test(r.message), 'Hapus saat kosong ditolak dengan pesan jelas');
 
-  /* ===== Nada dialog konfirmasi ===== */
   const kanya = await login('kanya.tl@primaderma.id');
   const sby = sql("SELECT id FROM stock_requests WHERE status='Menunggu' AND store_id IN (8,9,10) LIMIT 1");
   await kanya.goto(B + '/permohonan/lihat/' + sby);
@@ -61,7 +56,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(acc.includes('bg-accent') && !acc.includes('bg-red-700') && await kanya.isVisible('[data-confirm-icon="primary"]'), 'Konfirmasi "Setujui" memakai nada primer (bukan merah)');
   await kanya.click('#confirm-modal [data-modal-close]');
 
-  /* ===== Konfirmasi menonaktifkan akun ===== */
   const ad = await login('rina.admin@primaderma.id');
   await ad.goto(B + '/pengguna');
   const cb = ad.locator('[data-toggle-active="11"]');
@@ -75,7 +69,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ad.click('label:has([data-toggle-active="11"])'); await ad.waitForTimeout(900);
   ok(!(await ad.isVisible('#confirm-modal')) && sql('SELECT status_aktif FROM users WHERE id=11') === '1', 'Mengaktifkan kembali tanpa konfirmasi (tidak destruktif)');
 
-  /* ===== Error per field (aria) & state loading ===== */
   await ad.goto(B + '/master/produk');
   await ad.click('button:has-text("Tambah Produk")');
   await ad.fill('#crud-modal [name=kode_barang]', 'UJI-001');
@@ -92,13 +85,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok((await harga.getAttribute('aria-invalid')) === 'true' && desc && desc.includes('err-harga') && /wajib/.test(await ad.textContent('#err-harga')), 'Error field: aria-invalid + aria-describedby → pesan di bawah field');
   await ad.unroute('**/master/simpan/produk');
 
-  /* ===== Tabel: header sticky & kolom aksi ===== */
   await ad.goto(B + '/logbook?dari=2020-01-01');
   ok(await ad.$eval('main table thead th', th => getComputedStyle(th).position) === 'sticky', 'Header tabel LogBook sticky');
   await ad.goto(B + '/permohonan');
   ok(await ad.$eval('[data-request-table] tbody tr td:last-child', td => /Lihat|Tinjau/.test(td.textContent)), 'Kolom aksi di posisi paling kanan');
 
-  /* ===== Fokus keyboard terlihat & navigasi aktif ===== */
   await ad.goto(B + '/dashboard');
   await ad.keyboard.press('Tab');
   ok((await ad.evaluate(() => document.activeElement.textContent.trim())) === 'Lewati ke konten' && await ad.isVisible('a[href="#konten"]'), 'Tab pertama: tautan "Lewati ke konten" terlihat');
@@ -108,7 +99,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const active = ad.locator('#sidebar a[aria-current="page"]');
   ok(await active.count() === 1 && (await active.textContent()).includes('Dashboard') && await active.locator('span.bg-accent').count() === 1, 'Menu aktif: aria-current + bilah kiri aksen');
 
-  /* ===== Satu submit per form (semua halaman utama) ===== */
   const pages = ['dashboard', 'jadwal', 'stok', 'permohonan', 'performa', 'logbook', 'target', 'laporan/penjualan', 'master/produk', 'pengguna', 'permission', 'akun/password', 'akun/tanda_tangan'];
   const multi = [];
   for (const u of pages) {
@@ -124,7 +114,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   }
   ok(multi.length === 0, 'Setiap form hanya punya satu tombol submit' + (multi.length ? ': ' + multi.join(' | ') : ''));
 
-  /* ===== Audit axe-core: kontras & aturan WCAG AA ===== */
   async function axe(p, label) {
     await p.evaluate(AXE);
     const res = await p.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(v => ({ id: v.id, n: v.nodes.length, ex: v.nodes[0].target.join(' ') })));

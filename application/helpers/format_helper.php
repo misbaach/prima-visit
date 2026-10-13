@@ -2,16 +2,10 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-/*
-| Format teks untuk tampilan & ekspor: tanggal Indonesia, durasi, rupiah, angka KPI, nomor HP, nama produk,
-| ringkasan item LogBook, dan status stok.
-*/
-
-if ( ! function_exists('tanggal_indo'))
-{
+if ( ! function_exists('tanggal_indo')){
 	/**
-	 * @param string|int $date   tanggal (teks) atau timestamp
-	 * @param string     $format full "Senin, 5 Oktober 2026" · short "5 Okt" · bulan "Oktober 2026" · day "Sen"
+	 * @param string|int $date
+	 * @param string     $format
 	 */
 	function tanggal_indo($date, $format = 'full')
 	{
@@ -25,27 +19,21 @@ if ( ! function_exists('tanggal_indo'))
 	}
 }
 
-if ( ! function_exists('date_range'))
-{
-	/** Semua tanggal (Y-m-d) dari $from sampai $to, inklusif */
+if ( ! function_exists('date_range')){
 	function date_range($from, $to)
 	{
 		$days = array();
-		for ($d = new DateTime($from), $end = new DateTime($to); $d <= $end; $d->modify('+1 day'))
-		{
+		for ($d = new DateTime($from), $end = new DateTime($to); $d <= $end; $d->modify('+1 day')){
 			$days[] = $d->format('Y-m-d');
 		}
 		return $days;
 	}
 }
 
-if ( ! function_exists('durasi'))
-{
-	/** "5j 12m" antara dua waktu; NULL bila salah satu kosong atau tidak positif */
+if ( ! function_exists('durasi')){
 	function durasi($from, $to)
 	{
-		if ( ! $from || ! $to)
-		{
+		if ( ! $from || ! $to){
 			return NULL;
 		}
 		$m = (int) round((strtotime($to) - strtotime($from)) / 60);
@@ -53,9 +41,7 @@ if ( ! function_exists('durasi'))
 	}
 }
 
-if ( ! function_exists('normalize_hp'))
-{
-	/** Hanya digit, awalan 62 → 0 (format penyimpanan) */
+if ( ! function_exists('normalize_hp')){
 	function normalize_hp($hp)
 	{
 		$digits = preg_replace('/\D/', '', (string) $hp);
@@ -63,9 +49,7 @@ if ( ! function_exists('normalize_hp'))
 	}
 }
 
-if ( ! function_exists('format_hp'))
-{
-	/** 081234567890 → 0812-3456-7890 */
+if ( ! function_exists('format_hp')){
 	function format_hp($hp)
 	{
 		$d = normalize_hp($hp);
@@ -74,9 +58,7 @@ if ( ! function_exists('format_hp'))
 	}
 }
 
-if ( ! function_exists('nama_ringkas'))
-{
-	/** Nama produk tanpa awalan merek "PRIMADERMA" untuk daftar padat (nama lengkap tetap di title / surat) */
+if ( ! function_exists('nama_ringkas')){
 	function nama_ringkas($nama)
 	{
 		$short = preg_replace('/^PRIMADERMA\s+/i', '', (string) $nama);
@@ -84,15 +66,12 @@ if ( ! function_exists('nama_ringkas'))
 	}
 }
 
-if ( ! function_exists('item_summary'))
-{
-	/** Ringkasan item LogBook, mis. array("2 Sample", "1 Tester", "1 Beli") — tester dihitung per produk */
+if ( ! function_exists('item_summary')){
 	function item_summary($items)
 	{
 		static $labels = array('Sample' => 'Sample', 'Tester' => 'Tester', 'Purchase' => 'Beli');
 		$sum = array_fill_keys(array_keys($labels), 0);
-		foreach ($items as $it)
-		{
+		foreach ($items as $it){
 			$sum[$it['jenis_item']] += $it['jenis_item'] === 'Tester' ? 1 : (int) $it['jumlah'];
 		}
 		$out = array();
@@ -101,8 +80,7 @@ if ( ! function_exists('item_summary'))
 	}
 }
 
-if ( ! function_exists('stock_status'))
-{
+if ( ! function_exists('stock_status')){
 	function stock_status($stok, $min)
 	{
 		if ((int) $stok <= 0) return 'Habis';
@@ -110,17 +88,14 @@ if ( ! function_exists('stock_status'))
 	}
 }
 
-if ( ! function_exists('rupiah'))
-{
+if ( ! function_exists('rupiah')){
 	function rupiah($v)
 	{
 		return 'Rp '.number_format((float) $v, 0, ',', '.');
 	}
 }
 
-if ( ! function_exists('rupiah_singkat'))
-{
-	/** Rp 1,25 M · Rp 12,5 jt · Rp 950 rb · Rp 500 */
+if ( ! function_exists('rupiah_singkat')){
 	function rupiah_singkat($v)
 	{
 		$v = (float) $v;
@@ -131,18 +106,14 @@ if ( ! function_exists('rupiah_singkat'))
 	}
 }
 
-if ( ! function_exists('angka_ringkas'))
-{
-	/** Maksimal 2 desimal tanpa nol di belakang: 1,50 → "1,5"; 2,00 → "2" */
+if ( ! function_exists('angka_ringkas')){
 	function angka_ringkas($v)
 	{
 		return rtrim(rtrim(number_format($v, 2, ',', '.'), '0'), ',');
 	}
 }
 
-if ( ! function_exists('format_kpi'))
-{
-	/** Nilai KPI sesuai metriknya: penjualan → rupiah, konversi → persen, lainnya → bilangan bulat */
+if ( ! function_exists('format_kpi')){
 	function format_kpi($metric, $value, $short = TRUE)
 	{
 		if ($value === NULL) return '—';

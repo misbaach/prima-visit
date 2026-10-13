@@ -3,8 +3,6 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Isi dashboard per peran: tim (TL / Admin / Admin Wilayah), BA, dan Manager Retail (antrean surat).
- *
  * @property Report_model           $report_model
  * @property Schedule_model         $schedule_model
  * @property Holiday_model          $holiday_model
@@ -14,6 +12,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property User_model             $user_model
  * @property Target_model           $target_model
  * @property Stock_request_model    $stock_request_model
+ * @property Master_model           $master_model
  */
 class Dashboard_model extends MY_Model {
 
@@ -23,11 +22,7 @@ class Dashboard_model extends MY_Model {
 		$this->load->model(array('report_model', 'schedule_model', 'holiday_model', 'visit_model', 'logbook_model', 'stock_model', 'user_model', 'target_model'));
 	}
 
-	/* ------------------------------------------------------------------
-	 * Tim (TL / Admin / Admin Wilayah)
-	 * ------------------------------------------------------------------ */
-
-	/** @param int $periode panjang grafik LogBook (hari) */
+	/** @param int $periode */
 	public function manager($periode)
 	{
 		$chart  = $this->report_model->logbook_per_day($periode);
@@ -42,7 +37,6 @@ class Dashboard_model extends MY_Model {
 		);
 	}
 
-	/** Kartu angka: kunjungan hari ini, LogBook hari ini vs kemarin, stok menipis, penjualan & sample hari ini */
 	protected function _team_kpi(array $chart, array $visits, array $low)
 	{
 		$status = array_count_values(array_column($visits, 'status')) + array('Berjalan' => 0, 'Selesai' => 0, 'Belum Mulai' => 0);
@@ -57,7 +51,6 @@ class Dashboard_model extends MY_Model {
 		);
 	}
 
-	/** 6 LogBook terbaru (langsung valid — tidak ada antrean validasi) */
 	protected function _latest_logbooks()
 	{
 		return array_map(function ($lb) {
@@ -66,29 +59,22 @@ class Dashboard_model extends MY_Model {
 		}, $this->logbook_model->latest(6));
 	}
 
-	/** Grid jadwal tim minggu ini: kode toko per BA per hari (Senin–Minggu) */
 	public function team_week()
 	{
 		$monday = strtotime('monday this week');
 		$days   = date_range(date('Y-m-d', $monday), date('Y-m-d', strtotime('+6 days', $monday)));
 		$team   = array();
-		foreach ($this->user_model->bas(TRUE) as $ba)
-		{
+		foreach ($this->user_model->bas(TRUE) as $ba){
 			$team[$ba['id']] = array('ba' => $ba['nama_lengkap'], 'toko' => array_fill(0, 7, NULL));
 		}
-		foreach ($this->schedule_model->in_range($days[0], $days[6]) as $schedule)
-		{
+		foreach ($this->schedule_model->in_range($days[0], $days[6]) as $schedule){
 			$day = array_search($schedule['tanggal'], $days, TRUE);
 			if (isset($team[$schedule['ba_id']]) && $day !== FALSE) $team[$schedule['ba_id']]['toko'][$day] = $schedule['kode'];
 		}
 		return array('days' => $days, 'team' => array_values($team));
 	}
 
-	/* ------------------------------------------------------------------
-	 * BA
-	 * ------------------------------------------------------------------ */
-
-	/** @param bool $with_target BA boleh melihat target pribadinya (target.view_own) */
+	/** @param bool $with_target */
 	public function ba(array $ba, $with_target)
 	{
 		$visit = $this->visit_model->today_card($ba['id']);
@@ -104,7 +90,6 @@ class Dashboard_model extends MY_Model {
 		);
 	}
 
-	/** 5 hari ke depan: toko jadwal BA atau keterangan libur */
 	protected function _upcoming_days(array $ba)
 	{
 		$from     = date('Y-m-d', strtotime('+1 day'));
@@ -122,22 +107,53 @@ class Dashboard_model extends MY_Model {
 		return array('customer' => $today['customer'], 'terjual' => $today['terjual'], 'sample' => $today['sample'], 'month_logbook' => $this->report_model->ba_logbooks_in_month($ba_id));
 	}
 
-	/* ------------------------------------------------------------------
-	 * Manager Retail
-	 * ------------------------------------------------------------------ */
-
 	/**
-	 * Tugas Manager Retail saat ini hanya validasi surat permohonan → dashboard berisi antreannya.
-	 *
-	 * @param string[] $actions tahap yang bisa diputuskan (Request_approval_model::steps_for)
+	 * @param string[] $actions
 	 */
 	public function retail_manager(array $actions)
 	{
 		$this->load->model('stock_request_model');
 		return array(
-			'antrean' => $this->stock_request_model->search(array('status' => 'aksi', 'actions' => $actions, 'limit' => 8)),
+			'antrean' => $this->request_queue($actions),
 			'counts'  => $this->stock_request_model->status_counts(array('actions' => $actions)),
 			'recent'  => $this->stock_request_model->search(array('status' => 'Disetujui', 'actions' => $actions, 'limit' => 5)),
 		);
+	}
+
+	/**
+	 * @param string[] $actions
+	 */
+	public function regional_admin(array $actions)
+	{
+		$this->load->model(array('master_model', 'stock_model', 'stock_request_model'));
+		$low = $this->stock_model->low_stock();
+		return array(
+			'stock_kpi'  => $this->_stock_kpi($low) + array('waiting' => $this->stock_request_model->count_waiting($actions)),
+			'low_stores' => $this->_low_stock_by_store($low),
+			'movements'  => $this->stock_model->movements(NULL, 8),
+			'antrean'    => $this->request_queue($actions),
+		);
+	}
+
+	protected function _stock_kpi(array $low)
+	{
+		$out = count(array_filter($low, function ($s) { return $s['stok'] <= 0; }));
+		return array('stores' => count($this->master_model->stores(TRUE)), 'low' => count($low) - $out, 'out' => $out);
+	}
+
+	protected function _low_stock_by_store(array $low)
+	{
+		$stores = array();
+		foreach ($low as $s){
+			if ( ! isset($stores[$s['store_id']])) $stores[$s['store_id']] = array('store_id' => $s['store_id'], 'toko' => $s['toko'], 'items' => array());
+			$stores[$s['store_id']]['items'][] = $s;
+		}
+		return array_values($stores);
+	}
+
+	public function request_queue(array $actions)
+	{
+		$this->load->model('stock_request_model');
+		return $this->stock_request_model->search(array('status' => 'aksi', 'actions' => $actions, 'limit' => 8));
 	}
 }

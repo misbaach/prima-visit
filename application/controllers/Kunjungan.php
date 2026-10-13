@@ -3,8 +3,6 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Kunjungan hari ini (BA): check-in, jam absen mesin toko, check-out, dan LogBook hari ini.
- *
  * @property Visit_model   $visit_model
  * @property Logbook_model $logbook_model
  */
@@ -50,12 +48,10 @@ class Kunjungan extends MY_Controller {
 		$this->json_ok($time ? 'Jam absen eksternal disimpan.' : 'Jam absen eksternal dihapus.');
 	}
 
-	/** Jam absen mesin toko (opsional, JJ:MM); NULL bila kosong */
 	protected function _attendance_time()
 	{
 		$time = trim((string) $this->input->post('jam_absen'));
-		if ($time !== '' && ! preg_match(Visit_model::TIME_PATTERN, $time))
-		{
+		if ($time !== '' && ! preg_match(Visit_model::TIME_PATTERN, $time)){
 			throw new Domain_exception('Format jam absen tidak valid (JJ:MM).', array('jam_absen' => 'Format jam tidak valid.'));
 		}
 		return $time === '' ? NULL : $time;

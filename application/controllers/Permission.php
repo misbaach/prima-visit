@@ -2,7 +2,6 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-/** Matriks permission per role dan pengecualian per akun (akses.permission) */
 class Permission extends MY_Controller {
 
 	public function __construct()
@@ -23,7 +22,6 @@ class Permission extends MY_Controller {
 		), array('title' => 'Permission', 'active' => 'permission'));
 	}
 
-	/** POST matrix[kode role][] = kode permission */
 	public function simpan_role()
 	{
 		$this->require_post();
@@ -32,7 +30,6 @@ class Permission extends MY_Controller {
 		$this->json_ok('Permission role disimpan. Berlaku pada halaman berikutnya yang dibuka pengguna.', array('reload' => TRUE));
 	}
 
-	/** POST user_id, override[permission id] = grant | revoke | (kosong = ikut role) */
 	public function simpan_akun()
 	{
 		$this->require_post();

@@ -4,13 +4,14 @@
  * Variabel: $r (Stock_request_model::find, status Disetujui)
  */
 $cell = 'border:1px solid #D5CAC3; padding:6px 8px; text-align:left;';
+$with_code = in_array('Jual', array_column($r['items'], 'jenis'), TRUE); // kode barang hanya untuk Produk Jual
 ?>
 <div style="font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.5; color:#2B211E; max-width:640px;">
 	<p style="margin:0 0 4px; font-size:18px; font-weight:bold; color:#9A3038;">PRIMADERMA</p>
 	<p style="margin:0 0 16px; color:#5F5450;">Surat Permohonan Produk <?= html_escape($r['nomor']) ?></p>
 
 	<p>Yth. Distributor PRIMADERMA wilayah <?= html_escape($r['nama_kota']) ?>,</p>
-	<p>Surat permohonan berikut telah disetujui Team Leader, Manager Retail, dan Admin Wilayah, serta ditandatangani pihak toko.
+	<p>Surat permohonan berikut telah disetujui <?= empty($r['tanpa_tl']) ? 'Team Leader, ' : '' ?>Manager Retail, dan Admin Wilayah, serta ditandatangani pihak toko.
 		Mohon pengiriman produk ke toko di bawah ini. Surat lengkap terlampir (PDF).</p>
 
 	<table style="border-collapse:collapse; margin:12px 0;">
@@ -21,10 +22,10 @@ $cell = 'border:1px solid #D5CAC3; padding:6px 8px; text-align:left;';
 	</table>
 
 	<table style="border-collapse:collapse; width:100%;">
-		<tr style="background:#FAF7F4;"><th style="<?= $cell ?>">Kode</th><th style="<?= $cell ?>">Produk</th><th style="<?= $cell ?> text-align:right;">Jumlah</th></tr>
+		<tr style="background:#FAF7F4;"><?php if ($with_code): ?><th style="<?= $cell ?>">Kode</th><?php endif; ?><th style="<?= $cell ?>">Produk</th><th style="<?= $cell ?> text-align:right;">Jumlah</th></tr>
 		<?php foreach ($r['items'] as $it): ?>
 			<tr>
-				<td style="<?= $cell ?> font-family:monospace;"><?= $it['jenis'] === 'Sample' ? '' : html_escape($it['kode_barang']) ?></td>
+				<?php if ($with_code): ?><td style="<?= $cell ?> font-family:monospace;"><?= $it['jenis'] === 'Jual' ? html_escape($it['kode_barang']) : '' ?></td><?php endif; ?>
 				<td style="<?= $cell ?>"><?= html_escape($it['nama_produk']) ?> <span style="color:#5F5450;">(<?= html_escape($it['jenis'] === 'Jual' ? 'Produk Jual' : $it['jenis']) ?>)</span></td>
 				<td style="<?= $cell ?> text-align:right;"><?= number_format((int) $it['jumlah'], 0, ',', '.') ?> <?= html_escape($it['satuan']) ?></td>
 			</tr>

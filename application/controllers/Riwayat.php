@@ -3,17 +3,13 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Riwayat kunjungan (BA: miliknya sendiri; TL/Admin: wilayahnya) + ekspor Excel.
- *
  * @property Visit_model  $visit_model
  * @property Master_model $master_model
  */
 class Riwayat extends MY_Controller {
 
 	const PER_PAGE = 20;
-
 	const STATUSES = array('Selesai', 'Ditutup Otomatis', 'Berjalan');
-
 	const EXPORT_HEADER = array('Tanggal', 'Beauty Advisor', 'Toko', 'Kota', 'Check-in', 'Check-out', 'Absen Eksternal', 'Durasi', 'LogBook', 'Status');
 
 	public function __construct()
@@ -44,7 +40,6 @@ class Riwayat extends MY_Controller {
 		$this->xlsx('kunjungan_'.$filter['dari'].'_'.$filter['sampai'], self::EXPORT_HEADER, $rows);
 	}
 
-	/** BA hanya melihat kunjungannya sendiri */
 	protected function _filters()
 	{
 		$status = (string) $this->input->get('status');

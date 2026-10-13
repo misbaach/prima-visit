@@ -3,22 +3,15 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Masuk dengan email & kata sandi, dengan pembatasan brute force di database (tabel login_attempts) —
- * bukan di sesi, yang bisa dibuang penyerang dengan menghapus cookie.
- *
  * @property User_model     $user_model
  * @property Password_model $password_model
  */
 class Login_model extends MY_Model {
 
-	const MAX_PER_EMAIL = 5;   // gagal per email dalam jendela waktu
-	const MAX_PER_IP    = 30;  // gagal per alamat IP dalam jendela waktu
-	const WINDOW_MIN    = 15;  // menit
-
-	/** Kata sandi bawaan akun demo/awal — dipakai untuk memaksa penggantian, jangan dipakai sebagai kata sandi nyata */
+	const MAX_PER_EMAIL = 5;
+	const MAX_PER_IP    = 30;
+	const WINDOW_MIN    = 15;
 	const DEFAULT_PASSWORD = 'Primaderma123';
-
-	/** Hash tiruan: email tak terdaftar tetap menjalankan verifikasi agar waktu respons tidak membocorkan akun yang ada */
 	const DUMMY_HASH = '$2y$10$abcdefghijklmnopqrstuuJ3b7mT0kz6pNqLMEPZcSMS9NqY2iSi6';
 
 	public function __construct()
@@ -27,9 +20,14 @@ class Login_model extends MY_Model {
 		$this->load->model(array('user_model', 'password_model'));
 	}
 
+	public static function quick_login_allowed()
+	{
+		return ENVIRONMENT === 'development' && PF_LOCAL_REQUEST && preg_match('/_test$/', get_instance()->db->database) === 1;
+	}
+
 	/**
 	 * @param array $credentials email, password, ip
-	 * @return array pengguna aktif yang berhasil masuk (Domain_exception berisi pesan untuk form login bila gagal)
+	 * @return array
 	 */
 	public function authenticate(array $credentials)
 	{
@@ -49,7 +47,7 @@ class Login_model extends MY_Model {
 		if ($wait) throw new Domain_exception('Terlalu banyak percobaan masuk. Coba lagi dalam '.max(1, (int) ceil($wait / 60)).' menit.');
 	}
 
-	/** @return int detik sampai boleh mencoba lagi (0 = boleh) */
+	/** @return int */
 	protected function _wait_seconds($column, $value, $max)
 	{
 		if ($value === '') return 0;
@@ -58,7 +56,6 @@ class Login_model extends MY_Model {
 		return (int) $row->n >= $max ? max(1, strtotime($row->awal) + self::WINDOW_MIN * 60 - time()) : 0;
 	}
 
-	/** Pengguna dengan kata sandi yang cocok; selain itu kegagalan dicatat */
 	protected function _verified_user($email, $password, $ip)
 	{
 		$user  = $email !== '' ? $this->user_model->find_by_email($email) : NULL;
@@ -69,14 +66,9 @@ class Login_model extends MY_Model {
 		throw new Domain_exception('Email atau kata sandi salah.');
 	}
 
-	/**
-	 * Masih memakai kata sandi bawaan (demo/awal) → wajib diganti sebelum memakai aplikasi.
-	 * Env PF_IZINKAN_SANDI_DEMO=1 hanya untuk server uji otomatis dengan data demo.
-	 */
 	protected function _flag_default_password(array $user, $password)
 	{
-		if (hash_equals(self::DEFAULT_PASSWORD, $password) && empty($user['wajib_ganti_sandi']) && ! getenv('PF_IZINKAN_SANDI_DEMO'))
-		{
+		if (hash_equals(self::DEFAULT_PASSWORD, $password) && empty($user['wajib_ganti_sandi']) && ! getenv('PF_IZINKAN_SANDI_DEMO')){
 			$this->password_model->require_change($user['id']);
 		}
 	}

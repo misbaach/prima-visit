@@ -2,13 +2,8 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-/**
- * Data master: kota, retailer, toko, produk (query & simpan), dibatasi wilayah pengguna bila relevan.
- * Halaman CRUD tiap jenis ada di models/master/*_entity.php.
- */
 class Master_model extends MY_Model {
 
-	/** Data lain yang menghalangi penghapusan: tabel => list(tabel pemakai, kolom, label) */
 	const DELETE_BLOCKERS = array(
 		'cities'    => array(array('stores', 'kota_id', 'toko'), array('users', 'kota_id', 'pengguna')),
 		'retailers' => array(array('stores', 'retailer_id', 'toko')),
@@ -16,18 +11,12 @@ class Master_model extends MY_Model {
 		'products'  => array(array('logbook_items', 'produk_id', 'item LogBook'), array('stock_movements', 'produk_id', 'riwayat stok'), array('stock_request_items', 'produk_id', 'surat permohonan')),
 	);
 
-	/* ------------------------------------------------------------------
-	 * Kota & retailer
-	 * ------------------------------------------------------------------ */
-
-	/** Kota di wilayah pengguna, id => baris */
 	public function cities()
 	{
 		$this->where_kota('id');
 		return $this->_index($this->db->order_by('nama_kota')->get('cities')->result_array());
 	}
 
-	/** Semua kota + nama provinsi, jumlah toko & BA */
 	public function cities_with_usage()
 	{
 		$stores = '(SELECT COUNT(*) FROM stores s WHERE s.kota_id = c.id)';
@@ -36,7 +25,6 @@ class Master_model extends MY_Model {
 			->join('wil_provinsi wp', 'wp.kode = c.provinsi_kode', 'left')->order_by('c.nama_kota')->get()->result_array();
 	}
 
-	/** Kota dalam satu provinsi (wilayah Admin Wilayah) — tanpa batas wilayah */
 	public function cities_in_province($kode)
 	{
 		return $this->db->select('id, nama_kota')->where('provinsi_kode', (string) $kode)->order_by('nama_kota')->get('cities')->result_array();
@@ -56,7 +44,6 @@ class Master_model extends MY_Model {
 		return $this->_index($this->db->order_by('nama_retailer')->get('retailers')->result_array());
 	}
 
-	/** Semua retailer + jumlah toko */
 	public function retailers_with_usage()
 	{
 		return $this->db->select('r.*, (SELECT COUNT(*) FROM stores s WHERE s.retailer_id = r.id) AS n_toko', FALSE)
@@ -68,18 +55,12 @@ class Master_model extends MY_Model {
 		return $this->_save('retailers', $id, array('nama_retailer' => trim($data['nama_retailer']), 'status_aktif' => empty($data['status_aktif']) ? 0 : 1));
 	}
 
-	/* ------------------------------------------------------------------
-	 * Toko
-	 * ------------------------------------------------------------------ */
-
-	/** Toko di wilayah pengguna (+ nama kota & retailer), id => baris */
 	public function stores($active_only = FALSE, $kota_id = NULL)
 	{
 		$this->_stores_query($active_only, $kota_id);
 		return $this->_index($this->db->order_by('c.nama_kota, s.nama_toko')->get()->result_array());
 	}
 
-	/** Satu toko di wilayah pengguna (aktif/nonaktif); NULL bila tidak ada */
 	public function store($id)
 	{
 		$this->_stores_query(FALSE, NULL)->where('s.id', (int) $id);
@@ -95,7 +76,6 @@ class Master_model extends MY_Model {
 		return $this->where_kota('s.kota_id');
 	}
 
-	/** Toko aktif di wilayah pengguna; NULL bila tidak ada / nonaktif / di luar wilayah */
 	public function active_store($id)
 	{
 		$this->where_kota('kota_id');
@@ -114,11 +94,6 @@ class Master_model extends MY_Model {
 		));
 	}
 
-	/* ------------------------------------------------------------------
-	 * Produk
-	 * ------------------------------------------------------------------ */
-
-	/** Produk (opsional: jenis tertentu / aktif saja), urut jenis lalu kode; id => baris */
 	public function products($jenis = NULL, $active_only = FALSE)
 	{
 		if ($jenis) $this->db->where_in('jenis', (array) $jenis);
@@ -127,7 +102,6 @@ class Master_model extends MY_Model {
 		return $this->_index(array_map(function ($p) { $p['batas_stok_minimum'] = (int) $p['batas_stok_minimum']; return $p; }, $rows));
 	}
 
-	/** Produk aktif (opsional: jenis tertentu); NULL bila tidak ada */
 	public function active_product($id, $jenis = NULL)
 	{
 		$where = array('id' => (int) $id, 'status_aktif' => 1);
@@ -149,15 +123,10 @@ class Master_model extends MY_Model {
 		));
 	}
 
-	/* ------------------------------------------------------------------
-	 * Umum
-	 * ------------------------------------------------------------------ */
-
-	/** @return string|NULL alasan data tidak boleh dihapus (masih dipakai data lain) */
+	/** @return string|NULL */
 	public function delete_blocker($table, $id)
 	{
-		foreach (self::DELETE_BLOCKERS[$table] as list($user_table, $column, $label))
-		{
+		foreach (self::DELETE_BLOCKERS[$table] as list($user_table, $column, $label)){
 			$count = $this->db->where($column, (int) $id)->count_all_results($user_table);
 			if ($count > 0) return 'Masih dipakai '.$count.' '.$label.'. '.($table === 'cities' ? 'Pindahkan datanya terlebih dahulu.' : 'Nonaktifkan saja agar riwayat tetap utuh.');
 		}
@@ -166,7 +135,7 @@ class Master_model extends MY_Model {
 
 	public function delete($table, $id)
 	{
-		if ($table === 'stores') $this->db->where('store_id', (int) $id)->delete('kpi_targets'); // target ikut hilang bersama tokonya
+		if ($table === 'stores') $this->db->where('store_id', (int) $id)->delete('kpi_targets');
 		return $this->db->where('id', (int) $id)->delete($table);
 	}
 
@@ -175,7 +144,7 @@ class Master_model extends MY_Model {
 		return $this->db->where('id', (int) $id)->count_all_results($table) > 0;
 	}
 
-	/** Nilai kolom sudah dipakai baris lain? @param array $field kolom => nilai */
+	/** @param array */
 	public function is_taken($table, array $field, $except_id = NULL)
 	{
 		$this->db->where($field);
@@ -183,11 +152,10 @@ class Master_model extends MY_Model {
 		return $this->db->count_all_results($table) > 0;
 	}
 
-	/** Insert ($id kosong) atau update; @return int id */
+	/** @return int */
 	protected function _save($table, $id, array $row)
 	{
-		if ( ! $id)
-		{
+		if ( ! $id){
 			$this->db->insert($table, $row);
 			return (int) $this->db->insert_id();
 		}
@@ -195,14 +163,11 @@ class Master_model extends MY_Model {
 		return (int) $id;
 	}
 
-	/** Baris → id => baris (id, kota_id, retailer_id bertipe int; status_aktif bool) */
 	protected function _index(array $rows)
 	{
 		$indexed = array();
-		foreach ($rows as $row)
-		{
-			foreach (array('id', 'kota_id', 'retailer_id') as $key)
-			{
+		foreach ($rows as $row){
+			foreach (array('id', 'kota_id', 'retailer_id') as $key){
 				if (isset($row[$key])) $row[$key] = (int) $row[$key];
 			}
 			if (isset($row['status_aktif'])) $row['status_aktif'] = (bool) $row['status_aktif'];

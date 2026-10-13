@@ -3,8 +3,6 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Masuk / keluar. Pembatasan brute force & kata sandi bawaan: Login_model. "Ingat saya": library Remember.
- *
  * @property Login_model      $login_model
  * @property User_model       $user_model
  * @property Permission_model $permission_model
@@ -12,7 +10,6 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Auth extends CI_Controller {
 
-	/** Role yang ditampilkan sebagai tombol masuk cepat (development, laptop sendiri) */
 	const DEMO_ROLES = array('admin', 'manager_retail', 'admin_wilayah', 'tl', 'ba');
 
 	public function __construct()
@@ -31,10 +28,9 @@ class Auth extends CI_Controller {
 		$this->load->view('auth/login', array('error' => $error, 'email' => $this->input->post('email'), 'demo' => $this->_demo_accounts(), 'roles' => $this->permission_model->roles()));
 	}
 
-	/** Masuk cepat sebagai akun pertama sebuah role — KHUSUS development dari laptop sendiri (lihat index.php) */
 	public function as_role($role = '')
 	{
-		if (ENVIRONMENT !== 'development' || ! PF_LOCAL_REQUEST) show_404();
+		if ( ! Login_model::quick_login_allowed()) show_404();
 		$accounts = $this->user_model->by_role($role);
 		if ( ! $accounts) show_404();
 		$this->session->unset_userdata('redirect_after_login');
@@ -48,7 +44,6 @@ class Auth extends CI_Controller {
 		redirect('login');
 	}
 
-	/** Cookie "Ingat saya" yang masih sah → langsung masuk */
 	protected function _resume_remembered()
 	{
 		$user_id = $this->remember->user_from_cookie();
@@ -56,24 +51,21 @@ class Auth extends CI_Controller {
 		if ($user && $user['status_aktif']) $this->_sign_in($user);
 	}
 
-	/** @return string pesan kesalahan untuk form (berhasil → diarahkan, tidak kembali) */
+	/** @return string */
 	protected function _attempt_login()
 	{
-		try
-		{
+		try{
 			$user = $this->login_model->authenticate(array('email' => $this->input->post('email'), 'password' => $this->input->post('password'), 'ip' => $this->input->ip_address()));
 		}
-		catch (Domain_exception $e)
-		{
+		catch (Domain_exception $e){
 			return $e->getMessage();
 		}
 		$this->_sign_in($user, (bool) $this->input->post('remember'));
 	}
 
-	/** Akun pertama tiap role untuk tombol masuk cepat — hanya development dari laptop sendiri */
 	protected function _demo_accounts()
 	{
-		if (ENVIRONMENT !== 'development' || ! PF_LOCAL_REQUEST) return array();
+		if ( ! Login_model::quick_login_allowed()) return array();
 		$demo = array();
 		foreach (self::DEMO_ROLES as $role)
 		{
@@ -95,7 +87,6 @@ class Auth extends CI_Controller {
 		redirect($this->_is_safe_return($return_to) ? $return_to : 'dashboard');
 	}
 
-	/** Hanya path relatif aplikasi (cegah open redirect ke situs lain) */
 	protected function _is_safe_return($path)
 	{
 		return $path && preg_match('#^[a-z0-9/_\-?=&+.%]*$#i', $path) && strpos($path, '//') === FALSE;

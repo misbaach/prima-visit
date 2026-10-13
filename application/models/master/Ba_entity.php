@@ -5,9 +5,6 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 require_once __DIR__.'/Regional_master_entity.php';
 
 /**
- * Beauty Advisor (akun login role BA). Kota BA menentukan toko yang bisa dijadwalkan.
- * TL / Admin Wilayah hanya mengelola BA di wilayahnya.
- *
  * @property User_model       $user_model
  * @property Permission_model $permission_model
  */
@@ -74,14 +71,13 @@ class Ba_entity extends Regional_master_entity {
 		);
 	}
 
-	/** @return array ba_id => jumlah kunjungan sejak awal bulan */
+	/** @return array */
 	protected function _visits_this_month()
 	{
 		$rows = $this->db->select('ba_id, COUNT(*) n')->where('tanggal >=', date('Y-m-01'))->group_by('ba_id')->get('visits')->result_array();
 		return array_map('intval', array_column($rows, 'n', 'ba_id'));
 	}
 
-	/** BA lama dicek setelah validasi form (bukan di ensure_exists) agar urutan pesan sama dengan pemeriksaan wilayah */
 	public function ensure_exists($id)
 	{
 	}
@@ -95,7 +91,6 @@ class Ba_entity extends Regional_master_entity {
 		$this->user_model->save($id, array('role_id' => $this->permission_model->roles()['ba']['id']) + $input);
 	}
 
-	/** BA tanpa riwayat jadwal/kunjungan/surat boleh dihapus; selain itu cukup dinonaktifkan */
 	public function delete($id)
 	{
 		$this->_ensure_visible($id);

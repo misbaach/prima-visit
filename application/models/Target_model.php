@@ -2,10 +2,6 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-/**
- * Target KPI bulanan per toko atau per BA, dan realisasinya dari kunjungan + LogBook.
- * Metrik kosong (NULL) = tidak bertarget.
- */
 class Target_model extends MY_Model {
 
 	const METRICS = array(
@@ -16,26 +12,16 @@ class Target_model extends MY_Model {
 		'konversi'  => array('label' => 'Konversi beli',     'unit' => '%',         'decimal' => TRUE,  'max' => 100),
 	);
 
-	/**
-	 * Sasaran target: kolom di kpi_targets, kolom kunjungan untuk realisasi, filter wilayah (MY_Model),
-	 * sumber daftar entitas, dan label untuk pesan.
-	 */
 	const SUBJECTS = array(
 		'toko' => array('column' => 'store_id', 'visit_column' => 'v.store_id', 'scope' => 'where_store', 'entities' => '_store_entities', 'label' => 'toko'),
 		'ba'   => array('column' => 'ba_id',    'visit_column' => 'v.ba_id',    'scope' => 'where_ba',    'entities' => '_ba_entities',    'label' => 'BA'),
 	);
 
-	/* ------------------------------------------------------------------
-	 * Periode
-	 * ------------------------------------------------------------------ */
-
-	/** "2026-10" → "2026-10-01"; NULL bila tidak valid */
 	public static function periode_date($ym)
 	{
 		return preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', (string) $ym) ? $ym.'-01' : NULL;
 	}
 
-	/** Kemajuan waktu dalam periode: hari berjalan, jumlah hari, persen, apakah bulan ini */
 	public static function progress($periode)
 	{
 		$days       = (int) date('t', strtotime($periode));
@@ -44,7 +30,6 @@ class Target_model extends MY_Model {
 		return array('elapsed' => $elapsed, 'days' => $days, 'pct' => $days ? round($elapsed / $days * 100) : 0, 'current' => $periode === $this_month);
 	}
 
-	/** Satu periode bulanan lengkap: periode (Y-m-01), dari, sampai (akhir bulan), progress */
 	public static function period($periode)
 	{
 		return array('periode' => $periode, 'dari' => $periode, 'sampai' => date('Y-m-t', strtotime($periode)), 'progress' => self::progress($periode));
@@ -55,11 +40,8 @@ class Target_model extends MY_Model {
 		return date('Y-m-01', strtotime($periode.' -1 month'));
 	}
 
-	/* ------------------------------------------------------------------
-	 * Entitas & ringkasan
-	 * ------------------------------------------------------------------ */
 
-	/** @return array id => array(id, nama, sub, kota_id) — toko aktif atau BA aktif di wilayah pengguna */
+	/** @return array */
 	public function entities($type, $kota = 0)
 	{
 		return $this->{$this->_subject($type)['entities']}($kota ?: NULL);
@@ -81,13 +63,11 @@ class Target_model extends MY_Model {
 		}, $this->user_model->bas(TRUE, $kota));
 	}
 
-	/** Berapa entitas punya target, dan per metrik: berapa bertarget & berapa tercapai */
 	public function summary(array $entities, array $targets, array $real)
 	{
 		$with_target = array_intersect_key($targets, $entities);
 		$metrics     = array();
-		foreach (array_keys(self::METRICS) as $metric)
-		{
+		foreach (array_keys(self::METRICS) as $metric){
 			$metrics[$metric] = $this->_metric_summary($metric, $with_target, $real);
 		}
 		return array('punya' => count($with_target), 'total' => count($entities), 'metrics' => $metrics);
@@ -96,8 +76,7 @@ class Target_model extends MY_Model {
 	protected function _metric_summary($metric, array $targets, array $real)
 	{
 		$summary = array('target' => 0, 'tercapai' => 0);
-		foreach ($targets as $id => $target)
-		{
+		foreach ($targets as $id => $target){
 			if ($target[$metric] === NULL) continue;
 			$summary['target']++;
 			if ((isset($real[$id]) ? $real[$id][$metric] : 0) >= $target[$metric]) $summary['tercapai']++;
@@ -105,7 +84,6 @@ class Target_model extends MY_Model {
 		return $summary;
 	}
 
-	/** Target & realisasi bulan ini untuk dashboard BA */
 	public function ba_progress($ba_id)
 	{
 		$periode = date('Y-m-01');
@@ -119,11 +97,8 @@ class Target_model extends MY_Model {
 		);
 	}
 
-	/* ------------------------------------------------------------------
-	 * Target & realisasi
-	 * ------------------------------------------------------------------ */
 
-	/** @return array entity_id => baris target (metrik bertipe angka, NULL = tanpa target) */
+	/** @return array */
 	public function for_period($periode, $type)
 	{
 		$subject = $this->_subject($type);
@@ -131,8 +106,7 @@ class Target_model extends MY_Model {
 			->where('t.periode', $periode)->where('t.'.$subject['column'].' IS NOT NULL', NULL, FALSE);
 		$this->{$subject['scope']}('t.'.$subject['column']);
 		$targets = array();
-		foreach ($this->db->get()->result_array() as $row)
-		{
+		foreach ($this->db->get()->result_array() as $row){
 			$targets[(int) $row[$subject['column']]] = $this->_cast_target($row);
 		}
 		return $targets;
@@ -140,8 +114,7 @@ class Target_model extends MY_Model {
 
 	protected function _cast_target(array $row)
 	{
-		foreach (array_keys(self::METRICS) as $metric)
-		{
+		foreach (array_keys(self::METRICS) as $metric){
 			$row[$metric] = $row[$metric] === NULL ? NULL : ($metric === 'konversi' ? (float) $row[$metric] : (int) $row[$metric]);
 		}
 		return $row;
@@ -153,7 +126,7 @@ class Target_model extends MY_Model {
 		return isset($targets[(int) $ba_id]) ? $targets[(int) $ba_id] : NULL;
 	}
 
-	/** @return array entity_id => array(kunjungan, logbook, terjual, penjualan, konversi) */
+	/** @return array */
 	public function realization($periode, $type, $ids = NULL)
 	{
 		$subject = $this->_subject($type);
@@ -166,7 +139,6 @@ class Target_model extends MY_Model {
 		return $real;
 	}
 
-	/** Kunjungan + LogBook + item sebulan, dikelompokkan per $column (BA / toko / kota) */
 	protected function _realization_query($column, $periode)
 	{
 		$this->db->select($column.' AS k, COUNT(DISTINCT v.id) AS kunjungan, COUNT(DISTINCT l.id) AS logbook, '.self::SQL_SOLD_UNITS.' AS terjual, '
@@ -181,7 +153,6 @@ class Target_model extends MY_Model {
 			'konversi' => $row['logbook'] ? round($row['beli'] / $row['logbook'] * 100, 1) : 0.0);
 	}
 
-	/** Jumlah entitas yang punya target pada periode (wilayah pengguna) */
 	public function count_in($periode, $type)
 	{
 		$subject = $this->_subject($type);
@@ -189,15 +160,9 @@ class Target_model extends MY_Model {
 		return $this->db->where('periode', $periode)->where($subject['column'].' IS NOT NULL', NULL, FALSE)->count_all_results('kpi_targets');
 	}
 
-	/* ------------------------------------------------------------------
-	 * Simpan
-	 * ------------------------------------------------------------------ */
-
 	/**
-	 * Simpan isian tabel target sekaligus. Baris yang semua metriknya kosong menghapus target entitas itu.
-	 *
-	 * @param array $batch periode (Y-m-01 atau NULL bila tidak valid), type (toko|ba), rows (entity_id => array(metrik => isian))
-	 * @return array array(saved, deleted)
+	 * @param array $batch
+	 * @return array
 	 */
 	public function save_bulk(array $batch, $user_id)
 	{
@@ -206,8 +171,7 @@ class Target_model extends MY_Model {
 		$column = $this->_subject($batch['type'])['column'];
 		return $this->_transaction(function () use ($batch, $clean, $column, $user_id) {
 			$result = array('saved' => 0, 'deleted' => 0);
-			foreach ($clean as $id => $values)
-			{
+			foreach ($clean as $id => $values){
 				$outcome = $this->_store_target(array('periode' => $batch['periode'], $column => $id), $values, $user_id);
 				if ($outcome) $result[$outcome]++;
 			}
@@ -215,7 +179,6 @@ class Target_model extends MY_Model {
 		}, 'Gagal menyimpan target.');
 	}
 
-	/** Hanya entitas di wilayah pengguna; isian per metrik diperiksa format & batasnya */
 	protected function _ensure_batch(array $batch)
 	{
 		if ( ! $batch['periode']) throw new Domain_exception('Periode tidak valid.');
@@ -226,10 +189,8 @@ class Target_model extends MY_Model {
 	{
 		$valid = array_flip(array_keys($this->entities($type)));
 		$clean = array();
-		foreach ($rows as $id => $values)
-		{
-			if ( ! isset($valid[(int) $id]) || ! is_array($values))
-			{
+		foreach ($rows as $id => $values){
+			if ( ! isset($valid[(int) $id]) || ! is_array($values)){
 				throw new Domain_exception('Data '.$this->_subject($type)['label'].' tidak valid. Muat ulang halaman lalu coba lagi.');
 			}
 			$clean[(int) $id] = $this->_clean_values($values);
@@ -240,30 +201,27 @@ class Target_model extends MY_Model {
 	protected function _clean_values(array $values)
 	{
 		$clean = array();
-		foreach (self::METRICS as $metric => $def)
-		{
+		foreach (self::METRICS as $metric => $def){
 			$clean[$metric] = $this->_clean_value($def, isset($values[$metric]) ? $values[$metric] : '');
 		}
 		return $clean;
 	}
 
-	/** Isian kosong = NULL (tanpa target). Rupiah boleh bertitik/berawalan "Rp", desimal boleh berkoma. */
 	protected function _clean_value(array $def, $raw)
 	{
 		$value = trim((string) $raw);
 		$value = ! empty($def['currency']) ? preg_replace('/^Rp|[\s.]/i', '', $value) : str_replace(',', '.', $value);
 		if ($value === '') return NULL;
 		$format_ok = $def['decimal'] ? (bool) preg_match('/^\d+(\.\d{1,2})?$/', $value) : ctype_digit($value);
-		if ( ! $format_ok || (float) $value > $def['max'])
-		{
+		if ( ! $format_ok || (float) $value > $def['max']){
 			throw new Domain_exception($def['label'].' harus angka 0–'.number_format($def['max'], 0, ',', '.').($def['decimal'] ? '' : ' (bilangan bulat)').'.');
 		}
 		return $def['decimal'] ? round((float) $value, 2) : ( ! empty($def['currency']) ? (float) $value : (int) $value);
 	}
 
 	/**
-	 * @param array $key periode + kolom entitas
-	 * @return string|NULL saved | deleted | NULL (tidak berubah)
+	 * @param array $key 
+	 * @return string|NULL saved | deleted | NULL
 	 */
 	protected function _store_target(array $key, array $values, $user_id)
 	{
@@ -284,17 +242,14 @@ class Target_model extends MY_Model {
 
 	protected function _has_changed(array $old, array $values)
 	{
-		foreach ($values as $metric => $value)
-		{
+		foreach ($values as $metric => $value){
 			if (($old[$metric] === NULL) !== ($value === NULL) || ($value !== NULL && (float) $old[$metric] != (float) $value)) return TRUE;
 		}
 		return FALSE;
 	}
 
 	/**
-	 * Salin target bulan lalu ke $periode untuk entitas yang belum punya target (wilayah pengguna).
-	 *
-	 * @return int jumlah target yang disalin
+	 * @return int
 	 */
 	public function copy_previous($periode, $type, $user_id)
 	{
@@ -305,7 +260,6 @@ class Target_model extends MY_Model {
 		return count($rows);
 	}
 
-	/** Target bulan $from yang entitasnya belum punya target di bulan $to */
 	protected function _copyable_rows($from, $to, $type)
 	{
 		$subject = $this->_subject($type);
@@ -317,7 +271,6 @@ class Target_model extends MY_Model {
 		return $this->db->get()->result_array();
 	}
 
-	/** Selain "toko" dianggap "ba" */
 	protected function _subject($type)
 	{
 		return self::SUBJECTS[$type === 'toko' ? 'toko' : 'ba'];

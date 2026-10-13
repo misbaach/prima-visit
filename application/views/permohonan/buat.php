@@ -1,5 +1,5 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
-/** Variabel: $stores, $store_id, $products (Tester|Sample|Jual => [id, kode, nama, satuan] — Sample tanpa kode), $stok (store_id => produk_id => stok produk jual), $my_ttd (data URI tanda tangan BA | NULL) */
+/** Variabel: $stores, $store_id, $products (Tester|Sample|Jual => [id, kode, nama, satuan] — kode hanya untuk Jual), $stok (store_id => produk_id => stok produk jual), $my_ttd (data URI tanda tangan BA | NULL), $tanpa_tl (kota BA belum punya Team Leader → langsung Manager Retail) */
 $groups = array(
 	'Tester' => array('label' => 'Tester', 'hint' => 'Produk tester untuk dicobakan ke customer di toko.'),
 	'Sample' => array('label' => 'Sample', 'hint' => 'Sachet sample untuk dibagikan ke customer.'),
@@ -7,7 +7,8 @@ $groups = array(
 );
 ?>
 
-<?= page_header('Buat Surat Permohonan', 'Surat divalidasi Team Leader lalu Manager Retail; surat berisi Produk Jual juga divalidasi Admin Wilayah dan ditandatangani pihak toko. Anda mendapat notifikasi di setiap tahap penting.') ?>
+<?= page_header('Buat Surat Permohonan', ($tanpa_tl ? 'Kota Anda belum punya Team Leader, jadi surat langsung divalidasi Manager Retail' : 'Surat divalidasi Team Leader lalu Manager Retail')
+	.'; surat berisi Produk Jual juga divalidasi Admin Wilayah dan ditandatangani pihak toko. Anda mendapat notifikasi di setiap tahap penting.') ?>
 
 <?php if ( ! $stores): ?>
 	<section class="<?= UI_CARD ?>"><?= empty_state('Belum ada toko di kota tugas Anda', 'Hubungi Admin untuk mengatur kota tugas dan toko.', 'store') ?></section>

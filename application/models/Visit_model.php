@@ -3,20 +3,14 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Kunjungan BA ke toko sesuai jadwal: check-in → (LogBook) → check-out. Kunjungan yang lupa di-check-out
- * ditutup otomatis keesokan harinya (status "Ditutup Otomatis").
- *
  * @property Holiday_model $holiday_model
  */
 class Visit_model extends MY_Model {
 
-	/** Format jam absen eksternal (mesin absen toko), JJ:MM */
 	const TIME_PATTERN = '/^([01]\d|2[0-3]):[0-5]\d$/';
 
 	/**
-	 * Tutup kunjungan yang masih berjalan dari hari sebelumnya, dan tandai jadwalnya selesai.
-	 *
-	 * @return int jumlah kunjungan yang ditutup
+	 * @return int
 	 */
 	public function auto_close_stale()
 	{
@@ -29,14 +23,8 @@ class Visit_model extends MY_Model {
 		return $closed;
 	}
 
-	/* ------------------------------------------------------------------
-	 * Kunjungan hari ini (BA)
-	 * ------------------------------------------------------------------ */
-
 	/**
-	 * Kartu kunjungan hari ini: ada = punya jadwal; tanpa jadwal berisi keterangan libur bila hari libur.
-	 *
-	 * @return array ada, schedule_id, store_id, id (kunjungan), ba_id, toko, retailer, kota, alamat, status, check_in, check_out, absen
+	 * @return array 
 	 */
 	public function today_card($ba_id)
 	{
@@ -89,7 +77,7 @@ class Visit_model extends MY_Model {
 		return $this->db->get_where('visits', array('ba_id' => (int) $ba_id, 'tanggal' => date('Y-m-d'), 'status' => 'Berjalan'))->row_array();
 	}
 
-	/** @return array kartu kunjungan terbaru (lihat today_card) */
+	/** @return array */
 	public function check_in($ba_id, $absen = NULL)
 	{
 		$card = $this->today_card($ba_id);
@@ -101,7 +89,7 @@ class Visit_model extends MY_Model {
 		return $this->today_card($ba_id);
 	}
 
-	/** @return array kartu kunjungan terbaru (lihat today_card) */
+	/** @return array */
 	public function check_out($ba_id)
 	{
 		$card = $this->today_card($ba_id);
@@ -113,7 +101,6 @@ class Visit_model extends MY_Model {
 		return $this->today_card($ba_id);
 	}
 
-	/** Jam absen mesin toko (opsional, NULL = hapus) — hanya saat kunjungan berjalan */
 	public function set_attendance_time($ba_id, $absen)
 	{
 		$card = $this->today_card($ba_id);
@@ -121,11 +108,6 @@ class Visit_model extends MY_Model {
 		$this->db->where('id', $card['id'])->update('visits', array('jam_absen_eksternal' => $absen ?: NULL));
 	}
 
-	/* ------------------------------------------------------------------
-	 * Pemantauan (TL / Admin)
-	 * ------------------------------------------------------------------ */
-
-	/** Semua jadwal hari ini di wilayah pengguna beserta status kunjungan & jumlah LogBook-nya */
 	public function today_overview()
 	{
 		$rows = $this->db->select("u.nama_lengkap AS ba, s.nama_toko AS toko, c.nama_kota AS kota, v.waktu_check_in, v.waktu_check_out,
@@ -146,9 +128,7 @@ class Visit_model extends MY_Model {
 	}
 
 	/**
-	 * Riwayat kunjungan terbaru.
-	 *
-	 * @param array $f dari, sampai, ba, toko, status
+	 * @param array $f
 	 */
 	public function history(array $f, $limit = NULL, $offset = 0)
 	{
@@ -171,7 +151,6 @@ class Visit_model extends MY_Model {
 		));
 	}
 
-	/** Ringkasan riwayat untuk filter yang sama: total, ditutup otomatis, rata-rata durasi (menit), jumlah LogBook */
 	public function history_stats(array $f)
 	{
 		$this->_history_query($f);

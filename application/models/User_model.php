@@ -3,9 +3,6 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Akun pengguna: pencarian, wilayah data, kelola akun (Admin), dan berkas tanda tangan akun.
- * Kata sandi: Password_model. Masuk & brute force: Login_model. "Ingat saya": Remember_token_model.
- *
  * @property Master_model         $master_model
  * @property Area_model           $area_model
  * @property Permission_model     $permission_model
@@ -13,11 +10,6 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class User_model extends MY_Model {
 
-	/* ------------------------------------------------------------------
-	 * Pencarian
-	 * ------------------------------------------------------------------ */
-
-	/** Akun lengkap termasuk hash kata sandi (untuk verifikasi) */
 	public function find($id)
 	{
 		return $this->_cast($this->_base()->where('u.id', (int) $id)->get()->row_array());
@@ -28,13 +20,11 @@ class User_model extends MY_Model {
 		return $this->_cast($this->_base()->where('u.email', strtolower(trim($email)))->get()->row_array());
 	}
 
-	/** Semua akun (role tertinggi dulu), tanpa hash kata sandi */
 	public function all()
 	{
 		return $this->_public_rows($this->_base()->order_by('r.id DESC, u.nama_lengkap')->get()->result_array());
 	}
 
-	/** BA di wilayah pengguna (opsional: aktif saja / satu kota), id => akun */
 	public function bas($active_only = FALSE, $kota_id = NULL)
 	{
 		$this->_base()->where('r.kode', 'ba');
@@ -45,7 +35,6 @@ class User_model extends MY_Model {
 		return array_column($rows, NULL, 'id');
 	}
 
-	/** Akun aktif satu role (masuk cepat development) */
 	public function by_role($kode)
 	{
 		return $this->_public_rows($this->_base()->where('r.kode', $kode)->where('u.status_aktif', 1)->order_by('u.nama_lengkap')->get()->result_array());
@@ -77,20 +66,11 @@ class User_model extends MY_Model {
 		return $row;
 	}
 
-	/** Baris akun tanpa hash kata sandi */
 	protected function _public_rows(array $rows)
 	{
 		return array_map(function ($row) { unset($row['kata_sandi']); return $this->_cast($row); }, $rows);
 	}
 
-	/* ------------------------------------------------------------------
-	 * Wilayah data
-	 * ------------------------------------------------------------------ */
-
-	/**
-	 * Kota yang datanya boleh dilihat pengguna; NULL = semua wilayah (Admin, BA, Manager Retail nasional).
-	 * Team Leader & Manager Retail berkota: kota tugasnya. Admin Wilayah: semua kota di provinsinya. Belum diatur = array kosong.
-	 */
 	public function region_city_ids(array $user)
 	{
 		if ($user['role'] === 'admin_wilayah') return $this->_city_ids_in_province($user['provinsi_kode']);
@@ -106,10 +86,6 @@ class User_model extends MY_Model {
 		return array_column($this->master_model->cities_in_province($provinsi_kode), 'id');
 	}
 
-	/**
-	 * Wilayah untuk tampilan: NULL = semua wilayah. kota_id = kota tugas bila wilayahnya satu kota (TL), 0 bila provinsi / belum ada;
-	 * kota_ids = semua kota yang boleh dilihat; nama = "Kediri" (TL) atau "Jawa Timur" (Admin Wilayah); NULL bila belum diatur.
-	 */
 	public function region_info(array $user, $city_ids)
 	{
 		if ($city_ids === NULL) return NULL;
@@ -122,16 +98,10 @@ class User_model extends MY_Model {
 		);
 	}
 
-	/* ------------------------------------------------------------------
-	 * Kelola akun (Admin)
-	 * ------------------------------------------------------------------ */
-
 	/**
-	 * Simpan akun dari halaman Pengguna. Role berwilayah: BA → kota tugas; Admin Wilayah → provinsi (bukan kota).
-	 *
-	 * @param array $input id, nama_lengkap, email, role, kota_id, provinsi_kode, password (akun baru), status_aktif
-	 * @param array $admin akun yang menyimpan — role & status akunnya sendiri tidak bisa diubah
-	 * @return int id
+	 * @param array $input 
+	 * @param array $admin 
+	 * @return int 
 	 */
 	public function save_account(array $input, array $admin)
 	{
@@ -145,7 +115,7 @@ class User_model extends MY_Model {
 		return $this->save($id, $data);
 	}
 
-	/** @return array kota_id & provinsi_kode sesuai role (Admin Wilayah: provinsi; lainnya: kota) */
+	/** @return array */
 	protected function _account_area(array $input)
 	{
 		$this->load->model(array('master_model', 'area_model'));
@@ -164,9 +134,7 @@ class User_model extends MY_Model {
 	}
 
 	/**
-	 * Insert / update baris akun. Kata sandi (bila diisi) dibuat Admin → pemilik wajib menggantinya saat pertama masuk.
-	 *
-	 * @return int id
+	 * @return int
 	 */
 	public function save($id, array $data)
 	{
@@ -195,9 +163,7 @@ class User_model extends MY_Model {
 	}
 
 	/**
-	 * Aktif / nonaktifkan akun lain. Akun nonaktif langsung kehilangan sesi "Ingat saya".
-	 *
-	 * @return array akun
+	 * @return array
 	 */
 	public function change_status($id, $active, $admin_id)
 	{
@@ -215,7 +181,6 @@ class User_model extends MY_Model {
 		$this->db->where('id', (int) $id)->update('users', array('login_terakhir' => date('Y-m-d H:i:s')));
 	}
 
-	/** Punya jadwal, pergerakan stok, surat, atau riwayat persetujuan → tidak boleh dihapus (cukup dinonaktifkan) */
 	public function has_history($id)
 	{
 		return $this->db->where('ba_id', (int) $id)->count_all_results('schedules') > 0
@@ -230,11 +195,7 @@ class User_model extends MY_Model {
 		return $this->db->where('id', (int) $id)->delete('users');
 	}
 
-	/* ------------------------------------------------------------------
-	 * Tanda tangan akun
-	 * ------------------------------------------------------------------ */
-
-	/** Pasang tanda tangan baru; @return string|NULL berkas lama yang boleh dihapus dari disk */
+	/** @return string|NULL */
 	public function replace_signature(array $user, $file)
 	{
 		$this->db->where('id', (int) $user['id'])->update('users', array('ttd_file' => $file, 'ttd_diperbarui' => date('Y-m-d H:i:s')));
@@ -243,9 +204,7 @@ class User_model extends MY_Model {
 	}
 
 	/**
-	 * Kosongkan tanda tangan akun.
-	 *
-	 * @return string|NULL berkas lama yang boleh dihapus dari disk — NULL bila tidak ada atau masih dipakai surat (surat lama harus tetap utuh)
+	 * @return string|NULL
 	 */
 	public function clear_signature($id)
 	{
@@ -254,10 +213,6 @@ class User_model extends MY_Model {
 		return $old && ! $this->signature_in_use($old) ? $old : NULL;
 	}
 
-	/**
-	 * Berkas tanda tangan masih dipakai akun lain atau surat: kolom lama stock_requests.ttd_file, tanda tangan pemohon (BA),
-	 * atau riwayat tahap persetujuan (TL / MR / Admin Wilayah). Berkas yang dipakai tidak boleh dihapus dari disk.
-	 */
 	public function signature_in_use($file)
 	{
 		return $this->db->where('ttd_file', $file)->count_all_results('users') > 0

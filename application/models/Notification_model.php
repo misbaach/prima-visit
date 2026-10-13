@@ -3,20 +3,15 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Notifikasi di topbar, dihitung saat halaman dibuka (tanpa tabel antrean). Tiap item punya kunci unik;
- * kunci yang sudah dibaca disimpan di notification_reads (60 hari), sehingga kejadian baru = kunci baru.
- * Kolom html dirakit aman di sini (teks data selalu di-escape).
- *
  * @property Stock_model         $stock_model
  * @property Visit_model         $visit_model
  * @property Stock_request_model $stock_request_model
  */
 class Notification_model extends MY_Model {
 
-	/** Catatan "sudah dibaca" lebih lama dari ini dihapus */
 	const READ_RETENTION_DAYS = 60;
 
-	/** @return array item notifikasi (key, icon, color, url, html, read) */
+	/** @return array */
 	public function for_user(array $user, array $perms)
 	{
 		$items = $this->items($user, $perms);
@@ -34,7 +29,6 @@ class Notification_model extends MY_Model {
 		);
 	}
 
-	/** Produk jual menipis/habis — BA: hanya toko jadwalnya hari ini */
 	protected function _stock_items(array $user)
 	{
 		$this->load->model(array('stock_model', 'visit_model'));
@@ -48,7 +42,6 @@ class Notification_model extends MY_Model {
 		}, $this->stock_model->low_stock($scope, 3));
 	}
 
-	/** Surat permohonan: menunggu validasi pengguna, menunggu TTD toko (BA), dan keputusan atas surat BA */
 	protected function _request_items(array $user, array $perms)
 	{
 		$this->load->model(array('stock_request_model', 'request_approval_model'));
@@ -66,7 +59,6 @@ class Notification_model extends MY_Model {
 			'url' => 'permohonan?status=aksi', 'html' => '<b class="font-medium text-ink-900">'.(int) $count.' surat permohonan</b> produk menunggu validasi Anda.'));
 	}
 
-	/** BA: surat produk jual yang tinggal menunggu tanda tangan toko */
 	protected function _awaiting_store_items($ba_id)
 	{
 		$count = $this->stock_request_model->count_waiting(array(), $ba_id);
@@ -75,7 +67,6 @@ class Notification_model extends MY_Model {
 			'url' => 'permohonan?status=aksi', 'html' => '<b class="font-medium text-ink-900">'.(int) $count.' surat</b> sudah disetujui & menunggu <b class="font-medium text-ink-900">tanda tangan toko</b>.'));
 	}
 
-	/** Kabar keputusan atas surat BA (kunci per surat & status) */
 	protected function _decision_item(array $r)
 	{
 		$approved = $r['status'] === 'Disetujui';
@@ -86,7 +77,6 @@ class Notification_model extends MY_Model {
 				.($r['pemutus'] ? ' oleh '.html_escape($r['pemutus']) : '').($approved ? '.' : ': '.html_escape($r['alasan_penolakan'])));
 	}
 
-	/** Kunjungan kemarin yang ditutup otomatis (lupa check-out) */
 	protected function _auto_close_items()
 	{
 		$this->load->model('visit_model');
@@ -97,7 +87,7 @@ class Notification_model extends MY_Model {
 			'html' => (int) $count.' kunjungan kemarin ditutup otomatis oleh sistem.'));
 	}
 
-	/** @return array kunci yang sudah dibaca => TRUE */
+	/** @return array */
 	public function read_keys($user_id, array $keys)
 	{
 		if ( ! $keys) return array();
@@ -108,8 +98,7 @@ class Notification_model extends MY_Model {
 	public function mark_read($user_id, array $keys)
 	{
 		$now = date('Y-m-d H:i:s');
-		foreach (array_unique($keys) as $key)
-		{
+		foreach (array_unique($keys) as $key){
 			$this->_insert_ignore('notification_reads', array('user_id' => (int) $user_id, 'notif_key' => mb_substr($key, 0, 120), 'dibaca_pada' => $now));
 		}
 		$this->db->where('dibaca_pada <', date('Y-m-d H:i:s', strtotime('-'.self::READ_RETENTION_DAYS.' days')))->delete('notification_reads');

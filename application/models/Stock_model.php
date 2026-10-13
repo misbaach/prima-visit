@@ -2,19 +2,12 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-/**
- * Stok Produk Jual per toko dan riwayat pergerakannya.
- * Hanya Produk Jual yang punya stok; tester dicatat kondisinya (Tester_condition_model), sample tanpa pencatatan stok
- * (jumlahnya tetap tercatat di LogBook). Stok berkurang otomatis dari penjualan di LogBook.
- */
 class Stock_model extends MY_Model {
 
-	/** Satu-satunya jenis produk yang punya stok */
 	const STOCKED_TYPE = 'Jual';
-
-	/** Jenis perubahan stok manual (stok.manage) */
 	const INBOUND    = 'Penambahan Manual';
 	const STOCK_TAKE = 'Stok Opname';
+	const MOVEMENT_LABELS = array(self::INBOUND => 'Barang masuk', 'Penyesuaian' => 'Stok opname', 'LogBook' => 'Terjual');
 
 	public function __construct()
 	{
@@ -22,14 +15,6 @@ class Stock_model extends MY_Model {
 		$this->load->model(array('tester_condition_model', 'master_model'));
 	}
 
-	/* ------------------------------------------------------------------
-	 * Daftar stok toko
-	 * ------------------------------------------------------------------ */
-
-	/**
-	 * Produk aktif di satu toko: stok & terjual 7 hari (Produk Jual) atau kondisi (tester), lengkap dengan status,
-	 * perhatian & urgensi (lihat _assess_stock / Tester_condition_model::assess).
-	 */
 	public function store_items($store_id, array $jenis = array('Jual', 'Tester'))
 	{
 		$rows = $this->_store_items_query((int) $store_id, $jenis)->get()->result_array();
@@ -50,7 +35,6 @@ class Stock_model extends MY_Model {
 			->order_by("FIELD(p.jenis, 'Jual', 'Tester', 'Sample'), p.nama_produk", '', FALSE);
 	}
 
-	/** Subquery: unit terjual per produk di toko ini dalam 7 hari terakhir */
 	protected function _sold_last_week_sql($store_id)
 	{
 		return $this->db->select('COALESCE(SUM(m.jumlah), 0)', FALSE)->from('stock_movements m')
@@ -67,7 +51,6 @@ class Stock_model extends MY_Model {
 		return $item;
 	}
 
-	/** Produk berstok: perlu perhatian bila menipis/habis; urgensi makin besar makin mendesak (stok minus = perlu stok opname) */
 	protected function _assess_stock(array $item)
 	{
 		$status    = $item['terdistribusi'] ? stock_status($item['stok'], $item['batas_stok_minimum']) : 'Belum diisi';
@@ -76,7 +59,6 @@ class Stock_model extends MY_Model {
 			'perhatian' => $attention, 'urgensi' => $attention ? 2 - $item['stok'] / max(1, $item['batas_stok_minimum']) : 0));
 	}
 
-	/** Yang perlu perhatian di atas (paling mendesak dulu), sisanya urut nama */
 	public function sort_by_attention(array $items)
 	{
 		usort($items, function ($a, $b) {
@@ -87,7 +69,6 @@ class Stock_model extends MY_Model {
 		return $items;
 	}
 
-	/** Kartu ringkasan halaman stok (stok hanya Produk Jual; tester = kondisi) */
 	public function summarize(array $items)
 	{
 		$by_type = array('Jual' => array(), 'Tester' => array());
@@ -125,8 +106,6 @@ class Stock_model extends MY_Model {
 	}
 
 	/**
-	 * Ringkasan "perlu perhatian" untuk dashboard BA: maks. $limit produk paling mendesak per jenis.
-	 *
 	 * @return array('groups' => array('Jual'|'Tester' => array('items' => [...], 'total' => n)), 'tester_belum_dicek' => n, 'ada_produk' => bool,
 	 *               'counts' => array('Tester' => array(Baik, Kurang baik, Belum dicek => n), 'Jual' => array(Aman, Menipis, Habis, Belum diisi => n)))
 	 */
@@ -134,8 +113,7 @@ class Stock_model extends MY_Model {
 	{
 		$items  = $this->store_items($store_id);
 		$groups = array('Jual' => array(), 'Tester' => array());
-		foreach ($items as $item)
-		{
+		foreach ($items as $item){
 			if ($item['perhatian']) $groups[$item['jenis']][] = $item;
 		}
 		return array(
@@ -157,24 +135,19 @@ class Stock_model extends MY_Model {
 	protected function _status_counts(array $items)
 	{
 		$counts = array('Tester' => array('Baik' => 0, 'Kurang baik' => 0, 'Belum dicek' => 0), 'Jual' => array('Aman' => 0, 'Menipis' => 0, 'Habis' => 0, 'Belum diisi' => 0));
-		foreach ($items as $item)
-		{
+		foreach ($items as $item){
 			if (isset($counts[$item['jenis']][$item['status']])) $counts[$item['jenis']][$item['status']]++;
 		}
 		return $counts;
 	}
 
 	/**
-	 * Pilihan produk form LogBook: Jual membawa stok toko (yang stoknya habis tidak bisa dipilih di form),
-	 * Sample tanpa stok, tester berisi "Habis" tidak ditampilkan.
-	 *
 	 * @return array('Tester' => [...], 'Sample' => [...], 'Jual' => [...])
 	 */
 	public function logbook_products($store_id)
 	{
 		$options = array('Tester' => array(), 'Sample' => $store_id ? $this->_sample_options() : array(), 'Jual' => array());
-		foreach ($store_id ? $this->store_items($store_id) : array() as $item)
-		{
+		foreach ($store_id ? $this->store_items($store_id) : array() as $item){
 			if ($item['jenis'] === 'Tester' && ! $item['tersedia']) continue;
 			$options[$item['jenis']][] = array('id' => $item['id'], 'kode' => $item['kode_barang'], 'nama' => $item['nama_produk'], 'satuan' => $item['satuan'],
 				'stok' => $item['stok'], 'min' => $item['batas_stok_minimum'], 'harga' => $item['harga'] !== NULL ? (int) $item['harga'] : NULL);
@@ -190,14 +163,8 @@ class Stock_model extends MY_Model {
 		}, $rows);
 	}
 
-	/* ------------------------------------------------------------------
-	 * Stok lintas toko
-	 * ------------------------------------------------------------------ */
-
 	/**
-	 * Produk Jual yang stoknya ≤ batas minimum di toko aktif (wilayah pengguna), stok terkecil dulu.
-	 *
-	 * @param int[]|NULL $store_ids batasi ke toko ini (array kosong = tidak ada); NULL = semua toko
+	 * @param int[]|NULL $store_ids
 	 */
 	public function low_stock($store_ids = NULL, $limit = NULL)
 	{
@@ -218,7 +185,7 @@ class Stock_model extends MY_Model {
 		$this->where_kota('s.kota_id');
 	}
 
-	/** @return array produk_id => array(total, menipis, toko) untuk toko aktif di wilayah pengguna (produk tanpa stok tidak ada) */
+	/** @return array */
 	public function totals_by_product()
 	{
 		$this->db->select('ss.produk_id, SUM(ss.stok) AS total, SUM(ss.stok <= p.batas_stok_minimum) AS menipis, COUNT(*) AS toko', FALSE)
@@ -226,17 +193,14 @@ class Stock_model extends MY_Model {
 			->where(array('s.status_aktif' => 1, 'p.jenis' => self::STOCKED_TYPE))->group_by('ss.produk_id');
 		$this->where_kota('s.kota_id');
 		$totals = array();
-		foreach ($this->db->get()->result_array() as $r)
-		{
+		foreach ($this->db->get()->result_array() as $r){
 			$totals[(int) $r['produk_id']] = array('total' => (int) $r['total'], 'menipis' => (int) $r['menipis'], 'toko' => (int) $r['toko']);
 		}
 		return $totals;
 	}
 
 	/**
-	 * Stok Produk Jual per toko untuk banyak toko sekaligus (form surat permohonan).
-	 *
-	 * @return array store_id => array(produk_id => stok); produk yang belum pernah diisi di toko itu tidak ada di daftar
+	 * @return array
 	 */
 	public function jual_stock_map(array $store_ids)
 	{
@@ -244,14 +208,12 @@ class Stock_model extends MY_Model {
 		if ( ! $map) return array();
 		$rows = $this->db->select('ss.store_id, ss.produk_id, ss.stok')->from('store_stocks ss')->join('products p', 'p.id = ss.produk_id')
 			->where('p.jenis', self::STOCKED_TYPE)->where_in('ss.store_id', array_keys($map))->get()->result_array();
-		foreach ($rows as $r)
-		{
+		foreach ($rows as $r){
 			$map[(int) $r['store_id']][(int) $r['produk_id']] = (int) $r['stok'];
 		}
 		return $map;
 	}
 
-	/** Riwayat pergerakan stok terbaru (satu toko atau semua toko di wilayah pengguna) */
 	public function movements($store_id = NULL, $limit = 20)
 	{
 		$this->db->select('m.*, p.nama_produk AS produk, p.jenis, p.satuan, u.nama_lengkap AS oleh, s.nama_toko AS toko')
@@ -262,11 +224,6 @@ class Stock_model extends MY_Model {
 		return array_map(function ($m) { return array_merge($m, array('waktu' => substr($m['waktu'], 0, 16))); }, $rows);
 	}
 
-	/* ------------------------------------------------------------------
-	 * Perubahan stok
-	 * ------------------------------------------------------------------ */
-
-	/** Kunci baris stok (dibuat dengan stok 0 bila belum ada) sampai transaksi selesai; mengembalikan stok saat ini */
 	public function lock_stock($store_id, $produk_id)
 	{
 		$key = array('store_id' => (int) $store_id, 'produk_id' => (int) $produk_id);
@@ -277,9 +234,7 @@ class Stock_model extends MY_Model {
 	}
 
 	/**
-	 * Ubah stok lalu catat pergerakannya. Panggil di dalam transaksi, setelah lock_stock().
-	 *
-	 * @param array $movement store_id, produk_id, delta (+ masuk / − keluar), sumber, user_id, [referensi_id], [catatan]
+	 * @param array
 	 */
 	public function record_movement(array $movement)
 	{
@@ -301,12 +256,8 @@ class Stock_model extends MY_Model {
 	}
 
 	/**
-	 * Ubah stok Produk Jual di satu toko (stok.manage).
-	 * - Penambahan Manual: barang masuk, jumlah = banyaknya (≥ 1).
-	 * - Stok Opname: jumlah = hasil hitung fisik (≥ 0); selisih terhadap stok sistem dicatat sebagai Penyesuaian.
-	 *
-	 * @param array $change store_id, produk_id, jenis (INBOUND | STOCK_TAKE), jumlah, catatan
-	 * @return array array(produk, satuan, toko, stok, selisih)
+	 * @param array $change
+	 * @return array 
 	 */
 	public function adjust(array $change, $user_id)
 	{
@@ -334,21 +285,19 @@ class Stock_model extends MY_Model {
 		if ($product['jenis'] !== self::STOCKED_TYPE) $this->_reject_change('Stok hanya dicatat untuk Produk Jual.');
 	}
 
-	/** Kesalahan perubahan stok ditampilkan di field jumlah */
 	protected function _reject_change($message)
 	{
 		throw new Domain_exception($message, array('jumlah' => $message));
 	}
 
-	/** @return array array(stok => stok baru, selisih => perubahan) */
+	/** @return array */
 	protected function _apply_change(array $change, $user_id)
 	{
 		$current = $this->lock_stock($change['store_id'], $change['produk_id']);
 		$jumlah  = (int) $change['jumlah'];
 		$opname  = $change['jenis'] === self::STOCK_TAKE;
 		$delta   = $opname ? $jumlah - $current : $jumlah;
-		if ($delta !== 0)
-		{
+		if ($delta !== 0){
 			$note = $opname ? trim('Stok opname: fisik '.$jumlah.', sistem '.$current.'. '.$change['catatan']) : (string) $change['catatan'];
 			$this->record_movement(array('store_id' => $change['store_id'], 'produk_id' => $change['produk_id'], 'delta' => $delta,
 				'sumber' => $opname ? 'Penyesuaian' : self::INBOUND, 'user_id' => $user_id, 'catatan' => $note));

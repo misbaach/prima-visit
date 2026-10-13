@@ -4,14 +4,12 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 require_once __DIR__.'/Master_entity.php';
 
-/** Jaringan retail tempat toko berada */
 class Retailer_entity extends Master_entity {
 
 	const KEY        = 'retailer';
 	const PERMISSION = 'master.kota';
 	const MENU       = 'm_retailer';
 	const TABLE      = 'retailers';
-
 	const COLUMNS = array(
 		array('key' => 'nama',   'label' => 'Nama retailer', 'type' => 'title'),
 		array('key' => 'toko',   'label' => 'Jumlah toko', 'type' => 'number'),

@@ -2,14 +2,6 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-/**
- * Surat permohonan produk: HTML (halaman & PDF), PDF (dompdf), dan email ke distributor + Admin Wilayah.
- *
- * Email dikirim lewat SMTP bila SMTP_HOST diatur (config/email.php). Tanpa SMTP, email disimpan sebagai
- * file .eml di application/cache/outbox/ (status "Disimpan") agar alur tetap bisa dicoba & diperiksa.
- *
- * Data surat ($letter) = hasil Stock_request_model::find().
- */
 class Request_letter {
 
 	const OUTBOX_DIR = 'cache/outbox/';
@@ -24,20 +16,17 @@ class Request_letter {
 		$this->CI->load->model('request_approval_model');
 	}
 
-	/** Isi surat (dipakai halaman & PDF) */
 	public function html(array $letter)
 	{
 		$data = array('r' => $letter, 'ttd' => $this->_signature_images($letter), 'step_labels' => Request_approval_model::STEP_LABELS);
 		return $this->CI->load->view('permohonan/_surat', $data, TRUE);
 	}
 
-	/** Gambar tanda tangan per pihak: tahap yang menyetujui, toko, dan pemohon (BA) */
 	protected function _signature_images(array $letter)
 	{
 		$signature = $this->CI->signature;
 		$images    = array();
-		foreach ($letter['approvals'] as $step => $approval)
-		{
+		foreach ($letter['approvals'] as $step => $approval){
 			$images[$step] = $approval['keputusan'] === 'Disetujui' ? $signature->data_uri($approval['ttd_file']) : NULL;
 		}
 		$images['TOKO'] = $signature->data_uri($letter['ttd_toko_file']);
@@ -45,7 +34,6 @@ class Request_letter {
 		return $images;
 	}
 
-	/** File PDF (A4) */
 	public function pdf(array $letter)
 	{
 		$html = $this->CI->load->view('permohonan/pdf', array('surat' => $this->html($letter), 'r' => $letter), TRUE);
@@ -61,21 +49,17 @@ class Request_letter {
 		return 'Surat-Permohonan-'.str_replace('/', '-', $letter['nomor']).'.pdf';
 	}
 
-	/** Penerima email: distributor kota toko + Admin Wilayah provinsi toko (unik, valid) */
 	public function recipients(array $letter)
 	{
 		$emails = array_merge(preg_split('/[\s,;]+/', (string) $letter['email_distributor']), array_column($letter['penanggung']['AW'], 'email'));
 		$valid  = array();
-		foreach ($emails as $email)
-		{
+		foreach ($emails as $email){
 			if (filter_var($email, FILTER_VALIDATE_EMAIL)) $valid[strtolower($email)] = $email;
 		}
 		return array_values($valid);
 	}
 
 	/**
-	 * Kirim surat (PDF terlampir) ke distributor & Admin Wilayah, lalu catat di email_log.
-	 *
 	 * @return array array(status => Terkirim|Disimpan|Gagal, pesan => string)
 	 */
 	public function send_email(array $letter, $user_id)
@@ -89,7 +73,7 @@ class Request_letter {
 		return array('status' => $result['status'], 'pesan' => $result['pesan']);
 	}
 
-	/** @return array hasil kirim: status, log (disimpan di email_log), pesan (untuk pengguna) */
+	/** @return array hasil kirim: status, log, pesan */
 	protected function _no_recipient(array $letter)
 	{
 		$province = $letter['nama_provinsi'] ? 'provinsi '.$letter['nama_provinsi'] : '(provinsi kota belum diatur)';
@@ -131,7 +115,6 @@ class Request_letter {
 			: array('status' => 'Gagal', 'log' => $error, 'pesan' => 'Email gagal dikirim: '.mb_substr((string) $error, 0, 200));
 	}
 
-	/** Simpan email lengkap (MIME, PDF terlampir) sebagai .eml — bisa dibuka di aplikasi email */
 	protected function _save_outbox(array $config, array $mail, $nomor)
 	{
 		$dir = PF_STORAGE_DIR.self::OUTBOX_DIR;
@@ -167,7 +150,6 @@ class Request_letter {
 		return '--'.$boundary."\r\n".$headers."\r\n\r\n".chunk_split(base64_encode($content));
 	}
 
-	/** Header email non-ASCII (RFC 2047) */
 	protected function _mime_word($text)
 	{
 		return '=?UTF-8?B?'.base64_encode($text).'?=';

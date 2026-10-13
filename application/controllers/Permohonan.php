@@ -3,10 +3,6 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Surat permohonan produk dengan persetujuan bertingkat (lihat Request_approval_model):
- * Tester/Sample: BA → Team Leader → Manager Retail.
- * Produk Jual:   BA → Team Leader → Manager Retail → Admin Wilayah → TTD Toko (kanvas) → email ke distributor & Admin Wilayah.
- *
  * @property Stock_request_model    $stock_request_model
  * @property Request_approval_model $request_approval_model
  * @property Master_model           $master_model
@@ -16,12 +12,10 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class Permohonan extends MY_Controller {
 
 	const PER_PAGE = 15;
-
 	const CREATE_RULES = array(
 		'store_id'  => array('Toko', 'required|is_natural_no_zero'),
 		'keperluan' => array('Keperluan', 'trim|required|min_length[10]|max_length[1000]'),
 	);
-
 	const STORE_SIGNATURE_RULES = array(
 		'nama'    => array('Nama penanda tangan', 'trim|required|min_length[3]|max_length[100]'),
 		'jabatan' => array('Jabatan', 'trim|max_length[100]'),
@@ -56,7 +50,6 @@ class Permohonan extends MY_Controller {
 			'title' => 'Buat Surat Permohonan', 'active' => 'permohonan', 'breadcrumbs' => array('Permohonan Produk' => 'permohonan', 'Buat Surat' => NULL)));
 	}
 
-	/** POST: store_id, keperluan, items[i][produk_id|jumlah|catatan] */
 	public function simpan()
 	{
 		$this->require_perm('permohonan.create');
@@ -81,7 +74,6 @@ class Permohonan extends MY_Controller {
 		$this->_decide($id, 'Disetujui');
 	}
 
-	/** POST: alasan */
 	public function tolak($id = 0)
 	{
 		$this->require_post();
@@ -89,10 +81,6 @@ class Permohonan extends MY_Controller {
 		$this->_decide($id, 'Ditolak');
 	}
 
-	/**
-	 * TTD Toko (tahap terakhir surat produk jual), digambar di kanvas pada HP BA saat di toko.
-	 * POST: nama, jabatan, ttd (data URI PNG). Setelah tersimpan, surat dikirim ke distributor & Admin Wilayah.
-	 */
 	public function ttd_toko($id = 0)
 	{
 		$this->require_post();
@@ -105,7 +93,6 @@ class Permohonan extends MY_Controller {
 		$this->json_ok('Tanda tangan toko tersimpan — surat '.$request['nomor'].' selesai. '.$email['pesan'], array('reload' => TRUE));
 	}
 
-	/** Kirim ulang surat yang sudah selesai ke distributor & Admin Wilayah (Admin Wilayah / Admin) */
 	public function kirim_email($id = 0)
 	{
 		$this->require_perm('permohonan.approve_aw');
@@ -128,10 +115,6 @@ class Permohonan extends MY_Controller {
 			->set_output($this->request_letter->pdf($request));
 	}
 
-	/* ------------------------------------------------------------------
-	 * Halaman
-	 * ------------------------------------------------------------------ */
-
 	protected function _list_query()
 	{
 		$status = (string) $this->input->get('status');
@@ -151,8 +134,9 @@ class Permohonan extends MY_Controller {
 			'stores'   => $stores,
 			'store_id' => ! empty($card['store_id']) ? (int) $card['store_id'] : 0,
 			'products' => $this->stock_request_model->product_options(),
-			'stok'     => $this->stock_model->jual_stock_map(array_column($stores, 'id')), // stok Produk Jual per toko — tampil di pilihan produk jual
+			'stok'     => $this->stock_model->jual_stock_map(array_column($stores, 'id')),
 			'my_ttd'   => $this->signature->data_uri($this->user['ttd_file']),
+			'tanpa_tl' => ! $this->request_approval_model->has_team_leader($this->user['kota_id']),
 		);
 	}
 
@@ -170,10 +154,6 @@ class Permohonan extends MY_Controller {
 			'my_ttd'      => $decide ? $this->signature->data_uri($this->user['ttd_file']) : NULL,
 		);
 	}
-
-	/* ------------------------------------------------------------------
-	 * Keputusan & tanda tangan
-	 * ------------------------------------------------------------------ */
 
 	protected function _decide($id, $verdict)
 	{
@@ -193,26 +173,18 @@ class Permohonan extends MY_Controller {
 		return $letter.' disetujui — lanjut ke '.$next.'.';
 	}
 
-	/** Simpan gambar TTD toko lalu catat di surat; gambar dihapus lagi bila surat gagal diperbarui */
 	protected function _save_store_signature(array $request)
 	{
 		$file = $this->_for_field('ttd', function () use ($request) { return $this->signature->save_canvas($this->input->post('ttd'), $request['store_id']); });
-		try
-		{
+		try{
 			$this->request_approval_model->sign_store($request['id'], $this->user, array('file' => $file) + $this->input->post(array('nama', 'jabatan')));
 		}
-		catch (Domain_exception $e)
-		{
+		catch (Domain_exception $e){
 			$this->signature->delete($file);
 			throw $e;
 		}
 	}
 
-	/* ------------------------------------------------------------------
-	 * Akses
-	 * ------------------------------------------------------------------ */
-
-	/** Tahap yang menunggu tindakan pengguna ini (BA: TTD toko suratnya sendiri) */
 	protected function _actions()
 	{
 		$actions = Request_approval_model::steps_for($this->perms);
@@ -225,7 +197,6 @@ class Permohonan extends MY_Controller {
 		return $request['status'] === 'Menunggu' && $request['tahap'] === 'TOKO' && ($request['ba_id'] === (int) $this->user['id'] || $this->is_role('admin'));
 	}
 
-	/** BA (tanpa hak validasi) hanya melihat suratnya sendiri */
 	protected function _scope_ba()
 	{
 		return Request_approval_model::steps_for($this->perms) ? NULL : $this->user['id'];

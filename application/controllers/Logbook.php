@@ -3,9 +3,6 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * LogBook: input oleh BA saat kunjungan, riwayat (BA: miliknya; TL/Admin: wilayahnya), ekspor Excel,
- * dan pencarian customer lama untuk isi otomatis form.
- *
  * @property Logbook_model  $logbook_model
  * @property Customer_model $customer_model
  * @property Area_model     $area_model
@@ -15,7 +12,6 @@ class Logbook extends MY_Controller {
 
 	const PER_PAGE     = 15;
 	const EXPORT_LIMIT = 10000;
-
 	const EXPORT_HEADER = array('ID', 'Tanggal', 'Jam', 'Beauty Advisor', 'Toko', 'Customer', 'No. HP', 'Gender', 'Tanggal Lahir', 'Umur', 'Tipe Kulit',
 		'Kebutuhan Kulit', 'Kebutuhan Lain', 'Skincare Sebelumnya', 'Detail Alamat', 'Kecamatan', 'Kabupaten/Kota', 'Provinsi', 'Topik Edukasi', 'Produk',
 		'Follow-up', 'Catatan Follow-up');
@@ -69,7 +65,6 @@ class Logbook extends MY_Controller {
 		$this->json_ok('LogBook '.$this->input->post('nama_customer').' tersimpan.', $result);
 	}
 
-	/** Customer lama berdasarkan nomor HP (isi otomatis form + riwayat); NULL bila nomor belum lengkap / belum pernah tercatat */
 	public function cari_customer()
 	{
 		$this->require_perm('logbook.create');
@@ -77,11 +72,6 @@ class Logbook extends MY_Controller {
 		$this->json(array('ok' => TRUE, 'customer' => strlen($hp) < 10 ? NULL : $this->customer_model->lookup($hp)));
 	}
 
-	/* ------------------------------------------------------------------
-	 * Daftar & ekspor
-	 * ------------------------------------------------------------------ */
-
-	/** BA (tanpa logbook.view_all) hanya melihat LogBook miliknya */
 	protected function _scope_ba()
 	{
 		return $this->can('logbook.view_all') ? NULL : $this->user['id'];
@@ -98,7 +88,6 @@ class Logbook extends MY_Controller {
 		);
 	}
 
-	/** Pilihan filter toko & BA (BA hanya untuk yang melihat semua LogBook) */
 	protected function _filter_options()
 	{
 		$this->load->model('master_model');
@@ -106,7 +95,6 @@ class Logbook extends MY_Controller {
 		return array('all' => $all, 'stores' => $this->master_model->stores(), 'bas' => $all ? $this->user_model->bas() : array(), 'can_export' => $this->can('laporan.export'));
 	}
 
-	/** Satu baris Excel sesuai EXPORT_HEADER */
 	protected function _export_row(array $lb)
 	{
 		return array(
@@ -118,11 +106,6 @@ class Logbook extends MY_Controller {
 		);
 	}
 
-	/* ------------------------------------------------------------------
-	 * Form input
-	 * ------------------------------------------------------------------ */
-
-	/** Isian form untuk Logbook_model::create() */
 	protected function _entry()
 	{
 		return $this->input->post(array('no_hp', 'nama_customer', 'jam_kunjungan', 'topik_edukasi', 'tanggal_follow_up', 'catatan_follow_up'))
@@ -157,7 +140,6 @@ class Logbook extends MY_Controller {
 		);
 	}
 
-	/** Jam & topik wajib; follow-up hanya diperiksa bila tanggalnya diisi */
 	protected function _visit_rules()
 	{
 		$rules = array(
@@ -171,8 +153,6 @@ class Logbook extends MY_Controller {
 		);
 	}
 
-	/* Callback form_validation (diawali "_" sehingga tidak bisa dibuka sebagai URL) */
-
 	public function _valid_phone($hp)
 	{
 		$digits = normalize_hp($hp);
@@ -181,7 +161,6 @@ class Logbook extends MY_Controller {
 		return FALSE;
 	}
 
-	/** Kecamatan harus ada dan sesuai dengan kabupaten/kota & provinsi yang dipilih */
 	public function _valid_district($kode)
 	{
 		$area = $this->area_model->district($kode);
@@ -190,7 +169,6 @@ class Logbook extends MY_Controller {
 		return FALSE;
 	}
 
-	/** Opsional; bila diisi harus tanggal sah antara 1900 dan hari ini */
 	public function _valid_birth_date($date)
 	{
 		if ($date === NULL || $date === '') return TRUE;

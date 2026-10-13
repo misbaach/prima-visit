@@ -3,9 +3,6 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * LogBook: catatan BA untuk setiap customer yang dilayani saat kunjungan (edukasi, tester, sample, pembelian).
- * Langsung berstatus Valid (tanpa validasi Team Leader). Pembelian memotong stok toko dalam transaksi yang sama.
- *
  * @property Customer_model $customer_model
  * @property Stock_model    $stock_model
  * @property Master_model   $master_model
@@ -13,13 +10,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Logbook_model extends MY_Model {
 
-	/** Jenis item LogBook => jenis produk yang boleh dipilih */
 	const ITEM_SOURCE = array('Tester' => 'Tester', 'Sample' => 'Sample', 'Purchase' => 'Jual');
-
-	/** Jumlah maksimal sample / unit dibeli per baris item */
 	const MAX_ITEM_QTY = 999;
-
-	/** Saran topik edukasi di form (BA tetap bisa menulis topik sendiri) */
 	const TOPICS = array(
 		'Rutinitas skincare kulit berminyak', 'Penggunaan sunscreen harian', 'Perawatan kulit kering & sensitif',
 		'Cara double cleansing yang benar', 'Mengatasi jerawat ringan', 'Mencerahkan kulit kusam',
@@ -32,17 +24,10 @@ class Logbook_model extends MY_Model {
 		$this->load->model(array('customer_model', 'area_model'));
 	}
 
-	/* ------------------------------------------------------------------
-	 * Simpan LogBook
-	 * ------------------------------------------------------------------ */
-
 	/**
-	 * Simpan LogBook dari form saat kunjungan BA sedang berjalan.
-	 *
-	 * @param array $entry no_hp, nama_customer, jam_kunjungan, topik_edukasi, tanggal_follow_up, catatan_follow_up,
-	 *                     profile (Customer_model::profile)
-	 * @param array $items baris produk dari form: produk_id, jenis_item (Tester|Sample|Purchase), jumlah
-	 * @return array array(id, stock => info stok produk yang terjual)
+	 * @param array $entry no_hp, nama_customer, jam_kunjungan, topik_edukasi, tanggal_follow_up, catatan_follow_up, profile
+	 * @param array $items produk_id, jenis_item, jumlah
+	 * @return array 
 	 */
 	public function create($ba_id, array $entry, array $items)
 	{
@@ -57,14 +42,12 @@ class Logbook_model extends MY_Model {
 	{
 		$this->load->model('visit_model');
 		$visit = $this->visit_model->active_visit($ba_id);
-		if ( ! $visit)
-		{
+		if ( ! $visit){
 			throw new Domain_exception('LogBook hanya bisa diisi saat kunjungan sedang berjalan.');
 		}
 		return $visit;
 	}
 
-	/** Isi transaksi: kunci & periksa stok, simpan customer, LogBook, item, lalu potong stok */
 	protected function _save_entry(array $visit, array $entry, array $lines)
 	{
 		$stock_before = $this->_lock_sold_stock($visit['store_id'], $lines);
@@ -77,16 +60,13 @@ class Logbook_model extends MY_Model {
 	}
 
 	/**
-	 * Periksa item form terhadap katalog produk aktif.
-	 *
-	 * @return array items (baris logbook_items), deduct (produk_id => unit dibeli), testers (produk_id => TRUE), products (katalog)
+	 * @return array
 	 */
 	protected function _clean_items(array $items)
 	{
 		$this->load->model('master_model');
 		$lines = array('items' => array(), 'deduct' => array(), 'testers' => array(), 'products' => $this->master_model->products(NULL, TRUE));
-		foreach ($items as $item)
-		{
+		foreach ($items as $item){
 			$line = $this->_clean_item($item, $lines['products']);
 			if ( ! $line || ($line['jenis_item'] === 'Tester' && isset($lines['testers'][$line['produk_id']]))) continue; // tester sama cukup sekali
 			$lines['items'][] = $line;
@@ -97,7 +77,6 @@ class Logbook_model extends MY_Model {
 		return $lines;
 	}
 
-	/** Satu baris item yang valid; NULL bila baris kosong (tanpa produk) */
 	protected function _clean_item(array $item, array $products)
 	{
 		$produk_id = (int) (isset($item['produk_id']) ? $item['produk_id'] : 0);
@@ -110,7 +89,6 @@ class Logbook_model extends MY_Model {
 			'harga_satuan' => $type === 'Purchase' ? $product['harga'] : NULL); // harga disalin agar nilai penjualan lama tidak berubah
 	}
 
-	/** Produk aktif sesuai jenis item; sample & pembelian berjumlah 1–MAX_ITEM_QTY */
 	protected function _is_valid_item($product, $type, $qty)
 	{
 		if ( ! $product || ! isset(self::ITEM_SOURCE[$type]) || $product['jenis'] !== self::ITEM_SOURCE[$type]) return FALSE;
@@ -118,24 +96,19 @@ class Logbook_model extends MY_Model {
 	}
 
 	/**
-	 * Kunci stok produk yang dibeli. Jumlah beli tidak boleh melebihi stok (mencegah stok minus) — karena barisnya dikunci,
-	 * dua BA yang menyimpan bersamaan tidak bisa menjual unit terakhir yang sama.
-	 *
-	 * @return array produk_id => stok sebelum penjualan
+	 * @return array
 	 */
 	protected function _lock_sold_stock($store_id, array $lines)
 	{
 		$this->load->model('stock_model');
 		$stock = array();
-		foreach ($lines['deduct'] as $produk_id => $qty)
-		{
+		foreach ($lines['deduct'] as $produk_id => $qty){
 			$stock[$produk_id] = $this->stock_model->lock_stock($store_id, $produk_id);
 			if ($stock[$produk_id] < $qty) $this->_reject_insufficient_stock($lines['products'][$produk_id], $stock[$produk_id]);
 		}
 		return $stock;
 	}
 
-	/** Stok berubah sejak form dibuka (mis. terjual oleh BA lain): sertakan stok terbaru agar pilihan produk di form diperbarui */
 	protected function _reject_insufficient_stock(array $product, $available)
 	{
 		$message = $available <= 0
@@ -144,14 +117,12 @@ class Logbook_model extends MY_Model {
 		throw new Domain_exception($message, array(), array('stock' => array(array('id' => $product['id'], 'sisa' => max(0, $available)))));
 	}
 
-	/** Tester berisi "Habis" tidak bisa dicobakan */
 	protected function _check_testers_available($store_id, array $lines)
 	{
 		if ( ! $lines['testers']) return;
 		$empty = $this->db->select('produk_id')->where(array('store_id' => $store_id, 'isi' => 'Habis'))->where_in('produk_id', array_keys($lines['testers']))
 			->get('tester_conditions')->row_array();
-		if ($empty)
-		{
+		if ($empty){
 			throw new Domain_exception('Tester '.$lines['products'][(int) $empty['produk_id']]['nama_produk'].' tercatat habis di toko ini, jadi tidak bisa dicobakan.');
 		}
 	}
@@ -172,13 +143,12 @@ class Logbook_model extends MY_Model {
 
 	/**
 	 * @param array $sale store_id, ba_id, logbook_id
-	 * @return array info stok tiap produk yang terjual (untuk toast & pembaruan form)
+	 * @return array
 	 */
 	protected function _deduct_sold_stock(array $sale, array $lines, array $stock_before)
 	{
 		$result = array();
-		foreach ($lines['deduct'] as $produk_id => $qty)
-		{
+		foreach ($lines['deduct'] as $produk_id => $qty){
 			$this->stock_model->record_movement(array('store_id' => $sale['store_id'], 'produk_id' => $produk_id, 'delta' => -$qty,
 				'sumber' => 'LogBook', 'user_id' => $sale['ba_id'], 'referensi_id' => $sale['logbook_id']));
 			$result[] = $this->_stock_after_sale($lines['products'][$produk_id], $qty, $stock_before[$produk_id] - $qty);
@@ -192,14 +162,6 @@ class Logbook_model extends MY_Model {
 			'sisa' => $left, 'menipis' => $left <= $product['batas_stok_minimum'], 'selisih' => $left < 0);
 	}
 
-	/* ------------------------------------------------------------------
-	 * Daftar
-	 * ------------------------------------------------------------------ */
-
-	/**
-	 * Halaman daftar LogBook. Diurutkan dulu hanya id-nya (indeks visit_id + jam_kunjungan, tanpa membaca baris penuh),
-	 * baru baris lengkap untuk id halaman ini — tetap cepat walau rentang tanggal berisi ratusan ribu LogBook.
-	 */
 	public function search(array $query)
 	{
 		$query += array('limit' => 15, 'offset' => 0);
@@ -223,7 +185,6 @@ class Logbook_model extends MY_Model {
 		return $this->_hydrate($rows);
 	}
 
-	/** Kunjungan terakhir seorang customer (panel riwayat di form LogBook) */
 	public function for_customer($customer_id, $limit)
 	{
 		$this->_base_select();
@@ -231,7 +192,6 @@ class Logbook_model extends MY_Model {
 		return $this->_hydrate($rows);
 	}
 
-	/** LogBook terbaru (dashboard Admin/TL), dibatasi wilayah */
 	public function latest($limit = 5)
 	{
 		$this->db->select('l.id')->from('logbooks l')->join('visits v', 'v.id = l.visit_id');
@@ -240,7 +200,6 @@ class Logbook_model extends MY_Model {
 		return $this->_entries_by_ids(array_column($ids, 'id'));
 	}
 
-	/** Follow-up mendatang milik BA (dashboard BA) */
 	public function followups($ba_id, $limit = 4)
 	{
 		return $this->db->select('l.nama_customer AS customer, l.no_hp AS hp, l.tanggal_follow_up AS tanggal, l.catatan_follow_up AS catatan')
@@ -249,15 +208,13 @@ class Logbook_model extends MY_Model {
 			->order_by('l.tanggal_follow_up, l.id')->limit($limit)->get()->result_array();
 	}
 
-	/** LogBook lengkap untuk id tertentu, urutannya mengikuti $ids */
 	protected function _entries_by_ids(array $ids)
 	{
 		if ( ! $ids) return array();
 		$this->_base_select();
 		$rows = array_column($this->_where_ids('l.id', $ids)->get()->result_array(), NULL, 'id');
 		$ordered = array();
-		foreach ($ids as $id)
-		{
+		foreach ($ids as $id){
 			if (isset($rows[$id])) $ordered[] = $rows[$id];
 		}
 		return $this->_hydrate($ordered);
@@ -276,7 +233,6 @@ class Logbook_model extends MY_Model {
 		$this->_join_area();
 	}
 
-	/** Kecamatan → kabupaten → provinsi alamat customer */
 	protected function _join_area()
 	{
 		$this->db->join('wil_kecamatan wk', 'wk.kode = l.kecamatan_kode', 'left')
@@ -284,7 +240,7 @@ class Logbook_model extends MY_Model {
 			->join('wil_provinsi wp', 'wp.kode = wb.provinsi_kode', 'left');
 	}
 
-	/** @param array $f dari, sampai, toko, ba, q (nama/no HP customer, topik, nama BA, atau #id), scope_ba (hanya LogBook BA ini) */
+	/** @param array $f */
 	protected function _filter(array $f)
 	{
 		$this->where_store('v.store_id');
@@ -296,7 +252,6 @@ class Logbook_model extends MY_Model {
 		if (isset($f['q']) && $f['q'] !== '') $this->_filter_keyword(trim($f['q'], '# '));
 	}
 
-	/** Nama BA hanya dibutuhkan untuk pencarian — tanpa kata kunci, hitungan & urutan tidak perlu menyentuh tabel users */
 	protected function _filter_keyword($q)
 	{
 		$hp = normalize_hp($q);
@@ -306,11 +261,6 @@ class Logbook_model extends MY_Model {
 		$this->db->group_end();
 	}
 
-	/* ------------------------------------------------------------------
-	 * Bentuk tampilan
-	 * ------------------------------------------------------------------ */
-
-	/** Baris query → LogBook siap tampil (juga dikirim sebagai JSON ke panel detail — urutan kunci dipertahankan) */
 	protected function _hydrate(array $rows)
 	{
 		if ( ! $rows) return array();
@@ -321,15 +271,13 @@ class Logbook_model extends MY_Model {
 		}, $rows);
 	}
 
-	/** Item per LogBook: tester, sample, lalu pembelian */
 	protected function _items_by_logbook(array $ids)
 	{
 		$this->db->select('li.logbook_id, li.produk_id, li.jenis_item, li.jumlah, p.kode_barang, p.nama_produk, p.satuan')->from('logbook_items li')->join('products p', 'p.id = li.produk_id');
 		$rows = $this->_where_ids('li.logbook_id', $ids)
 			->order_by("FIELD(li.jenis_item, 'Tester', 'Sample', 'Purchase'), li.id", '', FALSE)->get()->result_array();
 		$items = array();
-		foreach ($rows as $item)
-		{
+		foreach ($rows as $item){
 			$items[(int) $item['logbook_id']][] = $item;
 		}
 		return $items;

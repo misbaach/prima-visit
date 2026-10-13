@@ -1,4 +1,5 @@
 <?php
+
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /*
@@ -53,8 +54,5 @@ $route['default_controller'] = 'dashboard';
 $route['404_override'] = 'halaman/tidak_ditemukan';
 $route['translate_uri_dashes'] = FALSE;
 
-/*
-| Rute aplikasi (prototipe frontend)
-*/
 $route['login']  = 'auth/login';
 $route['logout'] = 'auth/logout';

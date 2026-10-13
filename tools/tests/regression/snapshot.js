@@ -1,12 +1,6 @@
-// Snapshot regresi: login tiap role, jelajahi semua tautan internal (GET), simpan HTML/JSON yang dinormalisasi.
-//   node snapshot.js save <nama>              → tools/tests/.out/snapshots/<nama>/
-//   node snapshot.js diff <lama> <baru> [--ignore-scripts]
-// --ignore-scripts mengabaikan <script> dan atribut perilaku JS (untuk perubahan yang hanya memindah JavaScript).
-// Data demo bergantung pada tanggal hari ini: buat & bandingkan snapshot pada hari yang sama.
 const { request } = require('playwright-core');
 const fs = require('fs');
 const env = require('../lib/env');
-
 const SKIP = /(logout|as_role|export|\/pdf\/|\.xlsx|\/hapus|\/batal|libur_hapus|checkin|checkout|kirim_email|#)/;
 const MAX_PER_PATH = 4, MAX_PAGES = 260;
 const ACCOUNTS = ['rina.admin', 'fajar.aw', 'sinta.mr', 'bayu.tl', 'ayu.ba', 'putri.ba'];
@@ -14,7 +8,6 @@ const EXTRA = ['logbook/cari_customer?hp=081234567801', 'logbook/cari_customer?h
   'akun', 'akun/password', 'akun/tanda_tangan', 'halaman/tidak_ditemukan', 'tidak/ada', 'permohonan/buat', 'logbook/tambah'];
 const dir = name => env.out('snapshots/' + name);
 
-/** Bagian yang berubah tiap request (token, versi aset, jam seed demo) diseragamkan */
 function normalize(body) {
   return body
     .replace(/\/index\.php(?=[/"'?#]|$)/g, '')

@@ -3,16 +3,12 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Jadwal kunjungan BA ke toko: satu jadwal per BA per tanggal (Manual atau Rotasi Otomatis).
- * Jadwal yang sudah lewat atau sudah dikunjungi (check-in) tidak bisa diubah / dibatalkan.
- *
  * @property Holiday_model $holiday_model
  * @property User_model    $user_model
  * @property Master_model  $master_model
  */
 class Schedule_model extends MY_Model {
 
-	/** Rentang rotasi otomatis maksimal (±3 bulan) */
 	const MAX_ROTATION_DAYS = 92;
 
 	public function __construct()
@@ -27,7 +23,6 @@ class Schedule_model extends MY_Model {
 		return $this->db->get_where('schedules', array('id' => (int) $id))->row_array();
 	}
 
-	/** Jadwal aktif (tidak dibatalkan) dalam rentang tanggal, dibatasi wilayah pengguna; opsional satu BA */
 	public function in_range($from, $to, $ba_id = NULL)
 	{
 		$this->db->select('sc.*, s.kode, s.nama_toko, v.id AS visit_id, v.status AS visit_status, uc.nama_lengkap AS dibuat_nama, ue.nama_lengkap AS diubah_nama')
@@ -39,13 +34,9 @@ class Schedule_model extends MY_Model {
 		return $this->db->order_by('sc.tanggal')->get()->result_array();
 	}
 
-	/* ------------------------------------------------------------------
-	 * Grid mingguan
-	 * ------------------------------------------------------------------ */
-
 	/**
-	 * @param int      $offset minggu relatif terhadap minggu ini (0 = minggu ini)
-	 * @param int|NULL $kota   batasi ke satu kota
+	 * @param int      $offset
+	 * @param int|NULL $kota
 	 * @return array(days, grid => list baris BA (ba, kota, cells[tanggal], libur[tanggal]), holidays => libur kepala kolom)
 	 */
 	public function week_grid($offset, $kota = NULL)
@@ -55,20 +46,17 @@ class Schedule_model extends MY_Model {
 		return array('days' => $days, 'grid' => array_values($grid), 'holidays' => $this->holiday_model->for_range($days[0], $days[6], $kota));
 	}
 
-	/** Senin–Minggu pada minggu ke-$offset */
 	protected function _week_days($offset)
 	{
 		$monday = date('Y-m-d', strtotime('monday this week') + (int) $offset * 7 * 86400);
 		return date_range($monday, date('Y-m-d', strtotime($monday.' +6 days')));
 	}
 
-	/** Baris per BA aktif: sel kosong per hari + keterangan libur kotanya */
 	protected function _empty_grid(array $days, $kota)
 	{
 		$holidays = array();
 		$grid     = array();
-		foreach ($this->user_model->bas(TRUE, $kota) as $ba)
-		{
+		foreach ($this->user_model->bas(TRUE, $kota) as $ba){
 			$city = (int) $ba['kota_id'];
 			if ( ! isset($holidays[$city])) $holidays[$city] = array_column($this->holiday_model->for_range($days[0], $days[6], $city ?: NULL), 'keterangan', 'tanggal');
 			$grid[$ba['id']] = array('ba' => $ba, 'kota' => $ba['kota'] ?: '-', 'cells' => array_fill_keys($days, NULL), 'libur' => $holidays[$city]);
@@ -78,8 +66,7 @@ class Schedule_model extends MY_Model {
 
 	protected function _fill_cells(array $grid, array $schedules)
 	{
-		foreach ($schedules as $schedule)
-		{
+		foreach ($schedules as $schedule){
 			if (isset($grid[$schedule['ba_id']])) $grid[$schedule['ba_id']]['cells'][$schedule['tanggal']] = $this->_cell($schedule);
 		}
 		return $grid;
@@ -92,13 +79,7 @@ class Schedule_model extends MY_Model {
 			'status' => $s['status'], 'started' => (bool) $s['visit_id'], 'info' => 'Dibuat '.($s['dibuat_nama'] ?: '-').' ('.$s['jenis_jadwal'].')'.$edited);
 	}
 
-	/* ------------------------------------------------------------------
-	 * Jadwal manual
-	 * ------------------------------------------------------------------ */
-
 	/**
-	 * Buat jadwal manual; bila BA sudah punya jadwal di tanggal itu (termasuk yang dibatalkan), jadwal itu ditimpa.
-	 *
 	 * @param array $slot ba_id, store_id, tanggal
 	 * @return int id jadwal
 	 */
@@ -123,8 +104,6 @@ class Schedule_model extends MY_Model {
 	}
 
 	/**
-	 * Pindahkan jadwal (BA, toko, dan/atau tanggal). Jadwal batal milik BA di tanggal tujuan ditimpa.
-	 *
 	 * @param array $slot ba_id, store_id, tanggal tujuan
 	 * @return int id jadwal
 	 */
@@ -142,7 +121,6 @@ class Schedule_model extends MY_Model {
 		}, 'Gagal menyimpan perubahan jadwal.');
 	}
 
-	/** Kolom jadwal yang dipindah (tanpa query — aman dipanggil setelah where()) */
 	protected function _moved_row(array $slot, $user_id)
 	{
 		return array('ba_id' => (int) $slot['ba_id'], 'store_id' => (int) $slot['store_id'], 'tanggal' => $slot['tanggal'],
@@ -157,7 +135,6 @@ class Schedule_model extends MY_Model {
 		$this->db->where('id', (int) $id)->update('schedules', array('status' => 'Dibatalkan', 'diubah_oleh' => (int) $user_id, 'diubah_pada' => date('Y-m-d H:i:s')));
 	}
 
-	/** Jadwal lewat atau sudah dikunjungi tidak bisa $verb (diubah / dibatalkan) */
 	protected function _ensure_changeable(array $schedule, $verb)
 	{
 		if ($schedule['tanggal'] < date('Y-m-d')) throw new Domain_exception('Jadwal yang sudah lewat tidak bisa '.$verb.'.');
@@ -169,7 +146,6 @@ class Schedule_model extends MY_Model {
 		return (int) $slot['ba_id'] === (int) $schedule['ba_id'] && (int) $slot['store_id'] === (int) $schedule['store_id'] && $slot['tanggal'] === $schedule['tanggal'];
 	}
 
-	/** Jadwal lain BA itu di tanggal tujuan: yang batal dihapus (ditimpa); yang aktif / sudah dikunjungi menolak pemindahan */
 	protected function _free_target_date($id, array $slot)
 	{
 		$clash = $this->db->where(array('ba_id' => (int) $slot['ba_id'], 'tanggal' => $slot['tanggal']))->where('id !=', $id)->get('schedules')->row_array();
@@ -185,7 +161,6 @@ class Schedule_model extends MY_Model {
 		throw new Domain_exception('BA tersebut sudah punya jadwal di '.tanggal_indo($date).' ('.($store ? $store['nama_toko'] : 'toko lain').'). Ubah atau batalkan jadwal itu dulu.');
 	}
 
-	/** BA aktif & toko aktif di kota yang sama, tanggal belum lewat dan bukan hari libur */
 	protected function _validate_slot(array $slot)
 	{
 		$ba    = $this->user_model->find($slot['ba_id']);
@@ -208,15 +183,9 @@ class Schedule_model extends MY_Model {
 		return $this->db->where('schedule_id', (int) $schedule_id)->count_all_results('visits') > 0;
 	}
 
-	/* ------------------------------------------------------------------
-	 * Rotasi otomatis
-	 * ------------------------------------------------------------------ */
-
 	/**
-	 * Isi jadwal beberapa BA secara bergiliran ke semua toko aktif di kotanya.
-	 *
-	 * @param array $plan dari, sampai, ba_ids, setiap (ganti toko tiap N hari kerja), lewati_libur, timpa (jadwal aktif yang belum dikunjungi)
-	 * @return array array(created, updated, skipped)
+	 * @param array $plan 
+	 * @return array
 	 */
 	public function rotate(array $plan, $user_id)
 	{
@@ -232,52 +201,45 @@ class Schedule_model extends MY_Model {
 	protected function _validate_plan(array $plan)
 	{
 		if ($plan['dari'] < date('Y-m-d')) throw new Domain_exception('Rotasi hanya bisa dibuat mulai hari ini.', array('dari' => 'Tidak boleh tanggal yang sudah lewat.'));
-		if ($plan['sampai'] < $plan['dari'] || (strtotime($plan['sampai']) - strtotime($plan['dari'])) / 86400 > self::MAX_ROTATION_DAYS)
-		{
+		if ($plan['sampai'] < $plan['dari'] || (strtotime($plan['sampai']) - strtotime($plan['dari'])) / 86400 > self::MAX_ROTATION_DAYS){
 			throw new Domain_exception('Rentang tanggal tidak valid (maksimal 3 bulan).', array('sampai' => 'Harus setelah tanggal awal, maksimal 3 bulan.'));
 		}
 		if ( ! $plan['ba_ids']) throw new Domain_exception('Pilih minimal satu Beauty Advisor.');
 	}
 
-	/** Semua slot (ba_id, tanggal, store_id) hasil rotasi untuk BA aktif yang berkota */
 	protected function _rotation_slots(array $plan)
 	{
 		$bas   = $this->user_model->bas(TRUE);
 		$slots = array();
-		foreach ($plan['ba_ids'] as $ba_id)
-		{
+		foreach ($plan['ba_ids'] as $ba_id){
 			$ba_id = (int) $ba_id;
 			if ( ! isset($bas[$ba_id]) || ! $bas[$ba_id]['kota_id']) continue;
-			// Urutan BA menjadi titik awal giliran agar BA sekota tidak menumpuk di toko yang sama
 			$slots = array_merge($slots, $this->_ba_rotation($bas[$ba_id], array_search($ba_id, array_keys($bas), TRUE), $plan));
 		}
 		return $slots;
 	}
 
-	/** Toko kota BA bergiliran tiap $plan['setiap'] hari kerja, mulai dari toko ke-$position */
 	protected function _ba_rotation(array $ba, $position, array $plan)
 	{
 		$stores = array_values($this->master_model->stores(TRUE, $ba['kota_id']));
 		if ( ! $stores) return array();
 		$holidays = $plan['lewati_libur'] ? $this->holiday_model->for_range($plan['dari'], $plan['sampai'], $ba['kota_id']) : array();
 		$slots    = array();
-		foreach (array_values(array_diff(date_range($plan['dari'], $plan['sampai']), array_keys($holidays))) as $workday => $date)
-		{
+		foreach (array_values(array_diff(date_range($plan['dari'], $plan['sampai']), array_keys($holidays))) as $workday => $date){
 			$store   = $stores[(int) ($position + floor($workday / $plan['setiap'])) % count($stores)];
 			$slots[] = array('ba_id' => (int) $ba['id'], 'tanggal' => $date, 'store_id' => $store['id']);
 		}
 		return $slots;
 	}
 
-	/** @return string created | updated | skipped */
+	/** @return string */
 	protected function _apply_rotation_slot(array $slot, array $plan, $user_id)
 	{
 		$existing = $this->db->get_where('schedules', array('ba_id' => $slot['ba_id'], 'tanggal' => $slot['tanggal']))->row_array();
 		$active   = $existing && $existing['status'] !== 'Dibatalkan';
 		if ($active && ( ! $plan['timpa'] || $this->_has_visit($existing['id']))) return 'skipped';
 		$row = array('store_id' => $slot['store_id'], 'jenis_jadwal' => 'Rotasi Otomatis', 'status' => 'Terjadwal');
-		if ( ! $existing)
-		{
+		if ( ! $existing){
 			$this->db->insert('schedules', $row + array('ba_id' => $slot['ba_id'], 'tanggal' => $slot['tanggal'], 'dibuat_oleh' => (int) $user_id));
 			return 'created';
 		}

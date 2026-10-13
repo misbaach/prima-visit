@@ -69,7 +69,7 @@ $dot = array(
 				<h2 class="text-sm font-medium text-ink-600">Status</h2>
 				<span data-status><?= status_badge($r['label']) ?></span>
 			</div>
-			<p class="mt-2 text-xs text-ink-600">Jalur <b class="font-medium text-ink-900"><?= $r['jalur'] === 'jual' ? 'Produk Jual' : 'Tester & Sample' ?></b> · <?= count($r['steps']) ?> tahap persetujuan</p>
+			<p class="mt-2 text-xs text-ink-600">Jalur <b class="font-medium text-ink-900"><?= $r['jalur'] === 'jual' ? 'Produk Jual' : 'Tester & Sample' ?></b> · <?= count($r['steps']) ?> tahap persetujuan<?= ! empty($r['tanpa_tl']) ? ' · tanpa Team Leader (kota belum punya Team Leader saat surat dibuat)' : '' ?></p>
 			<ol class="mt-4 space-y-3" data-timeline>
 				<?php foreach ($timeline as $i => $t): list($cls, $ic) = $dot[$t['state']]; ?>
 					<li class="relative flex gap-3" data-step-state="<?= $t['state'] ?>">
@@ -118,7 +118,7 @@ $dot = array(
 			<!-- TTD toko (tahap terakhir produk jual) -->
 			<section class="<?= UI_CARD ?> p-5" data-store-sign>
 				<h2 class="text-base font-semibold text-ink-900">Tanda tangan toko</h2>
-				<p class="mt-1 text-sm text-ink-600">Surat sudah disetujui Team Leader, Manager Retail, dan Admin Wilayah. Minta pemilik / PIC <b class="font-medium text-ink-900"><?= html_escape($r['nama_toko']) ?></b> menandatangani langsung di layar.</p>
+				<p class="mt-1 text-sm text-ink-600">Surat sudah disetujui <?= empty($r['tanpa_tl']) ? 'Team Leader, ' : '' ?>Manager Retail, dan Admin Wilayah. Minta pemilik / PIC <b class="font-medium text-ink-900"><?= html_escape($r['nama_toko']) ?></b> menandatangani langsung di layar.</p>
 				<button type="button" class="<?= UI_BTN_PRIMARY ?> mt-4 w-full" data-modal-open="#store-sign-modal"><?= icon('pencil', 'h-4 w-4') ?> Minta tanda tangan toko</button>
 				<p class="mt-2 text-xs text-ink-600">Setelah ditandatangani, surat otomatis dikirim ke email distributor &amp; Admin Wilayah.</p>
 			</section>

@@ -1,6 +1,3 @@
-// Uji keamanan: masuk cepat hanya lokal, pembatasan brute force (DB), wajib ganti kata sandi bawaan,
-// header keamanan, cookie HttpOnly, CSRF, akses per role (IDOR), halaman bawaan CI dihapus.
-// Server A (8099): router production + PF_IZINKAN_SANDI_DEMO. Server B (8098): tanpa router & tanpa pengecualian (seperti Laragon).
 const { chromium, request } = require('playwright-core');
 const env = require('../lib/env');
 const fs = require('fs');
@@ -14,7 +11,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const page = async (base) => { const p = await (await b.newContext()).newPage(); return p; };
   const loginAs = async (p, base, email, pass) => { await p.goto(base + '/login'); await p.fill('#email', email); await p.fill('#password', pass); await p.click('button[type=submit]'); await p.waitForLoadState('networkidle'); return p.url(); };
 
-  /* ===== 1. Masuk cepat (as_role) ===== */
   let p = await page();
   let r = await p.goto(A + '/auth/as_role/admin');
   ok(r.status() === 404, 'Mode production (berbagi/tunnel): /auth/as_role/admin → 404');
@@ -34,7 +30,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   res = await rq.get(A + '/welcome');
   ok(!(await res.text()).includes('Welcome to CodeIgniter') && !fs.existsSync(env.ROOT + '/application/controllers/Welcome.php'), 'Halaman bawaan "Welcome to CodeIgniter" dihapus');
 
-  /* ===== 2. Header keamanan & cookie ===== */
   res = await rq.get(A + '/login');
   const h = res.headers();
   ok(h['x-frame-options'] === 'DENY' && h['x-content-type-options'] === 'nosniff' && /frame-ancestors 'none'/.test(h['content-security-policy'] || '') && /object-src 'none'/.test(h['content-security-policy'] || ''),
@@ -48,7 +43,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   for (const u of ['dashboard', 'logbook/tambah', 'stok', 'permohonan/buat', 'akun/tanda_tangan']) await p.goto(A + '/' + u);
   ok(errs.length === 0, 'CSP tidak memblokir apa pun di halaman utama (tanpa error)' + (errs.length ? ' — ' + errs[0].slice(0, 120) : ''));
 
-  /* ===== 3. CSRF & akses per role ===== */
   res = await rq.post(A + '/akun/simpan_password', { form: { old: 'x', new: 'Abcdefg123', confirm: 'Abcdefg123' } });
   ok(res.status() === 403, 'POST tanpa token CSRF ditolak (403)');
   const api = (url, data) => p.evaluate(([u, d]) => api(u, d), [url, data || {}]);
@@ -62,7 +56,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok((await p.goto(A + '/permohonan/lihat/' + other)).status() === 404 && (await p.goto(A + '/permohonan/pdf/' + other)).status() === 404, 'BA tidak bisa membuka/mengunduh surat BA lain (404)');
   ok((await p.goto(A + '/pengguna')).status() === 403 && (await p.goto(A + '/logbook/export')).status() === 403, 'BA tidak bisa membuka Pengguna / ekspor LogBook semua BA (403)');
 
-  /* ===== 4. Brute force (disimpan di database, bukan sesi) ===== */
   sql("DELETE FROM login_attempts");
   for (let i = 0; i < 5; i++) { const q = await page(); await loginAs(q, A, 'siti.ba@primaderma.id', 'salah' + i); await q.context().close(); }
   const q = await page();
@@ -74,13 +67,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   sql("UPDATE login_attempts SET dicoba_pada = DATE_SUB(NOW(), INTERVAL 16 MINUTE) WHERE email='siti.ba@primaderma.id'");
   const q3 = await page();
   ok(/dashboard/.test(await loginAs(q3, A, 'siti.ba@primaderma.id', 'Primaderma123')) && sql("SELECT COUNT(*) FROM login_attempts WHERE email='siti.ba@primaderma.id'") === '0', 'Setelah 15 menit bisa masuk lagi; catatan gagal dibersihkan saat berhasil');
-  // Waktu respons email terdaftar vs tidak terdaftar setara (tidak membocorkan akun)
   const time = async email => { const c = await request.newContext(); const s = await (await c.get(A + '/login')).text(); const tok = s.match(/name="csrf_token" value="([^"]+)"/); const t0 = Date.now(); await c.post(A + '/login', { form: { email, password: 'salahsekali', csrf_token: tok ? tok[1] : '' } }); return Date.now() - t0; };
   const tKnown = await time('maya.ba@primaderma.id'), tUnknown = await time('tidakada@primaderma.id');
   ok(tUnknown > 25 && Math.abs(tKnown - tUnknown) < 250, `Waktu respons email terdaftar (${tKnown} ms) vs tidak terdaftar (${tUnknown} ms) setara`);
   sql("DELETE FROM login_attempts");
 
-  /* ===== 5. Wajib ganti kata sandi bawaan (server B = tanpa pengecualian uji) ===== */
   const w = await page();
   const url = await loginAs(w, B, 'rahma.ba@primaderma.id', 'Primaderma123');
   ok(/akun\/password/.test(url) && await w.isVisible('[data-wajib-ganti]') && sql("SELECT wajib_ganti_sandi FROM users WHERE email='rahma.ba@primaderma.id'") === '1', 'Masuk dengan kata sandi bawaan → langsung diarahkan ke Ganti Password (ditandai di database)');
@@ -97,7 +88,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(x.ok && x.redirect && sql("SELECT wajib_ganti_sandi FROM users WHERE email='rahma.ba@primaderma.id'") === '0', 'Kata sandi kuat diterima → tanda wajib ganti dihapus, lanjut ke dashboard');
   await w.goto(B + '/dashboard');
   ok(/dashboard/.test(w.url()), 'Setelah diganti, aplikasi bisa dipakai normal');
-  // Reset oleh Admin → wajib ganti
   const ad = await page();
   await loginAs(ad, A, 'rina.admin@primaderma.id', 'Primaderma123');
   const uid = sql("SELECT id FROM users WHERE email='rahma.ba@primaderma.id'");

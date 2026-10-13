@@ -1,5 +1,3 @@
-// Uji perubahan v12: kode barang, stok (tester = kondisi saja; Sample/Jual lihat-saja BA & TL; Admin Wilayah),
-// LogBook tanpa validasi, profil customer + wilayah berantai yang bisa dicari, ekspor Excel
 const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 const { execSync } = require('child_process');
@@ -42,7 +40,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const sample = +sql("SELECT id FROM products WHERE jenis='Sample' AND status_aktif=1 ORDER BY id LIMIT 1");
   const tester = +sql("SELECT id FROM products WHERE jenis='Tester' AND status_aktif=1 ORDER BY id LIMIT 1");
 
-  /* ===== 1 & 4. Kode barang ===== */
   ok(sql("SELECT COUNT(*), COUNT(DISTINCT kode_barang), SUM(kode_barang IS NULL OR kode_barang='') FROM products") === '50\t50\t0', 'Semua 50 produk punya kode barang unik');
   await ad.goto(B + '/master/produk');
   ok((await ad.textContent('main table thead')).includes('Kode') && (await ad.textContent('main table tbody')).includes('K00081'), 'Data Master Produk: kolom Kode tampil');
@@ -60,11 +57,15 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ba.goto(B + '/logbook/tambah');
   await ba.click('[data-add-item=Purchase]');
   ok((await ba.$$eval('[data-group=Purchase] [data-item-product] option[value]:not([value=""])', os => os.map(o => o.textContent))).every(t => /^K\d{5} · /.test(t)), 'Form LogBook: pilihan produk diawali kode barang');
-  await ad.goto(B + '/permohonan/lihat/' + sql("SELECT id FROM stock_requests ORDER BY id LIMIT 1"));
-  const itemTable = await ad.locator('main table', { hasText: 'Nama Produk' }).innerText();
-  ok(/No\s+Kode\s+Nama Produk/.test(itemTable) && /(JL|SM|TS)-\d{3}/.test(itemTable), 'Surat permohonan: kolom Kode barang di tabel barang');
+  const mixedId = sql("SELECT r.id FROM stock_requests r JOIN stock_request_items i ON i.request_id=r.id JOIN products p ON p.id=i.produk_id GROUP BY r.id HAVING SUM(p.jenis='Jual')>0 AND SUM(p.jenis<>'Jual')>0 ORDER BY r.id LIMIT 1")
+    || sql("SELECT r.id FROM stock_requests r WHERE r.jalur='jual' ORDER BY r.id LIMIT 1");
+  await ad.goto(B + '/permohonan/lihat/' + mixedId);
+  let itemTable = await ad.locator('main table', { hasText: 'Nama Produk' }).innerText();
+  ok(/No\s+Kode\s+Nama Produk/.test(itemTable) && /K\d{5}/.test(itemTable) && !/(SM|TS)-\d{3}/.test(itemTable), `Surat berisi Produk Jual (#${mixedId}): kolom Kode berisi SKU, Tester/Sample tanpa kode`);
+  await ad.goto(B + '/permohonan/lihat/' + sql("SELECT id FROM stock_requests WHERE jalur='standar' ORDER BY id LIMIT 1"));
+  itemTable = await ad.locator('main table', { hasText: 'Nama Produk' }).innerText();
+  ok(/No\s+Nama Produk/.test(itemTable) && !/Kode/.test(itemTable) && !/(SM|TS)-\d{3}/.test(itemTable), 'Surat Tester/Sample: tanpa kolom Kode');
 
-  /* ===== 2. Stok (v13): hanya Produk Jual; tester = kondisi oleh BA; Sample tanpa stok ===== */
   const jual = 1;
   ok(sql("SELECT COUNT(*) FROM store_stocks ss JOIN products p ON p.id=ss.produk_id WHERE p.jenis<>'Jual'") === '0', 'Hanya Produk Jual yang punya stok (Tester & Sample tidak)');
   await ba.goto(B + '/stok');
@@ -77,7 +78,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const otherStore = +sql(`SELECT id FROM stores WHERE kota_id=1 AND id<>${store} LIMIT 1`);
   await ba.goto(B + '/stok?toko=' + otherStore);
   ok(await ba.locator('[data-modal-open="#tester-modal"]').count() === 0 && /toko jadwalmu hari ini/.test(await ba.textContent('main')), 'BA di toko lain: hanya lihat + tautan ke toko jadwalnya');
-  // Kondisi tester oleh BA lewat UI (toko jadwal hari ini)
   await ba.goto(B + '/stok?jenis=Tester');
   await ba.locator('[data-modal-open="#tester-modal"]').first().click();
   const tid = +(await ba.inputValue('#tester-modal [name=produk_id]'));
@@ -101,7 +101,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const r2 = await post(tl, 'stok/kondisi_tester', { store_id: store, produk_id: tester, isi: 'Habis', wadah: 'Baik', kualitas: 'Baik' });
   ok(await tl.locator('[data-modal-open="#stock-modal"], [data-modal-open="#tester-modal"]').count() === 0 && !r1.ok && !r2.ok, 'TL: hanya lihat — server menolak ubah stok & kondisi tester');
 
-  // Admin Wilayah: hanya stok Produk Jual (barang masuk & stok opname)
   const s0 = +sql(`SELECT stok FROM store_stocks WHERE store_id=${store} AND produk_id=${jual}`);
   r = await post(aw, 'stok/simpan', { store_id: store, produk_id: jual, jenis: 'Penambahan Manual', jumlah: 5 });
   ok(r.ok && +sql(`SELECT stok FROM store_stocks WHERE store_id=${store} AND produk_id=${jual}`) === s0 + 5, 'Admin Wilayah: barang masuk Produk Jual (+5)');
@@ -127,7 +126,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   let v = await axe(aw);
   ok(v.length === 0, 'axe Stok (Admin Wilayah): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
 
-  // v15: penjualan tidak boleh melebihi stok toko (mencegah stok minus)
   sql(`UPDATE store_stocks SET stok=1 WHERE store_id=${store} AND produk_id=${jual}`);
   const nSampleRows = sql(`SELECT COUNT(*) FROM store_stocks WHERE store_id=${store} AND produk_id=${sample}`);
   const nLb = sql('SELECT COUNT(*) FROM logbooks');
@@ -143,7 +141,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     'Sample di LogBook hanya tercatat jumlahnya (tanpa stok/riwayat stok)');
   r = await post(ba, 'logbook/simpan', lbData(1));
   ok(!r.ok && /habis/.test(r.message), 'Stok 0: produk tidak bisa dijual ("habis")');
-  // Data lama yang sudah minus tetap ditandai untuk stok opname
   sql(`UPDATE store_stocks SET stok=-2 WHERE store_id=${store} AND produk_id=${jual}`);
   await aw.goto(B + '/stok?toko=' + store);
   ok((await aw.textContent(`[data-row][data-produk="${jual}"]`)).includes('perlu stok opname') && /perlu stok opname/.test(await aw.textContent('[data-stock-summary]')), 'Stok minus (data lama) ditandai "perlu stok opname"');
@@ -161,14 +158,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const note = await ba.textContent('[data-group=Purchase] [data-item-note]');
   ok(/tinggal 3/.test(note) && await ba.locator('[data-group=Purchase] .border-red-300, [data-group=Purchase] [data-item-row].border-red-300').count() === 1, 'Jumlah melebihi stok: peringatan merah "tinggal 3"');
 
-  // Tester berisi "Habis" tidak bisa dipilih di LogBook
   sql(`INSERT INTO tester_conditions (store_id, produk_id, isi, wadah, kualitas, dicatat_oleh, dicatat_pada) VALUES (${store}, ${tester}, 'Habis', 'Baik', 'Baik', 6, NOW()) ON DUPLICATE KEY UPDATE isi='Habis'`);
   await ba.goto(B + '/logbook/tambah');
   await ba.click('[data-add-item=Tester]');
   const tOpts = await ba.$$eval('[data-group=Tester] [data-item-product] option[value]:not([value=""])', os => os.map(o => +o.value));
   ok(!tOpts.includes(tester) && tOpts.length >= 1 && await ba.locator('[data-group=Tester] option[disabled]').count() === 0, 'Form LogBook: tester berisi "Habis" tidak ditampilkan; tester lain selalu bisa dipilih (tanpa stok)');
 
-  /* ===== Role Admin Wilayah ===== */
   r = await post(ad, 'pengguna/simpan', { nama_lengkap: 'AW Uji', email: 'aw.uji@primaderma.id', role: 'admin_wilayah', password: 'Rahasia123', status_aktif: 1 });
   ok(!r.ok && r.errors && r.errors.provinsi_kode, 'Admin Wilayah wajib punya provinsi (v16: skala provinsi)');
   r = await post(ad, 'pengguna/simpan', { nama_lengkap: 'AW Uji', email: 'aw.uji@primaderma.id', role: 'admin_wilayah', provinsi_kode: '32', password: 'Rahasia123', status_aktif: 1 });
@@ -185,7 +180,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const permText = await ad.textContent('main');
   ok(/Catat kondisi tester/.test(permText) && !/Setujui \/ tolak LogBook/.test(permText) && /Admin Wilayah/.test(permText), 'Matriks permission: ada role Admin Wilayah & "Catat kondisi tester", tanpa permission validasi');
 
-  /* ===== 3a. LogBook tanpa validasi ===== */
   for (const [who, p] of [['Admin', ad], ['TL', tl]]) {
     await p.goto(B + '/dashboard');
     const noMenu = (await p.locator('#sidebar a[href*="validasi"]').count()) === 0;
@@ -196,7 +190,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(sql("SELECT COUNT(*) FROM logbooks WHERE status_validasi<>'Valid'") === '0', 'Semua LogBook lama berstatus Valid');
   ok(!/LogBook menunggu validasi|entri LogBook.*ditolak/i.test(await ad.textContent('[data-notif], header')), 'Notifikasi tanpa "LogBook menunggu validasi" / "LogBook ditolak"');
 
-  /* ===== 3b. Data customer: validasi server ===== */
   const base = { no_hp: '0812-7777-0001', nama_customer: 'Uji Profil', gender: 'Perempuan', provinsi_kode: '35', kabupaten_kode: '35.71', kecamatan_kode: '35.71.01',
     jam_kunjungan: '10:00', topik_edukasi: 'Uji profil customer', 'items[0][produk_id]': sample, 'items[0][jenis_item]': 'Sample', 'items[0][jumlah]': 1 };
   const without = k => { const o = Object.assign({}, base); delete o[k]; return o; };
@@ -211,7 +204,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   r = await post(ba, 'logbook/simpan', Object.assign({}, base, { tipe_kulit: 'Bersisik' }));
   ok(!r.ok && r.errors.tipe_kulit, 'Tipe kulit di luar daftar ditolak');
 
-  /* ===== 3c. Form LogBook lewat UI: dropdown wilayah yang bisa dicari ===== */
   await ba.goto(B + '/logbook/tambah');
   const hp = '0813-5555-' + String(Date.now()).slice(-4);
   await ba.fill('#no_hp', hp);
@@ -245,12 +237,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const row = sql(`SELECT CONCAT_WS('|', c.gender, c.tanggal_lahir, c.tipe_kulit, c.kebutuhan_kulit, c.kecamatan_kode, c.alamat, l.kecamatan_kode, l.status_validasi) FROM logbooks l JOIN customers c ON c.id=l.customer_id WHERE l.id=${saved.id}`);
   ok(row === 'Perempuan|1995-04-12|Kombinasi|Jerawat,Perlindungan UV|35.71.01|Jl. Uji No. 5|35.71.01|Valid', 'Profil customer & wilayah tersimpan; LogBook langsung Valid (' + row + ')');
 
-  // Customer berikutnya: provinsi & kota tetap, kecamatan kosong
   await ba.click('[data-next]');
   await ba.waitForFunction(() => !document.getElementById('kecamatan_kode').disabled);
   ok(await ba.evaluate(() => [provinsi_kode.value, kabupaten_kode.value, kecamatan_kode.value].join('/')) === '35/35.71/', '"Customer berikutnya": provinsi & kota tetap terpilih, kecamatan dikosongkan');
 
-  // Customer lama: semua data terisi otomatis
   await ba.fill('#no_hp', hp);
   await ba.waitForSelector('[data-found]:not(.hidden)');
   await ba.waitForFunction(() => document.getElementById('kecamatan_kode').value === '35.71.01', null, { timeout: 5000 }).catch(() => {});
@@ -261,7 +251,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(auto.gender === 'Perempuan' && auto.tgl === '1995-04-12' && auto.kulit === 'Kombinasi' && auto.needs === '' && auto.wil === 'Mojoroto, Kota Kediri' && auto.skin.startsWith('Sabun'),
     'Customer lama: gender, tgl lahir, tipe kulit, skincare, dan wilayah terisi otomatis; kebutuhan kulit TIDAK (v16, ditanyakan ulang)');
 
-  // Drawer detail (TL) & XSS
   await tl.goto(B + '/logbook?q=' + encodeURIComponent('Dina'));
   await tl.click(`[data-lb-open*='"id":${saved.id},']`);
   const drawer = await tl.textContent('#lb-drawer');
@@ -269,7 +258,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     'Drawer: profil customer & alamat lengkap tampil; isian ber-HTML tetap teks');
   ok(!/Tolak|Setujui|validasi/i.test(drawer), 'Drawer tanpa tombol setujui/tolak');
 
-  /* ===== 5. Ekspor Excel ===== */
   const exports = ['logbook/export?dari=2020-01-01', 'laporan/export?periode=30', 'performa/export', 'riwayat/kunjungan_export', 'master/export/produk', 'master/export/toko', 'master/export/kota', 'master/export/ba'];
   for (const u of exports) {
     const j = await xl(ad, '/' + u);
@@ -286,14 +274,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ad.goto(B + '/logbook');
   ok(/Ekspor Excel/.test(await ad.textContent('main')) && !/CSV/.test(await ad.textContent('main')), 'Tombol berlabel "Ekspor Excel"');
 
-  /* ===== Dashboard BA: stok perlu perhatian (tetap) ===== */
   await ba.goto(B + '/dashboard');
   const groups = await ba.$$eval('[data-stok-group]', gs => gs.map(g => ({ j: g.dataset.stokGroup, n: g.querySelectorAll('[data-stok-item]').length })));
   const dashQty = await ba.$$eval('[data-stok-group=Tester] [data-stok-item]', li => li.filter(x => /pcs/.test(x.textContent)).length);
   ok(groups.map(g => g.j).join() === 'Tester,Jual' && groups.every(g => g.n <= 3) && dashQty === 0,
     'Dashboard BA: 2 bagian (Kondisi tester dulu, lalu Stok produk jual; maks. 3), tester tanpa angka stok');
 
-  /* ===== Tanda tangan surat tetap di tengah ===== */
   const approved = sql("SELECT id FROM stock_requests WHERE ba_id=10 AND status='Disetujui' LIMIT 1");
   await ba.goto(B + '/permohonan/lihat/' + approved);
   const g = await ba.evaluate(() => {

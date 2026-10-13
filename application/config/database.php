@@ -75,7 +75,6 @@ $query_builder = TRUE;
 
 $db['default'] = array(
 	'dsn'	=> '',
-	// Bisa ditimpa lewat environment variable di server (DB_HOST, DB_USER, DB_PASS, DB_NAME)
 	'hostname' => getenv('DB_HOST') ?: 'localhost',
 	'username' => getenv('DB_USER') ?: 'root',
 	'password' => getenv('DB_PASS') !== FALSE ? getenv('DB_PASS') : '',
@@ -96,11 +95,6 @@ $db['default'] = array(
 	'save_queries' => TRUE
 );
 
-/*
- * Kredensial lokal (TIDAK ikut dibagikan / di-commit, lihat .gitignore): buat application/config/database.local.php berisi
- *     $db_local = array('username' => 'prima_app', 'password' => 'kata-sandi-kuat');
- * Dipakai bila MySQL sudah diberi akun khusus aplikasi + kata sandi. Environment variable DB_* tetap didahulukan.
- */
 if (is_file(__DIR__.'/database.local.php'))
 {
 	include __DIR__.'/database.local.php';

@@ -18,10 +18,9 @@ Aplikasi web (CodeIgniter 3 + MySQL + Tailwind CSS 3) untuk mencatat kunjungan h
 # 1. Buat database
 mysql -uroot -e "CREATE DATABASE offline_primaderma CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 
-# 2. Buat tabel, isi data awal, (opsional) data contoh
-php index.php migrate          # skema + data wilayah Indonesia (38 provinsi, 514 kab/kota, 7.285 kecamatan)
-php index.php migrate seed     # role, permission, data master, akun awal
-php index.php migrate demo     # opsional: jadwal, kunjungan & LogBook 30 hari terakhir
+# 2. Buat tabel & data awal
+php index.php migrate          # skema + wilayah Indonesia (38 provinsi, 514 kab/kota, 7.285 kecamatan) + katalog produk
+php index.php migrate seed     # role & permission + satu akun Admin (kata sandi acak, tampil sekali)
 
 # 3. Build CSS
 npm install
@@ -32,20 +31,14 @@ Buka `http://offline_primaderma.test/` (atau `http://localhost/offline_primaderm
 
 Koneksi database default: `root` tanpa kata sandi ke `offline_primaderma` di `localhost`. Di server, atur lewat environment variable `DB_HOST`, `DB_USER`, `DB_PASS`, `DB_NAME` (lihat `application/config/database.php`).
 
-### Akun awal (dari `migrate seed`)
+### Data awal
 
-Kata sandi semua akun: **`Primaderma123`** — ganti segera setelah login (menu *Ganti Password*).
+- **Katalog produk** (migrasi `020_katalog_produk`): 22 produk jual (SKU resmi `K0xxxx`, HNA/harga jual **termasuk PPN**, data Oktober 2026), 12 tester (`TS-xxx`), 16 sample (`SM-xxx`). Ubah / tambah lewat *Data Master → Produk*.
+- **Hak akses** (`application/config/access.php`): 5 role dan 26 permission bawaan; atur lebih lanjut di menu *Permission*.
+- **Akun Admin** dari `migrate seed`: email `admin@primaderma.id` (atau `PF_ADMIN_EMAIL` / `PF_ADMIN_NAME` saat menjalankan seed), kata sandi acak yang ditampilkan sekali dan wajib diganti saat login pertama.
+- Kota, retailer, toko, dan akun tim (TL, BA, Admin Wilayah, Manager Retail) dibuat Admin lewat *Data Master* dan *Pengguna & Role*.
 
-| Wilayah | Team Leader | Beauty Advisor | Toko |
-|---|---|---|---|
-| Kediri | bayu.tl@ | ayu.ba@, putri.ba@, siti.ba@ | Cantik Anggun, Galuh Kosmetik, Anita Grosir (Independent) |
-| Jombang | dewi.tl@ | silvy.ba@ | Putro Joyo (Independent) |
-| Bandung | hendra.tl@ | maya.ba@, rahma.ba@ | Guardian Paris van Java, Century Cihampelas Walk, Watsons Trans Studio Mall |
-| Surabaya | kanya.tl@ | keisha.ba@, aurora.ba@ | Guardian Galaxy Mall, Watsons Tunjungan Plaza, Boots Pakuwon Mall |
-
-Semua email berdomain `@primaderma.id`. Admin: `rina.admin@primaderma.id` (semua wilayah). Admin Wilayah Jawa Timur (Kediri, Jombang, Surabaya): `fajar.aw@primaderma.id`. Manager Retail (nasional): `sinta.mr@primaderma.id`. Email distributor demo (`distributor.<kota>@example.com`) diisi untuk Kediri, Jombang, dan Bandung; Surabaya sengaja kosong. Produk: 22 produk jual (SKU resmi `K0xxxx` dan HNA/harga jual **termasuk PPN**, data Oktober 2026), 12 tester, 16 sample PRIMADERMA — ubah di *Data Master → Produk*.
-
-Saat `ENVIRONMENT = development`, halaman login juga menampilkan tombol **masuk cepat** per role dan pemilih *Dev* di topbar. Keduanya otomatis hilang di production.
+**Data demo** (kota, toko, 15 akun demo berkata sandi `Primaderma123`, jadwal, kunjungan, LogBook, stok, surat) hanya untuk database uji: `php index.php migrate fresh` / `migrate demo` menolak berjalan bila nama database tidak berakhiran `_test`. Uji otomatis (`tools/tests`) memakainya. Tombol **masuk cepat** per role di halaman login dan pemilih *Dev* di topbar juga hanya muncul saat development, diakses dari laptop sendiri, **dan** memakai database uji.
 
 ### Membagikan dari laptop (tanpa hosting)
 
@@ -57,12 +50,12 @@ Untuk dicoba beberapa perangkat sebelum ada hosting. Laptop harus menyala dan My
    - **Dari mana saja:** di jendela lain jalankan `C:\laragon\bin\ngrok\ngrok.exe http 8080`, lalu bagikan alamat `https://….ngrok-free.app` yang muncul. Pengunjung pertama kali akan melihat halaman peringatan ngrok → klik *Visit Site*.
 3. Tutup jendelanya untuk berhenti berbagi.
 
-Di belakang tunnel, `base_url` dan cookie otomatis memakai HTTPS (`X-Forwarded-Proto`). Ganti kata sandi akun demo sebelum alamatnya dibagikan.
+Di belakang tunnel, `base_url` dan cookie otomatis memakai HTTPS (`X-Forwarded-Proto`). Pastikan semua akun sudah mengganti kata sandi awalnya sebelum alamatnya dibagikan.
 
 ### Reset / rollback database
 
 ```bash
-php index.php migrate fresh       # khusus development: hapus semua tabel → migrate + seed + demo
+php index.php migrate fresh       # KHUSUS database uji (*_test): hapus semua tabel → migrate + hak akses + data demo
 php index.php migrate version 2   # turun/naik ke versi migrasi tertentu
 ```
 
@@ -118,13 +111,14 @@ Menu **Permohonan Produk**. BA (permission `permohonan.create`) mengajukan surat
 | Admin Wilayah | `permohonan.approve_aw` | Admin Wilayah, Admin | semua kota di provinsinya |
 | TTD Toko | — | BA pemilik surat (Admin bisa mewakili) | — |
 
+- **Kota tanpa Team Leader** (migrasi 021): bila kota toko belum punya akun Team Leader aktif saat surat dibuat, tahap Team Leader **dilewati otomatis** — surat langsung ke Manager Retail (`stock_requests.tanpa_tl = 1`). Form, halaman surat, surat/PDF, dan email menyebutkannya, dan blok tanda tangan Team Leader tidak dicetak. Begitu Admin membuat akun Team Leader untuk kota itu, surat **berikutnya** kembali melewati Team Leader; surat lama tetap seperti saat dibuat.
 - Tiap tahap hanya bisa diputuskan oleh pemegang tahap yang sedang berjalan (tidak bisa melompat / dua kali). **Tolak** di tahap mana pun wajib dengan alasan dan menghentikan surat. Admin bisa mewakili tahap mana pun (mis. kota yang belum punya TL / Admin Wilayah).
 - Riwayat tiap tahap (penyetuju, waktu, tanda tangan, alasan tolak) disimpan di `stock_request_approvals`; halaman surat menampilkan **linimasa tahap**, dan surat (web & PDF) memuat blok tanda tangan semua tahap.
 - **Tanda tangan pemohon & penyetuju** (menu *Tanda Tangan*): BA (pemohon), TL, Manager Retail, dan Admin Wilayah membuat tanda tangan dengan **menggambar langsung di layar** (kanvas, tab default — cocok di HP) atau **mengunggah foto** (PNG/JPG ≤ 2 MB). Gambar diproses ulang di server (latar terang → transparan, tepi dipotong, maks. 600×220 px) dan disimpan di `application/uploads/ttd/`.
   - **BA wajib bertanda tangan sebelum mengirim surat** (migrasi 015). Di form *Buat Surat* ada kartu "Tanda tangan pemohon"; bila belum ada, BA bisa menggambarnya di modal tanpa meninggalkan form (isi form tetap). Tanda tangan dibubuhkan di blok **Pemohon** pada surat (web & PDF).
   - Penyetuju **wajib** punya tanda tangan untuk menyetujui.
   - Tanda tangan **disalin ke surat** saat diajukan (`stock_requests.ttd_pemohon_file`) / disetujui (`stock_request_approvals.ttd_file`), jadi surat lama tidak berubah bila tanda tangan diganti/dihapus. File lama yang tidak dipakai surat mana pun langsung dibuang dari disk.
-- **Isi surat**: identitas toko cukup **nama toko + lokasi toko** (alamat toko, ditambah kota bila belum tertulis) — tanpa nama retailer. **Kode barang** dicetak untuk Tester & Produk Jual; **Sample (sachet) tanpa kode barang** (di form, surat, PDF, dan email).
+- **Isi surat**: identitas toko cukup **nama toko + lokasi toko** (alamat toko, ditambah kota bila belum tertulis) — tanpa nama retailer. **Kode barang hanya untuk Produk Jual**: kolom *Kode* muncul bila surat memuat Produk Jual; Tester & Sample tanpa kode (di form, surat, PDF, dan email).
 - **TTD Toko (kanvas)**: setelah Admin Wilayah menyetujui, BA membuka surat di HP dan menekan *Minta tanda tangan toko* — pihak toko mengisi nama & jabatan lalu tanda tangan langsung di layar (jari / stylus / mouse). Gambar divalidasi & diproses ulang di server seperti tanda tangan unggahan.
 - **Email otomatis**: saat TTD Toko selesai, PDF surat dikirim ke **email distributor** kota toko (*Data Master → Kota*, boleh beberapa, dipisah koma) dan **email Admin Wilayah** kota itu. Riwayat pengiriman tampil di halaman surat (`email_log`); Admin Wilayah/Admin bisa **Kirim ulang**. Distributor lalu mengirim barang, dan **hanya Admin Wilayah** yang mencatat *Barang masuk* di Stok Toko.
   - Pengaturan SMTP lewat environment variable: `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASS`, `SMTP_CRYPTO` (`tls`/`ssl`), `MAIL_FROM`, `MAIL_FROM_NAME` (lihat `application/config/email.php`).
@@ -136,7 +130,9 @@ Menu **Permohonan Produk**. BA (permission `permohonan.create`) mengajukan surat
 
 ### Role Manager Retail
 
-Untuk saat ini tugasnya hanya **memvalidasi surat permohonan** (tahap kedua). Menu: Dashboard (antrean surat, ringkasan, surat terakhir selesai) dan Permohonan Produk. Akun demo: `sinta.mr@primaderma.id` (nasional). Tugas lain bisa ditambahkan kemudian lewat halaman Permission.
+Bawaannya **memvalidasi surat permohonan** (tahap kedua). Menu: Dashboard (antrean surat, ringkasan, surat terakhir selesai) dan Permohonan Produk. Akun demo: `sinta.mr@primaderma.id` (nasional). MR tanpa kota = semua wilayah; MR berkota = kota itu.
+
+**Sementara belum ada Team Leader** (sejak 12 Okt 2026 di database aplikasi): role Manager Retail juga diberi permission tim — `jadwal.view`, `jadwal.manage`, `jadwal.holiday`, `target.manage`, `performa.view`, `logbook.view_all`, `laporan.kunjungan` — jadi MR mengatur jadwal & target BA dan memantau performa, LogBook, serta riwayat kunjungan. Dengan `logbook.view_all`, dashboard MR berganti menjadi dashboard tim + kartu *Menunggu Validasi Anda*. Setelah Team Leader tersedia, cabut centangnya di menu **Permission** (role Manager Retail) — surat dari kota yang sudah punya TL otomatis kembali melewati TL.
 
 ## Wilayah Team Leader
 
@@ -144,6 +140,7 @@ Setiap Team Leader hanya melihat dan mengelola data **wilayahnya** = *kota tugas
 
 - Berlaku di semua menu TL: dashboard, notifikasi & badge, Jadwal Tim, Stok Toko, Performa BA, Riwayat LogBook/Kunjungan, Target & KPI, Laporan Penjualan, Data Master Produk, pencarian, dan semua ekspor Excel.
 - Role **Admin Wilayah** berskala **provinsi** (migrasi 016): di Pengguna & Role diisi *Provinsi* (wajib, bukan kota), dan ia melihat & mengelola **semua kota di provinsi itu** — stok toko (barang masuk & stok opname), surat permohonan tahap Admin Wilayah, serta menerima email surat yang selesai. Provinsi tiap kota diatur di **Data Master → Kota** (wajib); mengubah provinsi kota langsung mengubah wilayah Admin Wilayah. Migrasi 016 mengisi provinsi kota otomatis dari nama kota (data Kepmendagri) dan mengubah kota tugas Admin Wilayah lama menjadi provinsinya.
+- **Dashboard Admin Wilayah hanya berisi stok** (tanpa kunjungan, LogBook, dan jadwal BA): ringkasan (toko aktif, produk jual menipis, habis, surat yang menunggu validasinya), *Stok Perlu Perhatian* per toko (tautan langsung ke Stok Toko), antrean surat produk jual, dan *Pergerakan Stok Terbaru* — sumbernya ditulis dari sudut pandang stok (*Barang masuk*, *Stok opname*, *Terjual*), penjualan tanpa nama BA.
 - Implementasi: batas wilayah = **daftar kota** (`MY_Model::set_wilayah(array)`); TL & Manager Retail berkota = satu kota, Admin Wilayah = kota-kota di provinsinya, NULL = semua.
 - Role **Manager Retail**: kota tugas kosong = nasional; bila diisi, dibatasi ke kota itu.
 - Kepemilikan data: jadwal, kunjungan, LogBook, stok, dan target toko mengikuti **kota toko**; daftar BA dan target BA mengikuti **kota tugas BA**.

@@ -2,26 +2,14 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-/**
- * Penulis file Excel (.xlsx) ringan untuk ekspor laporan — satu sheet, tanpa dependensi.
- *
- * - Teks disimpan sebagai "inline string": tidak pernah dieksekusi sebagai rumus (aman dari CSV/formula injection).
- * - Angka (int/float, atau teks angka tanpa nol di depan) disimpan sebagai angka dengan format ribuan.
- *   Nomor HP "0812…" dan kode seperti "JL-001" tetap teks.
- * - Header tebal berlatar, baris header dibekukan, filter otomatis, lebar kolom mengikuti isi.
- */
 class Xlsx_writer {
 
 	const STYLE_HEADER  = 1;
 	const STYLE_INT     = 2;
 	const STYLE_DECIMAL = 3;
-
-	/** Lebar kolom: panjang teks terpanjang (maks. 60) + 3; kolom kosong 8 */
 	const MAX_TEXT_WIDTH = 60;
 	const EMPTY_WIDTH    = 8;
-
 	const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-
 	const CONTENT_TYPES = self::XML_HEAD
 		.'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
 		.'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
@@ -31,33 +19,25 @@ class Xlsx_writer {
 		.'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
 		.'<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'
 		.'</Types>';
-
 	const ROOT_RELS = self::XML_HEAD
 		.'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
 		.'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
 		.'<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>'
 		.'</Relationships>';
-
-	/** %1$s judul, %2$s waktu dibuat (UTC) */
 	const CORE_TEMPLATE = self::XML_HEAD
 		.'<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
 		.'<dc:title>%1$s</dc:title><dc:creator>Prima Field · Primaderma</dc:creator>'
 		.'<dcterms:created xsi:type="dcterms:W3CDTF">%2$s</dcterms:created></cp:coreProperties>';
-
-	/** %1$s nama sheet, %2$s nama sheet untuk rumus, %3$s kolom terakhir, %4$d baris terakhir */
 	const WORKBOOK_TEMPLATE = self::XML_HEAD
 		.'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
 		.'<sheets><sheet name="%1$s" sheetId="1" r:id="rId1"/></sheets>'
 		.'<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'%2$s\'!$A$1:$%3$s$%4$d</definedName></definedNames>'
 		.'</workbook>';
-
 	const WORKBOOK_RELS = self::XML_HEAD
 		.'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
 		.'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
 		.'<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
 		.'</Relationships>';
-
-	/** Gaya sel: 0 normal, 1 header (tebal, latar pink muda, garis bawah), 2 bilangan bulat ribuan, 3 desimal */
 	const STYLES = self::XML_HEAD
 		.'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
 		.'<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.0"/></numFmts>'
@@ -74,8 +54,6 @@ class Xlsx_writer {
 		.'<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>'
 		.'<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
 		.'</styleSheet>';
-
-	/** %1$s sel terakhir (mis. "F120"), %2$s <col> lebar kolom, %3$s baris data */
 	const SHEET_TEMPLATE = self::XML_HEAD
 		.'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
 		.'<dimension ref="A1:%1$s"/>'
@@ -87,10 +65,10 @@ class Xlsx_writer {
 		.'</worksheet>';
 
 	/**
-	 * @param array  $header judul kolom
-	 * @param array  $rows   baris data (array nilai berurutan)
-	 * @param string $title  nama sheet
-	 * @return string isi file .xlsx
+	 * @param array  $header
+	 * @param array  $rows
+	 * @param string $title
+	 * @return string
 	 */
 	public function build(array $header, array $rows, $title = 'Data')
 	{
@@ -98,7 +76,6 @@ class Xlsx_writer {
 		return $this->_zip($this->_parts($this->_sheet_title($title), $table, max(1, count($header))));
 	}
 
-	/** Isi tiap bagian paket xlsx, berurutan */
 	protected function _parts($title, array $table, $ncol)
 	{
 		list($rows_xml, $widths) = $this->_rows_xml($table);
@@ -113,7 +90,6 @@ class Xlsx_writer {
 		);
 	}
 
-	/** Nama sheet Excel: tanpa \ / ? * [ ] :, maksimal 31 karakter */
 	protected function _sheet_title($title)
 	{
 		return mb_substr(trim(preg_replace('#[\\\\/?*\[\]:]#', ' ', (string) $title)) ?: 'Data', 0, 31);
@@ -124,19 +100,16 @@ class Xlsx_writer {
 	{
 		$xml    = '';
 		$widths = array();
-		foreach ($table as $index => $row)
-		{
+		foreach ($table as $index => $row){
 			$xml .= $this->_row_xml($index + 1, array_values($row), $widths);
 		}
 		return array($xml, $widths);
 	}
 
-	/** Satu baris (baris 1 = header); $widths diperbarui dengan panjang teks per kolom */
 	protected function _row_xml($r, array $values, array &$widths)
 	{
 		$xml = '<row r="'.$r.'">';
-		foreach ($values as $ci => $value)
-		{
+		foreach ($values as $ci => $value){
 			if ($value === NULL || $value === '' || $value === FALSE) continue;
 			$xml .= $this->_cell_xml($this->col($ci + 1).$r, $value, $r === 1);
 			$widths[$ci] = max(isset($widths[$ci]) ? $widths[$ci] : 0, min(self::MAX_TEXT_WIDTH, mb_strlen((string) $value)));
@@ -154,7 +127,6 @@ class Xlsx_writer {
 			: '<c r="'.$ref.'" s="'.self::STYLE_INT.'"><v>'.$num.'</v></c>';
 	}
 
-	/** Angka sungguhan, atau teks angka tanpa nol di depan (nomor HP "08…" tetap teks) */
 	protected function _is_number($value)
 	{
 		return is_int($value) || is_float($value) || (is_string($value) && preg_match('/^-?(0|[1-9]\d{0,14})(\.\d+)?$/', $value));
@@ -163,15 +135,14 @@ class Xlsx_writer {
 	protected function _cols_xml(array $widths, $ncol)
 	{
 		$cols = '';
-		for ($i = 0; $i < $ncol; $i++)
-		{
+		for ($i = 0; $i < $ncol; $i++){
 			$width = isset($widths[$i]) ? $widths[$i] : self::EMPTY_WIDTH;
 			$cols .= '<col min="'.($i + 1).'" max="'.($i + 1).'" width="'.min(self::MAX_TEXT_WIDTH + 2, $width + 3).'" customWidth="1"/>';
 		}
 		return $cols;
 	}
 
-	/** @param array $parts nama file di dalam zip => isi */
+	/** @param array $parts */
 	protected function _zip(array $parts)
 	{
 		$tmp = tempnam(sys_get_temp_dir(), 'xlsx');
@@ -184,7 +155,6 @@ class Xlsx_writer {
 		return $data;
 	}
 
-	/** Nomor kolom → huruf (1 → A, 27 → AA) */
 	public function col($n)
 	{
 		$s = '';
@@ -192,7 +162,6 @@ class Xlsx_writer {
 		return $s;
 	}
 
-	/** Escape XML + buang karakter kontrol yang tidak sah di XML */
 	protected function _esc($value)
 	{
 		$value = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', (string) $value);

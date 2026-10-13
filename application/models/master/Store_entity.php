@@ -4,14 +4,12 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 require_once __DIR__.'/Regional_master_entity.php';
 
-/** Toko tujuan kunjungan beserta kota dan retailernya (TL / Admin Wilayah: hanya toko di wilayahnya) */
 class Store_entity extends Regional_master_entity {
 
 	const KEY        = 'toko';
 	const PERMISSION = 'master.toko';
 	const MENU       = 'm_toko';
 	const TABLE      = 'stores';
-
 	const COLUMNS = array(
 		array('key' => 'nama',     'label' => 'Toko', 'type' => 'title', 'sub' => 'alamat'),
 		array('key' => 'kode',     'label' => 'Kode', 'type' => 'code'),
@@ -61,8 +59,7 @@ class Store_entity extends Regional_master_entity {
 	public function save($id, array $input)
 	{
 		$this->_ensure_in_region($id, $input['kota_id']);
-		if ( ! $this->master_model->exists('cities', $input['kota_id']) || ! $this->master_model->exists('retailers', $input['retailer_id']))
-		{
+		if ( ! $this->master_model->exists('cities', $input['kota_id']) || ! $this->master_model->exists('retailers', $input['retailer_id'])){
 			throw new Domain_exception('Kota atau retailer tidak ditemukan.');
 		}
 		$this->master_model->save_store($id, $input);

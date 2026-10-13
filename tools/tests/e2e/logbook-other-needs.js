@@ -1,4 +1,3 @@
-// Uji: "Kebutuhan lain" (teks bebas BA) di LogBook — form, simpan per kunjungan, profil customer, riwayat, detail & ekspor
 const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 const { execSync } = require('child_process');
@@ -24,7 +23,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await p.fill('#kebutuhan_lain', 'Kulit perih kena air laut');
   ok((await p.textContent('[data-need-count]')).trim() === '25/255', 'Penghitung karakter (25/255)');
 
-  // Customer lama: teks tidak diisi otomatis; kebutuhan terakhir (termasuk teks bebas) jadi referensi
   const c = sql('SELECT c.id, c.no_hp FROM customers c JOIN logbooks l ON l.customer_id=c.id GROUP BY c.id HAVING COUNT(*) > 5 ORDER BY COUNT(*) DESC LIMIT 1').split('\t');
   const lastLb = sql(`SELECT l.id FROM logbooks l JOIN visits v ON v.id=l.visit_id WHERE l.customer_id=${c[0]} ORDER BY v.tanggal DESC, l.id DESC LIMIT 1`);
   sql(`UPDATE logbooks SET kebutuhan_kulit='Jerawat', kebutuhan_lain='Mudah merah kena matahari' WHERE id=${lastLb}`);
@@ -35,7 +33,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(hint.includes('Jerawat, "Mudah merah kena matahari"'), 'Referensi kebutuhan terakhir memuat teks bebas: ' + hint.slice(0, 60));
   ok((await p.textContent('[data-h-profil]')).includes('"Mudah merah kena matahari"') && (await p.textContent('[data-h-visit]')).includes('Butuh: Jerawat, "Mudah merah kena matahari"'), 'Riwayat customer: kebutuhan lain tampil di profil & di kunjungan');
 
-  // Simpan
   const sample = sql("SELECT id FROM products WHERE jenis='Sample' AND status_aktif=1 LIMIT 1");
   const w = sql(`SELECT CONCAT(k.provinsi_kode,'|',k.kode,'|',cu.kecamatan_kode) FROM customers cu JOIN wil_kecamatan kc ON kc.kode=cu.kecamatan_kode JOIN wil_kabupaten k ON k.kode=kc.kabupaten_kode WHERE cu.id=${c[0]}`).split('|');
   const base = { no_hp: c[1], nama_customer: 'Uji Kebutuhan Lain', gender: 'Perempuan', provinsi_kode: w[0], kabupaten_kode: w[1], kecamatan_kode: w[2], jam_kunjungan: '12:00', topik_edukasi: 'Uji kebutuhan lain',
@@ -53,12 +50,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   x = await api('logbook/simpan', Object.assign({}, base, { 'kebutuhan[0]': 'Jerawat' }));
   ok(x.ok && sql(`SELECT CONCAT(kebutuhan_kulit,'|',IFNULL(kebutuhan_lain,'NULL')) FROM customers WHERE id=${c[0]}`) === 'Jerawat|NULL', 'Kunjungan berikutnya dengan pilihan saja: kebutuhan terakhir customer diganti seluruhnya');
 
-  // Detail LogBook (drawer) & ekspor
   await p.goto(B + '/logbook?q=' + lbId);
   await p.click(`[data-lb-row="${lbId}"] [data-lb-open]`); await p.waitForTimeout(400);
   const det = await p.textContent('[data-lb="kebutuhan"]');
   ok(det.includes('Lainnya: Ingin produk <b>tanpa</b> pewangi') && await p.locator('[data-lb="kebutuhan"] b').count() === 0, 'Detail LogBook: "Lainnya: …" tampil sebagai teks');
-  // Ekspor Excel = permission laporan.export (Admin / TL)
   const ad = await (await b.newContext()).newPage();
   await ad.goto(B + '/login'); await ad.fill('#email', 'rina.admin@primaderma.id'); await ad.fill('#password', 'Primaderma123');
   await ad.click('button[type=submit]'); await ad.waitForURL(/dashboard/);

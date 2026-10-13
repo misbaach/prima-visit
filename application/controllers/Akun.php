@@ -3,8 +3,6 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Akun sendiri: ganti kata sandi dan tanda tangan (pemohon & penyetuju surat permohonan).
- *
  * @property Password_model $password_model
  * @property Signature      $signature
  */
@@ -41,10 +39,6 @@ class Akun extends MY_Controller {
 		), array('title' => 'Tanda Tangan', 'active' => 'ttd'));
 	}
 
-	/**
-	 * POST multipart: ttd (PNG/JPG) — atau ttd_kanvas (data URI PNG, digambar langsung di layar).
-	 * inline=1: dipanggil dari form lain (mis. Buat Surat) → tanpa reload, kembalikan gambar untuk pratinjau.
-	 */
 	public function simpan_ttd()
 	{
 		$this->require_perm(Permission_model::REQUEST_ACCESS);
@@ -56,7 +50,6 @@ class Akun extends MY_Controller {
 		$this->json_ok($this->_signature_saved_message(), $extra);
 	}
 
-	/** POST: hapus tanda tangan aktif (surat yang sudah disetujui tetap memakai salinannya) */
 	public function hapus_ttd()
 	{
 		$this->require_perm(Permission_model::REQUEST_ACCESS);
@@ -77,7 +70,6 @@ class Akun extends MY_Controller {
 		);
 	}
 
-	/** Tanda tangan digambar di layar (field ttd_kanvas) atau diunggah (field ttd) */
 	protected function _saved_signature_file()
 	{
 		$canvas = (string) $this->input->post('ttd_kanvas');

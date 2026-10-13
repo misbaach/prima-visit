@@ -3,16 +3,12 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Laporan penjualan (laporan.penjualan) N hari terakhir per kota / toko + ekspor Excel.
- *
  * @property Report_model $report_model
  * @property Master_model $master_model
  */
 class Laporan extends MY_Controller {
 
-	/** Pilihan periode laporan (hari terakhir) */
 	const PERIODS = array(7, 14, 30, 90);
-
 	const EXPORT_HEADER = array('Kategori', 'Kode Barang', 'Nama', 'Jumlah', 'Nilai Penjualan (Rp)', 'Keterangan');
 
 	public function __construct()
@@ -42,7 +38,6 @@ class Laporan extends MY_Controller {
 		$this->xlsx('laporan_penjualan_'.$filter['dari'].'_'.$filter['sampai'], self::EXPORT_HEADER, $this->_export_rows($this->report_model->sales($filter)), 'Laporan Penjualan');
 	}
 
-	/** Baris total, lalu produk terjual, sample dibagikan, dan per BA */
 	protected function _export_rows(array $sales)
 	{
 		$kpi  = $sales['kpi'];

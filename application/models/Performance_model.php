@@ -3,75 +3,56 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Performa BA per bulan: kehadiran, kunjungan, customer, penjualan, pencapaian target, dan tanda "perlu perhatian".
- * Parameter $period = Target_model::period(): periode (Y-m-01), dari, sampai, progress (kemajuan waktu).
- *
  * @property Target_model $target_model
  * @property User_model   $user_model
  */
 class Performance_model extends MY_Model {
 
-	/** Ambang "perlu perhatian" */
-	const MIN_KEHADIRAN    = 90;  // % jadwal yang dihadiri
-	const MAX_LUPA_OUT     = 2;   // kali lupa check-out per bulan
-	const MIN_PER_VISIT    = 3;   // rata-rata customer per kunjungan
-	const PACE_TOLERANCE   = 20;  // poin % pencapaian target di bawah kemajuan waktu
-	const MIN_PACE_ELAPSED = 20;  // % bulan berjalan sebelum laju target dinilai
-	const MIN_SAMPLE       = 3;   // jadwal / kunjungan minimal sebelum kehadiran & rata-rata dinilai
-
-	/** Pencapaian per metrik dibatasi agar satu metrik tidak menutupi yang lain */
+	const MIN_KEHADIRAN    = 90;
+	const MAX_LUPA_OUT     = 2; 
+	const MIN_PER_VISIT    = 3; 
+	const PACE_TOLERANCE   = 20;
+	const MIN_PACE_ELAPSED = 20;
+	const MIN_SAMPLE       = 3; 
 	const MAX_SCORE_PCT = 150;
-
-	/** Jumlah produk teratas per jenis item di detail performa BA */
 	const TOP_ITEMS = 5;
-
-	/** Target yang dibandingkan dengan kemajuan waktu => label di pesan */
 	const PACE_METRICS = array('logbook' => 'customer', 'terjual' => 'unit terjual', 'penjualan' => 'nilai penjualan');
 
-	/* ------------------------------------------------------------------
-	 * Papan performa
-	 * ------------------------------------------------------------------ */
-
-	/** @return array ba_id => baris performa BA aktif (wilayah pengguna / kota), lengkap dengan target & perlu perhatian */
+	/** @return array */
 	public function board(array $period, $kota_id = NULL)
 	{
 		$this->load->model('target_model');
 		$targets = $this->target_model->for_period($period['periode'], 'ba');
 		$rows    = $this->overview($period, $kota_id);
-		foreach ($rows as $id => $row)
-		{
+		foreach ($rows as $id => $row){
 			$rows[$id] = $this->evaluate($row, isset($targets[$id]) ? $targets[$id] : NULL, $period['progress']);
 		}
 		return $rows;
 	}
 
-	/** @return array ba_id => metrik mentah + turunan (tanpa target) */
+	/** @return array */
 	public function overview(array $period, $kota_id = NULL)
 	{
 		$this->load->model('user_model');
 		$bas  = $this->user_model->bas(TRUE, $kota_id);
 		$data = $bas ? $this->_aggregate($period, array_keys($bas)) : array();
 		$rows = array();
-		foreach ($bas as $id => $ba)
-		{
+		foreach ($bas as $id => $ba){
 			$rows[$id] = $this->_derive(array_merge(array('ba' => $ba) + $this->_empty(), isset($data[$id]) ? $data[$id] : array()));
 		}
 		return $rows;
 	}
 
-	/** Metrik satu BA (halaman detail) */
 	public function summary($ba_id, array $period)
 	{
 		$data = $this->_aggregate($period, array((int) $ba_id));
 		return $this->_derive(array_merge($this->_empty(), isset($data[$ba_id]) ? $data[$ba_id] : array()));
 	}
 
-	/** Total tim untuk kartu ringkasan */
 	public function team(array $rows)
 	{
 		$sums = array();
-		foreach (array('jadwal', 'hadir', 'logbook', 'cust_baru', 'terjual', 'penjualan', 'beli') as $key)
-		{
+		foreach (array('jadwal', 'hadir', 'logbook', 'cust_baru', 'terjual', 'penjualan', 'beli') as $key){
 			$sums[$key] = array_sum(array_column($rows, $key));
 		}
 		$team = array_merge(array('ba' => count($rows)), $sums, $this->_attention_counts($rows));
@@ -90,11 +71,6 @@ class Performance_model extends MY_Model {
 		);
 	}
 
-	/* ------------------------------------------------------------------
-	 * Penilaian
-	 * ------------------------------------------------------------------ */
-
-	/** Tambahkan target, pencapaian (%) dan daftar hal yang perlu perhatian */
 	public function evaluate(array $row, $target, array $progress)
 	{
 		$row = $this->with_target($row, $target);
@@ -102,13 +78,11 @@ class Performance_model extends MY_Model {
 		return $row;
 	}
 
-	/** pct = pencapaian per metrik (%); target_score = rata-rata pencapaian metrik bertarget */
 	public function with_target(array $row, $target)
 	{
 		$row['target'] = $target;
 		$row['pct']    = array();
-		foreach (array_keys(Target_model::METRICS) as $metric)
-		{
+		foreach (array_keys(Target_model::METRICS) as $metric){
 			$goal = $target ? $target[$metric] : NULL;
 			$row['pct'][$metric] = $goal ? round($row[$metric === 'kunjungan' ? 'hadir' : $metric] / $goal * 100) : NULL;
 		}
@@ -117,7 +91,7 @@ class Performance_model extends MY_Model {
 		return $row;
 	}
 
-	/** @return string[] alasan "perlu perhatian" */
+	/** @return string[] */
 	public function issues(array $row, array $progress)
 	{
 		return array_merge($this->_attendance_issues($row), $this->_pace_issues($row, $progress));
@@ -132,46 +106,35 @@ class Performance_model extends MY_Model {
 		return $issues;
 	}
 
-	/** Target yang tertinggal jauh dari kemajuan waktu */
 	protected function _pace_issues(array $r, array $progress)
 	{
 		if ($progress['elapsed'] <= 0 || $progress['pct'] < self::MIN_PACE_ELAPSED || empty($r['pct'])) return array();
 		$issues = array();
-		foreach (self::PACE_METRICS as $metric => $label)
-		{
+		foreach (self::PACE_METRICS as $metric => $label){
 			$pct = $r['pct'][$metric];
 			if ($pct !== NULL && $pct < $progress['pct'] - self::PACE_TOLERANCE) $issues[] = 'Target '.$label.' tertinggal ('.$pct.'% vs waktu '.$progress['pct'].'%)';
 		}
 		return $issues;
 	}
 
-	/* ------------------------------------------------------------------
-	 * Detail satu BA
-	 * ------------------------------------------------------------------ */
-
-	/** Customer, unit & nilai penjualan per hari (semua hari dalam periode) */
 	public function daily($ba_id, array $period)
 	{
 		$days = array();
-		foreach (date_range($period['dari'], $period['sampai']) as $date)
-		{
+		foreach (date_range($period['dari'], $period['sampai']) as $date){
 			$days[$date] = array('date' => $date, 'logbook' => 0, 'terjual' => 0, 'penjualan' => 0, 'hadir' => FALSE);
 		}
-		foreach ($this->_visit_sales($ba_id, $period, 'v.tanggal')->group_by('v.tanggal')->get()->result_array() as $r)
-		{
+		foreach ($this->_visit_sales($ba_id, $period, 'v.tanggal')->group_by('v.tanggal')->get()->result_array() as $r){
 			$days[$r['tanggal']] = array_merge($days[$r['tanggal']], array('logbook' => (int) $r['logbook'], 'terjual' => (int) $r['terjual'], 'penjualan' => (float) $r['penjualan'], 'hadir' => TRUE));
 		}
 		return array_values($days);
 	}
 
-	/** Performa per toko yang dikunjungi */
 	public function per_store($ba_id, array $period)
 	{
 		return $this->_visit_sales($ba_id, $period, 's.id, s.nama_toko, COUNT(DISTINCT v.id) kunjungan')->select(self::SQL_BUYING_LOGBOOKS.' beli', FALSE)
 			->join('stores s', 's.id = v.store_id')->group_by('s.id')->order_by('logbook DESC, s.nama_toko')->get()->result_array();
 	}
 
-	/** Query Builder: kunjungan BA dalam periode + LogBook & itemnya; kolom: $leading, logbook, terjual, penjualan */
 	protected function _visit_sales($ba_id, array $period, $leading)
 	{
 		return $this->db->select($leading.', COUNT(DISTINCT l.id) logbook, '.self::SQL_SOLD_UNITS.' terjual, '.self::SQL_SALES_VALUE.' penjualan', FALSE)
@@ -179,7 +142,6 @@ class Performance_model extends MY_Model {
 			->where('v.ba_id', (int) $ba_id)->where('v.tanggal >=', $period['dari'])->where('v.tanggal <=', $period['sampai']);
 	}
 
-	/** Produk terbanyak untuk satu jenis item (Purchase / Sample / Tester) */
 	public function top_items($ba_id, array $period, $jenis_item)
 	{
 		return $this->db->select('p.nama_produk, SUM(COALESCE(li.jumlah, 1)) qty', FALSE)
@@ -188,24 +150,19 @@ class Performance_model extends MY_Model {
 			->group_by('p.id')->order_by('qty DESC, p.nama_produk')->limit(self::TOP_ITEMS)->get()->result_array();
 	}
 
-	/* ------------------------------------------------------------------
-	 * Agregasi
-	 * ------------------------------------------------------------------ */
-
 	protected function _empty()
 	{
 		return array('jadwal' => 0, 'hadir' => 0, 'lupa_out' => 0, 'avg_in' => NULL, 'avg_durasi' => NULL,
 			'logbook' => 0, 'cust_baru' => 0, 'terjual' => 0, 'penjualan' => 0, 'sample' => 0, 'tester' => 0, 'beli' => 0);
 	}
 
-	/** @return array ba_id => metrik mentah dari jadwal, kunjungan, LogBook, dan item */
+	/** @return array */
 	protected function _aggregate(array $period, array $ids)
 	{
 		$ids = array_map('intval', $ids);
 		return array_replace_recursive($this->_schedule_counts($period, $ids), $this->_attendance($period, $ids), $this->_customers($period, $ids), $this->_sales($period, $ids));
 	}
 
-	/** Jadwal sampai hari ini (jadwal ke depan belum dihitung untuk kehadiran) */
 	protected function _schedule_counts(array $period, array $ids)
 	{
 		$rows = $this->db->select('ba_id, COUNT(*) n', FALSE)->where('tanggal >=', $period['dari'])->where('tanggal <=', min($period['sampai'], date('Y-m-d')))
@@ -224,7 +181,6 @@ class Performance_model extends MY_Model {
 		});
 	}
 
-	/** Customer dilayani & customer baru (LogBook pertama customer itu) */
 	protected function _customers(array $period, array $ids)
 	{
 		$rows = $this->db->select('v.ba_id, COUNT(*) lb, SUM(l.id = (SELECT MIN(l2.id) FROM logbooks l2 WHERE l2.customer_id = l.customer_id)) cust_baru', FALSE)
@@ -244,18 +200,15 @@ class Performance_model extends MY_Model {
 		});
 	}
 
-	/** Baris hasil query → ba_id => $map(baris) */
 	protected function _by_ba(array $rows, callable $map)
 	{
 		$by_ba = array();
-		foreach ($rows as $row)
-		{
+		foreach ($rows as $row){
 			$by_ba[(int) $row['ba_id']] = $map($row);
 		}
 		return $by_ba;
 	}
 
-	/** Metrik turunan: kehadiran (%), customer per kunjungan, konversi beli (%), rata-rata jam check-in */
 	protected function _derive(array $r)
 	{
 		$r['kehadiran']     = $r['jadwal'] ? round(min($r['hadir'], $r['jadwal']) / $r['jadwal'] * 100) : NULL;

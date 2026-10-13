@@ -2,10 +2,6 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-/*
-| Menu navigasi per kelompok. Item tampil bila pengguna punya salah satu 'perm' (tanpa 'perm' = semua pengguna).
-| 'short' = label 2 baris di rail tablet & bottom nav ponsel. 'badge' = nama sumber angka badge (lihat MY_Controller::_menu_badge).
-*/
 $config['groups'] = array(
 	'Utama' => array(
 		array('key' => 'dashboard',   'label' => 'Dashboard',          'short' => 'Beranda',    'icon' => 'home',     'url' => 'dashboard'),

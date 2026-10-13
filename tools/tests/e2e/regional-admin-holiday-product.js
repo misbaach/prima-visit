@@ -1,4 +1,3 @@
-// Uji perbaikan Admin Wilayah: subtitle Master Produk & hari libur Jadwal (AW diberi izin lewat pengecualian akun)
 const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 const B = env.BASE;
@@ -20,10 +19,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++;
     return p;
   };
   const api = (p, url, data) => p.evaluate(([u, d]) => api(u, d), [url, data]);
-  // Tanggal uji: hari kerja (Senin–Jumat) n hari ke depan — demo menandai tiap Minggu sebagai libur nasional
   const day = n => { const d = new Date(Date.now() + n * 864e5); while ([0, 6].includes(d.getDay())) d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10); };
 
-  // Admin Wilayah (provinsi)
   const aw = await login('fajar.aw@primaderma.id');
   await aw.goto(B + '/master/produk');
   const sub = await aw.textContent('main');
@@ -39,7 +36,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++;
   r = await api(aw, 'jadwal/libur_tambah', { tanggal: day(20), keterangan: 'Uji AW', kota_id: provCities[1] });
   ok(r.ok && sql(`SELECT kota_id FROM holidays WHERE keterangan='Uji AW'`) === String(provCities[1]), 'AW: libur kota di provinsinya tersimpan');
 
-  // Team Leader (satu kota): tanpa pilihan kota, otomatis kotanya
   const tl = await login('bayu.tl@primaderma.id');
   await tl.goto(B + '/jadwal');
   ok(await tl.$('form[action$="jadwal/libur_tambah"] select[name=kota_id]') === null, 'TL: form libur tetap tanpa pilihan kota');
@@ -47,7 +43,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++;
   ok(r.ok && sql(`SELECT kota_id FROM holidays WHERE keterangan='Uji TL'`) === sql('SELECT kota_id FROM users WHERE id=2'), 'TL: libur otomatis untuk kotanya');
   await tl.goto(B + '/master/produk').catch(() => {});
 
-  // Admin (tanpa batas wilayah): pilihan nasional tetap ada
   const adm = await login('rina.admin@primaderma.id');
   await adm.goto(B + '/jadwal');
   const first = await adm.$eval('form[action$="jadwal/libur_tambah"] select[name=kota_id] option', o => o.textContent);

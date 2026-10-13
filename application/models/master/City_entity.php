@@ -78,8 +78,6 @@ class City_entity extends Master_entity {
 		return array('kota', array('Kota', 'Kode', 'Provinsi', 'Email Distributor', 'Jumlah Toko', 'Jumlah BA'), $rows);
 	}
 
-	/* Aturan form_validation (callable) */
-
 	public function valid_province($kode)
 	{
 		if (isset($this->area_model->provinces()[$kode])) return TRUE;
@@ -87,11 +85,9 @@ class City_entity extends Master_entity {
 		return FALSE;
 	}
 
-	/** Daftar email dipisah koma/titik koma — boleh kosong */
 	public function valid_email_list($value)
 	{
-		foreach (preg_split('/[\s,;]+/', (string) $value, -1, PREG_SPLIT_NO_EMPTY) as $email)
-		{
+		foreach (preg_split('/[\s,;]+/', (string) $value, -1, PREG_SPLIT_NO_EMPTY) as $email){
 			if (filter_var($email, FILTER_VALIDATE_EMAIL)) continue;
 			$this->form_validation->set_message('valid_email_list', 'Alamat email tidak valid: '.$email);
 			return FALSE;

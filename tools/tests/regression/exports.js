@@ -1,5 +1,3 @@
-// Unduh semua ekspor Excel sebagai Admin & TL ke tools/tests/.out/exports/<nama>/ untuk dibandingkan
-// dengan compare-xlsx.php.   Pemakaian: node exports.js <nama>
 const { request } = require('playwright-core');
 const fs = require('fs');
 const env = require('../lib/env');

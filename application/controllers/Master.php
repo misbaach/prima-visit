@@ -3,14 +3,10 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Data master (kota, retailer, toko, produk, BA) lewat satu halaman CRUD generik.
- * Perbedaan tiap jenis ada di models/master/*_entity.php — controller ini sama untuk semua jenis.
- *
  * @property Master_model $master_model
  */
 class Master extends MY_Controller {
 
-	/** Segmen URL => model entitas di models/master/ */
 	const ENTITIES = array(
 		'kota'     => 'city_entity',
 		'retailer' => 'retailer_entity',
@@ -55,7 +51,6 @@ class Master extends MY_Controller {
 		$this->_page('ba');
 	}
 
-	/** POST id (kosong = data baru) + field form entitas */
 	public function simpan($key = '')
 	{
 		$entity = $this->_entity($key);
@@ -86,7 +81,6 @@ class Master extends MY_Controller {
 		$this->render('master/crud', array('cfg' => $cfg), array('title' => $cfg['title'], 'active' => $cfg['menu'], 'breadcrumbs' => array('Data Master' => NULL, $cfg['title'] => NULL)));
 	}
 
-	/** Entitas dari segmen URL (404 bila tidak dikenal), setelah memeriksa permission-nya */
 	protected function _entity($key)
 	{
 		if ( ! isset(self::ENTITIES[$key])) show_404();
@@ -97,7 +91,6 @@ class Master extends MY_Controller {
 		return $entity;
 	}
 
-	/** Wilayah pengguna + jumlah toko aktif di dalamnya; NULL = semua wilayah */
 	protected function _region_summary()
 	{
 		if ( ! $this->region) return NULL;

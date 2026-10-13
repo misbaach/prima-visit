@@ -1,5 +1,3 @@
-// Uji UI mobile/tablet-first: navigasi per ukuran layar, laci menu, tabel → kartu, filter ringkas, agenda jadwal,
-// urutan performa, input 16px di perangkat sentuh, tanpa gulir horizontal, axe di HP & tablet.
 const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 const fs = require('fs');
@@ -21,7 +19,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const axe = async p => { await p.evaluate(AXE); return p.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(x => x.id + ' ' + x.nodes[0].target.join(' '))); };
   const noHScroll = p => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
 
-  /* ===== HP (390): bilah navigasi bawah ===== */
   const ba = await login('ayu.ba@primaderma.id', 390, 844, true);
   const tabbar = 'nav[aria-label="Menu utama"].md\\:hidden';
   const labels = await ba.$$eval(tabbar + ' li', li => li.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
@@ -67,7 +64,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   v = await axe(ba);
   ok(v.length === 0, 'axe HP (daftar permohonan sebagai kartu): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
 
-  // TL di HP: jadwal agenda
   const tl = await login('bayu.tl@primaderma.id', 390, 844, true);
   ok((await tl.$$eval(tabbar + ' li', li => li.map(x => x.querySelector(':scope > * > span:last-child').textContent.trim()))).join('|') === 'Beranda|Jadwal|Stok|Permohonan|Menu', 'HP TL: Beranda · Jadwal · Stok · Permohonan · Menu');
   await tl.goto(B + '/jadwal');
@@ -81,7 +77,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   v = await axe(tl);
   ok(v.length === 0, 'axe HP (jadwal agenda): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
 
-  /* ===== Tablet (768 & 1024): rel ikon ===== */
   const tab = await login('bayu.tl@primaderma.id', 768, 1024, true);
   const rail = 'nav[aria-label="Menu utama"].md\\:flex';
   ok(await tab.isVisible(rail) && await tab.locator('nav.md\\:hidden').count() === 1 && await tab.isHidden('nav.md\\:hidden'), 'Tablet: rel ikon di kiri, bilah bawah tidak tampil');
@@ -113,7 +108,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const tIn = await tabL.$eval('#target-table input:not([type=hidden])', e => getComputedStyle(e).fontSize);
   ok(tIn === '16px', 'Input target 16px di tablet sentuh');
 
-  /* ===== Desktop (1366): sidebar penuh, tabel biasa ===== */
   const d = await login('rina.admin@primaderma.id', 1366, 900, false);
   ok(await d.evaluate(() => document.getElementById('sidebar').getBoundingClientRect().left === 0) && await d.isHidden(rail) && await d.isHidden('nav.md\\:hidden'), 'Desktop: sidebar penuh (tanpa rel & bilah bawah)');
   await d.goto(B + '/logbook');

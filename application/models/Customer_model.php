@@ -3,10 +3,6 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Customer yang dilayani BA (kunci: nomor HP). Profil diperbarui setiap LogBook baru.
- * Wajib: nama, nomor HP, gender, kecamatan (→ kab/kota & provinsi). Opsional: tanggal lahir, tipe kulit,
- * kebutuhan kulit (boleh lebih dari satu) + kebutuhan lain (teks bebas), skincare sebelumnya, detail alamat.
- *
  * @property Logbook_model $logbook_model
  * @property Area_model    $area_model
  */
@@ -16,18 +12,10 @@ class Customer_model extends MY_Model {
 	const SKIN_TYPES = array('Normal', 'Kering', 'Berminyak', 'Kombinasi', 'Sensitif');
 	const SKIN_NEEDS = array('Jerawat', 'Bekas jerawat', 'Mencerahkan', 'Kulit kusam', 'Flek hitam', 'Melembapkan',
 		'Minyak berlebih', 'Pori-pori besar', 'Anti-aging', 'Kemerahan / sensitif', 'Perlindungan UV');
-
-	/** Banyaknya kunjungan terakhir di panel riwayat */
 	const HISTORY_SIZE = 5;
 
-	/* ------------------------------------------------------------------
-	 * Profil dari form
-	 * ------------------------------------------------------------------ */
-
 	/**
-	 * Normalisasi isian profil dari form (nilai di luar daftar dibuang).
-	 *
-	 * @return array kolom tabel customers
+	 * @return array
 	 */
 	public static function profile(array $input)
 	{
@@ -52,13 +40,11 @@ class Customer_model extends MY_Model {
 		);
 	}
 
-	/** Teks isian yang sudah di-trim; kosong → NULL */
 	protected static function _text(array $input, $key)
 	{
 		return isset($input[$key]) && trim((string) $input[$key]) !== '' ? trim((string) $input[$key]) : NULL;
 	}
 
-	/** Umur (tahun penuh) dari tanggal lahir, atau NULL */
 	public static function age($tanggal_lahir)
 	{
 		if ( ! $tanggal_lahir) return NULL;
@@ -66,11 +52,8 @@ class Customer_model extends MY_Model {
 	}
 
 	/**
-	 * Simpan customer dari LogBook (dipanggil di dalam transaksi): diperbarui bila nomor HP sudah ada, dibuat bila belum.
-	 * Kebutuhan kulit ditanyakan ulang tiap kunjungan; bila kali ini kosong, profil customer tetap memakai yang terakhir.
-	 *
 	 * @param array $entry no_hp, nama_customer, profile (lihat profile())
-	 * @return int id customer
+	 * @return int
 	 */
 	public function save_from_logbook(array $entry)
 	{
@@ -88,14 +71,6 @@ class Customer_model extends MY_Model {
 		return (int) $existing['id'];
 	}
 
-	/* ------------------------------------------------------------------
-	 * Customer lama di form LogBook
-	 * ------------------------------------------------------------------ */
-
-	/**
-	 * Data untuk mengisi otomatis form LogBook (nama, gender, tanggal lahir, alamat, tipe kulit) + panel "Riwayat customer":
-	 * statistik, produk yang sering dibeli, dan kunjungan terakhir. NULL bila nomor HP belum pernah tercatat.
-	 */
 	public function lookup($hp)
 	{
 		$customer = $this->db->get_where('customers', array('no_hp' => normalize_hp($hp)))->row_array();
@@ -118,7 +93,6 @@ class Customer_model extends MY_Model {
 			'gender'              => (string) $customer['gender'],
 			'tanggal_lahir'       => (string) $customer['tanggal_lahir'],
 			'tipe_kulit'          => (string) $customer['tipe_kulit'],
-			// Kebutuhan kulit TIDAK diisi otomatis (bisa berubah tiap kunjungan) — hanya ditampilkan sebagai referensi
 			'kebutuhan_terakhir'  => $this->_last_needs($customer, $history),
 			'skincare_sebelumnya' => (string) $customer['skincare_sebelumnya'],
 		) + $this->_address($customer);
@@ -136,11 +110,9 @@ class Customer_model extends MY_Model {
 		);
 	}
 
-	/** Kebutuhan kulit dari kunjungan terbaru yang mengisinya; data lama tanpa riwayat kebutuhan: profil customer */
 	protected function _last_needs(array $customer, array $history)
 	{
-		foreach ($history as $lb)
-		{
+		foreach ($history as $lb){
 			if ($lb['kebutuhan'] || $lb['kebutuhan_lain'] !== '') return array('daftar' => $lb['kebutuhan'], 'lain' => $lb['kebutuhan_lain'], 'tanggal' => tanggal_indo($lb['tanggal'], 'short'));
 		}
 		return array('daftar' => $customer['kebutuhan_kulit'] ? explode(',', $customer['kebutuhan_kulit']) : array(), 'lain' => (string) $customer['kebutuhan_lain'], 'tanggal' => '');
@@ -159,7 +131,6 @@ class Customer_model extends MY_Model {
 		);
 	}
 
-	/** Nilai belanja per LogBook (harga saat transaksi; data lama tanpa salinan harga → harga produk sekarang) */
 	protected function _purchase_values($customer_id)
 	{
 		$rows = $this->_purchases_of($customer_id)->select('li.logbook_id, SUM(li.jumlah * COALESCE(li.harga_satuan, p.harga, 0)) AS nilai', FALSE)
@@ -167,7 +138,6 @@ class Customer_model extends MY_Model {
 		return array_map('intval', array_column($rows, 'nilai', 'logbook_id'));
 	}
 
-	/** Produk yang paling sering dibeli (maks. 5) */
 	protected function _favorites($customer_id)
 	{
 		$rows = $this->_purchases_of($customer_id)
@@ -180,19 +150,16 @@ class Customer_model extends MY_Model {
 		}, $rows);
 	}
 
-	/** Query Builder: item pembelian (Produk Jual) milik satu customer */
 	protected function _purchases_of($customer_id)
 	{
 		return $this->db->from('logbook_items li')->join('logbooks l', 'l.id = li.logbook_id')->join('products p', 'p.id = li.produk_id')
 			->where('l.customer_id', (int) $customer_id)->where('li.jenis_item', 'Purchase');
 	}
 
-	/** Satu kunjungan di panel riwayat: produk per jenis + nilai belanja */
 	protected function _history_entry(array $lb, array $values)
 	{
 		$by_type = array('Purchase' => array(), 'Sample' => array(), 'Tester' => array());
-		foreach ($lb['items_view'] as $it)
-		{
+		foreach ($lb['items_view'] as $it){
 			$by_type[$it['jenis']][] = nama_ringkas($it['produk']).($it['jumlah'] !== NULL ? ' ×'.$it['jumlah'] : '');
 		}
 		return array('tanggal' => tanggal_indo($lb['tanggal'], 'short'), 'toko' => $lb['toko_nama'], 'ba' => $lb['ba_nama'], 'topik' => $lb['topik_edukasi'],

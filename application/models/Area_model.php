@@ -2,35 +2,28 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-/**
- * Wilayah administrasi Indonesia (Kepmendagri 2025): provinsi → kabupaten/kota → kecamatan.
- * Kode bertingkat: "35" → "35.71" → "35.71.01", jadi induk bisa diturunkan dari awalan kode.
- * (Bukan "wilayah data" pengguna — itu MY_Model::set_wilayah.)
- */
 class Area_model extends CI_Model {
 
-	/** @return array kode => nama provinsi, urut nama */
+	/** @return array */
 	public function provinces()
 	{
 		return array_column($this->db->order_by('nama')->get('wil_provinsi')->result_array(), 'nama', 'kode');
 	}
 
-	/** @return array list of array(kode, nama) */
+	/** @return array */
 	public function regencies($provinsi_kode)
 	{
 		return $this->db->select('kode, nama')->where('provinsi_kode', (string) $provinsi_kode)->order_by('nama')->get('wil_kabupaten')->result_array();
 	}
 
-	/** @return array list of array(kode, nama) */
+	/** @return array */
 	public function districts($kabupaten_kode)
 	{
 		return $this->db->select('kode, nama')->where('kabupaten_kode', (string) $kabupaten_kode)->order_by('nama')->get('wil_kecamatan')->result_array();
 	}
 
 	/**
-	 * Kecamatan lengkap dengan kabupaten & provinsinya.
-	 *
-	 * @return array|NULL array(kecamatan_kode, kecamatan, kabupaten_kode, kabupaten, provinsi_kode, provinsi)
+	 * @return array|NULL 
 	 */
 	public function district($kecamatan_kode)
 	{
@@ -40,7 +33,6 @@ class Area_model extends CI_Model {
 		return $row ?: NULL;
 	}
 
-	/** "Kec. Mojoroto, Kota Kediri, Jawa Timur" */
 	public static function label($kecamatan, $kabupaten, $provinsi)
 	{
 		return $kecamatan ? 'Kec. '.$kecamatan.', '.$kabupaten.', '.$provinsi : '';

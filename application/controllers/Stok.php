@@ -3,14 +3,11 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Stok toko: Produk Jual (stok) dan tester (kondisi).
- *
  * @property Master_model           $master_model
  * @property Tester_condition_model $tester_condition_model
  */
 class Stok extends MY_Controller {
 
-	/** Filter status daftar (?status=…); 'perhatian' = semua yang perlu perhatian */
 	const FILTER_STATUSES = array('perhatian', 'Aman', 'Menipis', 'Habis', 'Belum diisi', 'Baik', 'Kurang baik', 'Belum dicek');
 
 	public function __construct()
@@ -27,10 +24,6 @@ class Stok extends MY_Controller {
 		$this->render('stok/index', $data, array('title' => 'Stok Toko', 'active' => 'stok'));
 	}
 
-	/**
-	 * Barang masuk / stok opname Produk Jual (stok.manage: Admin semua toko, Admin Wilayah toko di wilayahnya).
-	 * BA & TL hanya melihat; stok berkurang otomatis dari penjualan di LogBook.
-	 */
 	public function simpan()
 	{
 		$this->require_perm('stok.manage');
@@ -41,10 +34,6 @@ class Stok extends MY_Controller {
 		$this->json_ok($this->_adjust_message($result, $change['jenis']), $this->_fragments($change['store_id'], $change['produk_id']));
 	}
 
-	/**
-	 * Catat kondisi tester (isi, wadah, kualitas) — stok.kondisi_tester.
-	 * BA: hanya toko jadwalnya hari ini (toko ditentukan server). Admin: toko mana pun.
-	 */
 	public function kondisi_tester()
 	{
 		$this->require_perm('stok.kondisi_tester');
@@ -54,10 +43,6 @@ class Stok extends MY_Controller {
 		$result = $this->tester_condition_model->save($record, $this->user['id']);
 		$this->json_ok($this->_tester_message($result), $this->_fragments($record['store_id'], $record['produk_id']));
 	}
-
-	/* ------------------------------------------------------------------
-	 * Halaman
-	 * ------------------------------------------------------------------ */
 
 	protected function _store_page(array $stores)
 	{
@@ -84,13 +69,11 @@ class Stok extends MY_Controller {
 		);
 	}
 
-	/** Data form ubah stok & kondisi tester */
 	protected function _form_data($store_id)
 	{
 		return array('products' => $this->master_model->products(Stock_model::STOCKED_TYPE, TRUE)) + $this->_row_options($store_id);
 	}
 
-	/** Tombol aksi di tiap baris produk (stok/_row) */
 	protected function _row_options($store_id)
 	{
 		return array(
@@ -100,7 +83,6 @@ class Stok extends MY_Controller {
 		);
 	}
 
-	/** Toko dari ?toko=, atau (BA) toko jadwal hari ini, atau toko pertama */
 	protected function _selected_store_id(array $stores, $today)
 	{
 		$store_id = (int) $this->input->get('toko');
@@ -108,7 +90,6 @@ class Stok extends MY_Controller {
 		return isset($stores[$store_id]) ? $store_id : (int) key($stores);
 	}
 
-	/** Filter daftar dari URL (?jenis=Tester&status=perhatian&q=sunscreen) — bertahan saat ganti toko/refresh, reset dari menu */
 	protected function _list_filter($default_tab)
 	{
 		$jenis  = $this->input->get('jenis');
@@ -122,16 +103,11 @@ class Stok extends MY_Controller {
 
 	protected function _allowed_stores()
 	{
-		if ( ! $this->is_role('ba'))
-		{
-			return $this->master_model->stores(TRUE); // TL & Admin Wilayah: dibatasi wilayah oleh MY_Model
+		if ( ! $this->is_role('ba')){
+			return $this->master_model->stores(TRUE);
 		}
 		return $this->user['kota_id'] ? $this->master_model->stores(TRUE, $this->user['kota_id']) : array();
 	}
-
-	/* ------------------------------------------------------------------
-	 * Simpan
-	 * ------------------------------------------------------------------ */
 
 	protected function _adjust_rules()
 	{
@@ -147,8 +123,7 @@ class Stok extends MY_Controller {
 	protected function _adjust_message(array $result, $jenis)
 	{
 		$message = 'Stok '.$result['produk'].' di '.$result['toko'].' sekarang '.$result['stok'].' '.$result['satuan'];
-		if ($jenis === Stock_model::STOCK_TAKE)
-		{
+		if ($jenis === Stock_model::STOCK_TAKE){
 			$message .= $result['selisih'] ? ' (selisih '.($result['selisih'] > 0 ? '+' : '').$result['selisih'].' disesuaikan)' : ' — sudah sesuai, tidak ada selisih';
 		}
 		return $message.'.';
@@ -164,8 +139,7 @@ class Stok extends MY_Controller {
 	{
 		$rules = array('produk_id' => array('Produk', 'required|is_natural_no_zero'));
 		$labels = array('isi' => 'Isi tester', 'wadah' => 'Wadah / kemasan', 'kualitas' => 'Kualitas isi');
-		foreach ($labels as $aspect => $label)
-		{
+		foreach ($labels as $aspect => $label){
 			$rules[$aspect] = array($label, 'required|in_list['.implode(',', array_keys(Tester_condition_model::OPTIONS[$aspect])).']');
 		}
 		$rules['catatan'] = array('Catatan', 'trim|max_length[255]');
@@ -173,31 +147,23 @@ class Stok extends MY_Controller {
 		return $rules;
 	}
 
-	/** BA: toko jadwalnya hari ini (ditentukan server); lainnya: toko pilihan di form */
 	protected function _tester_store_id()
 	{
-		if ( ! $this->is_role('ba'))
-		{
+		if ( ! $this->is_role('ba')){
 			return (int) $this->input->post('store_id');
 		}
 		$today = $this->_today_store();
-		if ( ! $today)
-		{
+		if ( ! $today){
 			throw new Domain_exception('Kondisi tester dicatat saat ada jadwal kunjungan hari ini.', array(), array(), 409);
 		}
 		return $today['id'];
 	}
 
-	/**
-	 * Potongan HTML untuk memperbarui halaman tanpa reload (baris produk, ringkasan, riwayat).
-	 * Bila yang disimpan bukan toko yang sedang dilihat (mis. memilih toko lain di form), halaman dimuat ulang.
-	 */
 	protected function _fragments($store_id, $produk_id)
 	{
 		$items = (int) $this->input->post('view_store') === (int) $store_id ? $this->stock_model->store_items($store_id) : array();
 		$row   = current(array_filter($items, function ($p) use ($produk_id) { return $p['id'] === (int) $produk_id; }));
-		if ( ! $row)
-		{
+		if ( ! $row){
 			return array('reload' => TRUE);
 		}
 		return array('fragments' => array(
@@ -208,11 +174,6 @@ class Stok extends MY_Controller {
 		));
 	}
 
-	/* ------------------------------------------------------------------
-	 * Akses
-	 * ------------------------------------------------------------------ */
-
-	/** Boleh mencatat kondisi tester di toko ini? BA hanya di toko jadwalnya hari ini. */
 	protected function _can_tester($store_id)
 	{
 		if ( ! $this->can('stok.kondisi_tester')) return FALSE;
@@ -221,7 +182,6 @@ class Stok extends MY_Controller {
 		return $today && $today['id'] === (int) $store_id;
 	}
 
-	/** BA: toko jadwalnya hari ini (array id, nama_toko); peran lain / tanpa jadwal: NULL */
 	protected function _today_store()
 	{
 		$card = $this->is_role('ba') ? $this->visit_model->today_card($this->user['id']) : NULL;

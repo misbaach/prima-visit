@@ -1,4 +1,3 @@
-// Uji: pilihan Produk Jual di form surat permohonan menampilkan stok saat ini di toko yang dipilih
 const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';

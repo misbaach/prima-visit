@@ -3,8 +3,6 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Performa BA per bulan (performa.view): papan tim, detail per BA, dan ekspor Excel.
- *
  * @property Performance_model $performance_model
  * @property Target_model      $target_model
  * @property Master_model      $master_model
@@ -55,13 +53,11 @@ class Performa extends MY_Controller {
 		$this->xlsx('performa_ba_'.substr($period['periode'], 0, 7), self::EXPORT_HEADER, array_values(array_map(array($this, '_export_row'), $rows)), 'Performa BA');
 	}
 
-	/** Periode dari ?periode=Y-m (bawaan bulan ini) — lihat Target_model::period() */
 	protected function _period()
 	{
 		return Target_model::period(Target_model::periode_date($this->input->get('periode')) ?: date('Y-m-01'));
 	}
 
-	/** BA aktif/nonaktif di wilayah pengguna; selain itu 404 */
 	protected function _ba_in_region($id)
 	{
 		$ba = $this->user_model->find($id);
@@ -82,7 +78,6 @@ class Performa extends MY_Controller {
 		);
 	}
 
-	/** Satu baris Excel sesuai EXPORT_HEADER */
 	protected function _export_row(array $r)
 	{
 		return array(

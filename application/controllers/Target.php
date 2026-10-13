@@ -3,8 +3,6 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Target & KPI bulanan per toko / per BA (target.manage).
- *
  * @property Target_model $target_model
  * @property Master_model $master_model
  */
@@ -27,7 +25,6 @@ class Target extends MY_Controller {
 			$this->_target_data($periode, $type, $entities), $this->_period_data($periode, $type)), array('title' => 'Target & KPI', 'active' => 'target'));
 	}
 
-	/** POST periode (Y-m), tab, rows[entity_id][metrik] */
 	public function simpan()
 	{
 		$this->require_post();
@@ -37,7 +34,6 @@ class Target extends MY_Controller {
 		$this->json_ok(sprintf('Target %s disimpan: %d diperbarui%s.', tanggal_indo($batch['periode'], 'bulan'), $result['saved'], $cleared), array('reload' => TRUE));
 	}
 
-	/** Salin target bulan lalu ke entitas yang belum bertarget */
 	public function salin()
 	{
 		$this->require_post();
@@ -48,7 +44,6 @@ class Target extends MY_Controller {
 		$this->json_ok($message, array('reload' => (bool) $copied));
 	}
 
-	/** Tab target: "ba" atau (selain itu) "toko" */
 	protected function _tab($tab)
 	{
 		return $tab === 'ba' ? 'ba' : 'toko';
@@ -62,7 +57,6 @@ class Target extends MY_Controller {
 			'summary' => $this->target_model->summary($entities, $targets, $real));
 	}
 
-	/** Kemajuan waktu, bulan lalu (untuk salin), dan jumlah target per tab */
 	protected function _period_data($periode, $type)
 	{
 		$progress = Target_model::progress($periode);

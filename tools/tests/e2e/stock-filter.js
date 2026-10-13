@@ -1,5 +1,3 @@
-// Uji Stok Toko (v15): tab Produk jual / Tester (tanpa "Semua"), status per jenis, pencarian kode/nama, bilah filter menempel,
-// baris ringkas & urut "perlu perhatian" dulu, simpan tanpa reload (baris yang berubah ditahan), filter bertahan di URL, reset dari menu
 const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 const fs = require('fs');
@@ -37,7 +35,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const nJual = +sql("SELECT COUNT(*) FROM products WHERE status_aktif=1 AND jenis='Jual'");
   const nTester = +sql("SELECT COUNT(*) FROM products WHERE status_aktif=1 AND jenis='Tester'");
 
-  /* ===== Admin Wilayah (HP) ===== */
   const aw = await login('fajar.aw@primaderma.id', { width: 390, height: 844 });
   const store = +sql('SELECT store_id FROM visits WHERE ba_id=10 AND tanggal=CURDATE()');
   await aw.goto(B + '/stok?toko=' + store);
@@ -55,12 +52,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const chipSum = await aw.$$eval('[data-status-group="Jual"] [data-filter-status]:not([data-filter-status=""]):not([data-filter-status=perhatian])', bs => bs.reduce((a, b) => a + +b.querySelector('[data-count]').textContent, 0));
   ok(chipSum === nJual && await aw.locator('[data-status-group="Tester"]:not(.hidden)').count() === 0, 'Chip status khusus produk jual (Habis+Menipis+Belum diisi+Aman = jumlah produk jual); chip tester tersembunyi');
 
-  // Bilah filter menempel di bawah topbar saat digulir
   await aw.evaluate(() => window.scrollTo(0, 1600)); await aw.waitForTimeout(200);
   const stickyTop = await aw.$eval('[data-stock-filters]', el => Math.round(el.getBoundingClientRect().top));
   ok(stickyTop === 64 && await aw.isVisible('[data-filter-q]'), `Saat digulir, tab & kotak cari tetap terlihat (menempel di ${stickyTop} px, tepat di bawah topbar)`);
 
-  // Pencarian kode / nama
   await aw.fill('[data-filter-q]', 'sunscreen'); await aw.waitForTimeout(250);
   vs = await visible(aw);
   s = await st(aw);
@@ -90,7 +85,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok((await st(aw)).status === 'perhatian' && (await visible(aw)).every(r => r.a === '1'), '"Perlu perhatian" berlaku di kedua tab (tetap aktif saat pindah tab)');
   await aw.click('[data-status-group]:not(.hidden) [data-filter-status=""]');
 
-  // Simpan stok tanpa reload — filter, posisi gulir, dan fokus tetap
   await mark(aw);
   vs = await visible(aw);
   const target = vs[vs.length - 1];
@@ -111,7 +105,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const jualQty = sql(`SELECT SUM(ss.stok) FROM store_stocks ss JOIN products p ON p.id=ss.produk_id AND p.jenis='Jual' AND p.status_aktif=1 WHERE ss.store_id=${store}`);
   ok((await aw.textContent('[data-stock-summary]')).replace(/\./g, '').includes(jualQty + ' pcs'), `Kartu ringkasan "Stok produk jual" ikut diperbarui (${jualQty})`);
 
-  // Baris yang tidak lagi cocok filter ditahan + diberi tanda, hilang saat filter diubah
   sql(`UPDATE store_stocks SET stok=3 WHERE store_id=${store} AND produk_id=2`);
   await aw.reload();
   await aw.click('[data-status-group]:not(.hidden) [data-filter-status=Menipis]');
@@ -128,7 +121,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await aw.click('[data-status-group]:not(.hidden) [data-filter-status=Habis]'); await aw.click('[data-status-group]:not(.hidden) [data-filter-status=Menipis]');
   ok(!(await visible(aw)).some(r => r.id === m.id), 'Setelah filter diubah, baris yang sudah Aman tidak tampil lagi di filter "Menipis"');
 
-  /* ===== BA (HP): tab awal Tester di toko jadwalnya, kondisi tester tanpa reload ===== */
   const bat = await login('ayu.ba@primaderma.id', { width: 390, height: 844 });
   await bat.goto(B + '/stok');
   s = await st(bat);
@@ -149,7 +141,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await bat.goto(B + '/stok?toko=' + other);
   ok((await st(bat)).jenis === 'Jual', 'BA di toko lain (hanya lihat): tab awal "Produk jual"');
 
-  // Refresh / ganti toko / Back mempertahankan filter; buka dari menu = reset
   await aw.click('[data-status-group]:not(.hidden) [data-filter-status=Aman]');
   await aw.fill('[data-filter-q]', 'serum'); await aw.waitForTimeout(250);
   await aw.reload();
@@ -165,7 +156,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   s = await st(aw);
   ok(s.jenis === 'Jual' && s.status === '' && s.q === '' && !s.clear, 'Buka Stok dari menu: kembali ke tab awal tanpa filter');
 
-  // Tautan dari dashboard BA & tautan lama
   const ba = await login('ayu.ba@primaderma.id', { width: 390, height: 844 });
   await ba.goto(B + '/dashboard');
   const more = await ba.$$eval('[data-stok-perhatian] a[href*="status=perhatian"]', as => as.map(a => a.href));
@@ -185,7 +175,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   let v = await aw.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(x => x.id + ' ' + x.nodes[0].target.join(' ')));
   ok(v.length === 0, 'axe (HP): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
 
-  /* ===== Admin Wilayah (desktop): simpan ke toko lain lewat form → reload, filter tetap ===== */
   const adm = await login('fajar.aw@primaderma.id');
   await adm.goto(B + '/stok?toko=1&status=Aman');
   await mark(adm);

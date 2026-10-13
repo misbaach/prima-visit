@@ -5,9 +5,6 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 require_once __DIR__.'/Master_entity.php';
 
 /**
- * Katalog produk (berlaku nasional): produk jual, tester, sample. Kolom stok = total stok produk jual di toko aktif
- * (wilayah pengguna bila terbatas). Tester dicatat kondisinya; sample tanpa pencatatan stok.
- *
  * @property Stock_model $stock_model
  */
 class Product_entity extends Master_entity {
@@ -16,8 +13,6 @@ class Product_entity extends Master_entity {
 	const PERMISSION = 'master.produk';
 	const MENU       = 'm_produk';
 	const TABLE      = 'products';
-
-	/** Pilihan filter kondisi stok */
 	const STOCK_LOW     = 'Ada toko menipis';
 	const STOCK_OK      = 'Semua toko aman';
 	const STOCK_NONE    = 'Tanpa stok (Tester & Sample)';
@@ -50,7 +45,6 @@ class Product_entity extends Master_entity {
 			: 'Akun Anda belum punya wilayah (kota tugas / provinsi), jadi data stok toko tidak ditampilkan. Hubungi Admin.';
 	}
 
-	/** Jumlah produk per jenis (+ toko aktif di wilayah pengguna) */
 	protected function _stats($region)
 	{
 		$counts = array_count_values(array_column($this->master_model->products(), 'jenis')) + array('Jual' => 0, 'Tester' => 0, 'Sample' => 0);
@@ -115,14 +109,12 @@ class Product_entity extends Master_entity {
 		);
 	}
 
-	/** FALSE = produk berstok (Jual); selain itu keterangan tanpa stok */
 	protected function _no_stock_note($jenis)
 	{
 		if ($jenis === 'Jual') return FALSE;
 		return $jenis === 'Tester' ? 'Tanpa stok · kondisi saja' : 'Tanpa stok';
 	}
 
-	/** Isian form ubah (harga ditampilkan dengan titik ribuan) */
 	protected function _fill(array $p)
 	{
 		return array('id' => $p['id'], 'kode_barang' => $p['kode_barang'], 'nama_produk' => $p['nama_produk'], 'jenis' => $p['jenis'], 'satuan' => $p['satuan'],
@@ -150,7 +142,6 @@ class Product_entity extends Master_entity {
 			$stocked ? $p['batas_stok_minimum'] : '', $stocked ? $total['menipis'] : '', $this->_status_label($p['status_aktif']));
 	}
 
-	/** Aturan form_validation (callable): HNA wajib untuk produk Jual */
 	public function valid_sale_price($harga)
 	{
 		if ($this->input->post('jenis') !== 'Jual' || preg_replace('/\D/', '', (string) $harga) !== '') return TRUE;

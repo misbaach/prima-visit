@@ -1,5 +1,3 @@
-// Jelajahi halaman tiap role di Chrome; laporkan error JS, pelanggaran CSP (console), dan aset yang gagal dimuat.
-// Halaman yang memang ditolak untuk role itu (403/404) bukan masalah.   Pemakaian: node js-check.js
 const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 

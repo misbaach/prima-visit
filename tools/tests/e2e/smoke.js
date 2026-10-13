@@ -1,4 +1,3 @@
-// Cek data demo baru: semua halaman tanpa error per akun, pembatasan wilayah tiap TL, dan alur LogBook BA
 const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
@@ -10,7 +9,6 @@ const MGR_PAGES = ['dashboard', 'jadwal', 'stok', 'performa', 'logbook', 'riwaya
   'laporan/penjualan?periode=30', 'master/produk', 'logbook/export', 'laporan/export', 'performa/export', 'riwayat/kunjungan_export'];
 const ADMIN_EXTRA = ['master/kota', 'master/retailer', 'master/toko', 'master/ba', 'pengguna', 'permission'];
 const BA_PAGES = ['dashboard', 'kunjungan', 'logbook/tambah', 'logbook', 'stok', 'riwayat/kunjungan'];
-// TL → kota, BA yang diharapkan
 const TLS = {
   'bayu.tl@primaderma.id':   ['Kediri', 1, ['Ayu Pratiwi', 'Putri Ramadhani', 'Siti Nurhaliza']],
   'dewi.tl@primaderma.id':   ['Jombang', 2, ['Silvy Kinara']],
@@ -39,13 +37,11 @@ const TLS = {
     ok(bad === 0, `${email}: ${pages.length} halaman tanpa error`);
   }
 
-  /* --- Admin --- */
   const ad = await login('rina.admin@primaderma.id');
   await pagesOk(ad, 'admin', MGR_PAGES.concat(ADMIN_EXTRA));
   await ad.goto(B + '/performa');
   ok(await ad.locator('#perf-table tr[data-row]').count() === 8, 'Admin melihat 8 BA di Performa');
 
-  /* --- Tiap TL hanya wilayahnya --- */
   for (const [email, [kota, kid, bas]] of Object.entries(TLS)) {
     const p = await login(email);
     await pagesOk(p, email, MGR_PAGES);
@@ -61,7 +57,6 @@ const TLS = {
     ok(noVal, `${email}: menu & halaman Validasi LogBook sudah tidak ada (LogBook langsung valid)`);
   }
 
-  /* --- BA: halaman & simpan LogBook dengan produk PRIMADERMA --- */
   for (const email of ['ayu.ba@primaderma.id', 'silvy.ba@primaderma.id', 'keisha.ba@primaderma.id']) {
     const p = await login(email);
     await pagesOk(p, email, BA_PAGES);

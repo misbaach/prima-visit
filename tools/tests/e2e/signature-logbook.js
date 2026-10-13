@@ -1,5 +1,3 @@
-// Uji v15: tanda tangan BA (pemohon), isi surat (lokasi toko tanpa retailer, sample tanpa kode),
-// LogBook: produk jual stok 0 tidak bisa dipilih & jumlah ≤ stok, riwayat customer lama (repeat) + "Beli lagi".
 const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 const fs = require('fs');
@@ -31,7 +29,6 @@ const TTD = env.TTD;
   const notReloaded = p => p.evaluate(() => window.__noReload === 1);
   const rupiah = v => 'Rp ' + Math.round(v).toLocaleString('id-ID');
 
-  /* ===================== 1. Tanda tangan BA (pemohon) ===================== */
   const putri = await login('putri.ba@primaderma.id', { width: 390, height: 844 });
   ok(sql('SELECT IFNULL(ttd_file,"NULL") FROM users WHERE id=11') === 'NULL', 'Data demo: Putri (BA) belum punya tanda tangan');
   ok(await putri.locator('a[href$="akun/tanda_tangan"]').count() >= 1, 'Menu "Tanda Tangan" kini muncul untuk BA');
@@ -46,7 +43,7 @@ const TTD = env.TTD;
   await putri.fill('[data-group="Sample"] [data-qty]', '25');
   const sampleOpt = await putri.$eval('[data-group="Sample"] [data-product]', s => s.options[s.selectedIndex].textContent);
   const testerOpt = await putri.$eval('[data-group="Tester"] [data-product]', s => s.options[s.selectedIndex].textContent);
-  ok(!/^SM-|·/.test(sampleOpt) && /^TS-\d+ · /.test(testerOpt), `Pilihan produk: sample tanpa kode ("${sampleOpt.slice(0, 30)}…"), tester dengan kode`);
+  ok(!/^SM-|·/.test(sampleOpt) && !/^TS-|·/.test(testerOpt), `Pilihan produk: sample & tester tanpa kode ("${sampleOpt.slice(0, 30)}…", "${testerOpt.slice(0, 30)}…")`);
   const nReq = sql('SELECT COUNT(*) FROM stock_requests');
   await putri.click('[data-request-form] button[type=submit]');
   await putri.waitForTimeout(500);
@@ -74,18 +71,18 @@ const TTD = env.TTD;
   ok(sql(`SELECT ttd_pemohon_file FROM stock_requests WHERE id=${pid}`) === f1, 'Surat menyimpan salinan tanda tangan pemohon');
   ok(await putri.locator('[data-surat] img[alt="Tanda tangan Putri Ramadhani"]').count() === 1, 'Surat menampilkan tanda tangan pemohon (BA)');
 
-  /* ===================== 2. Isi surat: lokasi toko & kode barang ===================== */
   const surat = await putri.textContent('[data-surat]');
   const store1 = sql("SELECT CONCAT(s.nama_toko,'|',IFNULL(s.alamat,''),'|',r.nama_retailer) FROM stores s JOIN retailers r ON r.id=s.retailer_id WHERE s.id=1").split('|');
   ok(surat.includes('Lokasi toko') && surat.includes(store1[1]) && !surat.includes(store1[2]) && !surat.includes('Retailer'), `Surat: toko "${store1[0]}" + lokasi "${store1[1]}", tanpa retailer ("${store1[2]}")`);
   const sampleKode = sql(`SELECT p.kode_barang FROM stock_request_items i JOIN products p ON p.id=i.produk_id WHERE i.request_id=${pid} AND p.jenis='Sample'`);
   const testerKode = sql(`SELECT p.kode_barang FROM stock_request_items i JOIN products p ON p.id=i.produk_id WHERE i.request_id=${pid} AND p.jenis='Tester'`);
   const sampleRow = await putri.$$eval('[data-surat] tbody tr', trs => { const i = trs.findIndex(t => t.textContent.trim() === 'Sample'); return trs[i + 1].querySelectorAll('td').length; });
-  ok(!surat.includes(sampleKode) && surat.includes(testerKode) && sampleRow === 4, `Sample tanpa kode barang (${sampleKode} tidak dicetak; nama memakai kolom kode), Tester tetap dengan kode (${testerKode})`);
+  const suratHead = await putri.textContent('[data-surat] thead');
+  ok(!surat.includes(sampleKode) && !surat.includes(testerKode) && sampleRow === 4 && !suratHead.includes('Kode'),
+    `Surat Tester & Sample: tanpa kolom Kode, kode ${sampleKode} / ${testerKode} tidak dicetak`);
   const pdfRes = await putri.request.get(B + '/permohonan/pdf/' + pid);
   ok(pdfRes.headers()['content-type'].includes('application/pdf') && (await pdfRes.body()).slice(0, 5).toString() === '%PDF-', 'PDF surat tetap terbentuk');
 
-  /* ===================== 3. Halaman Tanda Tangan BA (gambar / unggah) ===================== */
   await putri.goto(B + '/akun/tanda_tangan');
   ok(await putri.isVisible('[data-ttd-draw] [data-sign-canvas]') && await putri.getAttribute('#tab-gambar', 'aria-selected') === 'true', 'Halaman Tanda Tangan BA: tab "Gambar" (kanvas) aktif lebih dulu — cocok di HP');
   await putri.click('[data-ttd-draw] button[type=submit]');
@@ -104,7 +101,6 @@ const TTD = env.TTD;
   await bayu.goto(B + '/akun/tanda_tangan');
   ok(/surat permohonan produk yang Anda setujui/.test(await bayu.textContent('main')), 'TL tetap melihat teks penyetuju');
 
-  /* ===================== 4. LogBook: stok produk jual ===================== */
   const ayu = await login('ayu.ba@primaderma.id');
   const store = +sql("SELECT store_id FROM visits WHERE ba_id=10 AND tanggal=CURDATE() AND status='Berjalan'");
   const [pA, pB] = sql("SELECT id FROM products WHERE jenis='Jual' AND status_aktif=1 ORDER BY id LIMIT 2").split(/\s+/);
@@ -137,7 +133,6 @@ const TTD = env.TTD;
   await ayu.click('[data-logbook-form] button[type=submit]');
   await ayu.waitForTimeout(600);
   ok(sql('SELECT COUNT(*) FROM logbooks') === nLb && (await ayu.locator('#toast-region, [data-toast], [role=status]').allTextContents()).join(' ').includes('melebihi stok'), 'Simpan diblokir di form: "Jumlah produk dibeli melebihi stok toko"');
-  // Stok berubah setelah form dibuka (mis. terjual BA lain) → server menolak & form diperbarui
   await ayu.fill('[data-group="Purchase"] [data-item-qty]', '2'); await ayu.dispatchEvent('[data-group="Purchase"] [data-item-qty]', 'input');
   sql(`UPDATE store_stocks SET stok=1 WHERE store_id=${store} AND produk_id=${pB}`);
   const [res] = await Promise.all([ayu.waitForResponse(r => /logbook\/simpan/.test(r.url())), ayu.click('[data-logbook-form] button[type=submit]')]);
@@ -158,7 +153,6 @@ const TTD = env.TTD;
   ok(await ayu.isDisabled('[data-add-item="Purchase"]') && await ayu.isVisible('[data-purchase-empty]'), 'Semua produk jual habis: tombol "Tambah" produk dibeli nonaktif + penjelasan (minta Admin Wilayah)');
   saved.split(',').forEach(s => { const [p, q] = s.split(':'); sql(`UPDATE store_stocks SET stok=${q} WHERE store_id=${store} AND produk_id=${p}`); });
 
-  /* ===================== 5. Riwayat customer lama (repeat) ===================== */
   const cust = sql('SELECT c.id, c.no_hp FROM customers c JOIN logbooks l ON l.customer_id=c.id GROUP BY c.id HAVING COUNT(*) > 5 ORDER BY COUNT(*) DESC LIMIT 1').split('\t');
   const c = sql(`SELECT CONCAT_WS('|', nama_customer, gender, IFNULL(tanggal_lahir,''), IFNULL(alamat,''), IFNULL(kecamatan_kode,'')) FROM customers WHERE id=${cust[0]}`).split('|');
   await ayu.goto(B + '/logbook/tambah');
@@ -189,7 +183,6 @@ const TTD = env.TTD;
   await ayu.fill('#no_hp', '0899-1234-5678'); await ayu.waitForTimeout(900);
   ok(await ayu.isHidden('[data-cust-history]') && await ayu.isVisible('[data-new]'), 'Nomor baru: panel riwayat disembunyikan, tampil "Customer baru"');
 
-  // HP: panel tepat di bawah Data Customer + tombol "Lihat riwayat"
   const ayuM = await login('ayu.ba@primaderma.id', { width: 390, height: 844 });
   sql(`UPDATE store_stocks SET stok=0 WHERE store_id=${store} AND produk_id=${topFav}`);
   await ayuM.goto(B + '/logbook/tambah');

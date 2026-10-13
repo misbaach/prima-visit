@@ -1,8 +1,9 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Dashboard Admin & Team Leader.
+ * Dashboard Admin, Team Leader, Admin Wilayah — dan Manager Retail yang sementara membawahi BA (kota tanpa Team Leader).
  * Variabel: $role, $user, $kpi, $chart, $visits_today, $low_stock,
- *           $top_products, $latest (LogBook terbaru), $week_days, $team_schedule, $master
+ *           $top_products, $latest (LogBook terbaru), $week_days, $team_schedule, $master,
+ *           $antrean (opsional, Manager Retail: surat menunggu validasinya)
  */
 $is_admin   = ($role === 'admin');
 $first_name = explode(' ', $user['nama_lengkap'])[0];
@@ -40,6 +41,16 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 		<?php endif; ?>
 	</div>
 </div>
+
+<?php if (isset($antrean)): ?>
+	<?php if ( ! $user['ttd_file']): ?>
+		<div class="mt-6 flex flex-wrap items-center gap-2 rounded-lg bg-brand-peach-50 px-4 py-3 text-sm text-brand-peach-800">
+			<?= icon('warning', 'h-4 w-4 shrink-0') ?> Unggah tanda tangan Anda dulu agar bisa menyetujui surat.
+			<a href="<?= site_url('akun/tanda_tangan') ?>" class="font-medium underline">Unggah tanda tangan</a>
+		</div>
+	<?php endif; ?>
+	<div class="mt-6"><?php $this->load->view('dashboard/_antrean_surat', array('antrean' => $antrean, 'class' => '')); ?></div>
+<?php endif; ?>
 
 <!-- KPI: satu strip bergaris pemisah (bukan 4 kartu terpisah) -->
 <section class="mt-6 grid grid-cols-2 rounded-lg border border-line-200 bg-white xl:grid-cols-4 xl:divide-x xl:divide-line-200" aria-label="Ringkasan">

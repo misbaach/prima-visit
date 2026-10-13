@@ -1,5 +1,3 @@
-// Uji Surat Permohonan bertingkat (v14):
-// Tester/Sample: BA → TL → Manager Retail. Produk Jual: BA → TL → MR → Admin Wilayah → TTD Toko (kanvas) → email distributor & Admin Wilayah.
 const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 const { execSync } = require('child_process');
@@ -30,7 +28,6 @@ const D = env.FIXTURES + '/';
   };
   const outboxBefore = fs.existsSync(env.OUTBOX) ? fs.readdirSync(env.OUTBOX) : [];
 
-  /* ===== BA membuat surat (ada produk jual → jalur panjang) ===== */
   const ayu = await login('ayu.ba@primaderma.id', { width: 390, height: 844 });
   await ayu.goto(B + '/permohonan');
   ok(await ayu.locator('[data-request-table] tr[data-row]').count() === Math.min(15, +sql('SELECT COUNT(*) FROM stock_requests WHERE ba_id=10')), 'BA hanya melihat suratnya sendiri');
@@ -63,7 +60,6 @@ const D = env.FIXTURES + '/';
   ok(await ayu.locator('[data-timeline] li').count() === 6 && await ayu.locator('[data-timeline] li[data-step-state=current]').count() === 1, 'Linimasa: Diajukan + 4 tahap + Dikirim ke distributor; 1 tahap berjalan');
   ok(await ayu.locator('[data-decide], [data-store-sign]').count() === 0, 'BA tidak melihat tombol validasi / TTD toko saat masih di tahap TL');
 
-  // Validasi server
   const bad1 = await api(ayu, 'permohonan/simpan', { store_id: 5, keperluan: 'Uji toko kota lain', 'items[0][produk_id]': 1, 'items[0][jumlah]': 1 });
   ok(!bad1.ok && /kota tugas/.test(bad1.message), 'Toko di kota lain ditolak');
   const bad3 = await api(ayu, 'permohonan/simpan', { store_id: 1, keperluan: 'Uji jumlah tidak valid', 'items[0][produk_id]': 1, 'items[0][jumlah]': '0' });
@@ -72,7 +68,6 @@ const D = env.FIXTURES + '/';
   ok(!baApprove.ok && /izin/.test(baApprove.message), 'BA tidak bisa memvalidasi (403)');
   ok((await ayu.goto(B + '/permohonan/lihat/' + sql("SELECT id FROM stock_requests WHERE ba_id=12 LIMIT 1"))).status() === 404, 'BA tidak bisa membuka surat BA lain (404)');
 
-  /* ===== Tahap 1: Team Leader ===== */
   const bayu = await login('bayu.tl@primaderma.id');
   const waitTl = sql("SELECT COUNT(*) FROM stock_requests r JOIN stores s ON s.id=r.store_id WHERE r.status='Menunggu' AND r.tahap='TL' AND s.kota_id=1");
   ok((await bayu.textContent('#sidebar a[href$="permohonan"]')).replace(/\D/g, '') === waitTl, `Badge menu TL = ${waitTl} surat di tahap TL (Kediri)`);
@@ -91,7 +86,6 @@ const D = env.FIXTURES + '/';
   x = await api(bayu, 'permohonan/setujui/' + newId);
   ok(!x.ok && /bukan tahap Anda/.test(x.message), 'TL tidak bisa menyetujui dua kali (surat sudah di tahap MR)');
 
-  /* ===== Tahap 2: Manager Retail (nasional) ===== */
   await sinta.goto(B + '/dashboard');
   ok(await sinta.locator(`[data-mr-queue] a[href$="permohonan/lihat/${newId}"]`).count() === 1, 'Dashboard MR: surat masuk antrean validasi');
   const mrMenu = await sinta.$$eval('#sidebar nav a', as => as.map(a => a.textContent.trim().replace(/jumlah[\s\S]*$/, '').trim()));
@@ -99,14 +93,12 @@ const D = env.FIXTURES + '/';
   await approveUi(sinta, newId);
   ok(req(newId) === 'Menunggu|AW', 'MR menyetujui → lanjut ke Admin Wilayah');
 
-  /* ===== Tahap 3: Admin Wilayah ===== */
   const kanya = await login('kanya.tl@primaderma.id');
   ok((await kanya.goto(B + '/permohonan/lihat/' + newId)).status() === 404, 'TL Surabaya tidak bisa membuka surat Kediri (404)');
   await approveUi(fajar, newId);
   ok(req(newId) === 'Menunggu|TOKO', 'Admin Wilayah menyetujui → menunggu tanda tangan toko');
   ok(await fajar.locator('[data-surat] img[alt^="Tanda tangan"]').count() === 4, 'Surat memuat 4 tanda tangan (Pemohon, TL, MR, Admin Wilayah)');
 
-  /* ===== Tahap 4: TTD Toko (kanvas di HP BA) ===== */
   await ayu.goto(B + '/dashboard');
   ok((await notifText(ayu)).includes('menunggu tanda tangan toko'), 'Notifikasi BA: surat menunggu tanda tangan toko');
   const siti = await login('siti.ba@primaderma.id', { width: 390, height: 844 });
@@ -138,7 +130,6 @@ const D = env.FIXTURES + '/';
   ok(await ayu.locator('[data-surat] img[alt^="Tanda tangan"]').count() === 5 && (await ayu.textContent('[data-surat]')).includes('Ibu Ratna <b>Sari</b>') && await ayu.locator('[data-surat] b:has-text("Sari")').count() === 0,
     'Surat lengkap: 4 tanda tangan (TL, MR, Admin Wilayah, Toko); nama toko tampil sebagai teks');
 
-  /* ===== Email ke distributor & Admin Wilayah ===== */
   const log = sql(`SELECT CONCAT(status,'|',penerima) FROM email_log WHERE request_id=${newId} ORDER BY id DESC LIMIT 1`);
   ok(log === 'Disimpan|distributor.kediri@example.com, fajar.aw@primaderma.id', 'Email tercatat ke distributor Kediri + Admin Wilayah (SMTP belum diatur → outbox)');
   const outbox = fs.readdirSync(env.OUTBOX).filter(f => !outboxBefore.includes(f));
@@ -156,14 +147,12 @@ const D = env.FIXTURES + '/';
   ok(sql("SELECT GROUP_CONCAT(DISTINCT CONCAT(e.status,'|',e.penerima)) FROM email_log e JOIN stock_requests r ON r.id=e.request_id JOIN stores s ON s.id=r.store_id WHERE s.kota_id=4") === 'Disimpan|fajar.aw@primaderma.id',
     'Surabaya (tanpa email distributor): surat tetap terkirim ke Admin Wilayah provinsi Jawa Timur');
 
-  // PDF
   const pdfRes = await bayu.request.get(B + '/permohonan/pdf/' + newId);
   const pdf = await pdfRes.body();
   fs.writeFileSync(env.out('pm_surat.pdf'), pdf);
   ok(pdfRes.headers()['content-type'].includes('application/pdf') && pdf.slice(0, 5).toString() === '%PDF-' && /Surat-Permohonan-PMH-KDR-/.test(pdfRes.headers()['content-disposition']), `Ekspor PDF (${Math.round(pdf.length / 1024)} KB)`);
   ok((pdf.toString('latin1').match(/\/Subtype \/Image/g) || []).length >= 4, 'PDF memuat 4 gambar tanda tangan');
 
-  /* ===== Jalur standar (Tester/Sample): TL → MR selesai ===== */
   x = await api(ayu, 'permohonan/simpan', { store_id: todayStore, keperluan: 'Sample untuk event akhir pekan di toko', 'items[0][produk_id]': 35, 'items[0][jumlah]': 10, 'items[1][produk_id]': 35, 'items[1][jumlah]': 5 });
   const std = sql('SELECT MAX(id) FROM stock_requests');
   ok(x.ok && sql(`SELECT CONCAT(jalur,'|',(SELECT CONCAT(COUNT(*),':',SUM(jumlah)) FROM stock_request_items WHERE request_id=${std})) FROM stock_requests WHERE id=${std}`) === 'standar|1:15', 'Surat hanya sample → jalur standar; produk sama digabung (10 + 5)');
@@ -171,7 +160,6 @@ const D = env.FIXTURES + '/';
   y = await api(sinta, 'permohonan/setujui/' + std);
   ok(req(std) === 'Disetujui|-' && /semua tahap selesai/.test(y.message) && sql(`SELECT COUNT(*) FROM email_log WHERE request_id=${std}`) === '0', 'Jalur standar selesai setelah MR (tanpa TTD toko & email)');
 
-  /* ===== Tolak di tahap Manager Retail ===== */
   await api(ayu, 'permohonan/simpan', { store_id: todayStore, keperluan: 'Tester rusak, perlu pengganti segera', 'items[0][produk_id]': 23, 'items[0][jumlah]': 2 });
   const rj = sql('SELECT MAX(id) FROM stock_requests');
   await api(bayu, 'permohonan/setujui/' + rj);
@@ -189,7 +177,6 @@ const D = env.FIXTURES + '/';
   x = await api(fajar, 'permohonan/setujui/' + rj);
   ok(!x.ok && /sudah ditolak/.test(x.message), 'Surat yang ditolak tidak bisa diputuskan lagi');
 
-  /* ===== Tanda tangan: wajib, unggah, ganti ===== */
   await bayu.goto(B + '/akun/tanda_tangan'); await bayu.click('#tab-unggah');
   await bayu.setInputFiles('#ttd-file', D + 'ttd_uji.jpg');
   await Promise.all([bayu.waitForNavigation(), bayu.click('[data-ttd-form] button[type=submit]')]);
@@ -215,7 +202,6 @@ const D = env.FIXTURES + '/';
   x = await api(dewi, 'permohonan/setujui/' + jbg);
   ok(x.ok && req(jbg) === 'Menunggu|MR', 'Setelah unggah tanda tangan, Dewi bisa menyetujui → lanjut ke MR');
 
-  /* ===== Admin & role Manager Retail ===== */
   const ad = await login('rina.admin@primaderma.id');
   const sbyTl = sql("SELECT r.id FROM stock_requests r JOIN stores s ON s.id=r.store_id WHERE r.tahap='TL' AND s.kota_id=4 LIMIT 1") || sql("SELECT id FROM stock_requests WHERE tahap='TL' LIMIT 1");
   x = await api(ad, 'permohonan/setujui/' + sbyTl);
@@ -225,7 +211,6 @@ const D = env.FIXTURES + '/';
   x = await api(ad, 'pengguna/simpan', { nama_lengkap: 'MR Uji', email: 'mr.uji@primaderma.id', role: 'manager_retail', password: 'Rahasia123', status_aktif: 1 });
   ok(x.ok, 'Admin membuat akun Manager Retail (tanpa kota = nasional)');
   sql("DELETE FROM users WHERE email='mr.uji@primaderma.id'");
-  // Kota di provinsi tanpa Admin Wilayah & tanpa email distributor → Gagal dengan alasan jelas
   sql('UPDATE cities SET email_distributor=NULL WHERE id=3');
   const bdg = sql("SELECT r.id FROM stock_requests r JOIN stores s ON s.id=r.store_id WHERE s.kota_id=3 AND r.jalur='jual' AND r.status='Disetujui' LIMIT 1");
   await api(ad, 'permohonan/kirim_email/' + bdg);

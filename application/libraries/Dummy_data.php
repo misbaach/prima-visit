@@ -5,10 +5,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class Dummy_data {
 
 	protected $built = FALSE;
-	public $roles = array();
 	public $users = array();
-	public $permissions = array();
-	public $role_permissions = array();
 	public $user_permissions = array();
 	public $cities = array();
 	public $retailers = array();
@@ -29,17 +26,7 @@ class Dummy_data {
 
 	protected function _static()
 	{
-		$this->roles = array(
-			'ba'    => array('id' => 1, 'key' => 'ba', 'nama_role' => 'Beauty Advisor', 'deskripsi' => 'Menjalankan kunjungan harian dan mengisi LogBook customer'),
-			'tl'    => array('id' => 2, 'key' => 'tl', 'nama_role' => 'Team Leader', 'deskripsi' => 'Mengatur jadwal tim dan memantau kinerja BA di wilayahnya'),
-			'admin' => array('id' => 3, 'key' => 'admin', 'nama_role' => 'Admin', 'deskripsi' => 'Mengelola data master, akun, dan permission'),
-			'admin_wilayah' => array('id' => 4, 'key' => 'admin_wilayah', 'nama_role' => 'Admin Wilayah', 'deskripsi' => 'Barang masuk & stok opname Produk Jual dan validasi surat permohonan produk jual di provinsinya'),
-			'manager_retail' => array('id' => 5, 'key' => 'manager_retail', 'nama_role' => 'Manager Retail', 'deskripsi' => 'Memvalidasi surat permohonan produk (tahap setelah Team Leader)'),
-		);
-
 		$this->cities = $this->_index(array(
-			// Email distributor contoh (domain example.com — ganti dengan alamat asli di Data Master → Kota)
-			// provinsi_kode = kode provinsi Kepmendagri (35 Jawa Timur, 32 Jawa Barat) — wilayah Admin Wilayah
 			array('id' => 1, 'nama_kota' => 'Kediri',   'kode_kota' => 'KDR', 'provinsi_kode' => '35', 'email_distributor' => 'distributor.kediri@example.com'),
 			array('id' => 2, 'nama_kota' => 'Jombang',  'kode_kota' => 'JBG', 'provinsi_kode' => '35', 'email_distributor' => 'distributor.jombang@example.com'),
 			array('id' => 3, 'nama_kota' => 'Bandung',  'kode_kota' => 'BDG', 'provinsi_kode' => '32', 'email_distributor' => 'distributor.bandung@example.com'),
@@ -67,77 +54,7 @@ class Dummy_data {
 			array('id' => 10, 'kode' => 'Pakuwon',   'nama_toko' => 'Boots Pakuwon Mall',        'kota_id' => 4, 'retailer_id' => 5, 'alamat' => 'Pakuwon Mall Lt. GF, Jl. Puncak Indah Lontar No.2', 'status_aktif' => TRUE),
 		));
 
-		// Produk Jual: array(SKU, nama, harga jual / HNA termasuk PPN) — data resmi Oktober 2026
-		$jual = array(
-			array('K00081', 'PRIMADERMA Normal Skin Face Wash 135 ml', 36500),
-			array('K00085', 'PRIMADERMA Oily Skin Face Wash 135 ml', 36500),
-			array('K00083', 'PRIMADERMA Acne Skin Face Wash 135 ml', 37000),
-			array('K00087', 'PRIMADERMA Pha Skin Face Wash 135 ml', 36500),
-			array('K03134', 'PRIMADERMA Cica B3 GEL 20G', 59000),
-			array('K02974', 'PRIMADERMA Cica Comfort Barrier Cream 20G', 51500),
-			array('K03051', 'PRIMADERMA Cica Comfort Serum 20 ML', 32500),
-			array('K00042', 'PRIMADERMA Vitalizing C10 Serum 15 ml', 63400),
-			array('K02912', 'PRIMADERMA Nia Plus UV Protection Cream P1 SPF 34 PA++++ 12.5 gr', 38800),
-			array('K02969', 'PRIMADERMA Nia Plus UV Protection Cream P1 SPF 34 PA++++ 30G', 63500),
-			array('K02911', 'PRIMADERMA Nia Plus UV Protection Cream SPF 34 PA++++ 12.5 gr', 38800),
-			array('K02968', 'PRIMADERMA Nia Plus UV Protection Cream SPF 34 PA++++ 30G', 63500),
-			array('K02915', 'PRIMADERMA UV Protection Cream P1 SPF 34 PA++++ 12.5 gr', 36600),
-			array('K02972', 'PRIMADERMA UV Protection Cream P1 SPF 34 PA++++ 30G', 59500),
-			array('K02914', 'PRIMADERMA UV Protection Cream R01 SPF 34 PA++++ 12.5G', 36600),
-			array('K02971', 'PRIMADERMA UV Protection Cream R01 SPF 34 PA++++ 30G', 59500),
-			array('K02970', 'PRIMADERMA UV Protection Cream SPF 34 PA++++ 30G', 59500),
-			array('K02913', 'PRIMADERMA UV Protection Cream SPF 34 PA++++ 12.5 gr', 36600),
-			array('K03025', 'PRIMADERMA Mineral Active Micellar Cleansing Water 150 ML', 45000),
-			array('K03024', 'PRIMADERMA Mineral Active Micellar Cleansing Water 75 ML', 26000),
-			array('K03011', 'PRIMADERMA Maringa White Body Lotion 100 ML', 58000),
-			array('K03009', 'PRIMADERMA Maringa White Body Wash 100 ML', 40000),
-		);
-		$tester = array(
-			'PRIMADERMA Acne Skin Face Wash 135 ml',
-			'PRIMADERMA Normal Skin Face Wash 135 ml',
-			'PRIMADERMA Cica B3 GEL 20G',
-			'PRIMADERMA Cica Comfort Barrier Cream 20G',
-			'PRIMADERMA Nia Plus UV Protection Cream P1 SPF 34 PA++++ 12.5 gr',
-			'PRIMADERMA Nia Plus UV Protection Cream SPF 34 PA++++ 12.5 gr',
-			'PRIMADERMA UV Protection Cream P1 SPF 34 PA++++ 12.5 gr',
-			'PRIMADERMA UV Protection Cream R01 SPF 34 PA++++ 12.5 gr',
-			'PRIMADERMA UV Protection Cream SPF 34 PA++++ 30 gr',
-			'PRIMADERMA Mineral Active Micellar Cleansing Water 75 ml',
-			'PRIMADERMA Maringa White Body Lotion 100 ml',
-			'PRIMADERMA Maringa White Body Wash 100 ml',
-		);
-		$sample = array(
-			'PRIMADERMA Normal Skin Face Wash',
-			'PRIMADERMA Oily Skin Face Wash',
-			'PRIMADERMA Acne Skin Face Wash',
-			'PRIMADERMA Pha Skin Face Wash',
-			'PRIMADERMA Cica B3 GEL',
-			'PRIMADERMA Cica Comfort Barrier Cream',
-			'PRIMADERMA Cica Comfort Serum',
-			'PRIMADERMA Vitalizing C10 Serum',
-			'PRIMADERMA Nia Plus UV Protection Cream P1 SPF 34 PA++++',
-			'PRIMADERMA Nia Plus UV Protection Cream SPF 34 PA++++',
-			'PRIMADERMA UV Protection Cream P1 SPF 34 PA++++',
-			'PRIMADERMA UV Protection Cream R01 SPF 34 PA++++',
-			'PRIMADERMA UV Protection Cream SPF 34 PA++++',
-			'PRIMADERMA Mineral Active Micellar Cleansing Water',
-			'PRIMADERMA Maringa White Body Lotion',
-			'PRIMADERMA Maringa White Body Wash',
-		);
-		$products = array();
-		foreach ($jual as $i => $p)
-		{
-			$products[] = array('id' => count($products) + 1, 'kode_barang' => $p[0], 'nama_produk' => $p[1], 'jenis' => 'Jual', 'satuan' => 'pcs', 'harga' => $p[2], 'stok_saat_ini' => 0, 'batas_stok_minimum' => 10, 'status_aktif' => TRUE);
-		}
-		foreach ($tester as $i => $n)
-		{
-			$products[] = array('id' => count($products) + 1, 'kode_barang' => sprintf('TS-%03d', $i + 1), 'nama_produk' => $n, 'jenis' => 'Tester', 'satuan' => 'pcs', 'harga' => NULL, 'stok_saat_ini' => 0, 'batas_stok_minimum' => 1, 'status_aktif' => TRUE);
-		}
-		foreach ($sample as $i => $n)
-		{
-			$products[] = array('id' => count($products) + 1, 'kode_barang' => sprintf('SM-%03d', $i + 1), 'nama_produk' => $n, 'jenis' => 'Sample', 'satuan' => 'sachet', 'harga' => NULL, 'stok_saat_ini' => 0, 'batas_stok_minimum' => 5, 'status_aktif' => TRUE);
-		}
-		$this->products = $this->_index($products);
+		$this->products = $this->_catalog();
 
 		$this->users = $this->_index(array(
 			array('id' => 1,  'nama_lengkap' => 'Rina Kartika',    'email' => 'rina.admin@primaderma.id', 'role' => 'admin', 'kota_id' => NULL, 'no_hp' => '0811-1000-2001', 'status_aktif' => TRUE, 'dibuat_pada' => '2026-01-05 09:00:00'),
@@ -156,48 +73,6 @@ class Dummy_data {
 			array('id' => 16, 'nama_lengkap' => 'Keisha Bella',    'email' => 'keisha.ba@primaderma.id',  'role' => 'ba',    'kota_id' => 4, 'no_hp' => '0812-2000-3016', 'status_aktif' => TRUE, 'dibuat_pada' => '2026-03-15 09:10:00'),
 			array('id' => 17, 'nama_lengkap' => 'Aurora Wulan',    'email' => 'aurora.ba@primaderma.id',  'role' => 'ba',    'kota_id' => 4, 'no_hp' => '0812-2000-3017', 'status_aktif' => TRUE, 'dibuat_pada' => '2026-04-02 08:00:00'),
 		));
-
-		$this->permissions = array(
-			array('kode_fitur' => 'kunjungan.today',     'nama_fitur' => 'Lihat & jalankan kunjungan hari ini', 'modul' => 'Kunjungan'),
-			array('kode_fitur' => 'logbook.create',      'nama_fitur' => 'Input LogBook customer',              'modul' => 'LogBook'),
-			array('kode_fitur' => 'logbook.view_own',    'nama_fitur' => 'Lihat LogBook milik sendiri',         'modul' => 'LogBook'),
-			array('kode_fitur' => 'logbook.view_all',    'nama_fitur' => 'Lihat LogBook seluruh tim',           'modul' => 'LogBook'),
-			array('kode_fitur' => 'stok.view',           'nama_fitur' => 'Lihat stok toko & kondisi tester',    'modul' => 'Stok'),
-			array('kode_fitur' => 'stok.manage',         'nama_fitur' => 'Tambah stok & stok opname Produk Jual', 'modul' => 'Stok'),
-			array('kode_fitur' => 'stok.kondisi_tester', 'nama_fitur' => 'Catat kondisi tester (BA: toko jadwal hari ini)', 'modul' => 'Stok'),
-			array('kode_fitur' => 'jadwal.view',         'nama_fitur' => 'Lihat jadwal tim',                    'modul' => 'Jadwal'),
-			array('kode_fitur' => 'jadwal.manage',       'nama_fitur' => 'Buat jadwal manual & rotasi',         'modul' => 'Jadwal'),
-			array('kode_fitur' => 'jadwal.holiday',      'nama_fitur' => 'Atur hari libur',                     'modul' => 'Jadwal'),
-			array('kode_fitur' => 'target.manage',       'nama_fitur' => 'Atur target / KPI toko & BA',         'modul' => 'Target'),
-			array('kode_fitur' => 'target.view_own',     'nama_fitur' => 'Lihat target & pencapaian sendiri',   'modul' => 'Target'),
-			array('kode_fitur' => 'performa.view',       'nama_fitur' => 'Lihat performa Beauty Advisor',       'modul' => 'Laporan'),
-			array('kode_fitur' => 'laporan.kunjungan',   'nama_fitur' => 'Riwayat kunjungan',                   'modul' => 'Laporan'),
-			array('kode_fitur' => 'laporan.penjualan',   'nama_fitur' => 'Laporan penjualan & sample',          'modul' => 'Laporan'),
-			array('kode_fitur' => 'laporan.export',      'nama_fitur' => 'Ekspor laporan (Excel)',          'modul' => 'Laporan'),
-			array('kode_fitur' => 'permohonan.create',   'nama_fitur' => 'Buat surat permohonan produk',        'modul' => 'Permohonan'),
-			array('kode_fitur' => 'permohonan.approve',  'nama_fitur' => 'Validasi surat permohonan — tahap Team Leader', 'modul' => 'Permohonan'),
-			array('kode_fitur' => 'permohonan.approve_mr', 'nama_fitur' => 'Validasi surat permohonan — tahap Manager Retail', 'modul' => 'Permohonan'),
-			array('kode_fitur' => 'permohonan.approve_aw', 'nama_fitur' => 'Validasi surat permohonan produk jual — tahap Admin Wilayah', 'modul' => 'Permohonan'),
-			array('kode_fitur' => 'master.kota',         'nama_fitur' => 'Kelola kota & retailer',              'modul' => 'Data Master'),
-			array('kode_fitur' => 'master.toko',         'nama_fitur' => 'Kelola toko',                         'modul' => 'Data Master'),
-			array('kode_fitur' => 'master.produk',       'nama_fitur' => 'Kelola produk & stok',                'modul' => 'Data Master'),
-			array('kode_fitur' => 'master.ba',           'nama_fitur' => 'Kelola Beauty Advisor',               'modul' => 'Data Master'),
-			array('kode_fitur' => 'akses.users',         'nama_fitur' => 'Kelola pengguna & role',              'modul' => 'Akun & Akses'),
-			array('kode_fitur' => 'akses.permission',    'nama_fitur' => 'Atur permission',                     'modul' => 'Akun & Akses'),
-		);
-
-		$all = array_column($this->permissions, 'kode_fitur');
-		$this->role_permissions = array(
-			'ba'    => array('kunjungan.today', 'logbook.create', 'logbook.view_own', 'stok.view', 'stok.kondisi_tester', 'target.view_own', 'laporan.kunjungan', 'permohonan.create'),
-			'tl'    => array('logbook.view_all', 'stok.view', 'jadwal.view', 'jadwal.manage', 'jadwal.holiday', 'target.manage',
-			                 'performa.view', 'laporan.kunjungan', 'laporan.penjualan', 'laporan.export', 'master.produk', 'permohonan.approve'),
-			// Admin: semua kecuali tugas BA; penyesuaian stok hanya Admin Wilayah (bisa diaktifkan lagi di Permission)
-			'admin' => array_values(array_diff($all, array('kunjungan.today', 'logbook.create', 'logbook.view_own', 'target.view_own', 'permohonan.create', 'stok.manage'))),
-			// Stok Produk Jual di toko wilayahnya (kondisi tester dicatat BA; Sample tanpa stok)
-			'admin_wilayah' => array('stok.view', 'stok.manage', 'permohonan.approve_aw'),
-			// Manager Retail: sementara hanya validasi surat permohonan
-			'manager_retail' => array('permohonan.approve_mr'),
-		);
 
 		$this->user_permissions = array(
 			4 => array('master.toko' => TRUE),
@@ -220,8 +95,6 @@ class Dummy_data {
 			'Wening Ayu', 'Bella Safira', 'Nurul Hidayah', 'Eka Putri', 'Vina Agustina', 'Hana Pertiwi', 'Mega Saraswati',
 			'Laras Setyawati', 'Sinta Amelia', 'Gita Permatasari', 'Ika Wulandari', 'Rosa Damayanti', 'Tari Kusuma', 'Oktavia Ningsih',
 			'Salsa Nabila', 'Zahra Azzahra');
-		// Alamat customer diisi manual oleh BA (teks bebas) — contoh per kota toko
-		// [detail alamat, kode kecamatan Kepmendagri]
 		$streets = array(
 			array('Jl. Dhoho No. 45', '35.71.02'), array('Perum Wilis Indah Blok C-12', '35.71.01'), array('Jl. Hayam Wuruk No. 8', '35.71.02'),
 			array('Jl. KH. Wahid Hasyim No. 21', '35.17.09'), array('Jl. Setiabudi No. 112', '32.73.01'), array('Komp. Sukajadi Permai No. 7', '32.73.07'),
@@ -252,8 +125,7 @@ class Dummy_data {
 
 	public function build()
 	{
-		if ($this->built)
-		{
+		if ($this->built){
 			return $this;
 		}
 		$this->built = TRUE;
@@ -261,12 +133,9 @@ class Dummy_data {
 		mt_srand(crc32(date('Y-m-d')));
 		$today = date('Y-m-d');
 
-		for ($d = -35; $d <= 35; $d++)
-		{
+		for ($d = -35; $d <= 35; $d++){
 			$date = date('Y-m-d', strtotime($d.' days'));
-			// Hari ini selalu hari kerja agar demo & uji otomatis tetap punya kunjungan berjalan walau dijalankan hari Minggu
-			if (date('w', strtotime($date)) == 0 && $date !== $today)
-			{
+			if (date('w', strtotime($date)) == 0 && $date !== $today){
 				$this->holidays[$date] = array('tanggal' => $date, 'keterangan' => 'Libur mingguan tim');
 			}
 		}
@@ -288,20 +157,16 @@ class Dummy_data {
 			17 => array('Belum Mulai', NULL, NULL), 
 		);
 
-		for ($d = -30; $d <= 14; $d++)
-		{
+		for ($d = -30; $d <= 14; $d++){
 			$date = date('Y-m-d', strtotime($d.' days'));
-			if (isset($this->holidays[$date]))
-			{
+			if (isset($this->holidays[$date])){
 				continue;
 			}
 			$doy = (int) date('z', strtotime($date));
 
-			foreach ($bas as $ba)
-			{
+			foreach ($bas as $ba){
 				$city_stores = $this->stores_in_city($ba['kota_id'], TRUE);
-				if ( ! $city_stores)
-				{
+				if ( ! $city_stores){
 					continue;
 				}
 				$city_stores = array_values($city_stores);
@@ -317,19 +182,15 @@ class Dummy_data {
 					'status'       => $d < 0 ? 'Selesai' : 'Terjadwal',
 				);
 
-				if ($d <= 0)
-				{
-					if ($d === 0)
-					{
+				if ($d <= 0){
+					if ($d === 0){
 						list($status, $in, $out) = isset($today_status[$ba['id']]) ? $today_status[$ba['id']] : array('Belum Mulai', NULL, NULL);
 					}
-					else
-					{
+					else{
 						$in     = sprintf('%02d:%02d', 9 + mt_rand(0, 1), mt_rand(0, 59));
 						$out    = sprintf('%02d:%02d', 14 + mt_rand(0, 2), mt_rand(0, 59));
 						$status = 'Selesai';
-						if ($d === -1 && $ba['id'] === 15)
-						{
+						if ($d === -1 && $ba['id'] === 15){
 							$status = 'Ditutup Otomatis';
 							$out    = '23:59';
 						}
@@ -367,52 +228,42 @@ class Dummy_data {
 		$tester = array_keys(array_filter($this->products, function ($p) { return $p['jenis'] === 'Tester'; }));
 		$sample = array_keys(array_filter($this->products, function ($p) { return $p['jenis'] === 'Sample'; }));
 
-		foreach ($this->visits as &$v)
-		{
-			if ( ! $v['waktu_check_in'])
-			{
+		foreach ($this->visits as &$v){
+			if ( ! $v['waktu_check_in']){
 				continue;
 			}
 			$age = (int) ((strtotime($today) - strtotime($v['tanggal'])) / 86400);
 			$n   = $age === 0 ? mt_rand(3, 5) : mt_rand(5, 11);
-			if ($v['ba_id'] === 10 && $age === 0)
-			{
+			if ($v['ba_id'] === 10 && $age === 0){
 				$n = 4;
 			}
 			$v['logbook_count'] = $n;
 
-			if ($age > 31)
-			{
+			if ($age > 31){
 				continue;
 			}
 
 			$start = strtotime($v['tanggal'].' '.$v['waktu_check_in']);
 			$end   = ($v['waktu_check_out'] && $v['status'] === 'Selesai') ? strtotime($v['tanggal'].' '.$v['waktu_check_out']) : $start + 4 * 3600;
-			if ($age === 0)
-			{
+			if ($age === 0){
 				$end = min($end, strtotime($today.' 14:00'));
 			}
 
-			for ($i = 0; $i < $n; $i++)
-			{
+			for ($i = 0; $i < $n; $i++){
 				$cust  = $this->customers[mt_rand(1, count($this->customers))];
 				$t     = $start + (int) (($end - $start) * ($i + 0.5) / $n);
 				$items = array();
 
-				if (mt_rand(0, 9) < 7)
-				{
+				if (mt_rand(0, 9) < 7){
 					$items[] = array('produk_id' => $sample[array_rand($sample)], 'jenis_item' => 'Sample', 'jumlah' => mt_rand(1, 2));
 				}
-				if (mt_rand(0, 9) < 4)
-				{
+				if (mt_rand(0, 9) < 4){
 					$items[] = array('produk_id' => $tester[array_rand($tester)], 'jenis_item' => 'Tester', 'jumlah' => NULL);
 				}
-				if (mt_rand(0, 9) < 6 || ! $items)
-				{
+				if (mt_rand(0, 9) < 6 || ! $items){
 					$items[] = array('produk_id' => $jual[array_rand($jual)], 'jenis_item' => 'Purchase', 'jumlah' => mt_rand(1, 2));
 				}
 
-				// LogBook langsung Valid (validasi TL ditiadakan); nilai acak tetap diambil agar data demo lain tidak bergeser
 				if ($age >= 2 || ($age === 1 && mt_rand(0, 9) < 7)) mt_rand(0, 99);
 
 				$follow = (mt_rand(0, 9) < 3);
@@ -449,13 +300,10 @@ class Dummy_data {
 	protected function _build_stock_movements()
 	{
 		$id = 1;
-		foreach ($this->logbooks as $lb)
-		{
-			foreach ($lb['items'] as $it)
-			{
-				if ($it['jenis_item'] !== 'Purchase')
-				{
-					continue; // hanya Produk Jual yang punya stok
+		foreach ($this->logbooks as $lb){
+			foreach ($lb['items'] as $it){
+				if ($it['jenis_item'] !== 'Purchase'){
+					continue;
 				}
 				$this->stock_movements[] = array(
 					'id' => $id++, 'produk_id' => $it['produk_id'], 'store_id' => $lb['store_id'], 'jenis_pergerakan' => 'Keluar', 'jumlah' => $it['jumlah'],
@@ -464,7 +312,6 @@ class Dummy_data {
 			}
 		}
 
-		// [produk, toko, arah, jumlah, sumber, pencatat (6 = Admin Wilayah Kediri, 1 = Admin), waktu, catatan] — hanya Produk Jual
 		$manual = array(
 			array(1, 1, 'Masuk', 24, 'Penambahan Manual', 6, '-2 days 08:15', 'Kiriman gudang'),
 			array(5, 2, 'Masuk', 12, 'Penambahan Manual', 6, '-2 days 08:20', 'Kiriman gudang'),
@@ -472,8 +319,7 @@ class Dummy_data {
 			array(3, 1, 'Keluar', 2, 'Penyesuaian', 6, '-4 days 16:40', 'Stok opname: fisik 38, sistem 40.'),
 			array(12, 4, 'Masuk', 20, 'Penambahan Manual', 1, '-8 days 08:10', 'Kiriman gudang'),
 		);
-		foreach ($manual as $m)
-		{
+		foreach ($manual as $m){
 			$this->stock_movements[] = array(
 				'id' => $id++, 'produk_id' => $m[0], 'store_id' => $m[1], 'jenis_pergerakan' => $m[2], 'jumlah' => $m[3], 'sumber' => $m[4],
 				'referensi_id' => NULL, 'catatan' => $m[7], 'dicatat_oleh' => $m[5], 'waktu' => date('Y-m-d H:i', strtotime($m[6])),
@@ -494,30 +340,24 @@ class Dummy_data {
 			'1-23' => 2, '1-24' => 1, '1-25' => 0, '1-1' => 50, '1-2' => 18, '1-3' => 40, '1-4' => 30, '1-5' => 25, '1-6' => 22,
 		);
 		$rows = array();
-		foreach ($this->stores as $s)
-		{
+		foreach ($this->stores as $s){
 			if ( ! $s['status_aktif']) continue;
-			foreach ($this->products as $p)
-			{
+			foreach ($this->products as $p){
 				if ( ! $p['status_aktif']) continue;
 				$key = $s['id'].'-'.$p['id'];
-				if ($p['jenis'] !== 'Jual' && isset($fixed[$key])) continue; // stok hanya Produk Jual
-				if (isset($fixed[$key]))
-				{
+				if ($p['jenis'] !== 'Jual' && isset($fixed[$key])) continue;
+				if (isset($fixed[$key])){
 					$stok = $fixed[$key];
 				}
-				elseif ($p['jenis'] === 'Sample')
-				{
-					mt_rand(0, 9) < 2 ? mt_rand(0, 5) : mt_rand(10, 45); // sample tanpa stok — hanya menjaga urutan acak
+				elseif ($p['jenis'] === 'Sample'){
+					mt_rand(0, 9) < 2 ? mt_rand(0, 5) : mt_rand(10, 45);
 					continue;
 				}
-				elseif ($p['jenis'] === 'Tester')
-				{
-					mt_rand(0, 9) < 1 ? 0 : mt_rand(1, 3); // tester tanpa stok — hanya menjaga urutan acak
+				elseif ($p['jenis'] === 'Tester'){
+					mt_rand(0, 9) < 1 ? 0 : mt_rand(1, 3);
 					continue;
 				}
-				else
-				{
+				else{
 					$stok = mt_rand(0, 9) < 1 ? mt_rand(5, 20) : mt_rand(25, 80);
 				}
 				$rows[] = array('store_id' => $s['id'], 'produk_id' => $p['id'], 'stok' => $stok);
@@ -542,18 +382,26 @@ class Dummy_data {
 
 	public function tl_for_kota($kota_id)
 	{
-		foreach ($this->users as $u)
-		{
+		foreach ($this->users as $u){
 			if ($u['role'] === 'tl' && $u['status_aktif'] && (int) $u['kota_id'] === (int) $kota_id) return $u['id'];
 		}
 		return 1;
 	}
 
+	protected function _catalog()
+	{
+		$rows = get_instance()->db->order_by('id')->get('products')->result_array();
+		return $this->_index(array_map(function ($p) {
+			return array('id' => (int) $p['id'], 'kode_barang' => $p['kode_barang'], 'nama_produk' => $p['nama_produk'], 'jenis' => $p['jenis'],
+				'satuan' => $p['satuan'], 'harga' => $p['harga'] === NULL ? NULL : $p['harga'] + 0,
+				'batas_stok_minimum' => (int) $p['batas_stok_minimum'], 'status_aktif' => (bool) $p['status_aktif']);
+		}, $rows));
+	}
+
 	protected function _index($rows)
 	{
 		$out = array();
-		foreach ($rows as $r)
-		{
+		foreach ($rows as $r){
 			$out[$r['id']] = $r;
 		}
 		return $out;

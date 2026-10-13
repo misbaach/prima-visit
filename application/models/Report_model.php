@@ -4,7 +4,6 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 class Report_model extends MY_Model {
 
-	/** LogBook per hari selama $days hari terakhir (wilayah pengguna), termasuk hari tanpa LogBook */
 	public function logbook_per_day($days = 7)
 	{
 		$from = date('Y-m-d', strtotime('-'.($days - 1).' days'));
@@ -48,10 +47,6 @@ class Report_model extends MY_Model {
 			->group_by('p.id')->order_by('qty DESC, p.nama_produk')->limit($limit)->get()->result_array();
 	}
 
-	/**
-	 * Laporan penjualan — data periode hanya dipindai tiga kali: per BA (sekaligus KPI, karena tiap LogBook milik tepat
-	 * satu BA), item per hari × produk (sekaligus grafik harian & tabel produk/sample), dan customer unik.
-	 */
 	public function sales(array $f)
 	{
 		$per_ba = $this->_sales_per_ba($f);
@@ -67,7 +62,6 @@ class Report_model extends MY_Model {
 		);
 	}
 
-	/** FROM + filter laporan: LogBook pada kunjungan dalam periode, kota/toko terpilih, dan wilayah pengguna */
 	protected function _sales_from(array $f)
 	{
 		$this->db->from('logbooks l')->join('visits v', 'v.id = l.visit_id')->join('stores s', 's.id = v.store_id')
@@ -77,7 +71,6 @@ class Report_model extends MY_Model {
 		return $this->where_kota('s.kota_id');
 	}
 
-	/** Jumlah & nilai produk jual dan sample per tanggal × produk */
 	protected function _sales_item_rows(array $f)
 	{
 		return $this->_sales_from($f)
@@ -87,13 +80,11 @@ class Report_model extends MY_Model {
 			->group_by('v.tanggal, li.jenis_item, p.id')->get()->result_array();
 	}
 
-	/** Unit & nilai produk jual per hari (semua hari dalam periode, 0 bila tidak ada) */
 	protected function _fold_daily(array $items, array $f)
 	{
 		$days = array_fill_keys(date_range($f['dari'], $f['sampai']), 0);
 		$out  = array('qty' => $days, 'nilai' => $days);
-		foreach ($items as $r)
-		{
+		foreach ($items as $r){
 			if ($r['jenis_item'] !== 'Purchase') continue;
 			$out['qty'][$r['tanggal']]   += (int) $r['qty'];
 			$out['nilai'][$r['tanggal']] += (float) $r['nilai'];
@@ -101,12 +92,10 @@ class Report_model extends MY_Model {
 		return $out;
 	}
 
-	/** Total per produk untuk satu jenis item (Purchase / Sample) */
 	protected function _fold_products(array $items, $jenis)
 	{
 		$per = array();
-		foreach ($items as $r)
-		{
+		foreach ($items as $r){
 			if ($r['jenis_item'] !== $jenis) continue;
 			$p = isset($per[$r['id']]) ? $per[$r['id']] : array('kode' => $r['kode'], 'nama' => $r['nama'], 'qty' => 0, 'nilai' => 0.0);
 			$p['qty']   += (int) $r['qty'];
@@ -116,7 +105,6 @@ class Report_model extends MY_Model {
 		return $this->_sort_products(array_values($per));
 	}
 
-	/** Terbanyak dulu, lalu nilai terbesar, lalu nama */
 	protected function _sort_products(array $rows)
 	{
 		usort($rows, function ($a, $b) {
@@ -134,7 +122,6 @@ class Report_model extends MY_Model {
 			->group_by('u.id')->order_by('penjualan DESC, terjual DESC, u.nama_lengkap')->get()->result_array();
 	}
 
-	/** Total periode = jumlah baris per BA; hanya customer unik yang perlu dihitung terpisah (customer bisa dilayani beberapa BA) */
 	protected function _sales_kpi(array $f, array $per_ba)
 	{
 		$kpi = array('logbook' => 0, 'beli' => 0, 'terjual' => 0, 'sample' => 0, 'tester' => 0, 'penjualan' => 0.0);

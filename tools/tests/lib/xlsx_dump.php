@@ -1,5 +1,5 @@
 <?php
-// Baca sheet1 dari file .xlsx (ZipArchive + SimpleXML) → JSON {header, rows, types, formulas, title, freeze, filter}
+
 $zip = new ZipArchive();
 if ($zip->open($argv[1]) !== TRUE) { echo json_encode(array('error' => 'bukan zip')); exit(1); }
 $xml = $zip->getFromName('xl/worksheets/sheet1.xml');
@@ -7,11 +7,10 @@ $wb  = $zip->getFromName('xl/workbook.xml');
 $sx  = simplexml_load_string($xml);
 $sx->registerXPathNamespace('m', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
 $rows = array(); $types = array();
-foreach ($sx->sheetData->row as $row)
-{
+
+foreach ($sx->sheetData->row as $row){
 	$r = array(); $t = array();
-	foreach ($row->c as $c)
-	{
+	foreach ($row->c as $c){
 		preg_match('/^([A-Z]+)/', (string) $c['r'], $m);
 		$col = 0; foreach (str_split($m[1]) as $ch) $col = $col * 26 + ord($ch) - 64;
 		$type = (string) $c['t'];
