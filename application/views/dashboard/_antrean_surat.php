@@ -1,16 +1,16 @@
-<?php defined('BASEPATH') OR exit('No direct script access allowed');
-/**
- * Kartu antrean surat permohonan yang menunggu validasi pengguna (dashboard Manager Retail).
- * Variabel: $antrean (Stock_request_model::search status aksi), $class (kelas tambahan kartu, opsional)
- */
+<?php 
+
+defined('BASEPATH') OR exit('No direct script access allowed');
+
 ?>
+
 <section class="<?= UI_CARD ?> <?= isset($class) ? $class : '' ?>">
 	<div class="flex items-center justify-between border-b border-line-200 px-5 py-4">
 		<h2 class="text-base font-semibold text-ink-900">Menunggu Validasi Anda</h2>
 		<a href="<?= site_url('permohonan?status=aksi') ?>" class="inline-flex items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Semua <?= icon('chevron-right', 'h-4 w-4') ?></a>
 	</div>
 	<?php if ( ! $antrean): ?>
-		<?= empty_state('Tidak ada antrean', 'Semua surat di tahap Manager Retail sudah divalidasi.', 'check-circle') ?>
+		<?= empty_state('Tidak ada antrean', 'Semua surat yang menunggu Anda sudah divalidasi.', 'check-circle') ?>
 	<?php else: ?>
 		<ul class="divide-y divide-line-100" data-mr-queue>
 			<?php foreach ($antrean as $r): ?>

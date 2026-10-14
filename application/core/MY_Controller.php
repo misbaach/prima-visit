@@ -273,6 +273,7 @@ class MY_Controller extends CI_Controller {
 			'roles'      => array_column($this->permission_model->roles(), 'nama_role', 'kode'),
 			'wilayah'    => $this->region,
 			'can_sign'   => $this->can_any(Permission_model::REQUEST_ACCESS),
+			'can_search' => $this->can('logbook.view_all'),
 		);
 	}
 
@@ -286,7 +287,7 @@ class MY_Controller extends CI_Controller {
 			'notif'   => $this->notification_model->for_user($this->user, $this->perms),
 			'today'   => date('Y-m-d'),
 			'flash'   => $this->session->flashdata('toast'),
-			'preview' => $this->_quick_login_allowed(), // pemilih akun cepat (Dev) di topbar
+			'preview' => $this->_quick_login_allowed(),
 		);
 	}
 

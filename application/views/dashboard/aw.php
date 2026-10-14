@@ -1,9 +1,7 @@
-<?php defined('BASEPATH') OR exit('No direct script access allowed');
-/**
- * Dashboard Admin Wilayah — hanya stok Produk Jual di toko provinsinya (tanpa kunjungan, LogBook, jadwal BA).
- * Variabel: $user, $wilayah, $can, $stock_kpi (stores, low, out, waiting), $low_stores (toko → produk menipis/habis),
- *           $movements (pergerakan stok terbaru; penjualan ditampilkan "Terjual" tanpa nama BA), $antrean (surat produk jual menunggu validasi Anda)
- */
+<?php 
+
+defined('BASEPATH') OR exit('No direct script access allowed');
+
 $first = explode(' ', $user['nama_lengkap'])[0];
 $area  = $wilayah && $wilayah['nama'] ? $wilayah['nama'] : 'wilayah Anda';
 $kpi   = array(
@@ -12,6 +10,7 @@ $kpi   = array(
 	array('label' => 'Produk habis', 'value' => $stock_kpi['out'], 'note' => 'stok 0', 'url' => NULL),
 	array('label' => 'Surat menunggu Anda', 'value' => $stock_kpi['waiting'], 'note' => 'permintaan produk jual', 'url' => 'permohonan?status=aksi'),
 );
+
 ?>
 
 <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -44,7 +43,6 @@ $kpi   = array(
 <?php endif; ?>
 
 <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-	<!-- Stok perlu perhatian, per toko -->
 	<section class="<?= UI_CARD ?> lg:col-span-2" data-aw-low-stock>
 		<div class="flex items-center justify-between border-b border-line-200 px-5 py-4">
 			<div>
@@ -71,15 +69,20 @@ $kpi   = array(
 								</li>
 							<?php endforeach; ?>
 						</ul>
+						<?php if ($store['lainnya']): ?>
+							<a href="<?= site_url('stok?toko='.$store['store_id']) ?>" class="mt-1.5 inline-flex min-h-10 items-center text-xs font-medium text-accent-strong hover:text-brand-pink-800 md:min-h-0">+<?= $store['lainnya'] ?> produk lain perlu perhatian</a>
+						<?php endif; ?>
 					</li>
 				<?php endforeach; ?>
 			</ul>
+			<?php if ($low_more): ?>
+				<p class="border-t border-line-200 px-5 py-3 text-sm text-ink-600">Dan <?= $low_more ?> toko lain perlu perhatian — <a href="<?= site_url('stok') ?>" class="font-medium text-accent-strong hover:text-brand-pink-800">buka Stok Toko</a>.</p>
+			<?php endif; ?>
 		<?php endif; ?>
 	</section>
 
 	<?php $this->load->view('dashboard/_antrean_surat', array('antrean' => $antrean, 'class' => '')); ?>
 
-	<!-- Pergerakan stok terbaru di wilayah -->
 	<section class="<?= UI_CARD ?> lg:col-span-3" data-aw-movements>
 		<div class="flex items-center justify-between border-b border-line-200 px-5 py-4">
 			<div>

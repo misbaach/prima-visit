@@ -121,7 +121,9 @@ const D = env.FIXTURES + '/';
   await ayu.mouse.up();
   ok(await ayu.locator('[data-sign-hint].hidden').count() === 1, 'Petunjuk kanvas hilang setelah menggambar');
   await Promise.all([ayu.waitForResponse(r => /ttd_toko/.test(r.url())), ayu.click('#store-sign-modal button[type=submit]')]);
-  await ayu.waitForLoadState('networkidle'); await ayu.waitForTimeout(800);
+  await ayu.waitForLoadState('networkidle');
+  // Halaman dimuat ulang setelah TTD toko: tunggu surat lengkap (5 tanda tangan) alih-alih jeda tetap
+  await ayu.waitForFunction(() => document.querySelectorAll('[data-surat] img[alt^="Tanda tangan"]').length === 5, null, { timeout: 10000 }).catch(() => {});
   const done = sql(`SELECT CONCAT(status,'|',IFNULL(tahap,'-'),'|',ttd_toko_nama,'|',ttd_toko_jabatan,'|',ttd_toko_file) FROM stock_requests WHERE id=${newId}`).split('|');
   ok(done[0] === 'Disetujui' && done[1] === '-' && done[2] === 'Ibu Ratna <b>Sari</b>' && done[3] === 'Pemilik toko' && /^\d+_[0-9a-f]{16}\.png$/.test(done[4]) && fs.existsSync(env.TTD + done[4]),
     'TTD toko tersimpan (PNG baru) → surat Disetujui');

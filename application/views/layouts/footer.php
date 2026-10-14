@@ -2,7 +2,7 @@
 	</main>
 
 	<footer class="mx-auto max-w-7xl border-t border-line-200 px-4 py-5 text-xs text-ink-600 sm:px-6">
-		&copy; <?= date('Y') ?> Primaderma · Prima Field — kunjungan, LogBook &amp; stok Beauty Advisor
+		&copy; <?= date('Y') ?> Primaderma · Prima Field
 	</footer>
 </div>
 
