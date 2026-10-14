@@ -1,0 +1,7 @@
+# File unggahan hanya disajikan lewat aplikasi (wajib login) — tidak pernah langsung dari web server
+<IfModule authz_core_module>
+	Require all denied
+</IfModule>
+<IfModule !authz_core_module>
+	Deny from all
+</IfModule>

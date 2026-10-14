@@ -16,21 +16,22 @@ class Request_letter {
 		$this->CI->load->model('request_approval_model');
 	}
 
-	public function html(array $letter)
+	/** @param bool $embed TRUE = gambar ditanam (PDF/email); FALSE = URL tanda tangan ber-login (halaman web) */
+	public function html(array $letter, $embed = TRUE)
 	{
-		$data = array('r' => $letter, 'ttd' => $this->_signature_images($letter), 'step_labels' => Request_approval_model::STEP_LABELS);
+		$data = array('r' => $letter, 'ttd' => $this->_signature_images($letter, $embed), 'step_labels' => Request_approval_model::STEP_LABELS);
 		return $this->CI->load->view('permohonan/_surat', $data, TRUE);
 	}
 
-	protected function _signature_images(array $letter)
+	protected function _signature_images(array $letter, $embed)
 	{
-		$signature = $this->CI->signature;
-		$images    = array();
+		$source = array($this->CI->signature, $embed ? 'data_uri' : 'url');
+		$images = array();
 		foreach ($letter['approvals'] as $step => $approval){
-			$images[$step] = $approval['keputusan'] === 'Disetujui' ? $signature->data_uri($approval['ttd_file']) : NULL;
+			$images[$step] = $approval['keputusan'] === 'Disetujui' ? call_user_func($source, $approval['ttd_file']) : NULL;
 		}
-		$images['TOKO'] = $signature->data_uri($letter['ttd_toko_file']);
-		$images['BA']   = $signature->data_uri($letter['ttd_pemohon_file']);
+		$images['TOKO'] = call_user_func($source, $letter['ttd_toko_file']);
+		$images['BA']   = call_user_func($source, $letter['ttd_pemohon_file']);
 		return $images;
 	}
 

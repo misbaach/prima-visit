@@ -49,7 +49,7 @@ class User_model extends MY_Model {
 
 	protected function _base()
 	{
-		return $this->db->select('u.id, u.nama_lengkap, u.email, u.kata_sandi, u.wajib_ganti_sandi, u.role_id, u.kota_id, u.provinsi_kode, u.no_hp, u.ttd_file, u.ttd_diperbarui,
+		return $this->db->select('u.id, u.nama_lengkap, u.email, u.kata_sandi, u.wajib_ganti_sandi, u.role_id, u.kota_id, u.provinsi_kode, u.no_hp, u.tanda_tangan_url, u.ttd_diperbarui,
 				u.status_aktif, u.login_terakhir, u.dibuat_pada, r.kode AS role, r.nama_role AS role_label, c.nama_kota AS kota, wp.nama AS provinsi')
 			->from('users u')->join('roles r', 'r.id = u.role_id')->join('cities c', 'c.id = u.kota_id', 'left')->join('wil_provinsi wp', 'wp.kode = u.provinsi_kode', 'left');
 	}
@@ -198,8 +198,8 @@ class User_model extends MY_Model {
 	/** @return string|NULL */
 	public function replace_signature(array $user, $file)
 	{
-		$this->db->where('id', (int) $user['id'])->update('users', array('ttd_file' => $file, 'ttd_diperbarui' => date('Y-m-d H:i:s')));
-		$old = $user['ttd_file'];
+		$this->db->where('id', (int) $user['id'])->update('users', array('tanda_tangan_url' => $file, 'ttd_diperbarui' => date('Y-m-d H:i:s')));
+		$old = $user['tanda_tangan_url'];
 		return $old && ! $this->signature_in_use($old) ? $old : NULL;
 	}
 
@@ -208,15 +208,15 @@ class User_model extends MY_Model {
 	 */
 	public function clear_signature($id)
 	{
-		$old = $this->db->select('ttd_file')->get_where('users', array('id' => (int) $id))->row('ttd_file');
-		$this->db->where('id', (int) $id)->update('users', array('ttd_file' => NULL, 'ttd_diperbarui' => date('Y-m-d H:i:s')));
+		$old = $this->db->select('tanda_tangan_url')->get_where('users', array('id' => (int) $id))->row('tanda_tangan_url');
+		$this->db->where('id', (int) $id)->update('users', array('tanda_tangan_url' => NULL, 'ttd_diperbarui' => date('Y-m-d H:i:s')));
 		return $old && ! $this->signature_in_use($old) ? $old : NULL;
 	}
 
 	public function signature_in_use($file)
 	{
-		return $this->db->where('ttd_file', $file)->count_all_results('users') > 0
-			|| $this->db->where('ttd_file', $file)->or_where('ttd_pemohon_file', $file)->count_all_results('stock_requests') > 0
+		return $this->db->where('tanda_tangan_url', $file)->count_all_results('users') > 0
+			|| $this->db->where('ttd_file', $file)->or_where('ttd_pemohon_file', $file)->or_where('ttd_toko_file', $file)->count_all_results('stock_requests') > 0
 			|| $this->db->where('ttd_file', $file)->count_all_results('stock_request_approvals') > 0;
 	}
 }

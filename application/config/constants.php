@@ -77,3 +77,6 @@ defined('EXIT__AUTO_MIN')      OR define('EXIT__AUTO_MIN', 9);
 defined('EXIT__AUTO_MAX')      OR define('EXIT__AUTO_MAX', 125);
 
 defined('PF_STORAGE_DIR') OR define('PF_STORAGE_DIR', rtrim(getenv('PF_STORAGE_DIR') ?: APPPATH, '/\\').'/');
+
+// Folder unggahan (tanda tangan di <PF_UPLOAD_DIR>/signatures/). Default <root aplikasi>/uploads/; uji otomatis memakai PF_STORAGE_DIR.
+defined('PF_UPLOAD_DIR') OR define('PF_UPLOAD_DIR', rtrim(getenv('PF_UPLOAD_DIR') ?: (getenv('PF_STORAGE_DIR') ? PF_STORAGE_DIR.'uploads' : FCPATH.'uploads'), '/\\').'/');

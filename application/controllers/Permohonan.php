@@ -135,7 +135,7 @@ class Permohonan extends MY_Controller {
 			'store_id' => ! empty($card['store_id']) ? (int) $card['store_id'] : 0,
 			'products' => $this->stock_request_model->product_options(),
 			'stok'     => $this->stock_model->jual_stock_map(array_column($stores, 'id')),
-			'my_ttd'   => $this->signature->data_uri($this->user['ttd_file']),
+			'my_ttd'   => $this->signature->url($this->user['tanda_tangan_url']),
 			'tanpa_tl' => ! $this->request_approval_model->has_team_leader($this->user['kota_id']),
 		);
 	}
@@ -145,13 +145,13 @@ class Permohonan extends MY_Controller {
 		$decide = $request['status'] === 'Menunggu' && in_array($request['tahap'], Request_approval_model::steps_for($this->perms), TRUE);
 		return array(
 			'r'           => $request,
-			'surat'       => $this->request_letter->html($request),
+			'surat'       => $this->request_letter->html($request, FALSE),
 			'step_labels' => Request_approval_model::STEP_LABELS,
 			'can_decide'  => $decide,
 			'can_store'   => $this->_can_sign_store($request),
 			'can_email'   => $request['status'] === 'Disetujui' && $request['jalur'] === 'jual' && $this->can('permohonan.approve_aw'),
 			'penerima'    => $request['jalur'] === 'jual' ? $this->request_letter->recipients($request) : array(),
-			'my_ttd'      => $decide ? $this->signature->data_uri($this->user['ttd_file']) : NULL,
+			'my_ttd'      => $decide ? $this->signature->url($this->user['tanda_tangan_url']) : NULL,
 		);
 	}
 
@@ -175,7 +175,7 @@ class Permohonan extends MY_Controller {
 
 	protected function _save_store_signature(array $request)
 	{
-		$file = $this->_for_field('ttd', function () use ($request) { return $this->signature->save_canvas($this->input->post('ttd'), $request['store_id']); });
+		$file = $this->_for_field('ttd', function () use ($request) { return $this->signature->save_canvas($this->input->post('ttd')); });
 		try{
 			$this->request_approval_model->sign_store($request['id'], $this->user, array('file' => $file) + $this->input->post(array('nama', 'jabatan')));
 		}

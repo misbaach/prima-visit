@@ -26,7 +26,7 @@ const TEAM_PERMS = ['jadwal.view', 'jadwal.manage', 'jadwal.holiday', 'target.ma
   x = await api(admin, 'master/simpan/toko', { nama_toko: 'Raya Kosmetik', kode: 'Raya', retailer_id: 1, kota_id: kota, alamat: 'Jl. Ijen, Malang', status_aktif: '1' });
   const toko = sql("SELECT id FROM stores WHERE kode='Raya'");
   x = await api(admin, 'master/simpan/ba', { nama_lengkap: 'Deca Sari', email: 'deca.ba@primaderma.id', no_hp: '081233334444', kota_id: kota, password: 'AwalSandi123', status_aktif: '1' });
-  sql("UPDATE users SET wajib_ganti_sandi=0, ttd_file=(SELECT f FROM (SELECT ttd_file f FROM users WHERE id=10) t) WHERE email='deca.ba@primaderma.id'");
+  sql("UPDATE users SET wajib_ganti_sandi=0, tanda_tangan_url=(SELECT f FROM (SELECT tanda_tangan_url f FROM users WHERE id=10) t) WHERE email='deca.ba@primaderma.id'");
   ok(kota && toko && sql(`SELECT COUNT(*) FROM users u JOIN roles r ON r.id=u.role_id WHERE r.kode='tl' AND u.kota_id=${kota}`) === '0', 'Data uji: kota Malang + toko + BA, tanpa Team Leader');
 
   const deca = await login('deca.ba@primaderma.id', 'AwalSandi123');

@@ -56,3 +56,6 @@ $route['translate_uri_dashes'] = FALSE;
 
 $route['login']  = 'auth/login';
 $route['logout'] = 'auth/logout';
+
+// File tanda tangan (wajib login): segmen URL = config/signature.php 'route'
+$route['tanda-tangan/(:any)'] = 'tanda_tangan/lihat/$1';

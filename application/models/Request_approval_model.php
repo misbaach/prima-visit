@@ -65,7 +65,7 @@ class Request_approval_model extends MY_Model {
 		$verdict = $decision['keputusan'];
 		if ( ! in_array($verdict, self::DECISIONS, TRUE)) $this->_conflict('Keputusan tidak dikenal.');
 		if ($verdict === 'Ditolak' && mb_strlen(trim((string) $decision['alasan'])) < 5) $this->_conflict('Alasan penolakan wajib diisi (minimal 5 karakter).');
-		if ($verdict === 'Disetujui' && empty($approver['ttd_file'])) $this->_conflict('Unggah tanda tangan Anda terlebih dahulu sebelum menyetujui surat.');
+		if ($verdict === 'Disetujui' && empty($approver['tanda_tangan_url'])) $this->_conflict('Unggah tanda tangan Anda terlebih dahulu sebelum menyetujui surat.');
 	}
 
 	protected function _lock_pending($id, array $perms)
@@ -85,7 +85,7 @@ class Request_approval_model extends MY_Model {
 		$approved = $decision['keputusan'] === 'Disetujui';
 		$this->db->insert('stock_request_approvals', array(
 			'request_id' => (int) $request['id'], 'tahap' => $request['tahap'], 'user_id' => (int) $approver['id'], 'keputusan' => $decision['keputusan'],
-			'alasan' => $approved ? NULL : trim($decision['alasan']), 'ttd_file' => $approved ? $approver['ttd_file'] : NULL, 'waktu' => date('Y-m-d H:i:s'),
+			'alasan' => $approved ? NULL : trim($decision['alasan']), 'ttd_file' => $approved ? $approver['tanda_tangan_url'] : NULL, 'waktu' => date('Y-m-d H:i:s'),
 		));
 	}
 
@@ -144,8 +144,7 @@ class Request_approval_model extends MY_Model {
 	{
 		$area = array('kota_id' => (int) $kota_id, 'provinsi_kode' => $this->db->select('provinsi_kode')->get_where('cities', array('id' => (int) $kota_id))->row('provinsi_kode'));
 		$approvers = array('TL' => array(), 'MR' => array(), 'AW' => array());
-		foreach ($this->_approver_accounts() as $user)
-		{
+		foreach ($this->_approver_accounts() as $user){
 			$step = array_search($user['kode'], self::STEP_ROLES, TRUE);
 			if ($this->_covers($step, $user, $area)) $approvers[$step][] = array('nama' => $user['nama_lengkap'], 'email' => $user['email']);
 		}

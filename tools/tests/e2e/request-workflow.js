@@ -80,7 +80,7 @@ const D = env.FIXTURES + '/';
   let y = await api(fajar, 'permohonan/setujui/' + newId);
   ok(!x.ok && /bukan tahap Anda/.test(x.message) && !y.ok && req(newId) === 'Menunggu|TL', 'Manager Retail & Admin Wilayah tidak bisa melompati tahap Team Leader');
   await approveUi(bayu, newId);
-  const bayuTtd = sql('SELECT ttd_file FROM users WHERE id=2');
+  const bayuTtd = sql('SELECT tanda_tangan_url FROM users WHERE id=2');
   ok(req(newId) === 'Menunggu|MR' && sql(`SELECT CONCAT(keputusan,'|',user_id,'|',ttd_file) FROM stock_request_approvals WHERE request_id=${newId} AND tahap='TL'`) === `Disetujui|2|${bayuTtd}`, 'TL menyetujui → lanjut ke Manager Retail; tanda tangan TL tercatat');
   ok(await bayu.locator('[data-surat] img[alt^="Tanda tangan"]').count() === 2, 'Surat menampilkan tanda tangan pemohon (BA) + TL');
   x = await api(bayu, 'permohonan/setujui/' + newId);
@@ -123,9 +123,10 @@ const D = env.FIXTURES + '/';
   await Promise.all([ayu.waitForResponse(r => /ttd_toko/.test(r.url())), ayu.click('#store-sign-modal button[type=submit]')]);
   await ayu.waitForLoadState('networkidle');
   // Halaman dimuat ulang setelah TTD toko: tunggu surat lengkap (5 tanda tangan) alih-alih jeda tetap
-  await ayu.waitForFunction(() => document.querySelectorAll('[data-surat] img[alt^="Tanda tangan"]').length === 5, null, { timeout: 10000 }).catch(() => {});
+  await ayu.waitForFunction(() => document.readyState === 'complete' && typeof window.api === 'function'
+    && document.querySelectorAll('[data-surat] img[alt^="Tanda tangan"]').length === 5, null, { timeout: 10000 }).catch(() => {});
   const done = sql(`SELECT CONCAT(status,'|',IFNULL(tahap,'-'),'|',ttd_toko_nama,'|',ttd_toko_jabatan,'|',ttd_toko_file) FROM stock_requests WHERE id=${newId}`).split('|');
-  ok(done[0] === 'Disetujui' && done[1] === '-' && done[2] === 'Ibu Ratna <b>Sari</b>' && done[3] === 'Pemilik toko' && /^\d+_[0-9a-f]{16}\.png$/.test(done[4]) && fs.existsSync(env.TTD + done[4]),
+  ok(done[0] === 'Disetujui' && done[1] === '-' && done[2] === 'Ibu Ratna <b>Sari</b>' && done[3] === 'Pemilik toko' && /^signatures\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.png$/.test(done[4]) && fs.existsSync(env.TTD + done[4]),
     'TTD toko tersimpan (PNG baru) → surat Disetujui');
   const tokoPng = execSync(`"${env.PHP}" -r "$i=getimagesize('${env.TTD}${done[4]}'); echo $i['mime'];"`).toString();
   ok(tokoPng === 'image/png', 'Gambar kanvas diproses ulang menjadi PNG');
@@ -182,7 +183,7 @@ const D = env.FIXTURES + '/';
   await bayu.goto(B + '/akun/tanda_tangan'); await bayu.click('#tab-unggah');
   await bayu.setInputFiles('#ttd-file', D + 'ttd_uji.jpg');
   await Promise.all([bayu.waitForNavigation(), bayu.click('[data-ttd-form] button[type=submit]')]);
-  ok(sql('SELECT ttd_file FROM users WHERE id=2') !== bayuTtd && sql(`SELECT ttd_file FROM stock_request_approvals WHERE request_id=${newId} AND tahap='TL'`) === bayuTtd && fs.existsSync(env.TTD + bayuTtd),
+  ok(sql('SELECT tanda_tangan_url FROM users WHERE id=2') !== bayuTtd && sql(`SELECT ttd_file FROM stock_request_approvals WHERE request_id=${newId} AND tahap='TL'`) === bayuTtd && fs.existsSync(env.TTD + bayuTtd),
     'Ganti tanda tangan: surat lama tetap memakai tanda tangan saat disetujui');
   const dewi = await login('dewi.tl@primaderma.id');
   const silvy = await login('silvy.ba@primaderma.id', { width: 390, height: 844 });
@@ -197,7 +198,7 @@ const D = env.FIXTURES + '/';
     await dewi.setInputFiles('#ttd-file', D + file);
     await dewi.click('[data-ttd-form] button[type=submit]');
     await dewi.waitForTimeout(900);
-    ok(re.test(await dewi.locator('[data-ttd-form] [data-field-error]').textContent().catch(() => '')) && sql('SELECT IFNULL(ttd_file,"NULL") FROM users WHERE id=3') === 'NULL', label);
+    ok(re.test(await dewi.locator('[data-ttd-form] [data-field-error]').textContent().catch(() => '')) && sql('SELECT IFNULL(tanda_tangan_url,"NULL") FROM users WHERE id=3') === 'NULL', label);
   }
   await dewi.setInputFiles('#ttd-file', D + 'ttd_uji.jpg');
   await Promise.all([dewi.waitForNavigation(), dewi.click('[data-ttd-form] button[type=submit]')]);

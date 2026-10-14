@@ -6,9 +6,11 @@
 application/config/database.local.php
 
 # Data yang ditulis aplikasi saat dipakai (berisi data pribadi):
-# tanda tangan, outbox email, sesi, log
-application/uploads/ttd/*
-!application/uploads/ttd/index.html
+# unggahan (tanda tangan di uploads/signatures/), outbox email, sesi, log
+uploads/*
+!uploads/.htaccess
+!uploads/index.html
+application/uploads/
 application/cache/*
 !application/cache/index.html
 application/logs/*

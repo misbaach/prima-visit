@@ -43,6 +43,7 @@ class Dashboard extends MY_Controller {
 			'jadwal' => $this->can('jadwal.manage'),
 			'export' => $this->can('laporan.export'),
 			'stok'   => $this->can('stok.manage'),
+			'stok_view' => $this->can('stok.view'),
 			'master' => $this->can_any(array('master.kota', 'master.toko', 'master.produk', 'master.ba')),
 			'akses'  => $this->can('akses.permission'),
 		);

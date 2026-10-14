@@ -20,14 +20,14 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   }
 
   const bayu = await login('bayu.tl@primaderma.id');
-  const oldFile = sql('SELECT ttd_file FROM users WHERE id=2');
+  const oldFile = sql('SELECT tanda_tangan_url FROM users WHERE id=2');
   const usedByLetters = +sql(`SELECT (SELECT COUNT(*) FROM stock_requests WHERE ttd_file='${oldFile}') + (SELECT COUNT(*) FROM stock_request_approvals WHERE ttd_file='${oldFile}')`);
   await bayu.goto(B + '/akun/tanda_tangan'); await bayu.click('#tab-unggah');
   await bayu.click('[data-ttd-delete]');
   ok(await bayu.isVisible('#confirm-modal') && (await bayu.getAttribute('[data-confirm-accept]', 'class')).includes('bg-red-700'), 'Hapus tanda tangan meminta konfirmasi (tombol destruktif merah)');
   await bayu.click('[data-confirm-accept]');
   await bayu.waitForLoadState('networkidle'); await bayu.waitForTimeout(700);
-  ok(sql('SELECT IFNULL(ttd_file,"NULL") FROM users WHERE id=2') === 'NULL', 'Tanda tangan aktif terhapus dari akun');
+  ok(sql('SELECT IFNULL(tanda_tangan_url,"NULL") FROM users WHERE id=2') === 'NULL', 'Tanda tangan aktif terhapus dari akun');
   ok(usedByLetters > 0 && fs.existsSync(TTD + oldFile), `File lama TETAP ada karena dipakai ${usedByLetters} surat yang sudah disetujui`);
   ok(await bayu.locator('[data-ttd-delete]').count() === 0 && (await bayu.textContent('[data-current]')).includes('Belum ada tanda tangan'), 'Setelah dihapus: area kosong & tombol hapus hilang');
   const pending = sql("SELECT id FROM stock_requests WHERE status='Menunggu' AND tahap='TL' AND store_id IN (1,2,3) LIMIT 1");
@@ -41,10 +41,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await bayu.setInputFiles('#ttd-file', env.fixture('ttd_uji.jpg'));
   await bayu.click('[data-ttd-form] button[type=submit]');
   await bayu.waitForLoadState('networkidle'); await bayu.waitForTimeout(700);
-  const freshFile = sql('SELECT ttd_file FROM users WHERE id=2');
+  const freshFile = sql('SELECT tanda_tangan_url FROM users WHERE id=2');
   await bayu.click('[data-ttd-delete]'); await bayu.click('[data-confirm-accept]');
   await bayu.waitForLoadState('networkidle'); await bayu.waitForTimeout(700);
-  ok(/^2_/.test(freshFile) && !fs.existsSync(TTD + freshFile), 'File yang tidak dipakai surat ikut dihapus dari disk');
+  ok(/^signatures\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.png$/.test(freshFile) && !fs.existsSync(TTD + freshFile), 'File yang tidak dipakai surat ikut dihapus dari disk');
   const r = await bayu.evaluate(() => api('akun/hapus_ttd', {}));
   ok(!r.ok && /Belum ada tanda tangan/.test(r.message), 'Hapus saat kosong ditolak dengan pesan jelas');
 
