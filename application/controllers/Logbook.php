@@ -10,6 +10,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Logbook extends MY_Controller {
 
+	protected $ba_monitoring = TRUE;
+
 	const PER_PAGE     = 15;
 	const EXPORT_LIMIT = 10000;
 	const EXPORT_HEADER = array('ID', 'Tanggal', 'Jam', 'Beauty Advisor', 'Toko', 'Customer', 'No. HP', 'Gender', 'Tanggal Lahir', 'Umur', 'Tipe Kulit',

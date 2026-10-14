@@ -9,6 +9,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Jadwal extends MY_Controller {
 
+	protected $ba_monitoring = TRUE;
+
 	const SLOT_RULES = array(
 		'ba_id'    => array('Beauty Advisor', 'required|is_natural_no_zero'),
 		'store_id' => array('Toko', 'required|is_natural_no_zero'),
@@ -146,6 +148,9 @@ class Jadwal extends MY_Controller {
 
 	protected function _missing_holiday_city()
 	{
+		if ( ! empty($this->region['tanpa_tl']) && ! $this->region['kota_ids']){
+			return new Domain_exception('Semua kota sudah punya Team Leader; hari libur kota diatur oleh Team Leader masing-masing.');
+		}
 		if ($this->region['provinsi'] && $this->region['kota_ids']){
 			return new Domain_exception('Pilih kota tempat hari libur ini berlaku.', array('kota_id' => 'Pilih kota di wilayah Anda.'));
 		}

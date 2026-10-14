@@ -38,7 +38,7 @@ const env = {
   PHP: findBinary('PHP_BIN', 'php', /^php-8\.1/, 'php.exe'),
   MYSQL: findBinary('MYSQL_BIN', 'mysql', /^mysql-8/, 'bin/mysql.exe'),
   /** Folder tanda tangan & outbox milik server uji (bukan milik aplikasi yang dipakai) */
-  TTD: STORAGE + 'uploads/ttd/',
+  TTD: STORAGE + 'uploads/',   // + nilai kolom ("signatures/<uuid>.png") = path file
   OUTBOX: STORAGE + 'cache/outbox',
   /** Pembaca sheet .xlsx → JSON (dipakai uji ekspor) */
   XLSX_DUMP: TESTS + '/lib/xlsx_dump.php',

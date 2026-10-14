@@ -28,6 +28,12 @@ class MY_Controller extends CI_Controller {
 	/** @var array|NULL */
 	protected $region;
 
+	/** @var int[]|NULL cakupan kota penuh user (sebelum dipersempit halaman pemantauan BA) */
+	protected $region_ids;
+
+	/** @var bool halaman pemantauan BA: Manager Retail hanya melihat kota tanpa TL aktif */
+	protected $ba_monitoring = FALSE;
+
 	public function __construct()
 	{
 		parent::__construct();
@@ -111,8 +117,16 @@ class MY_Controller extends CI_Controller {
 
 	protected function _apply_region_scope()
 	{
-		MY_Model::set_wilayah($this->user_model->region_city_ids($this->user));
-		$this->region = $this->user_model->region_info($this->user, MY_Model::wilayah());
+		$this->region_ids = $this->user_model->region_city_ids($this->user);
+		$without_tl = $this->ba_monitoring && $this->is_role('manager_retail');
+		MY_Model::set_wilayah($without_tl ? $this->user_model->ba_city_ids($this->user) : $this->region_ids);
+		$this->region = $this->user_model->region_info($this->user, MY_Model::wilayah(), $without_tl);
+	}
+
+	/** Jalankan $work dalam cakupan pemantauan BA (Manager Retail: kota tanpa TL) */
+	protected function _within_ba_scope(callable $work)
+	{
+		return MY_Model::within($this->user_model->ba_city_ids($this->user), $work);
 	}
 
 	protected function _close_stale_visits_daily()
@@ -120,8 +134,9 @@ class MY_Controller extends CI_Controller {
 		if ($this->session->userdata('autoclose_day') === date('Y-m-d')){
 			return;
 		}
-		$this->load->model('visit_model');
+		$this->load->model(array('visit_model', 'tl_visit_model'));
 		$this->visit_model->auto_close_stale();
+		$this->tl_visit_model->auto_close_stale();
 		$this->session->set_userdata('autoclose_day', date('Y-m-d'));
 	}
 
@@ -258,7 +273,7 @@ class MY_Controller extends CI_Controller {
 	protected function render($view, array $data = array(), array $page = array())
 	{
 		$page   = array_merge(array('title' => 'Prima Field', 'active' => NULL, 'breadcrumbs' => array()), $page);
-		$layout = array_merge($this->_layout_user(), $this->_layout_page($page));
+		$layout = array_merge($this->_layout_user(), MY_Model::within($this->region_ids, function () use ($page) { return $this->_layout_page($page); }));
 		$this->load->view('layouts/header', $layout);
 		$this->load->view($view, array_merge($layout, $data));
 		$this->load->view('layouts/footer', $layout);

@@ -17,6 +17,7 @@ function normalize(body) {
     .replace(/(data-csrf=")[^"]+"/g, '$1"')
     .replace(/(\?v=)[0-9a-z]+/g, '$1')
     .replace(/(Diperbarui [^<]*?, )\d{2}:\d{2}/g, '$1HH:MM')
+    .replace(/(\/tanda-tangan\/)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.png/g, '$1UUID.png')   // nama file acak tiap data demo
     .replace(/\r\n/g, '\n');
 }
 

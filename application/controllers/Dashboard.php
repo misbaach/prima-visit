@@ -27,8 +27,17 @@ class Dashboard extends MY_Controller {
 
 	protected function _team_data(array $actions)
 	{
-		$data = $this->dashboard_model->manager($this->_chart_period());
-		return $this->is_role('manager_retail') ? $data + array('antrean' => $this->dashboard_model->request_queue($actions)) : $data;
+		$data = $this->is_role('manager_retail') ? $this->_retail_team_data($actions) : $this->dashboard_model->manager($this->_chart_period());
+		return $data + array('tl_today' => $this->can('kunjungan_tl.view') ? $this->dashboard_model->team_leaders_today() : NULL);
+	}
+
+	/** Manager Retail: ringkasan BA hanya kota tanpa TL; antrean surat tetap seluruh wilayahnya */
+	protected function _retail_team_data(array $actions)
+	{
+		$team = $this->_within_ba_scope(function () {
+			return $this->dashboard_model->manager($this->_chart_period()) + array('kota_tanpa_tl' => $this->dashboard_model->scope_city_names());
+		});
+		return $team + array('antrean' => $this->dashboard_model->request_queue($actions));
 	}
 
 	protected function _chart_period()
@@ -43,6 +52,7 @@ class Dashboard extends MY_Controller {
 			'jadwal' => $this->can('jadwal.manage'),
 			'export' => $this->can('laporan.export'),
 			'stok'   => $this->can('stok.manage'),
+			'stok_view' => $this->can('stok.view'),
 			'master' => $this->can_any(array('master.kota', 'master.toko', 'master.produk', 'master.ba')),
 			'akses'  => $this->can('akses.permission'),
 		);

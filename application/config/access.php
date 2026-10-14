@@ -7,7 +7,7 @@ $config['roles'] = array(
 	'tl'             => array('id' => 2, 'nama_role' => 'Team Leader', 'deskripsi' => 'Mengatur jadwal tim dan memantau kinerja BA di wilayahnya'),
 	'admin'          => array('id' => 3, 'nama_role' => 'Admin', 'deskripsi' => 'Mengelola data master, akun, dan permission'),
 	'admin_wilayah'  => array('id' => 4, 'nama_role' => 'Admin Wilayah', 'deskripsi' => 'Barang masuk & stok opname Produk Jual dan validasi surat permohonan produk jual di provinsinya'),
-	'manager_retail' => array('id' => 5, 'nama_role' => 'Manager Retail', 'deskripsi' => 'Memvalidasi surat permohonan produk (tahap setelah Team Leader)'),
+	'manager_retail' => array('id' => 5, 'nama_role' => 'Manager Retail', 'deskripsi' => 'Memvalidasi surat permohonan, memantau kunjungan TL & BA di kota tanpa TL, dan mengelola kota, retailer, toko'),
 );
 
 $config['permissions'] = array(
@@ -37,14 +37,18 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'master.ba',           'nama_fitur' => 'Kelola Beauty Advisor',               'modul' => 'Data Master'),
 	array('kode_fitur' => 'akses.users',         'nama_fitur' => 'Kelola pengguna & role',              'modul' => 'Akun & Akses'),
 	array('kode_fitur' => 'akses.permission',    'nama_fitur' => 'Atur permission',                     'modul' => 'Akun & Akses'),
+	array('kode_fitur' => 'kunjungan_tl.record', 'nama_fitur' => 'Catat kunjungan Team Leader ke toko', 'modul' => 'Kunjungan'),
+	array('kode_fitur' => 'kunjungan_tl.view',   'nama_fitur' => 'Pantau kunjungan Team Leader',       'modul' => 'Laporan'),
 );
 
 $config['role_permissions'] = array(
 	'ba'    => array('kunjungan.today', 'logbook.create', 'logbook.view_own', 'stok.view', 'stok.kondisi_tester', 'target.view_own', 'laporan.kunjungan', 'permohonan.create'),
 	'tl'    => array('logbook.view_all', 'stok.view', 'jadwal.view', 'jadwal.manage', 'jadwal.holiday', 'target.manage',
-	                 'performa.view', 'laporan.kunjungan', 'laporan.penjualan', 'laporan.export', 'master.produk', 'permohonan.approve'),
+	                 'performa.view', 'laporan.kunjungan', 'laporan.penjualan', 'laporan.export', 'master.produk', 'permohonan.approve', 'kunjungan_tl.record'),
 	'admin' => array_values(array_diff(array_column($config['permissions'], 'kode_fitur'),
-		array('kunjungan.today', 'logbook.create', 'logbook.view_own', 'target.view_own', 'permohonan.create', 'stok.manage'))),
+		array('kunjungan.today', 'logbook.create', 'logbook.view_own', 'target.view_own', 'permohonan.create', 'stok.manage', 'kunjungan_tl.record'))),
 	'admin_wilayah' => array('stok.view', 'stok.manage', 'permohonan.approve_aw'),
-	'manager_retail' => array('permohonan.approve_mr'),
+	// Manager Retail: memantau TL; memantau BA hanya di kota tanpa TL (cakupan otomatis, MY_Controller::$ba_monitoring)
+	'manager_retail' => array('permohonan.approve_mr', 'kunjungan_tl.view', 'master.kota', 'master.toko', 'jadwal.view', 'jadwal.manage',
+	                          'jadwal.holiday', 'target.manage', 'performa.view', 'logbook.view_all', 'laporan.kunjungan'),
 );

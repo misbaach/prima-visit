@@ -10,6 +10,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Performa extends MY_Controller {
 
+	protected $ba_monitoring = TRUE;
+
 	const EXPORT_HEADER = array('Beauty Advisor', 'Kota', 'Jadwal', 'Hadir', 'Kehadiran %', 'Lupa Check-out', 'Rata2 Check-in', 'Rata2 Durasi (menit)',
 		'Customer (LogBook)', 'Customer / Kunjungan', 'Customer Baru', 'Unit Terjual', 'Nilai Penjualan (Rp)', 'Sample', 'Tester Dicobakan',
 		'Konversi %', 'Pencapaian Target %', 'Perlu Perhatian');

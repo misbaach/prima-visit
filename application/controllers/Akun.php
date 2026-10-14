@@ -33,7 +33,7 @@ class Akun extends MY_Controller {
 		$this->require_perm(Permission_model::REQUEST_ACCESS);
 		$this->load->library('signature');
 		$this->render('akun/tanda_tangan', array(
-			'ttd'        => $this->signature->data_uri($this->user['ttd_file']),
+			'ttd'        => $this->signature->url($this->user['tanda_tangan_url']),
 			'diperbarui' => $this->user['ttd_diperbarui'],
 			'pemohon'    => $this->can('permohonan.create'),
 		), array('title' => 'Tanda Tangan', 'active' => 'ttd'));
@@ -46,7 +46,7 @@ class Akun extends MY_Controller {
 		$this->load->library('signature');
 		$file = $this->_saved_signature_file();
 		$this->signature->delete($this->user_model->replace_signature($this->user, $file)); // berkas lama yang tidak dipakai surat langsung dibuang
-		$extra = $this->input->post('inline') ? array('ttd' => $this->signature->data_uri($file)) : array('reload' => TRUE);
+		$extra = $this->input->post('inline') ? array('ttd' => $this->signature->url($file)) : array('reload' => TRUE);
 		$this->json_ok($this->_signature_saved_message(), $extra);
 	}
 
@@ -54,7 +54,7 @@ class Akun extends MY_Controller {
 	{
 		$this->require_perm(Permission_model::REQUEST_ACCESS);
 		$this->require_post();
-		if (empty($this->user['ttd_file'])) return $this->json_error('Belum ada tanda tangan untuk dihapus.');
+		if (empty($this->user['tanda_tangan_url'])) return $this->json_error('Belum ada tanda tangan untuk dihapus.');
 		$this->load->library('signature');
 		$this->signature->delete($this->user_model->clear_signature($this->user['id']));
 		$this->json_ok('Tanda tangan dihapus. Buat tanda tangan baru sebelum mengirim atau menyetujui surat permohonan.', array('reload' => TRUE));
@@ -75,9 +75,9 @@ class Akun extends MY_Controller {
 		$canvas = (string) $this->input->post('ttd_kanvas');
 		if ($canvas !== '')
 		{
-			return $this->_for_field('ttd_kanvas', function () use ($canvas) { return $this->signature->save_canvas($canvas, $this->user['id']); });
+			return $this->_for_field('ttd_kanvas', function () use ($canvas) { return $this->signature->save_canvas($canvas); });
 		}
-		return $this->_for_field('ttd', function () { return $this->signature->save_upload(isset($_FILES['ttd']) ? $_FILES['ttd'] : NULL, $this->user['id']); });
+		return $this->_for_field('ttd', function () { return $this->signature->save_upload(isset($_FILES['ttd']) ? $_FILES['ttd'] : NULL); });
 	}
 
 	protected function _signature_saved_message()

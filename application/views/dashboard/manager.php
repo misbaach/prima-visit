@@ -1,36 +1,51 @@
-<?php defined('BASEPATH') OR exit('No direct script access allowed');
-/**
- * Dashboard Admin, Team Leader, Admin Wilayah — dan Manager Retail yang sementara membawahi BA (kota tanpa Team Leader).
- * Variabel: $role, $user, $kpi, $chart, $visits_today, $low_stock,
- *           $top_products, $latest (LogBook terbaru), $week_days, $team_schedule, $master,
- *           $antrean (opsional, Manager Retail: surat menunggu validasinya)
- */
+<?php 
+
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+/** @var string      $role */
+/** @var array       $user */
+/** @var array|null  $wilayah */
+/** @var string      $today */
+/** @var array       $can */
+/** @var int         $periode */
+/** @var array[]     $chart */
+/** @var array       $kpi */
+/** @var array[]     $visits_today */
+/** @var array[]     $low_stock */
+/** @var array[]     $top_products */
+/** @var array[]     $latest */
+/** @var string[]    $week_days */
+/** @var array[]     $team_schedule */
+/** @var array       $holidays */
+/** @var array[]     $master */
+/** @var array[]|null $antrean */
+/** @var array[]|null $tl_today */
+/** @var string[]|null $kota_tanpa_tl Manager Retail: kota (tanpa TL) yang BA-nya dipantau langsung */
+
 $is_admin   = ($role === 'admin');
 $first_name = explode(' ', $user['nama_lengkap'])[0];
-
-// Skala sumbu Y grafik LogBook — dibulatkan ke kelipatan 20
 $chart_max  = max(array_column($chart, 'value'));
 $axis_max   = max(20, (int) ceil($chart_max / 20) * 20);
 $axis_step  = max(20, (int) ceil($axis_max / 5 / 20) * 20);
 $axis_max   = (int) ceil($axis_max / $axis_step) * $axis_step;
 $axis_ticks = range(0, $axis_max, $axis_step);
 $label_step = $periode <= 7 ? 1 : ($periode <= 30 ? 7 : 14);
-
 $top_max    = $top_products ? max(1, max(array_column($top_products, 'qty'))) : 1;
 $visit_seg  = array(
 	array('label' => 'Selesai',     'value' => $kpi['visits_done'],    'color' => 'bg-brand-mint-600', 'icon' => 'check-circle'),
 	array('label' => 'Berjalan',    'value' => $kpi['visits_active'],  'color' => 'bg-brand-cream-500', 'icon' => 'send'),
 	array('label' => 'Belum Mulai', 'value' => $kpi['visits_pending'], 'color' => 'bg-line-300', 'icon' => 'minus-circle'),
 );
+$scope_label   = isset($kota_tanpa_tl) ? 'BA di kota tanpa Team Leader' : ($wilayah ? 'wilayah '.html_escape($wilayah['nama'] ?: 'Anda') : 'seluruh tim');
 $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['logbook_yday']) / $kpi['logbook_yday'] * 100) : 0;
+
 ?>
 
-<!-- Judul halaman -->
 <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 	<div>
 		<p class="text-sm text-ink-600"><?= tanggal_indo($today) ?></p>
 		<h1 class="mt-1 text-2xl font-semibold tracking-tight text-ink-900">Selamat datang, <?= html_escape($first_name) ?></h1>
-		<p class="mt-1 text-sm text-ink-600">Ringkasan kunjungan, LogBook, dan stok sample <?= $wilayah ? "wilayah ".html_escape($wilayah["nama"] ?: "Anda") : "seluruh tim" ?> hari ini.</p>
+		<p class="mt-1 text-sm text-ink-600">Ringkasan kunjungan, LogBook, dan stok produk jual <?= $scope_label ?> hari ini.</p>
 	</div>
 	<div class="flex flex-wrap gap-2">
 		<?php if ($can['export']): ?>
@@ -43,7 +58,7 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 </div>
 
 <?php if (isset($antrean)): ?>
-	<?php if ( ! $user['ttd_file']): ?>
+	<?php if ( ! $user['tanda_tangan_url']): ?>
 		<div class="mt-6 flex flex-wrap items-center gap-2 rounded-lg bg-brand-peach-50 px-4 py-3 text-sm text-brand-peach-800">
 			<?= icon('warning', 'h-4 w-4 shrink-0') ?> Unggah tanda tangan Anda dulu agar bisa menyetujui surat.
 			<a href="<?= site_url('akun/tanda_tangan') ?>" class="font-medium underline">Unggah tanda tangan</a>
@@ -52,7 +67,19 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 	<div class="mt-6"><?php $this->load->view('dashboard/_antrean_surat', array('antrean' => $antrean, 'class' => '')); ?></div>
 <?php endif; ?>
 
-<!-- KPI: satu strip bergaris pemisah (bukan 4 kartu terpisah) -->
+<?php if ($tl_today !== NULL): ?>
+	<div class="mt-6"><?php $this->load->view('dashboard/_tl_hari_ini', array('tl_today' => $tl_today)); ?></div>
+<?php endif; ?>
+
+<?php if (isset($kota_tanpa_tl)): ?>
+	<p class="mt-6 flex items-start gap-2 rounded-lg bg-brand-cream-50 px-4 py-3 text-sm text-ink-700">
+		<?= icon('info', 'mt-0.5 h-4 w-4 shrink-0 text-brand-cream-800') ?>
+		<span><?= $kota_tanpa_tl
+			? 'Ringkasan BA di bawah hanya untuk kota yang belum punya Team Leader: <b class="font-medium text-ink-900">'.html_escape(implode(', ', $kota_tanpa_tl)).'</b>. Begitu kota punya Team Leader aktif, pemantauan BA-nya otomatis berpindah ke Team Leader tersebut.'
+			: 'Semua kota sudah punya Team Leader aktif, jadi pemantauan BA ditangani Team Leader. Pantau kerja Team Leader di menu <a href="'.site_url('kunjungan-tl/pantau').'" class="font-medium text-accent-strong underline">Kunjungan TL</a>.' ?></span>
+	</p>
+<?php endif; ?>
+
 <section class="mt-6 grid grid-cols-2 rounded-lg border border-line-200 bg-white xl:grid-cols-4 xl:divide-x xl:divide-line-200" aria-label="Ringkasan">
 	<div class="border-b border-r border-line-200 p-4 sm:p-5 xl:border-0">
 		<p class="text-sm font-medium text-ink-600">Kunjungan hari ini</p>
@@ -86,7 +113,6 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 
 <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
 
-	<!-- Grafik LogBook 7 hari -->
 	<section id="grafik" class="scroll-mt-24 rounded-lg border border-line-200 bg-white p-5  lg:col-span-2">
 		<div class="flex flex-wrap items-start justify-between gap-3">
 			<div>
@@ -101,7 +127,6 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 		</div>
 
 		<div class="mt-6 flex gap-2">
-			<!-- Sumbu Y -->
 			<div class="relative h-56 w-7 shrink-0 text-right text-xs text-viz-muted tabular" aria-hidden="true">
 				<?php foreach ($axis_ticks as $t): ?>
 					<span class="absolute right-0 translate-y-1/2" style="bottom: <?= $t / $axis_max * 100 ?>%"><?= $t ?></span>
@@ -109,7 +134,6 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 			</div>
 
 			<div class="min-w-0 flex-1">
-				<!-- Area plot -->
 				<div class="relative h-56">
 					<?php foreach ($axis_ticks as $t): ?>
 						<div class="absolute inset-x-0 border-t <?= $t === 0 ? 'border-viz-axis' : 'border-viz-grid' ?>" style="bottom: <?= $t / $axis_max * 100 ?>%"></div>
@@ -124,7 +148,6 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 									<?php if ($is_today): ?>
 										<span class="absolute -top-5 left-1/2 -translate-x-1/2 text-xs font-semibold text-ink-900 tabular group-hover:invisible group-focus:invisible"><?= $d['value'] ?></span>
 									<?php endif; ?>
-									<!-- Tooltip -->
 									<div class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden w-40 -translate-x-1/2 rounded-lg border border-line-200 bg-white p-2.5 text-xs shadow-lg group-hover:block group-focus:block">
 										<p class="font-medium text-ink-900"><?= tanggal_indo($d['date']) ?></p>
 										<div class="mt-1.5 flex items-center justify-between text-ink-600">
@@ -138,7 +161,6 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 					</div>
 				</div>
 
-				<!-- Sumbu X -->
 				<div class="mt-2 flex text-xs text-viz-muted" aria-hidden="true">
 					<?php $last = count($chart) - 1; foreach ($chart as $i => $d): $show = (($last - $i) % $label_step === 0); ?>
 						<div class="relative flex-1 text-center <?= $i === $last ? 'font-semibold text-ink-700' : '' ?>">
@@ -154,9 +176,8 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 			</div>
 		</div>
 
-		<!-- Tabel aksesibel untuk pembaca layar -->
 		<table class="sr-only">
-			<caption>Entri LogBook per hari, 7 hari terakhir</caption>
+			<caption>Entri LogBook per hari, <?= $periode ?> hari terakhir</caption>
 			<thead><tr><th>Tanggal</th><th>Entri</th></tr></thead>
 			<tbody>
 				<?php foreach ($chart as $d): ?>
@@ -166,7 +187,6 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 		</table>
 	</section>
 
-	<!-- Status kunjungan -->
 	<section class="flex flex-col rounded-lg border border-line-200 bg-white p-5 ">
 		<h2 class="text-base font-semibold text-ink-900">Status Kunjungan</h2>
 		<p class="text-sm text-ink-600"><?= $kpi['visits_total'] ?> kunjungan terjadwal hari ini</p>
@@ -194,15 +214,16 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 			<?php endforeach; ?>
 		</ul>
 
+		<?php if ($kpi['auto_closed']): ?>
 		<div class="mt-auto pt-5">
 			<div class="flex gap-2 rounded-lg bg-brand-peach-50 p-3 text-sm text-brand-peach-800">
 				<?= icon('refresh', 'mt-0.5 h-4 w-4 shrink-0') ?>
 				<p><span class="font-medium"><?= $kpi['auto_closed'] ?> kunjungan kemarin</span> ditutup otomatis oleh sistem karena belum check-out.</p>
 			</div>
 		</div>
+		<?php endif; ?>
 	</section>
 
-	<!-- Kunjungan hari ini -->
 	<section class="rounded-lg border border-line-200 bg-white  lg:col-span-2">
 		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
 			<div>
@@ -211,6 +232,9 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 			</div>
 			<a href="<?= site_url('riwayat/kunjungan') ?>" class="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat semua <?= icon('chevron-right', 'h-4 w-4') ?></a>
 		</div>
+		<?php if ( ! $visits_today): ?>
+			<p class="px-5 py-6 text-center text-sm text-ink-600"><?= isset($holidays[$today]) ? 'Hari ini libur tim.' : 'Belum ada kunjungan terjadwal hari ini.' ?></p>
+		<?php else: ?>
 		<div class="overflow-x-auto scrollbar-thin">
 			<table data-cards class="min-w-full text-sm">
 				<thead class="whitespace-nowrap bg-paper text-left text-xs font-medium uppercase tracking-wide text-ink-600">
@@ -243,9 +267,9 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 				</tbody>
 			</table>
 		</div>
+		<?php endif; ?>
 	</section>
 
-	<!-- Stok menipis (Produk Jual) -->
 	<section id="stok" class="scroll-mt-24 rounded-lg border border-line-200 bg-white ">
 		<div class="flex items-center justify-between border-b border-line-200 px-5 py-4">
 			<div>
@@ -253,6 +277,9 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 				<p class="text-sm text-ink-600">Produk jual ≤ batas minimum</p>
 			</div>
 		</div>
+		<?php if ( ! $low_stock): ?>
+			<p class="px-5 py-6 text-center text-sm text-ink-600">Semua stok produk jual aman.</p>
+		<?php endif; ?>
 		<ul class="divide-y divide-line-100">
 			<?php foreach ($low_stock as $s): ?>
 				<li class="flex items-center gap-3 px-5 py-3">
@@ -265,11 +292,10 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 			<?php endforeach; ?>
 		</ul>
 		<div class="border-t border-line-200 px-5 py-3">
-			<?php if ($can['stok']): ?><a href="<?= site_url('stok') ?>" class="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800"><?= icon('plus', 'h-4 w-4') ?> Tambah stok</a><?php else: ?><a href="<?= site_url('stok') ?>" class="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat stok <?= icon('chevron-right', 'h-4 w-4') ?></a><?php endif; ?>
+			<?php if ($can['stok']): ?><a href="<?= site_url('stok') ?>" class="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800"><?= icon('plus', 'h-4 w-4') ?> Tambah stok</a><?php elseif ($can['stok_view']): ?><a href="<?= site_url('stok') ?>" class="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat stok <?= icon('chevron-right', 'h-4 w-4') ?></a><?php else: ?><p class="text-xs text-ink-600">Detail stok per toko dikelola Admin Wilayah.</p><?php endif; ?>
 		</div>
 	</section>
 
-	<!-- LogBook terbaru (langsung valid, tanpa antrean validasi) -->
 	<section class="rounded-lg border border-line-200 bg-white lg:col-span-2" data-latest-logbook>
 		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
 			<div>
@@ -303,7 +329,6 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 			<?php endforeach; ?>
 		</ul>
 	</section>
-	<!-- Produk terlaris -->
 	<section class="rounded-lg border border-line-200 bg-white p-5 ">
 		<h2 class="text-base font-semibold text-ink-900">Produk Terlaris</h2>
 		<p class="text-sm text-ink-600">Unit terjual minggu ini dari LogBook</p>
@@ -332,7 +357,6 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 		</dl>
 	</section>
 
-	<!-- Jadwal tim minggu ini -->
 	<section class="rounded-lg border border-line-200 bg-white lg:col-span-3">
 		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
 			<div>
@@ -346,6 +370,9 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 				<a href="<?= site_url('jadwal') ?>" class="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Kelola <?= icon('chevron-right', 'h-4 w-4') ?></a>
 			</div>
 		</div>
+		<?php if ( ! $team_schedule): ?>
+			<p class="px-5 py-6 text-center text-sm text-ink-600">Belum ada jadwal tim minggu ini.</p>
+		<?php else: ?>
 		<div class="overflow-x-auto scrollbar-thin">
 			<table data-matrix class="min-w-full text-sm">
 				<thead>
@@ -379,12 +406,12 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 				</tbody>
 			</table>
 		</div>
+		<?php endif; ?>
 	</section>
 
 </div>
 
 <?php if ($is_admin && $can['master']): ?>
-<!-- Data master (Admin) -->
 <section class="mt-6">
 	<div class="flex items-center justify-between">
 		<h2 class="text-base font-semibold text-ink-900">Data Master</h2>

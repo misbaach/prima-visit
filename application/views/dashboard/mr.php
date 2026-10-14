@@ -1,9 +1,9 @@
-<?php defined('BASEPATH') OR exit('No direct script access allowed');
-/**
- * Dashboard Manager Retail — sementara tugasnya hanya memvalidasi surat permohonan produk.
- * Variabel: $user, $antrean (surat menunggu validasi MR), $counts (status + aksi), $recent (surat selesai terbaru)
- */
+<?php 
+
+defined('BASEPATH') OR exit('No direct script access allowed');
+
 $first = explode(' ', $user['nama_lengkap'])[0];
+
 ?>
 
 <div>
@@ -28,7 +28,7 @@ $first = explode(' ', $user['nama_lengkap'])[0];
 	</div>
 </section>
 
-<?php if ( ! $user['ttd_file']): ?>
+<?php if ( ! $user['tanda_tangan_url']): ?>
 	<div class="mt-6 flex flex-wrap items-center gap-2 rounded-lg bg-brand-peach-50 px-4 py-3 text-sm text-brand-peach-800">
 		<?= icon('warning', 'h-4 w-4 shrink-0') ?> Unggah tanda tangan Anda dulu agar bisa menyetujui surat.
 		<a href="<?= site_url('akun/tanda_tangan') ?>" class="font-medium underline">Unggah tanda tangan</a>

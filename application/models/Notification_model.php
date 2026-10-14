@@ -25,7 +25,7 @@ class Notification_model extends MY_Model {
 		return array_merge(
 			$can('stok.view') ? $this->_stock_items($user) : array(),
 			$this->_request_items($user, $perms),
-			$can('laporan.kunjungan') && $user['role'] !== 'ba' ? $this->_auto_close_items() : array()
+			$can('laporan.kunjungan') && $user['role'] !== 'ba' ? $this->_auto_close_items($user) : array()
 		);
 	}
 
@@ -77,11 +77,11 @@ class Notification_model extends MY_Model {
 				.($r['pemutus'] ? ' oleh '.html_escape($r['pemutus']) : '').($approved ? '.' : ': '.html_escape($r['alasan_penolakan'])));
 	}
 
-	protected function _auto_close_items()
+	protected function _auto_close_items(array $user)
 	{
-		$this->load->model('visit_model');
+		$this->load->model(array('visit_model', 'user_model'));
 		$yesterday = date('Y-m-d', strtotime('-1 day'));
-		$count     = $this->visit_model->count_auto_closed($yesterday);
+		$count     = self::within($this->user_model->ba_city_ids($user), function () use ($yesterday) { return $this->visit_model->count_auto_closed($yesterday); });
 		if ( ! $count) return array();
 		return array(array('key' => 'auto:'.$yesterday, 'icon' => 'refresh', 'color' => 'text-brand-peach-600', 'url' => 'riwayat/kunjungan?status=Ditutup+Otomatis',
 			'html' => (int) $count.' kunjungan kemarin ditutup otomatis oleh sistem.'));

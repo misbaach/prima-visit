@@ -228,7 +228,7 @@ class Migrate extends CI_Controller {
 		$this->_out(sprintf('Data demo dibuat: %d jadwal, %d kunjungan, %d LogBook, %d customer.',
 			$this->db->count_all('schedules'), $this->db->count_all('visits'), $this->db->count_all('logbooks'), $this->db->count_all('customers')));
 		$this->_out(sprintf('Surat permohonan demo: %d (tanda tangan contoh untuk %d penyetuju & BA).',
-			$this->db->count_all('stock_requests'), $this->db->where('ttd_file IS NOT NULL', NULL, FALSE)->count_all_results('users')));
+			$this->db->count_all('stock_requests'), $this->db->where('tanda_tangan_url IS NOT NULL', NULL, FALSE)->count_all_results('users')));
 		$this->_out(sprintf('Kondisi tester demo: %d catatan.', $this->db->count_all('tester_conditions')));
 	}
 
@@ -327,13 +327,13 @@ class Migrate extends CI_Controller {
 		$ttd = array();
 		foreach (array(1, 2, 4, 5, 6, 7) as $uid){
 			$ttd[$uid] = $this->_demo_ttd($uid);
-			$this->db->where('id', $uid)->update('users', array('ttd_file' => $ttd[$uid], 'ttd_diperbarui' => date('Y-m-d H:i:s', strtotime('-40 days'))));
+			$this->db->where('id', $uid)->update('users', array('tanda_tangan_url' => $ttd[$uid], 'ttd_diperbarui' => date('Y-m-d H:i:s', strtotime('-40 days'))));
 		}
 
 		foreach ($dd->bas(TRUE) as $ba){
 			if ((int) $ba['id'] === 11) continue;
 			$ttd[$ba['id']] = $this->_demo_ttd($ba['id']);
-			$this->db->where('id', $ba['id'])->update('users', array('ttd_file' => $ttd[$ba['id']], 'ttd_diperbarui' => date('Y-m-d H:i:s', strtotime('-60 days'))));
+			$this->db->where('id', $ba['id'])->update('users', array('tanda_tangan_url' => $ttd[$ba['id']], 'ttd_diperbarui' => date('Y-m-d H:i:s', strtotime('-60 days'))));
 		}
 
 		$by_type = array();
@@ -433,10 +433,9 @@ class Migrate extends CI_Controller {
 			$prev = array($x, $y);
 		}
 		imageline($im, 40, $h - 22, $w - 40, $h - 30, $ink);
-		$name = $uid.'_'.bin2hex(random_bytes(8)).'.png';
-		imagepng($im, $this->signature->dir().$name);
+		$path = $this->signature->store($im);
 		imagedestroy($im);
-		return $name;
+		return $path;
 	}
 
 	protected function _out($msg)

@@ -5,7 +5,6 @@ const B = env.BASE + '/index.php';
 const sql = env.sql;
 let failures = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failures++; };
-const TEAM_PERMS = ['jadwal.view', 'jadwal.manage', 'jadwal.holiday', 'target.manage', 'performa.view', 'logbook.view_all', 'laporan.kunjungan'];
 
 (async () => {
   const browser = await chromium.launch(env.browserOptions());
@@ -26,7 +25,7 @@ const TEAM_PERMS = ['jadwal.view', 'jadwal.manage', 'jadwal.holiday', 'target.ma
   x = await api(admin, 'master/simpan/toko', { nama_toko: 'Raya Kosmetik', kode: 'Raya', retailer_id: 1, kota_id: kota, alamat: 'Jl. Ijen, Malang', status_aktif: '1' });
   const toko = sql("SELECT id FROM stores WHERE kode='Raya'");
   x = await api(admin, 'master/simpan/ba', { nama_lengkap: 'Deca Sari', email: 'deca.ba@primaderma.id', no_hp: '081233334444', kota_id: kota, password: 'AwalSandi123', status_aktif: '1' });
-  sql("UPDATE users SET wajib_ganti_sandi=0, ttd_file=(SELECT f FROM (SELECT ttd_file f FROM users WHERE id=10) t) WHERE email='deca.ba@primaderma.id'");
+  sql("UPDATE users SET wajib_ganti_sandi=0, tanda_tangan_url=(SELECT f FROM (SELECT tanda_tangan_url f FROM users WHERE id=10) t) WHERE email='deca.ba@primaderma.id'");
   ok(kota && toko && sql(`SELECT COUNT(*) FROM users u JOIN roles r ON r.id=u.role_id WHERE r.kode='tl' AND u.kota_id=${kota}`) === '0', 'Data uji: kota Malang + toko + BA, tanpa Team Leader');
 
   const deca = await login('deca.ba@primaderma.id', 'AwalSandi123');
@@ -74,6 +73,26 @@ const TEAM_PERMS = ['jadwal.view', 'jadwal.manage', 'jadwal.holiday', 'target.ma
   const html = Buffer.from((eml.match(/Content-Type: text\/html[^\r\n]*\r?\n(?:[^\r\n]+\r?\n)*\r?\n([A-Za-z0-9+\/=\r\n]+)/) || ['', ''])[1].replace(/\s/g, ''), 'base64').toString('utf8');
   ok(/disetujui Manager Retail, dan Admin Wilayah/.test(html) && !/Team Leader/.test(html), 'Email distributor: "disetujui Manager Retail, dan Admin Wilayah" (tanpa Team Leader)');
 
+  // Manager Retail memantau BA langsung — hanya di kota yang belum punya Team Leader (hak bawaan, cakupan otomatis)
+  const ba = sql("SELECT id FROM users WHERE email='deca.ba@primaderma.id'");
+  const d = new Date(Date.now() + 2 * 864e5); while ([0, 6].includes(d.getDay())) d.setDate(d.getDate() + 1);   // hari kerja (Minggu = libur demo)
+  const tanggal = d.toISOString().slice(0, 10);
+  const pages = {};
+  for (const u of ['jadwal', 'target', 'performa', 'logbook', 'riwayat/kunjungan']) pages[u] = (await sinta.goto(B + '/' + u)).status();
+  ok(Object.values(pages).every(s => s === 200), 'Hak bawaan Manager Retail: Jadwal, Target, Performa, LogBook, Riwayat kunjungan terbuka — ' + JSON.stringify(pages));
+  await sinta.goto(B + '/riwayat/kunjungan');
+  const baOptions = await sinta.$$eval('select[name=ba] option', os => os.map(o => o.textContent.trim()));
+  ok(baOptions.includes('Deca Sari') && !baOptions.includes('Ayu Pratiwi'), 'Pantauan BA hanya kota tanpa TL: Deca (Malang) ada, Ayu (Kediri, ada TL) tidak — ' + baOptions.join(', '));
+  ok(/kota tanpa TL/.test(await sinta.textContent('header')), 'Header halaman pemantauan BA: "Wilayah kota tanpa TL"');
+  ok((await sinta.goto(B + '/performa/ba/10')).status() === 404 && (await sinta.goto(B + '/performa/ba/' + ba)).status() === 200, 'Performa: BA kota ber-TL → 404, BA Malang terbuka');
+  await sinta.goto(B + '/dashboard');
+  main = await sinta.textContent('main');
+  ok(/Kunjungan hari ini/.test(main) && /Menunggu Validasi Anda/.test(main) && /belum punya Team Leader: Malang\./.test(main), 'Dashboard Manager Retail: ringkasan BA kota tanpa TL (Malang) + antrean surat');
+  x = await api(sinta, 'jadwal/simpan', { ba_id: 10, store_id: 1, tanggal });
+  ok(!x.ok && sql(`SELECT COUNT(*) FROM schedules WHERE ba_id=10 AND tanggal='${tanggal}' AND dibuat_oleh=7`) === '0', 'Manager Retail tidak bisa menjadwalkan BA kota yang sudah punya TL — ' + x.message);
+  x = await api(sinta, 'jadwal/simpan', { ba_id: ba, store_id: toko, tanggal });
+  ok(x.ok && sql(`SELECT COUNT(*) FROM schedules WHERE ba_id=${ba} AND store_id=${toko} AND tanggal='${tanggal}'`) === '1', `Manager Retail membuat jadwal manual BA Malang (${tanggal}) — ${x.message}`);
+
   x = await api(admin, 'pengguna/simpan', { nama_lengkap: 'April Arza', email: 'april.tl@primaderma.id', role: 'tl', kota_id: kota, password: 'AwalSandi123', status_aktif: 1 });
   x = await api(deca, 'permohonan/simpan', { store_id: toko, keperluan: 'Sample untuk event.', 'items[0][produk_id]': 36, 'items[0][jumlah]': 10 });
   const after = sql('SELECT MAX(id) FROM stock_requests');
@@ -82,20 +101,13 @@ const TEAM_PERMS = ['jadwal.view', 'jadwal.manage', 'jadwal.holiday', 'target.ma
   await deca.goto(B + '/permohonan/buat');
   ok(!/belum punya Team Leader/.test(await deca.textContent('main')), 'Form surat tidak lagi menampilkan pemberitahuan tanpa Team Leader');
 
-  const before = await sinta.goto(B + '/jadwal');
-  ok(before.status() === 403, 'Sebelum diberi tugas tim: Manager Retail tidak bisa membuka Jadwal');
-  sql(`INSERT INTO role_permissions (role_id, permission_id) SELECT r.id, p.id FROM roles r JOIN permissions p WHERE r.kode='manager_retail' AND p.kode_fitur IN ('${TEAM_PERMS.join("','")}')`);
-  const pages = {};
-  for (const u of ['jadwal', 'target', 'performa', 'logbook', 'riwayat/kunjungan']) pages[u] = (await sinta.goto(B + '/' + u)).status();
-  ok(Object.values(pages).every(s => s === 200), 'Dengan tugas tim: Jadwal, Target, Performa, LogBook, Riwayat kunjungan terbuka — ' + JSON.stringify(pages));
+  // Kota Malang kini punya TL → pemantauan BA-nya otomatis pindah ke TL (tanpa mencabut hak Manager Retail)
   await sinta.goto(B + '/dashboard');
-  ok(await sinta.locator('[data-mr-queue], [aria-label="Ringkasan"]').count() >= 1 && /Kunjungan hari ini/.test(await sinta.textContent('main')) && /Menunggu Validasi Anda/.test(await sinta.textContent('main')),
-    'Dashboard Manager Retail: ringkasan tim + antrean surat');
-  const ba = sql("SELECT id FROM users WHERE email='deca.ba@primaderma.id'");
-  const d = new Date(Date.now() + 2 * 864e5); while ([0, 6].includes(d.getDay())) d.setDate(d.getDate() + 1);   // hari kerja (Minggu = libur demo)
-  const tanggal = d.toISOString().slice(0, 10);
   x = await api(sinta, 'jadwal/simpan', { ba_id: ba, store_id: toko, tanggal });
-  ok(x.ok && sql(`SELECT COUNT(*) FROM schedules WHERE ba_id=${ba} AND store_id=${toko} AND tanggal='${tanggal}'`) === '1', `Manager Retail membuat jadwal manual BA Malang (${tanggal}) — ${x.message}`);
+  ok(!x.ok, 'Manager Retail tidak bisa lagi mengubah jadwal BA Malang — ' + x.message);
+  ok(/Semua kota sudah punya Team Leader aktif/.test(await sinta.textContent('main')), 'Dashboard Manager Retail: pemberitahuan semua kota sudah ber-TL');
+  ok((await sinta.goto(B + '/performa/ba/' + ba)).status() === 404, 'Setelah Malang punya TL: BA Malang keluar dari pantauan Manager Retail');
+  ok((await sinta.goto(B + '/permohonan')).status() === 200 && (await sinta.goto(B + '/master/toko')).status() === 200, 'Surat permohonan & Data Master tetap terbuka (cakupan penuh)');
 
   console.log('\nJS errors: ' + (errors.length ? errors.join('\n') : 'none'));
   console.log(failures ? failures + ' FAILED' : 'ALL PASSED');

@@ -114,10 +114,15 @@ Menu **Permohonan Produk**. BA (permission `permohonan.create`) mengajukan surat
 - **Kota tanpa Team Leader** (migrasi 021): bila kota toko belum punya akun Team Leader aktif saat surat dibuat, tahap Team Leader **dilewati otomatis** — surat langsung ke Manager Retail (`stock_requests.tanpa_tl = 1`). Form, halaman surat, surat/PDF, dan email menyebutkannya, dan blok tanda tangan Team Leader tidak dicetak. Begitu Admin membuat akun Team Leader untuk kota itu, surat **berikutnya** kembali melewati Team Leader; surat lama tetap seperti saat dibuat.
 - Tiap tahap hanya bisa diputuskan oleh pemegang tahap yang sedang berjalan (tidak bisa melompat / dua kali). **Tolak** di tahap mana pun wajib dengan alasan dan menghentikan surat. Admin bisa mewakili tahap mana pun (mis. kota yang belum punya TL / Admin Wilayah).
 - Riwayat tiap tahap (penyetuju, waktu, tanda tangan, alasan tolak) disimpan di `stock_request_approvals`; halaman surat menampilkan **linimasa tahap**, dan surat (web & PDF) memuat blok tanda tangan semua tahap.
-- **Tanda tangan pemohon & penyetuju** (menu *Tanda Tangan*): BA (pemohon), TL, Manager Retail, dan Admin Wilayah membuat tanda tangan dengan **menggambar langsung di layar** (kanvas, tab default — cocok di HP) atau **mengunggah foto** (PNG/JPG ≤ 2 MB). Gambar diproses ulang di server (latar terang → transparan, tepi dipotong, maks. 600×220 px) dan disimpan di `application/uploads/ttd/`.
+- **Tanda tangan pemohon & penyetuju** (menu *Tanda Tangan*): BA (pemohon), TL, Manager Retail, dan Admin Wilayah membuat tanda tangan dengan **menggambar langsung di layar** (kanvas, tab default — cocok di HP) atau **mengunggah foto**. Gambar diproses ulang di server (latar terang → transparan, tepi dipotong, maks. 600×220 px).
+  - **Penyimpanan** (migrasi 022): file fisik PNG di `uploads/signatures/<uuid>.png` (nama UUID v4 — tidak bertabrakan & tidak bisa ditebak); database hanya menyimpan **path relatif** di `users.tanda_tangan_url` (mis. `signatures/3f2a…-….png`), bukan BLOB. Folder bisa dipindah lewat env `PF_UPLOAD_DIR`.
+  - **Unggah** — `POST akun/simpan_ttd` (multipart, field `ttd`; atau `ttd_kanvas` = gambar kanvas). Validasi: ekstensi `.jpg/.jpeg/.png`, maks. **2 MB**, dan **isi file** harus PNG/JPEG asli (tanda tangan byte lewat `getimagesize` + tipe MIME lewat `fileinfo` harus cocok, lalu dibaca ulang dengan GD) — skrip/berkas lain yang disamarkan ekstensinya ditolak. Pengaturan di `application/config/signature.php`.
+  - **Membaca file** — `GET /tanda-tangan/<uuid>.png` (`controllers/Tanda_tangan.php`) **wajib login**; tamu mendapat 401, nama tidak sah 404, respons `no-store`. Folder `uploads/` tidak pernah disajikan langsung oleh web server (nginx & `.htaccess` hanya menyajikan `assets/`; `uploads/.htaccess` menolak semua). Halaman web memakai URL ini; **PDF & email** menanam gambarnya (dibuka di luar sesi login).
+  - **Base URL** gambar dari env **`SIGNATURE_BASE_URL`** (kosong = base URL aplikasi). Harus satu domain dengan aplikasi karena file dikirim berdasarkan cookie sesi login.
+  - **TTD Toko**: pihak toko tidak punya akun — tanda tangannya digambar di HP BA yang sedang login (kanvas), disimpan dengan cara yang sama di `stock_requests.ttd_toko_file`, dan hanya bisa dilihat pengguna yang login.
   - **BA wajib bertanda tangan sebelum mengirim surat** (migrasi 015). Di form *Buat Surat* ada kartu "Tanda tangan pemohon"; bila belum ada, BA bisa menggambarnya di modal tanpa meninggalkan form (isi form tetap). Tanda tangan dibubuhkan di blok **Pemohon** pada surat (web & PDF).
   - Penyetuju **wajib** punya tanda tangan untuk menyetujui.
-  - Tanda tangan **disalin ke surat** saat diajukan (`stock_requests.ttd_pemohon_file`) / disetujui (`stock_request_approvals.ttd_file`), jadi surat lama tidak berubah bila tanda tangan diganti/dihapus. File lama yang tidak dipakai surat mana pun langsung dibuang dari disk.
+  - Path tanda tangan **disalin ke surat** saat diajukan (`stock_requests.ttd_pemohon_file`) / disetujui (`stock_request_approvals.ttd_file`), jadi surat lama tidak berubah bila tanda tangan diganti/dihapus. File lama yang tidak dipakai surat mana pun langsung dibuang dari disk.
 - **Isi surat**: identitas toko cukup **nama toko + lokasi toko** (alamat toko, ditambah kota bila belum tertulis) — tanpa nama retailer. **Kode barang hanya untuk Produk Jual**: kolom *Kode* muncul bila surat memuat Produk Jual; Tester & Sample tanpa kode (di form, surat, PDF, dan email).
 - **TTD Toko (kanvas)**: setelah Admin Wilayah menyetujui, BA membuka surat di HP dan menekan *Minta tanda tangan toko* — pihak toko mengisi nama & jabatan lalu tanda tangan langsung di layar (jari / stylus / mouse). Gambar divalidasi & diproses ulang di server seperti tanda tangan unggahan.
 - **Email otomatis**: saat TTD Toko selesai, PDF surat dikirim ke **email distributor** kota toko (*Data Master → Kota*, boleh beberapa, dipisah koma) dan **email Admin Wilayah** kota itu. Riwayat pengiriman tampil di halaman surat (`email_log`); Admin Wilayah/Admin bisa **Kirim ulang**. Distributor lalu mengirim barang, dan **hanya Admin Wilayah** yang mencatat *Barang masuk* di Stok Toko.
@@ -130,9 +135,18 @@ Menu **Permohonan Produk**. BA (permission `permohonan.create`) mengajukan surat
 
 ### Role Manager Retail
 
-Bawaannya **memvalidasi surat permohonan** (tahap kedua). Menu: Dashboard (antrean surat, ringkasan, surat terakhir selesai) dan Permohonan Produk. Akun demo: `sinta.mr@primaderma.id` (nasional). MR tanpa kota = semua wilayah; MR berkota = kota itu.
+Akun demo: `sinta.mr@primaderma.id` (nasional). MR tanpa kota = semua wilayah; MR berkota = kota itu. Hak bawaan (migrasi 023):
 
-**Sementara belum ada Team Leader** (sejak 12 Okt 2026 di database aplikasi): role Manager Retail juga diberi permission tim — `jadwal.view`, `jadwal.manage`, `jadwal.holiday`, `target.manage`, `performa.view`, `logbook.view_all`, `laporan.kunjungan` — jadi MR mengatur jadwal & target BA dan memantau performa, LogBook, serta riwayat kunjungan. Dengan `logbook.view_all`, dashboard MR berganti menjadi dashboard tim + kartu *Menunggu Validasi Anda*. Setelah Team Leader tersedia, cabut centangnya di menu **Permission** (role Manager Retail) — surat dari kota yang sudah punya TL otomatis kembali melewati TL.
+- **Validasi surat permohonan** (tahap setelah Team Leader, atau tahap pertama di kota tanpa TL) — `permohonan.approve_mr`, cakupan penuh wilayahnya.
+- **Memantau Team Leader** — menu *Kunjungan TL* (`kunjungan_tl.view`, juga dimiliki Admin): posisi tiap TL hari ini, rekap per TL (jumlah kunjungan, toko berbeda, rata-rata durasi, lupa check-out, kunjungan terakhir), dan detail kunjungan beserta catatannya; filter tanggal/TL/toko/status. Dashboard MR & Admin menampilkan kartu *Kunjungan Team Leader hari ini*.
+- **Memantau BA di kota tanpa Team Leader** — Jadwal Tim, Target & KPI, Performa BA, Riwayat LogBook, Riwayat Kunjungan, ringkasan tim di dashboard, dan notifikasi "ditutup otomatis" hanya mencakup **kota yang belum punya TL aktif** (`User_model::ba_city_ids`, sama dengan aturan surat tanpa TL). Begitu Admin membuat/mengaktifkan akun TL untuk sebuah kota, kota itu **otomatis** pindah ke TL; bila TL dinonaktifkan, kota kembali ke MR — tidak perlu mengubah permission. Header halaman tersebut menampilkan "Wilayah kota tanpa TL".
+- **Data Master Kota, Retailer, Toko** (`master.kota`, `master.toko`) — tambah, ubah, nonaktifkan seperti Admin; hapus tetap ditolak bila data masih dipakai (toko, pengguna, jadwal, stok, surat, kunjungan TL).
+
+Implementasi cakupan: controller pemantauan BA memasang `protected $ba_monitoring = TRUE;` (Jadwal, Logbook, Performa, Target, Riwayat); `MY_Controller` lalu mempersempit wilayah MR ke kota tanpa TL, sedangkan layout (menu, badge, notifikasi surat) tetap memakai cakupan penuh lewat `MY_Model::within()`.
+
+### Kunjungan Team Leader (migrasi 023)
+
+Menu **Kunjungan Toko** (`kunjungan_tl.record`, TL): pilih toko aktif di kota tugasnya → *Check-in* saat tiba → *Selesai & Check-out* dengan **catatan wajib** (5–1.000 karakter: temuan, kondisi BA/display/stok, tindak lanjut). Tanpa jadwal; hanya satu kunjungan berjalan per TL. Kunjungan yang lupa di-check-out ditutup otomatis keesokan hari (status *Ditutup Otomatis*, jam 23:59:59), bersamaan dengan penutupan kunjungan BA. Data di tabel `tl_visits`; ekspor Excel di halaman pantau untuk role dengan `laporan.export`.
 
 ## Wilayah Team Leader
 
@@ -148,7 +162,7 @@ Setiap Team Leader hanya melihat dan mengelola data **wilayahnya** = *kota tugas
 - Filter kota disembunyikan untuk TL; header menampilkan "Wilayah <kota>".
 - TL tanpa kota tugas tidak melihat data apa pun sampai Admin mengisinya.
 - Implementasi: `application/core/MY_Model.php` (batas wilayah dipasang oleh `MY_Controller` saat TL login, dipakai helper `where_kota/where_store/where_ba` di model).
-- Satu TL memegang satu kota. Kota tanpa TL hanya dikelola Admin.
+- Satu TL memegang satu kota. BA di kota tanpa TL dipantau Manager Retail (lihat *Role Manager Retail*).
 
 **Hari libur per wilayah** (migrasi 009): libur tanpa kota = **nasional** (semua kota, hanya Admin yang menambah/menghapus); libur berkota hanya berlaku untuk kota itu. TL menambah libur untuk kotanya sendiri dan tidak bisa menghapus libur nasional/kota lain. Pengecekan jadwal, rotasi, kartu kunjungan BA, dan tampilan Jadwal Tim memakai libur nasional + libur kota BA/toko.
 
@@ -275,7 +289,7 @@ Perintah terpisah: `php index.php cron tutup_kunjungan`, `php index.php cron cek
 
 1. Set `CI_ENV=production` di virtual host (Apache: `SetEnv CI_ENV production`). Ini mematikan login cepat, pesan error database, dan perintah `migrate fresh`.
 2. Isi environment variable database, jalankan `php index.php migrate` dan `php index.php migrate seed`.
-3. Pastikan `application/cache/sessions/`, `application/logs/`, dan `application/uploads/ttd/` bisa ditulis web server.
+3. Pastikan `application/cache/sessions/`, `application/logs/`, dan `uploads/` (tanda tangan di `uploads/signatures/`) bisa ditulis web server. Isi `SIGNATURE_BASE_URL` dengan domain aplikasi (mis. `https://prima.domain.com`) bila base URL otomatis tidak sesuai.
 4. Jalankan `composer install --no-dev` (library PDF dompdf di `vendor/`).
 5. **Blokir akses web ke `application/`, `system/`, dan `vendor/`** di konfigurasi virtual host — jangan hanya mengandalkan `.htaccess`, karena Apache dengan `AllowOverride None` (default Laragon) mengabaikannya sehingga file sesi & tanda tangan bisa diunduh bila namanya diketahui. Contoh Apache:
    ```apache

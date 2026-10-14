@@ -10,7 +10,6 @@ class Stock_request_model extends MY_Model {
 
 	const MAX_ITEMS = 50;
 	const MAX_QTY   = 9999;
-
 	const STATUSES = array('Menunggu', 'Disetujui', 'Ditolak');
 
 	public function __construct()
@@ -44,7 +43,7 @@ class Stock_request_model extends MY_Model {
 	 */
 	public function create(array $ba, array $letter, array $items)
 	{
-		if (empty($ba['ttd_file'])) throw new Domain_exception('Buat tanda tangan Anda terlebih dahulu — tanda tangan pemohon wajib ada di surat.');
+		if (empty($ba['tanda_tangan_url'])) throw new Domain_exception('Buat tanda tangan Anda terlebih dahulu — tanda tangan pemohon wajib ada di surat.');
 		$store = $this->_store_of_ba($letter['store_id'], $ba);
 		$lines = $this->_clean_items($items);
 		return $this->_transaction(function () use ($ba, $store, $letter, $lines) {
@@ -114,7 +113,7 @@ class Stock_request_model extends MY_Model {
 	protected function _insert_request(array $ba, array $store, array $letter)
 	{
 		$this->db->insert('stock_requests', array(
-			'ba_id' => (int) $ba['id'], 'store_id' => (int) $store['id'], 'keperluan' => trim($letter['keperluan']), 'ttd_pemohon_file' => $ba['ttd_file'],
+			'ba_id' => (int) $ba['id'], 'store_id' => (int) $store['id'], 'keperluan' => trim($letter['keperluan']), 'ttd_pemohon_file' => $ba['tanda_tangan_url'],
 			'jalur' => $letter['jalur'], 'tanpa_tl' => (int) ($letter['tahap'] !== 'TL'), 'status' => 'Menunggu', 'tahap' => $letter['tahap'],
 			'dibuat_pada' => date('Y-m-d H:i:s'),
 		));
