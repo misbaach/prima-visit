@@ -14,7 +14,11 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Stock_request_model    $stock_request_model
  * @property Master_model           $master_model
  */
+
 class Dashboard_model extends MY_Model {
+
+	const LOW_STOCK_STORES = 6;
+	const LOW_STOCK_ITEMS  = 5;
 
 	public function __construct()
 	{
@@ -126,10 +130,12 @@ class Dashboard_model extends MY_Model {
 	public function regional_admin(array $actions)
 	{
 		$this->load->model(array('master_model', 'stock_model', 'stock_request_model'));
-		$low = $this->stock_model->low_stock();
+		$low    = $this->stock_model->low_stock();
+		$stores = $this->_low_stock_by_store($low);
 		return array(
 			'stock_kpi'  => $this->_stock_kpi($low) + array('waiting' => $this->stock_request_model->count_waiting($actions)),
-			'low_stores' => $this->_low_stock_by_store($low),
+			'low_stores' => array_slice($stores, 0, self::LOW_STOCK_STORES),
+			'low_more'   => max(0, count($stores) - self::LOW_STOCK_STORES),
 			'movements'  => $this->stock_model->movements(NULL, 8),
 			'antrean'    => $this->request_queue($actions),
 		);
@@ -148,7 +154,10 @@ class Dashboard_model extends MY_Model {
 			if ( ! isset($stores[$s['store_id']])) $stores[$s['store_id']] = array('store_id' => $s['store_id'], 'toko' => $s['toko'], 'items' => array());
 			$stores[$s['store_id']]['items'][] = $s;
 		}
-		return array_values($stores);
+		return array_values(array_map(function ($store){
+			$rest = count($store['items']) - self::LOW_STOCK_ITEMS;
+			return array_merge($store, array('items' => array_slice($store['items'], 0, self::LOW_STOCK_ITEMS), 'lainnya' => max(0, $rest)));
+		}, $stores));
 	}
 
 	public function request_queue(array $actions)

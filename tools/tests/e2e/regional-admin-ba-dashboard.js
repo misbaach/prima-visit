@@ -32,6 +32,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const hit = (awMain.match(/Kunjungan Hari Ini|Status Kunjungan|LogBook|Jadwal Tim|Produk Terlaris/g) || []).concat(baNames.filter(n => n && stockText.includes(n)));
   ok(hit.length === 0, 'Dashboard Admin Wilayah tanpa kunjungan, LogBook, jadwal; bagian stok tanpa nama BA' + (hit.length ? ' — ditemukan: ' + hit.join(', ') : ''));
   ok(/Terjual/.test(await fajar.textContent('[data-aw-movements]')), 'Penjualan tampil sebagai pergerakan stok "Terjual"');
+  ok(await fajar.locator('#cari-global').count() === 0 && !/kunjungan, LogBook/.test(await fajar.textContent('footer')),
+    'Admin Wilayah: tanpa pencarian customer/BA di topbar, footer tanpa "kunjungan, LogBook"');
+  const perStore = await fajar.$$eval('[data-aw-low-stock] > ul > li', lis => lis.map(li => ({ n: li.querySelectorAll('ul > li').length, more: (li.querySelector('a[href*="stok?toko="].text-xs') || {}).textContent || '' })));
+  const lowTotal = +sql(`SELECT COUNT(*) ${"FROM store_stocks ss JOIN stores s ON s.id=ss.store_id JOIN cities c ON c.id=s.kota_id JOIN products p ON p.id=ss.produk_id WHERE c.provinsi_kode='35' AND s.status_aktif=1 AND p.status_aktif=1 AND p.jenis='Jual' AND ss.stok <= p.batas_stok_minimum"}`);
+  const shown = perStore.reduce((t, x) => t + x.n + (+(x.more.match(/\d+/) || [0])[0]), 0);
+  ok(perStore.length <= 6 && perStore.every(x => x.n <= 5) && (await fajar.locator('[data-aw-low-stock] p:has-text("toko lain")').count() > 0 || shown === lowTotal),
+    `Stok Perlu Perhatian ringkas: maks. 6 toko & 5 produk per toko, sisanya "+N produk lain" (${perStore.map(x => x.n + (x.more ? '+' + x.more.match(/\d+/)[0] : '')).join(', ')})`);
   const jatimLow = "FROM store_stocks ss JOIN stores s ON s.id=ss.store_id JOIN cities c ON c.id=s.kota_id JOIN products p ON p.id=ss.produk_id WHERE c.provinsi_kode='35' AND s.status_aktif=1 AND p.status_aktif=1 AND p.jenis='Jual' AND ss.stok <= p.batas_stok_minimum";
   const kpiVals = await fajar.$$eval('[data-aw-kpi] p.text-2xl', ps => ps.map(p => p.textContent.trim()));
   const expected = [sql("SELECT COUNT(*) FROM stores s JOIN cities c ON c.id=s.kota_id WHERE c.provinsi_kode='35' AND s.status_aktif=1"),

@@ -160,7 +160,7 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 		</button>
 		<?php endif; ?>
 
-		<?php if ($role !== 'ba'): ?>
+		<?php if ($can_search): ?>
 		<form action="<?= site_url('logbook') ?>" method="get" class="relative hidden max-w-sm flex-1 md:block" role="search">
 			<label for="cari-global" class="sr-only">Cari LogBook</label>
 			<span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-500"><?= icon('search', 'h-4 w-4') ?></span>
