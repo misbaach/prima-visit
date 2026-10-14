@@ -79,6 +79,22 @@ class User_model extends MY_Model {
 		return NULL;
 	}
 
+	/** Kota tempat user memantau BA: Manager Retail hanya kota (di wilayahnya) yang belum punya TL aktif */
+	public function ba_city_ids(array $user)
+	{
+		$region = $this->region_city_ids($user);
+		return $user['role'] === 'manager_retail' ? $this->cities_without_team_leader($region) : $region;
+	}
+
+	/** @param int[]|NULL $within NULL = semua kota */
+	public function cities_without_team_leader($within = NULL)
+	{
+		$this->db->select('c.id')->from('cities c')->where("NOT EXISTS (SELECT 1 FROM users tl JOIN roles ro ON ro.id = tl.role_id
+			WHERE ro.kode = 'tl' AND tl.status_aktif = 1 AND tl.kota_id = c.id)", NULL, FALSE);
+		if ($within !== NULL) $this->db->where_in('c.id', $within ?: array(0));
+		return array_map('intval', array_column($this->db->order_by('c.id')->get()->result_array(), 'id'));
+	}
+
 	protected function _city_ids_in_province($provinsi_kode)
 	{
 		if ( ! $provinsi_kode) return array();
@@ -86,9 +102,10 @@ class User_model extends MY_Model {
 		return array_column($this->master_model->cities_in_province($provinsi_kode), 'id');
 	}
 
-	public function region_info(array $user, $city_ids)
+	public function region_info(array $user, $city_ids, $without_tl = FALSE)
 	{
 		if ($city_ids === NULL) return NULL;
+		if ($without_tl) return array('kota_id' => count($city_ids) === 1 ? $city_ids[0] : 0, 'kota_ids' => $city_ids, 'nama' => 'kota tanpa TL', 'provinsi' => TRUE, 'tanpa_tl' => TRUE);
 		$province = $user['role'] === 'admin_wilayah';
 		return array(
 			'kota_id'  => ! $province && count($city_ids) === 1 ? $city_ids[0] : 0,
@@ -186,7 +203,8 @@ class User_model extends MY_Model {
 		return $this->db->where('ba_id', (int) $id)->count_all_results('schedules') > 0
 			|| $this->db->where('dicatat_oleh', (int) $id)->count_all_results('stock_movements') > 0
 			|| $this->db->where('ba_id', (int) $id)->count_all_results('stock_requests') > 0
-			|| $this->db->where('user_id', (int) $id)->count_all_results('stock_request_approvals') > 0;
+			|| $this->db->where('user_id', (int) $id)->count_all_results('stock_request_approvals') > 0
+			|| $this->db->where('tl_id', (int) $id)->count_all_results('tl_visits') > 0;
 	}
 
 	public function delete($id)

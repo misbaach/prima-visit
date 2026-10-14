@@ -135,9 +135,18 @@ Menu **Permohonan Produk**. BA (permission `permohonan.create`) mengajukan surat
 
 ### Role Manager Retail
 
-Bawaannya **memvalidasi surat permohonan** (tahap kedua). Menu: Dashboard (antrean surat, ringkasan, surat terakhir selesai) dan Permohonan Produk. Akun demo: `sinta.mr@primaderma.id` (nasional). MR tanpa kota = semua wilayah; MR berkota = kota itu.
+Akun demo: `sinta.mr@primaderma.id` (nasional). MR tanpa kota = semua wilayah; MR berkota = kota itu. Hak bawaan (migrasi 023):
 
-**Sementara belum ada Team Leader** (sejak 12 Okt 2026 di database aplikasi): role Manager Retail juga diberi permission tim — `jadwal.view`, `jadwal.manage`, `jadwal.holiday`, `target.manage`, `performa.view`, `logbook.view_all`, `laporan.kunjungan` — jadi MR mengatur jadwal & target BA dan memantau performa, LogBook, serta riwayat kunjungan. Dengan `logbook.view_all`, dashboard MR berganti menjadi dashboard tim + kartu *Menunggu Validasi Anda*. Setelah Team Leader tersedia, cabut centangnya di menu **Permission** (role Manager Retail) — surat dari kota yang sudah punya TL otomatis kembali melewati TL.
+- **Validasi surat permohonan** (tahap setelah Team Leader, atau tahap pertama di kota tanpa TL) — `permohonan.approve_mr`, cakupan penuh wilayahnya.
+- **Memantau Team Leader** — menu *Kunjungan TL* (`kunjungan_tl.view`, juga dimiliki Admin): posisi tiap TL hari ini, rekap per TL (jumlah kunjungan, toko berbeda, rata-rata durasi, lupa check-out, kunjungan terakhir), dan detail kunjungan beserta catatannya; filter tanggal/TL/toko/status. Dashboard MR & Admin menampilkan kartu *Kunjungan Team Leader hari ini*.
+- **Memantau BA di kota tanpa Team Leader** — Jadwal Tim, Target & KPI, Performa BA, Riwayat LogBook, Riwayat Kunjungan, ringkasan tim di dashboard, dan notifikasi "ditutup otomatis" hanya mencakup **kota yang belum punya TL aktif** (`User_model::ba_city_ids`, sama dengan aturan surat tanpa TL). Begitu Admin membuat/mengaktifkan akun TL untuk sebuah kota, kota itu **otomatis** pindah ke TL; bila TL dinonaktifkan, kota kembali ke MR — tidak perlu mengubah permission. Header halaman tersebut menampilkan "Wilayah kota tanpa TL".
+- **Data Master Kota, Retailer, Toko** (`master.kota`, `master.toko`) — tambah, ubah, nonaktifkan seperti Admin; hapus tetap ditolak bila data masih dipakai (toko, pengguna, jadwal, stok, surat, kunjungan TL).
+
+Implementasi cakupan: controller pemantauan BA memasang `protected $ba_monitoring = TRUE;` (Jadwal, Logbook, Performa, Target, Riwayat); `MY_Controller` lalu mempersempit wilayah MR ke kota tanpa TL, sedangkan layout (menu, badge, notifikasi surat) tetap memakai cakupan penuh lewat `MY_Model::within()`.
+
+### Kunjungan Team Leader (migrasi 023)
+
+Menu **Kunjungan Toko** (`kunjungan_tl.record`, TL): pilih toko aktif di kota tugasnya → *Check-in* saat tiba → *Selesai & Check-out* dengan **catatan wajib** (5–1.000 karakter: temuan, kondisi BA/display/stok, tindak lanjut). Tanpa jadwal; hanya satu kunjungan berjalan per TL. Kunjungan yang lupa di-check-out ditutup otomatis keesokan hari (status *Ditutup Otomatis*, jam 23:59:59), bersamaan dengan penutupan kunjungan BA. Data di tabel `tl_visits`; ekspor Excel di halaman pantau untuk role dengan `laporan.export`.
 
 ## Wilayah Team Leader
 
@@ -153,7 +162,7 @@ Setiap Team Leader hanya melihat dan mengelola data **wilayahnya** = *kota tugas
 - Filter kota disembunyikan untuk TL; header menampilkan "Wilayah <kota>".
 - TL tanpa kota tugas tidak melihat data apa pun sampai Admin mengisinya.
 - Implementasi: `application/core/MY_Model.php` (batas wilayah dipasang oleh `MY_Controller` saat TL login, dipakai helper `where_kota/where_store/where_ba` di model).
-- Satu TL memegang satu kota. Kota tanpa TL hanya dikelola Admin.
+- Satu TL memegang satu kota. BA di kota tanpa TL dipantau Manager Retail (lihat *Role Manager Retail*).
 
 **Hari libur per wilayah** (migrasi 009): libur tanpa kota = **nasional** (semua kota, hanya Admin yang menambah/menghapus); libur berkota hanya berlaku untuk kota itu. TL menambah libur untuk kotanya sendiri dan tidak bisa menghapus libur nasional/kota lain. Pengecekan jadwal, rotasi, kartu kunjungan BA, dan tampilan Jadwal Tim memakai libur nasional + libur kota BA/toko.
 

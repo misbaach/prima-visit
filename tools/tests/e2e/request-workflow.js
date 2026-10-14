@@ -89,7 +89,8 @@ const D = env.FIXTURES + '/';
   await sinta.goto(B + '/dashboard');
   ok(await sinta.locator(`[data-mr-queue] a[href$="permohonan/lihat/${newId}"]`).count() === 1, 'Dashboard MR: surat masuk antrean validasi');
   const mrMenu = await sinta.$$eval('#sidebar nav a', as => as.map(a => a.textContent.trim().replace(/jumlah[\s\S]*$/, '').trim()));
-  ok(mrMenu.join('|') === 'Dashboard|Permohonan Produk' && (await sinta.goto(B + '/stok')).status() === 403, 'Manager Retail: menu hanya Dashboard & Permohonan (fitur lain belum ada)');
+  ok(mrMenu.join('|') === 'Dashboard|Jadwal Tim|Permohonan Produk|Kunjungan TL|Performa BA|Riwayat LogBook|Riwayat Kunjungan|Target & KPI|Kota|Retailer|Toko' && (await sinta.goto(B + '/stok')).status() === 403,
+    'Manager Retail: menu surat, pantau TL & BA (kota tanpa TL), Data Master Kota/Retailer/Toko; tanpa Stok — ' + mrMenu.join('|'));
   await approveUi(sinta, newId);
   ok(req(newId) === 'Menunggu|AW', 'MR menyetujui → lanjut ke Admin Wilayah');
 

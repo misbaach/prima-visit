@@ -6,7 +6,7 @@
  * - Desktop (≥ 1280px): sidebar penuh.
  */
 $items     = array_values(array_filter($menu, function ($m) { return ! isset($m['heading']); }));
-$priority  = array('dashboard', 'kunjungan', 'logbook_add', 'jadwal', 'stok', 'permohonan', 'penjualan', 'logbook', 'performa');
+$priority  = array('dashboard', 'kunjungan', 'kunjungan_tl', 'logbook_add', 'jadwal', 'stok', 'permohonan', 'penjualan', 'logbook', 'performa');
 $primary   = array();
 foreach ($priority as $k) foreach ($items as $it) if ($it['key'] === $k && count($primary) < 4) $primary[] = $it;
 $prim_keys = array_column($primary, 'key');

@@ -32,6 +32,19 @@ class MY_Model extends CI_Model {
 		return self::$wilayah;
 	}
 
+	/** Jalankan $work dengan cakupan wilayah sementara, lalu kembalikan cakupan semula */
+	public static function within($kota_ids, callable $work)
+	{
+		$previous = self::$wilayah;
+		self::set_wilayah($kota_ids);
+		try{
+			return $work();
+		}
+		finally{
+			self::$wilayah = $previous;
+		}
+	}
+
 	protected static function _in()
 	{
 		return self::$wilayah ? implode(',', self::$wilayah) : '0';

@@ -8,6 +8,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Riwayat extends MY_Controller {
 
+	protected $ba_monitoring = TRUE;
+
 	const PER_PAGE = 20;
 	const STATUSES = array('Selesai', 'Ditutup Otomatis', 'Berjalan');
 	const EXPORT_HEADER = array('Tanggal', 'Beauty Advisor', 'Toko', 'Kota', 'Check-in', 'Check-out', 'Absen Eksternal', 'Durasi', 'LogBook', 'Status');

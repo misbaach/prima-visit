@@ -160,6 +160,19 @@ class Dashboard_model extends MY_Model {
 		}, $stores));
 	}
 
+	/** @return string[] nama kota dalam cakupan aktif */
+	public function scope_city_names()
+	{
+		$this->load->model('master_model');
+		return array_column($this->master_model->cities(), 'nama_kota');
+	}
+
+	public function team_leaders_today()
+	{
+		$this->load->model('tl_visit_model');
+		return $this->tl_visit_model->today_overview();
+	}
+
 	public function request_queue(array $actions)
 	{
 		$this->load->model('stock_request_model');

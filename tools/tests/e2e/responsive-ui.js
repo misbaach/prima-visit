@@ -65,7 +65,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(v.length === 0, 'axe HP (daftar permohonan sebagai kartu): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
 
   const tl = await login('bayu.tl@primaderma.id', 390, 844, true);
-  ok((await tl.$$eval(tabbar + ' li', li => li.map(x => x.querySelector(':scope > * > span:last-child').textContent.trim()))).join('|') === 'Beranda|Jadwal|Stok|Permohonan|Menu', 'HP TL: Beranda · Jadwal · Stok · Permohonan · Menu');
+  ok((await tl.$$eval(tabbar + ' li', li => li.map(x => x.querySelector(':scope > * > span:last-child').textContent.trim()))).join('|') === 'Beranda|Kunjungan|Jadwal|Stok|Menu', 'HP TL: Beranda · Kunjungan · Jadwal · Stok · Menu');
   await tl.goto(B + '/jadwal');
   ok(await tl.isVisible('[data-agenda]') && await tl.isHidden('table[data-matrix]'), 'Jadwal HP: agenda per hari (tabel minggu disembunyikan)');
   const days = await tl.$$('[data-agenda-day]');

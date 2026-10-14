@@ -6,12 +6,14 @@ $config['groups'] = array(
 	'Utama' => array(
 		array('key' => 'dashboard',   'label' => 'Dashboard',          'short' => 'Beranda',    'icon' => 'home',     'url' => 'dashboard'),
 		array('key' => 'kunjungan',   'label' => 'Kunjungan Hari Ini', 'short' => 'Kunjungan',  'icon' => 'store',    'url' => 'kunjungan',      'perm' => 'kunjungan.today'),
+		array('key' => 'kunjungan_tl', 'label' => 'Kunjungan Toko',    'short' => 'Kunjungan',  'icon' => 'map-pin',  'url' => 'kunjungan-tl',   'perm' => 'kunjungan_tl.record'),
 		array('key' => 'logbook_add', 'label' => 'Input LogBook',      'short' => 'LogBook',    'icon' => 'plus',     'url' => 'logbook/tambah', 'perm' => 'logbook.create'),
 		array('key' => 'jadwal',      'label' => 'Jadwal Tim',         'short' => 'Jadwal',     'icon' => 'calendar', 'url' => 'jadwal',         'perm' => 'jadwal.view'),
 		array('key' => 'stok',        'label' => 'Stok Toko',          'short' => 'Stok',       'icon' => 'beaker',   'url' => 'stok',           'perm' => 'stok.view'),
 		array('key' => 'permohonan',  'label' => 'Permohonan Produk',  'short' => 'Permohonan', 'icon' => 'document', 'url' => 'permohonan',     'perm' => Permission_model::REQUEST_ACCESS, 'badge' => 'pending_requests'),
 	),
 	'Riwayat & Laporan' => array(
+		array('key' => 'pantau_tl',   'label' => 'Kunjungan TL',       'short' => 'Kunj. TL',   'icon' => 'map-pin',  'url' => 'kunjungan-tl/pantau', 'perm' => 'kunjungan_tl.view'),
 		array('key' => 'performa',    'label' => 'Performa BA',        'short' => 'Performa',   'icon' => 'users',    'url' => 'performa',          'perm' => 'performa.view'),
 		array('key' => 'logbook',     'label' => 'Riwayat LogBook',    'short' => 'Riwayat',    'icon' => 'book',     'url' => 'logbook',           'perm' => array('logbook.view_own', 'logbook.view_all')),
 		array('key' => 'r_kunjungan', 'label' => 'Riwayat Kunjungan',  'short' => 'Kunjungan',  'icon' => 'clock',    'url' => 'riwayat/kunjungan', 'perm' => 'laporan.kunjungan'),

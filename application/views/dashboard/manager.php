@@ -19,6 +19,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /** @var array       $holidays */
 /** @var array[]     $master */
 /** @var array[]|null $antrean */
+/** @var array[]|null $tl_today */
+/** @var string[]|null $kota_tanpa_tl Manager Retail: kota (tanpa TL) yang BA-nya dipantau langsung */
 
 $is_admin   = ($role === 'admin');
 $first_name = explode(' ', $user['nama_lengkap'])[0];
@@ -34,6 +36,7 @@ $visit_seg  = array(
 	array('label' => 'Berjalan',    'value' => $kpi['visits_active'],  'color' => 'bg-brand-cream-500', 'icon' => 'send'),
 	array('label' => 'Belum Mulai', 'value' => $kpi['visits_pending'], 'color' => 'bg-line-300', 'icon' => 'minus-circle'),
 );
+$scope_label   = isset($kota_tanpa_tl) ? 'BA di kota tanpa Team Leader' : ($wilayah ? 'wilayah '.html_escape($wilayah['nama'] ?: 'Anda') : 'seluruh tim');
 $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['logbook_yday']) / $kpi['logbook_yday'] * 100) : 0;
 
 ?>
@@ -42,7 +45,7 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 	<div>
 		<p class="text-sm text-ink-600"><?= tanggal_indo($today) ?></p>
 		<h1 class="mt-1 text-2xl font-semibold tracking-tight text-ink-900">Selamat datang, <?= html_escape($first_name) ?></h1>
-		<p class="mt-1 text-sm text-ink-600">Ringkasan kunjungan, LogBook, dan stok produk jual <?= $wilayah ? "wilayah ".html_escape($wilayah["nama"] ?: "Anda") : "seluruh tim" ?> hari ini.</p>
+		<p class="mt-1 text-sm text-ink-600">Ringkasan kunjungan, LogBook, dan stok produk jual <?= $scope_label ?> hari ini.</p>
 	</div>
 	<div class="flex flex-wrap gap-2">
 		<?php if ($can['export']): ?>
@@ -62,6 +65,19 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 		</div>
 	<?php endif; ?>
 	<div class="mt-6"><?php $this->load->view('dashboard/_antrean_surat', array('antrean' => $antrean, 'class' => '')); ?></div>
+<?php endif; ?>
+
+<?php if ($tl_today !== NULL): ?>
+	<div class="mt-6"><?php $this->load->view('dashboard/_tl_hari_ini', array('tl_today' => $tl_today)); ?></div>
+<?php endif; ?>
+
+<?php if (isset($kota_tanpa_tl)): ?>
+	<p class="mt-6 flex items-start gap-2 rounded-lg bg-brand-cream-50 px-4 py-3 text-sm text-ink-700">
+		<?= icon('info', 'mt-0.5 h-4 w-4 shrink-0 text-brand-cream-800') ?>
+		<span><?= $kota_tanpa_tl
+			? 'Ringkasan BA di bawah hanya untuk kota yang belum punya Team Leader: <b class="font-medium text-ink-900">'.html_escape(implode(', ', $kota_tanpa_tl)).'</b>. Begitu kota punya Team Leader aktif, pemantauan BA-nya otomatis berpindah ke Team Leader tersebut.'
+			: 'Semua kota sudah punya Team Leader aktif, jadi pemantauan BA ditangani Team Leader. Pantau kerja Team Leader di menu <a href="'.site_url('kunjungan-tl/pantau').'" class="font-medium text-accent-strong underline">Kunjungan TL</a>.' ?></span>
+	</p>
 <?php endif; ?>
 
 <section class="mt-6 grid grid-cols-2 rounded-lg border border-line-200 bg-white xl:grid-cols-4 xl:divide-x xl:divide-line-200" aria-label="Ringkasan">

@@ -59,3 +59,5 @@ $route['logout'] = 'auth/logout';
 
 // File tanda tangan (wajib login): segmen URL = config/signature.php 'route'
 $route['tanda-tangan/(:any)'] = 'tanda_tangan/lihat/$1';
+$route['kunjungan-tl']          = 'kunjungan_tl/index';
+$route['kunjungan-tl/(:any)']   = 'kunjungan_tl/$1';
