@@ -1,6 +1,5 @@
 // Kunjungan Team Leader (check-in/out + catatan), pemantauan Manager Retail/Admin,
 // cakupan BA otomatis Manager Retail (kota tanpa TL), dan Data Master Kota/Retailer/Toko oleh Manager Retail.
-const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
 const sql = env.sql;
@@ -9,7 +8,7 @@ let failures = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failures++; };
 
 (async () => {
-  const browser = await chromium.launch(env.browserOptions());
+  const browser = await env.launch();
   const errors = [];
   async function login(email, viewport) {
     const p = await (await browser.newContext({ viewport: viewport || { width: 1280, height: 900 } })).newPage();

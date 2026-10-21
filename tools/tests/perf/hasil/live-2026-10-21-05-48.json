@@ -1,0 +1,131 @@
+{
+ "mode": "live",
+ "base": "https://ufienterprise.com",
+ "waktu": "2026-10-21T05:48:32.594Z",
+ "runs": 5,
+ "jaringan": {
+  "/login": {
+   "status": 200,
+   "dns": 2,
+   "connect": 24,
+   "tls": 52,
+   "ttfb": 101,
+   "ttfb_p95": 174,
+   "total": 102,
+   "kb": 2.2,
+   "encoding": "br",
+   "cache": "no-store, no-cache, must-revalidate",
+   "gagal": 0
+  },
+  "/assets/css/app.css?v=1": {
+   "status": 200,
+   "dns": 1,
+   "connect": 23,
+   "tls": 50,
+   "ttfb": 72,
+   "ttfb_p95": 77,
+   "total": 74,
+   "kb": 9,
+   "encoding": "br",
+   "cache": "public, max-age=31536000, immutable",
+   "gagal": 0
+  },
+  "/assets/js/app.js?v=1": {
+   "status": 200,
+   "dns": 2,
+   "connect": 24,
+   "tls": 51,
+   "ttfb": 73,
+   "ttfb_p95": 79,
+   "total": 73,
+   "kb": 8.9,
+   "encoding": "br",
+   "cache": "public, max-age=31536000, immutable",
+   "gagal": 0
+  },
+  "/assets/js/login.js?v=1": {
+   "status": 200,
+   "dns": 2,
+   "connect": 24,
+   "tls": 53,
+   "ttfb": 73,
+   "ttfb_p95": 96,
+   "total": 74,
+   "kb": 0.5,
+   "encoding": "br",
+   "cache": "public, max-age=31536000, immutable",
+   "gagal": 0
+  },
+  "/assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2": {
+   "status": 200,
+   "dns": 2,
+   "connect": 24,
+   "tls": 54,
+   "ttfb": 76,
+   "ttfb_p95": 103,
+   "total": 100,
+   "kb": 26.7,
+   "encoding": "none",
+   "cache": "public, max-age=2592000",
+   "gagal": 0
+  }
+ },
+ "browser": {
+  "laptop": {
+   "pertama": {
+    "ttfb": 403,
+    "fcp": 520,
+    "lcp": 520,
+    "domReady": 510,
+    "load": 519,
+    "cls": 0,
+    "requests": 4,
+    "kb": 44.9,
+    "protocols": "h2",
+    "status": 200,
+    "pihak_ketiga_diblokir": 1
+   },
+   "berikutnya": {
+    "ttfb": 148,
+    "fcp": 192,
+    "lcp": 192,
+    "domReady": 167,
+    "load": 178,
+    "cls": 0,
+    "requests": 4,
+    "kb": 7.7,
+    "protocols": "h2",
+    "status": 200,
+    "pihak_ketiga_diblokir": 2
+   }
+  },
+  "hp_4g": {
+   "pertama": {
+    "ttfb": 227,
+    "fcp": 740,
+    "lcp": 740,
+    "domReady": 595,
+    "load": 733,
+    "cls": 0,
+    "requests": 4,
+    "kb": 44.8,
+    "protocols": "h2",
+    "status": 200,
+    "pihak_ketiga_diblokir": 1
+   },
+   "berikutnya": {
+    "ttfb": 133,
+    "fcp": 256,
+    "lcp": 256,
+    "domReady": 223,
+    "load": 238,
+    "cls": 0,
+    "requests": 4,
+    "kb": 7.8,
+    "protocols": "h2",
+    "status": 200,
+    "pihak_ketiga_diblokir": 2
+   }
+  }
+ }
+}

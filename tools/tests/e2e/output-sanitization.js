@@ -1,4 +1,3 @@
-const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 const { execSync } = require('child_process');
 const B = env.BASE + '/index.php';
@@ -14,7 +13,7 @@ sql(`UPDATE logbooks l JOIN visits v ON v.id=l.visit_id SET l.nama_customer='=HY
 sql(`UPDATE logbooks l JOIN visits v ON v.id=l.visit_id SET l.topik_edukasi='+cmd|calc' WHERE v.store_id=1 ORDER BY l.id DESC LIMIT 1`);
 
 (async () => {
-  const browser = await chromium.launch(env.browserOptions());
+  const browser = await env.launch();
   const errors = [];
   async function login(email, vp) {
     const p = await (await browser.newContext({ viewport: vp || { width: 1366, height: 900 } })).newPage();

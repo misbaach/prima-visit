@@ -107,7 +107,7 @@ $actions = $prev_count
 						<td class="px-4 py-3">
 							<div class="flex items-center gap-1">
 								<input <?= ! empty($def['currency']) ? 'type="text" inputmode="numeric" data-currency placeholder="Rp"' : 'type="number" min="0" max="'.$def['max'].'" step="'.($def['decimal'] ? '0.1' : '1').'"' ?> class="<?= ! empty($def['currency']) ? 'w-28' : 'w-20' ?> rounded-lg border border-line-300 bg-white px-2 py-1.5 text-sm tabular focus:border-brand-pink-600 focus:outline-none focus:ring-2 focus:ring-brand-pink-100" data-fill-all="<?= $m ?>" aria-label="Isi semua <?= $def['label'] ?>">
-								<button type="button" class="rounded-md px-2 py-1.5 text-xs font-medium text-accent-strong hover:bg-brand-pink-100" data-apply-all="<?= $m ?>">Terapkan</button>
+								<button type="button" class="inline-flex min-h-11 items-center rounded-md px-3 text-xs font-medium text-accent-strong hover:bg-brand-pink-100 lg:min-h-8" data-apply-all="<?= $m ?>">Terapkan</button>
 							</div>
 						</td>
 					<?php endforeach; ?>

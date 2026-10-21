@@ -31,7 +31,6 @@ class Dashboard extends MY_Controller {
 		return $data + array('tl_today' => $this->can('kunjungan_tl.view') ? $this->dashboard_model->team_leaders_today() : NULL);
 	}
 
-	/** Manager Retail: ringkasan BA hanya kota tanpa TL; antrean surat tetap seluruh wilayahnya */
 	protected function _retail_team_data(array $actions)
 	{
 		$team = $this->_within_ba_scope(function () {

@@ -2,14 +2,11 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-$first = explode(' ', $user['nama_lengkap'])[0];
-
 ?>
 
 <div>
-	<p class="text-sm text-ink-600"><?= tanggal_indo(date('Y-m-d')) ?></p>
-	<h1 class="mt-1 text-2xl text-ink-900 sm:text-3xl">Halo, <?= html_escape($first) ?></h1>
-	<p class="mt-1 text-sm text-ink-600">Validasi surat permohonan produk setelah disetujui Team Leader — atau langsung, bila kota toko belum punya Team Leader<?= $wilayah && $wilayah['nama'] ? ' (wilayah '.html_escape($wilayah['nama']).')' : '' ?>.</p>
+	<h1 class="text-2xl text-ink-900">Hari ini</h1>
+	<p class="mt-1 text-sm text-ink-600"><?= tanggal_indo(date('Y-m-d')) ?><?= $wilayah && $wilayah['nama'] ? ' · wilayah '.html_escape($wilayah['nama']) : '' ?></p>
 </div>
 
 <section class="mt-6 grid grid-cols-1 divide-y divide-line-200 rounded-lg border border-line-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0" aria-label="Ringkasan">

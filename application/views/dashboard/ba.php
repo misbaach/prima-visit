@@ -4,13 +4,11 @@
  * Variabel: $user, $visit, $logbooks, $stok (Stock_model::attention | NULL), $followups, $upcoming, $stats,
  *           $target (Target_model::ba_progress | NULL), $metrics (Target_model::METRICS)
  */
-$first_name = explode(' ', $user['nama_lengkap'])[0];
 ?>
 
 <div>
-	<p class="text-sm text-ink-600"><?= tanggal_indo($today) ?></p>
-	<h1 class="mt-1 text-2xl font-semibold tracking-tight text-ink-900">Halo, <?= html_escape($first_name) ?></h1>
-	<p class="mt-1 text-sm text-ink-600">Semangat kunjungan hari ini!</p>
+	<h1 class="text-2xl text-ink-900">Hari ini</h1>
+	<p class="mt-1 text-sm text-ink-600"><?= tanggal_indo($today) ?></p>
 </div>
 
 <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -155,7 +153,7 @@ $first_name = explode(' ', $user['nama_lengkap'])[0];
 						<p class="mt-3 flex items-center gap-1.5 text-sm text-ink-700"><?= icon('check-circle', 'h-4 w-4 shrink-0 text-brand-mint-700') ?> Semua tester sudah dicek dan dalam kondisi baik.</p>
 					<?php endif; ?>
 					<?php if ($tg['total']): ?>
-						<p class="mt-4 text-xs font-semibold uppercase tracking-wide text-ink-600">Perlu diganti / dilaporkan</p>
+						<p class="mt-4 text-xs font-semibold text-ink-600">Perlu diganti / dilaporkan</p>
 						<ul class="mt-1.5 space-y-2.5">
 							<?php foreach ($tg['items'] as $s): ?>
 								<li data-stok-item>
@@ -220,7 +218,7 @@ $first_name = explode(' ', $user['nama_lengkap'])[0];
 				<?php foreach ($followups as $f): ?>
 					<li class="flex gap-3 px-5 py-3">
 						<div class="w-12 shrink-0 rounded-lg bg-brand-pink-50 py-1.5 text-center">
-							<p class="text-xs font-medium uppercase text-accent"><?= tanggal_indo($f['tanggal'], 'day') ?></p>
+							<p class="text-xs font-medium text-accent"><?= tanggal_indo($f['tanggal'], 'day') ?></p>
 							<p class="text-base font-semibold leading-tight text-brand-pink-800"><?= date('j', strtotime($f['tanggal'])) ?></p>
 						</div>
 						<div class="min-w-0">

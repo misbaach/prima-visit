@@ -60,6 +60,7 @@ $filter_link = function (array $extra) use ($f) { return site_url('kunjungan-tl/
 			<?php foreach (Tl_visit_model::STATUSES as $s): ?><option <?= $f['status'] === $s ? 'selected' : '' ?>><?= $s ?></option><?php endforeach; ?>
 		</select>
 		<div class="col-span-2 flex flex-wrap gap-2 md:col-span-1" data-filter-actions>
+			<?= filter_toggle() ?>
 			<a href="<?= site_url('kunjungan-tl/pantau') ?>" class="<?= UI_BTN ?> flex-1">Reset</a>
 			<button type="submit" class="<?= UI_BTN_PRIMARY ?> flex-1"><?= icon('filter', 'h-4 w-4') ?> Terapkan</button>
 		</div>

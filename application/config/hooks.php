@@ -8,3 +8,10 @@ $hook['pre_system'][] = array(
 	'filename' => 'Security_headers.php',
 	'filepath' => 'hooks',
 );
+
+$hook['pre_system'][] = array(
+	'class'    => '',
+	'function' => 'pf_error_page',
+	'filename' => 'Error_page.php',
+	'filepath' => 'hooks',
+);

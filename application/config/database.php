@@ -98,7 +98,7 @@ $db['default'] = array(
 if (is_file(__DIR__.'/database.local.php'))
 {
 	include __DIR__.'/database.local.php';
-	foreach (array('hostname' => 'DB_HOST', 'username' => 'DB_USER', 'password' => 'DB_PASS') as $k => $env)
+	foreach (array('hostname' => 'DB_HOST', 'username' => 'DB_USER', 'password' => 'DB_PASS', 'database' => 'DB_NAME') as $k => $env)
 	{
 		if (isset($db_local[$k]) && getenv($env) === FALSE) $db['default'][$k] = $db_local[$k];
 	}

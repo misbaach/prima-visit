@@ -1,4 +1,3 @@
-const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 const fs = require('fs');
 const B = env.BASE + '/index.php';
@@ -7,7 +6,7 @@ let failures = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failures++; };
 
 (async () => {
-  const b = await chromium.launch(env.browserOptions());
+  const b = await env.launch();
   const errors = [];
   async function login(email, w, h, touch) {
     const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: !!touch, isMobile: w < 500 })).newPage();
@@ -71,6 +70,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const days = await tl.$$('[data-agenda-day]');
   ok(days.length === 7, '7 tombol hari');
   await days[0].click();
+  await tl.waitForTimeout(300);   // tunggu transisi warna tab (150 ms) sebelum cek kontras
   const panel = await tl.$eval('[data-agenda-panel]:not(.hidden)', p => ({ d: p.dataset.agendaPanel, rows: p.querySelectorAll('li').length }));
   ok(panel.rows >= 1 && await tl.getAttribute('[data-agenda-day]:first-child', 'aria-selected') === 'true', `Ketuk hari → daftar BA hari itu (${panel.rows} BA)`);
   ok(await noHScroll(tl), 'Jadwal HP tanpa gulir horizontal');

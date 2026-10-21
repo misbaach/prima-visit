@@ -58,7 +58,14 @@ env.out = name => { fs.mkdirSync(OUT, { recursive: true }); return OUT + '/' + n
 /** Skrip axe-core untuk audit aksesibilitas (disuntik lewat page.evaluate — CSP aplikasi memblokir skrip inline) */
 env.axe = () => fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
-/** Opsi peluncuran Chrome untuk playwright-core */
-env.browserOptions = () => ({ executablePath: env.CHROME });
+/** Browser uji: PF_BROWSER = chrome (bawaan) | edge | firefox | webkit (mesin Safari) */
+env.BROWSER = (process.env.PF_BROWSER || 'chrome').toLowerCase();
+const EDGE = process.env.EDGE_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+
+/** Opsi peluncuran Chrome/Edge untuk playwright-core (Firefox & WebKit memakai build Playwright: npx playwright-core install) */
+env.browserOptions = () => (env.BROWSER === 'edge' ? { executablePath: EDGE } : ['firefox', 'webkit'].includes(env.BROWSER) ? {} : { executablePath: env.CHROME });
+
+/** Luncurkan browser uji sesuai PF_BROWSER */
+env.launch = () => require('playwright-core')[['firefox', 'webkit'].includes(env.BROWSER) ? env.BROWSER : 'chromium'].launch(env.browserOptions());
 
 module.exports = env;

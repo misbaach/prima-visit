@@ -7,61 +7,27 @@
 	<title>Masuk · Prima Field</title>
 	<meta name="application-name" content="Prima Field">
 	<meta name="apple-mobile-web-app-title" content="Prima Field">
-	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%239A3038%27/%3E%3Ctext x=%2716%27 y=%2722%27 text-anchor=%27middle%27 font-family=%27Georgia,serif%27 font-size=%2715%27 font-weight=%27700%27 fill=%27white%27%3EPF%3C/text%3E%3C/svg%3E">
+	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%239A3038%27/%3E%3Ctext x=%2716%27 y=%2722%27 text-anchor=%27middle%27 font-family=%27Arial,sans-serif%27 font-size=%2715%27 font-weight=%27700%27 fill=%27white%27%3EPF%3C/text%3E%3C/svg%3E">
 	<link rel="preload" href="<?= base_url('assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2') ?>" as="font" type="font/woff2" crossorigin>
 	<link rel="stylesheet" href="<?= base_url('assets/css/app.css?v='.@filemtime(FCPATH.'assets/css/app.css')) ?>">
-	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%239A3038%27/%3E%3Ctext x=%2716%27 y=%2723%27 text-anchor=%27middle%27 font-family=%27Georgia,serif%27 font-size=%2720%27 font-weight=%27700%27 fill=%27white%27%3EP%3C/text%3E%3C/svg%3E">
-	<meta name="theme-color" content="#FAF7F4">
+	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%239A3038%27/%3E%3Ctext x=%2716%27 y=%2723%27 text-anchor=%27middle%27 font-family=%27Arial,sans-serif%27 font-size=%2720%27 font-weight=%27700%27 fill=%27white%27%3EP%3C/text%3E%3C/svg%3E">
+	<meta name="theme-color" content="#F7F6F6">
 </head>
 <body class="h-full bg-paper font-sans text-ink-900 antialiased">
 <div class="flex min-h-full">
 
-	<!-- Panel brand: tenang, tanpa gradient & dekorasi; isi fungsional -->
-	<aside class="hidden w-[42%] flex-col justify-between border-r border-brand-pink-200 bg-brand-pink-50 lg:flex">
-		<div class="flex h-1.5" aria-hidden="true"><span class="flex-1 bg-brand-pink-400"></span><span class="flex-1 bg-brand-peach-300"></span><span class="flex-1 bg-brand-cream-200"></span><span class="flex-1 bg-brand-mint-200"></span></div>
-		<div class="px-12">
-			<p class="font-display text-6xl font-semibold leading-none text-ink-900">Prima Field</p>
-			<p class="mt-2 text-sm font-medium uppercase tracking-wide text-accent-strong">by Primaderma</p>
-			<p class="mt-3 text-base text-ink-700">Kunjungan, LogBook customer, stok, dan permohonan produk tim lapangan Beauty Advisor.</p>
-
-			<dl class="mt-10 max-w-md divide-y divide-brand-pink-200 border-y border-brand-pink-200 text-sm">
-				<div class="grid grid-cols-[8.5rem_1fr] gap-3 py-3">
-					<dt class="font-semibold text-ink-900">Beauty Advisor</dt>
-					<dd class="text-ink-700">Check-in di toko, isi LogBook, ajukan permohonan produk.</dd>
-				</div>
-				<div class="grid grid-cols-[8.5rem_1fr] gap-3 py-3">
-					<dt class="font-semibold text-ink-900">Team Leader</dt>
-					<dd class="text-ink-700">Atur jadwal, pantau LogBook &amp; stok, validasi surat permohonan di kotanya.</dd>
-				</div>
-				<div class="grid grid-cols-[8.5rem_1fr] gap-3 py-3">
-					<dt class="font-semibold text-ink-900">Manager Retail</dt>
-					<dd class="text-ink-700">Validasi surat permohonan produk.</dd>
-				</div>
-				<div class="grid grid-cols-[8.5rem_1fr] gap-3 py-3">
-					<dt class="font-semibold text-ink-900">Admin Wilayah</dt>
-					<dd class="text-ink-700">Barang masuk, stok opname, dan validasi surat produk jual di provinsinya.</dd>
-				</div>
-				<div class="grid grid-cols-[8.5rem_1fr] gap-3 py-3">
-					<dt class="font-semibold text-ink-900">Admin</dt>
-					<dd class="text-ink-700">Kelola data master, akun, dan hak akses.</dd>
-				</div>
-			</dl>
-		</div>
-		<p class="px-12 pb-8 text-xs text-ink-600">&copy; <?= date('Y') ?> Primaderma · Prima Field · Penggunaan internal</p>
-	</aside>
-
 	<!-- Form -->
 	<main class="flex flex-1 items-center justify-center px-4 py-10 sm:px-8">
 		<div class="w-full max-w-sm">
-			<div class="mb-8 flex items-center gap-3 lg:hidden">
-				<span class="grid h-10 w-10 place-items-center rounded-md bg-accent font-display text-lg font-bold tracking-tight text-white" aria-hidden="true">PF</span>
+			<div class="mb-10 flex items-center gap-3">
+				<span class="grid h-10 w-10 place-items-center rounded-md bg-accent text-lg font-bold tracking-tight text-white" aria-hidden="true">PF</span>
 				<div class="leading-tight">
-					<p class="font-display text-xl font-semibold text-ink-900">Prima Field</p>
+					<p class="text-xl font-semibold text-ink-900">Prima Field</p>
 					<p class="text-xs text-ink-600">by Primaderma</p>
 				</div>
 			</div>
 
-			<h1 class="text-3xl font-semibold text-ink-900">Masuk</h1>
+			<h1 class="text-2xl text-ink-900">Masuk</h1>
 			<p class="mt-1 text-sm text-ink-600">Gunakan email dan kata sandi yang diberikan Admin.</p>
 
 			<?php if ($error): ?>
@@ -83,14 +49,15 @@
 					</div>
 					<div class="relative mt-1.5">
 						<input id="password" name="password" type="password" required autocomplete="current-password"
-							class="<?= UI_INPUT ?> !mt-0 pr-28" placeholder="••••••••">
-						<button type="button" class="absolute inset-y-1 right-1 rounded px-3 text-xs font-semibold text-ink-700 hover:bg-paper" aria-controls="password" aria-pressed="false" data-password-toggle>Lihat</button>
+							class="<?= UI_INPUT ?> !mt-0 pr-12">
+						<button type="button" class="absolute inset-y-px right-px grid w-11 place-items-center rounded-r-[5px] text-ink-600 transition-colors hover:bg-paper hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent" aria-controls="password" aria-pressed="false" aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi" data-password-toggle><?= icon('eye', 'h-5 w-5') ?><span class="hidden" data-icon-hide><?= icon('eye-slash', 'h-5 w-5') ?></span></button>
 					</div>
 				</div>
-				<label class="flex min-h-10 items-center gap-2.5 text-sm text-ink-700">
+				<label class="flex min-h-11 items-center gap-2.5 text-sm text-ink-700">
 					<input type="checkbox" name="remember" class="h-4 w-4 rounded border-line-500 text-accent focus:ring-accent"> Ingat saya <span class="text-xs text-ink-600">(30 hari di perangkat ini)</span>
 				</label>
 				<button type="submit" class="<?= UI_BTN_PRIMARY ?> w-full min-h-11 text-base">Masuk</button>
+				<?php if (is_https()): ?><p class="flex items-center justify-center gap-1.5 text-xs text-ink-600"><?= icon('lock', 'h-3.5 w-3.5') ?> Koneksi aman terenkripsi (HTTPS)</p><?php endif; ?>
 			<?= form_close() ?>
 
 			<?php if ($demo): ?>
@@ -114,6 +81,7 @@
 				<p class="mt-3 text-center text-xs text-ink-600">Hanya tersedia di mode development — otomatis hilang di production.</p>
 			</div>
 			<?php endif; ?>
+			<p class="mt-10 text-xs text-ink-600">&copy; <?= date('Y') ?> Primaderma · Penggunaan internal</p>
 		</div>
 	</main>
 </div>

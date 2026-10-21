@@ -8,6 +8,7 @@
 #   bash tools/tests/run.sh js                 cek error JS & pelanggaran CSP di browser
 #   bash tools/tests/run.sh audit              E2E sambil merekam log MySQL → cari UPDATE/DELETE tanpa WHERE
 #   bash tools/tests/run.sh methods            cek konvensi panjang method (≤ 10 baris)
+#   bash tools/tests/run.sh perf               ukur kecepatan semua halaman per role (server uji) → tools/tests/perf/hasil/
 #   bash tools/tests/run.sh all                methods + e2e + js (+ compare bila baseline ada)
 #   bash tools/tests/run.sh serve              nyalakan server uji + data demo baru untuk dicoba manual (Ctrl+C)
 #   bash tools/tests/run.sh clean              hapus database uji, hasil uji, dan berkas tanda tangan uji
@@ -151,6 +152,7 @@ case "$cmd" in
 	js)       setup; node "$TESTS/regression/js-check.js" ;;
 	audit)    setup; run_audit "$@" ;;
 	methods)  "$PHP" "$TESTS/regression/method-stats.php" --check "$ROOT/application" ;;
+	perf)     export PF_TEST_COMPRESS=1; setup; node "$TESTS/perf/speed.js" app ;;
 	all)
 		code=0
 		"$PHP" "$TESTS/regression/method-stats.php" --check "$ROOT/application" > /dev/null && echo "  ok    panjang method" || { echo "  GAGAL panjang method (run.sh methods)"; code=1; }

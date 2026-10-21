@@ -46,8 +46,8 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 
 	<link rel="preload" href="<?= base_url('assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2') ?>" as="font" type="font/woff2" crossorigin>
 	<link rel="stylesheet" href="<?= base_url('assets/css/app.css?v='.@filemtime(FCPATH.'assets/css/app.css')) ?>">
-	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%239A3038%27/%3E%3Ctext x=%2716%27 y=%2722%27 text-anchor=%27middle%27 font-family=%27Georgia,serif%27 font-size=%2715%27 font-weight=%27700%27 fill=%27white%27%3EPF%3C/text%3E%3C/svg%3E">
-	<meta name="theme-color" content="#FAF7F4">
+	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%239A3038%27/%3E%3Ctext x=%2716%27 y=%2722%27 text-anchor=%27middle%27 font-family=%27Arial,sans-serif%27 font-size=%2715%27 font-weight=%27700%27 fill=%27white%27%3EPF%3C/text%3E%3C/svg%3E">
+	<meta name="theme-color" content="#F7F6F6">
 	<meta name="csrf-name" content="<?= $this->security->get_csrf_token_name() ?>">
 	<meta name="csrf-hash" content="<?= $this->security->get_csrf_hash() ?>">
 	<meta name="base-url" content="<?= rtrim(site_url(), '/') ?>">
@@ -68,9 +68,9 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 
 	<div class="flex h-16 shrink-0 items-center gap-3 border-b border-line-200 px-4">
 		<a href="<?= site_url('dashboard') ?>" class="flex items-center gap-3 rounded-md">
-			<span class="grid h-9 w-9 place-items-center rounded-md bg-accent font-display text-base font-bold tracking-tight text-white" aria-hidden="true">PF</span>
+			<span class="grid h-9 w-9 place-items-center rounded-md bg-accent text-base font-bold tracking-tight text-white" aria-hidden="true">PF</span>
 			<span class="leading-tight">
-				<span class="block font-display text-lg font-semibold text-ink-900">Prima Field</span>
+				<span class="block text-lg font-semibold text-ink-900">Prima Field</span>
 				<span class="block text-xs text-ink-600">by Primaderma</span>
 			</span>
 		</a>
@@ -83,7 +83,7 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 		<ul class="space-y-0.5">
 			<?php foreach ($menu as $i => $item): ?>
 				<?php if (isset($item['heading'])): ?>
-					<li class="px-3 pb-1.5 <?= $i ? 'pt-5' : '' ?> text-xs font-semibold uppercase tracking-wider text-ink-600"><?= html_escape($item['heading']) ?></li>
+					<li class="px-3 pb-1.5 <?= $i ? 'pt-5' : '' ?> text-xs font-semibold text-ink-600"><?= html_escape($item['heading']) ?></li>
 				<?php else: ?>
 					<li><?= $nav_link($item['url'], $item['label'], $item['icon'], ! empty($item['active']), ! empty($item['badge']) ? $item['badge'] : 0) ?></li>
 				<?php endif; ?>
@@ -102,7 +102,7 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 <nav class="fixed inset-y-0 left-0 z-30 hidden w-24 flex-col border-r border-line-200 bg-white md:flex xl:hidden" aria-label="Menu utama">
 	<div class="flex h-1 shrink-0" aria-hidden="true"><span class="flex-1 bg-brand-pink-400"></span><span class="flex-1 bg-brand-peach-300"></span><span class="flex-1 bg-brand-cream-200"></span><span class="flex-1 bg-brand-mint-200"></span></div>
 	<a href="<?= site_url('dashboard') ?>" class="grid h-16 shrink-0 place-items-center border-b border-line-200" aria-label="Prima Field — Beranda">
-		<span class="grid h-9 w-9 place-items-center rounded-md bg-accent font-display text-base font-bold tracking-tight text-white" aria-hidden="true">PF</span>
+		<span class="grid h-9 w-9 place-items-center rounded-md bg-accent text-base font-bold tracking-tight text-white" aria-hidden="true">PF</span>
 	</a>
 	<ul class="scrollbar-thin flex-1 space-y-1 overflow-y-auto px-1.5 py-2">
 		<?php foreach ($items as $it): $on = ! empty($it['active']); ?>
@@ -151,8 +151,8 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 	<header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line-200 bg-white px-4 sm:px-6">
 		<!-- Merek di HP (rel/sidebar menampilkannya di layar lebih besar) -->
 		<a href="<?= site_url('dashboard') ?>" class="flex min-h-11 items-center gap-2 md:hidden" aria-label="Prima Field — Beranda">
-			<span class="grid h-8 w-8 place-items-center rounded-md bg-accent font-display text-sm font-bold tracking-tight text-white" aria-hidden="true">PF</span>
-			<span class="font-display text-base font-semibold text-ink-900">Prima Field</span>
+			<span class="grid h-8 w-8 place-items-center rounded-md bg-accent text-sm font-bold tracking-tight text-white" aria-hidden="true">PF</span>
+			<span class="text-base font-semibold text-ink-900">Prima Field</span>
 		</a>
 		<?php if ( ! $tabbar): ?>
 		<button type="button" class="<?= UI_ICON_BTN ?> -ml-2 order-first md:hidden" data-sidebar-open aria-controls="sidebar" aria-expanded="false" aria-label="Buka menu">
@@ -214,7 +214,7 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 			</div>
 
 			<div class="relative border-l border-line-200 pl-2 sm:pl-3">
-				<button type="button" class="flex min-h-10 items-center gap-3 rounded-md px-1 text-left transition-colors hover:bg-paper" data-dropdown-toggle="#user-menu" aria-label="Menu akun <?= html_escape($user['nama_lengkap']) ?>">
+				<button type="button" class="flex min-h-11 items-center gap-3 rounded-md px-1 text-left transition-colors hover:bg-paper lg:min-h-10" data-dropdown-toggle="#user-menu" aria-label="Menu akun <?= html_escape($user['nama_lengkap']) ?>">
 					<?= avatar($user['nama_lengkap'], 'h-9 w-9 text-sm') ?>
 					<span class="hidden leading-tight sm:block">
 						<span class="block text-sm font-semibold text-ink-900"><?= html_escape($user['nama_lengkap']) ?></span>

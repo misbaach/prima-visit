@@ -2,7 +2,6 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-$first = explode(' ', $user['nama_lengkap'])[0];
 $area  = $wilayah && $wilayah['nama'] ? $wilayah['nama'] : 'wilayah Anda';
 $kpi   = array(
 	array('label' => 'Toko aktif', 'value' => $stock_kpi['stores'], 'note' => $area, 'url' => 'stok'),
@@ -15,9 +14,8 @@ $kpi   = array(
 
 <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 	<div>
-		<p class="text-sm text-ink-600"><?= tanggal_indo(date('Y-m-d')) ?></p>
-		<h1 class="mt-1 text-2xl text-ink-900 sm:text-3xl">Halo, <?= html_escape($first) ?></h1>
-		<p class="mt-1 text-sm text-ink-600">Stok Produk Jual di toko <?= html_escape($area) ?>: barang masuk, stok opname, dan permintaan produk jual.</p>
+		<h1 class="text-2xl text-ink-900">Hari ini</h1>
+		<p class="mt-1 text-sm text-ink-600"><?= tanggal_indo(date('Y-m-d')) ?> · Stok produk jual toko <?= html_escape($area) ?></p>
 	</div>
 	<?php if ($can['stok']): ?>
 		<a href="<?= site_url('stok') ?>" class="<?= UI_BTN_PRIMARY ?>"><?= icon('plus', 'h-4 w-4') ?> Catat barang masuk</a>

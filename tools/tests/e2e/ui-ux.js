@@ -1,4 +1,3 @@
-const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 const fs = require('fs');
 const B = env.BASE + '/index.php';
@@ -9,7 +8,7 @@ let failures = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failures++; };
 
 (async () => {
-  const browser = await chromium.launch(env.browserOptions());
+  const browser = await env.launch();
   const errors = [];
   async function login(email, vp) {
     const p = await (await browser.newContext({ viewport: vp || { width: 1366, height: 900 } })).newPage();
@@ -91,11 +90,14 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await ad.$eval('[data-request-table] tbody tr td:last-child', td => /Lihat|Tinjau/.test(td.textContent)), 'Kolom aksi di posisi paling kanan');
 
   await ad.goto(B + '/dashboard');
+  if (env.BROWSER === 'webkit') console.log('INFO Safari/WebKit: Tab hanya berpindah antar isian form (Option+Tab ke tautan, tidak bisa ditiru di Windows) — cek skip link & outline fokus dilewati');
+  else {
   await ad.keyboard.press('Tab');
   ok((await ad.evaluate(() => document.activeElement.textContent.trim())) === 'Lewati ke konten' && await ad.isVisible('a[href="#konten"]'), 'Tab pertama: tautan "Lewati ke konten" terlihat');
   await ad.keyboard.press('Tab');
   const outline = await ad.evaluate(() => { const s = getComputedStyle(document.activeElement); return s.outlineStyle + ' ' + s.outlineColor; });
   ok(/solid rgb\(154, 48, 56\)/.test(outline), 'Fokus keyboard: outline aksen #9A3038 (' + outline + ')');
+  }
   const active = ad.locator('#sidebar a[aria-current="page"]');
   ok(await active.count() === 1 && (await active.textContent()).includes('Dashboard') && await active.locator('span.bg-accent').count() === 1, 'Menu aktif: aria-current + bilah kiri aksen');
 

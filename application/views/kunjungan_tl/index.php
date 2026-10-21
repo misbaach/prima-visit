@@ -10,7 +10,7 @@
 		<section class="<?= UI_CARD ?>" aria-labelledby="tlv-aktif">
 			<div class="flex flex-wrap items-start justify-between gap-3 border-b border-line-200 px-5 py-4">
 				<div class="min-w-0">
-					<p class="text-xs font-semibold uppercase tracking-wide text-ink-600">Sedang berkunjung</p>
+					<p class="text-xs font-semibold text-ink-600">Sedang berkunjung</p>
 					<h2 id="tlv-aktif" class="mt-1 text-lg font-semibold text-ink-900"><?= html_escape($active['toko']) ?></h2>
 					<p class="text-sm text-ink-600"><?= html_escape($active['retailer']) ?> · <?= html_escape($active['kota']) ?></p>
 					<?php if ($active['alamat']): ?><p class="mt-1 flex items-start gap-1.5 text-sm text-ink-600"><?= icon('map-pin', 'mt-0.5 h-4 w-4 shrink-0') ?><?= html_escape($active['alamat']) ?></p><?php endif; ?>

@@ -33,31 +33,31 @@ module.exports = {
 				},
 				// Aksen utama = brand-pink-700 (mawar tua): teks putih 7,4:1, ring fokus vs putih 7,4:1
 				accent: { DEFAULT: '#9A3038', strong: '#7A1623', soft: '#FFE8E8' },
-				// Netral hangat — palet brand terlalu terang untuk teks & garis
+				// Netral nyaris abu murni dengan sedikit rona pink brand (bukan krem/beige) — palet brand terlalu terang untuk teks & garis
 				ink: {
-					900: '#2B211E', // teks utama (14,7:1 di paper)
-					700: '#4A3F3A', // teks sekunder
-					600: '#5F5450', // teks muted — batas minimum untuk teks
-					500: '#766A65', // ikon & placeholder saja (5,2:1 di putih)
+					900: '#1F1B1D', // teks utama (17:1 di putih)
+					700: '#433C3F', // teks sekunder
+					600: '#5A5357', // teks muted — batas minimum untuk teks (≥ 5,6:1 di semua tint)
+					500: '#716A6E', // ikon & placeholder saja (5,3:1 di putih)
 				},
 				line: {
-					100: '#F2ECE7', // latar netral sekunder (tab, chip)
-					200: '#E7DED8', // pemisah dekoratif
-					300: '#D5CAC3', // border kartu & tabel
-					500: '#8C807A', // border input & kontrol (3,8:1 — WCAG 1.4.11)
+					100: '#F1EFF0', // latar netral sekunder (tab, chip, avatar)
+					200: '#E5E1E3', // pemisah dekoratif
+					300: '#D3CDD0', // border kartu & tabel
+					500: '#8A8286', // border input & kontrol (3,7:1 — WCAG 1.4.11)
 				},
-				paper: '#FAF7F4', // latar halaman
+				paper: '#F7F6F6', // latar halaman
 				// Grafik: seri tervalidasi (dataviz validate_palette: semua PASS), teks sumbu memakai token teks
 				viz: {
 					series: '#BF4B51',
-					grid:   '#E7DED8',
-					axis:   '#D5CAC3',
-					muted:  '#5F5450',
+					grid:   '#E5E1E3',
+					axis:   '#D3CDD0',
+					muted:  '#5A5357',
 				},
 			},
 			fontFamily: {
+				// Satu keluarga saja. Serif display (Fraunces) dibuang Okt 2026: pasangan serif + krem + terakota terbaca seperti templat AI
 				sans: ['"Plus Jakarta Sans Variable"', '"Plus Jakarta Sans"', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
-				display: ['"Fraunces Variable"', 'Fraunces', 'Georgia', '"Times New Roman"', 'serif'],
 			},
 		},
 	},

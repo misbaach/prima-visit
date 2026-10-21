@@ -1,4 +1,4 @@
-const { chromium, request } = require('playwright-core');
+const { request } = require('playwright-core');
 const env = require('../lib/env');
 const fs = require('fs');
 const A = env.BASE + '/index.php', B = env.BASE_PLAIN + '/index.php';
@@ -7,7 +7,7 @@ let failures = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failures++; };
 
 (async () => {
-  const b = await chromium.launch(env.browserOptions());
+  const b = await env.launch();
   const page = async (base) => { const p = await (await b.newContext()).newPage(); return p; };
   const loginAs = async (p, base, email, pass) => { await p.goto(base + '/login'); await p.fill('#email', email); await p.fill('#password', pass); await p.click('button[type=submit]'); await p.waitForLoadState('networkidle'); return p.url(); };
 

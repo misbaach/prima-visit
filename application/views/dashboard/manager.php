@@ -23,7 +23,6 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /** @var string[]|null $kota_tanpa_tl Manager Retail: kota (tanpa TL) yang BA-nya dipantau langsung */
 
 $is_admin   = ($role === 'admin');
-$first_name = explode(' ', $user['nama_lengkap'])[0];
 $chart_max  = max(array_column($chart, 'value'));
 $axis_max   = max(20, (int) ceil($chart_max / 20) * 20);
 $axis_step  = max(20, (int) ceil($axis_max / 5 / 20) * 20);
@@ -43,9 +42,8 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 
 <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 	<div>
-		<p class="text-sm text-ink-600"><?= tanggal_indo($today) ?></p>
-		<h1 class="mt-1 text-2xl font-semibold tracking-tight text-ink-900">Selamat datang, <?= html_escape($first_name) ?></h1>
-		<p class="mt-1 text-sm text-ink-600">Ringkasan kunjungan, LogBook, dan stok produk jual <?= $scope_label ?> hari ini.</p>
+		<h1 class="text-2xl text-ink-900">Hari ini</h1>
+		<p class="mt-1 text-sm text-ink-600"><?= tanggal_indo($today) ?> · <?= $scope_label ?></p>
 	</div>
 	<div class="flex flex-wrap gap-2">
 		<?php if ($can['export']): ?>
@@ -92,10 +90,14 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 	<div class="border-b border-line-200 p-4 sm:p-5 xl:border-0">
 		<p class="text-sm font-medium text-ink-600">LogBook hari ini</p>
 		<p class="mt-1.5 text-2xl font-semibold sm:mt-2 sm:text-3xl text-ink-900 tabular"><?= $kpi['logbook_today'] ?></p>
+		<?php if ($kpi['logbook_yday']): ?>
 		<p class="mt-1 inline-flex items-center gap-1 text-sm text-ink-600">
 			<?= icon($logbook_delta >= 0 ? 'trend-up' : 'trend-down', 'h-4 w-4') ?>
 			<?= ($logbook_delta >= 0 ? '+' : '−').abs($logbook_delta) ?>% vs kemarin (<?= $kpi['logbook_yday'] ?>)
 		</p>
+		<?php else: ?>
+		<p class="mt-1 text-sm text-ink-600">Kemarin tidak ada entri</p>
+		<?php endif; ?>
 	</div>
 
 	<div class="border-r border-line-200 p-4 sm:p-5 xl:border-0">
@@ -228,16 +230,15 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
 			<div>
 				<h2 class="text-base font-semibold text-ink-900">Kunjungan Hari Ini</h2>
-				<p class="text-sm text-ink-600">Pantauan check-in &amp; check-out Beauty Advisor</p>
 			</div>
 			<a href="<?= site_url('riwayat/kunjungan') ?>" class="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat semua <?= icon('chevron-right', 'h-4 w-4') ?></a>
 		</div>
 		<?php if ( ! $visits_today): ?>
 			<p class="px-5 py-6 text-center text-sm text-ink-600"><?= isset($holidays[$today]) ? 'Hari ini libur tim.' : 'Belum ada kunjungan terjadwal hari ini.' ?></p>
 		<?php else: ?>
-		<div class="overflow-x-auto scrollbar-thin">
+		<div class="overflow-x-auto scrollbar-thin" tabindex="0" role="region" aria-label="Kunjungan hari ini">
 			<table data-cards class="min-w-full text-sm">
-				<thead class="whitespace-nowrap bg-paper text-left text-xs font-medium uppercase tracking-wide text-ink-600">
+				<thead class="whitespace-nowrap bg-paper text-left text-xs font-medium text-ink-600">
 					<tr>
 						<th scope="col" data-card="title" class="px-5 py-3">Beauty Advisor</th>
 						<th scope="col" class="px-3 py-3">Toko</th>
@@ -300,9 +301,8 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
 			<div>
 				<h2 class="text-base font-semibold text-ink-900">LogBook Terbaru</h2>
-				<p class="text-sm text-ink-600">Entri terakhir dari BA<?= $wilayah ? ' di wilayah Anda' : '' ?></p>
 			</div>
-			<a href="<?= site_url('logbook') ?>" class="inline-flex items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Riwayat LogBook <?= icon('chevron-right', 'h-4 w-4') ?></a>
+			<a href="<?= site_url('logbook') ?>" class="-my-2 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Riwayat LogBook <?= icon('chevron-right', 'h-4 w-4') ?></a>
 		</div>
 		<?php if ( ! $latest): ?>
 			<p class="px-5 py-6 text-center text-sm text-ink-600">Belum ada LogBook.</p>
@@ -373,7 +373,7 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 		<?php if ( ! $team_schedule): ?>
 			<p class="px-5 py-6 text-center text-sm text-ink-600">Belum ada jadwal tim minggu ini.</p>
 		<?php else: ?>
-		<div class="overflow-x-auto scrollbar-thin">
+		<div class="overflow-x-auto scrollbar-thin" tabindex="0" role="region" aria-label="Jadwal tim minggu ini">
 			<table data-matrix class="min-w-full text-sm">
 				<thead>
 					<tr class="text-xs text-ink-600">

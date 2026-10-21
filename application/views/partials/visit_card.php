@@ -21,8 +21,8 @@
 		<div class="border-b border-brand-pink-200 bg-brand-pink-50 px-5 py-5">
 			<div class="flex items-start justify-between gap-3">
 				<div class="min-w-0">
-					<p class="text-xs font-semibold uppercase tracking-wider text-brand-pink-800">Kunjungan hari ini · <?= html_escape($visit['retailer']) ?></p>
-					<h2 class="mt-1 font-display text-2xl font-semibold text-ink-900"><?= html_escape($visit['toko']) ?></h2>
+					<p class="text-xs font-semibold text-brand-pink-800">Kunjungan hari ini · <?= html_escape($visit['retailer']) ?></p>
+					<h2 class="mt-1 text-2xl font-semibold text-ink-900"><?= html_escape($visit['toko']) ?></h2>
 					<p class="mt-1 flex items-start gap-1.5 text-sm text-ink-700">
 						<?= icon('map-pin', 'mt-0.5 h-4 w-4 shrink-0') ?>
 						<span><?= html_escape($visit['alamat']) ?> · <?= html_escape($visit['kota']) ?></span>

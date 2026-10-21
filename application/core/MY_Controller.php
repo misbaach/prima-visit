@@ -28,10 +28,10 @@ class MY_Controller extends CI_Controller {
 	/** @var array|NULL */
 	protected $region;
 
-	/** @var int[]|NULL cakupan kota penuh user (sebelum dipersempit halaman pemantauan BA) */
+	/** @var int[]|NULL */
 	protected $region_ids;
 
-	/** @var bool halaman pemantauan BA: Manager Retail hanya melihat kota tanpa TL aktif */
+	/** @var bool */
 	protected $ba_monitoring = FALSE;
 
 	public function __construct()
@@ -123,7 +123,6 @@ class MY_Controller extends CI_Controller {
 		$this->region = $this->user_model->region_info($this->user, MY_Model::wilayah(), $without_tl);
 	}
 
-	/** Jalankan $work dalam cakupan pemantauan BA (Manager Retail: kota tanpa TL) */
 	protected function _within_ba_scope(callable $work)
 	{
 		return MY_Model::within($this->user_model->ba_city_ids($this->user), $work);
@@ -194,7 +193,7 @@ class MY_Controller extends CI_Controller {
 	}
 
 	/**
-	 * @return array page_no, pages, offset
+	 * @return array
 	 */
 	protected function paginate($total, $per_page)
 	{

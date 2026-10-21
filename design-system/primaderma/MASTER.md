@@ -32,15 +32,18 @@ Tombol primer, fokus, menu aktif. Teks putih 7,4:1; outline fokus vs putih 7,4:1
 Dipilih dari pink karena paling melekat pada citra kosmetik Primaderma; mint/cream yang digelapkan menjadi zaitun.
 
 ### Netral (wajib — palet brand terlalu terang untuk teks & garis)
+Nyaris abu murni dengan sedikit rona pink brand — **bukan krem/beige** (diganti Okt 2026: latar krem + serif + aksen terakota
+terbaca seperti templat AI). Warna brand hanya muncul lewat aksen, status, dan tint latar.
+
 | Token | Hex | Peran | Kontras |
 |---|---|---|---|
-| `paper` | `#FAF7F4` | latar halaman | — |
-| `ink-900` | `#2B211E` | teks utama | 14,7:1 |
-| `ink-700` | `#4A3F3A` | teks sekunder | ≥ 7,7:1 di semua tint |
-| `ink-600` | `#5F5450` | teks muted — **minimum untuk teks** | ≥ 5,5:1 di semua tint |
-| `ink-500` | `#766A65` | ikon & placeholder saja | 5,2:1 di putih, 3,9:1 di tint-200 |
-| `line-100/200/300` | `#F2ECE7` / `#E7DED8` / `#D5CAC3` | latar sekunder, pemisah, border kartu/tabel | dekoratif |
-| `line-500` | `#8C807A` | **border input & kontrol** | 3,8:1 (WCAG 1.4.11) |
+| `paper` | `#F7F6F6` | latar halaman | — |
+| `ink-900` | `#1F1B1D` | teks utama | 17:1 di putih |
+| `ink-700` | `#433C3F` | teks sekunder | ≥ 4,5:1 di semua tint |
+| `ink-600` | `#5A5357` | teks muted — **minimum untuk teks** | ≥ 5,6:1 di semua tint |
+| `ink-500` | `#716A6E` | ikon & placeholder saja | 5,3:1 di putih, 4,9:1 di paper |
+| `line-100/200/300` | `#F1EFF0` / `#E5E1E3` / `#D3CDD0` | latar sekunder (tab, chip, avatar), pemisah, border kartu/tabel | dekoratif |
+| `line-500` | `#8A8286` | **border input & kontrol** | 3,7:1 di putih, 3,5:1 di paper (WCAG 1.4.11) |
 
 Merah Tailwind (`red-700`) khusus untuk error validasi & aksi destruktif.
 
@@ -56,13 +59,14 @@ Merah Tailwind (`red-700`) khusus untuk error validasi & aksi destruktif.
 
 Selalu lewat `status_badge($status)`. Jenis produk (`type_badge`) memakai badge netral + penanda warna kecil, **bukan** warna status.
 
-## 3. Tipografi (2 keluarga, di-host sendiri di `assets/fonts`, lisensi OFL)
-- **Plus Jakarta Sans** (Tokotype, Indonesia) — seluruh UI, form, tabel; angka tabel `.tabular`.
-- **Fraunces** (sumbu SOFT) — hanya `h1` judul halaman, wordmark, judul kartu kunjungan.
+## 3. Tipografi (1 keluarga, di-host sendiri di `assets/fonts`, lisensi OFL)
+- **Plus Jakarta Sans** (Tokotype, Indonesia) — seluruh UI termasuk judul & wordmark; angka tabel `.tabular`.
+- Hierarki lewat **ukuran & bobot**, bukan keluarga kedua. `h1` otomatis bobot 700 + tracking −0,02em (`app.css`).
+- Label dan header tabel **sentence case** — tanpa `uppercase` + `tracking-wide` (eyebrow kapital).
 
 | Elemen | Ukuran |
 |---|---|
-| Judul halaman (`h1`, otomatis Fraunces) | 24–28 px |
+| Judul halaman (`h1`, bobot 700) | 24 px |
 | Judul seksi | 16 px semibold |
 | Isi & tabel | 14 px |
 | Input | 16 px di layar kecil (cegah zoom iOS), 14 px ≥ sm |
@@ -129,6 +133,15 @@ BA bekerja di HP, TL & Admin Wilayah sering di tablet. Rancang dari HP dulu, lal
 
 ## 7. Jangan
 Gradient, lingkaran dekoratif, ikon dalam kotak tanpa fungsi, emoji, ungu, teks marketing, warna mentah (`#…`, `slate-*`, `stone-*`) di view, teks `ink-500` di latar tint-200, status yang hanya dibedakan warna.
+
+Pola "templat AI" yang sudah dibuang (Okt 2026) — jangan dikembalikan:
+- Serif display untuk judul + latar krem + aksen terakota.
+- Sapaan sebagai judul ("Selamat datang, …", "Halo, …", "Semangat …!"). Judul dashboard = **Hari ini**, subjudul = tanggal · cakupan data.
+- Eyebrow kapital kecil berjarak lebar di atas judul/kartu/grup menu.
+- Login split-screen dengan panel daftar fitur/peran — login cukup wordmark + form.
+- Subjudul kartu yang hanya mengulang judul ("LogBook Terbaru / Entri terakhir dari BA"). Subjudul hanya bila menambah info (filter, batas, periode).
+- Persentase perubahan terhadap nol ("+0% vs kemarin (0)") — tampilkan teks biasa.
+- Avatar inisial berwarna di setiap baris tabel — avatar netral (`line-100`), warna brand untuk status saja.
 
 ## 8. Verifikasi (Oktober 2026)
 - axe-core 4.13 (WCAG 2 A/AA) di 14 halaman 3 role: **0 pelanggaran** (termasuk kontras).

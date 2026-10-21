@@ -37,6 +37,7 @@ if ( ! $all)
 		</select>
 		<?php endif; ?>
 		<div class="col-span-2 flex flex-wrap gap-2 md:col-span-3 xl:col-span-full xl:justify-end" data-filter-actions>
+			<?= filter_toggle() ?>
 			<a href="<?= site_url('logbook') ?>" class="<?= UI_BTN ?>">Reset</a>
 			<button type="submit" class="<?= UI_BTN_PRIMARY ?>"><?= icon('filter', 'h-4 w-4') ?> Terapkan</button>
 		</div>

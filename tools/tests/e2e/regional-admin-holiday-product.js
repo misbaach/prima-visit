@@ -1,4 +1,3 @@
-const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 const B = env.BASE;
 const sql = env.sql;
@@ -9,7 +8,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++;
   sql("INSERT INTO user_permissions (user_id, permission_id, boleh_akses) SELECT 6, id, 1 FROM permissions WHERE kode_fitur IN ('master.produk','jadwal.view','jadwal.holiday')");
   const provCities = sql("SELECT c.id FROM cities c JOIN users u ON u.id=6 WHERE c.provinsi_kode=u.provinsi_kode ORDER BY c.id").split(/\s+/).map(Number);
   const outside = Number(sql("SELECT c.id FROM cities c JOIN users u ON u.id=6 WHERE c.provinsi_kode<>u.provinsi_kode LIMIT 1"));
-  const browser = await chromium.launch(env.browserOptions());
+  const browser = await env.launch();
   const errors = [];
   const login = async email => {
     const p = await (await browser.newContext()).newPage();
