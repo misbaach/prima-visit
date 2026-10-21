@@ -103,7 +103,7 @@ $render_cell = function ($row, $d) use ($today, $can_manage) {
 		<table data-matrix class="min-w-full text-sm">
 			<thead>
 				<tr class="border-b border-line-200 bg-paper">
-					<th scope="col" class="sticky left-0 z-10 bg-paper px-5 py-3 text-left text-xs font-medium uppercase tracking-wide text-ink-600">Beauty Advisor</th>
+					<th scope="col" class="sticky left-0 z-10 bg-paper px-5 py-3 text-left text-xs font-medium text-ink-600">Beauty Advisor</th>
 					<?php foreach ($days as $d):
 						$is_today = $d === $today;
 						$hol = isset($holidays[$d]) ? $holidays[$d] : NULL; ?>

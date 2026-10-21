@@ -1,4 +1,3 @@
-const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 const fs = require('fs');
 const B = env.BASE + '/index.php';
@@ -9,7 +8,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 const TTD = env.TTD;
 
 (async () => {
-  const browser = await chromium.launch(env.browserOptions());
+  const browser = await env.launch();
   const errors = [];
   async function login(email, vp) {
     const p = await (await browser.newContext({ viewport: vp || { width: 1366, height: 900 } })).newPage();

@@ -1,4 +1,3 @@
-const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 
 const SKIP = /(logout|as_role|export|\/pdf\/|\.xlsx|\/hapus|\/batal|libur_hapus|checkin|checkout|kirim_email|cari_customer|wilayah\/|#)/;
@@ -8,7 +7,7 @@ const EXTRA = ['akun/password', 'akun/tanda_tangan', 'permohonan/buat', 'logbook
 const NOISE = /kaspersky|kis\.v2|Failed to load resource/i;   // antivirus lokal; status dokumen dicek terpisah
 
 (async () => {
-  const browser = await chromium.launch(env.browserOptions());
+  const browser = await env.launch();
   const problems = [];
   let pages = 0;
   for (const account of [null, ...ACCOUNTS]) {

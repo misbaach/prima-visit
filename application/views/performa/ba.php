@@ -189,7 +189,7 @@ $actions = '<a href="'.site_url('logbook').'?'.http_build_query(array('ba' => $b
 		<?php if ( ! $visits): ?>
 			<p class="px-5 py-6 text-sm text-ink-600">Belum ada kunjungan.</p>
 		<?php else: ?>
-		<div class="<?= UI_TABLE_WRAP ?>">
+		<div class="<?= UI_TABLE_WRAP ?>" tabindex="0" role="region" aria-label="Kunjungan bulan ini">
 			<table data-cards class="min-w-full divide-y divide-line-100 text-sm">
 				<thead class="bg-paper"><tr>
 					<th scope="col" data-card="title" class="<?= UI_TH ?>">Tanggal</th>

@@ -1,4 +1,3 @@
-const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 const { execSync } = require('child_process');
 const fs = require('fs');
@@ -10,7 +9,7 @@ let failures = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failures++; };
 
 (async () => {
-  const browser = await chromium.launch(env.browserOptions());
+  const browser = await env.launch();
   const errors = [];
   async function login(email, vp) {
     const p = await (await browser.newContext({ viewport: vp || { width: 1280, height: 900 } })).newPage();

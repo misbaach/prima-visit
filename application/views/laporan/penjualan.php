@@ -3,7 +3,7 @@
 $actions = '';
 if ($can_export)
 {
-	$actions = '<a href="'.site_url('laporan/export').'?'.http_build_query(array('periode' => $periode, 'kota' => $kota ?: NULL, 'toko' => $toko ?: NULL)).'" class="'.UI_BTN_PRIMARY.'">'.icon('download', 'h-4 w-4').' Ekspor Excel</a>';
+	$actions = '<a href="'.site_url('laporan/export').'?'.http_build_query(array('periode' => $periode, 'kota' => $kota ?: NULL, 'toko' => $toko ?: NULL)).'" class="'.UI_BTN.'">'.icon('download', 'h-4 w-4').' Ekspor Excel</a>';
 }
 
 $max_day  = max(1, max($daily));

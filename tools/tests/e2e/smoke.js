@@ -1,4 +1,3 @@
-const { chromium } = require('playwright-core');
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
 const sql = env.sql;
@@ -17,7 +16,7 @@ const TLS = {
 };
 
 (async () => {
-  const browser = await chromium.launch(env.browserOptions());
+  const browser = await env.launch();
   const errors = [];
   async function login(email) {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });

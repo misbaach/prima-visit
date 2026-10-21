@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Gangguan sementara · Prima Field</title>
+<style>
+	/* Palet Primaderma — inline karena halaman ini tampil saat aplikasi (termasuk database) sedang bermasalah */
+	body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: #F7F6F6; color: #1F1B1D;
+		font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5; }
+	.stripe { display: flex; height: 6px; } .stripe span { flex: 1; }
+	main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 48px 20px; }
+	.box { width: 100%; max-width: 440px; }
+	.code { margin: 0; font-size: 13px; font-weight: 600; color: #9A3038; letter-spacing: .02em; }
+	h1 { margin: 6px 0 0; font-size: 26px; line-height: 1.25; letter-spacing: -.01em; }
+	p { margin: 12px 0 0; font-size: 15px; color: #433C3F; }
+	a.btn { display: inline-flex; align-items: center; min-height: 44px; margin-top: 24px; padding: 0 18px; border-radius: 6px;
+		background: #9A3038; color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; }
+	a.btn:hover { background: #7E2730; }
+	a.btn:focus-visible { outline: 2px solid #9A3038; outline-offset: 2px; }
+	footer { padding: 16px 20px; font-size: 12px; color: #5A5357; text-align: center; }
+</style>
+</head>
+<body>
+	<div class="stripe" aria-hidden="true"><span style="background:#FF9D9D"></span><span style="background:#FFC5AA"></span><span style="background:#EEF8CD"></span><span style="background:#BBF1D2"></span></div>
+	<main>
+		<div class="box">
+			<p class="code">Gangguan sementara</p>
+			<h1>Layanan sedang bermasalah</h1>
+			<p>Permintaan Anda belum bisa diproses. Data Anda aman — coba lagi dalam beberapa menit. Bila berulang, hubungi Admin.</p>
+			<a class="btn" href="{HOME}">Coba lagi</a>
+		</div>
+	</main>
+	<footer>Prima Field · Primaderma</footer>
+</body>
+</html>

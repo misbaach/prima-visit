@@ -54,16 +54,16 @@
 		<section class="<?= UI_CARD ?> p-5">
 			<h2 class="text-base font-semibold text-ink-900">Panduan singkat</h2>
 			<ol class="mt-3 space-y-3 text-sm text-ink-600">
-				<li class="flex gap-3"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-pink-50 text-xs font-semibold text-accent-strong">1</span>Tekan <b class="font-medium text-ink-900">Mulai Kunjungan</b> begitu tiba di toko.</li>
-				<li class="flex gap-3"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-pink-50 text-xs font-semibold text-accent-strong">2</span>Isi LogBook untuk setiap customer. Sample otomatis memotong stok.</li>
-				<li class="flex gap-3"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-pink-50 text-xs font-semibold text-accent-strong">3</span>Tekan <b class="font-medium text-ink-900">Selesai Kunjungan</b> sebelum pulang.</li>
+				<li class="flex gap-3"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-pink-50 text-xs font-semibold text-accent-strong">1</span><span>Tekan <b class="font-medium text-ink-900">Mulai Kunjungan</b> begitu tiba di toko.</span></li>
+				<li class="flex gap-3"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-pink-50 text-xs font-semibold text-accent-strong">2</span><span>Isi LogBook untuk setiap customer. Sample otomatis memotong stok.</span></li>
+				<li class="flex gap-3"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-pink-50 text-xs font-semibold text-accent-strong">3</span><span>Tekan <b class="font-medium text-ink-900">Selesai Kunjungan</b> sebelum pulang.</span></li>
 			</ol>
 		</section>
 
 		<section class="<?= UI_CARD ?>">
 			<div class="flex items-center justify-between border-b border-line-200 px-5 py-4">
 				<h2 class="text-base font-semibold text-ink-900">Kunjungan Sebelumnya</h2>
-				<a href="<?= site_url('riwayat/kunjungan') ?>" class="text-sm font-medium text-accent-strong hover:text-brand-pink-800">Semua</a>
+				<a href="<?= site_url('riwayat/kunjungan') ?>" class="-my-2 inline-flex min-h-11 items-center px-2 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Semua</a>
 			</div>
 			<ul class="divide-y divide-line-100">
 				<?php foreach ($recent as $v): ?>

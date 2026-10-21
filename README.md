@@ -288,7 +288,7 @@ Perintah terpisah: `php index.php cron tutup_kunjungan`, `php index.php cron cek
 ## Deploy ke production
 
 1. Set `CI_ENV=production` di virtual host (Apache: `SetEnv CI_ENV production`). Ini mematikan login cepat, pesan error database, dan perintah `migrate fresh`.
-2. Isi environment variable database, jalankan `php index.php migrate` dan `php index.php migrate seed`.
+2. Isi environment variable database (atau `application/config/database.local.php` dengan kunci `hostname`, `database`, `username`, `password` — cara yang dipakai di cPanel, tempat environment variable tidak bisa diatur), jalankan `php index.php migrate` dan `php index.php migrate seed`. Tanpa akses Terminal: impor SQL hasil kedua perintah itu lewat phpMyAdmin.
 3. Pastikan `application/cache/sessions/`, `application/logs/`, dan `uploads/` (tanda tangan di `uploads/signatures/`) bisa ditulis web server. Isi `SIGNATURE_BASE_URL` dengan domain aplikasi (mis. `https://prima.domain.com`) bila base URL otomatis tidak sesuai.
 4. Jalankan `composer install --no-dev` (library PDF dompdf di `vendor/`).
 5. **Blokir akses web ke `application/`, `system/`, dan `vendor/`** di konfigurasi virtual host — jangan hanya mengandalkan `.htaccess`, karena Apache dengan `AllowOverride None` (default Laragon) mengabaikannya sehingga file sesi & tanda tangan bisa diunduh bila namanya diketahui. Contoh Apache:
@@ -302,7 +302,7 @@ Perintah terpisah: `php index.php cron tutup_kunjungan`, `php index.php cron cek
 
 ## Sistem desain
 
-Panduan tampilan (palet brand, token, status, tipografi, komponen, pola interaksi) ada di **`design-system/primaderma/MASTER.md`**. Ringkas: token warna di `tailwind.config.js`, komponen di konstanta `UI_*` & helper `application/helpers/ui_helper.php`, satu-satunya CSS kustom di `assets/src/app.css`, font di-host sendiri di `assets/fonts/` (Plus Jakarta Sans + Fraunces, lisensi OFL). Setelah mengubah view/token jalankan `npm run build`.
+Panduan tampilan (palet brand, token, status, tipografi, komponen, pola interaksi) ada di **`design-system/primaderma/MASTER.md`**. Ringkas: token warna di `tailwind.config.js`, komponen di konstanta `UI_*` & helper `application/helpers/ui_helper.php`, satu-satunya CSS kustom di `assets/src/app.css`, font di-host sendiri di `assets/fonts/` (Plus Jakarta Sans, lisensi OFL). Setelah mengubah view/token jalankan `npm run build`.
 
 ## Struktur
 

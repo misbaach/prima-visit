@@ -34,6 +34,7 @@ $actions = $can_export ? '<a href="'.site_url('riwayat/kunjungan_export').'?'.ht
 			<?php foreach (array('Selesai', 'Ditutup Otomatis', 'Berjalan') as $s): ?><option <?= $f['status'] === $s ? 'selected' : '' ?>><?= $s ?></option><?php endforeach; ?>
 		</select>
 		<div class="col-span-2 flex flex-wrap gap-2 md:col-span-1" data-filter-actions>
+			<?= filter_toggle() ?>
 			<a href="<?= site_url('riwayat/kunjungan') ?>" class="<?= UI_BTN ?> flex-1">Reset</a>
 			<button type="submit" class="<?= UI_BTN_PRIMARY ?> flex-1"><?= icon('filter', 'h-4 w-4') ?> Terapkan</button>
 		</div>

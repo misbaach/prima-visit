@@ -133,25 +133,20 @@
 	window.cardLabels = cardLabels;
 
 	/* ---------- Filter ringkas di HP: hanya [data-filter-main] + tombol, sisanya dibuka lewat "Filter" ---------- */
+	// Tombol dirender server (filter_toggle()) & filter tambahan terlipat lewat CSS sejak halaman tampil — tanpa lompatan
 	$$('form[data-filter-form]').forEach(function (form) {
+		var btn = $('[data-filter-toggle]', form);
+		if (!btn) return;
 		var extra = [].filter.call(form.children, function (el) { return !el.hasAttribute('data-filter-main') && !el.hasAttribute('data-filter-actions'); });
-		var actions = $('[data-filter-actions]', form);
-		if (!extra.length || !actions) return;
 		// Filter aktif = pilihan selain "Semua" (select bernilai) — tetap terlihat walau terlipat
 		var active = extra.filter(function (el) { var f = el.matches('select, input') ? el : $('select, input', el); return f && f.tagName === 'SELECT' && f.value; }).length;
-		var btn = document.createElement('button');
-		btn.type = 'button';
-		btn.className = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-line-500 bg-white px-3.5 py-2 text-sm font-semibold text-ink-900 md:hidden';
-		btn.setAttribute('aria-expanded', 'false');
-		btn.innerHTML = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18M6 12h12M10 19h4"/></svg> Filter'
-			+ (active ? ' <span class="rounded-full bg-accent px-1.5 text-xs leading-5 text-white tabular">' + active + '</span><span class="sr-only"> filter aktif</span>' : '');
-		actions.insertBefore(btn, actions.firstChild);
-		function set(open) {
-			extra.forEach(function (el) { el.classList.toggle('max-md:hidden', !open); });
+		if (active) btn.insertAdjacentHTML('beforeend', ' <span class="rounded-full bg-accent px-1.5 text-xs leading-5 text-white tabular">' + active + '</span><span class="sr-only"> filter aktif</span>');
+		// Terlipat sejak awal lewat CSS (app.css); di sini hanya buka/tutup
+		btn.addEventListener('click', function () {
+			var open = btn.getAttribute('aria-expanded') !== 'true';
+			form.toggleAttribute('data-filter-open', open);
 			btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-		}
-		btn.addEventListener('click', function () { set(btn.getAttribute('aria-expanded') !== 'true'); });
-		set(false);
+		});
 	});
 	$$('table[data-cards]').forEach(function (t) {
 		cardLabels(t);

@@ -8,6 +8,7 @@ const PF_SECURITY_HEADERS = array(
 	'Referrer-Policy: same-origin',
 	'Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
 	"Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+	'X-Robots-Tag: noindex, nofollow',
 	'Cache-Control: no-store, private',
 	'Pragma: no-cache',
 );

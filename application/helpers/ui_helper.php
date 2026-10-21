@@ -13,7 +13,7 @@ defined('UI_BTN_DANGER_OUTLINE') OR define('UI_BTN_DANGER_OUTLINE', 'inline-flex
 defined('UI_BTN_DANGER')       OR define('UI_BTN_DANGER', 'inline-flex min-h-11 items-center justify-center gap-2 rounded-md lg:min-h-10 border border-red-700 bg-red-700 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50');
 defined('UI_ICON_BTN')         OR define('UI_ICON_BTN', 'inline-grid h-11 w-11 shrink-0 lg:h-10 lg:w-10 place-items-center rounded-md text-ink-600 transition-colors hover:bg-line-100 hover:text-ink-900');
 defined('UI_TABLE_WRAP')       OR define('UI_TABLE_WRAP', 'scrollbar-thin overflow-x-auto xl:max-h-[70vh] xl:overflow-auto');
-defined('UI_TH')               OR define('UI_TH', 'sticky top-0 z-10 whitespace-nowrap border-b border-line-300 bg-paper px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-ink-600');
+defined('UI_TH')               OR define('UI_TH', 'sticky top-0 z-10 whitespace-nowrap border-b border-line-300 bg-paper px-4 py-2.5 text-left text-xs font-medium text-ink-600');
 defined('UI_TD')               OR define('UI_TD', 'px-4 py-2.5');
 defined('UI_TABS')             OR define('UI_TABS', 'flex gap-1 overflow-x-auto rounded-md bg-line-100 p-1 text-sm font-medium');
 defined('UI_TAB')              OR define('UI_TAB', 'flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded px-3 py-1.5 lg:min-h-0 text-ink-600 transition-colors hover:text-ink-900');
@@ -122,7 +122,7 @@ if ( ! function_exists('initials')){
 if ( ! function_exists('avatar')){
 	function avatar($name, $class = 'h-8 w-8 text-xs')
 	{
-		return '<span class="grid shrink-0 place-items-center rounded-full bg-brand-peach-100 font-semibold text-brand-peach-800 '.$class.'" aria-hidden="true">'.html_escape(initials($name)).'</span>';
+		return '<span class="grid shrink-0 place-items-center rounded-full bg-line-100 font-semibold text-ink-700 ring-1 ring-inset ring-line-200 '.$class.'" aria-hidden="true">'.html_escape(initials($name)).'</span>';
 	}
 }
 
@@ -130,7 +130,7 @@ if ( ! function_exists('page_header')){
 	function page_header($title, $subtitle = NULL, $actions = '')
 	{
 		return '<div class="mb-6 flex flex-col gap-4 border-b border-line-200 pb-5 sm:flex-row sm:items-end sm:justify-between">'
-			.'<div class="min-w-0"><h1 class="font-display text-2xl font-semibold text-ink-900 sm:text-[1.75rem] sm:leading-tight">'.html_escape($title).'</h1>'
+			.'<div class="min-w-0"><h1 class="text-2xl text-ink-900 sm:leading-tight">'.html_escape($title).'</h1>'
 			.($subtitle ? '<p class="mt-1 max-w-3xl text-sm text-ink-600">'.html_escape($subtitle).'</p>' : '')
 			.'</div>'
 			.($actions ? '<div class="flex shrink-0 flex-wrap gap-2">'.$actions.'</div>' : '')
@@ -175,5 +175,14 @@ if ( ! function_exists('page_data')){
 	function page_data($id, $data)
 	{
 		return '<script type="application/json" id="'.html_escape($id).'">'.js_json($data).'</script>';
+	}
+}
+
+if ( ! function_exists('filter_toggle')){
+	/** Tombol buka/tutup filter tambahan di HP (form[data-filter-form]); jumlah filter aktif diisi app.js */
+	function filter_toggle()
+	{
+		return '<button type="button" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-line-500 bg-white px-3.5 py-2 text-sm font-semibold text-ink-900 md:hidden" aria-expanded="false" data-filter-toggle>'
+			.icon('adjust', 'h-4 w-4').' Filter</button>';
 	}
 }

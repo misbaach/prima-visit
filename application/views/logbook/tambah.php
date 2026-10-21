@@ -203,7 +203,7 @@ $groups = array(
 									<?= type_badge($key) ?>
 									<span class="text-sm font-medium text-ink-900"><?= $g['label'] ?></span>
 								</div>
-								<button type="button" class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-medium text-accent-strong hover:bg-brand-pink-50" data-add-item="<?= $key ?>"><?= icon('plus', 'h-4 w-4') ?> Tambah</button>
+								<button type="button" class="-my-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-sm font-medium text-accent-strong hover:bg-brand-pink-50 lg:min-h-9" data-add-item="<?= $key ?>"><?= icon('plus', 'h-4 w-4') ?> Tambah</button>
 							</div>
 							<p class="mt-0.5 text-xs text-ink-600"><?= $g['hint'] ?></p>
 							<?php if ($key === 'Purchase'): ?>
@@ -288,11 +288,11 @@ $groups = array(
 					<!-- Profil kulit terakhir: referensi untuk bertanya (kebutuhan tidak diisi otomatis) -->
 					<div class="rounded-md bg-paper px-3 py-2 text-xs text-ink-700" data-h-profil></div>
 					<div data-h-fav-wrap>
-						<h3 class="text-xs font-semibold uppercase tracking-wide text-ink-600">Sering dibeli</h3>
+						<h3 class="text-sm font-semibold text-ink-900">Sering dibeli</h3>
 						<ul class="mt-1.5 space-y-1.5" data-h-fav></ul>
 					</div>
 					<div>
-						<h3 class="text-xs font-semibold uppercase tracking-wide text-ink-600">Kunjungan terakhir</h3>
+						<h3 class="text-sm font-semibold text-ink-900">Kunjungan terakhir</h3>
 						<ol class="mt-1 divide-y divide-line-100" data-h-list></ol>
 						<button type="button" class="mt-1 hidden min-h-[36px] items-center gap-1 rounded-md px-1.5 text-sm font-medium text-accent-strong hover:bg-brand-pink-50" data-h-toggle aria-expanded="false"></button>
 						<p class="mt-1 text-xs text-ink-600" data-h-more></p>

@@ -29,7 +29,7 @@ $sel_user = $users[$selected];
 				<tbody>
 					<?php foreach ($modules as $modul => $perms): ?>
 						<tr class="bg-paper/60">
-							<th colspan="<?= count($roles) + 1 ?>" scope="colgroup" class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-ink-600"><?= html_escape($modul) ?></th>
+							<th colspan="<?= count($roles) + 1 ?>" scope="colgroup" class="px-4 py-2 text-left text-xs font-semibold text-ink-600"><?= html_escape($modul) ?></th>
 						</tr>
 						<?php foreach ($perms as $p): ?>
 							<tr class="border-b border-line-100 hover:bg-paper">
@@ -103,7 +103,7 @@ $sel_user = $users[$selected];
 					</thead>
 					<tbody>
 						<?php foreach ($modules as $modul => $perms): ?>
-							<tr class="bg-paper/60"><th colspan="4" scope="colgroup" class="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-ink-600"><?= html_escape($modul) ?></th></tr>
+							<tr class="bg-paper/60"><th colspan="4" scope="colgroup" class="px-4 py-2 text-left text-xs font-semibold text-ink-600"><?= html_escape($modul) ?></th></tr>
 							<?php foreach ($perms as $p):
 								$from_role = in_array($p['kode_fitur'], $role_perms[$sel_user['role']], TRUE);
 								$ov = isset($user_perms[$selected][$p['kode_fitur']]) ? ($user_perms[$selected][$p['kode_fitur']] ? 'grant' : 'revoke') : ''; ?>

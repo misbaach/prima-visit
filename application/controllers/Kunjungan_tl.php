@@ -3,8 +3,6 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Kunjungan Team Leader ke toko: TL check-in/check-out (+ catatan), Manager Retail/Admin memantau.
- *
  * @property Tl_visit_model $tl_visit_model
  * @property Master_model   $master_model
  */

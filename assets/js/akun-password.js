@@ -6,9 +6,13 @@
 
 	form.querySelectorAll('[data-show]').forEach(function (b) {
 		b.addEventListener('click', function () {
-			var i = document.getElementById(b.dataset.show);
-			i.type = i.type === 'password' ? 'text' : 'password';
-			b.textContent = i.type === 'password' ? 'Lihat' : 'Sembunyi';
+			var i = document.getElementById(b.dataset.show), shown = i.type === 'password';
+			i.type = shown ? 'text' : 'password';
+			b.firstElementChild.classList.toggle('hidden', shown);   // ikon mata
+			b.querySelector('[data-icon-hide]').classList.toggle('hidden', !shown);   // ikon mata dicoret
+			b.setAttribute('aria-pressed', shown);
+			b.setAttribute('aria-label', (shown ? 'Sembunyikan' : 'Tampilkan') + ' kata sandi baru');
+			b.title = b.getAttribute('aria-label');
 		});
 	});
 

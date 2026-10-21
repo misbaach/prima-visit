@@ -1,7 +1,7 @@
 // Uji unggah tanda tangan: validasi (format jpg/jpeg/png, maks. 2 MB, isi benar-benar gambar), nama file UUID,
 // file fisik di uploads/signatures/ + path relatif di users.tanda_tangan_url, endpoint baca yang wajib login,
 // file tidak bisa diakses langsung, surat di web memakai URL ber-login sedangkan PDF tetap menanam gambar.
-const { chromium, request } = require('playwright-core');
+const { request } = require('playwright-core');
 const fs = require('fs');
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
@@ -12,7 +12,7 @@ const PATH_RE = /^signatures\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f
 const PNG_MAGIC = '89504e47';
 
 (async () => {
-  const browser = await chromium.launch(env.browserOptions());
+  const browser = await env.launch();
   const errors = [];
   async function login(email) {
     const p = await (await browser.newContext()).newPage();

@@ -23,7 +23,7 @@
 			</dl>
 
 			<div>
-				<h3 class="text-xs font-semibold uppercase tracking-wide text-ink-600">Data customer</h3>
+				<h3 class="text-sm font-semibold text-ink-900">Data customer</h3>
 				<dl class="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg border border-line-200 p-3">
 					<div><dt class="text-xs text-ink-600">No. HP</dt><dd class="font-medium text-ink-900" data-lb="no_hp"></dd></div>
 					<div><dt class="text-xs text-ink-600">Gender · umur</dt><dd class="font-medium text-ink-900" data-lb="gender"></dd></div>
@@ -35,17 +35,17 @@
 			</div>
 
 			<div>
-				<h3 class="text-xs font-semibold uppercase tracking-wide text-ink-600">Topik edukasi</h3>
+				<h3 class="text-sm font-semibold text-ink-900">Topik edukasi</h3>
 				<p class="mt-1.5 rounded-lg bg-paper p-3 text-ink-700" data-lb="topik_edukasi"></p>
 			</div>
 
 			<div>
-				<h3 class="text-xs font-semibold uppercase tracking-wide text-ink-600">Produk</h3>
+				<h3 class="text-sm font-semibold text-ink-900">Produk</h3>
 				<ul class="mt-1.5 divide-y divide-line-100 rounded-lg border border-line-200" data-lb="items"></ul>
 			</div>
 
 			<div data-lb-section="followup">
-				<h3 class="text-xs font-semibold uppercase tracking-wide text-ink-600">Follow-up</h3>
+				<h3 class="text-sm font-semibold text-ink-900">Follow-up</h3>
 				<p class="mt-1.5 text-ink-700" data-lb="followup"></p>
 			</div>
 		</div>
