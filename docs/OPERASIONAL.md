@@ -1,0 +1,196 @@
+# Operasional — deploy, update, backup & pemeliharaan
+
+Panduan menjalankan Prima Field di server dan laptop. Instalasi lokal untuk pengembangan ada di [README](../README.md#mulai-cepat-laptop--laragon).
+
+## Daftar isi
+
+1. [Lingkungan](#1-lingkungan)
+2. [Pemasangan pertama di cPanel](#2-pemasangan-pertama-di-cpanel)
+3. [Memasang update](#3-memasang-update)
+4. [Migrasi database di server](#4-migrasi-database-di-server)
+5. [Tugas terjadwal (cron)](#5-tugas-terjadwal-cron)
+6. [Backup & pemulihan](#6-backup--pemulihan)
+7. [Pengamanan server](#7-pengamanan-server)
+8. [Membagikan dari laptop (tanpa hosting)](#8-membagikan-dari-laptop-tanpa-hosting)
+9. [Pemecahan masalah](#9-pemecahan-masalah)
+
+---
+
+## 1. Lingkungan
+
+| | Produksi | Laptop (pengembangan) |
+|---|---|---|
+| Server web | cPanel + LiteSpeed (CloudLinux), situs di `public_html` | Laragon (nginx) — `http://offline_primaderma.test` |
+| PHP | **8.3** (PHP Selector CloudLinux) | 8.1 (Laragon); 8.3 tersedia berdampingan untuk uji |
+| Database | MySQL/MariaDB cPanel, nama berawalan akun (`ufienter_…`) | MySQL 8.0 Laragon, `offline_primaderma` |
+| Mode aplikasi | `production` (otomatis) | `development` hanya bila diakses dari laptop sendiri |
+| Konfigurasi rahasia | `application/config/database.local.php` | `database.local.php` atau environment variable |
+| Akses Terminal/SSH | **Tidak ada** — semua lewat File Manager, phpMyAdmin, Cron Jobs | — |
+
+Mode ditentukan di `index.php`: tanpa `CI_ENV`, aplikasi berjalan `development` **hanya** bila diakses dari 127.0.0.1 dengan host `localhost` / `*.test` dan bukan lewat proxy; selain itu `production` (error disembunyikan, login cepat mati, `migrate fresh` ditolak).
+
+---
+
+## 2. Pemasangan pertama di cPanel
+
+1. **PHP:** cPanel → *Select PHP Version* → **8.3**. Tab *Extensions*: `nd_mysqli` + `mysqlnd` (jangan aktifkan `mysqli` bersamaan dengan `nd_mysqli` — bentrok), `gd`, `mbstring`, `intl`, `fileinfo`, `openssl`, `dom`, `xml`, `zip`, `curl`, `exif`. Pastikan *Per Domain Settings* domain mengikuti *account default*.
+2. **Database:** *Manage My Databases* → buat database & user, beri **ALL PRIVILEGES**. Impor struktur lewat phpMyAdmin (hasil `php index.php migrate` + `migrate seed` yang di-dump dari laptop).
+3. **File:** unggah isi repo **tanpa** `node_modules/`, `tools/`, `.git/`, `application/config/database.local.php` laptop, log, sesi, dan `uploads/signatures/`. Folder `vendor/` **wajib** ikut (hasil `composer install --no-dev`; server tidak menjalankan Composer). `assets/css/app.css` hasil `npm run build` juga wajib ikut.
+4. **Kredensial:** buat `application/config/database.local.php` di server:
+   ```php
+   <?php
+   defined('BASEPATH') OR exit('No direct script access allowed');
+   $db_local = array(
+       'hostname' => 'localhost',
+       'database' => 'ufienter_primafield',
+       'username' => 'ufienter_primafield',
+       'password' => '…',
+   );
+   ```
+   File ini dibaca `application/config/database.php`; environment variable `DB_HOST`/`DB_NAME`/`DB_USER`/`DB_PASS` (bila ada) didahulukan.
+5. **Folder bisa ditulis web server:** `application/cache/`, `application/cache/sessions/`, `application/logs/`, `uploads/`.
+6. **HTTPS:** *SSL/TLS Status* → AutoSSL harus hijau **sebelum** `.htaccess` memaksa HTTPS.
+7. **Login pertama:** akun Admin dari `migrate seed` (kata sandi acak, wajib diganti saat login).
+8. **Cek keamanan dari luar:** alamat seperti `/application/config/database.php`, `/vendor/autoload.php`, `/database.sql`, `/.env` **tidak boleh** menampilkan isi file (403 atau diarahkan ke login).
+9. Pasang [cron](#5-tugas-terjadwal-cron) dan [backup](#6-backup--pemulihan).
+
+---
+
+## 3. Memasang update
+
+Server tidak memakai Git; update dikirim sebagai **zip berisi file yang berubah saja**.
+
+### Menyiapkan paket (developer)
+
+1. Pastikan semua uji lulus (`bash tools/tests/run.sh e2e`).
+2. Bila ada perubahan view/kelas Tailwind/`tailwind.config.js`: `npm run build` — `assets/css/app.css` ikut dikirim.
+3. Daftar file yang berubah dibanding versi di server, mis.:
+   ```bash
+   git diff --name-only <commit-yang-terpasang> HEAD -- application assets system index.php
+   ```
+   Jangan ikutkan `application/config/database.local.php`, `tools/`, `docs/`, `assets/src/`.
+4. Buat zip dengan **path relatif dari root aplikasi** (isi zip diawali `application/…`, `assets/…`). Di Windows pakai `C:\Windows\System32\tar.exe -a -c -f update.zip <file…>` — `Compress-Archive` PowerShell 5.1 menulis pemisah `\` yang rusak di Linux.
+5. Perubahan `.htaccess` dikirim terpisah sebagai **isi file lengkap** (bukan potongan) untuk ditempel.
+
+### Memasang (di cPanel)
+
+1. File Manager → `public_html` → cadangkan folder yang akan ditimpa (*Compress* → *Download* → hapus zip cadangan dari server).
+2. *Upload* zip update → klik kanan → *Extract* → tujuan **`/public_html`** (tanpa nama folder tambahan) → hapus zip-nya.
+3. Bila ada migrasi: lihat [§4](#4-migrasi-database-di-server).
+4. Cek di jendela Incognito: login, halaman yang berubah, unduh PDF/Excel. CSS/JS memakai `?v=<waktu ubah file>`, jadi browser otomatis mengambil versi baru.
+5. **Batal:** unggah & ekstrak zip cadangan ke `/public_html`.
+
+---
+
+## 4. Migrasi database di server
+
+Migrasi hanya bisa dijalankan dari CLI (`Migrate` menolak akses web — 404). Tanpa Terminal, jalankan **sekali** lewat Cron Jobs:
+
+1. **Backup database dulu** (jalankan cron backup manual atau *Export* di phpMyAdmin).
+2. cPanel → *Cron Jobs* → *Add New Cron Job* → *Once Per Minute*, Command:
+   ```
+   cd $HOME/public_html && /opt/alt/php83/usr/bin/php index.php migrate >> application/logs/migrate.log 2>&1
+   ```
+3. Tunggu 1–2 menit, lalu **hapus cron itu**.
+4. Buka `application/logs/migrate.log` (File Manager → View): harus berakhir `Migrasi selesai (versi NN).`
+
+Aturan menulis migrasi ada di [README → Menambah fitur](../README.md#menambah-fitur-langkah-demi-langkah). **Jangan pernah** menjalankan `migrate fresh` / `migrate demo` di server — keduanya menghapus data dan sengaja ditolak untuk database yang namanya tidak berakhiran `_test`.
+
+---
+
+## 5. Tugas terjadwal (cron)
+
+`Cron` (CLI) menutup otomatis kunjungan BA/TL yang lupa di-check-out (status *Ditutup Otomatis*, jam 23:59:59 hari itu) dan mencatat stok sample menipis ke log. Sebagai pengaman, aplikasi juga menjalankan penutupan otomatis sekali sehari saat ada pengguna membuka aplikasi — jadi cron membuatnya tepat waktu, bukan wajib.
+
+```
+5 0 * * *  cd $HOME/public_html && /opt/alt/php83/usr/bin/php index.php cron harian >> application/logs/cron.log 2>&1
+```
+
+Perintah terpisah: `php index.php cron tutup_kunjungan`, `php index.php cron cek_stok`. Di cPanel CloudLinux, path PHP 8.3 CLI adalah `/opt/alt/php83/usr/bin/php`.
+
+---
+
+## 6. Backup & pemulihan
+
+### Server (cPanel) — harian
+
+Cron **`0 2 * * *`** (02:00 waktu server):
+
+```
+mysqldump --defaults-extra-file=$HOME/.my.cnf --single-transaction --no-tablespaces ufienter_primafield | gzip > $HOME/backups/db-$(date +\%F).sql.gz && find $HOME/backups -name 'db-*.sql.gz' -mtime +14 -delete
+```
+
+- Kredensial di `$HOME/.my.cnf` (izin **600**, isi `[client] user=… password="…"`) — tidak tertulis di perintah cron.
+- Hasil di `/home/<akun>/backups/` (di luar `public_html`), disimpan 14 hari. Backup gagal menghasilkan file ±20 byte dan email error ke alamat *Cron Email*.
+- Opsional, tanda tangan: `tar -czf $HOME/backups/ttd-$(date +\%F).tar.gz -C $HOME/public_html uploads` (+ `find … -mtime +14 -delete`).
+- Unduh salinan ke luar server (laptop/cloud) secara berkala.
+
+### Laptop — harian
+
+Dipasang dengan `tools\backup\install-backup.ps1` (aman dijalankan ulang):
+
+- **Jadwal:** Task Scheduler *Prima Field - Backup Database*, tiap hari 12:00 & 16:00; bila laptop mati saat jadwal, berjalan begitu menyala. Satu backup per hari. Backup gagal bila MySQL Laragon sedang mati — tercatat di `backup.log`.
+- **Lokasi:** `C:\laragon\backup\offline_primaderma\offline_primaderma_<tanggal>_<jam>.sql.gz` — folder hanya bisa dibuka akun Windows pemilik, SYSTEM, dan Administrators (dump berisi data customer). Backup sebelum migrasi ada di subfolder `pre-migrasi\`.
+- **Rotasi:** backup lebih dari 14 hari dihapus, tetapi 7 backup terbaru selalu disimpan.
+- **Akun MySQL `prima_backup`:** baca-saja, hanya database aplikasi; kata sandinya di `.backup.cnf` di folder backup (hanya bisa dibaca akun pemilik), tidak pernah tertulis di skrip.
+- **Pemeriksaan:** dump harus berakhir `-- Dump completed`; hasil & kegagalan di `backup.log`.
+- **Manual / sebelum migrasi:** `powershell -NoProfile -ExecutionPolicy Bypass -File tools\backup\backup-db.ps1 -Force`
+
+### Memulihkan
+
+Selalu coba dulu ke **database terpisah**, periksa isinya, baru pulihkan ke database aplikasi.
+
+```bash
+# laptop
+mysql -uroot -h127.0.0.1 -e "CREATE DATABASE pf_restore CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+gzip -dc /c/laragon/backup/offline_primaderma/offline_primaderma_<tanggal>.sql.gz | mysql -uroot -h127.0.0.1 pf_restore
+```
+
+Di server: buat database `…_restoretest` (beri akses user aplikasi) → phpMyAdmin → *Import* file `db-….sql.gz` → periksa → hapus. Pemulihan sungguhan: salin dulu database aktif (*Operations → Copy database to*), *Drop* semua tabel, lalu *Import* backup. Uji restore minimal tiap 3 bulan.
+
+---
+
+## 7. Pengamanan server
+
+Ringkasan lapisan yang aktif (detail aplikasi di [README → Keamanan](../README.md#keamanan)):
+
+- **Hanya `index.php` & `assets/` yang disajikan.** `.htaccess` root: semua path lain diteruskan ke `index.php` (isi file sensitif tidak pernah terkirim), HTTPS + domain tanpa `www` dipaksa, cache aset (CSS/JS 1 tahun, font/gambar 30 hari), file sensitif (`.sql`, `.zip`, `.env`, `.log`, `.md`, dotfile) ditolak, dan **hanya `index.php` yang boleh dijalankan sebagai PHP** (lapis kedua bila mod_rewrite tidak aktif). `application/`, `system/`, `uploads/` juga punya `.htaccess` penolak sendiri.
+- **Laptop (nginx Laragon):** `C:\laragon\etc\nginx\sites-enabled\offline_primaderma.test.conf` hanya mendengar 127.0.0.1, tanpa autoindex, dan hanya menyajikan `index.php` & `assets/` (nginx tidak membaca `.htaccess`). MySQL Laragon `bind-address=127.0.0.1,::1`. Aplikasi memakai akun MySQL khusus `prima_app` (hanya database aplikasi); `root` belum berkata sandi karena dipakai proyek Laragon lain.
+- **Apache dengan `AllowOverride None`** mengabaikan `.htaccess` — blokir `application/`, `system/`, `vendor/` di virtual host:
+  ```apache
+  <DirectoryMatch "/(application|system|vendor)/">
+      Require all denied
+  </DirectoryMatch>
+  ```
+- **Akun cPanel & dashboard hosting:** aktifkan 2FA — akses cPanel = akses penuh ke kode & database.
+- **Jangan simpan dump database di folder web.**
+
+---
+
+## 8. Membagikan dari laptop (tanpa hosting)
+
+Untuk mencoba dari beberapa perangkat. Laptop harus menyala dan MySQL Laragon berjalan.
+
+1. Jalankan `tools\bagikan.bat` (dobel-klik). Aplikasi berjalan di port 8080 dalam **mode production** lewat `tools/router.php`: tombol masuk cepat mati, error tidak ditampilkan, dan hanya `assets/` yang disajikan langsung (server bawaan PHP tidak membaca `.htaccess`, jadi router memblokir `application/`, `system/`, `vendor/`, file tanda tangan, dll.).
+2. Pilih salah satu:
+   - **Wi-Fi yang sama:** `tools\bagikan-wifi.bat` (= `bagikan.bat lan`), lalu buka `http://IP-LAPTOP:8080`. Profil Wi-Fi laptop harus **Private** dan PHP diizinkan di Windows Firewall (*Private networks*).
+   - **Dari mana saja:** jalankan `C:\laragon\bin\ngrok\ngrok.exe http 8080` di jendela lain, lalu bagikan alamat `https://….ngrok-free.app`.
+3. Tutup jendelanya untuk berhenti berbagi.
+
+Di belakang tunnel, `base_url` dan cookie otomatis memakai HTTPS (`X-Forwarded-Proto`). Pastikan semua akun sudah mengganti kata sandi awal sebelum alamat dibagikan.
+
+---
+
+## 9. Pemecahan masalah
+
+| Gejala | Penyebab umum | Tindakan |
+|---|---|---|
+| Halaman **"Layanan sedang bermasalah"** | Exception/fatal error di produksi (mis. database tidak bisa dihubungi, ekstensi PHP belum aktif) | Lihat `application/logs/log-<tanggal>.php`; cek kredensial `database.local.php`; cek ekstensi di PHP Selector (`nd_mysqli`) |
+| Halaman putih / error setelah update | Zip diekstrak ke folder yang salah, atau file belum lengkap | Pastikan tidak ada folder baru bernama zip di `public_html`; ekstrak ulang ke `/public_html`; bila perlu pulihkan zip cadangan |
+| Tampilan belum berubah setelah update | Cache PHP/browser | Tunggu 1–2 menit, buka di Incognito, tekan Ctrl+F5 |
+| Situs mengalihkan terus / error redirect | AutoSSL belum aktif tetapi `.htaccess` memaksa HTTPS | Aktifkan SSL dulu; sementara kembalikan `.htaccess` lama |
+| Peringatan *"Creation of dynamic property … is deprecated"* | `system/` diganti versi CodeIgniter asli (tanpa tambalan) | Tambal ulang `#[\AllowDynamicProperties]` di kelas `CI_*` — lihat README → Kompatibilitas |
+| Backup cPanel berukuran ±20 byte | `mysqldump` gagal login | Periksa user/kata sandi di `~/.my.cnf` dan email error cron |
+| Login terkunci 15 menit | 5× salah kata sandi per email (atau 30× per IP) | Tunggu 15 menit; Admin bisa mereset kata sandi akun |
+| Uji otomatis gagal *"Can't connect to MySQL"* | MySQL Laragon mati | *Start All* di Laragon |
+| Email surat tidak terkirim di laptop | SMTP belum diatur — email disimpan sebagai `.eml` | Buka `application/cache/outbox/`; atur `SMTP_*` di server |
