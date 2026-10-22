@@ -32,6 +32,25 @@ Options -Indexes
 	</IfModule>
 </FilesMatch>
 
+# Lapis kedua anti-RCE: hanya index.php yang boleh dijalankan sebagai PHP. File .php lain (mis. yang tersusup
+# lewat celah di luar aplikasi) ditolak walau mod_rewrite tidak aktif.
+<FilesMatch "\.(php[0-9]?|phtml|phar|pht|phps)$">
+	<IfModule authz_core_module>
+		Require all denied
+	</IfModule>
+	<IfModule !authz_core_module>
+		Deny from all
+	</IfModule>
+</FilesMatch>
+<Files "index.php">
+	<IfModule authz_core_module>
+		Require all granted
+	</IfModule>
+	<IfModule !authz_core_module>
+		Allow from all
+	</IfModule>
+</Files>
+
 # Header keamanan juga dikirim aplikasi (application/hooks/Security_headers.php); ini untuk aset statis
 <IfModule mod_headers.c>
 	Header always set X-Content-Type-Options "nosniff"

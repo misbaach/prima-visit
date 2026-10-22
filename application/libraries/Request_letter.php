@@ -38,7 +38,8 @@ class Request_letter {
 	public function pdf(array $letter)
 	{
 		$html = $this->CI->load->view('permohonan/pdf', array('surat' => $this->html($letter), 'r' => $letter), TRUE);
-		$pdf  = new \Dompdf\Dompdf(array('isRemoteEnabled' => FALSE, 'defaultFont' => 'DejaVu Sans'));
+		// Dikunci eksplisit (bukan bergantung nilai bawaan): tanpa unduhan remote, tanpa PHP/JS tertanam — celah RCE Dompdf lama
+		$pdf  = new \Dompdf\Dompdf(array('isRemoteEnabled' => FALSE, 'isPhpEnabled' => FALSE, 'isJavascriptEnabled' => FALSE, 'defaultFont' => 'DejaVu Sans'));
 		$pdf->loadHtml($html, 'UTF-8');
 		$pdf->setPaper('A4');
 		$pdf->render();
