@@ -4,13 +4,14 @@ Semua uji dijalankan lewat satu skrip dari **Git Bash** di folder aplikasi:
 
 ```bash
 npm install                          # sekali: playwright-core & axe-core (Chrome yang terpasang dipakai langsung)
-bash tools/tests/run.sh e2e          # semua uji E2E (±8 menit)
+bash tools/tests/run.sh e2e          # semua uji E2E (17 suite, ±580 cek, ±15 menit)
 bash tools/tests/run.sh e2e smoke security   # hanya suite tertentu
 ```
 
 | Perintah | Isi |
 |---|---|
-| `e2e [suite …]` | Uji end-to-end di Chrome. Database uji di-*migrate fresh* (data demo) sebelum tiap suite. |
+| `e2e [suite …]` | Uji end-to-end (default Chrome). Database uji di-*migrate fresh* (data demo) sebelum tiap suite. |
+| `perf` | Ukur kecepatan semua halaman per role (waktu server, query, ukuran HTML, tampil di HP 4G) → `perf/hasil/*.json`. Situs live: `node tools/tests/perf/speed.js live <url>`; bandingkan: `python tools/tests/perf/compare.py <sebelum.json> <sesudah.json>`. |
 | `baseline` | Simpan snapshot semua halaman (6 akun, ±300 halaman) + 13 ekspor Excel — **sebelum** mengubah kode. |
 | `compare [--ignore-scripts]` | Ambil ulang lalu bandingkan dengan baseline; setiap beda dilaporkan per halaman / berkas. `--ignore-scripts` mengabaikan `<script>` (bila yang diubah hanya JavaScript). |
 | `js` | Jelajahi halaman tiap role di browser: error JS, pelanggaran CSP, aset gagal dimuat. |
@@ -32,7 +33,8 @@ bash tools/tests/run.sh e2e smoke security   # hanya suite tertentu
 
 | Folder | Isi |
 |---|---|
-| `e2e/` | 13 suite: alur surat permohonan, keamanan (login, brute force, CSRF, IDOR, header), stok & filter, LogBook & ekspor, tanda tangan, Admin Wilayah, UI responsif & aksesibilitas (axe), sanitasi output, smoke semua halaman. |
+| `e2e/` | 17 suite: alur surat permohonan (dengan & tanpa Team Leader), keamanan (login, brute force, CSRF, IDOR, header), injeksi (SQL, XSS, path traversal, open redirect), stok & filter, LogBook & ekspor, tanda tangan (gambar & unggah), kunjungan Team Leader & Manager Retail, Admin Wilayah, UI responsif & aksesibilitas (axe), sanitasi output, smoke semua halaman. |
+| `perf/` | `speed.js` (ukur kecepatan), `compare.py` (bandingkan dua hasil), `hasil/` (JSON pengukuran), `BASELINE-2026-10-21.md` (baseline & cara membaca). |
 | `regression/` | `snapshot.js`, `exports.js` + `compare-xlsx.php`, `js-check.js`, `sql-audit.php`, `method-stats.php`. |
 | `lib/env.js` | Konfigurasi bersama (URL, database, path PHP/MySQL/Chrome, helper `sql()`), dipakai semua suite. |
 | `fixtures/` | Gambar contoh untuk uji unggah tanda tangan. |
@@ -45,9 +47,10 @@ bash tools/tests/run.sh e2e smoke security   # hanya suite tertentu
 | `PF_TEST_DB` | `offline_primaderma_test` (wajib berakhiran `_test`) |
 | `PF_TEST_DB_USER` / `PF_TEST_DB_PASS` | `root` / kosong — isi bila root MySQL sudah berkata sandi |
 | `PF_TEST_PORT` / `PF_TEST_PORT_PLAIN` | `8099` (mode production via `tools/router.php`) / `8098` (tanpa router, seperti Laragon) |
-| `PHP_BIN`, `MYSQL_BIN`, `CHROME_PATH` | dicari otomatis di `C:\laragon\bin` / Chrome terpasang |
+| `PHP_BIN`, `MYSQL_BIN`, `CHROME_PATH` | dicari otomatis di `C:\laragon\bin` / Chrome terpasang. Uji versi PHP lain: `PHP_BIN=/c/laragon/bin/php/php-8.3.36-Win32-vs16-x64/php.exe` |
+| `PF_BROWSER` | `chrome` (default), `edge`, `firefox`, atau `webkit` (mesin Safari). Firefox & WebKit memakai build Playwright: `npx playwright-core install firefox webkit`; bila unduhannya timeout, unduh zip dari `playwright.download.prss.microsoft.com` ke `%LOCALAPPDATA%\ms-playwright\<nama>-<revisi>\` lalu buat file `INSTALLATION_COMPLETE` |
 | `PF_TEST_TIMEOUT` | `300` detik per suite |
 
 ## Menambah suite
 
-Buat `e2e/<nama>.js` dengan pola yang sama (lihat `e2e/smoke.js`): `require('../lib/env')`, cetak `PASS …` / `FAIL …` per cek, dan keluar dengan `process.exit(gagal ? 1 : 0)`. `run.sh e2e` otomatis menjalankannya.
+Buat `e2e/<nama>.js` dengan pola yang sama (lihat `e2e/smoke.js`): `require('../lib/env')`, buka browser dengan `env.launch()` (mengikuti `PF_BROWSER`), cetak `PASS …` / `FAIL …` per cek, dan keluar dengan `process.exit(gagal ? 1 : 0)`. `run.sh e2e` otomatis menjalankannya.
