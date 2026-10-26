@@ -18,7 +18,7 @@ Options -Indexes
 
 	RewriteRule ^$ - [L]
 	RewriteRule ^index\.php(/.*)?$ - [L]
-	RewriteRule ^assets/[A-Za-z0-9._/-]+\.(css|js|woff2|png|jpg|jpeg|svg|ico|webp)$ - [L,NC]
+	RewriteRule ^assets/[A-Za-z0-9._/-]+\.(css|js|woff2|png|jpg|jpeg|svg|ico|webp|traineddata\.gz)$ - [L,NC]
 	RewriteRule ^(.*)$ index.php/$1 [L]
 </IfModule>
 

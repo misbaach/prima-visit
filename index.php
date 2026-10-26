@@ -322,6 +322,17 @@ switch (ENVIRONMENT)
 	define('VIEWPATH', $view_folder.DIRECTORY_SEPARATOR);
 
 /*
+ * Foto analisis kulit bertanda tangan (analisis-kulit/f/<uuid>.webp?e=&s=): disajikan langsung tanpa memuat framework,
+ * DB, maupun session — izin sudah diperiksa saat URL-nya dibuat. Lihat application/libraries/Skin_photo_url.php.
+ */
+if (preg_match('#/analisis-kulit/f/[0-9a-f-]{36}\.webp$#', (string) parse_url(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '', PHP_URL_PATH), $_pf_m))
+{
+	require_once APPPATH.'config/constants.php';
+	require_once APPPATH.'libraries/Skin_photo_url.php';
+	if (preg_match(Skin_photo_url::PATTERN, $_pf_m[0], $_pf_m)) Skin_photo_url::serve($_pf_m[1]);
+}
+
+/*
  * --------------------------------------------------------------------
  * LOAD THE BOOTSTRAP FILE
  * --------------------------------------------------------------------

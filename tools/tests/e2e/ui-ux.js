@@ -17,6 +17,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     await p.click('button[type=submit]'); await p.waitForURL(/dashboard/);
     return p;
   }
+  // Aksi yang dibalas server dengan reload halaman: tunggu halaman baru selesai dimuat (bukan jeda tetap — PC sibuk = lebih lama)
+  async function untilReload(page, action) {
+    await Promise.all([page.waitForEvent('framenavigated', { timeout: 15000 }), action()]);
+    await page.waitForLoadState('load');
+  }
 
   const bayu = await login('bayu.tl@primaderma.id');
   const oldFile = sql('SELECT tanda_tangan_url FROM users WHERE id=2');
@@ -24,8 +29,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await bayu.goto(B + '/akun/tanda_tangan'); await bayu.click('#tab-unggah');
   await bayu.click('[data-ttd-delete]');
   ok(await bayu.isVisible('#confirm-modal') && (await bayu.getAttribute('[data-confirm-accept]', 'class')).includes('bg-red-700'), 'Hapus tanda tangan meminta konfirmasi (tombol destruktif merah)');
-  await bayu.click('[data-confirm-accept]');
-  await bayu.waitForLoadState('networkidle'); await bayu.waitForTimeout(700);
+  await untilReload(bayu, () => bayu.click('[data-confirm-accept]'));
   ok(sql('SELECT IFNULL(tanda_tangan_url,"NULL") FROM users WHERE id=2') === 'NULL', 'Tanda tangan aktif terhapus dari akun');
   ok(usedByLetters > 0 && fs.existsSync(TTD + oldFile), `File lama TETAP ada karena dipakai ${usedByLetters} surat yang sudah disetujui`);
   ok(await bayu.locator('[data-ttd-delete]').count() === 0 && (await bayu.textContent('[data-current]')).includes('Belum ada tanda tangan'), 'Setelah dihapus: area kosong & tombol hapus hilang');
@@ -34,15 +38,15 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(!(await bayu.isEnabled('[data-approve]')) && await bayu.locator('[data-no-ttd]').count() === 1, 'Tanpa tanda tangan: tombol Setujui nonaktif');
   await bayu.goto(B + '/akun/tanda_tangan'); await bayu.click('#tab-unggah');
   await bayu.setInputFiles('#ttd-file', env.fixture('ttd_uji.jpg'));
+  await bayu.waitForSelector('[data-preview]', { state: 'visible', timeout: 10000 }).catch(() => {});   // pratinjau dibaca asinkron
   ok((await bayu.textContent('[data-file-name]')) === 'ttd_uji.jpg' && await bayu.isVisible('[data-preview]'), 'Pilih file: nama file & pratinjau tampil (teks Indonesia)');
   await bayu.click('[data-ttd-reset]');
   ok(!(await bayu.isVisible('[data-preview-wrap]')) && (await bayu.textContent('[data-file-name]')) === 'Belum ada file dipilih', 'Tombol "Pilih ulang" mengosongkan pilihan');
   await bayu.setInputFiles('#ttd-file', env.fixture('ttd_uji.jpg'));
-  await bayu.click('[data-ttd-form] button[type=submit]');
-  await bayu.waitForLoadState('networkidle'); await bayu.waitForTimeout(700);
+  await untilReload(bayu, () => bayu.click('[data-ttd-form] button[type=submit]'));
   const freshFile = sql('SELECT tanda_tangan_url FROM users WHERE id=2');
-  await bayu.click('[data-ttd-delete]'); await bayu.click('[data-confirm-accept]');
-  await bayu.waitForLoadState('networkidle'); await bayu.waitForTimeout(700);
+  await bayu.click('[data-ttd-delete]');
+  await untilReload(bayu, () => bayu.click('[data-confirm-accept]'));
   ok(/^signatures\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.png$/.test(freshFile) && !fs.existsSync(TTD + freshFile), 'File yang tidak dipakai surat ikut dihapus dari disk');
   const r = await bayu.evaluate(() => api('akun/hapus_ttd', {}));
   ok(!r.ok && /Belum ada tanda tangan/.test(r.message), 'Hapus saat kosong ditolak dengan pesan jelas');
@@ -78,7 +82,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ad.waitForTimeout(250);
   const busy = await ad.getAttribute('#crud-modal [data-modal-submit]', 'aria-busy');
   ok(busy === 'true' && await ad.locator('#crud-modal [data-modal-submit] [data-spinner]').count() === 1, 'Saat menyimpan: tombol aria-busy + spinner');
-  await ad.waitForTimeout(1200);
+  // tunggu balasan validasi server (jeda tetap terlalu pendek saat PC sibuk)
+  await ad.waitForSelector('#crud-modal [name=harga][aria-invalid="true"]', { timeout: 15000 }).catch(() => {});
   const harga = ad.locator('#crud-modal [name=harga]');
   const desc = await harga.getAttribute('aria-describedby');
   ok((await harga.getAttribute('aria-invalid')) === 'true' && desc && desc.includes('err-harga') && /wajib/.test(await ad.textContent('#err-harga')), 'Error field: aria-invalid + aria-describedby → pesan di bawah field');

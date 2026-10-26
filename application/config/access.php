@@ -39,10 +39,13 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'akses.permission',    'nama_fitur' => 'Atur permission',                     'modul' => 'Akun & Akses'),
 	array('kode_fitur' => 'kunjungan_tl.record', 'nama_fitur' => 'Catat kunjungan Team Leader ke toko', 'modul' => 'Kunjungan'),
 	array('kode_fitur' => 'kunjungan_tl.view',   'nama_fitur' => 'Pantau kunjungan Team Leader',       'modul' => 'Laporan'),
+	array('kode_fitur' => 'analisis_kulit.import', 'nama_fitur' => 'Impor laporan analisis kulit (LineVu)', 'modul' => 'Analisis Kulit'),
+	array('kode_fitur' => 'analisis_kulit.view_all', 'nama_fitur' => 'Lihat semua hasil analisis kulit', 'modul' => 'Analisis Kulit'),
+	array('kode_fitur' => 'analisis_kulit.delete', 'nama_fitur' => 'Hapus hasil analisis kulit', 'modul' => 'Analisis Kulit'),
 );
 
 $config['role_permissions'] = array(
-	'ba'    => array('kunjungan.today', 'logbook.create', 'logbook.view_own', 'stok.view', 'stok.kondisi_tester', 'target.view_own', 'laporan.kunjungan', 'permohonan.create'),
+	'ba'    => array('kunjungan.today', 'logbook.create', 'logbook.view_own', 'stok.view', 'stok.kondisi_tester', 'target.view_own', 'laporan.kunjungan', 'permohonan.create', 'analisis_kulit.import'),
 	'tl'    => array('logbook.view_all', 'stok.view', 'jadwal.view', 'jadwal.manage', 'jadwal.holiday', 'target.manage',
 	                 'performa.view', 'laporan.kunjungan', 'laporan.penjualan', 'laporan.export', 'master.produk', 'permohonan.approve', 'kunjungan_tl.record'),
 	'admin' => array_values(array_diff(array_column($config['permissions'], 'kode_fitur'),

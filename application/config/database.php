@@ -92,7 +92,7 @@ $db['default'] = array(
 	'compress' => FALSE,
 	'stricton' => TRUE,
 	'failover' => array(),
-	'save_queries' => TRUE
+	'save_queries' => (ENVIRONMENT !== 'production') // tidak ada yang memakai last_query(); di production hemat memori
 );
 
 if (is_file(__DIR__.'/database.local.php'))

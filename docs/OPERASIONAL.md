@@ -33,7 +33,7 @@ Mode ditentukan di `index.php`: tanpa `CI_ENV`, aplikasi berjalan `development` 
 
 ## 2. Pemasangan pertama di cPanel
 
-1. **PHP:** cPanel → *Select PHP Version* → **8.3**. Tab *Extensions*: `nd_mysqli` + `mysqlnd` (jangan aktifkan `mysqli` bersamaan dengan `nd_mysqli` — bentrok), `gd`, `mbstring`, `intl`, `fileinfo`, `openssl`, `dom`, `xml`, `zip`, `curl`, `exif`. Pastikan *Per Domain Settings* domain mengikuti *account default*.
+1. **PHP:** cPanel → *Select PHP Version* → **8.3**. Tab *Extensions*: `nd_mysqli` + `mysqlnd` (jangan aktifkan `mysqli` bersamaan dengan `nd_mysqli` — bentrok), `gd`, `mbstring`, `intl`, `fileinfo`, `openssl`, `dom`, `xml`, `zip`, `curl`, `exif`, **`opcache`** (wajib untuk kecepatan: tanpa OPcache setiap permintaan mengompilasi ulang seluruh kode framework — diukur ±30% lebih lambat per halaman). Pastikan *Per Domain Settings* domain mengikuti *account default*.
 2. **Database:** *Manage My Databases* → buat database & user, beri **ALL PRIVILEGES**. Impor struktur lewat phpMyAdmin (hasil `php index.php migrate` + `migrate seed` yang di-dump dari laptop).
 3. **File:** unggah isi repo **tanpa** `node_modules/`, `tools/`, `.git/`, `application/config/database.local.php` laptop, log, sesi, dan `uploads/signatures/`. Folder `vendor/` **wajib** ikut (hasil `composer install --no-dev`; server tidak menjalankan Composer). `assets/css/app.css` hasil `npm run build` juga wajib ikut.
 4. **Kredensial:** buat `application/config/database.local.php` di server:

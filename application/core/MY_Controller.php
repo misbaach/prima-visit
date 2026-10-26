@@ -34,9 +34,18 @@ class MY_Controller extends CI_Controller {
 	/** @var bool */
 	protected $ba_monitoring = FALSE;
 
+	/**
+	 * Aksi yang hanya MEMBACA session (mis. menyajikan gambar): kunci file session dilepas segera setelah dibaca,
+	 * agar banyak permintaan paralel dari satu pengguna (22 foto di satu halaman) tidak antre satu per satu.
+	 * Perubahan session di aksi ini tidak tersimpan — jangan pakai untuk aksi yang menulis session/flashdata.
+	 * @var string[]
+	 */
+	protected $read_only_session = array();
+
 	public function __construct()
 	{
 		parent::__construct();
+		if (in_array($this->router->fetch_method(), $this->read_only_session, TRUE)) session_write_close();
 		$this->load->model(array('user_model', 'permission_model'));
 		$this->user = $this->_authenticated_user();
 		$this->_enforce_password_change();
@@ -189,6 +198,24 @@ class MY_Controller extends CI_Controller {
 			return TRUE;
 		}
 		$this->json_error('Periksa kembali isian yang ditandai.', $this->form_validation->error_array());
+		return FALSE;
+	}
+
+	/* Callback form_validation bersama (LogBook, Analisis Kulit); publik karena dipanggil form_validation, awalan _ = bukan URL */
+	public function _valid_phone($hp)
+	{
+		$digits = normalize_hp($hp);
+		if (strlen($digits) >= 10 && strlen($digits) <= 15 && $digits[0] === '0') return TRUE;
+		$this->form_validation->set_message('_valid_phone', 'Nomor HP harus 10–15 digit dan diawali 0 atau +62.');
+		return FALSE;
+	}
+
+	public function _valid_birth_date($date)
+	{
+		if ($date === NULL || $date === '') return TRUE;
+		$parsed = DateTime::createFromFormat('!Y-m-d', $date);
+		if ($parsed && $parsed->format('Y-m-d') === $date && $date >= '1900-01-01' && $date <= date('Y-m-d')) return TRUE;
+		$this->form_validation->set_message('_valid_birth_date', 'Tanggal lahir tidak valid (tidak boleh setelah hari ini).');
 		return FALSE;
 	}
 

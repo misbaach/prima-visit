@@ -11,6 +11,7 @@ $config['groups'] = array(
 		array('key' => 'jadwal',      'label' => 'Jadwal Tim',         'short' => 'Jadwal',     'icon' => 'calendar', 'url' => 'jadwal',         'perm' => 'jadwal.view'),
 		array('key' => 'stok',        'label' => 'Stok Toko',          'short' => 'Stok',       'icon' => 'beaker',   'url' => 'stok',           'perm' => 'stok.view'),
 		array('key' => 'permohonan',  'label' => 'Permohonan Produk',  'short' => 'Permohonan', 'icon' => 'document', 'url' => 'permohonan',     'perm' => Permission_model::REQUEST_ACCESS, 'badge' => 'pending_requests'),
+		array('key' => 'analisis_kulit', 'label' => 'Analisis Kulit',    'short' => 'Analisis',   'icon' => 'sparkles', 'url' => 'analisis-kulit',  'perm' => array('analisis_kulit.import', 'analisis_kulit.view_all')),
 	),
 	'Riwayat & Laporan' => array(
 		array('key' => 'pantau_tl',   'label' => 'Kunjungan TL',       'short' => 'Kunj. TL',   'icon' => 'map-pin',  'url' => 'kunjungan-tl/pantau', 'perm' => 'kunjungan_tl.view'),
