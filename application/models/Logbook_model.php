@@ -52,7 +52,7 @@ class Logbook_model extends MY_Model {
 	{
 		$stock_before = $this->_lock_sold_stock($visit['store_id'], $lines);
 		$customer_id  = $this->customer_model->save_from_logbook($entry);
-		$logbook_id   = $this->_insert_logbook($visit['id'], $customer_id, $entry);
+		$logbook_id   = $this->_insert_logbook($visit['id'], $customer_id, $entry + array('membeli' => (bool) $lines['deduct']));
 		$this->db->insert_batch('logbook_items', array_map(function ($item) use ($logbook_id) { return $item + array('logbook_id' => $logbook_id); }, $lines['items']));
 		$this->_check_testers_available($visit['store_id'], $lines);
 		$sale = array('store_id' => (int) $visit['store_id'], 'ba_id' => (int) $visit['ba_id'], 'logbook_id' => $logbook_id);
@@ -135,10 +135,25 @@ class Logbook_model extends MY_Model {
 			'visit_id' => $visit_id, 'customer_id' => $customer_id, 'nama_customer' => trim($entry['nama_customer']), 'no_hp' => normalize_hp($entry['no_hp']),
 			'alamat' => $profile['alamat'], 'kecamatan_kode' => $profile['kecamatan_kode'], 'kebutuhan_kulit' => $profile['kebutuhan_kulit'], 'kebutuhan_lain' => $profile['kebutuhan_lain'],
 			'jam_kunjungan' => $entry['jam_kunjungan'], 'topik_edukasi' => trim($entry['topik_edukasi']), 'status_validasi' => 'Valid', 'dibuat_pada' => date('Y-m-d H:i:s'),
-			'tanggal_follow_up' => $follow_up ? $entry['tanggal_follow_up'] : NULL,
+			'pertama' => (int) $this->_is_first_logbook($customer_id), 'membeli' => (int) $entry['membeli'], 'tanggal_follow_up' => $follow_up ? $entry['tanggal_follow_up'] : NULL,
 			'catatan_follow_up' => $follow_up && ! empty($entry['catatan_follow_up']) ? trim($entry['catatan_follow_up']) : NULL,
 		));
 		return (int) $this->db->insert_id();
+	}
+
+	/** Untuk KPI Data konsumen. Baris customer sudah terkunci (save_from_logbook), jadi LogBook paralel customer yang sama antre. */
+	protected function _is_first_logbook($customer_id)
+	{
+		$this->db->select('id')->where('customer_id', $customer_id)->limit(1);
+		return ! $this->_get_for_update('logbooks');
+	}
+
+	/** Isi ulang flag pertama/membeli seluruh LogBook — untuk data yang dimasukkan langsung (data demo) */
+	public function refresh_consumer_flags()
+	{
+		$this->db->query('UPDATE logbooks l LEFT JOIN (SELECT MIN(id) AS id FROM logbooks GROUP BY customer_id) f ON f.id = l.id '
+			."LEFT JOIN (SELECT DISTINCT logbook_id FROM logbook_items WHERE jenis_item = 'Purchase') p ON p.logbook_id = l.id "
+			.'SET l.pertama = f.id IS NOT NULL, l.membeli = p.logbook_id IS NOT NULL');
 	}
 
 	/**

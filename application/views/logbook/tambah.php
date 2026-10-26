@@ -76,13 +76,13 @@ $groups = array(
 								<?= icon('check-circle', 'mt-0.5 h-5 w-5 shrink-0 text-brand-mint-700') ?>
 								<div class="min-w-0 flex-1 text-sm">
 									<p class="font-medium text-brand-mint-900">Customer lama: <span data-found-name></span></p>
-									<p class="text-brand-mint-800">Nama, gender, tanggal lahir, alamat, tipe kulit &amp; skincare sebelumnya terisi otomatis (boleh diperbarui). <b class="font-medium">Kebutuhan kulit ditanyakan lagi</b> — bisa berubah tiap kunjungan.</p>
+									<p class="text-brand-mint-800">Nama, gender, tanggal lahir, alamat, tipe kulit &amp; skincare sebelumnya terisi otomatis (boleh diperbarui). <b class="font-medium">Kebutuhan kulit ditanyakan lagi</b> — bisa berubah tiap kunjungan. <b class="font-medium">Masuk target Data konsumen bila membeli produk.</b></p>
 									<button type="button" class="mt-1.5 inline-flex min-h-[36px] items-center gap-1 rounded-md px-1.5 font-medium text-brand-mint-900 underline decoration-brand-mint-700/40 underline-offset-2 hover:bg-white/60" data-show-history><?= icon('clock', 'h-4 w-4') ?> Lihat riwayat <span data-found-count></span></button>
 								</div>
 							</div>
 						</div>
 						<div class="mt-3 hidden items-center gap-2 rounded-lg bg-paper p-3 text-sm text-ink-600" data-new>
-							<?= icon('plus', 'h-4 w-4 text-ink-500') ?> Customer baru — lengkapi data di bawah.
+							<?= icon('plus', 'h-4 w-4 text-ink-500') ?> Customer baru — lengkapi data di bawah. Otomatis masuk target Data konsumen.
 						</div>
 					</div>
 					<div>

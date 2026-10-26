@@ -189,6 +189,8 @@ class Migrate extends CI_Controller {
 		}
 		foreach (array_chunk($lbs, 200) as $chunk) $this->db->insert_batch('logbooks', $chunk);
 		foreach (array_chunk($items, 300) as $chunk) $this->db->insert_batch('logbook_items', $chunk);
+		$this->load->model('logbook_model');
+		$this->logbook_model->refresh_consumer_flags();
 
 
 		$rows = array();
@@ -201,16 +203,17 @@ class Migrate extends CI_Controller {
 
 		$targets = array();
 		foreach (array(date('Y-m-01', strtotime('first day of last month')), date('Y-m-01')) as $periode){
+			$now = $periode === date('Y-m-01');
 			foreach ($dd->stores as $s){
 				if ( ! $s['status_aktif'] || in_array($s['id'], array(9, 10), TRUE)) continue;
 				$targets[] = array('periode' => $periode, 'store_id' => $s['id'], 'ba_id' => NULL,
-					'kunjungan' => 18, 'logbook' => 120 + ($s['id'] % 3) * 25, 'terjual' => 90 + ($s['id'] % 3) * 20, 'penjualan' => 7500000 + ($s['id'] % 3) * 1500000, 'konversi' => 60,
+					'kunjungan' => 18, 'konsumen' => $now ? 120 + ($s['id'] % 3) * 25 : NULL, 'logbook' => $now ? NULL : 120 + ($s['id'] % 3) * 25, 'terjual' => 90 + ($s['id'] % 3) * 20, 'penjualan' => 7500000 + ($s['id'] % 3) * 1500000, 'konversi' => 60,
 					'diperbarui_oleh' => $dd->tl_for_kota($s['kota_id']), 'diperbarui_pada' => $periode.' 08:00:00');
 			}
 			foreach ($dd->bas(TRUE) as $b){
 				if ($b['id'] === 15) continue;
 				$targets[] = array('periode' => $periode, 'store_id' => NULL, 'ba_id' => $b['id'],
-					'kunjungan' => 24, 'logbook' => 180 + ($b['id'] % 3) * 20, 'terjual' => 130 + ($b['id'] % 3) * 20, 'penjualan' => 11000000 + ($b['id'] % 3) * 1500000, 'konversi' => 60,
+					'kunjungan' => 24, 'konsumen' => $now ? 90 : NULL, 'logbook' => $now ? NULL : 180 + ($b['id'] % 3) * 20, 'terjual' => 130 + ($b['id'] % 3) * 20, 'penjualan' => 11000000 + ($b['id'] % 3) * 1500000, 'konversi' => 60,
 					'diperbarui_oleh' => $dd->tl_for_kota($b['kota_id']), 'diperbarui_pada' => $periode.' 08:00:00');
 			}
 		}

@@ -4,7 +4,7 @@
 	var table = document.getElementById('perf-table');
 	if (!table) return;
 	var tbody = table.querySelector('tbody');
-	var state = { key: 'logbook', dir: -1 };
+	var state = { key: 'konsumen', dir: -1 }; // sama dengan urutan bawaan server
 	var select = document.querySelector('[data-perf-sort]');
 	// Arah awal: teks, jam check-in & lupa check-out naik (kecil = baik); lainnya turun (besar = baik)
 	function natural(key) { return key === 'nama' || key === 'checkin' || key === 'lupa' ? 1 : -1; }

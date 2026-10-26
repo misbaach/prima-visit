@@ -46,6 +46,9 @@
 								<?php if ($def['unit'] !== '%' && $time_pct < 100): ?><span class="absolute -top-0.5 h-3 w-px bg-ink-600" style="left: <?= $time_pct ?>%" title="Posisi waktu berjalan"></span><?php endif; ?>
 							</div>
 							<p class="mt-1 text-xs <?= $pct >= 100 ? 'font-medium text-brand-mint-800' : 'text-ink-600' ?>"><?= $pct >= 100 ? 'Tercapai · ' : '' ?><?= $pct ?>%</p>
+							<?php if ($m === 'konsumen'): ?>
+								<p class="mt-0.5 text-xs text-ink-600"><b class="font-semibold text-ink-800 tabular"><?= (int) $target['real']['konsumen_baru'] ?></b> baru · <b class="font-semibold text-ink-800 tabular"><?= (int) $target['real']['konsumen_loyal'] ?></b> loyal — customer lama dihitung bila membeli produk</p>
+							<?php endif; ?>
 						</li>
 					<?php endforeach; ?>
 				</ul>
