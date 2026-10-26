@@ -1,0 +1,215 @@
+<?php
+
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+/**
+ * Hasil analisis kulit (mesin LineVu). Angka dibaca dari PDF di browser BA lalu ditinjau sebelum disimpan.
+ * $scope: NULL = semua hasil (permission analisis_kulit.view_all); array(user_id, kota_id) = hasil di kota tsb + yang diinput user itu.
+ * Penilaian membaik/memburuk hanya dari perubahan STATUS yang diberikan LineVu — aplikasi tidak menilai arah angka sendiri.
+ *
+ * @property Customer_model $customer_model
+ */
+class Skin_analysis_model extends MY_Model {
+
+	/** Urutan = halaman 4–14 laporan */
+	const METRICS = array(
+		'pores'           => array('label' => 'Pori-pori',               'skala' => 'status'),
+		'wrinkles'        => array('label' => 'Kerutan',                 'skala' => 'status'),
+		'hidden_wrinkles' => array('label' => 'Kerutan tersembunyi',     'skala' => 'status'),
+		'pigmentation'    => array('label' => 'Pigmentasi',              'skala' => 'status'),
+		'melanin'         => array('label' => 'Melanin',                 'skala' => 'status'),
+		'red'             => array('label' => 'Kemerahan',               'skala' => 'status'),
+		'brown'           => array('label' => 'Flek coklat',             'skala' => 'status'),
+		'sebum'           => array('label' => 'Sebum (minyak)',          'skala' => 'sebum'),
+		'porphyrin'       => array('label' => 'Porfirin (bakteri)',      'skala' => 'status'),
+		'skin_tone'       => array('label' => 'Skin tone (warna kulit)', 'skala' => 'status'),
+		'radiance'        => array('label' => 'Kilau kulit',             'skala' => 'status'),
+	);
+	/** Urutan skala 'status' = dari terbaik; skala 'sebum' bukan baik/buruk (kering ↔ berminyak) */
+	const SCALES = array(
+		'status' => array('Baik', 'Normal', 'Buruk'),
+		'sebum'  => array('Kering', 'Level 2', 'Level 3', 'Level 4', 'Berminyak'),
+	);
+	const SKIN_TYPES = array('Normal', 'Kering', 'Berminyak', 'Kombinasi');
+	/** Kolom skin_analyses (halaman 2–3 & 13) => array(label, min, maks); kolom TONE tampil di kartu Skin tone, sisanya di Ringkasan */
+	const SUMMARY = array(
+		'usia_kulit'       => array('Usia kulit', 1, 120),
+		'kemerahan'        => array('Kemerahan (1–5)', 1, 5),
+		'jerawat'          => array('Jerawat (1–5)', 1, 5),
+		'kelembapan_total' => array('Kelembapan total (%)', 0, 100),
+		'kelembapan_t'     => array('Kelembapan zona T (%)', 0, 100),
+		'kelembapan_u'     => array('Kelembapan zona U (%)', 0, 100),
+		'fitzpatrick'      => array('Skin tone (Fitzpatrick)', 1, 6),
+		'lingkar_hitam'    => array('Dark circle', 1, 4),
+	);
+	const TONE = array('fitzpatrick', 'lingkar_hitam');
+	/** Skala skin tone halaman 3 berjalan gelap → terang; Fitzpatrick Tipe I = paling terang (mudah terbakar), VI = paling gelap */
+	const FITZPATRICK = array(1 => 'Tipe I', 2 => 'Tipe II', 3 => 'Tipe III', 4 => 'Tipe IV', 5 => 'Tipe V', 6 => 'Tipe VI');
+	/** Dark circle halaman 13: 4 tingkat berwarna, tanpa label teks di laporan */
+	const DARK_CIRCLE = array(1 => 'Level 1 · hijau (paling ringan)', 2 => 'Level 2 · kuning', 3 => 'Level 3 · oranye', 4 => 'Level 4 · merah (paling berat)');
+	const PER_PAGE = 20;
+
+	/**
+	 * @param array $entry customer (lihat Customer_model::save_from_analysis), store_id, kota_id, dibuat_oleh, summary, metrics, photos (metrik => path)
+	 * @return int id analisis
+	 */
+	public function create(array $entry)
+	{
+		$this->load->model('customer_model');
+		return $this->_transaction(function () use ($entry) {
+			$this->_reject_duplicate($entry['summary']['pdf_sha256']);
+			$this->db->insert('skin_analyses', $entry['summary'] + array(
+				'customer_id' => $this->customer_model->save_from_analysis($entry['customer']), 'store_id' => $entry['store_id'], 'kota_id' => $entry['kota_id'],
+				'dibuat_oleh' => $entry['dibuat_oleh'], 'persetujuan_pada' => date('Y-m-d H:i:s'), 'dibuat_pada' => date('Y-m-d H:i:s')));
+			$id = (int) $this->db->insert_id();
+			foreach ($entry['metrics'] as $key => $m) $this->db->insert('skin_analysis_results', $m + array('analysis_id' => $id, 'metrik' => $key, 'foto' => $entry['photos'][$key]));
+			return $id;
+		}, 'Hasil analisis gagal disimpan. Silakan coba lagi.');
+	}
+
+	protected function _reject_duplicate($sha)
+	{
+		$found = $sha ? $this->db->select('id')->get_where('skin_analyses', array('pdf_sha256' => $sha))->row('id') : NULL;
+		if ($found) throw new Domain_exception('Laporan PDF ini sudah pernah disimpan.', array(), array('url' => site_url('analisis-kulit/lihat/'.$found)), 409);
+	}
+
+	protected function _where_scope($scope)
+	{
+		if ($scope === NULL) return $this->db;
+		return $this->db->group_start()->where('a.dibuat_oleh', (int) $scope['user_id'])->or_where('a.kota_id', (int) $scope['kota_id'])->group_end();
+	}
+
+	/**
+	 * Hapus satu pemeriksaan (hasil per metrik ikut terhapus lewat FK CASCADE); customer tetap ada.
+	 * @return array customer_id, foto (path untuk dihapus pemanggil SETELAH transaksi berhasil)
+	 */
+	public function delete($id)
+	{
+		return $this->_transaction(function () use ($id) {
+			$a = $this->db->select('id, customer_id')->get_where('skin_analyses', array('id' => (int) $id))->row_array();
+			if ( ! $a) throw new Domain_exception('Hasil analisis tidak ditemukan.', array(), array(), 404);
+			$photos = array_column($this->db->select('foto')->get_where('skin_analysis_results', array('analysis_id' => (int) $id))->result_array(), 'foto');
+			$this->db->where('id', (int) $id)->delete('skin_analyses');
+			return array('customer_id' => (int) $a['customer_id'], 'foto' => array_values(array_filter($photos)));
+		}, 'Hasil analisis gagal dihapus. Silakan coba lagi.');
+	}
+
+	public function count_of_customer($customer_id)
+	{
+		return (int) $this->db->where('customer_id', (int) $customer_id)->count_all_results('skin_analyses');
+	}
+
+	/* ---------- daftar ---------- */
+
+	/** @return array satu baris per customer: pemeriksaan TERAKHIR yang terlihat oleh $scope + jumlah pemeriksaannya */
+	public function search(array $f, $scope, $offset = 0)
+	{
+		$this->_list_query($f, $scope)->select('a.id, a.customer_id, a.tanggal_pemeriksaan, a.usia_kulit, a.tipe_kulit, g.jumlah, c.nama_customer, c.no_hp, s.nama_toko, u.nama_lengkap AS pembuat');
+		return $this->db->order_by('a.tanggal_pemeriksaan DESC, a.id DESC')->limit(self::PER_PAGE, $offset)->get()->result_array();
+	}
+
+	/** Jumlah customer (bukan pemeriksaan) di daftar */
+	public function count(array $f, $scope)
+	{
+		return (int) $this->_list_query($f, $scope)->count_all_results();
+	}
+
+	protected function _list_query(array $f, $scope)
+	{
+		$latest = $this->_latest_per_customer($scope);
+		$this->db->from('skin_analyses a')->join('('.$latest.') g', 'g.terakhir = a.id', 'inner', FALSE)
+			->join('customers c', 'c.id = a.customer_id')->join('users u', 'u.id = a.dibuat_oleh')->join('stores s', 's.id = a.store_id', 'left');
+		if ($f['q'] === '') return $this->db;
+		$hp = normalize_hp($f['q']);
+		return $this->db->group_start()->like('c.nama_customer', $f['q'])->or_like('c.no_hp', strlen($hp) >= 4 ? $hp : $f['q'])->group_end();
+	}
+
+	/** Subquery: id pemeriksaan terakhir (tanggal, lalu id) per customer dalam cakupan + jumlah pemeriksaannya */
+	protected function _latest_per_customer($scope)
+	{
+		$this->db->select("a.customer_id, COUNT(*) AS jumlah, CAST(SUBSTRING_INDEX(MAX(CONCAT(a.tanggal_pemeriksaan, '#', LPAD(a.id, 12, '0'))), '#', -1) AS UNSIGNED) AS terakhir", FALSE)
+			->from('skin_analyses a')->group_by('a.customer_id');
+		return $this->_where_scope($scope)->get_compiled_select();
+	}
+
+	/* ---------- satu pemeriksaan & riwayat customer ---------- */
+
+	/** @return array|NULL analisis + customer + results (metrik => baris) */
+	public function find($id, $scope)
+	{
+		$this->db->select('a.*, c.nama_customer, c.no_hp, c.gender, c.tanggal_lahir, s.nama_toko, u.nama_lengkap AS pembuat')
+			->from('skin_analyses a')->join('customers c', 'c.id = a.customer_id')->join('users u', 'u.id = a.dibuat_oleh')->join('stores s', 's.id = a.store_id', 'left')
+			->where('a.id', (int) $id);
+		$row = $this->_where_scope($scope)->get()->row_array();
+		if ( ! $row) return NULL;
+		$row['results'] = array_column($this->db->get_where('skin_analysis_results', array('analysis_id' => (int) $id))->result_array(), NULL, 'metrik');
+		return $row;
+	}
+
+	/** Path foto satu metrik bila pemeriksaannya terlihat oleh $scope — query ringan untuk endpoint gambar */
+	public function photo_of($id, $metrik, $scope)
+	{
+		$this->db->select('r.foto')->from('skin_analysis_results r')->join('skin_analyses a', 'a.id = r.analysis_id')
+			->where('r.analysis_id', (int) $id)->where('r.metrik', (string) $metrik);
+		return $this->_where_scope($scope)->get()->row('foto');
+	}
+
+	/** Pemeriksaan lain customer yang sama, terbaru dulu (pilihan pembanding) */
+	public function others_of($customer_id, $except_id, $scope)
+	{
+		$this->db->select('a.id, a.tanggal_pemeriksaan, a.usia_kulit, a.tipe_kulit')->from('skin_analyses a')
+			->where('a.customer_id', (int) $customer_id)->where('a.id !=', (int) $except_id);
+		return $this->_where_scope($scope)->order_by('a.tanggal_pemeriksaan DESC, a.id DESC')->get()->result_array();
+	}
+
+	/** Semua pemeriksaan customer (terlama dulu) + rata-rata & status tiap metrik: array(id => analisis + results) */
+	public function history($customer_id, $scope)
+	{
+		$this->db->select('a.*, s.nama_toko, c.nama_customer, c.no_hp, c.gender, c.tanggal_lahir')->from('skin_analyses a')
+			->join('customers c', 'c.id = a.customer_id')->join('stores s', 's.id = a.store_id', 'left')->where('a.customer_id', (int) $customer_id);
+		$rows = array_column($this->_where_scope($scope)->order_by('a.tanggal_pemeriksaan, a.id')->get()->result_array(), NULL, 'id');
+		if ( ! $rows) return array();
+		foreach ($this->_where_ids('analysis_id', array_keys($rows))->get('skin_analysis_results')->result_array() as $r) $rows[$r['analysis_id']]['results'][$r['metrik']] = $r;
+		return $rows;
+	}
+
+	/** Tanggal pemeriksaan customer (no HP) yang terlihat oleh $scope — untuk form impor */
+	public function dates_for_phone($hp, $scope)
+	{
+		$this->db->select('a.tanggal_pemeriksaan')->from('skin_analyses a')->join('customers c', 'c.id = a.customer_id')->where('c.no_hp', normalize_hp($hp));
+		return array_column($this->_where_scope($scope)->order_by('a.tanggal_pemeriksaan DESC')->get()->result_array(), 'tanggal_pemeriksaan');
+	}
+
+	/* ---------- pembanding ---------- */
+
+	/** Dua pemeriksaan diurutkan kronologis (tanggal, lalu id): array(sebelum, sesudah) */
+	public static function chronological(array $x, array $y)
+	{
+		$x_first = $x['tanggal_pemeriksaan'] < $y['tanggal_pemeriksaan'] || ($x['tanggal_pemeriksaan'] === $y['tanggal_pemeriksaan'] && (int) $x['id'] < (int) $y['id']);
+		return $x_first ? array($x, $y) : array($y, $x);
+	}
+
+	/**
+	 * Perubahan status tiap metrik dari $before ke $after menurut LineVu.
+	 * @return array('metrik' => metrik => membaik|memburuk|tetap|berubah, 'jumlah' => hitungan per hasil)
+	 */
+	public static function compare(array $before, array $after)
+	{
+		$out = array('metrik' => array(), 'jumlah' => array('membaik' => 0, 'memburuk' => 0, 'tetap' => 0, 'berubah' => 0));
+		foreach (self::METRICS as $key => $def){
+			if ( ! isset($before['results'][$key], $after['results'][$key])) continue;
+			$v = self::verdict($before['results'][$key]['status'], $after['results'][$key]['status'], $def['skala']);
+			$out['metrik'][$key] = $v;
+			$out['jumlah'][$v]++;
+		}
+		return $out;
+	}
+
+	public static function verdict($from, $to, $scale)
+	{
+		if ($from === $to) return 'tetap';
+		$rank = array_flip(self::SCALES['status']);
+		if ($scale !== 'status' || ! isset($rank[$from], $rank[$to])) return 'berubah';
+		return $rank[$to] < $rank[$from] ? 'membaik' : 'memburuk';
+	}
+}

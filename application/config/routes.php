@@ -61,3 +61,5 @@ $route['logout'] = 'auth/logout';
 $route['tanda-tangan/(:any)'] = 'tanda_tangan/lihat/$1';
 $route['kunjungan-tl']          = 'kunjungan_tl/index';
 $route['kunjungan-tl/(:any)']   = 'kunjungan_tl/$1';
+$route['analisis-kulit']        = 'analisis_kulit/index';
+$route['analisis-kulit/(.+)']   = 'analisis_kulit/$1';

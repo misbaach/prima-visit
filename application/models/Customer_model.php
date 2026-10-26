@@ -71,6 +71,34 @@ class Customer_model extends MY_Model {
 		return (int) $existing['id'];
 	}
 
+	/**
+	 * Customer dari form analisis kulit: dicari lewat no HP; hanya kolom yang diisi yang diperbarui
+	 * (alamat, kebutuhan kulit, dll. dari LogBook tidak tertimpa kosong).
+	 * @param array $entry no_hp, nama_customer, gender, tanggal_lahir, tipe_kulit
+	 * @return int
+	 */
+	public function save_from_analysis(array $entry)
+	{
+		$hp  = normalize_hp($entry['no_hp']);
+		$row = array_filter(array('nama_customer' => trim($entry['nama_customer']), 'gender' => $entry['gender'],
+			'tanggal_lahir' => $entry['tanggal_lahir'], 'tipe_kulit' => $entry['tipe_kulit']), function ($v) { return $v !== NULL && $v !== ''; });
+		$this->db->select('id')->where('no_hp', $hp);
+		$existing = $this->_get_for_update('customers');
+		if ($existing){
+			$this->db->where('id', $existing['id'])->update('customers', $row);
+			return (int) $existing['id'];
+		}
+		$this->db->insert('customers', $row + array('no_hp' => $hp, 'dibuat_pada' => date('Y-m-d H:i:s')));
+		return (int) $this->db->insert_id();
+	}
+
+	/** Data dasar untuk mengisi form analisis kulit otomatis (tanpa riwayat belanja) */
+	public function basic($hp)
+	{
+		$c = $this->db->select('id, nama_customer, gender, tanggal_lahir, tipe_kulit')->get_where('customers', array('no_hp' => normalize_hp($hp)))->row_array();
+		return $c ? array('id' => (int) $c['id'], 'nama' => $c['nama_customer'], 'gender' => (string) $c['gender'], 'tanggal_lahir' => (string) $c['tanggal_lahir'], 'tipe_kulit' => (string) $c['tipe_kulit']) : NULL;
+	}
+
 	public function lookup($hp)
 	{
 		$customer = $this->db->get_where('customers', array('no_hp' => normalize_hp($hp)))->row_array();

@@ -155,28 +155,11 @@ class Logbook extends MY_Controller {
 		);
 	}
 
-	public function _valid_phone($hp)
-	{
-		$digits = normalize_hp($hp);
-		if (strlen($digits) >= 10 && strlen($digits) <= 15 && $digits[0] === '0') return TRUE;
-		$this->form_validation->set_message('_valid_phone', 'Nomor HP harus 10–15 digit dan diawali 0 atau +62.');
-		return FALSE;
-	}
-
 	public function _valid_district($kode)
 	{
 		$area = $this->area_model->district($kode);
 		if ($area && $area['kabupaten_kode'] === $this->input->post('kabupaten_kode') && $area['provinsi_kode'] === $this->input->post('provinsi_kode')) return TRUE;
 		$this->form_validation->set_message('_valid_district', 'Pilih kecamatan yang sesuai dengan kabupaten/kota dan provinsinya.');
-		return FALSE;
-	}
-
-	public function _valid_birth_date($date)
-	{
-		if ($date === NULL || $date === '') return TRUE;
-		$parsed = DateTime::createFromFormat('!Y-m-d', $date);
-		if ($parsed && $parsed->format('Y-m-d') === $date && $date >= '1900-01-01' && $date <= date('Y-m-d')) return TRUE;
-		$this->form_validation->set_message('_valid_birth_date', 'Tanggal lahir tidak valid (tidak boleh setelah hari ini).');
 		return FALSE;
 	}
 
