@@ -62,8 +62,8 @@ $actions = $prev_count
 </div>
 
 <!-- Ringkasan -->
-<section class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
-	<div class="<?= UI_CARD ?> p-4">
+<section class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-7"><!-- 1 kartu periode + 6 KPI: periode penuh di HP/tablet, 1 baris di layar lebar -->
+	<div class="<?= UI_CARD ?> col-span-2 p-4 lg:col-span-3 xl:col-span-1">
 		<p class="text-sm text-ink-600"><?= tanggal_indo($periode, 'bulan') ?></p>
 		<?php if ($elapsed && $elapsed < $days_in): ?>
 			<p class="mt-1 text-2xl font-semibold text-ink-900">Hari ke-<?= $elapsed ?> <span class="text-sm font-normal text-ink-500">/ <?= $days_in ?></span></p>
@@ -115,7 +115,7 @@ $actions = $prev_count
 
 				<?php foreach ($entities as $id => $e):
 					$t = isset($targets[$id]) ? $targets[$id] : NULL;
-					$r = isset($real[$id]) ? $real[$id] : array('kunjungan' => 0, 'logbook' => 0, 'terjual' => 0, 'penjualan' => 0, 'konversi' => 0); ?>
+					$r = isset($real[$id]) ? $real[$id] : array('kunjungan' => 0, 'konsumen' => 0, 'konsumen_baru' => 0, 'konsumen_loyal' => 0, 'logbook' => 0, 'terjual' => 0, 'penjualan' => 0, 'konversi' => 0); ?>
 					<tr class="hover:bg-paper/60" data-row data-entity="<?= $id ?>">
 						<td class="px-4 py-3 align-top">
 							<div class="flex items-center gap-3">
@@ -141,6 +141,7 @@ $actions = $prev_count
 									Real <span class="font-medium text-ink-700"><?= format_kpi($m, $rv) ?></span>
 									<?php if ($pct !== NULL): ?> · <span class="<?= $pct >= 100 ? 'font-medium text-brand-mint-800' : '' ?>"><?= $pct ?>%</span><?php endif; ?>
 								</p>
+								<?php if ($m === 'konsumen'): ?><p class="text-xs text-ink-500 tabular"><?= $r['konsumen_baru'] ?> baru · <?= $r['konsumen_loyal'] ?> loyal</p><?php endif; ?>
 								<?php if ($pct !== NULL): ?>
 									<div class="relative mt-1 h-1.5 w-24 rounded-full bg-line-100" role="img" aria-label="Pencapaian <?= $pct ?>%">
 										<div class="h-1.5 rounded-full <?= $pct >= 100 ? 'bg-brand-mint-600' : 'bg-viz-series' ?>" style="width: <?= min(100, $pct) ?>%"></div>
@@ -161,7 +162,7 @@ $actions = $prev_count
 		<span class="inline-flex items-center gap-1.5"><span class="h-1.5 w-5 rounded-full bg-viz-series"></span> Pencapaian</span>
 		<span class="inline-flex items-center gap-1.5"><span class="h-1.5 w-5 rounded-full bg-brand-mint-600"></span> Tercapai (≥ 100%)</span>
 		<?php if ($elapsed && $elapsed < $days_in): ?><span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-px bg-ink-600"></span> Posisi waktu berjalan (<?= $time_pct ?>%)</span><?php endif; ?>
-		<span>Realisasi: kunjungan = check-in, customer = entri LogBook, terjual = qty produk dibeli, nilai penjualan = qty × harga jual, konversi = % LogBook dengan pembelian.</span>
+		<span>Realisasi: kunjungan = check-in, data konsumen = customer baru + customer lama yang membeli ≥ 1 produk (1× per customer per bulan), customer = entri LogBook, terjual = qty produk dibeli, nilai penjualan = qty × harga jual, konversi = % LogBook dengan pembelian.</span>
 	</div>
 
 	<!-- Bar simpan -->

@@ -6,6 +6,7 @@ class Target_model extends MY_Model {
 
 	const METRICS = array(
 		'kunjungan' => array('label' => 'Kunjungan',         'unit' => 'kunjungan', 'decimal' => FALSE, 'max' => 100000),
+		'konsumen'  => array('label' => 'Data konsumen',     'unit' => 'konsumen',  'decimal' => FALSE, 'max' => 1000000),
 		'logbook'   => array('label' => 'Customer dilayani', 'unit' => 'customer',  'decimal' => FALSE, 'max' => 1000000),
 		'terjual'   => array('label' => 'Unit terjual',      'unit' => 'unit',      'decimal' => FALSE, 'max' => 1000000),
 		'penjualan' => array('label' => 'Nilai penjualan',   'unit' => 'Rp',        'decimal' => FALSE, 'max' => 100000000000, 'currency' => TRUE),
@@ -91,7 +92,7 @@ class Target_model extends MY_Model {
 		return array(
 			'periode' => $periode,
 			'target'  => $this->for_ba($ba_id, $periode),
-			'real'    => isset($real[$ba_id]) ? $real[$ba_id] : array_fill_keys(array_keys(self::METRICS), 0),
+			'real'    => isset($real[$ba_id]) ? $real[$ba_id] : array_fill_keys(array_merge(array_keys(self::METRICS), array('konsumen_baru', 'konsumen_loyal')), 0),
 			'elapsed' => (int) date('j'),
 			'days_in' => (int) date('t'),
 		);
@@ -136,7 +137,32 @@ class Target_model extends MY_Model {
 		if ($ids) $this->db->where_in($column, array_map('intval', (array) $ids));
 		$real = array();
 		foreach ($this->db->get()->result_array() as $row) $real[(int) $row['k']] = $this->_realization_row($row);
+		foreach ($this->consumers($type, self::period($periode), $ids) as $k => $c) if (isset($real[$k])) $real[$k] = $c + $real[$k];
 		return $real;
+	}
+
+	/**
+	 * @param array $range dari, sampai (Y-m-d)
+	 * @return array k => array(konsumen, konsumen_baru, konsumen_loyal)
+	 */
+	public function consumers($type, array $range, $ids = NULL)
+	{
+		$out = array();
+		foreach ($this->_consumer_rows($type, $range, $ids) as $r){
+			$out[(int) $r['k']] = array('konsumen' => (int) $r['baru'] + (int) $r['loyal'], 'konsumen_baru' => (int) $r['baru'], 'konsumen_loyal' => (int) $r['loyal']);
+		}
+		return $out;
+	}
+
+	protected function _consumer_rows($type, array $range, $ids)
+	{
+		$subject = $this->_subject($type);
+		$column  = $subject['visit_column'];
+		$this->db->select($column.' AS k, MAX(l.pertama) AS baru, MAX(l.membeli) AS beli', FALSE) // flag disimpan saat LogBook dibuat (migrasi 029)
+			->from('logbooks l')->join('visits v', 'v.id = l.visit_id')->where('v.tanggal >=', $range['dari'])->where('v.tanggal <=', $range['sampai'])->group_by(array($column, 'l.customer_id'));
+		$this->{$subject['scope']}($column);
+		if ($ids) $this->db->where_in($column, array_map('intval', (array) $ids));
+		return $this->db->query('SELECT k, SUM(baru) baru, SUM(baru = 0 AND beli = 1) loyal FROM ('.$this->db->get_compiled_select().') x GROUP BY k')->result_array();
 	}
 
 	protected function _realization_query($column, $periode)
@@ -149,7 +175,7 @@ class Target_model extends MY_Model {
 
 	protected function _realization_row(array $row)
 	{
-		return array('kunjungan' => (int) $row['kunjungan'], 'logbook' => (int) $row['logbook'], 'terjual' => (int) $row['terjual'], 'penjualan' => (float) $row['penjualan'],
+		return array('kunjungan' => (int) $row['kunjungan'], 'konsumen' => 0, 'konsumen_baru' => 0, 'konsumen_loyal' => 0, 'logbook' => (int) $row['logbook'], 'terjual' => (int) $row['terjual'], 'penjualan' => (float) $row['penjualan'],
 			'konversi' => $row['logbook'] ? round($row['beli'] / $row['logbook'] * 100, 1) : 0.0);
 	}
 
@@ -264,7 +290,7 @@ class Target_model extends MY_Model {
 	{
 		$subject = $this->_subject($type);
 		$column  = 's.'.$subject['column'];
-		$this->db->select($column.', s.kunjungan, s.logbook, s.terjual, s.penjualan, s.konversi')->from('kpi_targets s')
+		$this->db->select($column.', s.kunjungan, s.konsumen, s.logbook, s.terjual, s.penjualan, s.konversi')->from('kpi_targets s')
 			->where('s.periode', $from)->where($column.' IS NOT NULL', NULL, FALSE)
 			->where('NOT EXISTS (SELECT 1 FROM kpi_targets t WHERE t.periode = '.$this->db->escape($to).' AND t.'.$subject['column'].' = '.$column.')', NULL, FALSE);
 		$this->{$subject['scope']}($column);

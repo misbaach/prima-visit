@@ -69,7 +69,8 @@ $actions = '<a href="'.site_url('logbook').'?'.http_build_query(array('ba' => $b
 <!-- KPI -->
 <section class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
 	<?= $kpi('Kehadiran', $m['kehadiran'] === NULL ? '—' : $m['kehadiran'].'%', $m['hadir'].' hadir dari '.$m['jadwal'].' jadwal', 'kunjungan', $m['kehadiran'] !== NULL && $m['kehadiran'] < 90) ?>
-	<?= $kpi('Customer dilayani', $num($m['logbook']), $num($m['per_kunjungan'], 1).' per kunjungan · '.$num($m['cust_baru']).' customer baru', 'logbook') ?>
+	<?= $kpi('Data konsumen', $num($m['konsumen']), $num($m['konsumen_baru']).' baru · '.$num($m['konsumen_loyal']).' loyal (beli lagi)', 'konsumen') ?>
+	<?= $kpi('Customer dilayani', $num($m['logbook']), $num($m['per_kunjungan'], 1).' per kunjungan', 'logbook') ?>
 	<?= $kpi('Nilai penjualan', rupiah_singkat($m['penjualan']), rupiah($m['penjualan']), 'penjualan') ?>
 	<?= $kpi('Unit terjual', $num($m['terjual']), $num($m['beli']).' customer membeli', 'terjual') ?>
 	<?= $kpi('Konversi beli', $num($m['konversi'], 1).'%', $num($m['beli']).' dari '.$num($m['logbook']).' customer membeli', 'konversi') ?>

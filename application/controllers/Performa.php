@@ -13,7 +13,7 @@ class Performa extends MY_Controller {
 	protected $ba_monitoring = TRUE;
 
 	const EXPORT_HEADER = array('Beauty Advisor', 'Kota', 'Jadwal', 'Hadir', 'Kehadiran %', 'Lupa Check-out', 'Rata2 Check-in', 'Rata2 Durasi (menit)',
-		'Customer (LogBook)', 'Customer / Kunjungan', 'Customer Baru', 'Unit Terjual', 'Nilai Penjualan (Rp)', 'Sample', 'Tester Dicobakan',
+		'Data Konsumen', 'Konsumen Baru', 'Konsumen Loyal', 'Customer (LogBook)', 'Customer / Kunjungan', 'Unit Terjual', 'Nilai Penjualan (Rp)', 'Sample', 'Tester Dicobakan',
 		'Konversi %', 'Pencapaian Target %', 'Perlu Perhatian');
 
 	public function __construct()
@@ -28,7 +28,7 @@ class Performa extends MY_Controller {
 		$period = $this->_period();
 		$kota   = (int) $this->input->get('kota');
 		$rows   = $this->performance_model->board($period, $kota ?: NULL);
-		uasort($rows, function ($a, $b) { return $b['logbook'] - $a['logbook']; }); // customer terbanyak dulu
+		uasort($rows, function ($a, $b) { return $b['konsumen'] - $a['konsumen'] ?: $b['logbook'] - $a['logbook']; }); // data konsumen terbanyak dulu
 		$this->render('performa/index', array(
 			'periode' => $period['periode'], 'kota' => $kota, 'rows' => $rows, 'team' => $this->performance_model->team($rows), 'time' => $period['progress'],
 			'cities' => $this->master_model->cities(), 'can_export' => $this->can('laporan.export'),
@@ -84,7 +84,7 @@ class Performa extends MY_Controller {
 	{
 		return array(
 			$r['ba']['nama_lengkap'], $r['ba']['kota'], $r['jadwal'], $r['hadir'], $r['kehadiran'] === NULL ? '' : $r['kehadiran'], $r['lupa_out'],
-			$r['avg_in_label'], $r['avg_durasi'], $r['logbook'], $r['per_kunjungan'], $r['cust_baru'], $r['terjual'], (int) round($r['penjualan']), $r['sample'], $r['tester'],
+			$r['avg_in_label'], $r['avg_durasi'], $r['konsumen'], $r['konsumen_baru'], $r['konsumen_loyal'], $r['logbook'], $r['per_kunjungan'], $r['terjual'], (int) round($r['penjualan']), $r['sample'], $r['tester'],
 			$r['konversi'], $r['target_score'] === NULL ? '' : $r['target_score'], implode('; ', $r['issues']),
 		);
 	}

@@ -16,7 +16,7 @@ class Performance_model extends MY_Model {
 	const MIN_SAMPLE       = 3; 
 	const MAX_SCORE_PCT = 150;
 	const TOP_ITEMS = 5;
-	const PACE_METRICS = array('logbook' => 'customer', 'terjual' => 'unit terjual', 'penjualan' => 'nilai penjualan');
+	const PACE_METRICS = array('konsumen' => 'data konsumen', 'logbook' => 'customer', 'terjual' => 'unit terjual', 'penjualan' => 'nilai penjualan');
 
 	/** @return array */
 	public function board(array $period, $kota_id = NULL)
@@ -52,7 +52,7 @@ class Performance_model extends MY_Model {
 	public function team(array $rows)
 	{
 		$sums = array();
-		foreach (array('jadwal', 'hadir', 'logbook', 'cust_baru', 'terjual', 'penjualan', 'beli') as $key){
+		foreach (array('jadwal', 'hadir', 'konsumen', 'konsumen_baru', 'konsumen_loyal', 'logbook', 'terjual', 'penjualan', 'beli') as $key){
 			$sums[$key] = array_sum(array_column($rows, $key));
 		}
 		$team = array_merge(array('ba' => count($rows)), $sums, $this->_attention_counts($rows));
@@ -153,14 +153,21 @@ class Performance_model extends MY_Model {
 	protected function _empty()
 	{
 		return array('jadwal' => 0, 'hadir' => 0, 'lupa_out' => 0, 'avg_in' => NULL, 'avg_durasi' => NULL,
-			'logbook' => 0, 'cust_baru' => 0, 'terjual' => 0, 'penjualan' => 0, 'sample' => 0, 'tester' => 0, 'beli' => 0);
+			'konsumen' => 0, 'konsumen_baru' => 0, 'konsumen_loyal' => 0, 'logbook' => 0, 'terjual' => 0, 'penjualan' => 0, 'sample' => 0, 'tester' => 0, 'beli' => 0);
 	}
 
 	/** @return array */
 	protected function _aggregate(array $period, array $ids)
 	{
 		$ids = array_map('intval', $ids);
-		return array_replace_recursive($this->_schedule_counts($period, $ids), $this->_attendance($period, $ids), $this->_customers($period, $ids), $this->_sales($period, $ids));
+		return array_replace_recursive($this->_schedule_counts($period, $ids), $this->_attendance($period, $ids), $this->_customers($period, $ids),
+			$this->_sales($period, $ids), $this->_consumers($period, $ids));
+	}
+
+	protected function _consumers(array $period, array $ids)
+	{
+		$this->load->model('target_model');
+		return $this->target_model->consumers('ba', $period, $ids);
 	}
 
 	protected function _schedule_counts(array $period, array $ids)
@@ -183,10 +190,10 @@ class Performance_model extends MY_Model {
 
 	protected function _customers(array $period, array $ids)
 	{
-		$rows = $this->db->select('v.ba_id, COUNT(*) lb, SUM(l.id = (SELECT MIN(l2.id) FROM logbooks l2 WHERE l2.customer_id = l.customer_id)) cust_baru', FALSE)
+		$rows = $this->db->select('v.ba_id, COUNT(*) lb', FALSE)
 			->from('logbooks l')->join('visits v', 'v.id = l.visit_id')
 			->where('v.tanggal >=', $period['dari'])->where('v.tanggal <=', $period['sampai'])->where_in('v.ba_id', $ids)->group_by('v.ba_id')->get()->result_array();
-		return $this->_by_ba($rows, function ($r) { return array('logbook' => (int) $r['lb'], 'cust_baru' => (int) $r['cust_baru']); });
+		return $this->_by_ba($rows, function ($r) { return array('logbook' => (int) $r['lb']); });
 	}
 
 	protected function _sales(array $period, array $ids)
