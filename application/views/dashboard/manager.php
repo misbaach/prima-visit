@@ -10,13 +10,10 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /** @var int         $periode */
 /** @var array[]     $chart */
 /** @var array       $kpi */
-/** @var array[]     $visits_today */
 /** @var array[]     $low_stock */
 /** @var array[]     $top_products */
 /** @var array[]     $latest */
-/** @var string[]    $week_days */
-/** @var array[]     $team_schedule */
-/** @var array       $holidays */
+/** @var array[]     $ba_today */
 /** @var array[]     $master */
 /** @var array[]|null $antrean */
 /** @var array[]|null $tl_today */
@@ -30,11 +27,6 @@ $axis_max   = (int) ceil($axis_max / $axis_step) * $axis_step;
 $axis_ticks = range(0, $axis_max, $axis_step);
 $label_step = $periode <= 7 ? 1 : ($periode <= 30 ? 7 : 14);
 $top_max    = $top_products ? max(1, max(array_column($top_products, 'qty'))) : 1;
-$visit_seg  = array(
-	array('label' => 'Selesai',     'value' => $kpi['visits_done'],    'color' => 'bg-brand-mint-600', 'icon' => 'check-circle'),
-	array('label' => 'Berjalan',    'value' => $kpi['visits_active'],  'color' => 'bg-brand-cream-500', 'icon' => 'send'),
-	array('label' => 'Belum Mulai', 'value' => $kpi['visits_pending'], 'color' => 'bg-line-300', 'icon' => 'minus-circle'),
-);
 $scope_label   = isset($kota_tanpa_tl) ? 'BA di kota tanpa Team Leader' : ($wilayah ? 'wilayah '.html_escape($wilayah['nama'] ?: 'Anda') : 'seluruh tim');
 $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['logbook_yday']) / $kpi['logbook_yday'] * 100) : 0;
 
@@ -48,9 +40,6 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 	<div class="flex flex-wrap gap-2">
 		<?php if ($can['export']): ?>
 		<a href="<?= site_url('laporan/penjualan') ?>" class="<?= UI_BTN ?>"><?= icon('download', 'h-4 w-4') ?> Ekspor Laporan</a>
-		<?php endif; ?>
-		<?php if ($can['jadwal']): ?>
-		<a href="<?= site_url('jadwal') ?>" class="<?= UI_BTN_PRIMARY ?>"><?= icon('plus', 'h-4 w-4') ?> Buat Jadwal</a>
 		<?php endif; ?>
 	</div>
 </div>
@@ -78,16 +67,8 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 	</p>
 <?php endif; ?>
 
-<section class="mt-6 grid grid-cols-2 rounded-lg border border-line-200 bg-white xl:grid-cols-4 xl:divide-x xl:divide-line-200" aria-label="Ringkasan">
-	<div class="border-b border-r border-line-200 p-4 sm:p-5 xl:border-0">
-		<p class="text-sm font-medium text-ink-600">Kunjungan hari ini</p>
-		<p class="mt-1.5 text-2xl font-semibold sm:mt-2 sm:text-3xl text-ink-900 tabular">
-			<?= $kpi['visits_active'] + $kpi['visits_done'] ?><span class="text-lg font-normal text-ink-600"> / <?= $kpi['visits_total'] ?></span>
-		</p>
-		<p class="mt-1 text-sm text-ink-600">BA sudah check-in</p>
-	</div>
-
-	<div class="border-b border-line-200 p-4 sm:p-5 xl:border-0">
+<section class="mt-6 grid grid-cols-1 divide-y divide-line-200 rounded-lg border border-line-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0" aria-label="Ringkasan">
+	<div class="p-4 sm:p-5">
 		<p class="text-sm font-medium text-ink-600">LogBook hari ini</p>
 		<p class="mt-1.5 text-2xl font-semibold sm:mt-2 sm:text-3xl text-ink-900 tabular"><?= $kpi['logbook_today'] ?></p>
 		<?php if ($kpi['logbook_yday']): ?>
@@ -100,7 +81,7 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 		<?php endif; ?>
 	</div>
 
-	<div class="border-r border-line-200 p-4 sm:p-5 xl:border-0">
+	<div class="p-4 sm:p-5">
 		<p class="text-sm font-medium text-ink-600">Terjual hari ini</p>
 		<p class="mt-1.5 text-2xl font-semibold sm:mt-2 sm:text-3xl text-ink-900 tabular"><?= $kpi['sales_today'] ?> <span class="text-lg font-normal text-ink-600">unit</span></p>
 		<p class="mt-1 text-sm text-ink-600"><?= $kpi['sample_today'] ?> sample dibagikan</p>
@@ -112,6 +93,8 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 		<p class="mt-1 text-sm text-ink-600">Produk jual di <?= $wilayah ? "toko wilayah Anda" : "semua toko" ?><?php if ($kpi['out_of_stock']): ?>, <span class="font-semibold text-red-700"><?= $kpi['out_of_stock'] ?> habis</span><?php endif; ?></p>
 	</a>
 </section>
+
+<div class="mt-6"><?php $this->load->view('dashboard/_ba_hari_ini', array('ba_today' => $ba_today, 'today' => $today)); ?></div>
 
 <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
 
@@ -187,88 +170,6 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 				<?php endforeach; ?>
 			</tbody>
 		</table>
-	</section>
-
-	<section class="flex flex-col rounded-lg border border-line-200 bg-white p-5 ">
-		<h2 class="text-base font-semibold text-ink-900">Status Kunjungan</h2>
-		<p class="text-sm text-ink-600"><?= $kpi['visits_total'] ?> kunjungan terjadwal hari ini</p>
-
-		<?php if ( ! $kpi['visits_total']): ?>
-			<p class="mt-6 rounded-lg bg-paper p-3 text-sm text-ink-600"><?= isset($holidays[$today]) ? 'Hari ini libur tim ('.html_escape($holidays[$today]['keterangan']).').' : 'Belum ada jadwal kunjungan hari ini.' ?></p>
-		<?php endif; ?>
-		<div class="mt-6 flex h-3 gap-0.5 overflow-hidden rounded-full bg-white" role="img"
-		     aria-label="<?php foreach ($visit_seg as $s) echo $s['label'].' '.$s['value'].', '; ?>">
-			<?php foreach ($visit_seg as $s): if ( ! $s['value']) continue; ?>
-				<div class="<?= $s['color'] ?> h-full" style="width: <?= $s['value'] / max(1, $kpi['visits_total']) * 100 ?>%" title="<?= $s['label'] ?>: <?= $s['value'] ?>"></div>
-			<?php endforeach; ?>
-		</div>
-
-		<ul class="mt-5 space-y-3">
-			<?php foreach ($visit_seg as $s): ?>
-				<li class="flex items-center justify-between text-sm">
-					<span class="inline-flex items-center gap-2 text-ink-600">
-						<span class="h-2.5 w-2.5 rounded-sm <?= $s['color'] ?>"></span>
-						<?= icon($s['icon'], 'h-4 w-4 text-ink-500') ?>
-						<?= $s['label'] ?>
-					</span>
-					<span class="font-semibold text-ink-900 tabular"><?= $s['value'] ?></span>
-				</li>
-			<?php endforeach; ?>
-		</ul>
-
-		<?php if ($kpi['auto_closed']): ?>
-		<div class="mt-auto pt-5">
-			<div class="flex gap-2 rounded-lg bg-brand-peach-50 p-3 text-sm text-brand-peach-800">
-				<?= icon('refresh', 'mt-0.5 h-4 w-4 shrink-0') ?>
-				<p><span class="font-medium"><?= $kpi['auto_closed'] ?> kunjungan kemarin</span> ditutup otomatis oleh sistem karena belum check-out.</p>
-			</div>
-		</div>
-		<?php endif; ?>
-	</section>
-
-	<section class="rounded-lg border border-line-200 bg-white  lg:col-span-2">
-		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
-			<div>
-				<h2 class="text-base font-semibold text-ink-900">Kunjungan Hari Ini</h2>
-			</div>
-			<a href="<?= site_url('riwayat/kunjungan') ?>" class="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat semua <?= icon('chevron-right', 'h-4 w-4') ?></a>
-		</div>
-		<?php if ( ! $visits_today): ?>
-			<p class="px-5 py-6 text-center text-sm text-ink-600"><?= isset($holidays[$today]) ? 'Hari ini libur tim.' : 'Belum ada kunjungan terjadwal hari ini.' ?></p>
-		<?php else: ?>
-		<div class="overflow-x-auto scrollbar-thin" tabindex="0" role="region" aria-label="Kunjungan hari ini">
-			<table data-cards class="min-w-full text-sm">
-				<thead class="whitespace-nowrap bg-paper text-left text-xs font-medium text-ink-600">
-					<tr>
-						<th scope="col" data-card="title" class="px-5 py-3">Beauty Advisor</th>
-						<th scope="col" class="px-3 py-3">Toko</th>
-						<th scope="col" class="px-3 py-3">Waktu</th>
-						<th scope="col" class="px-3 py-3 text-right">LogBook</th>
-						<th scope="col" class="px-5 py-3">Status</th>
-					</tr>
-				</thead>
-				<tbody class="divide-y divide-line-100">
-					<?php foreach ($visits_today as $v): ?>
-						<tr class="hover:bg-paper">
-							<td class="whitespace-nowrap px-5 py-3">
-								<div class="flex items-center gap-3">
-									<?= avatar($v['ba']) ?>
-									<span class="font-medium text-ink-900"><?= html_escape($v['ba']) ?></span>
-								</div>
-							</td>
-							<td class="min-w-[10rem] px-3 py-3">
-								<p class="text-ink-700"><?= html_escape($v['toko']) ?></p>
-								<p class="text-xs text-ink-500"><?= html_escape($v['kota']) ?></p>
-							</td>
-							<td class="whitespace-nowrap px-3 py-3 text-ink-700 tabular"><?= $v['in'] ?: '—' ?><span class="text-ink-500"> – </span><?= $v['out'] ?: '—' ?></td>
-							<td class="whitespace-nowrap px-3 py-3 text-right font-medium text-ink-900 tabular"><?= $v['logbook'] ?></td>
-							<td class="whitespace-nowrap px-5 py-3"><?= status_badge($v['status']) ?></td>
-						</tr>
-					<?php endforeach; ?>
-				</tbody>
-			</table>
-		</div>
-		<?php endif; ?>
 	</section>
 
 	<section id="stok" class="scroll-mt-24 rounded-lg border border-line-200 bg-white ">
@@ -355,58 +256,6 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 				<dd class="mt-0.5 text-lg font-semibold text-ink-900"><?= $kpi['sample_today'] ?> <span class="text-sm font-normal text-ink-500">sachet</span></dd>
 			</div>
 		</dl>
-	</section>
-
-	<section class="rounded-lg border border-line-200 bg-white lg:col-span-3">
-		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
-			<div>
-				<h2 class="text-base font-semibold text-ink-900">Jadwal Tim Minggu Ini</h2>
-				<p class="text-sm text-ink-600"><?= tanggal_indo($week_days[0], 'short') ?> – <?= tanggal_indo(end($week_days), 'short') ?></p>
-			</div>
-			<div class="flex gap-2">
-				<?php if ($can['jadwal']): ?>
-				<a href="<?= site_url('jadwal?rotasi=1') ?>" class="inline-flex items-center gap-1.5 rounded-lg border border-line-200 px-3 py-1.5 text-sm font-medium text-ink-700 hover:bg-paper"><?= icon('refresh', 'h-4 w-4') ?> Rotasi Otomatis</a>
-				<?php endif; ?>
-				<a href="<?= site_url('jadwal') ?>" class="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Kelola <?= icon('chevron-right', 'h-4 w-4') ?></a>
-			</div>
-		</div>
-		<?php if ( ! $team_schedule): ?>
-			<p class="px-5 py-6 text-center text-sm text-ink-600">Belum ada jadwal tim minggu ini.</p>
-		<?php else: ?>
-		<div class="overflow-x-auto scrollbar-thin" tabindex="0" role="region" aria-label="Jadwal tim minggu ini">
-			<table data-matrix class="min-w-full text-sm">
-				<thead>
-					<tr class="text-xs text-ink-600">
-						<th scope="col" class="sticky left-0 bg-white px-5 py-3 text-left font-medium">Beauty Advisor</th>
-						<?php foreach ($week_days as $d): $is_today = ($d === $today); ?>
-							<th scope="col" class="px-2 py-3 text-center font-medium <?= $is_today ? 'text-accent-strong' : '' ?>">
-								<?= tanggal_indo($d, 'day') ?>
-								<span class="block text-xs font-normal <?= $is_today ? 'text-accent' : 'text-ink-500' ?>"><?= date('j', strtotime($d)) ?></span>
-							</th>
-						<?php endforeach; ?>
-					</tr>
-				</thead>
-				<tbody class="divide-y divide-line-100">
-					<?php foreach ($team_schedule as $row): ?>
-						<tr>
-							<th scope="row" class="sticky left-0 whitespace-nowrap bg-white px-5 py-2.5 text-left font-medium text-ink-700"><?= html_escape($row['ba']) ?></th>
-							<?php foreach ($row['toko'] as $i => $t): $is_today = ($week_days[$i] === $today); ?>
-								<td class="px-1.5 py-2 text-center <?= $is_today ? 'bg-brand-pink-50/60' : '' ?>">
-									<?php if ($t): ?>
-										<span class="inline-block min-w-[3.5rem] rounded-md bg-line-100 px-2 py-1 text-xs font-medium text-ink-700"><?= html_escape($t) ?></span>
-									<?php elseif (isset($holidays[$week_days[$i]])): ?>
-										<span class="inline-block min-w-[3.5rem] rounded-md border border-dashed border-line-300 px-2 py-1 text-xs text-ink-500">Libur</span>
-									<?php else: ?>
-										<span class="text-xs text-ink-500">—</span>
-									<?php endif; ?>
-								</td>
-							<?php endforeach; ?>
-						</tr>
-					<?php endforeach; ?>
-				</tbody>
-			</table>
-		</div>
-		<?php endif; ?>
 	</section>
 
 </div>

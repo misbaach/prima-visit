@@ -1,6 +1,6 @@
 # Prima Field
 
-Aplikasi web lapangan **Primaderma** untuk tim penjualan di toko: kunjungan harian Beauty Advisor, LogBook customer, stok toko & kondisi tester, jadwal tim, target & performa, serta surat permohonan produk dengan persetujuan bertingkat dan tanda tangan digital.
+Aplikasi web lapangan **Primaderma** untuk tim penjualan di toko: LogBook customer Beauty Advisor, stok toko & kondisi tester, target & performa, analisis kulit, serta surat permohonan produk dengan persetujuan bertingkat dan tanda tangan digital.
 
 Repository: **`prima-visit`** · Dibangun dengan **CodeIgniter 3.1.13 · PHP 8.3 · MySQL · Tailwind CSS 3.4 · JavaScript tanpa framework**
 
@@ -26,8 +26,8 @@ Repository: **`prima-visit`** · Dibangun dengan **CodeIgniter 3.1.13 · PHP 8.3
 
 | Role | Kegiatan utama di aplikasi |
 |---|---|
-| **Beauty Advisor (BA)** | Check-in/out di toko sesuai jadwal, isi LogBook per customer (produk dicobakan, sample, pembelian), catat kondisi tester, ajukan surat permohonan produk |
-| **Team Leader (TL)** | Atur jadwal & target BA di kotanya, pantau performa, setujui surat tahap pertama, catat kunjungan TL ke toko |
+| **Beauty Advisor (BA)** | Pilih toko tempat bertugas, isi LogBook per customer (produk dicobakan, sample, pembelian), catat kondisi tester, ajukan surat permohonan produk |
+| **Team Leader (TL)** | Atur target BA di kotanya, pantau performa, setujui surat tahap pertama, catat kunjungan TL ke toko |
 | **Manager Retail (MR)** | Setujui surat tahap kedua, pantau kunjungan TL, pantau BA di kota yang belum punya TL, kelola kota/retailer/toko |
 | **Admin Wilayah (AW)** | Barang masuk & stok opname produk jual di provinsinya, setujui surat produk jual |
 | **Admin** | Data master, akun & hak akses, semua laporan |
@@ -78,7 +78,7 @@ Koneksi database default: `root` tanpa kata sandi ke `offline_primaderma` di `lo
 
 ### Mencoba dengan data contoh
 
-Database aplikasi sengaja dimulai kosong. Untuk melihat aplikasi berisi data (15 akun, 10 toko, jadwal, kunjungan, ±1.700 LogBook, surat permohonan), jalankan server uji:
+Database aplikasi sengaja dimulai kosong. Untuk melihat aplikasi berisi data (15 akun, 10 toko, ±1.700 LogBook, surat permohonan), jalankan server uji:
 
 ```bash
 bash tools/tests/run.sh serve     # → http://127.0.0.1:8099  (Ctrl+C untuk berhenti)
@@ -150,7 +150,7 @@ application/
                  Remember ("Ingat saya"), Dummy_data (data demo untuk database uji)
   helpers/       ui_helper (komponen UI_*, icon(), status_badge(), page_header(), …), format_helper (tanggal, rupiah, HP)
   hooks/         Security_headers (CSP & header), Error_page (halaman 500 ramah di produksi)
-  migrations/    001–029, berurutan; versi aktif di config/migration.php
+  migrations/    001–032, berurutan; versi aktif di config/migration.php
   views/         HTML + PHP (tanpa JavaScript inline)
 assets/
   css/app.css    hasil build Tailwind (di-commit; server tidak menjalankan Node)
@@ -174,7 +174,7 @@ docs/            FITUR.md (aturan bisnis), OPERASIONAL.md (deploy, backup, troub
    - wajib ganti kata sandi → hanya halaman ganti kata sandi yang terbuka;
    - hitung permission efektif (role + pengecualian per akun);
    - pasang **batas wilayah** untuk semua query (`MY_Model::set_wilayah()`);
-   - sekali sehari: tutup otomatis kunjungan kemarin yang lupa di-check-out.
+   - sekali sehari: tutup otomatis kunjungan Team Leader kemarin yang lupa di-check-out.
 5. `MY_Controller::_remap()` memanggil method controller. Method hanya bisa dipanggil lewat URL bila `public` dan tidak diawali `_`.
 6. Controller memeriksa permission (`require_perm()`), memvalidasi input, lalu memanggil model.
 7. Model melempar **`Domain_exception`** bila aturan bisnis dilanggar. `_remap()` mengubahnya menjadi JSON `{ok:false, message, errors}` dengan status HTTP yang sesuai.
@@ -302,7 +302,7 @@ Uji keamanan otomatis: `tools/tests/e2e/security.js` dan `tools/tests/e2e/inject
 
 | Dokumen | Isi |
 |---|---|
-| [docs/FITUR.md](docs/FITUR.md) | Aturan bisnis per modul: peran & wilayah, surat permohonan, stok, LogBook, target, performa, jadwal, ekspor |
+| [docs/FITUR.md](docs/FITUR.md) | Aturan bisnis per modul: peran & wilayah, surat permohonan, stok, LogBook & toko BA, target, performa, ekspor |
 | [docs/OPERASIONAL.md](docs/OPERASIONAL.md) | Deploy cPanel, update, migrasi di server, cron, backup & pemulihan, pemecahan masalah |
 | [design-system/primaderma/MASTER.md](design-system/primaderma/MASTER.md) | Sistem desain: warna, tipografi, komponen, pola interaksi, responsif |
 | [tools/tests/README.md](tools/tests/README.md) | Detail alat uji otomatis |

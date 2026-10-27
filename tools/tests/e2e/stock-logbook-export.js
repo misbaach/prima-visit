@@ -35,7 +35,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const aw = await login('fajar.aw@primaderma.id');
   const tl = await login('bayu.tl@primaderma.id');
   const ba = await login('ayu.ba@primaderma.id', { width: 390, height: 844 });
-  const store = +sql('SELECT store_id FROM visits WHERE ba_id=10 AND tanggal=CURDATE()');
+  const store = env.lastStore(10); // toko bawaan BA Ayu (toko terakhir tempat ia mencatat LogBook)
   const sample = +sql("SELECT id FROM products WHERE jenis='Sample' AND status_aktif=1 ORDER BY id LIMIT 1");
   const tester = +sql("SELECT id FROM products WHERE jenis='Tester' AND status_aktif=1 ORDER BY id LIMIT 1");
 
@@ -69,32 +69,27 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(sql("SELECT COUNT(*) FROM store_stocks ss JOIN products p ON p.id=ss.produk_id WHERE p.jenis<>'Jual'") === '0', 'Hanya Produk Jual yang punya stok (Tester & Sample tidak)');
   await ba.goto(B + '/stok');
   ok(await ba.locator('[data-modal-open="#stock-modal"]').count() === 0 && await ba.locator('[data-modal-open="#tester-modal"]').count() === 12 && /catat kondisi tester/.test(await ba.textContent('main')),
-    'BA di toko jadwalnya: tanpa tombol stok, tombol "Catat kondisi" di 12 tester');
+    'BA (toko terakhirnya): tanpa tombol stok, tombol "Catat kondisi" di 12 tester');
   ok(await ba.locator('[data-filter-jenis=Sample]').count() === 0 && await ba.locator('#stock-table [data-row][data-f-jenis=Sample]').count() === 0, 'Halaman Stok tanpa Sample (tab & baris)');
   await ba.click('[data-filter-jenis=Tester]');
   const testerRows = await ba.$$eval('#stock-table [data-row][data-f-jenis=Tester]', rs => rs.map(r => ({ qty: !!r.querySelector('.text-lg'), status: r.dataset.fStatus, bar: !!r.querySelector('[role=img]') })));
   ok(testerRows.length === 12 && testerRows.every(t => !t.qty && !t.bar && ['Baik', 'Kurang baik', 'Belum dicek'].includes(t.status)), 'Baris tester tanpa jumlah & bilah stok; status Baik / Kurang baik / Belum dicek');
   const otherStore = +sql(`SELECT id FROM stores WHERE kota_id=1 AND id<>${store} LIMIT 1`);
   await ba.goto(B + '/stok?toko=' + otherStore);
-  ok(await ba.locator('[data-modal-open="#tester-modal"]').count() === 0 && /toko jadwalmu hari ini/.test(await ba.textContent('main')), 'BA di toko lain: hanya lihat + tautan ke toko jadwalnya');
-  await ba.goto(B + '/stok?jenis=Tester');
+  ok(await ba.locator('[data-modal-open="#tester-modal"]').count() === 12, 'BA di toko lain sekotanya: juga bisa mencatat kondisi tester (tanpa jadwal)');
+  await ba.goto(B + '/stok?jenis=Tester&toko=' + store); // kembali ke toko aktif semula (pilihan toko di Stok ikut diingat)
   await ba.locator('[data-modal-open="#tester-modal"]').first().click();
   const tid = +(await ba.inputValue('#tester-modal [name=produk_id]'));
   await ba.locator('#tester-modal label', { hasText: 'Hampir habis' }).click();
   await Promise.all([ba.waitForResponse(x => /kondisi_tester/.test(x.url())), ba.click('#tester-modal button[type=submit]')]);
   await ba.waitForTimeout(200);
-  ok(sql(`SELECT CONCAT(isi,'|',dicatat_oleh) FROM tester_conditions WHERE store_id=${store} AND produk_id=${tid}`) === 'Hampir habis|10', 'BA mencatat kondisi tester via UI (tersimpan atas nama BA, toko jadwal hari ini)');
+  ok(sql(`SELECT CONCAT(isi,'|',dicatat_oleh) FROM tester_conditions WHERE store_id=${store} AND produk_id=${tid}`) === 'Hampir habis|10', 'BA mencatat kondisi tester via UI (tersimpan atas nama BA, toko yang dipilih)');
   r = await post(ba, 'stok/kondisi_tester', { store_id: otherStore, produk_id: tester, isi: 'Setengah', wadah: 'Baik', kualitas: 'Baik' });
-  ok(r.ok && sql(`SELECT COUNT(*) FROM tester_conditions WHERE store_id=${otherStore} AND produk_id=${tester} AND dicatat_oleh=10`) === '0'
-    && sql(`SELECT isi FROM tester_conditions WHERE store_id=${store} AND produk_id=${tester}`) === 'Setengah', 'BA: toko kiriman diabaikan — kondisi selalu untuk toko jadwal hari ini');
+  ok(r.ok && sql(`SELECT isi FROM tester_conditions WHERE store_id=${otherStore} AND produk_id=${tester} AND dicatat_oleh=10`) === 'Setengah', 'BA: kondisi tester tercatat untuk toko yang dikirim (toko sekotanya)');
   r = await post(ba, 'stok/simpan', { store_id: store, produk_id: jual, jenis: 'Penambahan Manual', jumlah: 5 });
   ok(!r.ok && /izin/.test(r.message), 'BA tidak bisa mengubah stok (403)');
-  const rahma = await login('rahma.ba@primaderma.id');
-  const sid = sql('SELECT id FROM schedules WHERE ba_id=15 AND tanggal=CURDATE()');
-  sql(`UPDATE schedules SET tanggal = tanggal - INTERVAL 400 DAY WHERE id=${sid}`);
-  r = await post(rahma, 'stok/kondisi_tester', { produk_id: tester, isi: 'Habis', wadah: 'Baik', kualitas: 'Baik' });
-  sql(`UPDATE schedules SET tanggal = tanggal + INTERVAL 400 DAY WHERE id=${sid}`);
-  ok(!r.ok && /jadwal/.test(r.message), 'BA tanpa jadwal hari ini tidak bisa mencatat kondisi tester');
+  r = await post(ba, 'stok/kondisi_tester', { produk_id: tester, isi: 'Habis', wadah: 'Baik', kualitas: 'Baik' });
+  ok(!r.ok && r.errors && r.errors.store_id, 'BA tanpa memilih toko: kondisi tester ditolak per kolom');
   await tl.goto(B + '/stok');
   const r1 = await post(tl, 'stok/simpan', { store_id: store, produk_id: jual, jenis: 'Penambahan Manual', jumlah: 5 });
   const r2 = await post(tl, 'stok/kondisi_tester', { store_id: store, produk_id: tester, isi: 'Habis', wadah: 'Baik', kualitas: 'Baik' });
@@ -128,7 +123,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   sql(`UPDATE store_stocks SET stok=1 WHERE store_id=${store} AND produk_id=${jual}`);
   const nSampleRows = sql(`SELECT COUNT(*) FROM store_stocks WHERE store_id=${store} AND produk_id=${sample}`);
   const nLb = sql('SELECT COUNT(*) FROM logbooks');
-  const lbData = (qty) => ({ no_hp: '0812-6666-0001', nama_customer: 'Uji Stok', gender: 'Perempuan', provinsi_kode: '35', kabupaten_kode: '35.71', kecamatan_kode: '35.71.01',
+  const lbData = (qty) => ({ store_id: store, no_hp: '0812-6666-0001', nama_customer: 'Uji Stok', gender: 'Perempuan', provinsi_kode: '35', kabupaten_kode: '35.71', kecamatan_kode: '35.71.01',
     jam_kunjungan: '10:00', topik_edukasi: 'Uji stok', 'items[0][produk_id]': jual, 'items[0][jenis_item]': 'Purchase', 'items[0][jumlah]': qty,
     'items[1][produk_id]': sample, 'items[1][jenis_item]': 'Sample', 'items[1][jumlah]': 5 });
   r = await post(ba, 'logbook/simpan', lbData(3));
@@ -189,7 +184,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(sql("SELECT COUNT(*) FROM logbooks WHERE status_validasi<>'Valid'") === '0', 'Semua LogBook lama berstatus Valid');
   ok(!/LogBook menunggu validasi|entri LogBook.*ditolak/i.test(await ad.textContent('[data-notif], header')), 'Notifikasi tanpa "LogBook menunggu validasi" / "LogBook ditolak"');
 
-  const base = { no_hp: '0812-7777-0001', nama_customer: 'Uji Profil', gender: 'Perempuan', provinsi_kode: '35', kabupaten_kode: '35.71', kecamatan_kode: '35.71.01',
+  const base = { store_id: store, no_hp: '0812-7777-0001', nama_customer: 'Uji Profil', gender: 'Perempuan', provinsi_kode: '35', kabupaten_kode: '35.71', kecamatan_kode: '35.71.01',
     jam_kunjungan: '10:00', topik_edukasi: 'Uji profil customer', 'items[0][produk_id]': sample, 'items[0][jenis_item]': 'Sample', 'items[0][jumlah]': 1 };
   const without = k => { const o = Object.assign({}, base); delete o[k]; return o; };
   r = await post(ba, 'logbook/simpan', without('gender'));
@@ -257,7 +252,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     'Drawer: profil customer & alamat lengkap tampil; isian ber-HTML tetap teks');
   ok(!/Tolak|Setujui|validasi/i.test(drawer), 'Drawer tanpa tombol setujui/tolak');
 
-  const exports = ['logbook/export?dari=2020-01-01', 'laporan/export?periode=30', 'performa/export', 'riwayat/kunjungan_export', 'master/export/produk', 'master/export/toko', 'master/export/kota', 'master/export/ba'];
+  const exports = ['logbook/export?dari=2020-01-01', 'laporan/export?periode=30', 'performa/export', 'master/export/produk', 'master/export/toko', 'master/export/kota', 'master/export/ba'];
   for (const u of exports) {
     const j = await xl(ad, '/' + u);
     ok(/spreadsheetml/.test(j.ctype) && /\.xlsx"/.test(j.disp) && !j.error && j.header.length > 2 && j.freeze === 'A2' && /^A1:/.test(j.filter) && j.formulas === 0,

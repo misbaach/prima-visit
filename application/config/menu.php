@@ -5,19 +5,17 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 $config['groups'] = array(
 	'Utama' => array(
 		array('key' => 'dashboard',   'label' => 'Dashboard',          'short' => 'Beranda',    'icon' => 'home',     'url' => 'dashboard'),
-		array('key' => 'kunjungan',   'label' => 'Kunjungan Hari Ini', 'short' => 'Kunjungan',  'icon' => 'store',    'url' => 'kunjungan',      'perm' => 'kunjungan.today'),
 		array('key' => 'kunjungan_tl', 'label' => 'Kunjungan Toko',    'short' => 'Kunjungan',  'icon' => 'map-pin',  'url' => 'kunjungan-tl',   'perm' => 'kunjungan_tl.record'),
 		array('key' => 'logbook_add', 'label' => 'Input LogBook',      'short' => 'LogBook',    'icon' => 'plus',     'url' => 'logbook/tambah', 'perm' => 'logbook.create'),
-		array('key' => 'jadwal',      'label' => 'Jadwal Tim',         'short' => 'Jadwal',     'icon' => 'calendar', 'url' => 'jadwal',         'perm' => 'jadwal.view'),
 		array('key' => 'stok',        'label' => 'Stok Toko',          'short' => 'Stok',       'icon' => 'beaker',   'url' => 'stok',           'perm' => 'stok.view'),
-		array('key' => 'permohonan',  'label' => 'Permohonan Produk',  'short' => 'Permohonan', 'icon' => 'document', 'url' => 'permohonan',     'perm' => Permission_model::REQUEST_ACCESS, 'badge' => 'pending_requests'),
 		array('key' => 'analisis_kulit', 'label' => 'Analisis Kulit',    'short' => 'Analisis',   'icon' => 'sparkles', 'url' => 'analisis-kulit',  'perm' => array('analisis_kulit.import', 'analisis_kulit.view_all')),
+		array('key' => 'permohonan',  'label' => 'Permohonan Produk',  'short' => 'Permohonan', 'icon' => 'document', 'url' => 'permohonan',     'perm' => Permission_model::REQUEST_ACCESS, 'badge' => 'pending_requests'),
 	),
 	'Riwayat & Laporan' => array(
 		array('key' => 'pantau_tl',   'label' => 'Kunjungan TL',       'short' => 'Kunj. TL',   'icon' => 'map-pin',  'url' => 'kunjungan-tl/pantau', 'perm' => 'kunjungan_tl.view'),
 		array('key' => 'performa',    'label' => 'Performa BA',        'short' => 'Performa',   'icon' => 'users',    'url' => 'performa',          'perm' => 'performa.view'),
+		array('key' => 'customer',    'label' => 'Data Customer',      'short' => 'Customer',   'icon' => 'user',     'url' => 'customer',          'perm' => 'customer.view'),
 		array('key' => 'logbook',     'label' => 'Riwayat LogBook',    'short' => 'Riwayat',    'icon' => 'book',     'url' => 'logbook',           'perm' => array('logbook.view_own', 'logbook.view_all')),
-		array('key' => 'r_kunjungan', 'label' => 'Riwayat Kunjungan',  'short' => 'Kunjungan',  'icon' => 'clock',    'url' => 'riwayat/kunjungan', 'perm' => 'laporan.kunjungan'),
 		array('key' => 'target',      'label' => 'Target & KPI',       'short' => 'Target',     'icon' => 'trend-up', 'url' => 'target',            'perm' => 'target.manage'),
 		array('key' => 'penjualan',   'label' => 'Laporan Penjualan',  'short' => 'Penjualan',  'icon' => 'chart',    'url' => 'laporan/penjualan', 'perm' => 'laporan.penjualan'),
 	),

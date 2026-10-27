@@ -6,21 +6,20 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Performance_model $performance_model
  * @property Target_model      $target_model
  * @property Master_model      $master_model
- * @property Visit_model       $visit_model
  */
 class Performa extends MY_Controller {
 
 	protected $ba_monitoring = TRUE;
 
-	const EXPORT_HEADER = array('Beauty Advisor', 'Kota', 'Jadwal', 'Hadir', 'Kehadiran %', 'Lupa Check-out', 'Rata2 Check-in', 'Rata2 Durasi (menit)',
-		'Data Konsumen', 'Konsumen Baru', 'Konsumen Loyal', 'Customer (LogBook)', 'Customer / Kunjungan', 'Unit Terjual', 'Nilai Penjualan (Rp)', 'Sample', 'Tester Dicobakan',
+	const EXPORT_HEADER = array('Beauty Advisor', 'Kota',
+		'Data Konsumen', 'Konsumen Baru', 'Konsumen Loyal', 'Customer (LogBook)', 'Unit Terjual', 'Nilai Penjualan (Rp)', 'Sample', 'Tester Dicobakan',
 		'Konversi %', 'Pencapaian Target %', 'Perlu Perhatian');
 
 	public function __construct()
 	{
 		parent::__construct();
 		$this->require_perm('performa.view');
-		$this->load->model(array('performance_model', 'target_model', 'master_model', 'visit_model'));
+		$this->load->model(array('performance_model', 'target_model', 'master_model'));
 	}
 
 	public function index()
@@ -76,15 +75,14 @@ class Performa extends MY_Controller {
 			'stores'     => $this->performance_model->per_store($ba_id, $period),
 			'top_sold'   => $this->performance_model->top_items($ba_id, $period, 'Purchase'),
 			'top_sample' => $this->performance_model->top_items($ba_id, $period, 'Sample'),
-			'visits'     => $this->visit_model->history(array('dari' => $period['dari'], 'sampai' => $period['sampai'], 'ba' => $ba_id, 'toko' => 0, 'status' => ''), 31),
 		);
 	}
 
 	protected function _export_row(array $r)
 	{
 		return array(
-			$r['ba']['nama_lengkap'], $r['ba']['kota'], $r['jadwal'], $r['hadir'], $r['kehadiran'] === NULL ? '' : $r['kehadiran'], $r['lupa_out'],
-			$r['avg_in_label'], $r['avg_durasi'], $r['konsumen'], $r['konsumen_baru'], $r['konsumen_loyal'], $r['logbook'], $r['per_kunjungan'], $r['terjual'], (int) round($r['penjualan']), $r['sample'], $r['tester'],
+			$r['ba']['nama_lengkap'], $r['ba']['kota'],
+			$r['konsumen'], $r['konsumen_baru'], $r['konsumen_loyal'], $r['logbook'], $r['terjual'], (int) round($r['penjualan']), $r['sample'], $r['tester'],
 			$r['konversi'], $r['target_score'] === NULL ? '' : $r['target_score'], implode('; ', $r['issues']),
 		);
 	}

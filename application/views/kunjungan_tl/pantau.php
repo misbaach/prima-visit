@@ -15,7 +15,7 @@ $filter_link = function (array $extra) use ($f) { return site_url('kunjungan-tl/
 		<p class="text-sm text-ink-600"><?= tanggal_indo($today) ?> · posisi Team Leader aktif</p>
 	</div>
 	<?php if ( ! $today_tl): ?>
-		<?= empty_state('Belum ada Team Leader aktif', 'Kota tanpa Team Leader dipantau langsung lewat Jadwal, LogBook, dan Performa BA.', 'users') ?>
+		<?= empty_state('Belum ada Team Leader aktif', 'Kota tanpa Team Leader dipantau langsung lewat LogBook dan Performa BA.', 'users') ?>
 	<?php else: ?>
 	<ul class="grid grid-cols-1 divide-y divide-line-100 sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-3">
 		<?php foreach ($today_tl as $t): ?>

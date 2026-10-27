@@ -47,7 +47,7 @@
 	} catch (e) {}
 
 	/* ---------- API: POST ke controller (CSRF + JSON) ---------- */
-	// api('kunjungan/checkin', {jam: '09:00'}) atau api(url, formElement). Resolve: JSON {ok, message, ...}
+	// api('logbook/simpan', {no_hp: '0812…'}) atau api(url, formElement). Resolve: JSON {ok, message, ...}
 	window.api = function (url, data) {
 		var fd = data instanceof HTMLFormElement ? new FormData(data) : new FormData();
 		if (data && !(data instanceof HTMLFormElement)) {
@@ -507,8 +507,26 @@
 	document.addEventListener('change', function (e) {
 		var el = e.target;
 		if (el.matches('[data-autosubmit]') && el.form) el.form.submit();
+		if (el.matches('[data-store-picker]')) return switchStore(el);
 		if (el.matches('[data-navigate]')) location.href = el.dataset.navigate + el.value;
 	});
+
+	/* ---------- Ganti toko aktif BA tanpa kehilangan isian ---------- */
+	// Isian di dalam [data-guard-unsaved] menandai halaman "belum disimpan"; form yang di-reset (mis. "Customer berikutnya")
+	// atau halaman yang memanggil markSaved() membersihkannya. Ganti toko (memuat ulang halaman) lalu minta konfirmasi dulu.
+	document.addEventListener('input', markUnsaved);
+	document.addEventListener('change', markUnsaved);
+	document.addEventListener('reset', function () { window.markSaved(); });
+	function markUnsaved(e) {
+		if (e.isTrusted && e.target.closest('[data-guard-unsaved]') && !e.target.matches('[data-store-picker]')) document.body.dataset.unsaved = '1';
+	}
+	window.markSaved = function () { delete document.body.dataset.unsaved; };
+	function switchStore(el) {
+		var chosen = el.value, go = function () { location.href = el.dataset.navigate + chosen; };
+		if (!document.body.dataset.unsaved) return go();
+		el.value = el.querySelector('option[selected]') ? el.querySelector('option[selected]').value : el.value;
+		confirmAction({ title: 'Ganti toko?', text: 'Isian yang belum disimpan di halaman ini akan hilang.', ok: 'Ganti toko', tone: 'primary', onConfirm: go });
+	}
 	document.addEventListener('click', function (e) {
 		var btn = e.target.closest('[data-toast-title]');
 		if (btn) showToast(btn.title);

@@ -34,7 +34,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   const sample = sql("SELECT id FROM products WHERE jenis='Sample' AND status_aktif=1 LIMIT 1");
   const w = sql(`SELECT CONCAT(k.provinsi_kode,'|',k.kode,'|',cu.kecamatan_kode) FROM customers cu JOIN wil_kecamatan kc ON kc.kode=cu.kecamatan_kode JOIN wil_kabupaten k ON k.kode=kc.kabupaten_kode WHERE cu.id=${c[0]}`).split('|');
-  const base = { no_hp: c[1], nama_customer: 'Uji Kebutuhan Lain', gender: 'Perempuan', provinsi_kode: w[0], kabupaten_kode: w[1], kecamatan_kode: w[2], jam_kunjungan: '12:00', topik_edukasi: 'Uji kebutuhan lain',
+  const base = { store_id: env.lastStore('ayu.ba@primaderma.id'), no_hp: c[1], nama_customer: 'Uji Kebutuhan Lain', gender: 'Perempuan', provinsi_kode: w[0], kabupaten_kode: w[1], kecamatan_kode: w[2], jam_kunjungan: '12:00', topik_edukasi: 'Uji kebutuhan lain',
     'items[0][produk_id]': sample, 'items[0][jenis_item]': 'Sample', 'items[0][jumlah]': 1 };
   let x = await api('logbook/simpan', Object.assign({}, base, { kebutuhan_lain: 'x'.repeat(256) }));
   ok(!x.ok && x.errors && x.errors.kebutuhan_lain, 'Lebih dari 255 karakter ditolak server (pesan di field)');

@@ -25,22 +25,17 @@ sql(`UPDATE logbooks l JOIN visits v ON v.id=l.visit_id SET l.topik_edukasi='+cm
   }
   const pwned = p => p.evaluate(() => !!(window.__xs || window.__xp || window.__xc));
 
-  const pages = ['dashboard', 'jadwal', 'stok?toko=2', 'performa', 'performa/ba/10', 'logbook', 'riwayat/kunjungan', 'target', 'target?tab=ba', 'laporan/penjualan?periode=30', 'master/produk', 'master/toko', 'master/ba', 'master/kota', 'pengguna'];
+  const pages = ['dashboard', 'stok?toko=2', 'performa', 'performa/ba/10', 'logbook', 'target', 'target?tab=ba', 'laporan/penjualan?periode=30', 'master/produk', 'master/toko', 'master/ba', 'master/kota', 'pengguna'];
   const ad = await login('rina.admin@primaderma.id');
   for (const u of pages) {
     await ad.goto(B + '/' + u);
     ok(!(await pwned(ad)), `Admin /${u}: tidak ada skrip dari data yang tereksekusi`);
   }
-  await ad.goto(B + '/jadwal');
-  await ad.click('button:has-text("Jadwal Manual")');
-  await ad.selectOption('#sc-ba', '11');
-  const optText = await ad.$$eval('#sc-store option', os => os.map(o => o.textContent));
-  ok(optText.some(t => t.includes('</script><script>')) && !(await pwned(ad)), 'Pilihan toko di form jadwal menampilkan nama sebagai teks');
   await ad.goto(B + '/performa');
   ok((await ad.locator('#perf-table').textContent()).includes('<b>Ayu</b> Pratiwi'), 'Nama BA berisi tag tampil apa adanya (ter-escape)');
 
   const tl = await login('bayu.tl@primaderma.id');
-  for (const u of ['dashboard', 'jadwal', 'logbook', 'stok?toko=2', 'laporan/penjualan?periode=30']) {
+  for (const u of ['dashboard', 'logbook', 'stok?toko=2', 'laporan/penjualan?periode=30']) {
     await tl.goto(B + '/' + u);
     ok(!(await pwned(tl)), `TL /${u}: aman`);
   }
@@ -54,10 +49,13 @@ sql(`UPDATE logbooks l JOIN visits v ON v.id=l.visit_id SET l.topik_edukasi='+cm
   ok((await tl.textContent('main h1 + p')).includes('<b>Ayu</b> Pratiwi'), 'Subjudul surat menampilkan nama sebagai teks apa adanya');
 
   const ba = await login('siti.ba@primaderma.id', { width: 390, height: 844 });
-  for (const u of ['dashboard', 'kunjungan', 'logbook/tambah', 'stok']) {
+  for (const u of ['dashboard', 'logbook/tambah', 'analisis-kulit/tambah', 'stok']) {
     await ba.goto(B + '/' + u);
     ok(!(await pwned(ba)), `BA /${u}: aman`);
   }
+  await ba.goto(B + '/logbook/tambah');
+  const optText = await ba.$$eval('[data-store-picker] option', os => os.map(o => o.textContent));
+  ok(optText.some(t => t.includes('</script><script>')) && !(await pwned(ba)), 'Pilihan toko BA di form LogBook menampilkan nama toko sebagai teks');
   await ba.goto(B + '/logbook/tambah');
   if (await ba.locator('[data-add-item=Purchase]').count()) {
     await ba.click('[data-add-item=Purchase]');
@@ -69,7 +67,7 @@ sql(`UPDATE logbooks l JOIN visits v ON v.id=l.visit_id SET l.topik_edukasi='+cm
     const r = await ad.request.get(B + url);
     const f = env.out('dl_' + Date.now() + '.xlsx');
     require('fs').writeFileSync(f, await r.body());
-    const j = JSON.parse(execSync(JSON.stringify(env.PHP) + ' ' + JSON.stringify(env.XLSX_DUMP) + ' ' + JSON.stringify(f)).toString());
+    const j = JSON.parse(execSync(JSON.stringify(env.PHP) + ' ' + JSON.stringify(env.XLSX_DUMP) + ' ' + JSON.stringify(f), { maxBuffer: 64 * 1024 * 1024 }).toString());
     require('fs').unlinkSync(f);
     j.ctype = r.headers()['content-type'];
     return j;

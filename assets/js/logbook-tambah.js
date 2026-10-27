@@ -4,20 +4,6 @@
 	var page = document.querySelector('[data-logbook-page]');
 	var form = page.querySelector('[data-logbook-form]');
 
-	/* ---- Form hanya aktif saat kunjungan berjalan (status dari server) ---- */
-	var status = page.dataset.serverStatus;
-	if (status !== 'Berjalan') {
-		form.classList.add('hidden');
-		var lock = page.querySelector('[data-locked]');
-		lock.classList.remove('hidden');
-		if (status === 'Selesai' || status === 'Ditutup Otomatis') {
-			page.querySelector('[data-locked-title]').textContent = 'Kunjungan sudah selesai';
-			page.querySelector('[data-locked-text]').textContent = 'Kunjungan hari ini sudah di-check-out, jadi LogBook tidak bisa ditambah lagi.';
-			lock.querySelector('a').classList.add('hidden');
-		}
-		return;
-	}
-
 	/* ---- Jam default = sekarang ---- */
 	function setNow() {
 		var d = new Date();
@@ -66,6 +52,9 @@
 						showError('gender', false);
 						showError('wilayah', false);
 						found.querySelector('[data-found-name]').textContent = c.nama;
+						var code = found.querySelector('[data-found-code]'), who = c.identitas || {};
+						code.textContent = who.kode || ''; code.href = who.url || '#';
+						found.querySelector('[data-found-join]').textContent = [who.bergabung, who.status].filter(Boolean).join(' · ');
 						found.querySelector('[data-found-count]').textContent = c.statistik.kunjungan ? '(' + c.statistik.kunjungan + ' kunjungan)' : '';
 					}
 					custHistory.show(c);
@@ -432,7 +421,7 @@
 		bad = showError('topik_edukasi', !form.topik_edukasi.value.trim()) || bad;
 
 		var payload = {
-			no_hp: phone.value, nama_customer: form.nama_customer.value, gender: radioValue('gender'),
+			store_id: form.store_id.value, no_hp: phone.value, nama_customer: form.nama_customer.value, gender: radioValue('gender'),
 			tanggal_lahir: form.tanggal_lahir.value, tipe_kulit: radioValue('tipe_kulit'),
 			kebutuhan: [].map.call(form.querySelectorAll('[name="kebutuhan[]"]:checked'), function (cb) { return cb.value; }),
 			skincare_sebelumnya: form.skincare_sebelumnya.value, kebutuhan_lain: form.kebutuhan_lain.value,
@@ -485,10 +474,12 @@
 			refreshPurchaseOptions();
 			var lines = [];
 			var success = page.querySelector('[data-success]');
-			success.querySelector('[data-success-text]').textContent = '#' + json.id + ' · ' + form.nama_customer.value + ' · ' + form.jam_kunjungan.value + ' · ' + n + ' produk dicatat.';
+			var picker = document.querySelector('[data-store-picker]'), toko = picker ? picker.selectedOptions[0].textContent.split(' — ')[0] : '';
+			success.querySelector('[data-success-text]').textContent = '#' + json.id + ' · ' + form.nama_customer.value + ' · ' + form.jam_kunjungan.value + (toko ? ' · ' + toko : '') + ' · ' + n + ' produk dicatat.';
 			success.querySelector('[data-success-stock]').innerHTML = lines.join('');
 			form.classList.add('hidden');
 			success.classList.remove('hidden');
+			window.markSaved(); // sudah tersimpan: ganti toko tidak perlu konfirmasi
 			window.scrollTo({ top: 0, behavior: 'smooth' });
 			showToast(json.message);
 		});

@@ -6,11 +6,12 @@ require_once APPPATH.'core/Domain_exception.php';
 
 class MY_Model extends CI_Model {
 
-	const SQL_SOLD_UNITS      = "COALESCE(SUM(CASE WHEN li.jenis_item = 'Purchase' THEN li.jumlah END), 0)";
-	const SQL_SALES_VALUE     = "COALESCE(SUM(CASE WHEN li.jenis_item = 'Purchase' THEN li.jumlah * COALESCE(li.harga_satuan, p.harga, 0) END), 0)";
-	const SQL_SAMPLE_UNITS    = "COALESCE(SUM(CASE WHEN li.jenis_item = 'Sample' THEN li.jumlah END), 0)";
-	const SQL_TESTER_COUNT    = "COUNT(CASE WHEN li.jenis_item = 'Tester' THEN 1 END)";
-	const SQL_BUYING_LOGBOOKS = "COUNT(DISTINCT CASE WHEN li.jenis_item = 'Purchase' THEN l.id END)";
+	// Agregat dari ringkasan item yang disimpan di tiap LogBook (migrasi 031) — tanpa join logbook_items; alias tabel LogBook = l
+	const SQL_SOLD_UNITS      = 'COALESCE(SUM(l.terjual), 0)';
+	const SQL_SALES_VALUE     = 'COALESCE(SUM(l.nilai), 0)';
+	const SQL_SAMPLE_UNITS    = 'COALESCE(SUM(l.sample), 0)';
+	const SQL_TESTER_COUNT    = 'COALESCE(SUM(l.tester), 0)';
+	const SQL_BUYING_LOGBOOKS = 'COALESCE(SUM(l.membeli), 0)';
 
 	/** @var int[]|NULL */
 	protected static $wilayah = NULL;

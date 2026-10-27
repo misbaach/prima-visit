@@ -15,6 +15,8 @@
 	function render(lb) {
 		set('id_label', '#' + lb.id);
 		set('nama_customer', esc(lb.nama_customer));
+		var profile = drawer.querySelector('[data-lb-customer]');
+		profile.href = lb.customer_url; profile.querySelector('span').textContent = lb.kode_customer ? lb.kode_customer + ' · profil customer' : 'Profil customer';
 		set('no_hp', esc(lb.no_hp));
 		set('gender', lb.gender ? esc(lb.gender) + (lb.umur !== null ? ' · ' + lb.umur + ' th' : '') : DASH);
 		set('tipe_kulit', lb.tipe_kulit ? esc(lb.tipe_kulit) : DASH);

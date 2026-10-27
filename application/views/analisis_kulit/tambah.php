@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Impor laporan PDF LineVu → tinjau → simpan ke customer. Angka & foto diisi assets/js/analisis-kulit.js.
- * Variabel: $vendor (URL assets/vendor/), $store (toko kunjungan berjalan|NULL), $tipe_kulit, $gender
+ * Variabel: $vendor (URL assets/vendor/), $stores, $store (Visit_model::store_choice; NULL selain BA), $tipe_kulit, $gender
  */
 $step = function ($n, $title) { return '<h2 class="flex items-center gap-2 text-base font-semibold text-ink-900"><span class="grid h-6 w-6 place-items-center rounded-full bg-accent text-xs text-white">'.$n.'</span> '.$title.'</h2>'; };
 $num  = function ($name, $label, $min, $max, $extra = '') {
@@ -19,15 +19,16 @@ $choice = function ($name, $label, array $options) {
 <?= page_header('Impor Analisis Kulit', 'Baca laporan PDF mesin LineVu, periksa angkanya, lalu simpan ke data customer.',
 	'<a href="'.site_url('analisis-kulit').'" class="'.UI_BTN.'">'.icon('arrow-left', 'h-4 w-4').' Daftar analisis</a>') ?>
 
-<div class="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-line-200 bg-white p-4">
-	<span class="shrink-0 text-accent" aria-hidden="true"><?= icon('store', 'h-6 w-6') ?></span>
-	<p class="min-w-0 flex-1 text-sm text-ink-700">
-		<?php if ($store): ?>Hasil dicatat untuk toko <b class="font-medium text-ink-900"><?= html_escape($store['nama_toko']) ?></b> (kunjungan yang sedang berjalan).
-		<?php else: ?>Tidak ada kunjungan yang sedang berjalan — hasil disimpan tanpa toko.<?php endif; ?>
-	</p>
-</div>
+<?php if ($store): ?>
+	<?php $this->load->view('partials/store_picker', array('url' => 'analisis-kulit/tambah', 'note' => 'Hasil analisis dicatat untuk toko ini')); ?>
+<?php else: ?>
+	<div class="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-line-200 bg-white p-4">
+		<span class="shrink-0 text-accent" aria-hidden="true"><?= icon('store', 'h-6 w-6') ?></span>
+		<p class="min-w-0 flex-1 text-sm text-ink-700">Hasil disimpan tanpa toko<?= $user['role'] === 'ba' ? ' — kotamu belum punya toko aktif.' : ' (toko hanya dipilih oleh BA).' ?></p>
+	</div>
+<?php endif; ?>
 
-<section class="<?= UI_CARD ?> p-5" data-linevu>
+<section class="<?= UI_CARD ?> p-5" data-linevu data-guard-unsaved>
 	<?= $step(1, 'Laporan PDF LineVu') ?>
 	<label for="linevu-file" class="<?= UI_LABEL ?> mt-4">File PDF hasil pemeriksaan</label>
 	<input id="linevu-file" type="file" accept="application/pdf,.pdf" class="<?= UI_INPUT ?>" data-linevu-file>
@@ -36,8 +37,9 @@ $choice = function ($name, $label, array $options) {
 	<div class="mt-2 h-2 overflow-hidden rounded-full bg-line-100" aria-hidden="true"><div class="h-full w-0 bg-accent transition-all" data-linevu-bar></div></div>
 </section>
 
-<form action="<?= site_url('analisis-kulit/simpan') ?>" class="mt-6 space-y-6 pb-24 lg:pb-0" data-ajax-form data-reset="false" data-analysis-form hidden>
+<form action="<?= site_url('analisis-kulit/simpan') ?>" class="mt-6 space-y-6 pb-24 lg:pb-0" data-ajax-form data-reset="false" data-analysis-form data-guard-unsaved hidden>
 	<input type="hidden" name="pdf_sha256" data-value="pdf_sha256">
+	<?php if ($store): ?><input type="hidden" name="store_id" value="<?= $store['id'] ?>"><?php endif; ?>
 
 	<section class="<?= UI_CARD ?> p-5">
 		<?= $step(2, 'Data Customer') ?>

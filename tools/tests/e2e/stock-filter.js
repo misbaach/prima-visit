@@ -35,7 +35,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const nTester = +sql("SELECT COUNT(*) FROM products WHERE status_aktif=1 AND jenis='Tester'");
 
   const aw = await login('fajar.aw@primaderma.id', { width: 390, height: 844 });
-  const store = +sql('SELECT store_id FROM visits WHERE ba_id=10 AND tanggal=CURDATE()');
+  const store = env.lastStore(10); // toko bawaan BA Ayu
   await aw.goto(B + '/stok?toko=' + store);
   let s = await st(aw);
   let vs = await visible(aw);
@@ -123,7 +123,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const bat = await login('ayu.ba@primaderma.id', { width: 390, height: 844 });
   await bat.goto(B + '/stok');
   s = await st(bat);
-  ok(s.jenis === 'Tester' && (await visible(bat)).length === nTester && !/jenis=/.test(bat.url()), 'BA di toko jadwalnya: tab awal "Tester" (tugasnya = catat kondisi tester)');
+  ok(s.jenis === 'Tester' && (await visible(bat)).length === nTester && !/jenis=/.test(bat.url()), 'BA: tab awal "Tester" di toko terakhirnya (tugasnya = catat kondisi tester)');
   await bat.click('[data-status-group]:not(.hidden) [data-filter-status=perhatian]');
   const bad = (await visible(bat))[0];
   await mark(bat);
@@ -138,7 +138,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok((await bat.textContent(`[data-row][data-produk="${bad.id}"] [data-kondisi]`)).includes('Isi: Masih banyak'), 'Chip kondisi di baris langsung diperbarui');
   const other = await bat.$eval('#pilih-toko', x => [...x.options].find(o => !o.selected).value);
   await bat.goto(B + '/stok?toko=' + other);
-  ok((await st(bat)).jenis === 'Jual', 'BA di toko lain (hanya lihat): tab awal "Produk jual"');
+  ok((await st(bat)).jenis === 'Tester' && await bat.locator('[data-modal-open="#tester-modal"]').count() > 0,
+    'BA di toko lain sekotanya juga bisa mencatat kondisi tester (tanpa jadwal)');
+  const foreign = sql("SELECT id FROM stores WHERE status_aktif = 1 AND kota_id <> (SELECT kota_id FROM users WHERE id = 10) LIMIT 1");
+  const tcOf = () => sql(`SELECT IFNULL(MAX(CONCAT(isi, dicatat_pada)), '-') FROM tester_conditions WHERE store_id=${foreign} AND produk_id=${bad.id}`);
+  const tc0 = tcOf();
+  const rej = await bat.evaluate(d => api('stok/kondisi_tester', d), { store_id: foreign, produk_id: bad.id, isi: 'Masih banyak', wadah: 'Baik', kualitas: 'Baik' });
+  ok(!rej.ok && tcOf() === tc0, 'Kondisi tester di toko kota lain ditolak server (data tidak berubah)');
 
   await aw.click('[data-status-group]:not(.hidden) [data-filter-status=Aman]');
   await aw.fill('[data-filter-q]', 'serum'); await aw.waitForTimeout(250);

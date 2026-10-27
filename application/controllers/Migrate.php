@@ -105,8 +105,8 @@ class Migrate extends CI_Controller {
 	public function demo()
 	{
 		$this->_ensure_test_database('migrate demo');
-		if ($this->db->count_all('schedules') > 0){
-			$this->_out('Demo dilewati: tabel schedules sudah berisi data.');
+		if ($this->db->count_all('logbooks') > 0){
+			$this->_out('Demo dilewati: tabel logbooks sudah berisi data.');
 			return;
 		}
 
@@ -117,35 +117,11 @@ class Migrate extends CI_Controller {
 
 		$this->db->trans_start();
 
-		foreach ($dd->holidays as $h){
-			$this->db->insert('holidays', $h);
-		}
-
-		$rows = array();
-		foreach ($dd->schedules as $s){
-			$rows[] = $s;
-		}
-		foreach (array_chunk($rows, 200) as $chunk){
-			$this->db->insert_batch('schedules', $chunk);
-		}
-
+		// Generator memakai jadwal internal untuk menentukan hari kerja; yang disimpan hanya hari kerja BA yang punya LogBook (migrasi 030)
+		$used = array_flip(array_column($dd->logbooks, 'visit_id'));
 		$rows = array();
 		foreach ($dd->visits as $v){
-			if ( ! $v['waktu_check_in']){
-				continue;
-			}
-			$out = $v['waktu_check_out'] ? $v['tanggal'].' '.$v['waktu_check_out'].($v['status'] === 'Ditutup Otomatis' ? ':59' : ':00') : NULL;
-			$rows[] = array(
-				'id'                  => $v['id'],
-				'schedule_id'         => $v['schedule_id'],
-				'ba_id'               => $v['ba_id'],
-				'store_id'            => $v['store_id'],
-				'tanggal'             => $v['tanggal'],
-				'waktu_check_in'      => $v['tanggal'].' '.$v['waktu_check_in'].':00',
-				'waktu_check_out'     => $out,
-				'jam_absen_eksternal' => $v['jam_absen_eksternal'],
-				'status'              => $v['status'],
-			);
+			if (isset($used[$v['id']])) $rows[] = array('id' => $v['id'], 'ba_id' => $v['ba_id'], 'store_id' => $v['store_id'], 'tanggal' => $v['tanggal']);
 		}
 		foreach (array_chunk($rows, 200) as $chunk){
 			$this->db->insert_batch('visits', $chunk);
@@ -168,6 +144,7 @@ class Migrate extends CI_Controller {
 			$lbs[] = array(
 				'id'                => $lb['id'],
 				'visit_id'          => $lb['visit_id'],
+				'tanggal'           => $dd->visits[$lb['visit_id']]['tanggal'],
 				'customer_id'       => $lb['customer_id'],
 				'nama_customer'     => $lb['nama_customer'],
 				'no_hp'             => $norm($lb['no_hp']),
@@ -190,7 +167,9 @@ class Migrate extends CI_Controller {
 		foreach (array_chunk($lbs, 200) as $chunk) $this->db->insert_batch('logbooks', $chunk);
 		foreach (array_chunk($items, 300) as $chunk) $this->db->insert_batch('logbook_items', $chunk);
 		$this->load->model('logbook_model');
-		$this->logbook_model->refresh_consumer_flags();
+		$this->logbook_model->refresh_summaries();
+		if ( ! class_exists('Migration_Customer_bergabung', FALSE)) require_once APPPATH.'migrations/032_customer_bergabung.php';
+		foreach (Migration_Customer_bergabung::backfill() as $sql) $this->db->query($sql); // kode & asal bergabung customer demo
 
 
 		$rows = array();
@@ -207,13 +186,13 @@ class Migrate extends CI_Controller {
 			foreach ($dd->stores as $s){
 				if ( ! $s['status_aktif'] || in_array($s['id'], array(9, 10), TRUE)) continue;
 				$targets[] = array('periode' => $periode, 'store_id' => $s['id'], 'ba_id' => NULL,
-					'kunjungan' => 18, 'konsumen' => $now ? 120 + ($s['id'] % 3) * 25 : NULL, 'logbook' => $now ? NULL : 120 + ($s['id'] % 3) * 25, 'terjual' => 90 + ($s['id'] % 3) * 20, 'penjualan' => 7500000 + ($s['id'] % 3) * 1500000, 'konversi' => 60,
+					'konsumen' => $now ? 120 + ($s['id'] % 3) * 25 : NULL, 'logbook' => $now ? NULL : 120 + ($s['id'] % 3) * 25, 'terjual' => 90 + ($s['id'] % 3) * 20, 'penjualan' => 7500000 + ($s['id'] % 3) * 1500000, 'konversi' => 60,
 					'diperbarui_oleh' => $dd->tl_for_kota($s['kota_id']), 'diperbarui_pada' => $periode.' 08:00:00');
 			}
 			foreach ($dd->bas(TRUE) as $b){
 				if ($b['id'] === 15) continue;
 				$targets[] = array('periode' => $periode, 'store_id' => NULL, 'ba_id' => $b['id'],
-					'kunjungan' => 24, 'konsumen' => $now ? 90 : NULL, 'logbook' => $now ? NULL : 180 + ($b['id'] % 3) * 20, 'terjual' => 130 + ($b['id'] % 3) * 20, 'penjualan' => 11000000 + ($b['id'] % 3) * 1500000, 'konversi' => 60,
+					'konsumen' => $now ? 90 : NULL, 'logbook' => $now ? NULL : 180 + ($b['id'] % 3) * 20, 'terjual' => 130 + ($b['id'] % 3) * 20, 'penjualan' => 11000000 + ($b['id'] % 3) * 1500000, 'konversi' => 60,
 					'diperbarui_oleh' => $dd->tl_for_kota($b['kota_id']), 'diperbarui_pada' => $periode.' 08:00:00');
 			}
 		}
@@ -228,8 +207,8 @@ class Migrate extends CI_Controller {
 			$this->_out('Demo GAGAL.');
 			exit(1);
 		}
-		$this->_out(sprintf('Data demo dibuat: %d jadwal, %d kunjungan, %d LogBook, %d customer.',
-			$this->db->count_all('schedules'), $this->db->count_all('visits'), $this->db->count_all('logbooks'), $this->db->count_all('customers')));
+		$this->_out(sprintf('Data demo dibuat: %d hari kerja BA, %d LogBook, %d customer.',
+			$this->db->count_all('visits'), $this->db->count_all('logbooks'), $this->db->count_all('customers')));
 		$this->_out(sprintf('Surat permohonan demo: %d (tanda tangan contoh untuk %d penyetuju & BA).',
 			$this->db->count_all('stock_requests'), $this->db->where('tanda_tangan_url IS NOT NULL', NULL, FALSE)->count_all_results('users')));
 		$this->_out(sprintf('Kondisi tester demo: %d catatan.', $this->db->count_all('tester_conditions')));

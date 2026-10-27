@@ -13,10 +13,11 @@ Nomor migrasi `(migrasi 0NN)` menunjukkan kapan sebuah aturan diperkenalkan. Ber
 5. [LogBook & data customer](#5-logbook--data-customer)
 6. [Target & KPI](#6-target--kpi)
 7. [Performa BA](#7-performa-ba)
-8. [Jadwal tim & notifikasi](#8-jadwal-tim--notifikasi)
+8. [Notifikasi (jadwal & absensi di aplikasi lain)](#8-notifikasi-jadwal--absensi-di-aplikasi-lain)
 9. [Kode barang & ekspor Excel](#9-kode-barang--ekspor-excel)
 10. [Kinerja dengan data besar](#10-kinerja-dengan-data-besar)
 11. [Analisis kulit (LineVu)](#11-analisis-kulit-linevu)
+12. [Data customer](#12-data-customer)
 
 ---
 
@@ -24,31 +25,31 @@ Nomor migrasi `(migrasi 0NN)` menunjukkan kapan sebuah aturan diperkenalkan. Ber
 
 | Role (`roles.kode`) | Tugas utama | Cakupan data |
 |---|---|---|
-| Beauty Advisor (`ba`) | Kunjungan harian ke toko, LogBook customer, kondisi tester, mengajukan surat permohonan | Datanya sendiri, toko di kota tugasnya |
-| Team Leader (`tl`) | Jadwal tim, target, memantau BA, validasi surat tahap TL, kunjungan toko | Kota tugasnya (`users.kota_id`) |
+| Beauty Advisor (`ba`) | LogBook customer di toko tempatnya bertugas (dipilih di form), kondisi tester, mengajukan surat permohonan | Datanya sendiri, toko di kota tugasnya |
+| Team Leader (`tl`) | Target, memantau BA, validasi surat tahap TL, kunjungan toko | Kota tugasnya (`users.kota_id`) |
 | Manager Retail (`manager_retail`) | Validasi surat tahap MR, memantau TL, memantau BA di kota tanpa TL, Data Master kota/retailer/toko | Nasional bila tanpa kota tugas; satu kota bila diisi |
 | Admin Wilayah (`admin_wilayah`) | Barang masuk & stok opname, validasi surat produk jual | Semua kota di provinsinya (`users.provinsi_kode`) |
 | Admin (`admin`) | Data master, akun, permission; bisa mewakili tahap persetujuan mana pun | Semua |
 
-Hak akses = **permission per fitur** (31 permission, daftar & default per role di `application/config/access.php`). Admin bisa mengubah hak role dan menambah/mencabut hak per akun di menu **Permission**. Semua pemeriksaan dilakukan di server (`MY_Controller::require_perm()` / `can()`), bukan hanya menyembunyikan menu.
+Hak akses = **permission per fitur** (27 permission, daftar & default per role di `application/config/access.php`). Admin bisa mengubah hak role dan menambah/mencabut hak per akun di menu **Permission**. Semua pemeriksaan dilakukan di server (`MY_Controller::require_perm()` / `can()`), bukan hanya menyembunyikan menu.
 
 ### Batas wilayah (Team Leader, Admin Wilayah, Manager Retail)
 
 Setiap Team Leader hanya melihat dan mengelola data **wilayahnya** = *kota tugas* di akunnya (Pengguna & Role → kolom Kota). Admin tetap melihat semua wilayah; BA tetap dibatasi pada datanya sendiri.
 
-- Berlaku di semua menu TL: dashboard, notifikasi & badge, Jadwal Tim, Stok Toko, Performa BA, Riwayat LogBook/Kunjungan, Target & KPI, Laporan Penjualan, Data Master Produk, pencarian, dan semua ekspor Excel.
+- Berlaku di semua menu TL: dashboard, notifikasi & badge, Stok Toko, Performa BA, Riwayat LogBook, Target & KPI, Laporan Penjualan, Data Master Produk, pencarian, dan semua ekspor Excel.
 - Role **Admin Wilayah** berskala **provinsi** (migrasi 016): di Pengguna & Role diisi *Provinsi* (wajib, bukan kota), dan ia melihat & mengelola **semua kota di provinsi itu** — stok toko (barang masuk & stok opname), surat permohonan tahap Admin Wilayah, serta menerima email surat yang selesai. Provinsi tiap kota diatur di **Data Master → Kota** (wajib); mengubah provinsi kota langsung mengubah wilayah Admin Wilayah. Migrasi 016 mengisi provinsi kota otomatis dari nama kota (data Kepmendagri) dan mengubah kota tugas Admin Wilayah lama menjadi provinsinya.
-- **Dashboard Admin Wilayah hanya berisi stok** (tanpa kunjungan, LogBook, dan jadwal BA): ringkasan (toko aktif, produk jual menipis, habis, surat yang menunggu validasinya), *Stok Perlu Perhatian* per toko (tautan langsung ke Stok Toko), antrean surat produk jual, dan *Pergerakan Stok Terbaru* — sumbernya ditulis dari sudut pandang stok (*Barang masuk*, *Stok opname*, *Terjual*), penjualan tanpa nama BA.
+- **Dashboard Admin Wilayah hanya berisi stok** (tanpa LogBook BA): ringkasan (toko aktif, produk jual menipis, habis, surat yang menunggu validasinya), *Stok Perlu Perhatian* per toko (tautan langsung ke Stok Toko), antrean surat produk jual, dan *Pergerakan Stok Terbaru* — sumbernya ditulis dari sudut pandang stok (*Barang masuk*, *Stok opname*, *Terjual*), penjualan tanpa nama BA.
 - Implementasi: batas wilayah = **daftar kota** (`MY_Model::set_wilayah(array)`); TL & Manager Retail berkota = satu kota, Admin Wilayah = kota-kota di provinsinya, NULL = semua.
 - Role **Manager Retail**: kota tugas kosong = nasional; bila diisi, dibatasi ke kota itu.
-- Kepemilikan data: jadwal, kunjungan, LogBook, stok, dan target toko mengikuti **kota toko**; daftar BA dan target BA mengikuti **kota tugas BA**.
-- Penegakan di server, bukan hanya tampilan: data di luar wilayah dianggap tidak ada, sehingga TL tidak bisa mengubah/membatalkan jadwal atau mengisi/menyalin target di kota lain (ditolak / 404).
+- Kepemilikan data: LogBook, stok, dan target toko mengikuti **kota toko**; daftar BA dan target BA mengikuti **kota tugas BA**.
+- Penegakan di server, bukan hanya tampilan: data di luar wilayah dianggap tidak ada, sehingga TL tidak bisa mengisi/menyalin target di kota lain (ditolak / 404).
 - Filter kota disembunyikan untuk TL; header menampilkan "Wilayah <kota>".
 - TL tanpa kota tugas tidak melihat data apa pun sampai Admin mengisinya.
 - Implementasi: `application/core/MY_Model.php` (batas wilayah dipasang oleh `MY_Controller` saat TL login, dipakai helper `where_kota/where_store/where_ba` di model).
 - Satu TL memegang satu kota. BA di kota tanpa TL dipantau Manager Retail (lihat *Role Manager Retail*).
 
-**Hari libur per wilayah** (migrasi 009): libur tanpa kota = **nasional** (semua kota, hanya Admin yang menambah/menghapus); libur berkota hanya berlaku untuk kota itu. TL menambah libur untuk kotanya sendiri dan tidak bisa menghapus libur nasional/kota lain. Pengecekan jadwal, rotasi, kartu kunjungan BA, dan tampilan Jadwal Tim memakai libur nasional + libur kota BA/toko.
+**Jadwal, hari libur & absensi BA** (check-in/out, jam absen, Riwayat Kunjungan) **dipindah ke aplikasi lain** (migrasi 030): menu, halaman, permission (`kunjungan.today`, `jadwal.*`, `laporan.kunjungan`), serta tabel `schedules` & `holidays` dihapus. Lihat [§5 Toko BA](#toko-ba--hari-kerja-migrasi-030).
 
 ### Role Manager Retail
 
@@ -56,14 +57,14 @@ Akun demo: `sinta.mr@primaderma.id` (nasional). MR tanpa kota = semua wilayah; M
 
 - **Validasi surat permohonan** (tahap setelah Team Leader, atau tahap pertama di kota tanpa TL) — `permohonan.approve_mr`, cakupan penuh wilayahnya.
 - **Memantau Team Leader** — menu *Kunjungan TL* (`kunjungan_tl.view`, juga dimiliki Admin): posisi tiap TL hari ini, rekap per TL (jumlah kunjungan, toko berbeda, rata-rata durasi, lupa check-out, kunjungan terakhir), dan detail kunjungan beserta catatannya; filter tanggal/TL/toko/status. Dashboard MR & Admin menampilkan kartu *Kunjungan Team Leader hari ini*.
-- **Memantau BA di kota tanpa Team Leader** — Jadwal Tim, Target & KPI, Performa BA, Riwayat LogBook, Riwayat Kunjungan, ringkasan tim di dashboard, dan notifikasi "ditutup otomatis" hanya mencakup **kota yang belum punya TL aktif** (`User_model::ba_city_ids`, sama dengan aturan surat tanpa TL). Begitu Admin membuat/mengaktifkan akun TL untuk sebuah kota, kota itu **otomatis** pindah ke TL; bila TL dinonaktifkan, kota kembali ke MR — tidak perlu mengubah permission. Header halaman tersebut menampilkan "Wilayah kota tanpa TL".
-- **Data Master Kota, Retailer, Toko** (`master.kota`, `master.toko`) — tambah, ubah, nonaktifkan seperti Admin; hapus tetap ditolak bila data masih dipakai (toko, pengguna, jadwal, stok, surat, kunjungan TL).
+- **Memantau BA di kota tanpa Team Leader** — Target & KPI, Performa BA, Riwayat LogBook, dan ringkasan tim di dashboard hanya mencakup **kota yang belum punya TL aktif** (`User_model::ba_city_ids`, sama dengan aturan surat tanpa TL). Begitu Admin membuat/mengaktifkan akun TL untuk sebuah kota, kota itu **otomatis** pindah ke TL; bila TL dinonaktifkan, kota kembali ke MR — tidak perlu mengubah permission. Header halaman tersebut menampilkan "Wilayah kota tanpa TL".
+- **Data Master Kota, Retailer, Toko** (`master.kota`, `master.toko`) — tambah, ubah, nonaktifkan seperti Admin; hapus tetap ditolak bila data masih dipakai (toko, pengguna, LogBook, stok, surat, kunjungan TL).
 
-Implementasi cakupan: controller pemantauan BA memasang `protected $ba_monitoring = TRUE;` (Jadwal, Logbook, Performa, Target, Riwayat); `MY_Controller` lalu mempersempit wilayah MR ke kota tanpa TL, sedangkan layout (menu, badge, notifikasi surat) tetap memakai cakupan penuh lewat `MY_Model::within()`.
+Implementasi cakupan: controller pemantauan BA memasang `protected $ba_monitoring = TRUE;` (Logbook, Performa, Target); `MY_Controller` lalu mempersempit wilayah MR ke kota tanpa TL, sedangkan layout (menu, badge, notifikasi surat) tetap memakai cakupan penuh lewat `MY_Model::within()`.
 
 ## 2. Kunjungan Team Leader
 
-Menu **Kunjungan Toko** (`kunjungan_tl.record`, TL): pilih toko aktif di kota tugasnya → *Check-in* saat tiba → *Selesai & Check-out* dengan **catatan wajib** (5–1.000 karakter: temuan, kondisi BA/display/stok, tindak lanjut). Tanpa jadwal; hanya satu kunjungan berjalan per TL. Kunjungan yang lupa di-check-out ditutup otomatis keesokan hari (status *Ditutup Otomatis*, jam 23:59:59), bersamaan dengan penutupan kunjungan BA. Data di tabel `tl_visits`; ekspor Excel di halaman pantau untuk role dengan `laporan.export`.
+Menu **Kunjungan Toko** (`kunjungan_tl.record`, TL): pilih toko aktif di kota tugasnya → *Check-in* saat tiba → *Selesai & Check-out* dengan **catatan wajib** (5–1.000 karakter: temuan, kondisi BA/display/stok, tindak lanjut). Tanpa jadwal; hanya satu kunjungan berjalan per TL. Kunjungan yang lupa di-check-out ditutup otomatis keesokan hari (status *Ditutup Otomatis*, jam 23:59:59). Data di tabel `tl_visits`; ekspor Excel di halaman pantau untuk role dengan `laporan.export`.
 
 ## 3. Surat permohonan produk
 
@@ -119,7 +120,7 @@ Prinsipnya (migrasi 013): **BA fokus jualan & LogBook, tidak melakukan stock opn
   |---|---|---|
   | `stok.view` — lihat stok & kondisi tester | BA, TL, Admin Wilayah, Admin | BA: toko kotanya; TL & Admin Wilayah: wilayahnya |
   | `stok.manage` — barang masuk & stok opname Produk Jual | **Admin Wilayah saja** (sejak migrasi 014; Admin bisa diberi lagi di halaman Permission) | toko di wilayahnya |
-  | `stok.kondisi_tester` — catat kondisi tester | BA, Admin | BA: **hanya toko jadwalnya hari ini** (ditentukan server); Admin: semua toko |
+  | `stok.kondisi_tester` — catat kondisi tester | BA, Admin | BA: toko aktif di kotanya (toko dipilih di halaman Stok, dicek server); Admin: semua toko |
 
   TL hanya melihat; BA tidak mengubah stok — stok produk jual berkurang otomatis dari LogBook.
 - **Data Master → Produk untuk Team Leader** hanya memakai toko di wilayahnya (= kota tugas di akun TL): kolom stok, jumlah toko menipis, filter, dan ekspor Excel dihitung dari toko aktif di kota itu. Katalog produk tetap nasional, jadi produk yang belum pernah diisi di toko wilayahnya tampil "Belum ada di wilayah". TL tanpa kota tugas tidak melihat data stok toko mana pun. Admin tetap melihat semua toko.
@@ -136,7 +137,7 @@ Prinsipnya (migrasi 013): **BA fokus jualan & LogBook, tidak melakukan stock opn
 
 ### Daftar, filter & simpan di halaman Stok Toko
 
-- **Dua tab terpisah**: *Produk jual* (stok) dan *Tester* (kondisi) — tidak dicampur. Tab awal: *Tester* untuk BA di toko jadwalnya hari ini (tugasnya mencatat kondisi tester), selain itu *Produk jual*.
+- **Dua tab terpisah**: *Produk jual* (stok) dan *Tester* (kondisi) — tidak dicampur. Tab awal: *Tester* untuk BA (tugasnya mencatat kondisi tester; toko bawaan = toko terakhir tempat ia mencatat LogBook), selain itu *Produk jual*.
 - **Bilah tab + kotak cari menempel** di bawah topbar saat digulir; cari berdasarkan **kode atau nama** produk (bisa sebagian kata).
 - **Status per jenis** dengan jumlahnya — produk jual: Perlu perhatian/Habis/Menipis/Belum diisi/Aman; tester: Perlu perhatian/Kurang baik/Belum dicek/Baik — plus "Menampilkan X dari Y" dan **Hapus filter**.
 - **Baris ringkas** (±86 px di HP, sebelumnya ±195 px): kode + nama tanpa awalan "PRIMADERMA" (nama lengkap di tooltip), stok & bilah minimum satu baris; kondisi tester hanya menonjolkan yang bermasalah. Yang **perlu perhatian (paling mendesak) selalu di atas**.
@@ -144,6 +145,16 @@ Prinsipnya (migrasi 013): **BA fokus jualan & LogBook, tidak melakukan stock opn
 - Tambah/penyesuaian stok dan catat kondisi tester **tidak memuat ulang halaman**: server mengembalikan HTML baris produk, kartu ringkasan, dan riwayat (`Stok::_fragments`, partial `stok/_row.php`, `_summary.php`, `_movements.php`), jadi filter, posisi gulir, dan fokus tetap. Baris yang berubah dan tidak lagi cocok dengan filter tetap tampil dengan keterangan sampai filter diubah. Bila yang disimpan toko lain (TL/Admin memilih toko berbeda di form), halaman dimuat ulang dengan filter yang sama.
 
 ## 5. LogBook & data customer
+
+### Toko BA & hari kerja (migrasi 030)
+
+- BA punya satu **Toko aktif** (pilihan toko aktif di kota tugasnya), tampil sebagai kartu di dashboard dan di atas form **Input LogBook** & **Impor Analisis Kulit**; Stok Toko & form Permohonan memakainya sebagai bawaan. Mengganti toko di mana pun langsung berlaku di semua halaman (diingat di sesi; tanpa pilihan = toko tempat ia terakhir mencatat LogBook — `Visit_model::active_store_id`).
+- Mengganti toko memuat ulang halaman (stok produk jual per toko); bila ada isian yang belum disimpan, aplikasi meminta konfirmasi dulu (`data-guard-unsaved` + `data-store-picker`, `assets/js/app.js`). Pesan sukses LogBook menyebut tokonya.
+- Server selalu memeriksa ulang toko yang dikirim (`Visit_model::open_day`, toko di luar kota BA ditolak).
+- Dashboard Admin, Team Leader & Manager Retail menampilkan **Aktivitas BA hari ini** dari LogBook (bukan absensi): per BA di wilayahnya — jumlah customer, toko, dan jam LogBook terakhir, atau *Belum ada LogBook*; yang sudah mencatat di atas, maks. 12 BA (sisanya lewat Performa BA). Tiap BA tertaut ke LogBook-nya hari ini.
+- Bilah bawah HP BA: Beranda · LogBook · Stok · Analisis · Menu (Permohonan Produk ada di Menu); urutan sidebar sama.
+- Tabel `visits` kini berarti **hari kerja BA di toko** (`ba_id`, `store_id`, `tanggal`, unik per kombinasi) — dibuat otomatis saat LogBook pertama hari itu di toko tersebut. LogBook lama tetap terhubung; hari kerja tanpa LogBook dihapus oleh migrasi 030.
+- Tanpa jadwal/check-in, LogBook bisa diisi kapan saja selama toko dipilih. Dashboard BA menampilkan toko terakhir + tombol **Input LogBook**.
 
 - **Tanpa validasi Team Leader** (migrasi 012): LogBook langsung **Valid** saat disimpan BA. Menu Validasi LogBook, Riwayat Validasi, antrean di dashboard, notifikasi "menunggu/ditolak", dan metrik "% LogBook valid" dihapus; LogBook lama (Pending/Ditolak) diubah menjadi Valid dan tabel `logbook_validations` dihapus. Dashboard Admin/TL kini menampilkan **LogBook Terbaru**.
 - Customer dikenali dari **nomor HP**; data customer lama (nama, gender, tanggal lahir, alamat, **tipe kulit**, skincare sebelumnya) terisi otomatis dan boleh diperbarui.
@@ -172,7 +183,6 @@ Menu **Target & KPI** (permission `target.manage`, default TL & Admin) untuk men
 
 | KPI | Realisasi dihitung dari |
 |---|---|
-| Kunjungan | jumlah kunjungan (check-in) |
 | **Data konsumen** (migrasi 028) | customer **unik** per bulan = **baru** + **loyal** (lihat di bawah) |
 | Customer dilayani | jumlah entri LogBook (aktivitas; customer yang sama bisa terhitung berkali-kali) |
 | Unit terjual | qty produk dibeli di LogBook |
@@ -185,7 +195,7 @@ Menu **Target & KPI** (permission `target.manage`, default TL & Admin) untuk men
   - customer lama yang tidak membeli tidak dihitung; setiap customer dihitung **1× per bulan** walau dicatat berkali-kali.
   - Dashboard BA, Target & KPI, dan Performa BA menampilkan rincian *x baru · y loyal*; form LogBook menjelaskan aturannya saat nomor HP dikenali. "Perlu perhatian" ikut memantau target data konsumen yang tertinggal.
   - Migrasi 028 memindahkan target "Customer dilayani" bulan berjalan & seterusnya ke "Data konsumen" (bulan lalu tidak diubah).
-  - Kecepatan (migrasi 029): saat LogBook disimpan, `logbooks.pertama` (LogBook pertama customer) & `logbooks.membeli` (ada produk Jual) ikut dicatat, dibaca lewat indeks covering — hitungan ±15× lebih cepat. Aman karena LogBook tidak pernah diubah/dihapus; data yang dimasukkan langsung ke database (mis. data demo) harus memanggil `Logbook_model::refresh_consumer_flags()`.
+  - Kecepatan (migrasi 029): saat LogBook disimpan, `logbooks.pertama` (LogBook pertama customer) & `logbooks.membeli` (ada produk Jual) ikut dicatat, dibaca lewat indeks covering — hitungan ±15× lebih cepat. Aman karena LogBook tidak pernah diubah/dihapus; data yang dimasukkan langsung ke database (mis. data demo) harus memanggil `Logbook_model::refresh_summaries()` (migrasi 031 menambah ringkasan item & tanggal).
 - Kolom kosong = tidak ada target untuk KPI itu; mengosongkan semua kolom menghapus target toko/BA tersebut.
 - Fitur bantu: **Isi semua** (terapkan satu nilai ke semua baris yang tampil, bisa dikombinasikan dengan filter kota/pencarian) dan **Salin dari bulan lalu** (hanya untuk toko/BA yang belum punya target).
 - Setiap baris mencatat siapa yang terakhir mengubah dan kapan.
@@ -204,21 +214,22 @@ Menu **Target & KPI** (permission `target.manage`, default TL & Admin) untuk men
 
 Menu **Performa BA** (permission `performa.view`, default TL & Admin) untuk memonitor setiap Beauty Advisor per bulan.
 
-- **Ringkasan tim**: kehadiran, customer dilayani, nilai penjualan, unit terjual & konversi, data konsumen (baru · loyal), jumlah BA yang mencapai target.
-- **Perlu perhatian** (otomatis): kehadiran < 90%, lupa check-out ≥ 2×, < 3 customer per kunjungan, atau target customer/unit terjual/nilai penjualan tertinggal > 20 poin dari waktu berjalan. Ambang batas ada di konstanta `Performance_model` (`application/models/Performance_model.php`).
-- **Tabel peringkat** (bisa diurutkan per kolom; bawaan = data konsumen terbanyak): kehadiran (hadir ÷ jadwal), lupa check-out, rata-rata jam check-in, data konsumen (baru · loyal), customer, customer per kunjungan, nilai penjualan, unit terjual, konversi, pencapaian target.
-- **Detail per BA**: KPI vs target, grafik customer harian, performa per toko, produk terlaris & sample terpakai, daftar kunjungan.
+- **Ringkasan tim**: customer dilayani, nilai penjualan, unit terjual & konversi, data konsumen (baru · loyal), jumlah BA yang mencapai target.
+- **Perlu perhatian** (otomatis): target data konsumen/customer/unit terjual/nilai penjualan tertinggal > 20 poin dari waktu berjalan. Metrik kehadiran, lupa check-out, jam check-in & per kunjungan dihapus bersama absensi (migrasi 030). Ambang batas ada di konstanta `Performance_model` (`application/models/Performance_model.php`).
+- **Tabel peringkat** (bisa diurutkan per kolom; bawaan = data konsumen terbanyak): data konsumen (baru · loyal), customer, nilai penjualan, unit terjual, konversi, pencapaian target.
+- **Detail per BA**: KPI vs target, grafik customer harian, performa per toko, produk terlaris & sample terpakai.
 - **Ekspor Excel** (butuh `laporan.export`).
 
-## 8. Jadwal tim & notifikasi
+## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
-- **Edit jadwal** (permission `jadwal.manage`, default TL & Admin): klik sel jadwal di *Jadwal Tim* untuk mengganti BA, toko, atau tanggal (memindahkan jadwal). Aturan: hanya jadwal hari ini/ke depan yang belum di-check-in; toko harus sekota dengan BA; tanggal tujuan bukan hari libur dan BA tujuan belum punya jadwal aktif di tanggal itu. Setiap perubahan/pembatalan mencatat `diubah_oleh` & `diubah_pada`.
+- Jadwal tim, hari libur, dan absensi BA dikelola di aplikasi lain sejak migrasi 030 (lihat §1 dan §5).
+- Notifikasi stok untuk BA memakai toko terakhir tempat ia mencatat LogBook.
 - **Notifikasi** di topbar ditandai sudah dibaca saat dropdown dibuka (tersimpan per akun di `notification_reads`). Notifikasi muncul lagi sebagai belum dibaca hanya bila kondisinya berubah — mis. status stok berubah dari Menipis ke Habis atau ada surat permohonan baru.
 
 ## 9. Kode barang & ekspor Excel
 
 - Setiap produk wajib punya **kode barang** unik (huruf, angka, `- . / _`, maks. 30, disimpan huruf besar). Produk lama diberi kode sementara `JL-nnn` / `TS-nnn` / `SM-nnn` oleh migrasi 012 — ganti dengan kode asli di *Data Master → Produk*. Kode tampil di Stok Toko, form LogBook, detail LogBook, surat permohonan (web & PDF), Laporan Penjualan, dan ekspor.
-- Semua ekspor (LogBook, Laporan Penjualan, Performa BA, Riwayat Kunjungan, Data Master) berupa **Excel `.xlsx`** — `application/libraries/Xlsx_writer.php` (tanpa dependensi, ±0,4 detik untuk 10.000 baris). Header tebal & dibekukan, filter otomatis, angka bertipe angka; teks selalu disimpan sebagai teks sehingga isian berawalan `=`, `+`, `-`, `@` tidak pernah dijalankan sebagai rumus, dan nomor HP `08…` tidak kehilangan angka 0.
+- Semua ekspor (LogBook, Laporan Penjualan, Performa BA, Kunjungan TL, Data Master) berupa **Excel `.xlsx`** — `application/libraries/Xlsx_writer.php` (tanpa dependensi, ±0,4 detik untuk 10.000 baris). Header tebal & dibekukan, filter otomatis, angka bertipe angka; teks selalu disimpan sebagai teks sehingga isian berawalan `=`, `+`, `-`, `@` tidak pernah dijalankan sebagai rumus, dan nomor HP `08…` tidak kehilangan angka 0.
 
 ## 10. Kinerja dengan data besar
 
@@ -233,10 +244,17 @@ Diuji dengan simulasi ±1,5 tahun tim besar (100 BA, 80 toko, 50 rb kunjungan, 2
 | Halaman lain (BA / TL / Admin) | ≤ 0,24 dtk | ≤ 0,2 dtk |
 
 - **Urutkan id dulu, baru ambil baris lengkap** (`Logbook_model::search()` / `latest()` → `_entries_by_ids()`): pengurutan & paging hanya memakai indeks, kolom lengkap + join wilayah/customer hanya untuk ±15 baris yang tampil.
-- **Indeks migrasi 019**: `logbooks (visit_id, jam_kunjungan)` (menggantikan `idx_lb_visit`), `logbooks (dibuat_pada)`, `visits` & `schedules (status, tanggal)`.
-- **Laporan Penjualan** memindai data periode 3× (bukan 6×): KPI dijumlahkan dari baris per BA, grafik harian & tabel produk/sample dilipat dari satu query per tanggal × produk (`Report_model::sales()`).
+- **Indeks migrasi 019**: `logbooks (visit_id, jam_kunjungan)` (menggantikan `idx_lb_visit`), `logbooks (dibuat_pada)`, `visits` & `schedules (status, tanggal)` (yang terakhir dihapus bersama jadwal di migrasi 030).
+- **Laporan Penjualan**: KPI per BA & grafik harian dari ringkasan LogBook; hanya tabel produk/sample yang membaca item (dikelompokkan per jenis × produk, `Report_model::sales()`).
 - Pencarian LogBook hanya men-join `users` bila ada kata kunci.
-- Yang masih wajar berat: laporan/ekspor rentang panjang untuk **semua** wilayah (agregasi ratusan ribu baris, CPU MySQL). Untuk TL/Admin Wilayah (satu kota/provinsi) tetap < 0,2 dtk.
+- **Ringkasan per LogBook (migrasi 031)**: saat LogBook disimpan ikut dicatat `tanggal` (hari kerja) dan ringkasan itemnya — `terjual`, `nilai`, `sample`, `tester` (+ `pertama`/`membeli`, migrasi 029). Target & KPI, Performa BA (+ ekspor), dashboard, dan KPI Laporan Penjualan menjumlahkan kolom ini (konstanta `MY_Model::SQL_*`) tanpa join `logbook_items`; indeks covering `logbooks (visit_id, jam_kunjungan, customer_id, pertama, membeli, terjual, nilai, sample, tester)` & `visits (tanggal, ba_id, store_id)` membuat agregat dibaca dari indeks saja. Aman karena LogBook & itemnya tidak pernah diubah/dihapus; data yang dimasukkan langsung ke database harus diikuti `Logbook_model::refresh_summaries()`.
+- **Riwayat LogBook** mengurutkan lewat `logbooks (tanggal, jam_kunjungan)` dan berhenti setelah satu halaman; hitungan total tanpa join bila tidak ada filter wilayah/BA/toko/kata kunci. **LogBook Terbaru** di dashboard dibatasi 30 hari terakhir.
+- **Analisis Kulit**: daftar "pemeriksaan terakhir per customer" dibaca dari yang terbaru (`skin_analyses (tanggal_pemeriksaan)`) dengan `NOT EXISTS` pemeriksaan yang lebih baru — tidak lagi mengelompokkan semua customer; jumlah pemeriksaan dihitung hanya untuk baris yang tampil.
+- **Data Customer**: filter, hitungan status & cakupan wilayah hanya membaca tabel `customers` (kota toko terakhir disimpan di `customers.terakhir_kota_id`, indeks `(bergabung_pada, terakhir_datang)` & `(terakhir_kota_id, terakhir_datang)`); nama toko/kota/BA di-join hanya untuk 20 baris yang tampil. Cari kode lengkap / no. HP lengkap lewat indeks unik. Uji 60 rb customer: 1,2–2,1 dtk → 0,2–0,3 dtk.
+- **Ekspor Excel** (`Xlsx_writer`): ZIP disusun di memori dengan `gzdeflate` (tanpa ZipArchive & file sementara), huruf kolom dihitung sekali per kolom — ekspor 10 rb baris ±0,6–1,2 dtk lebih cepat (LogBook 1,44 → 0,90 dtk, Data Customer 2,08 → 0,85 dtk); isi berkas identik.
+- **OPcache**: tanpa OPcache setiap request mengompilasi ±60 berkas PHP (±100 ms di laptop uji; halaman login 116 → 23 ms dengan OPcache). Aktifkan di cPanel → *Select PHP Version* → ekstensi `opcache`.
+- **Permohonan**: jumlah item & qty dihitung hanya untuk surat yang tampil. **Stok menipis** (notifikasi di setiap halaman) memindai `store_stocks` lebih dulu (`STRAIGHT_JOIN`).
+- Hasil uji 26 Okt 2026 (100 BA, 80 toko, 62 rb hari kerja, 251 rb LogBook, 540 rb item, 2 tahun; laptop, tanpa OPcache): total 48 halaman semua role 11,1 → 7,3 dtk; Riwayat LogBook rentang panjang 1,12 dtk → 0,2 dtk; dashboard TL 0,55 → 0,13 dtk; Performa & Target 0,32–0,36 → 0,15 dtk; Analisis Kulit 0,27 → 0,07 dtk. Laporan Penjualan 90 hari **semua** wilayah 1,85 → ±1,1 dtk (tabel produk tetap membaca ±36 rb item; TL/satu kota ±0,1 dtk). Dengan OPcache aktif tiap halaman ±25–30 ms lebih cepat lagi — aktifkan di PHP Selector cPanel.
 
 Pengukuran kecepatan rutin (sebelum/sesudah optimasi) memakai `tools/tests/perf/` — lihat [baseline 21 Okt 2026](../tools/tests/perf/BASELINE-2026-10-21.md).
 
@@ -263,3 +281,15 @@ Hasil pemeriksaan mesin cek kulit **LineVu** disimpan per customer (migrasi 024�
 - **Foto di halaman Lihat** memakai **URL bertanda tangan** (`analisis-kulit/f/<uuid>.webp?e=&s=`, HMAC-SHA256, `libraries/Skin_photo_url.php`): dibuat hanya saat halaman yang sudah memeriksa izin dirender, lalu disajikan langsung oleh `index.php` **tanpa memuat framework/DB/session** (±20 ms per foto, bukan ±70 ms; 22 foto perbandingan ±2× lebih cepat). Berlaku 1–2 hari (dibulatkan per hari agar URL stabil & ter-cache), `Cache-Control: private, immutable` + ETag/304, `Cross-Origin-Resource-Policy: same-origin`. Tanda diubah / kedaluwarsa / file lain → 404; foto dihapus → 404 seketika. Kunci HMAC dibuat otomatis di `application/cache/skin-photo.key` (jangan ikut diunggah/di-commit; bila terhapus dibuat ulang dan URL lama tidak berlaku — cukup muat ulang halaman). Endpoint lama `analisis-kulit/foto/<id>/<metrik>` (cek izin penuh, kunci session dilepas lebih awal) tetap tersedia.
 - **Impor ganda dicegah** lewat sidik SHA-256 PDF (`pdf_sha256`, unik). Browser hanya bisa menghitungnya di HTTPS/localhost — di `http://*.test` sidik kosong dan pencegahan tidak aktif.
 - Akurasi pembacaan diuji dengan satu laporan contoh: semua angka & centang benar di Chrome, Edge & Firefox (±3 detik setelah mesin OCR termuat). Uji otomatis `tools/tests/e2e/analisis-kulit.js` mengirim data hasil langsung (tanpa PDF); untuk uji OCR otomatis diperlukan laporan contoh dari staf yang bersedia (bukan data customer).
+
+## 12. Data customer
+
+Menu **Data Customer** (permission `customer.view`, **semua role**; migrasi 032). Cakupan: BA = customer yang bergabung di kota tugasnya atau terakhir datang ke toko di kotanya; TL, Admin Wilayah & Manager Retail = wilayahnya; Admin = semua.
+
+- **Kode customer** `KOTA-KODETOKO-NOMOR` (mis. `KDR-ANGGUN-000123`): kode kota & "Kode singkat" toko dari Data Master (huruf besar & angka saja, maks. 10 karakter), nomor urut **per toko** tempat bergabung (tabel `customer_urut`, aman untuk input bersamaan). Customer tanpa toko (mis. analisis kulit oleh Admin) → `KOTA-UMUM-…` dengan nomor per kota. Kode **tidak pernah berubah** walau nama/kode toko diganti atau customer pindah toko.
+- **Asal bergabung** (sekali, saat customer pertama tercatat): tanggal, toko, kota, BA yang mencatat, dan lewat **LogBook** atau **Analisis Kulit**. Customer lama diisi migrasi 032 dari LogBook/analisis pertamanya (tanpa keduanya: tanggal dibuat).
+- **Aktivitas** (diperbarui setiap LogBook/analisis, `Customer_model::record_activity`): jumlah kunjungan LogBook, total belanja, terakhir datang, toko & kotanya (kota disimpan agar daftar & cakupan wilayah cepat — lihat §10).
+- **Status**: *Baru* = bergabung bulan ini; *Aktif* = datang (LogBook/analisis) dalam **90 hari** terakhir; *Tidak aktif* = lebih dari 90 hari (konstanta `Customer_model::INACTIVE_DAYS`). Kartu status di atas daftar sekaligus filter.
+- **Daftar**: cari nama / no. HP / kode (atau nomornya saja), filter kota & toko bergabung serta rentang tanggal bergabung; urut terakhir datang. **Ekspor Excel** butuh `laporan.export` (BA tidak).
+- **Detail** `customer/lihat/<id>`: identitas & kode, asal bergabung, aktivitas (toko paling sering, tautan perkembangan analisis kulit), profil kulit & alamat, 10 kunjungan terakhir, produk yang sering dibeli.
+- Kode & asal bergabung juga tampil di **form LogBook** (saat nomor HP dikenali, kode tertaut ke profil), **detail LogBook**, dan **ekspor LogBook** (kolom Kode Customer, Bergabung, Toko & Kota Bergabung).

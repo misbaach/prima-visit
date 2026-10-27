@@ -25,36 +25,30 @@ class Logbook_model extends MY_Model {
 	}
 
 	/**
-	 * @param array $entry no_hp, nama_customer, jam_kunjungan, topik_edukasi, tanggal_follow_up, catatan_follow_up, profile
+	 * @param array $ba    user BA (id, kota_id)
+	 * @param array $entry store_id (toko pilihan BA), no_hp, nama_customer, jam_kunjungan, topik_edukasi, tanggal_follow_up, catatan_follow_up, profile
 	 * @param array $items produk_id, jenis_item, jumlah
 	 * @return array 
 	 */
-	public function create($ba_id, array $entry, array $items)
+	public function create(array $ba, array $entry, array $items)
 	{
-		$visit = $this->_running_visit($ba_id);
 		$lines = $this->_clean_items($items);
-		return $this->_transaction(function () use ($visit, $entry, $lines) {
-			return $this->_save_entry($visit, $entry, $lines);
-		}, 'Gagal menyimpan LogBook. Silakan coba lagi.');
-	}
-
-	protected function _running_visit($ba_id)
-	{
 		$this->load->model('visit_model');
-		$visit = $this->visit_model->active_visit($ba_id);
-		if ( ! $visit){
-			throw new Domain_exception('LogBook hanya bisa diisi saat kunjungan sedang berjalan.');
-		}
-		return $visit;
+		return $this->_transaction(function () use ($ba, $entry, $lines) {
+			return $this->_save_entry($this->visit_model->open_day($ba, $entry['store_id']), $entry, $lines);
+		}, 'Gagal menyimpan LogBook. Silakan coba lagi.');
 	}
 
 	protected function _save_entry(array $visit, array $entry, array $lines)
 	{
 		$stock_before = $this->_lock_sold_stock($visit['store_id'], $lines);
 		$customer_id  = $this->customer_model->save_from_logbook($entry);
-		$logbook_id   = $this->_insert_logbook($visit['id'], $customer_id, $entry + array('membeli' => (bool) $lines['deduct']));
+		$summary      = self::summary($lines['items']);
+		$logbook_id   = $this->_insert_logbook($visit, $customer_id, $entry + array('ringkasan' => $summary));
 		$this->db->insert_batch('logbook_items', array_map(function ($item) use ($logbook_id) { return $item + array('logbook_id' => $logbook_id); }, $lines['items']));
 		$this->_check_testers_available($visit['store_id'], $lines);
+		$this->customer_model->record_activity($customer_id, array('via' => 'LogBook', 'tanggal' => $visit['tanggal'], 'store_id' => $visit['store_id'], 'kota_id' => NULL,
+			'ba_id' => $visit['ba_id'], 'nilai' => $summary['nilai']));
 		$sale = array('store_id' => (int) $visit['store_id'], 'ba_id' => (int) $visit['ba_id'], 'logbook_id' => $logbook_id);
 		return array('id' => $logbook_id, 'stock' => $this->_deduct_sold_stock($sale, $lines, $stock_before));
 	}
@@ -127,15 +121,15 @@ class Logbook_model extends MY_Model {
 		}
 	}
 
-	protected function _insert_logbook($visit_id, $customer_id, array $entry)
+	protected function _insert_logbook(array $visit, $customer_id, array $entry)
 	{
 		$profile   = $entry['profile'];
 		$follow_up = ! empty($entry['tanggal_follow_up']);
-		$this->db->insert('logbooks', array(
-			'visit_id' => $visit_id, 'customer_id' => $customer_id, 'nama_customer' => trim($entry['nama_customer']), 'no_hp' => normalize_hp($entry['no_hp']),
+		$this->db->insert('logbooks', $entry['ringkasan'] + array(
+			'visit_id' => $visit['id'], 'tanggal' => $visit['tanggal'], 'customer_id' => $customer_id, 'nama_customer' => trim($entry['nama_customer']), 'no_hp' => normalize_hp($entry['no_hp']),
 			'alamat' => $profile['alamat'], 'kecamatan_kode' => $profile['kecamatan_kode'], 'kebutuhan_kulit' => $profile['kebutuhan_kulit'], 'kebutuhan_lain' => $profile['kebutuhan_lain'],
 			'jam_kunjungan' => $entry['jam_kunjungan'], 'topik_edukasi' => trim($entry['topik_edukasi']), 'status_validasi' => 'Valid', 'dibuat_pada' => date('Y-m-d H:i:s'),
-			'pertama' => (int) $this->_is_first_logbook($customer_id), 'membeli' => (int) $entry['membeli'], 'tanggal_follow_up' => $follow_up ? $entry['tanggal_follow_up'] : NULL,
+			'pertama' => (int) $this->_is_first_logbook($customer_id), 'tanggal_follow_up' => $follow_up ? $entry['tanggal_follow_up'] : NULL,
 			'catatan_follow_up' => $follow_up && ! empty($entry['catatan_follow_up']) ? trim($entry['catatan_follow_up']) : NULL,
 		));
 		return (int) $this->db->insert_id();
@@ -148,12 +142,31 @@ class Logbook_model extends MY_Model {
 		return ! $this->_get_for_update('logbooks');
 	}
 
-	/** Isi ulang flag pertama/membeli seluruh LogBook — untuk data yang dimasukkan langsung (data demo) */
-	public function refresh_consumer_flags()
+	/**
+	 * Ringkasan item untuk kolom logbooks (migrasi 029 & 031): agregat laporan cukup membaca LogBook tanpa join item
+	 * @param array $items produk_id, jenis_item, jumlah, harga_satuan
+	 */
+	public static function summary(array $items)
 	{
-		$this->db->query('UPDATE logbooks l LEFT JOIN (SELECT MIN(id) AS id FROM logbooks GROUP BY customer_id) f ON f.id = l.id '
-			."LEFT JOIN (SELECT DISTINCT logbook_id FROM logbook_items WHERE jenis_item = 'Purchase') p ON p.logbook_id = l.id "
-			.'SET l.pertama = f.id IS NOT NULL, l.membeli = p.logbook_id IS NOT NULL');
+		$sum = array('membeli' => 0, 'terjual' => 0, 'nilai' => 0, 'sample' => 0, 'tester' => 0);
+		foreach ($items as $it){
+			if ($it['jenis_item'] === 'Tester') $sum['tester']++;
+			if ($it['jenis_item'] === 'Sample') $sum['sample'] += (int) $it['jumlah'];
+			if ($it['jenis_item'] !== 'Purchase') continue;
+			$sum = array('membeli' => 1, 'terjual' => $sum['terjual'] + $it['jumlah'], 'nilai' => $sum['nilai'] + $it['jumlah'] * $it['harga_satuan']) + $sum;
+		}
+		return $sum;
+	}
+
+	/** Isi ulang tanggal, flag pertama/membeli & ringkasan item seluruh LogBook — untuk data yang dimasukkan langsung (data demo) */
+	public function refresh_summaries()
+	{
+		$this->db->query('UPDATE logbooks l JOIN visits v ON v.id = l.visit_id LEFT JOIN (SELECT MIN(id) AS id FROM logbooks GROUP BY customer_id) f ON f.id = l.id '
+			.'SET l.tanggal = v.tanggal, l.pertama = f.id IS NOT NULL');
+		$this->db->query("UPDATE logbooks l LEFT JOIN (SELECT li.logbook_id, SUM(li.jenis_item = 'Purchase') > 0 AS b, SUM(CASE WHEN li.jenis_item = 'Purchase' THEN li.jumlah ELSE 0 END) AS t, "
+			."SUM(CASE WHEN li.jenis_item = 'Purchase' THEN li.jumlah * COALESCE(li.harga_satuan, p.harga, 0) ELSE 0 END) AS n, SUM(CASE WHEN li.jenis_item = 'Sample' THEN li.jumlah ELSE 0 END) AS s, "
+			."SUM(li.jenis_item = 'Tester') AS te FROM logbook_items li LEFT JOIN products p ON p.id = li.produk_id GROUP BY li.logbook_id) x ON x.logbook_id = l.id "
+			.'SET l.membeli = IFNULL(x.b, 0), l.terjual = IFNULL(x.t, 0), l.nilai = IFNULL(x.n, 0), l.sample = IFNULL(x.s, 0), l.tester = IFNULL(x.te, 0)');
 	}
 
 	/**
@@ -180,17 +193,25 @@ class Logbook_model extends MY_Model {
 	public function search(array $query)
 	{
 		$query += array('limit' => 15, 'offset' => 0);
-		$this->db->select('l.id')->from('logbooks l')->join('visits v', 'v.id = l.visit_id');
+		// STRAIGHT_JOIN + l.tanggal: urutan dibaca dari indeks idx_lb_tanggal & berhenti setelah satu halaman (migrasi 031)
+		$this->db->select('STRAIGHT_JOIN l.id', FALSE)->from('logbooks l')->join('visits v', 'v.id = l.visit_id');
 		$this->_filter($query);
-		$ids = $this->db->order_by('v.tanggal DESC, l.jam_kunjungan DESC, l.id DESC')->limit($query['limit'], $query['offset'])->get()->result_array();
+		$ids = $this->db->order_by('l.tanggal DESC, l.jam_kunjungan DESC, l.id DESC')->limit($query['limit'], $query['offset'])->get()->result_array();
 		return $this->_entries_by_ids(array_column($ids, 'id'));
 	}
 
 	public function search_count(array $query)
 	{
-		$this->db->from('logbooks l')->join('visits v', 'v.id = l.visit_id');
+		$this->db->from('logbooks l');
+		if ($this->_needs_visit($query)) $this->db->join('visits v', 'v.id = l.visit_id');
 		$this->_filter($query);
 		return $this->db->count_all_results();
+	}
+
+	/** Tanpa filter wilayah/BA/toko/kata kunci, hitungan cukup dari indeks tanggal LogBook (tanpa join hari kerja) */
+	protected function _needs_visit(array $f)
+	{
+		return self::$wilayah !== NULL || ! empty($f['scope_ba']) || ! empty($f['toko']) || ! empty($f['ba']) || (isset($f['q']) && $f['q'] !== '');
 	}
 
 	public function for_ba_on($ba_id, $date)
@@ -203,13 +224,14 @@ class Logbook_model extends MY_Model {
 	public function for_customer($customer_id, $limit)
 	{
 		$this->_base_select();
-		$rows = $this->db->where('l.customer_id', (int) $customer_id)->order_by('v.tanggal DESC, l.id DESC')->limit($limit)->get()->result_array();
+		$rows = $this->db->where('l.customer_id', (int) $customer_id)->order_by('l.tanggal DESC, l.id DESC')->limit($limit)->get()->result_array();
 		return $this->_hydrate($rows);
 	}
 
 	public function latest($limit = 5)
 	{
-		$this->db->select('l.id')->from('logbooks l')->join('visits v', 'v.id = l.visit_id');
+		// batas 30 hari: data wilayah yang sepi/kosong tidak membuat MySQL membaca seluruh riwayat LogBook
+		$this->db->select('l.id')->from('logbooks l')->join('visits v', 'v.id = l.visit_id')->where('l.tanggal >=', date('Y-m-d', strtotime('-30 days')));
 		$this->where_store('v.store_id');
 		$ids = $this->db->order_by('l.dibuat_pada DESC, l.id DESC')->limit($limit)->get()->result_array();
 		return $this->_entries_by_ids(array_column($ids, 'id'));
@@ -238,13 +260,13 @@ class Logbook_model extends MY_Model {
 	protected function _base_select()
 	{
 		$this->db->select('l.*, v.tanggal, v.ba_id, v.store_id, u.nama_lengkap AS ba_nama, s.nama_toko AS toko_nama,
-				cu.gender, cu.tanggal_lahir, cu.tipe_kulit, cu.skincare_sebelumnya,
+				cu.gender, cu.tanggal_lahir, cu.tipe_kulit, cu.skincare_sebelumnya, cu.kode AS kode_customer, cu.bergabung_pada, cbs.nama_toko AS toko_bergabung, cbk.nama_kota AS kota_bergabung,
 				wk.nama AS kecamatan, wb.nama AS kabupaten, wp.nama AS provinsi', FALSE)
 			->from('logbooks l')
 			->join('visits v', 'v.id = l.visit_id')
 			->join('users u', 'u.id = v.ba_id')
 			->join('stores s', 's.id = v.store_id')
-			->join('customers cu', 'cu.id = l.customer_id', 'left');
+			->join('customers cu', 'cu.id = l.customer_id', 'left')->join('stores cbs', 'cbs.id = cu.bergabung_store_id', 'left')->join('cities cbk', 'cbk.id = cu.bergabung_kota_id', 'left');
 		$this->_join_area();
 	}
 
@@ -260,8 +282,8 @@ class Logbook_model extends MY_Model {
 	{
 		$this->where_store('v.store_id');
 		if ( ! empty($f['scope_ba'])) $this->db->where('v.ba_id', (int) $f['scope_ba']);
-		if ( ! empty($f['dari'])) $this->db->where('v.tanggal >=', $f['dari']);
-		if ( ! empty($f['sampai'])) $this->db->where('v.tanggal <=', $f['sampai']);
+		if ( ! empty($f['dari'])) $this->db->where('l.tanggal >=', $f['dari']);
+		if ( ! empty($f['sampai'])) $this->db->where('l.tanggal <=', $f['sampai']);
 		if ( ! empty($f['toko'])) $this->db->where('v.store_id', (int) $f['toko']);
 		if ( ! empty($f['ba'])) $this->db->where('v.ba_id', (int) $f['ba']);
 		if (isset($f['q']) && $f['q'] !== '') $this->_filter_keyword(trim($f['q'], '# '));
@@ -306,7 +328,8 @@ class Logbook_model extends MY_Model {
 
 	protected function _contact(array $r)
 	{
-		return array('nama_customer' => $r['nama_customer'], 'no_hp' => format_hp($r['no_hp']), 'hp_digits' => $r['no_hp']);
+		return array('nama_customer' => $r['nama_customer'], 'no_hp' => format_hp($r['no_hp']), 'hp_digits' => $r['no_hp'], 'kode_customer' => (string) $r['kode_customer'], 'customer_url' => site_url('customer/lihat/'.$r['customer_id']),
+			'bergabung_pada' => (string) $r['bergabung_pada'], 'toko_bergabung' => (string) $r['toko_bergabung'], 'kota_bergabung' => (string) $r['kota_bergabung']);
 	}
 
 	protected function _address(array $r)

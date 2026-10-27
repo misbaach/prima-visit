@@ -3,8 +3,8 @@ const fs = require('fs');
 const env = require('../lib/env');
 
 const EXPORTS = {
-  'rina.admin': ['logbook/export', 'laporan/export?periode=30', 'performa/export', 'riwayat/kunjungan_export', 'master/export/produk', 'master/export/toko', 'master/export/kota', 'master/export/ba', 'master/export/retailer'],
-  'bayu.tl': ['logbook/export', 'laporan/export', 'performa/export', 'riwayat/kunjungan_export'],
+  'rina.admin': ['logbook/export', 'laporan/export?periode=30', 'performa/export', 'master/export/produk', 'master/export/toko', 'master/export/kota', 'master/export/ba', 'master/export/retailer'],
+  'bayu.tl': ['logbook/export', 'laporan/export', 'performa/export'],
 };
 
 (async () => {

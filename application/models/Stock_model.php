@@ -178,7 +178,8 @@ class Stock_model extends MY_Model {
 
 	protected function _low_stock_query()
 	{
-		$this->db->select('p.id AS produk_id, p.nama_produk AS produk, p.jenis, p.satuan, p.batas_stok_minimum AS min, s.id AS store_id, s.nama_toko AS toko, ss.stok')
+		// STRAIGHT_JOIN: pindai store_stocks dulu (tabel kecil) — tanpa ini MySQL memasangkan semua toko × produk lalu mencari satu per satu (±5× lebih lambat)
+		$this->db->select('STRAIGHT_JOIN p.id AS produk_id, p.nama_produk AS produk, p.jenis, p.satuan, p.batas_stok_minimum AS min, s.id AS store_id, s.nama_toko AS toko, ss.stok', FALSE)
 			->from('store_stocks ss')->join('stores s', 's.id = ss.store_id')->join('products p', 'p.id = ss.produk_id')
 			->where(array('s.status_aktif' => 1, 'p.status_aktif' => 1, 'p.jenis' => self::STOCKED_TYPE))
 			->where('ss.stok <= p.batas_stok_minimum', NULL, FALSE);

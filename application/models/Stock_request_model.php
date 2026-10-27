@@ -129,13 +129,22 @@ class Stock_request_model extends MY_Model {
 	{
 		$query = $this->_query($query);
 		$this->_base($query);
-		$this->db->select('r.*, u.nama_lengkap AS ba_nama, s.nama_toko, c.nama_kota, d.nama_lengkap AS pemutus,
-			(SELECT COUNT(*) FROM stock_request_items i WHERE i.request_id = r.id) AS n_item,
-			(SELECT COALESCE(SUM(i.jumlah), 0) FROM stock_request_items i WHERE i.request_id = r.id) AS total_qty', FALSE)
-			->join('users d', 'd.id = r.diputuskan_oleh', 'left');
+		$this->db->select('r.*, u.nama_lengkap AS ba_nama, s.nama_toko, c.nama_kota, d.nama_lengkap AS pemutus')->join('users d', 'd.id = r.diputuskan_oleh', 'left');
 		if ($query['actions']) $this->db->select("(r.status = 'Menunggu' AND r.tahap IN (".$this->_sql_list($query['actions']).')) AS perlu_aksi', FALSE);
-		$rows = $this->db->order_by("FIELD(r.status, 'Menunggu', 'Disetujui', 'Ditolak'), r.dibuat_pada DESC, r.id DESC", '', FALSE)->limit($query['limit'], $query['offset'])->get()->result_array();
-		return array_map(function ($r) { return array_merge($r, array('label' => Request_approval_model::status_label($r), 'perlu_aksi' => ! empty($r['perlu_aksi']))); }, $rows);
+		$rows   = $this->db->order_by("FIELD(r.status, 'Menunggu', 'Disetujui', 'Ditolak'), r.dibuat_pada DESC, r.id DESC", '', FALSE)->limit($query['limit'], $query['offset'])->get()->result_array();
+		$totals = $this->_item_totals(array_column($rows, 'id'));
+		return array_map(function ($r) use ($totals) {
+			return array_merge($r, isset($totals[$r['id']]) ? $totals[$r['id']] : array('n_item' => 0, 'total_qty' => 0), array('label' => Request_approval_model::status_label($r), 'perlu_aksi' => ! empty($r['perlu_aksi'])));
+		}, $rows);
+	}
+
+	/** Jumlah baris & qty item hanya untuk surat yang tampil (bukan dihitung untuk semua surat sebelum diurutkan) */
+	protected function _item_totals(array $ids)
+	{
+		if ( ! $ids) return array();
+		$rows = $this->db->select('request_id, COUNT(*) AS n_item, COALESCE(SUM(jumlah), 0) AS total_qty', FALSE)->where_in('request_id', array_map('intval', $ids))
+			->group_by('request_id')->get('stock_request_items')->result_array();
+		return array_column(array_map(function ($r) { return array('id' => $r['request_id'], 'n_item' => (int) $r['n_item'], 'total_qty' => (int) $r['total_qty']); }, $rows), NULL, 'id');
 	}
 
 	public function search_count(array $query)

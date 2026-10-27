@@ -106,7 +106,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const active = ad.locator('#sidebar a[aria-current="page"]');
   ok(await active.count() === 1 && (await active.textContent()).includes('Dashboard') && await active.locator('span.bg-accent').count() === 1, 'Menu aktif: aria-current + bilah kiri aksen');
 
-  const pages = ['dashboard', 'jadwal', 'stok', 'permohonan', 'performa', 'logbook', 'target', 'laporan/penjualan', 'master/produk', 'pengguna', 'permission', 'akun/password', 'akun/tanda_tangan'];
+  const pages = ['dashboard', 'stok', 'permohonan', 'performa', 'logbook', 'target', 'laporan/penjualan', 'master/produk', 'pengguna', 'permission', 'akun/password', 'akun/tanda_tangan'];
   const multi = [];
   for (const u of pages) {
     await ad.goto(B + '/' + u);
@@ -114,7 +114,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     if (bad.length) multi.push(u + ': ' + bad.join(','));
   }
   const ba = await login('ayu.ba@primaderma.id', { width: 390, height: 844 });
-  for (const u of ['logbook/tambah', 'permohonan/buat', 'kunjungan']) {
+  for (const u of ['logbook/tambah', 'permohonan/buat', 'analisis-kulit/tambah']) {
     await ba.goto(B + '/' + u);
     const bad = await ba.$$eval('form', fs => fs.filter(f => f.querySelectorAll('[type=submit]').length > 1).length);
     if (bad) multi.push(u);
@@ -127,7 +127,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     return res;
   }
   const audit = [['anon', 'login'], ['bayu.tl@primaderma.id', 'dashboard'], ['bayu.tl@primaderma.id', 'permohonan'], ['bayu.tl@primaderma.id', 'permohonan/lihat/' + pending],
-    ['bayu.tl@primaderma.id', 'logbook'], ['bayu.tl@primaderma.id', 'jadwal'], ['bayu.tl@primaderma.id', 'stok'], ['bayu.tl@primaderma.id', 'target'], ['bayu.tl@primaderma.id', 'akun/tanda_tangan'],
+    ['bayu.tl@primaderma.id', 'logbook'], ['bayu.tl@primaderma.id', 'stok'], ['bayu.tl@primaderma.id', 'target'], ['bayu.tl@primaderma.id', 'akun/tanda_tangan'],
     ['rina.admin@primaderma.id', 'pengguna'], ['rina.admin@primaderma.id', 'master/produk'], ['ayu.ba@primaderma.id', 'dashboard'], ['ayu.ba@primaderma.id', 'logbook/tambah'], ['ayu.ba@primaderma.id', 'permohonan/buat']];
   const sess = { 'bayu.tl@primaderma.id': bayu, 'rina.admin@primaderma.id': ad, 'ayu.ba@primaderma.id': ba };
   const anon = await (await browser.newContext()).newPage();

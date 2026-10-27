@@ -81,7 +81,9 @@ function payload(over) {
 
   // ---------------------------------------------------------------- simpan: customer baru
   const sha = 'a'.repeat(64);
-  r = await save(ba, payload({ pdf_sha256: sha }));
+  const picked = await ba.inputValue('[data-store-picker]'); // BA memilih toko di form (bawaan: toko terakhir tempat ia mencatat LogBook)
+  ok(+picked === env.lastStore('ayu.ba@primaderma.id') && await ba.inputValue('[data-analysis-form] [name=store_id]') === picked, 'Form: pilihan toko BA terisi toko terakhirnya & ikut terkirim');
+  r = await save(ba, payload({ pdf_sha256: sha, store_id: picked }));
   const id = sql('SELECT MAX(id) FROM skin_analyses');
   ok(r.ok && /analisis-kulit\/lihat\/\d+$/.test(r.redirect), 'BA menyimpan hasil analisis → diarahkan ke detail');
   ok(sql(`SELECT CONCAT_WS('|', c.nama_customer, c.gender, c.tanggal_lahir, c.tipe_kulit) FROM skin_analyses a JOIN customers c ON c.id = a.customer_id WHERE a.id = ${id}`) === 'Uji Analisis|Perempuan|1998-06-03|Kering',
@@ -89,10 +91,9 @@ function payload(over) {
   ok(sql(`SELECT COUNT(*) FROM skin_analysis_results WHERE analysis_id = ${id} AND foto LIKE 'skin/%.webp'`) === '11' && skinFiles() === before + 11, '11 hasil analisis tersimpan, masing-masing dengan foto WebP');
   ok(sql(`SELECT CONCAT_WS('|', usia_kulit, kelembapan_u, fitzpatrick, lingkar_hitam, rata_rata, status) FROM skin_analyses a JOIN skin_analysis_results r ON r.analysis_id = a.id WHERE a.id = ${id} AND r.metrik = 'wrinkles'`) === '25|4|5|1|11|Baik',
     'Angka ringkasan, Fitzpatrick, dark circle, rata-rata & status tersimpan sesuai isian');
-  const visitStore = sql("SELECT IFNULL(MAX(v.store_id), 'NULL') FROM visits v JOIN users u ON u.id = v.ba_id WHERE u.email = 'ayu.ba@primaderma.id' AND v.tanggal = CURDATE() AND v.status = 'Berjalan'");
-  ok(sql(`SELECT IFNULL(store_id, 'NULL') FROM skin_analyses WHERE id = ${id}`) === visitStore, 'Toko = kunjungan BA yang sedang berjalan (tanpa kunjungan → kosong): ' + visitStore);
-  const wantKota = visitStore === 'NULL' ? sql("SELECT kota_id FROM users WHERE email = 'ayu.ba@primaderma.id'") : sql(`SELECT kota_id FROM stores WHERE id = ${visitStore}`);
-  ok(sql(`SELECT kota_id FROM skin_analyses WHERE id = ${id}`) === wantKota, 'Kota analisis = kota toko kunjungan (atau kota BA): ' + wantKota);
+  ok(sql(`SELECT IFNULL(store_id, 'NULL') FROM skin_analyses WHERE id = ${id}`) === picked, 'Toko = toko pilihan BA: ' + picked);
+  const wantKota = sql(`SELECT kota_id FROM stores WHERE id = ${picked}`);
+  ok(sql(`SELECT kota_id FROM skin_analyses WHERE id = ${id}`) === wantKota, 'Kota analisis = kota toko pilihan: ' + wantKota);
 
   r = await save(ba, payload({ pdf_sha256: sha }));
   ok(!r.ok && /sudah pernah/.test(r.message) && skinFiles() === before + 11, 'PDF yang sama tidak bisa disimpan dua kali (foto kiriman kedua dibuang) — ' + r.message);

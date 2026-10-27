@@ -6,8 +6,8 @@
 	var tbody = table.querySelector('tbody');
 	var state = { key: 'konsumen', dir: -1 }; // sama dengan urutan bawaan server
 	var select = document.querySelector('[data-perf-sort]');
-	// Arah awal: teks, jam check-in & lupa check-out naik (kecil = baik); lainnya turun (besar = baik)
-	function natural(key) { return key === 'nama' || key === 'checkin' || key === 'lupa' ? 1 : -1; }
+	// Arah awal: nama naik (A–Z); angka turun (besar = baik)
+	function natural(key) { return key === 'nama' ? 1 : -1; }
 	function sortBy(key, dir) {
 		state.key = key; state.dir = dir;
 		var th = table.querySelector('th[data-sort="' + key + '"]');

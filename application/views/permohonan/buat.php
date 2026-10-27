@@ -20,9 +20,9 @@ $groups = array(
 				<label for="rq-store" class="<?= UI_LABEL ?>">Untuk toko <span class="text-red-600">*</span></label>
 				<select id="rq-store" name="store_id" required class="<?= UI_INPUT ?>">
 					<option value="">Pilih toko</option>
-					<?php foreach ($stores as $s): ?><option value="<?= $s['id'] ?>" <?= $store_id === $s['id'] ? 'selected' : '' ?>><?= html_escape($s['nama_toko']) ?> — <?= html_escape($s['nama_kota']) ?></option><?php endforeach; ?>
+					<?php foreach ($stores as $s): ?><option value="<?= $s['id'] ?>" <?= $store_id === $s['id'] ? 'selected' : '' ?>><?= html_escape($s['nama_toko'].' — '.$s['nama_retailer']) ?></option><?php endforeach; ?>
 				</select>
-				<?php if ($store_id): ?><p class="mt-1 text-xs text-ink-600">Otomatis terisi toko jadwal Anda hari ini.</p><?php endif; ?>
+				<?php if ($store_id): ?><p class="mt-1 text-xs text-ink-600">Otomatis terisi toko aktif Anda.</p><?php endif; ?>
 			</div>
 			<div data-field class="sm:col-span-2">
 				<label for="rq-need" class="<?= UI_LABEL ?>">Keperluan <span class="text-red-600">*</span></label>

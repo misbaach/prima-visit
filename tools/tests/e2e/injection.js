@@ -10,10 +10,8 @@ const SQLI = ["' OR '1'='1", '1 OR 1=1', "1' AND SLEEP(3)-- -", "1); DROP TABLE 
 const LEAK = /Database Error|SQL syntax|mysqli|You have an error|Unknown column|\$2y\$1|Fatal error|Severity:/i;
 const GET_PARAMS = {
   'dashboard': ['periode'],
-  'jadwal': ['minggu', 'kota'],
   'logbook': ['q', 'dari', 'sampai', 'toko', 'ba'],
   'logbook/cari_customer': ['hp'],
-  'riwayat/kunjungan': ['dari', 'sampai', 'toko', 'ba', 'status'],
   'kunjungan-tl/pantau': ['dari', 'sampai', 'tl', 'toko', 'status'],
   'permohonan': ['status', 'q'],
   'stok': ['toko', 'jenis', 'status', 'q'],
@@ -88,8 +86,6 @@ const XSS = 'Uji<img src=x data-pwn onerror=alert(1)>"\'><svg data-pwn onload=al
   const retailer = sql("SELECT id FROM retailers ORDER BY id DESC LIMIT 1");
   await api(admin, 'master/simpan/toko', { nama_toko: XSS, kode: 'XSS', retailer_id: retailer, kota_id: 1, alamat: XSS, status_aktif: '1' });
   await api(admin, 'pengguna/simpan', { nama_lengkap: XSS, email: 'xss.ba@primaderma.id', role: 'ba', kota_id: 1, password: 'AwalSandi123', status_aktif: 1 });
-  const d = new Date(Date.now() + 20 * 864e5); while ([0, 6].includes(d.getDay())) d.setDate(d.getDate() + 1);
-  await api(admin, 'jadwal/libur_tambah', { tanggal: d.toISOString().slice(0, 10), keterangan: XSS.slice(0, 140), kota_id: 1 });
   const tl = await login('bayu.tl@primaderma.id');
   await api(tl, 'kunjungan-tl/check_in', { store_id: sql('SELECT id FROM stores WHERE kota_id=1 AND status_aktif=1 ORDER BY id LIMIT 1') });
   x = await api(tl, 'kunjungan-tl/check_out', { catatan: XSS });
@@ -99,8 +95,9 @@ const XSS = 'Uji<img src=x data-pwn onerror=alert(1)>"\'><svg data-pwn onload=al
   const req = sql('SELECT MAX(id) FROM stock_requests');
   ok(x.ok, 'Keperluan surat berisi tag diterima sebagai teks');
 
-  const pages = [[admin, 'master/kota'], [admin, 'master/retailer'], [admin, 'master/toko'], [admin, 'pengguna'], [admin, 'jadwal?kota=1'], [admin, 'dashboard'],
-    [admin, 'kunjungan-tl/pantau'], [admin, 'permohonan'], [admin, 'permohonan/lihat/' + req], [ba, 'permohonan/lihat/' + req], [tl, 'kunjungan-tl'], [tl, 'jadwal'], [tl, 'dashboard']];
+  const pages = [[admin, 'master/kota'], [admin, 'master/retailer'], [admin, 'master/toko'], [admin, 'pengguna'], [admin, 'dashboard'],
+    [admin, 'kunjungan-tl/pantau'], [admin, 'permohonan'], [admin, 'permohonan/lihat/' + req], [ba, 'permohonan/lihat/' + req], [tl, 'kunjungan-tl'], [tl, 'dashboard'],
+    [ba, 'logbook/tambah'], [ba, 'analisis-kulit/tambah'], [ba, 'stok']]; // pilihan toko BA memuat toko ber-XSS di kotanya
   const rendered = [], shown = [];
   for (const [p, u] of pages) {
     await p.goto(B + '/' + u); await p.waitForTimeout(150);

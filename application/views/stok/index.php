@@ -1,8 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Variabel: $stores, $store, $items, $movements, $others, $summary, $products,
- *           $can_adjust (stok.manage — Admin / Admin Wilayah), $can_tester (stok.kondisi_tester), $today_store (BA: toko jadwal hari ini, atau NULL),
- *           $tester_options (Stock_model::$tester_options), $jenis_default (tab awal: Tester untuk BA di toko jadwalnya, selain itu Jual),
+ *           $can_adjust (stok.manage — Admin / Admin Wilayah), $can_tester (stok.kondisi_tester — BA: toko di kotanya),
+ *           $tester_options (Stock_model::$tester_options), $jenis_default (tab awal: Tester untuk BA, selain itu Jual),
  *           $filter (filter dari URL: jenis, status — 'perhatian' = perlu perhatian, q = cari kode/nama)
  */
 ?>
@@ -11,7 +11,6 @@
 	<?= page_header('Stok Toko') ?>
 	<div class="<?= UI_CARD ?>"><?= empty_state('Belum ada toko', 'Belum ada toko aktif yang bisa ditampilkan stoknya.', 'store') ?></div>
 <?php else:
-	$is_today = $today_store && $today_store['id'] === $store['id'];
 	$actions  = $can_adjust
 		? '<button type="button" class="'.UI_BTN.'" data-modal-open="#stock-modal" data-title="Stok Opname" data-fill=\''.json_attr(array('store_id' => $store['id'], 'jenis' => 'Stok Opname')).'\'>'.icon('adjust', 'h-4 w-4').' Stok opname</button>'
 		 .'<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#stock-modal" data-title="Barang Masuk" data-fill=\''.json_attr(array('store_id' => $store['id'], 'jenis' => 'Penambahan Manual')).'\'>'.icon('plus', 'h-4 w-4').' Barang masuk</button>'
@@ -22,18 +21,15 @@
 
 <!-- Pilih toko -->
 <form method="get" action="<?= site_url('stok') ?>" class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center">
-	<label for="pilih-toko" class="text-sm font-medium text-ink-700">Toko</label>
+	<label for="pilih-toko" class="text-sm font-medium text-ink-700"><?= $user['role'] === 'ba' ? 'Toko aktif' : 'Toko' ?></label>
 	<select id="pilih-toko" name="toko" class="<?= UI_FILTER ?> sm:!w-80" data-autosubmit>
 		<?php $kota = NULL; foreach ($stores as $s): ?>
 			<?php if ($kota !== $s['nama_kota']): ?><?= $kota !== NULL ? '</optgroup>' : '' ?><optgroup label="<?= html_escape($s['nama_kota']) ?>"><?php $kota = $s['nama_kota']; endif; ?>
-			<option value="<?= $s['id'] ?>" <?= $s['id'] === $store['id'] ? 'selected' : '' ?>><?= html_escape($s['nama_toko']) ?></option>
+			<option value="<?= $s['id'] ?>" <?= $s['id'] === $store['id'] ? 'selected' : '' ?>><?= html_escape($s['nama_toko'].' — '.$s['nama_retailer']) ?></option>
 		<?php endforeach; ?></optgroup>
 	</select>
 	<?php foreach ($filter as $k => $v): ?><input type="hidden" name="<?= $k ?>" value="<?= html_escape($v) ?>" data-keep-filter><?php endforeach; ?>
-	<span class="text-sm text-ink-600"><?= html_escape($store['nama_retailer']) ?> · <?= html_escape($store['nama_kota']) ?></span>
-	<?php if ($is_today): ?>
-		<span class="inline-flex w-fit items-center gap-1 rounded-full bg-brand-pink-50 px-2 py-0.5 text-xs font-medium text-accent-strong ring-1 ring-inset ring-accent/20"><?= icon('calendar', 'h-3.5 w-3.5') ?> Toko jadwalmu hari ini</span>
-	<?php endif; ?>
+	<span class="text-sm text-ink-600"><?= html_escape($store['nama_kota']) ?><?= $user['role'] === 'ba' ? ' · toko aktifmu' : '' ?></span>
 </form>
 
 <?php if ( ! $can_adjust): ?>
@@ -41,9 +37,6 @@
 		<?= icon('info', 'h-4 w-4 shrink-0 text-ink-500') ?>
 		<?php if ($can_tester): ?>
 			<span>Stok produk jual diurus Admin Wilayah. Tugasmu di sini cukup <b class="font-medium text-ink-900">catat kondisi tester</b> lewat tombol di tiap tester.</span>
-		<?php elseif ($today_store && ! $is_today): ?>
-			<span>Hanya bisa dilihat. Kondisi tester dicatat di toko jadwalmu hari ini:</span>
-			<a href="<?= site_url('stok').'?jenis=Tester&toko='.$today_store['id'] ?>" class="font-medium text-accent-strong hover:text-brand-pink-800"><?= html_escape($today_store['nama_toko']) ?></a>
 		<?php else: ?>
 			<span>Stok & kondisi tester hanya bisa dilihat. Stok produk jual diurus Admin Wilayah.</span>
 		<?php endif; ?>
