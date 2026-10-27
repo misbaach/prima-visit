@@ -101,7 +101,7 @@ const TTD = env.TTD;
   ok(/surat permohonan produk yang Anda setujui/.test(await bayu.textContent('main')), 'TL tetap melihat teks penyetuju');
 
   const ayu = await login('ayu.ba@primaderma.id');
-  const store = +sql("SELECT store_id FROM visits WHERE ba_id=10 AND tanggal=CURDATE() AND status='Berjalan'");
+  const store = env.lastStore(10); // toko bawaan form LogBook Ayu
   const [pA, pB] = sql("SELECT id FROM products WHERE jenis='Jual' AND status_aktif=1 ORDER BY id LIMIT 2").split(/\s+/);
   sql(`UPDATE store_stocks SET stok=0 WHERE store_id=${store} AND produk_id=${pA}`);
   sql(`UPDATE store_stocks SET stok=2 WHERE store_id=${store} AND produk_id=${pB}`);
@@ -151,6 +151,7 @@ const TTD = env.TTD;
   await ayu.goto(B + '/logbook/tambah');
   ok(await ayu.isDisabled('[data-add-item="Purchase"]') && await ayu.isVisible('[data-purchase-empty]'), 'Semua produk jual habis: tombol "Tambah" produk dibeli nonaktif + penjelasan (minta Admin Wilayah)');
   saved.split(',').forEach(s => { const [p, q] = s.split(':'); sql(`UPDATE store_stocks SET stok=${q} WHERE store_id=${store} AND produk_id=${p}`); });
+  sql(`UPDATE store_stocks SET stok=10 WHERE store_id=${store} AND produk_id IN (${pA}, ${pB})`); // uji stok selesai — produk favorit di bawah harus bisa "Beli lagi"
 
   const cust = sql('SELECT c.id, c.no_hp FROM customers c JOIN logbooks l ON l.customer_id=c.id GROUP BY c.id HAVING COUNT(*) > 5 ORDER BY COUNT(*) DESC LIMIT 1').split('\t');
   const c = sql(`SELECT CONCAT_WS('|', nama_customer, gender, IFNULL(tanggal_lahir,''), IFNULL(alamat,''), IFNULL(kecamatan_kode,'')) FROM customers WHERE id=${cust[0]}`).split('|');

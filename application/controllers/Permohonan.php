@@ -129,10 +129,10 @@ class Permohonan extends MY_Controller {
 	protected function _form_data()
 	{
 		$stores = $this->user['kota_id'] ? $this->master_model->stores(TRUE, $this->user['kota_id']) : array();
-		$card   = $this->visit_model->today_card($this->user['id']);
+		$last   = $this->visit_model->active_store_id($this->user['id']); // bawaan: toko aktif BA
 		return array(
 			'stores'   => $stores,
-			'store_id' => ! empty($card['store_id']) ? (int) $card['store_id'] : 0,
+			'store_id' => isset($stores[$last]) ? $last : 0,
 			'products' => $this->stock_request_model->product_options(),
 			'stok'     => $this->stock_model->jual_stock_map(array_column($stores, 'id')),
 			'my_ttd'   => $this->signature->url($this->user['tanda_tangan_url']),

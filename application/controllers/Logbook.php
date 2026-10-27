@@ -14,7 +14,7 @@ class Logbook extends MY_Controller {
 
 	const PER_PAGE     = 15;
 	const EXPORT_LIMIT = 10000;
-	const EXPORT_HEADER = array('ID', 'Tanggal', 'Jam', 'Beauty Advisor', 'Toko', 'Customer', 'No. HP', 'Gender', 'Tanggal Lahir', 'Umur', 'Tipe Kulit',
+	const EXPORT_HEADER = array('ID', 'Tanggal', 'Jam', 'Beauty Advisor', 'Toko', 'Kode Customer', 'Customer', 'No. HP', 'Bergabung', 'Toko Bergabung', 'Kota Bergabung', 'Gender', 'Tanggal Lahir', 'Umur', 'Tipe Kulit',
 		'Kebutuhan Kulit', 'Kebutuhan Lain', 'Skincare Sebelumnya', 'Detail Alamat', 'Kecamatan', 'Kabupaten/Kota', 'Provinsi', 'Topik Edukasi', 'Produk',
 		'Follow-up', 'Catatan Follow-up');
 
@@ -47,14 +47,13 @@ class Logbook extends MY_Controller {
 	public function tambah()
 	{
 		$this->require_perm('logbook.create');
-		$visit = $this->visit_model->today_card($this->user['id']);
-		$this->render('logbook/tambah', array(
-			'visit'    => $visit,
-			'products' => $this->stock_model->logbook_products(isset($visit['store_id']) ? $visit['store_id'] : 0),
+		$choice = $this->visit_model->store_choice($this->user, $this->input->get('toko'));
+		$this->render('logbook/tambah', $choice + array(
+			'products' => $this->stock_model->logbook_products($choice['store'] ? $choice['store']['id'] : 0),
 			'provinsi' => $this->area_model->provinces(),
 			'opsi'     => array('gender' => Customer_model::GENDERS, 'tipe_kulit' => Customer_model::SKIN_TYPES, 'kebutuhan' => Customer_model::SKIN_NEEDS),
 			'topics'   => Logbook_model::TOPICS,
-		), array('title' => 'Input LogBook', 'active' => 'logbook_add', 'breadcrumbs' => array('Kunjungan Hari Ini' => 'kunjungan', 'Input LogBook' => NULL)));
+		), array('title' => 'Input LogBook', 'active' => 'logbook_add'));
 	}
 
 	public function simpan()
@@ -63,7 +62,7 @@ class Logbook extends MY_Controller {
 		$this->require_post();
 		if ( ! $this->validate($this->_form_rules())) return;
 		$items  = $this->input->post('items');
-		$result = $this->logbook_model->create($this->user['id'], $this->_entry(), is_array($items) ? $items : array());
+		$result = $this->logbook_model->create($this->user, $this->_entry(), is_array($items) ? $items : array());
 		$this->json_ok('LogBook '.$this->input->post('nama_customer').' tersimpan.', $result);
 	}
 
@@ -100,8 +99,8 @@ class Logbook extends MY_Controller {
 	protected function _export_row(array $lb)
 	{
 		return array(
-			$lb['id'], $lb['tanggal'], $lb['jam_kunjungan'], $lb['ba_nama'], $lb['toko_nama'],
-			$lb['nama_customer'], $lb['no_hp'], $lb['gender'], $lb['tanggal_lahir'], $lb['umur'], $lb['tipe_kulit'],
+			$lb['id'], $lb['tanggal'], $lb['jam_kunjungan'], $lb['ba_nama'], $lb['toko_nama'], $lb['kode_customer'],
+			$lb['nama_customer'], $lb['no_hp'], $lb['bergabung_pada'], $lb['toko_bergabung'], $lb['kota_bergabung'], $lb['gender'], $lb['tanggal_lahir'], $lb['umur'], $lb['tipe_kulit'],
 			implode(', ', $lb['kebutuhan']), $lb['kebutuhan_lain'], $lb['skincare_sebelumnya'],
 			$lb['alamat'], $lb['kecamatan'], $lb['kabupaten'], $lb['provinsi'],
 			$lb['topik_edukasi'], implode(', ', $lb['ringkas']), $lb['tanggal_follow_up'], $lb['catatan_follow_up'],
@@ -110,7 +109,7 @@ class Logbook extends MY_Controller {
 
 	protected function _entry()
 	{
-		return $this->input->post(array('no_hp', 'nama_customer', 'jam_kunjungan', 'topik_edukasi', 'tanggal_follow_up', 'catatan_follow_up'))
+		return $this->input->post(array('store_id', 'no_hp', 'nama_customer', 'jam_kunjungan', 'topik_edukasi', 'tanggal_follow_up', 'catatan_follow_up'))
 			+ array('profile' => Customer_model::profile($this->input->post()));
 	}
 
@@ -145,6 +144,7 @@ class Logbook extends MY_Controller {
 	protected function _visit_rules()
 	{
 		$rules = array(
+			'store_id'      => array('Toko', 'required|is_natural_no_zero'),
 			'jam_kunjungan' => array('Jam kunjungan', array('required', 'regex_match[/^([01]\d|2[0-3]):[0-5]\d$/]')),
 			'topik_edukasi' => array('Topik edukasi', 'trim|required|min_length[3]|max_length[2000]'),
 		);

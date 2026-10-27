@@ -56,15 +56,20 @@ class Skin_analysis_model extends MY_Model {
 	public function create(array $entry)
 	{
 		$this->load->model('customer_model');
-		return $this->_transaction(function () use ($entry) {
-			$this->_reject_duplicate($entry['summary']['pdf_sha256']);
-			$this->db->insert('skin_analyses', $entry['summary'] + array(
-				'customer_id' => $this->customer_model->save_from_analysis($entry['customer']), 'store_id' => $entry['store_id'], 'kota_id' => $entry['kota_id'],
-				'dibuat_oleh' => $entry['dibuat_oleh'], 'persetujuan_pada' => date('Y-m-d H:i:s'), 'dibuat_pada' => date('Y-m-d H:i:s')));
-			$id = (int) $this->db->insert_id();
-			foreach ($entry['metrics'] as $key => $m) $this->db->insert('skin_analysis_results', $m + array('analysis_id' => $id, 'metrik' => $key, 'foto' => $entry['photos'][$key]));
-			return $id;
-		}, 'Hasil analisis gagal disimpan. Silakan coba lagi.');
+		return $this->_transaction(function () use ($entry) { return $this->_insert($entry); }, 'Hasil analisis gagal disimpan. Silakan coba lagi.');
+	}
+
+	protected function _insert(array $entry)
+	{
+		$this->_reject_duplicate($entry['summary']['pdf_sha256']);
+		$customer_id = $this->customer_model->save_from_analysis($entry['customer']);
+		$this->db->insert('skin_analyses', $entry['summary'] + array('customer_id' => $customer_id, 'store_id' => $entry['store_id'], 'kota_id' => $entry['kota_id'],
+			'dibuat_oleh' => $entry['dibuat_oleh'], 'persetujuan_pada' => date('Y-m-d H:i:s'), 'dibuat_pada' => date('Y-m-d H:i:s')));
+		$id = (int) $this->db->insert_id();
+		foreach ($entry['metrics'] as $key => $m) $this->db->insert('skin_analysis_results', $m + array('analysis_id' => $id, 'metrik' => $key, 'foto' => $entry['photos'][$key]));
+		$this->customer_model->record_activity($customer_id, array('via' => 'Analisis Kulit', 'tanggal' => $entry['summary']['tanggal_pemeriksaan'], 'store_id' => $entry['store_id'],
+			'kota_id' => $entry['kota_id'], 'ba_id' => $entry['dibuat_oleh'], 'nilai' => 0));
+		return $id;
 	}
 
 	protected function _reject_duplicate($sha)
@@ -104,32 +109,47 @@ class Skin_analysis_model extends MY_Model {
 	/** @return array satu baris per customer: pemeriksaan TERAKHIR yang terlihat oleh $scope + jumlah pemeriksaannya */
 	public function search(array $f, $scope, $offset = 0)
 	{
-		$this->_list_query($f, $scope)->select('a.id, a.customer_id, a.tanggal_pemeriksaan, a.usia_kulit, a.tipe_kulit, g.jumlah, c.nama_customer, c.no_hp, s.nama_toko, u.nama_lengkap AS pembuat');
-		return $this->db->order_by('a.tanggal_pemeriksaan DESC, a.id DESC')->limit(self::PER_PAGE, $offset)->get()->result_array();
+		$this->_list_query($f, $scope)->select('a.id, a.customer_id, a.tanggal_pemeriksaan, a.usia_kulit, a.tipe_kulit, c.nama_customer, c.no_hp, s.nama_toko, u.nama_lengkap AS pembuat');
+		$rows   = $this->db->order_by('a.tanggal_pemeriksaan DESC, a.id DESC')->limit(self::PER_PAGE, $offset)->get()->result_array();
+		$counts = $this->_counts_per_customer(array_column($rows, 'customer_id'), $scope);
+		return array_map(function ($r) use ($counts) { return $r + array('jumlah' => isset($counts[$r['customer_id']]) ? $counts[$r['customer_id']] : 1); }, $rows);
 	}
 
 	/** Jumlah customer (bukan pemeriksaan) di daftar */
 	public function count(array $f, $scope)
 	{
-		return (int) $this->_list_query($f, $scope)->count_all_results();
+		if ($f['q'] !== '') return (int) $this->_list_query($f, $scope)->count_all_results();
+		$this->db->select('COUNT(DISTINCT a.customer_id) AS n', FALSE)->from('skin_analyses a'); // tanpa pencarian: cukup hitung customer unik
+		return (int) $this->_where_scope($scope)->get()->row('n');
 	}
 
+	/**
+	 * Pemeriksaan terakhir (tanggal, lalu id) per customer dalam cakupan = yang tidak punya pemeriksaan lebih baru.
+	 * Dibaca dari yang terbaru (idx_sa_tanggal) dan berhenti setelah satu halaman — tidak mengelompokkan semua customer.
+	 */
 	protected function _list_query(array $f, $scope)
 	{
-		$latest = $this->_latest_per_customer($scope);
-		$this->db->from('skin_analyses a')->join('('.$latest.') g', 'g.terakhir = a.id', 'inner', FALSE)
-			->join('customers c', 'c.id = a.customer_id')->join('users u', 'u.id = a.dibuat_oleh')->join('stores s', 's.id = a.store_id', 'left');
+		$this->db->from('skin_analyses a')->join('customers c', 'c.id = a.customer_id')->join('users u', 'u.id = a.dibuat_oleh')->join('stores s', 's.id = a.store_id', 'left')
+			->where('NOT EXISTS (SELECT 1 FROM skin_analyses b WHERE b.customer_id = a.customer_id AND (b.tanggal_pemeriksaan > a.tanggal_pemeriksaan '
+				.'OR (b.tanggal_pemeriksaan = a.tanggal_pemeriksaan AND b.id > a.id))'.$this->_scope_sql('b', $scope).')', NULL, FALSE);
+		$this->_where_scope($scope);
 		if ($f['q'] === '') return $this->db;
 		$hp = normalize_hp($f['q']);
 		return $this->db->group_start()->like('c.nama_customer', $f['q'])->or_like('c.no_hp', strlen($hp) >= 4 ? $hp : $f['q'])->group_end();
 	}
 
-	/** Subquery: id pemeriksaan terakhir (tanggal, lalu id) per customer dalam cakupan + jumlah pemeriksaannya */
-	protected function _latest_per_customer($scope)
+	/** @return array customer_id => jumlah pemeriksaan dalam cakupan (hanya untuk baris yang tampil) */
+	protected function _counts_per_customer(array $customer_ids, $scope)
 	{
-		$this->db->select("a.customer_id, COUNT(*) AS jumlah, CAST(SUBSTRING_INDEX(MAX(CONCAT(a.tanggal_pemeriksaan, '#', LPAD(a.id, 12, '0'))), '#', -1) AS UNSIGNED) AS terakhir", FALSE)
-			->from('skin_analyses a')->group_by('a.customer_id');
-		return $this->_where_scope($scope)->get_compiled_select();
+		if ( ! $customer_ids) return array();
+		$this->db->select('a.customer_id, COUNT(*) AS n', FALSE)->from('skin_analyses a')->where_in('a.customer_id', array_map('intval', $customer_ids))->group_by('a.customer_id');
+		return array_map('intval', array_column($this->_where_scope($scope)->get()->result_array(), 'n', 'customer_id'));
+	}
+
+	/** Syarat cakupan sebagai SQL mentah untuk subquery (alias tabel $alias) */
+	protected function _scope_sql($alias, $scope)
+	{
+		return $scope === NULL ? '' : ' AND ('.$alias.'.dibuat_oleh = '.(int) $scope['user_id'].' OR '.$alias.'.kota_id = '.(int) $scope['kota_id'].')';
 	}
 
 	/* ---------- satu pemeriksaan & riwayat customer ---------- */

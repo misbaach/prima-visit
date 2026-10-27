@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Form input LogBook (BA, mobile-first).
- * Variabel: $visit, $products (Tester/Sample/Jual), $topics, $provinsi (kode => nama), $opsi (gender, tipe_kulit, kebutuhan)
+ * Variabel: $stores, $store (Visit_model::store_choice), $products (Tester/Sample/Jual), $topics, $provinsi (kode => nama), $opsi (gender, tipe_kulit, kebutuhan)
  */
 $groups = array(
 	'Tester'   => array('label' => 'Produk Tester',  'hint' => 'Tester yang dicobakan ke customer — tanpa jumlah. Tester yang tercatat habis tidak ditampilkan.', 'src' => 'Tester', 'icon' => 'beaker'),
@@ -12,30 +12,13 @@ $groups = array(
 
 <?= page_header('Input LogBook', 'Catat interaksi dengan satu customer. Ulangi untuk customer berikutnya.') ?>
 
-<?php if ( ! $visit['ada']): ?>
-	<div class="<?= UI_CARD ?>"><?= empty_state('Tidak ada kunjungan hari ini', 'LogBook hanya bisa diisi saat ada kunjungan yang sedang berjalan.', 'calendar') ?></div>
+<?php if ( ! $store): ?>
+	<div class="<?= UI_CARD ?>"><?= empty_state('Belum ada toko di kotamu', 'LogBook dicatat per toko. Minta Admin menambahkan toko aktif di kota kamu.', 'store') ?></div>
 <?php else: ?>
 
-<div data-logbook-page
-	data-server-status="<?= html_escape($visit['status']) ?>">
+<div data-logbook-page>
 
-	<!-- Konteks kunjungan -->
-	<div class="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-line-200 bg-white p-4 ">
-		<span class="shrink-0 text-accent" aria-hidden="true"><?= icon('store', 'h-6 w-6') ?></span>
-		<div class="min-w-0 flex-1">
-			<p class="truncate font-medium text-ink-900"><?= html_escape($visit['toko']) ?></p>
-			<p class="text-xs text-ink-600">Stok = stok toko ini · <?= html_escape($visit['kota']) ?> · check-in <span class="tabular" data-ctx-checkin><?= $visit['check_in'] ?: '—' ?></span></p>
-		</div>
-		<span data-ctx-badge><?= status_badge($visit['status']) ?></span>
-	</div>
-
-	<!-- Terkunci bila kunjungan tidak sedang berjalan -->
-	<div class="hidden <?= UI_CARD ?> p-8 text-center" data-locked>
-		<span class="mx-auto grid h-12 w-12 place-items-center rounded-full bg-brand-peach-50 text-brand-peach-700"><?= icon('lock', 'h-6 w-6') ?></span>
-		<p class="mt-3 font-medium text-ink-900" data-locked-title>Kunjungan belum dimulai</p>
-		<p class="mt-1 text-sm text-ink-600" data-locked-text>LogBook hanya bisa diisi saat status kunjungan <b>Berjalan</b>. Mulai kunjungan terlebih dahulu.</p>
-		<a href="<?= site_url('kunjungan') ?>" class="<?= UI_BTN_PRIMARY ?> mt-5"><?= icon('store', 'h-4 w-4') ?> Ke Kunjungan Hari Ini</a>
-	</div>
+	<?php $this->load->view('partials/store_picker', array('url' => 'logbook/tambah', 'note' => 'Produk dibeli memakai & mengurangi stok toko ini')); ?>
 
 	<!-- Sukses -->
 	<div class="hidden <?= UI_CARD ?> p-6" data-success>
@@ -50,11 +33,12 @@ $groups = array(
 		</div>
 		<div class="mt-5 flex flex-col gap-2 sm:flex-row">
 			<button type="button" class="<?= UI_BTN_PRIMARY ?>" data-next><?= icon('plus', 'h-4 w-4') ?> Customer berikutnya</button>
-			<a href="<?= site_url('kunjungan') ?>" class="<?= UI_BTN ?>">Kembali ke kunjungan</a>
+			<a href="<?= site_url('dashboard') ?>" class="<?= UI_BTN ?>">Kembali ke dashboard</a>
 		</div>
 	</div>
 
-	<form class="grid grid-cols-1 gap-6 pb-24 lg:grid-cols-3 lg:pb-0" data-logbook-form novalidate>
+	<form class="grid grid-cols-1 gap-6 pb-24 lg:grid-cols-3 lg:pb-0" data-logbook-form data-guard-unsaved novalidate>
+		<input type="hidden" name="store_id" value="<?= $store['id'] ?>">
 		<div class="space-y-6 lg:col-span-2">
 
 			<!-- 1. Data customer -->
@@ -76,6 +60,7 @@ $groups = array(
 								<?= icon('check-circle', 'mt-0.5 h-5 w-5 shrink-0 text-brand-mint-700') ?>
 								<div class="min-w-0 flex-1 text-sm">
 									<p class="font-medium text-brand-mint-900">Customer lama: <span data-found-name></span></p>
+									<p class="text-xs text-brand-mint-900" data-found-identity><a href="#" class="font-mono font-semibold underline decoration-brand-mint-700/40 underline-offset-2" data-found-code target="_blank" rel="noopener"></a> <span data-found-join></span></p>
 									<p class="text-brand-mint-800">Nama, gender, tanggal lahir, alamat, tipe kulit &amp; skincare sebelumnya terisi otomatis (boleh diperbarui). <b class="font-medium">Kebutuhan kulit ditanyakan lagi</b> — bisa berubah tiap kunjungan. <b class="font-medium">Masuk target Data konsumen bila membeli produk.</b></p>
 									<button type="button" class="mt-1.5 inline-flex min-h-[36px] items-center gap-1 rounded-md px-1.5 font-medium text-brand-mint-900 underline decoration-brand-mint-700/40 underline-offset-2 hover:bg-white/60" data-show-history><?= icon('clock', 'h-4 w-4') ?> Lihat riwayat <span data-found-count></span></button>
 								</div>

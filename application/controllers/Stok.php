@@ -46,14 +46,13 @@ class Stok extends MY_Controller {
 
 	protected function _store_page(array $stores)
 	{
-		$today    = $this->_today_store();
-		$store_id = $this->_selected_store_id($stores, $today);
+		$store_id = $this->_selected_store_id($stores);
 		$items    = $this->stock_model->sort_by_attention($this->stock_model->store_items($store_id));
-		$tab      = $this->_can_tester($store_id) && $today && $today['id'] === $store_id ? 'Tester' : 'Jual';
+		$tab      = $this->is_role('ba') && $this->_can_tester() ? 'Tester' : 'Jual'; // tugas BA di halaman ini = kondisi tester
 		return array_merge(
 			$this->_stock_data($stores, $store_id, $items),
-			$this->_form_data($store_id),
-			array('today_store' => $today, 'jenis_default' => $tab, 'filter' => $this->_list_filter($tab))
+			$this->_form_data(),
+			array('jenis_default' => $tab, 'filter' => $this->_list_filter($tab))
 		);
 	}
 
@@ -69,24 +68,32 @@ class Stok extends MY_Controller {
 		);
 	}
 
-	protected function _form_data($store_id)
+	protected function _form_data()
 	{
-		return array('products' => $this->master_model->products(Stock_model::STOCKED_TYPE, TRUE)) + $this->_row_options($store_id);
+		return array('products' => $this->master_model->products(Stock_model::STOCKED_TYPE, TRUE)) + $this->_row_options();
 	}
 
-	protected function _row_options($store_id)
+	protected function _row_options()
 	{
 		return array(
 			'can_adjust'     => $this->can('stok.manage'),
-			'can_tester'     => $this->_can_tester($store_id),
+			'can_tester'     => $this->_can_tester(),
 			'tester_options' => Tester_condition_model::OPTIONS,
 		);
 	}
 
-	protected function _selected_store_id(array $stores, $today)
+	protected function _selected_store_id(array $stores)
 	{
 		$store_id = (int) $this->input->get('toko');
-		if ( ! isset($stores[$store_id]) && $today) $store_id = $today['id'];
+		if ($this->is_role('ba')) return $this->_ba_store_id($stores, $store_id);
+		return isset($stores[$store_id]) ? $store_id : (int) key($stores);
+	}
+
+	/** BA: toko yang dipilih di sini menjadi toko aktifnya (dipakai juga di LogBook, Analisis, Permohonan) */
+	protected function _ba_store_id(array $stores, $store_id)
+	{
+		if (isset($stores[$store_id])) $this->visit_model->remember_store($store_id);
+		else $store_id = $this->visit_model->active_store_id($this->user['id']);
 		return isset($stores[$store_id]) ? $store_id : (int) key($stores);
 	}
 
@@ -142,21 +149,19 @@ class Stok extends MY_Controller {
 		foreach ($labels as $aspect => $label){
 			$rules[$aspect] = array($label, 'required|in_list['.implode(',', array_keys(Tester_condition_model::OPTIONS[$aspect])).']');
 		}
-		$rules['catatan'] = array('Catatan', 'trim|max_length[255]');
-		if ( ! $this->is_role('ba')) $rules['store_id'] = array('Toko', 'required|is_natural_no_zero');
+		$rules['catatan']  = array('Catatan', 'trim|max_length[255]');
+		$rules['store_id'] = array('Toko', 'required|is_natural_no_zero');
 		return $rules;
 	}
 
+	/** BA hanya mencatat tester di toko aktif kotanya */
 	protected function _tester_store_id()
 	{
-		if ( ! $this->is_role('ba')){
-			return (int) $this->input->post('store_id');
+		$store_id = (int) $this->input->post('store_id');
+		if ($this->is_role('ba') && ! isset($this->_allowed_stores()[$store_id])){
+			throw new Domain_exception('Kondisi tester hanya bisa dicatat di toko aktif di kotamu.', array(), array(), 409);
 		}
-		$today = $this->_today_store();
-		if ( ! $today){
-			throw new Domain_exception('Kondisi tester dicatat saat ada jadwal kunjungan hari ini.', array(), array(), 409);
-		}
-		return $today['id'];
+		return $store_id;
 	}
 
 	protected function _fragments($store_id, $produk_id)
@@ -168,23 +173,14 @@ class Stok extends MY_Controller {
 		}
 		return array('fragments' => array(
 			'produk_id' => (int) $produk_id,
-			'row'       => $this->load->view('stok/_row', array('p' => $row, 'store' => array('id' => (int) $store_id)) + $this->_row_options($store_id), TRUE),
+			'row'       => $this->load->view('stok/_row', array('p' => $row, 'store' => array('id' => (int) $store_id)) + $this->_row_options(), TRUE),
 			'summary'   => $this->load->view('stok/_summary', array('summary' => $this->stock_model->summarize($items)), TRUE),
 			'movements' => $this->load->view('stok/_movements', array('movements' => $this->stock_model->movements($store_id, 20)), TRUE),
 		));
 	}
 
-	protected function _can_tester($store_id)
+	protected function _can_tester()
 	{
-		if ( ! $this->can('stok.kondisi_tester')) return FALSE;
-		if ( ! $this->is_role('ba')) return TRUE;
-		$today = $this->_today_store();
-		return $today && $today['id'] === (int) $store_id;
-	}
-
-	protected function _today_store()
-	{
-		$card = $this->is_role('ba') ? $this->visit_model->today_card($this->user['id']) : NULL;
-		return ! empty($card['store_id']) ? array('id' => (int) $card['store_id'], 'nama_toko' => $card['toko']) : NULL;
+		return $this->can('stok.kondisi_tester');
 	}
 }

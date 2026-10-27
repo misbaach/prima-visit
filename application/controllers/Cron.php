@@ -3,8 +3,8 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * @property Visit_model $visit_model
- * @property Stock_model $stock_model
+ * @property Tl_visit_model $tl_visit_model
+ * @property Stock_model    $stock_model
  */
 class Cron extends CI_Controller {
 
@@ -14,7 +14,7 @@ class Cron extends CI_Controller {
 		if ( ! is_cli()){
 			show_404();
 		}
-		$this->load->model(array('visit_model', 'stock_model'));
+		$this->load->model(array('tl_visit_model', 'stock_model'));
 	}
 
 	public function harian()
@@ -25,8 +25,8 @@ class Cron extends CI_Controller {
 
 	public function tutup_kunjungan()
 	{
-		$n = $this->visit_model->auto_close_stale();
-		$this->_out($n.' kunjungan ditutup otomatis.');
+		$n = $this->tl_visit_model->auto_close_stale();
+		$this->_out($n.' kunjungan Team Leader ditutup otomatis.');
 	}
 
 	public function cek_stok()

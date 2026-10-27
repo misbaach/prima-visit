@@ -49,6 +49,10 @@ const env = {
 env.sql = q => execFileSync(env.MYSQL, ['-u' + DB_USER, '-h127.0.0.1', DB, '-N', '-e', q],
   { stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, MYSQL_PWD: DB_PASS } }).toString().trim();
 
+/** Toko terakhir tempat BA mencatat LogBook = toko bawaan form BA (Visit_model::store_choice); email atau id BA */
+env.lastStore = ba => +env.sql(`SELECT v.store_id FROM visits v JOIN users u ON u.id = v.ba_id WHERE ${/@/.test(ba) ? `u.email = '${ba}'` : `u.id = ${+ba}`}
+  ORDER BY v.tanggal DESC, v.id DESC LIMIT 1`);
+
 /** Path berkas contoh di tools/tests/fixtures */
 env.fixture = name => env.FIXTURES + '/' + name;
 

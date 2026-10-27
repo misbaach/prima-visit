@@ -8,7 +8,7 @@ require_once APPPATH.'core/Domain_exception.php';
  * @property User_model         $user_model
  * @property Permission_model   $permission_model
  * @property Stock_request_model 
- * @property Visit_model        $visit_model
+ * @property Tl_visit_model     $tl_visit_model
  * @property Logbook_model      $logbook_model
  * @property Stock_model        $stock_model
  * @property Notification_model $notification_model
@@ -142,8 +142,7 @@ class MY_Controller extends CI_Controller {
 		if ($this->session->userdata('autoclose_day') === date('Y-m-d')){
 			return;
 		}
-		$this->load->model(array('visit_model', 'tl_visit_model'));
-		$this->visit_model->auto_close_stale();
+		$this->load->model('tl_visit_model');
 		$this->tl_visit_model->auto_close_stale();
 		$this->session->set_userdata('autoclose_day', date('Y-m-d'));
 	}

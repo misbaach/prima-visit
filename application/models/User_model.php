@@ -200,7 +200,7 @@ class User_model extends MY_Model {
 
 	public function has_history($id)
 	{
-		return $this->db->where('ba_id', (int) $id)->count_all_results('schedules') > 0
+		return $this->db->where('ba_id', (int) $id)->count_all_results('visits') > 0
 			|| $this->db->where('dicatat_oleh', (int) $id)->count_all_results('stock_movements') > 0
 			|| $this->db->where('ba_id', (int) $id)->count_all_results('stock_requests') > 0
 			|| $this->db->where('user_id', (int) $id)->count_all_results('stock_request_approvals') > 0

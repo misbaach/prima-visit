@@ -31,8 +31,8 @@ const D = env.FIXTURES + '/';
   await ayu.goto(B + '/permohonan');
   ok(await ayu.locator('[data-request-table] tr[data-row]').count() === Math.min(15, +sql('SELECT COUNT(*) FROM stock_requests WHERE ba_id=10')), 'BA hanya melihat suratnya sendiri');
   await ayu.goto(B + '/permohonan/buat');
-  const todayStore = sql("SELECT store_id FROM visits WHERE ba_id=10 AND tanggal=CURDATE()");
-  ok((await ayu.inputValue('#rq-store')) === todayStore, 'Toko otomatis = toko jadwal hari ini');
+  const todayStore = String(env.lastStore(10));
+  ok((await ayu.inputValue('#rq-store')) === todayStore, 'Toko otomatis = toko terakhir tempat BA mencatat LogBook');
   ok(await ayu.locator('#rq-store option[value]:not([value=""])').count() === 3, 'Pilihan toko hanya 3 toko Kediri');
   await ayu.fill('#rq-need', 'Sample menipis, banyak customer ingin mencoba <script>alert(1)</script>.');
   await ayu.click('button[type=submit]');
@@ -88,7 +88,7 @@ const D = env.FIXTURES + '/';
   await sinta.goto(B + '/dashboard');
   ok(await sinta.locator(`[data-mr-queue] a[href$="permohonan/lihat/${newId}"]`).count() === 1, 'Dashboard MR: surat masuk antrean validasi');
   const mrMenu = await sinta.$$eval('#sidebar nav a', as => as.map(a => a.textContent.trim().replace(/jumlah[\s\S]*$/, '').trim()));
-  ok(mrMenu.join('|') === 'Dashboard|Jadwal Tim|Permohonan Produk|Kunjungan TL|Performa BA|Riwayat LogBook|Riwayat Kunjungan|Target & KPI|Kota|Retailer|Toko' && (await sinta.goto(B + '/stok')).status() === 403,
+  ok(mrMenu.join('|') === 'Dashboard|Permohonan Produk|Kunjungan TL|Performa BA|Data Customer|Riwayat LogBook|Target & KPI|Kota|Retailer|Toko' && (await sinta.goto(B + '/stok')).status() === 403,
     'Manager Retail: menu surat, pantau TL & BA (kota tanpa TL), Data Master Kota/Retailer/Toko; tanpa Stok — ' + mrMenu.join('|'));
   await approveUi(sinta, newId);
   ok(req(newId) === 'Menunggu|AW', 'MR menyetujui → lanjut ke Admin Wilayah');

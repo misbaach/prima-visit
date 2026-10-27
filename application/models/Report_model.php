@@ -17,7 +17,7 @@ class Report_model extends MY_Model {
 	public function totals_on($date)
 	{
 		$r = $this->db->select(self::SQL_SOLD_UNITS.' terjual, '.self::SQL_SAMPLE_UNITS.' sample', FALSE)
-			->from('logbook_items li')->join('logbooks l', 'l.id = li.logbook_id')->join('visits v', 'v.id = l.visit_id')
+			->from('logbooks l')->join('visits v', 'v.id = l.visit_id')
 			->where('v.tanggal', $date);
 		$r = $this->where_store('v.store_id')->get()->row_array();
 		return array('terjual' => (int) $r['terjual'], 'sample' => (int) $r['sample']);
@@ -25,8 +25,8 @@ class Report_model extends MY_Model {
 
 	public function ba_totals_on($ba_id, $date)
 	{
-		$r = $this->db->select('COUNT(DISTINCT l.id) customer, '.self::SQL_SOLD_UNITS.' terjual, '.self::SQL_SAMPLE_UNITS.' sample', FALSE)
-			->from('logbooks l')->join('visits v', 'v.id = l.visit_id')->join('logbook_items li', 'li.logbook_id = l.id', 'left')
+		$r = $this->db->select('COUNT(*) customer, '.self::SQL_SOLD_UNITS.' terjual, '.self::SQL_SAMPLE_UNITS.' sample', FALSE)
+			->from('logbooks l')->join('visits v', 'v.id = l.visit_id')
 			->where('v.ba_id', (int) $ba_id)->where('v.tanggal', $date)->get()->row_array();
 		return array('customer' => (int) $r['customer'], 'terjual' => (int) $r['terjual'], 'sample' => (int) $r['sample']);
 	}
@@ -51,7 +51,7 @@ class Report_model extends MY_Model {
 	{
 		$per_ba = $this->_sales_per_ba($f);
 		$items  = $this->_sales_item_rows($f);
-		$daily  = $this->_fold_daily($items, $f);
+		$daily  = $this->_sales_daily($f);
 		return array(
 			'daily'        => $daily['qty'],
 			'daily_nilai'  => $daily['nilai'],
@@ -71,23 +71,24 @@ class Report_model extends MY_Model {
 		return $this->where_kota('s.kota_id');
 	}
 
+	/** Total per jenis × produk dalam periode (rincian item hanya untuk tabel produk) */
 	protected function _sales_item_rows(array $f)
 	{
 		return $this->_sales_from($f)
-			->select('v.tanggal, li.jenis_item, p.id, p.kode_barang AS kode, p.nama_produk AS nama, SUM(li.jumlah) qty, SUM(li.jumlah * COALESCE(li.harga_satuan, p.harga, 0)) nilai', FALSE)
+			->select('li.jenis_item, p.id, p.kode_barang AS kode, p.nama_produk AS nama, SUM(li.jumlah) qty, SUM(li.jumlah * COALESCE(li.harga_satuan, p.harga, 0)) nilai', FALSE)
 			->join('logbook_items li', 'li.logbook_id = l.id')->join('products p', 'p.id = li.produk_id')
 			->where_in('li.jenis_item', array('Purchase', 'Sample'))
-			->group_by('v.tanggal, li.jenis_item, p.id')->get()->result_array();
+			->group_by('li.jenis_item, p.id')->get()->result_array();
 	}
 
-	protected function _fold_daily(array $items, array $f)
+	/** Grafik harian dari ringkasan LogBook (migrasi 031) — tanpa membaca item */
+	protected function _sales_daily(array $f)
 	{
 		$days = array_fill_keys(date_range($f['dari'], $f['sampai']), 0);
 		$out  = array('qty' => $days, 'nilai' => $days);
-		foreach ($items as $r){
-			if ($r['jenis_item'] !== 'Purchase') continue;
-			$out['qty'][$r['tanggal']]   += (int) $r['qty'];
-			$out['nilai'][$r['tanggal']] += (float) $r['nilai'];
+		foreach ($this->_sales_from($f)->select('v.tanggal, '.self::SQL_SOLD_UNITS.' qty, '.self::SQL_SALES_VALUE.' nilai', FALSE)->group_by('v.tanggal')->get()->result_array() as $r){
+			$out['qty'][$r['tanggal']]   = (int) $r['qty'];
+			$out['nilai'][$r['tanggal']] = (float) $r['nilai'];
 		}
 		return $out;
 	}
@@ -115,9 +116,8 @@ class Report_model extends MY_Model {
 
 	protected function _sales_per_ba(array $f)
 	{
-		return $this->_sales_from($f)->select('u.nama_lengkap AS nama, c.nama_kota AS kota, COUNT(DISTINCT l.id) logbook, '.self::SQL_BUYING_LOGBOOKS.' beli, '
+		return $this->_sales_from($f)->select('u.nama_lengkap AS nama, c.nama_kota AS kota, COUNT(*) logbook, '.self::SQL_BUYING_LOGBOOKS.' beli, '
 				.self::SQL_SOLD_UNITS.' terjual, '.self::SQL_SAMPLE_UNITS.' sample, '.self::SQL_TESTER_COUNT.' tester, '.self::SQL_SALES_VALUE.' penjualan', FALSE)
-			->join('logbook_items li', 'li.logbook_id = l.id', 'left')->join('products p', 'p.id = li.produk_id', 'left')
 			->join('users u', 'u.id = v.ba_id')->join('cities c', 'c.id = u.kota_id', 'left')
 			->group_by('u.id')->order_by('penjualan DESC, terjual DESC, u.nama_lengkap')->get()->result_array();
 	}

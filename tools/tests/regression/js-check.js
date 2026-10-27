@@ -3,7 +3,7 @@ const env = require('../lib/env');
 const SKIP = /(logout|as_role|export|\/pdf\/|\.xlsx|\/hapus|\/batal|libur_hapus|checkin|checkout|kirim_email|cari_customer|wilayah\/|#)/;
 const MAX_PER_PATH = 2, MAX_PAGES = 60;
 const ACCOUNTS = ['rina.admin', 'fajar.aw', 'sinta.mr', 'bayu.tl', 'ayu.ba', 'putri.ba'];
-const EXTRA = ['akun/password', 'akun/tanda_tangan', 'permohonan/buat', 'logbook/tambah', 'jadwal?rotasi=1'];
+const EXTRA = ['akun/password', 'akun/tanda_tangan', 'permohonan/buat', 'logbook/tambah', 'analisis-kulit/tambah'];
 const NOISE = /kaspersky|kis\.v2|Failed to load resource/i;   // antivirus lokal; status dokumen dicek terpisah
 
 (async () => {

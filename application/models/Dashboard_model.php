@@ -4,8 +4,6 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * @property Report_model           $report_model
- * @property Schedule_model         $schedule_model
- * @property Holiday_model          $holiday_model
  * @property Visit_model            $visit_model
  * @property Logbook_model          $logbook_model
  * @property Stock_model            $stock_model
@@ -23,32 +21,42 @@ class Dashboard_model extends MY_Model {
 	public function __construct()
 	{
 		parent::__construct();
-		$this->load->model(array('report_model', 'schedule_model', 'holiday_model', 'visit_model', 'logbook_model', 'stock_model', 'user_model', 'target_model'));
+		$this->load->model(array('report_model', 'visit_model', 'logbook_model', 'stock_model', 'user_model', 'target_model'));
 	}
 
 	/** @param int $periode */
 	public function manager($periode)
 	{
-		$chart  = $this->report_model->logbook_per_day($periode);
-		$visits = $this->visit_model->today_overview();
-		$low    = $this->stock_model->low_stock();
-		$week   = $this->team_week();
+		$chart = $this->report_model->logbook_per_day($periode);
+		$low   = $this->stock_model->low_stock();
 		return array(
-			'chart' => $chart, 'periode' => $periode, 'visits_today' => $visits, 'latest' => $this->_latest_logbooks(),
+			'chart' => $chart, 'periode' => $periode, 'latest' => $this->_latest_logbooks(),
 			'low_stock' => array_slice($low, 0, 6), 'top_products' => $this->report_model->top_products(date('Y-m-d', strtotime('-6 days'))),
-			'week_days' => $week['days'], 'team_schedule' => $week['team'], 'holidays' => $this->holiday_model->for_range($week['days'][0], $week['days'][6], self::$wilayah),
-			'kpi' => $this->_team_kpi($chart, $visits, $low), 'master' => $this->report_model->master_counts(),
+			'kpi' => $this->_team_kpi($chart, $low), 'master' => $this->report_model->master_counts(), 'ba_today' => $this->ba_today(),
 		);
 	}
 
-	protected function _team_kpi(array $chart, array $visits, array $low)
+	/** Aktivitas BA hari ini dari LogBook (bukan absensi): yang sudah mencatat di atas, customer terbanyak dulu */
+	public function ba_today()
 	{
-		$status = array_count_values(array_column($visits, 'status')) + array('Berjalan' => 0, 'Selesai' => 0, 'Belum Mulai' => 0);
-		$last   = count($chart) - 1;
-		$today  = $this->report_model->totals_on(date('Y-m-d'));
+		$bas  = $this->user_model->bas(TRUE);
+		$act  = $this->visit_model->today_activity(array_keys($bas));
+		$rows = array_map(function ($ba) use ($act) { return $this->_ba_today_row($ba, isset($act[$ba['id']]) ? $act[$ba['id']] : NULL); }, array_values($bas));
+		usort($rows, function ($a, $b) { return $b['logbook'] - $a['logbook'] ?: strcmp($a['ba'], $b['ba']); });
+		return $rows;
+	}
+
+	protected function _ba_today_row(array $ba, $act)
+	{
+		return array('id' => (int) $ba['id'], 'ba' => $ba['nama_lengkap'], 'kota' => $ba['kota'], 'toko' => $act ? $act['toko'] : NULL,
+			'logbook' => $act ? (int) $act['logbook'] : 0, 'terakhir' => $act ? substr($act['terakhir'], 0, 5) : NULL);
+	}
+
+	protected function _team_kpi(array $chart, array $low)
+	{
+		$last  = count($chart) - 1;
+		$today = $this->report_model->totals_on(date('Y-m-d'));
 		return array(
-			'visits_active' => $status['Berjalan'], 'visits_done' => $status['Selesai'], 'visits_pending' => $status['Belum Mulai'], 'visits_total' => count($visits),
-			'auto_closed' => $this->visit_model->count_auto_closed(date('Y-m-d', strtotime('-1 day'))),
 			'logbook_today' => $chart[$last]['value'], 'logbook_yday' => $chart[$last - 1]['value'],
 			'low_stock_count' => count($low), 'out_of_stock' => count(array_filter($low, function ($s) { return $s['stok'] <= 0; })),
 			'sales_today' => $today['terjual'], 'sample_today' => $today['sample'],
@@ -63,46 +71,22 @@ class Dashboard_model extends MY_Model {
 		}, $this->logbook_model->latest(6));
 	}
 
-	public function team_week()
+	/**
+	 * @param bool $with_target
+	 * @param mixed $toko pilihan toko aktif (?toko=), kosong = toko aktif BA
+	 */
+	public function ba(array $ba, $with_target, $toko)
 	{
-		$monday = strtotime('monday this week');
-		$days   = date_range(date('Y-m-d', $monday), date('Y-m-d', strtotime('+6 days', $monday)));
-		$team   = array();
-		foreach ($this->user_model->bas(TRUE) as $ba){
-			$team[$ba['id']] = array('ba' => $ba['nama_lengkap'], 'toko' => array_fill(0, 7, NULL));
-		}
-		foreach ($this->schedule_model->in_range($days[0], $days[6]) as $schedule){
-			$day = array_search($schedule['tanggal'], $days, TRUE);
-			if (isset($team[$schedule['ba_id']]) && $day !== FALSE) $team[$schedule['ba_id']]['toko'][$day] = $schedule['kode'];
-		}
-		return array('days' => $days, 'team' => array_values($team));
-	}
-
-	/** @param bool $with_target */
-	public function ba(array $ba, $with_target)
-	{
-		$visit = $this->visit_model->today_card($ba['id']);
-		return array(
-			'visit'     => $visit,
+		$choice = $this->visit_model->store_choice($ba, $toko);
+		$store  = $choice['store'];
+		return $choice + array(
 			'logbooks'  => $this->logbook_model->for_ba_on($ba['id'], date('Y-m-d')),
-			'stok'      => ! empty($visit['store_id']) ? $this->stock_model->attention($visit['store_id'], 3) : NULL,
+			'stok'      => $store ? $this->stock_model->attention($store['id'], 3) : NULL,
 			'followups' => $this->logbook_model->followups($ba['id']),
-			'upcoming'  => $this->_upcoming_days($ba),
 			'target'    => $with_target ? $this->target_model->ba_progress($ba['id']) : NULL,
 			'stats'     => $this->_ba_stats($ba['id']),
 			'metrics'   => Target_model::METRICS,
 		);
-	}
-
-	protected function _upcoming_days(array $ba)
-	{
-		$from     = date('Y-m-d', strtotime('+1 day'));
-		$to       = date('Y-m-d', strtotime('+5 days'));
-		$stores   = array_column($this->schedule_model->in_range($from, $to, $ba['id']), 'nama_toko', 'tanggal');
-		$holidays = $this->holiday_model->for_range($from, $to, $ba['kota_id']);
-		return array_map(function ($date) use ($stores, $holidays) {
-			return array('tanggal' => $date, 'toko' => isset($stores[$date]) ? $stores[$date] : NULL, 'libur' => isset($holidays[$date]) ? $holidays[$date]['keterangan'] : NULL);
-		}, date_range($from, $to));
 	}
 
 	protected function _ba_stats($ba_id)

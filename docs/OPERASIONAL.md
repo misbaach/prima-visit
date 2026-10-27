@@ -100,7 +100,7 @@ Aturan menulis migrasi ada di [README → Menambah fitur](../README.md#menambah-
 
 ## 5. Tugas terjadwal (cron)
 
-`Cron` (CLI) menutup otomatis kunjungan BA/TL yang lupa di-check-out (status *Ditutup Otomatis*, jam 23:59:59 hari itu) dan mencatat stok sample menipis ke log. Sebagai pengaman, aplikasi juga menjalankan penutupan otomatis sekali sehari saat ada pengguna membuka aplikasi — jadi cron membuatnya tepat waktu, bukan wajib.
+`Cron` (CLI) menutup otomatis kunjungan Team Leader yang lupa di-check-out (status *Ditutup Otomatis*, jam 23:59:59 hari itu) dan mencatat stok sample menipis ke log. Sebagai pengaman, aplikasi juga menjalankan penutupan otomatis sekali sehari saat ada pengguna membuka aplikasi — jadi cron membuatnya tepat waktu, bukan wajib.
 
 ```
 5 0 * * *  cd $HOME/public_html && /opt/alt/php83/usr/bin/php index.php cron harian >> application/logs/cron.log 2>&1

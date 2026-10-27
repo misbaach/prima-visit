@@ -22,18 +22,14 @@ class Notification_model extends MY_Model {
 	public function items(array $user, array $perms)
 	{
 		$can = function ($perm) use ($perms) { return in_array($perm, $perms, TRUE); };
-		return array_merge(
-			$can('stok.view') ? $this->_stock_items($user) : array(),
-			$this->_request_items($user, $perms),
-			$can('laporan.kunjungan') && $user['role'] !== 'ba' ? $this->_auto_close_items($user) : array()
-		);
+		return array_merge($can('stok.view') ? $this->_stock_items($user) : array(), $this->_request_items($user, $perms));
 	}
 
 	protected function _stock_items(array $user)
 	{
 		$this->load->model(array('stock_model', 'visit_model'));
-		$card  = $user['role'] === 'ba' ? $this->visit_model->today_card($user['id']) : NULL;
-		$scope = $user['role'] === 'ba' ? ( ! empty($card['store_id']) ? array($card['store_id']) : array()) : NULL;
+		$last  = $user['role'] === 'ba' ? $this->visit_model->active_store_id($user['id']) : 0; // BA: toko aktifnya
+		$scope = $user['role'] === 'ba' ? ($last ? array($last) : array()) : NULL;
 		return array_map(function ($s) {
 			$empty = $s['stok'] <= 0;
 			return array('key' => 'stock:'.$s['store_id'].':'.$s['produk_id'].':'.($empty ? 'habis' : 'menipis'), 'icon' => 'warning', 'color' => $empty ? 'text-red-500' : 'text-brand-peach-600',
@@ -75,16 +71,6 @@ class Notification_model extends MY_Model {
 			'url' => 'permohonan/lihat/'.$r['id'],
 			'html' => 'Surat permohonan <b class="font-medium text-ink-900">'.html_escape($r['nomor']).'</b> '.$verdict
 				.($r['pemutus'] ? ' oleh '.html_escape($r['pemutus']) : '').($approved ? '.' : ': '.html_escape($r['alasan_penolakan'])));
-	}
-
-	protected function _auto_close_items(array $user)
-	{
-		$this->load->model(array('visit_model', 'user_model'));
-		$yesterday = date('Y-m-d', strtotime('-1 day'));
-		$count     = self::within($this->user_model->ba_city_ids($user), function () use ($yesterday) { return $this->visit_model->count_auto_closed($yesterday); });
-		if ( ! $count) return array();
-		return array(array('key' => 'auto:'.$yesterday, 'icon' => 'refresh', 'color' => 'text-brand-peach-600', 'url' => 'riwayat/kunjungan?status=Ditutup+Otomatis',
-			'html' => (int) $count.' kunjungan kemarin ditutup otomatis oleh sistem.'));
 	}
 
 	/** @return array */

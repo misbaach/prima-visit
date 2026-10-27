@@ -1,0 +1,105 @@
+<?php defined('BASEPATH') OR exit('No direct script access allowed');
+/**
+ * Detail customer. Variabel: $c (Customer_model::find), $favorit, $toko_favorit, $riwayat (Logbook_model::for_customer), $analisis (jumlah), $can_analysis
+ */
+$num  = function ($v) { return number_format((float) $v, 0, ',', '.'); };
+$fact = function ($label, $value) {
+	return '<div class="flex justify-between gap-4 py-2 text-sm"><dt class="shrink-0 text-ink-600">'.$label.'</dt><dd class="min-w-0 text-right font-medium text-ink-900">'.($value !== '' && $value !== NULL ? $value : '<span class="font-normal text-ink-500">—</span>').'</dd></div>';
+};
+$needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['kebutuhan_kulit']) : '', $c['kebutuhan_lain'] ? '"'.$c['kebutuhan_lain'].'"' : ''));
+?>
+
+<!-- Identitas -->
+<section class="<?= UI_CARD ?> mb-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center" data-customer-head>
+	<?= avatar($c['nama_customer'], 'h-14 w-14 text-lg bg-brand-pink-100 text-accent-strong') ?>
+	<div class="min-w-0 flex-1">
+		<h1 class="text-2xl font-semibold tracking-tight text-ink-900"><?= html_escape($c['nama_customer']) ?></h1>
+		<p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-600">
+			<span class="rounded bg-line-100 px-1.5 py-0.5 font-mono text-ink-800" data-customer-code><?= html_escape($c['kode']) ?></span>
+			<span class="inline-flex items-center gap-1"><?= icon('phone', 'h-4 w-4') ?><?= format_hp($c['no_hp']) ?></span>
+			<?php if ($c['gender']): ?><span><?= html_escape($c['gender']) ?><?= $c['umur'] !== NULL ? ' · '.$c['umur'].' tahun' : '' ?></span><?php endif; ?>
+		</p>
+	</div>
+	<div class="shrink-0"><?= status_badge($c['status']) ?></div>
+</section>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">
+	<!-- Asal bergabung -->
+	<section class="<?= UI_CARD ?> p-5" data-customer-join>
+		<h2 class="text-base font-semibold text-ink-900">Asal bergabung</h2>
+		<dl class="mt-2 divide-y divide-line-100">
+			<?= $fact('Tanggal', tanggal_indo($c['bergabung_pada'])) ?>
+			<?= $fact('Toko', html_escape((string) $c['toko_bergabung'])) ?>
+			<?= $fact('Kota', html_escape((string) $c['kota_bergabung'])) ?>
+			<?= $fact('Dicatat oleh', html_escape((string) $c['ba_bergabung'])) ?>
+			<?= $fact('Lewat', html_escape((string) $c['bergabung_via'])) ?>
+		</dl>
+	</section>
+
+	<!-- Aktivitas -->
+	<section class="<?= UI_CARD ?> p-5" data-customer-activity>
+		<h2 class="text-base font-semibold text-ink-900">Aktivitas</h2>
+		<dl class="mt-2 divide-y divide-line-100">
+			<?= $fact('Kunjungan (LogBook)', $num($c['kunjungan']).'×') ?>
+			<?= $fact('Total belanja', rupiah($c['total_belanja'])) ?>
+			<?= $fact('Terakhir datang', tanggal_indo($c['terakhir_datang'], 'short').($c['toko_terakhir'] ? ' · '.html_escape($c['toko_terakhir']) : '')) ?>
+			<?= $fact('Toko paling sering', $toko_favorit ? html_escape($toko_favorit['nama_toko']).' ('.(int) $toko_favorit['n'].'×)' : '') ?>
+			<?php if ($can_analysis): ?>
+				<?= $fact('Analisis kulit', $analisis ? '<a href="'.site_url('analisis-kulit/customer/'.$c['id']).'" class="text-accent-strong hover:text-brand-pink-800">'.$analisis.'× — lihat perkembangan</a>' : '') ?>
+			<?php endif; ?>
+		</dl>
+	</section>
+
+	<!-- Profil kulit & alamat -->
+	<section class="<?= UI_CARD ?> p-5" data-customer-profile>
+		<h2 class="text-base font-semibold text-ink-900">Profil</h2>
+		<dl class="mt-2 divide-y divide-line-100">
+			<?= $fact('Tipe kulit', html_escape((string) $c['tipe_kulit'])) ?>
+			<?= $fact('Kebutuhan terakhir', html_escape(implode(', ', $needs))) ?>
+			<?= $fact('Skincare sebelumnya', html_escape((string) $c['skincare_sebelumnya'])) ?>
+			<?= $fact('Alamat', html_escape(implode(' — ', array_filter(array((string) $c['alamat'], $c['wilayah']))))) ?>
+		</dl>
+	</section>
+
+	<!-- Riwayat LogBook -->
+	<section class="<?= UI_CARD ?> lg:col-span-2" data-customer-history>
+		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
+			<h2 class="text-base font-semibold text-ink-900">Kunjungan terakhir</h2>
+			<a href="<?= site_url('logbook').'?'.http_build_query(array('q' => $c['no_hp'], 'dari' => $c['bergabung_pada'])) ?>" class="text-sm font-medium text-accent-strong hover:text-brand-pink-800">Semua di Riwayat LogBook</a>
+		</div>
+		<?php if ( ! $riwayat): ?>
+			<p class="px-5 py-6 text-sm text-ink-600">Belum ada LogBook untuk customer ini.</p>
+		<?php else: ?>
+		<ul class="divide-y divide-line-100">
+			<?php foreach ($riwayat as $lb): ?>
+				<li class="px-5 py-3">
+					<p class="text-sm"><span class="font-semibold text-ink-900"><?= tanggal_indo($lb['tanggal'], 'short') ?></span> <span class="text-ink-600">· <?= html_escape($lb['toko_nama']) ?> · <?= html_escape($lb['ba_nama']) ?></span></p>
+					<p class="mt-0.5 text-sm text-ink-600"><?= html_escape($lb['topik_edukasi']) ?></p>
+					<div class="mt-1.5 flex flex-wrap gap-1.5">
+						<?php foreach ($lb['items_view'] as $it): ?>
+							<span class="inline-flex items-center gap-1 rounded bg-line-100 px-1.5 py-0.5 text-xs text-ink-600"><?= type_badge($it['jenis']) ?> <?= $it['jumlah'] === NULL ? '' : $it['jumlah'].'× ' ?><?= html_escape(nama_ringkas($it['produk'])) ?></span>
+						<?php endforeach; ?>
+					</div>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<?php endif; ?>
+	</section>
+
+	<!-- Produk favorit -->
+	<section class="<?= UI_CARD ?> p-5" data-customer-favorites>
+		<h2 class="text-base font-semibold text-ink-900">Sering dibeli</h2>
+		<?php if ( ! $favorit): ?>
+			<p class="mt-3 text-sm text-ink-600">Belum pernah membeli produk.</p>
+		<?php else: ?>
+		<ul class="mt-3 space-y-2.5">
+			<?php foreach ($favorit as $p): ?>
+				<li class="text-sm">
+					<p class="truncate font-medium text-ink-900" title="<?= html_escape($p['nama']) ?>"><?= html_escape($p['nama']) ?></p>
+					<p class="text-xs text-ink-600"><?= $p['kali'] ?>× dibeli · <?= $p['qty'] ?> <?= html_escape($p['satuan']) ?> · terakhir <?= $p['terakhir'] ?></p>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<?php endif; ?>
+	</section>
+</div>

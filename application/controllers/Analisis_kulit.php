@@ -40,8 +40,9 @@ class Analisis_kulit extends MY_Controller {
 	public function tambah()
 	{
 		$this->require_perm('analisis_kulit.import');
-		$data = array('vendor' => base_url('assets/vendor/'), 'store' => $this->_active_store(), 'tipe_kulit' => Customer_model::SKIN_TYPES, 'gender' => Customer_model::GENDERS);
-		$this->render('analisis_kulit/tambah', $data, array('title' => 'Impor Analisis Kulit') + self::PAGE);
+		$choice = $this->is_role('ba') ? $this->visit_model->store_choice($this->user, $this->input->get('toko')) : array('stores' => array(), 'store' => NULL);
+		$data   = array('vendor' => base_url('assets/vendor/'), 'tipe_kulit' => Customer_model::SKIN_TYPES, 'gender' => Customer_model::GENDERS);
+		$this->render('analisis_kulit/tambah', $choice + $data, array('title' => 'Impor Analisis Kulit') + self::PAGE);
 	}
 
 	public function simpan()
@@ -135,18 +136,19 @@ class Analisis_kulit extends MY_Controller {
 		return in_array($pick, array_column($others, 'id'), TRUE) ? $this->skin_analysis_model->find($pick, $this->_scope()) : NULL;
 	}
 
-	/** Toko kunjungan BA yang sedang berjalan (NULL bila tidak ada, mis. Admin) */
-	protected function _active_store()
+	/** Toko pilihan BA (harus toko aktif di kotanya); NULL untuk selain BA */
+	protected function _chosen_store()
 	{
-		$visit = $this->visit_model->active_visit($this->user['id']);
-		return $visit ? $this->db->select('id, nama_toko, kota_id')->get_where('stores', array('id' => (int) $visit['store_id']))->row_array() : NULL;
+		$stores = $this->is_role('ba') ? $this->visit_model->ba_stores($this->user) : array();
+		$id     = (int) $this->input->post('store_id');
+		return isset($stores[$id]) ? $stores[$id] : NULL;
 	}
 
 	/* ---------- simpan ---------- */
 
 	protected function _entry(array $photos)
 	{
-		$store = $this->_active_store();
+		$store = $this->_chosen_store();
 		return array(
 			'customer'    => array('no_hp' => $this->input->post('no_hp'), 'nama_customer' => $this->input->post('nama_customer'), 'gender' => $this->input->post('gender'),
 				'tanggal_lahir' => $this->input->post('tanggal_lahir') ?: NULL, 'tipe_kulit' => $this->input->post('tipe_kulit') ?: NULL),

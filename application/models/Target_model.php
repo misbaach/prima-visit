@@ -5,7 +5,6 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class Target_model extends MY_Model {
 
 	const METRICS = array(
-		'kunjungan' => array('label' => 'Kunjungan',         'unit' => 'kunjungan', 'decimal' => FALSE, 'max' => 100000),
 		'konsumen'  => array('label' => 'Data konsumen',     'unit' => 'konsumen',  'decimal' => FALSE, 'max' => 1000000),
 		'logbook'   => array('label' => 'Customer dilayani', 'unit' => 'customer',  'decimal' => FALSE, 'max' => 1000000),
 		'terjual'   => array('label' => 'Unit terjual',      'unit' => 'unit',      'decimal' => FALSE, 'max' => 1000000),
@@ -167,15 +166,15 @@ class Target_model extends MY_Model {
 
 	protected function _realization_query($column, $periode)
 	{
-		$this->db->select($column.' AS k, COUNT(DISTINCT v.id) AS kunjungan, COUNT(DISTINCT l.id) AS logbook, '.self::SQL_SOLD_UNITS.' AS terjual, '
+		$this->db->select($column.' AS k, COUNT(l.id) AS logbook, '.self::SQL_SOLD_UNITS.' AS terjual, '
 				.self::SQL_SALES_VALUE.' AS penjualan, '.self::SQL_BUYING_LOGBOOKS.' AS beli', FALSE)
-			->from('visits v')->join('logbooks l', 'l.visit_id = v.id', 'left')->join('logbook_items li', 'li.logbook_id = l.id', 'left')->join('products p', 'p.id = li.produk_id', 'left')
+			->from('visits v')->join('logbooks l', 'l.visit_id = v.id', 'left')
 			->where('v.tanggal >=', $periode)->where('v.tanggal <=', date('Y-m-t', strtotime($periode)))->group_by($column);
 	}
 
 	protected function _realization_row(array $row)
 	{
-		return array('kunjungan' => (int) $row['kunjungan'], 'konsumen' => 0, 'konsumen_baru' => 0, 'konsumen_loyal' => 0, 'logbook' => (int) $row['logbook'], 'terjual' => (int) $row['terjual'], 'penjualan' => (float) $row['penjualan'],
+		return array('konsumen' => 0, 'konsumen_baru' => 0, 'konsumen_loyal' => 0, 'logbook' => (int) $row['logbook'], 'terjual' => (int) $row['terjual'], 'penjualan' => (float) $row['penjualan'],
 			'konversi' => $row['logbook'] ? round($row['beli'] / $row['logbook'] * 100, 1) : 0.0);
 	}
 
@@ -290,7 +289,7 @@ class Target_model extends MY_Model {
 	{
 		$subject = $this->_subject($type);
 		$column  = 's.'.$subject['column'];
-		$this->db->select($column.', s.kunjungan, s.konsumen, s.logbook, s.terjual, s.penjualan, s.konversi')->from('kpi_targets s')
+		$this->db->select($column.', s.konsumen, s.logbook, s.terjual, s.penjualan, s.konversi')->from('kpi_targets s')
 			->where('s.periode', $from)->where($column.' IS NOT NULL', NULL, FALSE)
 			->where('NOT EXISTS (SELECT 1 FROM kpi_targets t WHERE t.periode = '.$this->db->escape($to).' AND t.'.$subject['column'].' = '.$column.')', NULL, FALSE);
 		$this->{$subject['scope']}($column);

@@ -11,7 +11,7 @@ class Dummy_data {
 	public $retailers = array();
 	public $stores = array();
 	public $products = array();
-	public $holidays = array();
+	public $holidays = array();  // jadwal & libur hanya dipakai di sini untuk menentukan hari kerja BA (tidak disimpan — migrasi 030)
 	public $schedules = array();
 	public $visits = array();
 	public $customers = array();

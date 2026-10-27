@@ -127,7 +127,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const custNeed = sql(`SELECT IFNULL(kebutuhan_kulit,'-') FROM customers WHERE id=${cust[0]}`);
   const sample = sql("SELECT id FROM products WHERE jenis='Sample' AND status_aktif=1 LIMIT 1");
   const w = sql(`SELECT CONCAT(k.provinsi_kode,'|',k.kode,'|',c.kecamatan_kode) FROM customers c JOIN wil_kecamatan kc ON kc.kode=c.kecamatan_kode JOIN wil_kabupaten k ON k.kode=kc.kabupaten_kode WHERE c.id=${cust[0]}`).split('|');
-  const base = { no_hp: cust[1], nama_customer: 'Uji Kebutuhan', gender: 'Perempuan', tipe_kulit: cust[2], provinsi_kode: w[0], kabupaten_kode: w[1], kecamatan_kode: w[2],
+  const base = { store_id: env.lastStore(10), no_hp: cust[1], nama_customer: 'Uji Kebutuhan', gender: 'Perempuan', tipe_kulit: cust[2], provinsi_kode: w[0], kabupaten_kode: w[1], kecamatan_kode: w[2],
     jam_kunjungan: '11:00', topik_edukasi: 'Uji kebutuhan kulit', 'items[0][produk_id]': sample, 'items[0][jenis_item]': 'Sample', 'items[0][jumlah]': 2 };
   x = await api(ayu, 'logbook/simpan', base);
   ok(x.ok && sql(`SELECT IFNULL(kebutuhan_kulit,'NULL') FROM logbooks WHERE id=${x.id}`) === 'NULL' && sql(`SELECT IFNULL(kebutuhan_kulit,'-') FROM customers WHERE id=${cust[0]}`) === custNeed,
@@ -154,7 +154,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   let v = await axe(ayu);
   ok(v.length === 0, 'axe (LogBook + riwayat baru): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
 
-  const store = +sql('SELECT store_id FROM visits WHERE ba_id=10 AND tanggal=CURDATE()');
+  const store = env.lastStore(10);
   sql(`DELETE FROM tester_conditions WHERE store_id=${store} AND produk_id IN (SELECT id FROM (SELECT p.id FROM products p WHERE p.jenis='Tester' AND p.status_aktif=1 ORDER BY p.id LIMIT 2) t)`);
   const ayuM = await login('ayu.ba@primaderma.id', { width: 390, height: 844 });
   await ayuM.goto(B + '/dashboard');

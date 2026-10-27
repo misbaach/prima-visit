@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Dashboard Beauty Advisor (mobile-first).
- * Variabel: $user, $visit, $logbooks, $stok (Stock_model::attention | NULL), $followups, $upcoming, $stats,
+ * Variabel: $user, $stores, $store (toko aktif BA | NULL), $logbooks, $stok (Stock_model::attention | NULL), $followups, $stats,
  *           $target (Target_model::ba_progress | NULL), $metrics (Target_model::METRICS)
  */
 ?>
@@ -14,8 +14,16 @@
 <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
 	<div class="space-y-6 lg:col-span-2">
 
-		<?php $this->load->view('partials/visit_card', array('visit' => $visit)); ?>
-
+		<!-- Aksi utama: pilih toko aktif lalu catat customer -->
+		<?php if ($store): ?>
+			<?php $this->load->view('partials/store_picker', array('url' => 'dashboard', 'note' => 'dipakai otomatis di LogBook, Stok, Permohonan & Analisis Kulit',
+				'class' => '', 'action' => '<a href="'.site_url('logbook/tambah').'" class="'.UI_BTN_PRIMARY.' w-full sm:w-auto">'.icon('plus', 'h-4 w-4').' Input LogBook</a>')); ?>
+		<?php else: ?>
+			<section class="<?= UI_CARD ?> p-5" data-ba-start>
+				<p class="font-medium text-ink-900">Belum ada toko aktif di kotamu</p>
+				<p class="text-sm text-ink-600">Minta Admin menambahkan toko agar kamu bisa mencatat LogBook.</p>
+			</section>
+		<?php endif; ?>
 
 		<?php if ($target !== NULL):
 			$tg = $target['target'];
@@ -79,12 +87,12 @@
 					<h2 class="text-base font-semibold text-ink-900">LogBook Hari Ini</h2>
 					<p class="text-sm text-ink-600"><?= count($logbooks) ?> customer tercatat</p>
 				</div>
-				<a href="<?= site_url('logbook/tambah') ?>" class="inline-flex items-center gap-1 rounded-lg bg-brand-pink-50 px-3 py-2 text-sm font-medium text-accent-strong hover:bg-brand-pink-100" data-show-when="Berjalan">
+				<a href="<?= site_url('logbook/tambah') ?>" class="inline-flex items-center gap-1 rounded-lg bg-brand-pink-50 px-3 py-2 text-sm font-medium text-accent-strong hover:bg-brand-pink-100">
 					<?= icon('plus', 'h-4 w-4') ?> Tambah
 				</a>
 			</div>
 			<?php if ( ! $logbooks): ?>
-				<?= empty_state('Belum ada LogBook hari ini', 'Mulai kunjungan, lalu catat setiap customer yang kamu layani.', 'book') ?>
+				<?= empty_state('Belum ada LogBook hari ini', 'Catat setiap customer yang kamu layani lewat Input LogBook.', 'book') ?>
 			<?php else: ?>
 			<ul class="divide-y divide-line-100">
 				<?php foreach ($logbooks as $lb): ?>
@@ -116,14 +124,14 @@
 	</div>
 
 	<div class="space-y-6">
-		<!-- Stok toko kunjungan hari ini: (1) kondisi tester = tugas BA, (2) stok produk jual = informasi (diurus Admin Wilayah) -->
+		<!-- Stok toko aktif BA: (1) kondisi tester = tugas BA, (2) stok produk jual = informasi (diurus Admin Wilayah) -->
 		<section class="<?= UI_CARD ?>" data-stok-perhatian>
 			<div class="border-b border-line-200 px-5 py-4">
-				<h2 class="text-base font-semibold text-ink-900">Stok di Toko Hari Ini</h2>
-				<p class="text-sm text-ink-600"><?= $visit['ada'] ? html_escape($visit['toko']) : 'Tidak ada kunjungan hari ini' ?></p>
+				<h2 class="text-base font-semibold text-ink-900">Stok Toko</h2>
+				<p class="text-sm text-ink-600"><?= $store ? html_escape($store['nama_toko']) : 'Belum ada toko' ?></p>
 			</div>
 			<?php if ( ! $stok || ! $stok['ada_produk']): ?>
-				<p class="px-5 py-6 text-center text-sm text-ink-600">Stok toko tampil saat ada jadwal kunjungan.</p>
+				<p class="px-5 py-6 text-center text-sm text-ink-600">Belum ada data stok untuk toko ini.</p>
 			<?php else:
 				$tc = $stok['counts']['Tester'];
 				$jc = $stok['counts']['Jual'];
@@ -233,25 +241,6 @@
 				<?php endforeach; ?>
 			</ul>
 			<?php endif; ?>
-		</section>
-
-		<!-- Jadwal berikutnya -->
-		<section class="<?= UI_CARD ?>">
-			<div class="border-b border-line-200 px-5 py-4">
-				<h2 class="text-base font-semibold text-ink-900">Jadwal Berikutnya</h2>
-			</div>
-			<ul class="divide-y divide-line-100">
-				<?php foreach ($upcoming as $u): ?>
-					<li class="flex items-center justify-between gap-3 px-5 py-3 text-sm">
-						<span class="shrink-0 text-ink-600"><?= tanggal_indo($u['tanggal'], 'day') ?>, <?= tanggal_indo($u['tanggal'], 'short') ?></span>
-						<?php if ($u['toko']): ?>
-							<span class="truncate text-right font-medium text-ink-900"><?= html_escape($u['toko']) ?></span>
-						<?php else: ?>
-							<span class="rounded-md border border-dashed border-line-300 px-2 py-0.5 text-xs text-ink-500"><?= html_escape($u['libur'] ?: 'Tidak ada jadwal') ?></span>
-						<?php endif; ?>
-					</li>
-				<?php endforeach; ?>
-			</ul>
 		</section>
 
 		<p class="text-center text-xs text-ink-500"><?= $stats['month_logbook'] ?> LogBook tercatat bulan ini</p>

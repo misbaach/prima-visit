@@ -75,7 +75,7 @@ if ( ! function_exists('status_badge_family')){
 	{
 		static $family = array(
 			'Draft' => 'draft', 'Belum Mulai' => 'draft', 'Nonaktif' => 'draft', 'Dibatalkan' => 'draft', 'Belum diisi' => 'draft', 'Belum dicek' => 'draft', 'Disimpan' => 'draft',
-			'Terkirim' => 'terkirim', 'Berjalan' => 'terkirim', 'Terjadwal' => 'terkirim',
+			'Terkirim' => 'terkirim', 'Berjalan' => 'terkirim', 'Terjadwal' => 'terkirim', 'Baru' => 'terkirim', 'Tidak aktif' => 'draft',
 			'Menunggu' => 'menunggu', 'Pending' => 'menunggu', 'Menipis' => 'menunggu', 'Ditutup Otomatis' => 'menunggu', 'Kurang baik' => 'menunggu',
 			'Disetujui' => 'disetujui', 'Valid' => 'disetujui', 'Selesai' => 'disetujui', 'Aman' => 'disetujui', 'Aktif' => 'disetujui', 'Baik' => 'disetujui',
 			'Ditolak' => 'ditolak', 'Habis' => 'ditolak', 'Gagal' => 'ditolak',

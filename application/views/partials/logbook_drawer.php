@@ -10,6 +10,7 @@
 			<div class="min-w-0">
 				<p class="text-xs text-ink-600">LogBook <span data-lb="id_label"></span></p>
 				<h2 id="lb-title" class="truncate text-lg font-semibold text-ink-900" data-lb="nama_customer"></h2>
+				<a href="#" class="mt-0.5 inline-flex min-h-[32px] items-center gap-1 font-mono text-xs font-semibold text-accent-strong hover:text-brand-pink-800" data-lb-customer><?= icon('user', 'h-3.5 w-3.5') ?><span></span></a>
 			</div>
 			<button type="button" class="<?= UI_ICON_BTN ?>" data-modal-close aria-label="Tutup"><?= icon('x', 'h-5 w-5') ?></button>
 		</div>

@@ -87,7 +87,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await status(ba, 'kunjungan-tl') === 403 && await status(ba, 'kunjungan-tl/pantau') === 403, 'BA tidak punya akses Kunjungan TL');
 
   // ---------------------------------------------------------------- cakupan BA otomatis Manager Retail
-  const baOptions = async () => { await mr.goto(B + '/riwayat/kunjungan'); return mr.$$eval('select[name=ba] option', os => os.slice(1).map(o => o.textContent.trim())); };
+  const baOptions = async () => { await mr.goto(B + '/logbook'); return mr.$$eval('select[name=ba] option', os => os.slice(1).map(o => o.textContent.trim())); };
   ok((await baOptions()).length === 0, 'Semua kota demo ber-TL → Manager Retail tidak memantau BA mana pun');
   sql(`UPDATE users SET status_aktif=0 WHERE id=${tlId}`);
   const kediri = await baOptions();

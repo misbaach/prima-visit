@@ -40,7 +40,7 @@
 			cb.checked = true;
 			confirmAction({
 				title: 'Nonaktifkan akun?',
-				text: (cb.dataset.name || 'Pengguna ini') + ' tidak bisa login dan tidak muncul di penjadwalan sampai diaktifkan kembali. Data riwayatnya tetap tersimpan.',
+				text: (cb.dataset.name || 'Pengguna ini') + ' tidak bisa login sampai diaktifkan kembali. Data riwayatnya tetap tersimpan.',
 				ok: 'Nonaktifkan',
 				onConfirm: function () { cb.checked = false; return send(); }
 			});

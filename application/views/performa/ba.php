@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Detail performa satu BA dalam satu bulan.
- * Variabel: $ba, $periode, $from, $to, $m (metrik + target + issues), $time, $daily, $stores, $top_sold, $top_sample, $visits
+ * Variabel: $ba, $periode, $from, $to, $m (metrik + target + issues), $time, $daily, $stores, $top_sold, $top_sample
  */
 $ym  = substr($periode, 0, 7);
 $num = function ($v, $dec = 0) { return number_format((float) $v, $dec, ',', '.'); };
@@ -33,8 +33,7 @@ $max_day  = max(1, max(array_column($daily, 'logbook')));
 $axis_max = (int) max(5, ceil($max_day / 5) * 5);
 $ticks    = array(0, $axis_max / 2, $axis_max);
 
-$actions = '<a href="'.site_url('logbook').'?'.http_build_query(array('ba' => $ba['id'], 'dari' => $from, 'sampai' => min($to, date('Y-m-d')))).'" class="'.UI_BTN.'">'.icon('book', 'h-4 w-4').' LogBook</a>'
-	.'<a href="'.site_url('riwayat/kunjungan').'?'.http_build_query(array('ba' => $ba['id'], 'dari' => $from, 'sampai' => min($to, date('Y-m-d')))).'" class="'.UI_BTN.'">'.icon('clock', 'h-4 w-4').' Kunjungan</a>';
+$actions = '<a href="'.site_url('logbook').'?'.http_build_query(array('ba' => $ba['id'], 'dari' => $from, 'sampai' => min($to, date('Y-m-d')))).'" class="'.UI_BTN.'">'.icon('book', 'h-4 w-4').' LogBook</a>';
 ?>
 
 <!-- Profil & periode -->
@@ -68,18 +67,16 @@ $actions = '<a href="'.site_url('logbook').'?'.http_build_query(array('ba' => $b
 
 <!-- KPI -->
 <section class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-	<?= $kpi('Kehadiran', $m['kehadiran'] === NULL ? '—' : $m['kehadiran'].'%', $m['hadir'].' hadir dari '.$m['jadwal'].' jadwal', 'kunjungan', $m['kehadiran'] !== NULL && $m['kehadiran'] < 90) ?>
 	<?= $kpi('Data konsumen', $num($m['konsumen']), $num($m['konsumen_baru']).' baru · '.$num($m['konsumen_loyal']).' loyal (beli lagi)', 'konsumen') ?>
-	<?= $kpi('Customer dilayani', $num($m['logbook']), $num($m['per_kunjungan'], 1).' per kunjungan', 'logbook') ?>
+	<?= $kpi('Customer dilayani', $num($m['logbook']), 'entri LogBook bulan ini', 'logbook') ?>
 	<?= $kpi('Nilai penjualan', rupiah_singkat($m['penjualan']), rupiah($m['penjualan']), 'penjualan') ?>
 	<?= $kpi('Unit terjual', $num($m['terjual']), $num($m['beli']).' customer membeli', 'terjual') ?>
 	<?= $kpi('Konversi beli', $num($m['konversi'], 1).'%', $num($m['beli']).' dari '.$num($m['logbook']).' customer membeli', 'konversi') ?>
 	<?= $kpi('Sample dibagikan', $num($m['sample']), $num($m['tester']).' tester dicobakan') ?>
-	<?= $kpi('Kedisiplinan', 'Check-in '.$m['avg_in_label'], 'Lupa check-out '.$m['lupa_out'].'× · durasi rata-rata '.($m['avg_durasi'] ? floor($m['avg_durasi'] / 60).'j '.($m['avg_durasi'] % 60).'m' : '—'), NULL, $m['lupa_out'] >= 2) ?>
 	<?= $kpi('Pencapaian target', $m['target_score'] === NULL ? '—' : $m['target_score'].'%', $m['target_score'] === NULL ? 'Belum ada target' : 'Rata-rata KPI yang punya target') ?>
 </section>
 
-<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">
 	<!-- Grafik harian -->
 	<section class="<?= UI_CARD ?> p-5 lg:col-span-2">
 		<h2 class="text-base font-semibold text-ink-900">Customer Dilayani per Hari</h2>
@@ -97,12 +94,12 @@ $actions = '<a href="'.site_url('logbook').'?'.http_build_query(array('ba' => $b
 								<div class="relative w-full max-w-[14px] rounded-t bg-viz-series" style="height: <?= $d['logbook'] / $axis_max * 100 ?>%">
 									<div class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden w-36 -translate-x-1/2 rounded-lg border border-line-200 bg-white p-2 text-xs shadow-lg group-hover:block group-focus:block">
 										<p class="font-medium text-ink-900"><?= tanggal_indo($d['date'], 'day') ?>, <?= tanggal_indo($d['date'], 'short') ?></p>
-										<?php if ($d['hadir']): ?>
+										<?php if ($d['logbook']): ?>
 											<p class="mt-1 flex justify-between text-ink-600"><span>Customer</span><span class="font-semibold text-ink-900 tabular"><?= $d['logbook'] ?></span></p>
 											<p class="flex justify-between text-ink-600"><span>Terjual</span><span class="tabular"><?= $d['terjual'] ?> unit</span></p>
 											<p class="flex justify-between text-ink-600"><span>Nilai</span><span class="tabular"><?= rupiah_singkat($d['penjualan']) ?></span></p>
 										<?php else: ?>
-											<p class="mt-1 text-ink-600">Tidak ada kunjungan</p>
+											<p class="mt-1 text-ink-600">Tidak ada LogBook</p>
 										<?php endif; ?>
 									</div>
 								</div>
@@ -151,15 +148,13 @@ $actions = '<a href="'.site_url('logbook').'?'.http_build_query(array('ba' => $b
 			<h2 class="text-base font-semibold text-ink-900">Performa per Toko</h2>
 		</div>
 		<?php if ( ! $stores): ?>
-			<p class="px-5 py-6 text-sm text-ink-600">Belum ada kunjungan di periode ini.</p>
+			<p class="px-5 py-6 text-sm text-ink-600">Belum ada LogBook di periode ini.</p>
 		<?php else: ?>
 		<div class="<?= UI_TABLE_WRAP ?>">
 			<table data-cards class="min-w-full divide-y divide-line-100 text-sm">
 				<thead class="bg-paper"><tr>
 					<th scope="col" data-card="title" class="<?= UI_TH ?>">Toko</th>
-					<th scope="col" class="<?= UI_TH ?> text-right">Kunjungan</th>
 					<th scope="col" class="<?= UI_TH ?> text-right">Customer</th>
-					<th scope="col" class="<?= UI_TH ?> text-right">Per kunjungan</th>
 					<th scope="col" class="<?= UI_TH ?> text-right">Unit terjual</th>
 					<th scope="col" class="<?= UI_TH ?> text-right">Nilai penjualan</th>
 					<th scope="col" class="<?= UI_TH ?> text-right">Konversi</th>
@@ -168,51 +163,10 @@ $actions = '<a href="'.site_url('logbook').'?'.http_build_query(array('ba' => $b
 					<?php foreach ($stores as $s): ?>
 						<tr>
 							<td class="<?= UI_TD ?> font-medium text-ink-900"><?= html_escape($s['nama_toko']) ?></td>
-							<td class="<?= UI_TD ?> text-right tabular text-ink-700"><?= $s['kunjungan'] ?></td>
 							<td class="<?= UI_TD ?> text-right tabular text-ink-900"><?= $s['logbook'] ?></td>
-							<td class="<?= UI_TD ?> text-right tabular text-ink-700"><?= $s['kunjungan'] ? $num($s['logbook'] / $s['kunjungan'], 1) : '—' ?></td>
 							<td class="<?= UI_TD ?> text-right tabular text-ink-900"><?= $s['terjual'] ?></td>
 							<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-900"><?= rupiah_singkat($s['penjualan']) ?></td>
 							<td class="<?= UI_TD ?> text-right tabular text-ink-700"><?= $s['logbook'] ? $num($s['beli'] / $s['logbook'] * 100, 1).'%' : '—' ?></td>
-						</tr>
-					<?php endforeach; ?>
-				</tbody>
-			</table>
-		</div>
-		<?php endif; ?>
-	</section>
-
-	<!-- Riwayat kunjungan -->
-	<section class="<?= UI_CARD ?> lg:col-span-3">
-		<div class="border-b border-line-200 px-5 py-4">
-			<h2 class="text-base font-semibold text-ink-900">Kunjungan <?= tanggal_indo($periode, 'bulan') ?></h2>
-		</div>
-		<?php if ( ! $visits): ?>
-			<p class="px-5 py-6 text-sm text-ink-600">Belum ada kunjungan.</p>
-		<?php else: ?>
-		<div class="<?= UI_TABLE_WRAP ?>" tabindex="0" role="region" aria-label="Kunjungan bulan ini">
-			<table data-cards class="min-w-full divide-y divide-line-100 text-sm">
-				<thead class="bg-paper"><tr>
-					<th scope="col" data-card="title" class="<?= UI_TH ?>">Tanggal</th>
-					<th scope="col" class="<?= UI_TH ?>">Toko</th>
-					<th scope="col" class="<?= UI_TH ?>">Check-in</th>
-					<th scope="col" class="<?= UI_TH ?>">Check-out</th>
-					<th scope="col" class="<?= UI_TH ?>">Absen eksternal</th>
-					<th scope="col" class="<?= UI_TH ?>">Durasi</th>
-					<th scope="col" class="<?= UI_TH ?> text-right">Customer</th>
-					<th scope="col" class="<?= UI_TH ?>">Status</th>
-				</tr></thead>
-				<tbody class="divide-y divide-line-100">
-					<?php foreach ($visits as $v): ?>
-						<tr class="hover:bg-paper">
-							<td class="<?= UI_TD ?> whitespace-nowrap font-medium text-ink-900"><?= tanggal_indo($v['tanggal'], 'day') ?>, <?= tanggal_indo($v['tanggal'], 'short') ?></td>
-							<td class="<?= UI_TD ?> whitespace-nowrap text-ink-700"><?= html_escape($v['toko']) ?></td>
-							<td class="<?= UI_TD ?> tabular text-ink-600"><?= $v['waktu_check_in'] ?: '—' ?></td>
-							<td class="<?= UI_TD ?> tabular text-ink-600"><?= $v['status'] === 'Ditutup Otomatis' ? '<span class="text-brand-peach-800">auto</span>' : ($v['waktu_check_out'] ?: '—') ?></td>
-							<td class="<?= UI_TD ?> tabular text-ink-600"><?= $v['jam_absen_eksternal'] ?: '—' ?></td>
-							<td class="<?= UI_TD ?> whitespace-nowrap tabular text-ink-600"><?= $v['durasi'] ?: '—' ?></td>
-							<td class="<?= UI_TD ?> text-right tabular font-medium text-ink-900"><?= $v['logbook_count'] ?></td>
-							<td class="<?= UI_TD ?> whitespace-nowrap"><?= status_badge($v['status']) ?></td>
 						</tr>
 					<?php endforeach; ?>
 				</tbody>

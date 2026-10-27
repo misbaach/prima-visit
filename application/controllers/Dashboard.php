@@ -21,7 +21,7 @@ class Dashboard extends MY_Controller {
 		}
 		if ($this->is_role('admin_wilayah')) return $this->render('dashboard/aw', $this->dashboard_model->regional_admin($actions) + array('can' => $this->_shortcuts()), $page);
 		$is_ba = $this->is_role('ba');
-		$data  = $is_ba ? $this->dashboard_model->ba($this->user, $this->can('target.view_own')) : $this->_team_data($actions);
+		$data  = $is_ba ? $this->dashboard_model->ba($this->user, $this->can('target.view_own'), $this->input->get('toko')) : $this->_team_data($actions);
 		$this->render($is_ba ? 'dashboard/ba' : 'dashboard/manager', $data + array('can' => $this->_shortcuts()), $page);
 	}
 
@@ -48,7 +48,6 @@ class Dashboard extends MY_Controller {
 	protected function _shortcuts()
 	{
 		return array(
-			'jadwal' => $this->can('jadwal.manage'),
 			'export' => $this->can('laporan.export'),
 			'stok'   => $this->can('stok.manage'),
 			'stok_view' => $this->can('stok.view'),

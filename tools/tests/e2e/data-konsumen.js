@@ -61,15 +61,15 @@ function expected() {
   const silvy = sql("SELECT id FROM users WHERE email = 'silvy.ba@primaderma.id'");
   const visit = sql(`SELECT id FROM visits v WHERE ba_id = ${silvy} AND ${MONTH} ORDER BY id LIMIT 1`);
   const jual = sql("SELECT id FROM products WHERE jenis = 'Jual' AND status_aktif = 1 ORDER BY id LIMIT 1");
-  // dimasukkan langsung ke database, jadi flag pertama/membeli diisi seperti Logbook_model (migrasi 029)
-  const addLog = (cid, vid) => { sql(`INSERT INTO logbooks (visit_id, customer_id, nama_customer, no_hp, jam_kunjungan, topik_edukasi, status_validasi, pertama, dibuat_pada)
-    SELECT ${vid || visit}, id, nama_customer, no_hp, '10:00', 'Uji data konsumen', 'Valid', NOT EXISTS (SELECT 1 FROM logbooks e WHERE e.customer_id = ${cid}), NOW() FROM customers WHERE id = ${cid}`); return sql('SELECT MAX(id) FROM logbooks'); };
+  // dimasukkan langsung ke database, jadi tanggal, flag pertama/membeli & ringkasan diisi seperti Logbook_model (migrasi 029 & 031)
+  const addLog = (cid, vid) => { sql(`INSERT INTO logbooks (visit_id, tanggal, customer_id, nama_customer, no_hp, jam_kunjungan, topik_edukasi, status_validasi, pertama, dibuat_pada)
+    SELECT ${vid || visit}, (SELECT tanggal FROM visits WHERE id = ${vid || visit}), id, nama_customer, no_hp, '10:00', 'Uji data konsumen', 'Valid', NOT EXISTS (SELECT 1 FROM logbooks e WHERE e.customer_id = ${cid}), NOW() FROM customers WHERE id = ${cid}`); return sql('SELECT MAX(id) FROM logbooks'); };
   // customer "lama": pernah tercatat bulan lalu oleh BA lain (data demo: hampir semua customer sudah dilayani silvy bulan ini)
   const prevVisit = sql(`SELECT id FROM visits WHERE ba_id <> ${silvy} AND tanggal < DATE_FORMAT(CURDATE(), '%Y-%m-01') ORDER BY id LIMIT 1`);
   sql("INSERT INTO customers (nama_customer, no_hp, dibuat_pada) VALUES ('Uji Konsumen Lama', '081300009002', NOW())");
   const lama = sql("SELECT id FROM customers WHERE no_hp = '081300009002'");
   addLog(lama, prevVisit);
-  const buy = lb => sql(`INSERT INTO logbook_items (logbook_id, produk_id, jenis_item, jumlah, harga_satuan) VALUES (${lb}, ${jual}, 'Purchase', 1, 100000); UPDATE logbooks SET membeli = 1 WHERE id = ${lb}`);
+  const buy = lb => sql(`INSERT INTO logbook_items (logbook_id, produk_id, jenis_item, jumlah, harga_satuan) VALUES (${lb}, ${jual}, 'Purchase', 1, 100000); UPDATE logbooks SET membeli = 1, terjual = terjual + 1, nilai = nilai + 100000 WHERE id = ${lb}`);
   const s0 = (await targetReal(admin))[silvy];
   sql("INSERT INTO customers (nama_customer, no_hp, dibuat_pada) VALUES ('Uji Konsumen Baru', '081300009001', NOW())");
   const baruId = sql("SELECT id FROM customers WHERE no_hp = '081300009001'");
@@ -91,11 +91,11 @@ function expected() {
   const ayu = sql("SELECT id FROM users WHERE email = 'ayu.ba@primaderma.id'");
   const ay = await login('ayu.ba@primaderma.id');
   await ay.goto(B + '/logbook/tambah');
-  const store = sql(`SELECT store_id FROM visits WHERE ba_id = ${ayu} AND status = 'Berjalan' LIMIT 1`);
+  const store = env.lastStore(ayu);
   const stocked = sql(`SELECT p.id FROM products p JOIN store_stocks s ON s.produk_id = p.id AND s.store_id = ${store} WHERE p.jenis = 'Jual' AND p.status_aktif = 1 AND s.stok > 5 LIMIT 1`);
   const sample = sql("SELECT id FROM products WHERE jenis = 'Sample' AND status_aktif = 1 LIMIT 1");
   const w = sql('SELECT CONCAT(k.provinsi_kode, \'|\', k.kode, \'|\', kc.kode) FROM wil_kecamatan kc JOIN wil_kabupaten k ON k.kode = kc.kabupaten_kode LIMIT 1').split('|');
-  const entry = item => Object.assign({ no_hp: '081300009003', nama_customer: 'Uji Konsumen Aplikasi', gender: 'Perempuan', provinsi_kode: w[0], kabupaten_kode: w[1], kecamatan_kode: w[2],
+  const entry = item => Object.assign({ store_id: store, no_hp: '081300009003', nama_customer: 'Uji Konsumen Aplikasi', gender: 'Perempuan', provinsi_kode: w[0], kabupaten_kode: w[1], kecamatan_kode: w[2],
     jam_kunjungan: '11:00', topik_edukasi: 'Uji data konsumen' }, item);
   const save = data => ay.evaluate(d => api('logbook/simpan', d), data);
   const a0 = (await targetReal(admin))[ayu];
@@ -106,9 +106,12 @@ function expected() {
   const a1 = (await targetReal(admin))[ayu];
   ok(a1.total === a0.total + 1 && a1.baru === a0.baru + 1 && a1.loyal === a0.loyal, `Customer baru dari aplikasi → +1 baru, tidak ikut loyal walau membeli lagi (${a0.total} → ${a1.total})`);
   const stale = () => sql(`SELECT COUNT(*) FROM logbooks l WHERE l.pertama <> (NOT EXISTS (SELECT 1 FROM logbooks e WHERE e.customer_id = l.customer_id AND e.id < l.id))
-    OR l.membeli <> (EXISTS (SELECT 1 FROM logbook_items li WHERE li.logbook_id = l.id AND li.jenis_item = 'Purchase'))`);
+    OR l.membeli <> (EXISTS (SELECT 1 FROM logbook_items li WHERE li.logbook_id = l.id AND li.jenis_item = 'Purchase'))
+    OR l.tanggal <> (SELECT v.tanggal FROM visits v WHERE v.id = l.visit_id)
+    OR (l.terjual, l.nilai, l.sample, l.tester) <> (SELECT IFNULL(SUM(CASE WHEN li.jenis_item = 'Purchase' THEN li.jumlah END), 0), IFNULL(SUM(CASE WHEN li.jenis_item = 'Purchase' THEN li.jumlah * COALESCE(li.harga_satuan, p.harga, 0) END), 0),
+      IFNULL(SUM(CASE WHEN li.jenis_item = 'Sample' THEN li.jumlah END), 0), COUNT(CASE WHEN li.jenis_item = 'Tester' THEN 1 END) FROM logbook_items li LEFT JOIN products p ON p.id = li.produk_id WHERE li.logbook_id = l.id)`);
   const st = stale();
-  ok(st === '0', `Flag pertama/membeli seluruh LogBook (data demo + uji) sesuai data aslinya (${st} beda)`);
+  ok(st === '0', `Flag pertama/membeli, tanggal & ringkasan item seluruh LogBook (data demo + uji) sesuai data aslinya (${st} beda)`);
 
   // ---------------------------------------------------------------- tampilan
   const sv = await login('silvy.ba@primaderma.id');
@@ -146,8 +149,8 @@ function expected() {
   migrate();
   ok(down === '90' && cell(NOW, 'konsumen') === '90' && cell(NOW, 'logbook') === 'NULL' && cell(PREV, 'konsumen') === 'NULL' && cell(PREV, 'logbook') === prevLogbook,
     `Migrasi 028 naik-turun: target 90 bulan berjalan pindah ke Data konsumen, bulan lalu tetap "Customer dilayani" (${prevLogbook})`);
-  ok(stale() === '0' && sql("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND index_name = 'idx_lb_visit_konsumen'") === '4',
-    'Migrasi 029 naik-turun: flag pertama/membeli diisi ulang dari data asli + indeks covering terpasang');
+  ok(stale() === '0' && sql("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND index_name = 'idx_lb_visit_ringkas'") === '9',
+    'Migrasi 029–031 naik-turun: flag, tanggal & ringkasan diisi ulang dari data asli + indeks covering terpasang');
 
   ok(errors.length === 0, 'Tanpa error JS: ' + (errors.join(' | ') || '0'));
   await browser.close();

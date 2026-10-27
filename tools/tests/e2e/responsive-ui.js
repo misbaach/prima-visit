@@ -21,7 +21,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const ba = await login('ayu.ba@primaderma.id', 390, 844, true);
   const tabbar = 'nav[aria-label="Menu utama"].md\\:hidden';
   const labels = await ba.$$eval(tabbar + ' li', li => li.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
-  ok(labels.join('|') === 'Beranda|Kunjungan|LogBook|Stok|Menu', 'HP BA: bilah bawah = Beranda · Kunjungan · LogBook · Stok · Menu');
+  ok(labels.join('|') === 'Beranda|LogBook|Stok|Analisis|Menu', 'HP BA: bilah bawah = Beranda · LogBook · Stok · Analisis · Menu (Permohonan di Menu)');
   ok(await ba.locator(tabbar + ' a[aria-current="page"]').textContent().then(t => t.includes('Beranda')), 'Menu aktif ditandai (aria-current) — Beranda');
   const hs = await ba.$$eval(tabbar + ' li > *', els => els.map(e => e.getBoundingClientRect().height));
   ok(hs.every(h => h >= 56), `Target sentuh bilah bawah ≥ 56px (${Math.min(...hs)}px)`);
@@ -30,7 +30,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ba.waitForTimeout(300);
   ok(await ba.evaluate(() => document.getElementById('sidebar').getBoundingClientRect().left >= 0) && await ba.getAttribute(tabbar + ' button[data-sidebar-open]', 'aria-expanded') === 'true'
     && await ba.evaluate(() => document.getElementById('sidebar').contains(document.activeElement)), '"Menu" membuka laci berisi semua menu (aria-expanded, fokus pindah ke laci)');
-  ok((await ba.textContent('#sidebar')).includes('Permohonan Produk') && (await ba.textContent('#sidebar')).includes('Riwayat Kunjungan'), 'Laci memuat menu lain (Permohonan, Riwayat…)');
+  ok((await ba.textContent('#sidebar')).includes('Permohonan Produk') && (await ba.textContent('#sidebar')).includes('Riwayat LogBook'), 'Laci memuat menu lain (Permohonan, Riwayat…)');
   await ba.keyboard.press('Escape'); await ba.waitForTimeout(300);
   ok(await ba.evaluate(() => document.getElementById('sidebar').getBoundingClientRect().right <= 0) && await ba.evaluate(() => document.activeElement.matches('[data-sidebar-open]')), 'Esc menutup laci & fokus kembali ke tombol Menu');
   await ba.goto(B + '/permohonan');
@@ -52,7 +52,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await ba.locator(tabbar).count() === 0 && await ba.isVisible('header [data-sidebar-open]'), 'Form LogBook: bilah bawah disembunyikan (tombol Simpan sendiri), menu lewat tombol di header');
   const save = await ba.$eval('[data-logbook-form] button[type=submit]', e => { const r = e.getBoundingClientRect(); return r.bottom <= innerHeight && r.height >= 44; });
   ok(save, 'Tombol "Simpan LogBook" menempel di bawah layar, ≥ 44px');
-  for (const u of ['dashboard', 'kunjungan', 'stok', 'permohonan/buat', 'riwayat/kunjungan', 'akun/tanda_tangan']) {
+  for (const u of ['dashboard', 'stok', 'permohonan/buat', 'analisis-kulit', 'analisis-kulit/tambah', 'akun/tanda_tangan']) {
     await ba.goto(B + '/' + u);
     if (!(await noHScroll(ba))) ok(false, 'Gulir horizontal di ' + u);
   }
@@ -64,31 +64,24 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(v.length === 0, 'axe HP (daftar permohonan sebagai kartu): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
 
   const tl = await login('bayu.tl@primaderma.id', 390, 844, true);
-  ok((await tl.$$eval(tabbar + ' li', li => li.map(x => x.querySelector(':scope > * > span:last-child').textContent.trim()))).join('|') === 'Beranda|Kunjungan|Jadwal|Stok|Menu', 'HP TL: Beranda · Kunjungan · Jadwal · Stok · Menu');
-  await tl.goto(B + '/jadwal');
-  ok(await tl.isVisible('[data-agenda]') && await tl.isHidden('table[data-matrix]'), 'Jadwal HP: agenda per hari (tabel minggu disembunyikan)');
-  const days = await tl.$$('[data-agenda-day]');
-  ok(days.length === 7, '7 tombol hari');
-  await days[0].click();
-  await tl.waitForTimeout(300);   // tunggu transisi warna tab (150 ms) sebelum cek kontras
-  const panel = await tl.$eval('[data-agenda-panel]:not(.hidden)', p => ({ d: p.dataset.agendaPanel, rows: p.querySelectorAll('li').length }));
-  ok(panel.rows >= 1 && await tl.getAttribute('[data-agenda-day]:first-child', 'aria-selected') === 'true', `Ketuk hari → daftar BA hari itu (${panel.rows} BA)`);
-  ok(await noHScroll(tl), 'Jadwal HP tanpa gulir horizontal');
+  ok((await tl.$$eval(tabbar + ' li', li => li.map(x => x.querySelector(':scope > * > span:last-child').textContent.trim()))).join('|') === 'Beranda|Kunjungan|Stok|Permohonan|Menu', 'HP TL: Beranda · Kunjungan · Stok · Permohonan · Menu');
+  await tl.goto(B + '/kunjungan-tl');
+  ok(await noHScroll(tl), 'Kunjungan Toko (TL) di HP tanpa gulir horizontal');
   v = await axe(tl);
-  ok(v.length === 0, 'axe HP (jadwal agenda): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
+  ok(v.length === 0, 'axe HP (Kunjungan Toko TL): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
 
   const tab = await login('bayu.tl@primaderma.id', 768, 1024, true);
   const rail = 'nav[aria-label="Menu utama"].md\\:flex';
   ok(await tab.isVisible(rail) && await tab.locator('nav.md\\:hidden').count() === 1 && await tab.isHidden('nav.md\\:hidden'), 'Tablet: rel ikon di kiri, bilah bawah tidak tampil');
   const railLabels = await tab.$$eval(rail + ' li', li => li.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
-  ok(railLabels.includes('Riwayat LogBook') && railLabels.includes('Riwayat Kunjungan') && railLabels.includes('Laporan Penjualan'), 'Rel memuat semua menu dengan label lengkap (tidak ambigu)');
+  ok(railLabels.includes('Riwayat LogBook') && railLabels.includes('Performa BA') && railLabels.includes('Laporan Penjualan'), 'Rel memuat semua menu dengan label lengkap (tidak ambigu)');
   ok(await tab.evaluate(() => document.getElementById('sidebar').getBoundingClientRect().right <= 0), 'Sidebar 256px tidak memakan ruang di tablet');
   await tab.goto(B + '/performa');
   ok(await tab.isVisible('[data-perf-sort]'), 'Performa (tablet): pilihan "Urutkan" karena judul kolom tidak tampil di mode kartu');
   await tab.selectOption('[data-perf-sort]', 'nama');
   const names = await tab.$$eval('#perf-table tr[data-row]', rs => rs.map(r => r.dataset.vNama));
   ok(names.join() === [...names].sort((a, c) => a.localeCompare(c, 'id')).join() && await tab.$eval('#perf-table tr[data-row] [data-rank]', e => e.textContent.trim()) === '1', 'Urutkan "Nama (A–Z)" bekerja & peringkat dinomori ulang');
-  for (const u of ['dashboard', 'logbook', 'permohonan', 'master/produk', 'riwayat/kunjungan', 'laporan/penjualan', 'stok']) {
+  for (const u of ['dashboard', 'logbook', 'permohonan', 'master/produk', 'performa', 'laporan/penjualan', 'stok']) {
     await tab.goto(B + '/' + u);
     const wide = await tab.evaluate(() => [...document.querySelectorAll('table[data-cards]')].filter(t => t.scrollWidth > t.parentElement.clientWidth + 2).length);
     if (wide || !(await noHScroll(tab))) ok(false, 'Tablet: tabel/halaman melebar di ' + u);
@@ -114,8 +107,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await d.$eval('table[data-cards] thead', e => getComputedStyle(e).position) !== 'absolute' && await d.isHidden('form[data-filter-form] [data-filter-actions] button[aria-expanded]'), 'Desktop: tabel biasa & filter lengkap (tanpa tombol "Filter")');
   const fsD = await d.$eval('form[data-filter-form] input[name=q]', e => getComputedStyle(e).fontSize);
   ok(fsD === '14px', 'Desktop (mouse): isian tetap ringkas 14px');
-  await d.goto(B + '/jadwal');
-  ok(await d.isVisible('table[data-matrix]') && await d.isHidden('[data-agenda]'), 'Desktop: jadwal tetap tabel minggu');
 
   console.log('\nJS errors: ' + (errors.length ? errors.join('\n') : 'none'));
   if (errors.length) failures++;
