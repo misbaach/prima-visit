@@ -15,8 +15,6 @@ class Analisis_kulit extends MY_Controller {
 
 	const VIEW_PERMS = array('analisis_kulit.import', 'analisis_kulit.view_all');
 	const PAGE = array('title' => 'Analisis Kulit', 'active' => 'analisis_kulit');
-	/** Foto per (pemeriksaan, metrik) tidak pernah berubah → boleh disimpan lama di browser pengguna (private) */
-	const PHOTO_CACHE = 'Cache-Control: private, max-age=2592000, immutable';
 
 	protected $read_only_session = array('foto');
 
@@ -102,11 +100,7 @@ class Analisis_kulit extends MY_Controller {
 		$this->load->library('skin_photo');
 		$path = $this->skin_photo->path($this->skin_analysis_model->photo_of($id, $metrik, $this->_scope()));
 		if ( ! $path) return $this->_not_found();
-		$etag = '"'.substr(sha1($path), 0, 16).'"';
-		array_map('header_remove', array('Pragma', 'Expires'));   // bawaan session/hook keamanan; foto boleh di-cache
-		$this->output->set_header(self::PHOTO_CACHE)->set_header('ETag: '.$etag);
-		if ($this->input->server('HTTP_IF_NONE_MATCH') === $etag) return $this->output->set_status_header(304);
-		$this->output->set_header('Content-Type: image/webp')->set_output(file_get_contents($path));
+		$this->send_photo($path);
 	}
 
 	public function cari_customer()

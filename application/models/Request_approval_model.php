@@ -27,6 +27,13 @@ class Request_approval_model extends MY_Model {
 		return empty($request['tanpa_tl']) ? $steps : array_values(array_diff($steps, array('TL')));
 	}
 
+	/** Tahap pertama (Team Leader; kota tanpa TL: Manager Retail) memverifikasi lampiran sebelum menyetujui */
+	public static function reviews_attachments(array $request)
+	{
+		$has_files = ! empty($request['lampiran_surat']) || ! empty($request['lampiran_kondisi']);
+		return $has_files && $request['status'] === 'Menunggu' && $request['tahap'] === self::steps_of($request)[0];
+	}
+
 	public function first_step($kota_id)
 	{
 		return $this->has_team_leader($kota_id) ? 'TL' : 'MR';
@@ -55,6 +62,7 @@ class Request_approval_model extends MY_Model {
 		$this->_validate_decision($decision, $approver);
 		return $this->_transaction(function () use ($id, $decision, $approver) {
 			$request = $this->_lock_pending($id, $approver['perms']);
+			$this->_check_attachments_reviewed($request, $decision);
 			$this->_record_decision($request, $decision, $approver);
 			return $this->_advance($request, $decision, $approver['id']);
 		}, 'Gagal menyimpan keputusan.');
@@ -68,9 +76,15 @@ class Request_approval_model extends MY_Model {
 		if ($verdict === 'Disetujui' && empty($approver['tanda_tangan_url'])) $this->_conflict('Unggah tanda tangan Anda terlebih dahulu sebelum menyetujui surat.');
 	}
 
+	protected function _check_attachments_reviewed(array $request, array $decision)
+	{
+		if ($decision['keputusan'] !== 'Disetujui' || ! empty($decision['lampiran_ok']) || ! self::reviews_attachments($request)) return;
+		$this->_conflict('Periksa lampiran surat '.$request['nomor'].' lalu centang "Lampiran sudah saya periksa" sebelum menyetujui. Lampiran tidak sesuai? Tolak surat ini.');
+	}
+
 	protected function _lock_pending($id, array $perms)
 	{
-		$this->db->select('id, nomor, status, tahap, jalur')->where('id', (int) $id);
+		$this->db->select('id, nomor, status, tahap, jalur, tanpa_tl, lampiran_surat, lampiran_kondisi')->where('id', (int) $id);
 		$this->where_store('store_id');
 		$request = $this->_get_for_update('stock_requests');
 		if ( ! $request) $this->_conflict('Surat permohonan tidak ditemukan.');

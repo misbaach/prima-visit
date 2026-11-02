@@ -53,6 +53,18 @@ env.sql = q => execFileSync(env.MYSQL, ['-u' + DB_USER, '-h127.0.0.1', DB, '-N',
 env.lastStore = ba => +env.sql(`SELECT v.store_id FROM visits v JOIN users u ON u.id = v.ba_id WHERE ${/@/.test(ba) ? `u.email = '${ba}'` : `u.id = ${+ba}`}
   ORDER BY v.tanggal DESC, v.id DESC LIMIT 1`);
 
+/** window.api di halaman p (sesi pengguna itu); nilai '@foto' diganti foto JPEG kecil buatan kanvas (mis. lampiran permohonan) */
+env.api = (p, url, data) => p.evaluate(async ([u, d]) => {
+  for (const k of Object.keys(d)) {
+    if (d[k] !== '@foto') continue;
+    const c = Object.assign(document.createElement('canvas'), { width: 320, height: 240 });
+    const g = c.getContext('2d');
+    g.fillStyle = '#cc3344'; g.fillRect(0, 0, 320, 240);
+    d[k] = new File([await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8))], 'foto.jpg', { type: 'image/jpeg' });
+  }
+  return api(u, d);
+}, [url, data || {}]);
+
 /** Path berkas contoh di tools/tests/fixtures */
 env.fixture = name => env.FIXTURES + '/' + name;
 

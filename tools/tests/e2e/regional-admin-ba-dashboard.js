@@ -16,7 +16,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     await p.click('button[type=submit]'); await p.waitForURL(/dashboard/);
     return p;
   }
-  const api = (p, url, data) => p.evaluate(([u, d]) => api(u, d), [url, data || {}]);
+  const api = env.api;
   const axe = async p => { await p.evaluate(AXE); return p.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(x => x.id + ' ' + x.nodes[0].target.join(' '))); };
 
   const jatim = sql("SELECT GROUP_CONCAT(id ORDER BY id) FROM cities WHERE provinsi_kode='35'");
@@ -65,11 +65,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok((await bayu.$$eval('#pilih-toko optgroup', g => g.map(x => x.label))).join(',') === 'Kediri', 'Team Leader tetap satu kota (Kediri)');
 
   const keisha = await login('keisha.ba@primaderma.id', { width: 390, height: 844 });
-  x = await api(keisha, 'permohonan/simpan', { store_id: 8, keperluan: 'Stok produk jual menipis jelang promo', 'items[0][produk_id]': pid, 'items[0][jumlah]': 6 });
+  x = await api(keisha, 'permohonan/simpan', { store_id: 8, keperluan: 'Stok produk jual menipis jelang promo', 'items[0][produk_id]': pid, 'items[0][jumlah]': 6, lampiran_surat: '@foto' });
   const sby = sql('SELECT MAX(id) FROM stock_requests');
   const kanya = await login('kanya.tl@primaderma.id');
   const sinta = await login('sinta.mr@primaderma.id');
-  await api(kanya, 'permohonan/setujui/' + sby);
+  await api(kanya, 'permohonan/setujui/' + sby, { lampiran_ok: 1 });
   await api(sinta, 'permohonan/setujui/' + sby);
   ok(x.ok && sql(`SELECT CONCAT(status,'|',tahap) FROM stock_requests WHERE id=${sby}`) === 'Menunggu|AW', 'Surat toko Surabaya sampai tahap Admin Wilayah');
   await fajar.goto(B + '/permohonan?status=aksi');

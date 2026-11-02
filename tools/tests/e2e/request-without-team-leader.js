@@ -15,7 +15,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     await p.click('button[type=submit]'); await p.waitForURL(/dashboard/);
     return p;
   }
-  const api = (p, url, data) => p.evaluate(([u, d]) => api(u, d), [url, data || {}]);
+  const api = env.api;
   const req = id => sql(`SELECT CONCAT(status,'|',IFNULL(tahap,'-'),'|',tanpa_tl) FROM stock_requests WHERE id=${id}`);
 
   const admin = await login('rina.admin@primaderma.id');
@@ -30,7 +30,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const deca = await login('deca.ba@primaderma.id', 'AwalSandi123');
   await deca.goto(B + '/permohonan/buat');
   ok(/Kota Anda belum punya Team Leader/.test(await deca.textContent('main')), 'Form surat: BA diberi tahu suratnya langsung ke Manager Retail');
-  x = await api(deca, 'permohonan/simpan', { store_id: toko, keperluan: 'Tester habis di toko Malang.', 'items[0][produk_id]': 23, 'items[0][jumlah]': 2, 'items[1][produk_id]': 35, 'items[1][jumlah]': 20 });
+  x = await api(deca, 'permohonan/simpan', { store_id: toko, keperluan: 'Tester habis di toko Malang.', 'items[0][produk_id]': 23, 'items[0][jumlah]': 2, 'items[1][produk_id]': 35, 'items[1][jumlah]': 20, lampiran_kondisi: '@foto' });
   const std = sql('SELECT MAX(id) FROM stock_requests');
   ok(x.ok && req(std) === 'Menunggu|MR|1', `Surat tester/sample #${std}: tahap pertama Manager Retail, tanpa_tl = 1`);
   await deca.goto(B + '/permohonan/lihat/' + std);
@@ -42,16 +42,16 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(!x.ok && req(std) === 'Menunggu|MR|1', 'Team Leader kota lain tidak bisa memutuskan surat Malang');
   const sinta = await login('sinta.mr@primaderma.id');
   ok(await sinta.locator(`[data-mr-queue] a[href$="/permohonan/lihat/${std}"]`).count() === 1, 'Dashboard Manager Retail: surat Malang langsung masuk antrean');
-  x = await api(sinta, 'permohonan/setujui/' + std);
+  x = await api(sinta, 'permohonan/setujui/' + std, { lampiran_ok: 1 });
   ok(x.ok && req(std).startsWith('Disetujui|-|'), 'Manager Retail menyetujui → surat tester/sample selesai');
   await deca.goto(B + '/permohonan/lihat/' + std);
   ok(await deca.locator('[data-surat] img[alt^="Tanda tangan"]').count() === 2, 'Surat selesai: 2 tanda tangan (pemohon & Manager Retail)');
 
   const outboxBefore = fs.existsSync(env.OUTBOX) ? fs.readdirSync(env.OUTBOX) : [];
-  x = await api(deca, 'permohonan/simpan', { store_id: toko, keperluan: 'Restock produk jual.', 'items[0][produk_id]': 1, 'items[0][jumlah]': 6 });
+  x = await api(deca, 'permohonan/simpan', { store_id: toko, keperluan: 'Restock produk jual.', 'items[0][produk_id]': 1, 'items[0][jumlah]': 6, lampiran_surat: '@foto' });
   const jual = sql('SELECT MAX(id) FROM stock_requests');
   ok(x.ok && req(jual) === 'Menunggu|MR|1', `Surat produk jual #${jual}: mulai di Manager Retail`);
-  x = await api(sinta, 'permohonan/setujui/' + jual);
+  x = await api(sinta, 'permohonan/setujui/' + jual, { lampiran_ok: 1 });
   ok(x.ok && req(jual) === 'Menunggu|AW|1', 'Manager Retail → lanjut Admin Wilayah');
   const fajar = await login('fajar.aw@primaderma.id');
   x = await api(fajar, 'permohonan/setujui/' + jual);
@@ -87,7 +87,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(/LogBook hari ini/.test(main) && /Menunggu Validasi Anda/.test(main) && /belum punya Team Leader: Malang\./.test(main), 'Dashboard Manager Retail: ringkasan BA kota tanpa TL (Malang) + antrean surat');
 
   x = await api(admin, 'pengguna/simpan', { nama_lengkap: 'April Arza', email: 'april.tl@primaderma.id', role: 'tl', kota_id: kota, password: 'AwalSandi123', status_aktif: 1 });
-  x = await api(deca, 'permohonan/simpan', { store_id: toko, keperluan: 'Sample untuk event.', 'items[0][produk_id]': 36, 'items[0][jumlah]': 10 });
+  x = await api(deca, 'permohonan/simpan', { store_id: toko, keperluan: 'Sample untuk event.', 'items[0][produk_id]': 36, 'items[0][jumlah]': 10, lampiran_kondisi: '@foto' });
   const after = sql('SELECT MAX(id) FROM stock_requests');
   ok(x.ok && req(after) === 'Menunggu|TL|0', 'Setelah ada Team Leader Malang: surat baru mulai di Team Leader (tanpa_tl = 0)');
   ok(req(std).endsWith('|1'), 'Surat lama tetap tercatat tanpa Team Leader');
