@@ -2,7 +2,8 @@
 /**
  * Detail surat permohonan + alur persetujuan bertingkat.
  * Variabel: $r (Stock_request_model::find), $surat (HTML isi surat), $can_decide (tahap berjalan = tahap pengguna),
- *           $can_store (boleh menggambar TTD toko), $can_email (boleh kirim ulang email), $penerima (email tujuan), $my_ttd
+ *           $can_store (boleh menggambar TTD toko), $can_email (boleh kirim ulang email), $penerima (email tujuan), $my_ttd,
+ *           $lampiran (Stock_request_model::attachments), $periksa (tahap pertama: wajib centang "lampiran sudah diperiksa" sebelum menyetujui)
  */
 $actions = '<a href="'.site_url('permohonan').'" class="'.UI_BTN.'">'.icon('arrow-left', 'h-4 w-4').' Kembali</a>'
 	.'<a href="'.site_url('permohonan/pdf/'.$r['id']).'" class="'.UI_BTN.'" data-pdf>'.icon('download', 'h-4 w-4').' Ekspor PDF</a>';
@@ -87,6 +88,22 @@ $dot = array(
 			<?php endif; ?>
 		</section>
 
+		<?php if ($lampiran): ?>
+			<!-- Lampiran (tidak dicetak di surat) -->
+			<section class="<?= UI_CARD ?> p-5" aria-labelledby="lampiran-title" data-lampiran-card>
+				<h2 id="lampiran-title" class="flex items-center gap-2 text-base font-semibold text-ink-900"><?= icon('paperclip', 'h-5 w-5 text-ink-500') ?> Lampiran</h2>
+				<p class="mt-1 text-xs text-ink-600">Tidak dicetak di surat. Ketuk foto untuk melihat ukuran penuh.</p>
+				<div class="mt-3 grid grid-cols-2 gap-3">
+					<?php foreach ($lampiran as $l): ?>
+						<a href="<?= $l['url'] ?>" target="_blank" rel="noopener" class="group block min-w-0" data-lampiran-item="<?= $l['jenis'] ?>">
+							<img src="<?= $l['url'] ?>" alt="<?= html_escape($l['judul'].' surat '.$r['nomor']) ?>" loading="lazy" class="aspect-[3/4] w-full rounded-md border border-line-200 bg-line-100 object-cover transition-opacity group-hover:opacity-90">
+							<span class="mt-1 block text-xs font-medium text-ink-700 group-hover:text-accent-strong"><?= html_escape($l['judul']) ?></span>
+						</a>
+					<?php endforeach; ?>
+				</div>
+			</section>
+		<?php endif; ?>
+
 		<?php if ($can_decide): ?>
 			<!-- Keputusan tahap pengguna -->
 			<section class="<?= UI_CARD ?> p-5" data-decide>
@@ -105,9 +122,16 @@ $dot = array(
 				$next   = isset($r['steps'][$i_step + 1]) ? $r['steps'][$i_step + 1] : NULL;
 				$after  = $next === NULL ? 'Surat selesai disetujui.' : ($next === 'TOKO' ? 'Surat lanjut ke tanda tangan toko oleh '.$r['ba_nama'].'.' : 'Surat lanjut ke '.$step_title[$next].'.');
 				?>
+				<?php if ($periksa): ?>
+					<label class="mt-4 flex cursor-pointer items-start gap-3 rounded-lg border border-line-200 bg-paper p-3 text-sm text-ink-700" data-periksa>
+						<input type="checkbox" class="mt-0.5 h-5 w-5 shrink-0" data-periksa-check>
+						<span>Lampiran sudah saya periksa: <?= html_escape(strtolower(implode(' dan ', array_column($lampiran, 'judul')))) ?> terbaca dan sesuai dengan isi surat ini.</span>
+					</label>
+					<p class="mt-2 text-xs text-ink-600">Lampiran tidak jelas atau tidak sesuai? Tolak surat ini — <?= html_escape($r['ba_nama']) ?> membuat surat baru dengan lampiran yang benar.</p>
+				<?php endif; ?>
 				<div class="mt-4 grid grid-cols-2 gap-2">
 					<button type="button" class="<?= UI_BTN_DANGER_OUTLINE ?>" data-modal-open="#reject-modal"><?= icon('x-circle', 'h-4 w-4') ?> Tolak</button>
-					<button type="button" class="<?= UI_BTN_PRIMARY ?>" <?= $my_ttd ? '' : 'disabled' ?> data-approve
+					<button type="button" class="<?= UI_BTN_PRIMARY ?>" <?= $my_ttd && ! $periksa ? '' : 'disabled' ?> data-approve <?= $periksa ? 'data-needs-check' : '' ?>
 						data-confirm="Surat <?= html_escape($r['nomor']) ?> disetujui dengan tanda tangan Anda. <?= html_escape($after) ?>"
 						data-confirm-tone="primary" data-confirm-title="Setujui surat permohonan?" data-confirm-ok="Setujui &amp; Tanda Tangani" data-confirm-url="permohonan/setujui/<?= $r['id'] ?>"><?= icon('check-circle', 'h-4 w-4') ?> Setujui</button>
 				</div>
@@ -213,5 +237,5 @@ $dot = array(
 		</div>
 	</form>
 </div>
-<?= page_script('permohonan-lihat') ?>
 <?php endif; ?>
+<?= page_script('permohonan-lihat') ?>

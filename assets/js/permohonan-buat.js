@@ -25,6 +25,26 @@ document.addEventListener("DOMContentLoaded", function () {
 			group.querySelectorAll('[data-qty]').forEach(function (q) { qty += parseInt(q.value, 10) || 0; });
 		});
 		form.querySelector('[data-summary]').textContent = total ? total + ' produk · ' + qty.toLocaleString('id-ID') + ' unit diminta' : 'Belum ada produk dipilih.';
+		attachments();
+	}
+	// Lampiran wajib mengikuti jenis produk: Produk Jual → foto surat manual; Tester/Sample → satu foto kondisi.
+	// Lampiran yang tidak wajib disembunyikan & dinonaktifkan (tidak ikut terkirim).
+	function attachments() {
+		var jual = !!form.querySelector('[data-group="Jual"] [data-item]');
+		var std = !!form.querySelector('[data-group="Tester"] [data-item], [data-group="Sample"] [data-item]');
+		[['lampiran_surat', jual], ['lampiran_kondisi', std]].forEach(function (a) {
+			var field = form.querySelector('[data-attach="' + a[0] + '"]');
+			field.classList.toggle('hidden', !a[1]);
+			field.querySelector('[data-photo-input]').disabled = !a[1];
+		});
+		form.querySelector('[data-attach-empty]').classList.toggle('hidden', jual || std);
+	}
+	function missingAttachments() {
+		var missing = {};
+		form.querySelectorAll('[data-attach]:not(.hidden) [data-photo-input]').forEach(function (input) {
+			if (!input.files.length) missing[input.name] = input.closest('[data-attach]').dataset.missing;
+		});
+		return missing;
 	}
 	// Label pilihan produk; produk jual ditambah stok saat ini di toko yang dipilih
 	function label(key, p) {
@@ -86,6 +106,9 @@ document.addEventListener("DOMContentLoaded", function () {
 	form.addEventListener('input', function (e) { if (e.target.matches('[data-qty]')) refresh(); });
 	form.addEventListener('ajax:before', function (e) {
 		if (!form.querySelector('[data-item]')) { e.preventDefault(); showToast('Tambahkan minimal satu produk yang diminta.', true); return; }
+		if (photoBusy(form)) { e.preventDefault(); showToast('Tunggu sebentar, foto lampiran masih diproses.', true); return; }
+		var missing = missingAttachments();
+		if (Object.keys(missing).length) { e.preventDefault(); showFieldErrors(form, missing); showToast(missing[Object.keys(missing)[0]], true); return; }
 		if (!hasSign) {
 			e.preventDefault();
 			signErr.classList.remove('hidden');

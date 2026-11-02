@@ -267,6 +267,7 @@
 
 	/* ---------- Dialog konfirmasi ---------- */
 	// <button data-confirm="Hapus toko ini?" data-confirm-title="Hapus toko" data-confirm-url="master/hapus/toko/3" data-confirm-remove="tr">
+	// data-confirm-data='{"x":1}' (opsional) ikut dikirim ke data-confirm-url
 	var pendingConfirm = null;
 	document.addEventListener('click', function (e) {
 		var btn = e.target.closest('[data-confirm]');
@@ -317,7 +318,7 @@
 			Promise.resolve(btn.__onConfirm()).then(function () { setBusy(accept, false); closeModal('#confirm-modal'); pendingConfirm = null; });
 		} else if (btn.dataset.confirmUrl) {
 			setBusy(accept, true);
-			api(btn.dataset.confirmUrl, {}).then(function (json) { setBusy(accept, false); handleResponse(json); done(json); });
+			api(btn.dataset.confirmUrl, btn.dataset.confirmData ? JSON.parse(btn.dataset.confirmData) : {}).then(function (json) { setBusy(accept, false); handleResponse(json); done(json); });
 		} else {
 			done({ ok: true });
 		}

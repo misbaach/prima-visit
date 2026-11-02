@@ -8,6 +8,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Master_model           $master_model
  * @property Signature              $signature
  * @property Request_letter         $request_letter
+ * @property Photo_upload           $photo_upload
  */
 class Permohonan extends MY_Controller {
 
@@ -21,6 +22,8 @@ class Permohonan extends MY_Controller {
 		'jabatan' => array('Jabatan', 'trim|max_length[100]'),
 		'ttd'     => array('Tanda tangan', 'required'),
 	);
+
+	protected $read_only_session = array('lampiran');
 
 	public function __construct()
 	{
@@ -56,9 +59,20 @@ class Permohonan extends MY_Controller {
 		$this->require_post();
 		if ( ! $this->validate(self::CREATE_RULES)) return;
 		$items   = $this->input->post('items');
-		$id      = $this->stock_request_model->create($this->user, $this->input->post(array('store_id', 'keperluan')), is_array($items) ? $items : array());
+		$id      = $this->_create_with_attachments(is_array($items) ? $items : array());
 		$request = $this->stock_request_model->find($id);
 		$this->json_ok('Surat permohonan '.$request['nomor'].' terkirim ke '.$request['kepada'][0].'.', array('redirect' => site_url('permohonan/lihat/'.$id)));
+	}
+
+	/** Foto lampiran (surat manual / kondisi tester) — hanya bagi yang boleh melihat surat ini */
+	public function lampiran($id = 0, $kind = '')
+	{
+		$request = $this->_find_or_404($id);
+		$field   = isset(Stock_request_model::ATTACHMENT_KINDS[$kind]) ? Stock_request_model::ATTACHMENT_KINDS[$kind] : NULL;
+		$this->load->library('photo_upload');
+		$file = $field ? $this->photo_upload->path($request[$field]) : NULL;
+		if ( ! $file) return $this->_not_found();
+		$this->send_photo($file);
 	}
 
 	public function lihat($id = 0)
@@ -115,6 +129,43 @@ class Permohonan extends MY_Controller {
 			->set_output($this->request_letter->pdf($request));
 	}
 
+	/** Simpan foto lampiran yang wajib, lalu surat; foto dihapus lagi bila surat gagal dibuat */
+	protected function _create_with_attachments(array $items)
+	{
+		$files = $this->_save_attachments($this->stock_request_model->attachment_needs($items));
+		try{
+			return $this->stock_request_model->create($this->user, $this->input->post(array('store_id', 'keperluan')) + $files, $items);
+		}
+		catch (Exception $e){
+			array_map(array($this->photo_upload, 'delete'), $files);
+			throw $e;
+		}
+	}
+
+	/** @param array $needs field => judul lampiran yang wajib */
+	protected function _save_attachments(array $needs)
+	{
+		$this->load->library('photo_upload');
+		$this->_require_files($needs);
+		$saved = array();
+		try{
+			foreach ($needs as $field => $label) $saved[$field] = $this->_for_field($field, function () use ($field, $label) { return $this->photo_upload->save($this->photo_upload->posted($field), 'permohonan', $label); });
+		}
+		catch (Domain_exception $e){
+			array_map(array($this->photo_upload, 'delete'), $saved);
+			throw $e;
+		}
+		return $saved;
+	}
+
+	/** Semua lampiran yang belum dipilih dilaporkan sekaligus, per field */
+	protected function _require_files(array $needs)
+	{
+		$missing = array();
+		foreach ($needs as $field => $label) if ( ! $this->photo_upload->posted($field)) $missing[$field] = $label.' wajib dilampirkan.';
+		if ($missing) throw new Domain_exception(reset($missing), $missing);
+	}
+
 	protected function _list_query()
 	{
 		$status = (string) $this->input->get('status');
@@ -143,7 +194,7 @@ class Permohonan extends MY_Controller {
 	protected function _detail_data(array $request)
 	{
 		$decide = $request['status'] === 'Menunggu' && in_array($request['tahap'], Request_approval_model::steps_for($this->perms), TRUE);
-		return array(
+		return $this->_attachment_data($request, $decide) + array(
 			'r'           => $request,
 			'surat'       => $this->request_letter->html($request, FALSE),
 			'step_labels' => Request_approval_model::STEP_LABELS,
@@ -155,11 +206,17 @@ class Permohonan extends MY_Controller {
 		);
 	}
 
+	/** Lampiran surat; tahap pertama wajib mencentang "sudah diperiksa" sebelum menyetujui */
+	protected function _attachment_data(array $request, $decide)
+	{
+		return array('lampiran' => Stock_request_model::attachments($request), 'periksa' => $decide && Request_approval_model::reviews_attachments($request));
+	}
+
 	protected function _decide($id, $verdict)
 	{
 		$this->require_perm(Permission_model::REQUEST_APPROVE);
 		$this->require_post();
-		$decision = array('keputusan' => $verdict, 'alasan' => (string) $this->input->post('alasan'));
+		$decision = array('keputusan' => $verdict, 'alasan' => (string) $this->input->post('alasan'), 'lampiran_ok' => (bool) $this->input->post('lampiran_ok'));
 		$result   = $this->request_approval_model->decide($id, $decision, $this->user + array('perms' => $this->perms));
 		$this->json_ok($this->_decision_message($this->stock_request_model->find($id), $verdict, $result), array('reload' => TRUE));
 	}

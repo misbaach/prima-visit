@@ -11,6 +11,9 @@ class Stock_request_model extends MY_Model {
 	const MAX_ITEMS = 50;
 	const MAX_QTY   = 9999;
 	const STATUSES = array('Menunggu', 'Disetujui', 'Ditolak');
+	/** Lampiran wajib: field → judul. Surat manual bila ada Produk Jual; satu foto kondisi bila ada Tester/Sample */
+	const ATTACHMENTS = array('lampiran_surat' => 'Foto surat permohonan manual', 'lampiran_kondisi' => 'Foto kondisi tester/sample');
+	const ATTACHMENT_KINDS = array('surat' => 'lampiran_surat', 'kondisi' => 'lampiran_kondisi');
 
 	public function __construct()
 	{
@@ -46,8 +49,9 @@ class Stock_request_model extends MY_Model {
 		if (empty($ba['tanda_tangan_url'])) throw new Domain_exception('Buat tanda tangan Anda terlebih dahulu — tanda tangan pemohon wajib ada di surat.');
 		$store = $this->_store_of_ba($letter['store_id'], $ba);
 		$lines = $this->_clean_items($items);
-		return $this->_transaction(function () use ($ba, $store, $letter, $lines) {
-			$id = $this->_insert_request($ba, $store, array('keperluan' => $letter['keperluan'], 'jalur' => $lines['jual'] ? 'jual' : 'standar',
+		$files = $this->_attachments_of($letter, $lines);
+		return $this->_transaction(function () use ($ba, $store, $letter, $lines, $files) {
+			$id = $this->_insert_request($ba, $store, $files + array('keperluan' => $letter['keperluan'], 'jalur' => $lines['jual'] ? 'jual' : 'standar',
 				'tahap' => $this->request_approval_model->first_step($store['kota_id'])));
 			$this->db->insert_batch('stock_request_items', array_map(function ($row) use ($id) { return $row + array('request_id' => $id); }, array_values($lines['items'])));
 			return $id;
@@ -65,17 +69,49 @@ class Stock_request_model extends MY_Model {
 	}
 
 	/**
+	 * Lampiran yang wajib untuk daftar produk ini (field => judul); juga memvalidasi produknya
+	 * @param array $items items[] dari form
+	 */
+	public function attachment_needs(array $items)
+	{
+		$lines = $this->_clean_items($items);
+		return array_intersect_key(self::ATTACHMENTS, array_filter(array('lampiran_surat' => $lines['jual'], 'lampiran_kondisi' => $lines['standar'])));
+	}
+
+	/** Path foto lampiran yang wajib (sudah disimpan controller); yang tidak wajib diabaikan */
+	protected function _attachments_of(array $letter, array $lines)
+	{
+		$files = array();
+		foreach (array('lampiran_surat' => $lines['jual'], 'lampiran_kondisi' => $lines['standar']) as $field => $needed){
+			if ( ! $needed) continue;
+			if (empty($letter[$field])) throw new Domain_exception(self::ATTACHMENTS[$field].' wajib dilampirkan.', array($field => self::ATTACHMENTS[$field].' wajib dilampirkan.'));
+			$files[$field] = $letter[$field];
+		}
+		return $files;
+	}
+
+	/** Lampiran yang ada pada surat → [jenis, judul, url]; surat lama tanpa lampiran → array kosong */
+	public static function attachments(array $request)
+	{
+		$list = array();
+		foreach (self::ATTACHMENT_KINDS as $kind => $field){
+			if ( ! empty($request[$field])) $list[] = array('jenis' => $kind, 'judul' => self::ATTACHMENTS[$field], 'url' => site_url('permohonan/lampiran/'.$request['id'].'/'.$kind));
+		}
+		return $list;
+	}
+
+	/**
 	 * @return array
 	 */
 	protected function _clean_items(array $items)
 	{
 		$this->load->model('master_model');
 		$products = $this->master_model->products(NULL, TRUE);
-		$lines    = array('items' => array(), 'jual' => FALSE);
+		$lines    = array('items' => array(), 'jual' => FALSE, 'standar' => FALSE);
 		foreach ($items as $item){
 			$line = $this->_clean_item($item, $products);
 			if ( ! $line) continue;
-			$lines['jual']  = $lines['jual'] || $products[$line['produk_id']]['jenis'] === 'Jual';
+			$lines[$products[$line['produk_id']]['jenis'] === 'Jual' ? 'jual' : 'standar'] = TRUE;
 			$lines['items'] = $this->_merge_item($lines['items'], $line);
 		}
 		$this->_validate_item_count(count($lines['items']));
@@ -114,6 +150,7 @@ class Stock_request_model extends MY_Model {
 	{
 		$this->db->insert('stock_requests', array(
 			'ba_id' => (int) $ba['id'], 'store_id' => (int) $store['id'], 'keperluan' => trim($letter['keperluan']), 'ttd_pemohon_file' => $ba['tanda_tangan_url'],
+			'lampiran_surat' => isset($letter['lampiran_surat']) ? $letter['lampiran_surat'] : NULL, 'lampiran_kondisi' => isset($letter['lampiran_kondisi']) ? $letter['lampiran_kondisi'] : NULL,
 			'jalur' => $letter['jalur'], 'tanpa_tl' => (int) ($letter['tahap'] !== 'TL'), 'status' => 'Menunggu', 'tahap' => $letter['tahap'],
 			'dibuat_pada' => date('Y-m-d H:i:s'),
 		));

@@ -48,6 +48,28 @@ $groups = array(
 		</section>
 	<?php endforeach; ?>
 
+	<!-- Lampiran wajib sesuai jenis produk yang diminta; diperiksa tahap pertama, tidak dicetak di surat -->
+	<section class="<?= UI_CARD ?> p-5" aria-labelledby="lampiran-title" data-attachments>
+		<div class="flex items-start gap-2">
+			<span class="mt-0.5 text-ink-500"><?= icon('paperclip', 'h-5 w-5') ?></span>
+			<div>
+				<h2 id="lampiran-title" class="text-base font-semibold text-ink-900">Lampiran</h2>
+				<p class="text-sm text-ink-600">Diperiksa <?= $tanpa_tl ? 'Manager Retail' : 'Team Leader' ?> sebelum surat disetujui. Lampiran tidak dicetak di surat.</p>
+			</div>
+		</div>
+		<p class="mt-3 text-sm text-ink-500" data-attach-empty>Pilih produk terlebih dahulu — lampiran yang wajib menyesuaikan jenis produk yang diminta.</p>
+		<div class="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2">
+			<?php
+			$this->load->view('partials/photo_input', array('name' => 'lampiran_surat', 'label' => 'Foto surat permohonan manual', 'class' => 'hidden',
+				'hint' => 'Wajib untuk Produk Jual: surat permohonan barang yang sudah diisi tangan dan ditandatangani. Pastikan seluruh halaman masuk dan tulisannya terbaca.',
+				'attrs' => 'data-attach="lampiran_surat" data-missing="Foto surat permohonan manual wajib dilampirkan."'));
+			$this->load->view('partials/photo_input', array('name' => 'lampiran_kondisi', 'label' => 'Foto kondisi tester/sample', 'class' => 'hidden',
+				'hint' => 'Wajib untuk Tester/Sample: satu foto yang memperlihatkan kondisi tester/sample saat ini di toko.',
+				'attrs' => 'data-attach="lampiran_kondisi" data-missing="Foto kondisi tester/sample wajib dilampirkan."'));
+			?>
+		</div>
+	</section>
+
 	<!-- Tanda tangan pemohon: wajib, dibubuhkan otomatis di surat -->
 	<section class="<?= UI_CARD ?> p-5" aria-labelledby="ttd-pemohon" data-my-sign>
 		<div class="flex flex-wrap items-center justify-between gap-3">
@@ -120,5 +142,6 @@ $groups = array(
 </template>
 
 <?= page_data('permohonan-buat-data', array('products' => $products, 'stok' => $stok, 'hasSign' => (bool) $my_ttd, 'signedButtonClass' => UI_BTN.' shrink-0')) ?>
+<?= page_script('photo-input') ?>
 <?= page_script('permohonan-buat') ?>
 <?php endif; ?>

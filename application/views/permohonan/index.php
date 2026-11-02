@@ -66,7 +66,13 @@ $tabs += array('' => 'Semua', 'Menunggu' => 'Diproses', 'Disetujui' => 'Disetuju
 								<?php if ($r['status'] === 'Ditolak' && $r['pemutus']): ?><p class="mt-1 text-xs text-ink-600">oleh <?= html_escape($r['pemutus']) ?></p><?php endif; ?>
 							</td>
 							<td class="<?= UI_TD ?> whitespace-nowrap text-right">
-								<a href="<?= site_url('permohonan/lihat/'.$r['id']) ?>" class="text-sm font-medium text-accent-strong hover:text-brand-pink-800"><?= $r['perlu_aksi'] ? ($r['tahap'] === 'TOKO' ? 'Minta TTD toko' : 'Tinjau') : 'Lihat' ?></a>
+								<div class="flex items-center justify-end gap-1">
+									<?php $lampiran = Stock_request_model::attachments($r); if ($lampiran): ?>
+										<button type="button" class="<?= UI_ICON_BTN ?>" title="Lihat lampiran" aria-label="Lihat lampiran surat <?= html_escape($r['nomor']) ?>"
+											data-lampiran="<?= html_escape(json_encode(array('nomor' => $r['nomor'], 'items' => $lampiran))) ?>"><?= icon('eye', 'h-5 w-5') ?></button>
+									<?php endif; ?>
+									<a href="<?= site_url('permohonan/lihat/'.$r['id']) ?>" class="text-sm font-medium text-accent-strong hover:text-brand-pink-800"><?= $r['perlu_aksi'] ? ($r['tahap'] === 'TOKO' ? 'Minta TTD toko' : 'Tinjau') : 'Lihat' ?></a>
+								</div>
 							</td>
 						</tr>
 					<?php endforeach; ?>
@@ -76,3 +82,15 @@ $tabs += array('' => 'Semua', 'Menunggu' => 'Diproses', 'Disetujui' => 'Disetuju
 		<?php $this->load->view('partials/pagination', array('page_no' => $page_no, 'pages' => $pages, 'total' => $total, 'per_page' => 15, 'base' => 'permohonan')); ?>
 	<?php endif; ?>
 </section>
+
+<!-- Lampiran surat (foto surat manual / kondisi tester), diisi permohonan-index.js dari tombol mata -->
+<div id="lampiran-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-4 sm:items-center" data-modal role="dialog" aria-modal="true" aria-labelledby="lampiran-modal-title">
+	<div class="flex max-h-full w-full max-w-3xl flex-col rounded-lg bg-white shadow-xl">
+		<div class="flex items-center justify-between border-b border-line-200 px-5 py-4">
+			<h3 id="lampiran-modal-title" class="text-base font-semibold text-ink-900">Lampiran <span data-lampiran-nomor></span></h3>
+			<button type="button" class="<?= UI_ICON_BTN ?>" data-modal-close aria-label="Tutup"><?= icon('x', 'h-5 w-5') ?></button>
+		</div>
+		<div class="scrollbar-thin grid grid-cols-1 gap-5 overflow-y-auto px-5 py-4 sm:grid-cols-2" data-lampiran-list></div>
+	</div>
+</div>
+<?= page_script('permohonan-index') ?>

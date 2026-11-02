@@ -34,7 +34,7 @@ const XSS = 'Uji<img src=x data-pwn onerror=alert(1)>"\'><svg data-pwn onload=al
     await p.click('button[type=submit]'); await p.waitForURL(/dashboard/);
     return p;
   }
-  const api = (p, url, data) => p.evaluate(([u, d]) => api(u, d), [url, data || {}]);
+  const api = env.api;
   const users = () => sql('SELECT COUNT(*) FROM users');
   const before = { users: users(), tables: sql("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()") };
 
@@ -91,7 +91,7 @@ const XSS = 'Uji<img src=x data-pwn onerror=alert(1)>"\'><svg data-pwn onload=al
   x = await api(tl, 'kunjungan-tl/check_out', { catatan: XSS });
   ok(x.ok, 'Catatan kunjungan TL berisi tag diterima sebagai teks');
   const ba = await login('ayu.ba@primaderma.id');
-  x = await api(ba, 'permohonan/simpan', { store_id: sql('SELECT id FROM stores WHERE kota_id=1 AND status_aktif=1 ORDER BY id LIMIT 1'), keperluan: XSS, 'items[0][produk_id]': 23, 'items[0][jumlah]': 1 });
+  x = await api(ba, 'permohonan/simpan', { store_id: sql('SELECT id FROM stores WHERE kota_id=1 AND status_aktif=1 ORDER BY id LIMIT 1'), keperluan: XSS, 'items[0][produk_id]': 23, 'items[0][jumlah]': 1, lampiran_kondisi: '@foto' });
   const req = sql('SELECT MAX(id) FROM stock_requests');
   ok(x.ok, 'Keperluan surat berisi tag diterima sebagai teks');
 

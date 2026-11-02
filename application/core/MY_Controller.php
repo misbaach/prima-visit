@@ -290,6 +290,16 @@ class MY_Controller extends CI_Controller {
 			->set_output($this->xlsx_writer->build($header, $rows, $title));
 	}
 
+	/** Foto WebP yang sudah lolos cek izin; isinya tidak pernah berubah → boleh disimpan lama di browser pengguna (private) */
+	protected function send_photo($file)
+	{
+		$etag = '"'.substr(sha1($file), 0, 16).'"';
+		array_map('header_remove', array('Pragma', 'Expires'));   // bawaan session/hook keamanan; foto boleh di-cache
+		$this->output->set_header('Cache-Control: private, max-age=2592000, immutable')->set_header('ETag: '.$etag);
+		if ($this->input->server('HTTP_IF_NONE_MATCH') === $etag) return $this->output->set_status_header(304);
+		$this->output->set_header('Content-Type: image/webp')->set_output(file_get_contents($file));
+	}
+
 	/**
 	 * @param string $view
 	 * @param array  $data
