@@ -427,7 +427,7 @@
 			shown = opts.filter(function (o) { return words.every(function (w) { return o.key.indexOf(w) !== -1; }); });
 			list.innerHTML = shown.length ? shown.map(function (o, i) {
 				return '<li role="option" id="' + id + '-o' + i + '" data-i="' + i + '" aria-selected="' + (o.value === select.value) + '" class="cursor-pointer px-3 py-2 text-ink-900 hover:bg-brand-pink-50 aria-selected:font-semibold">' + escapeHtml(o.text) + '</li>';
-			}).join('') : '<li class="px-3 py-2 text-ink-600" role="presentation">Tidak ditemukan</li>';
+			}).join('') : '<li class="px-3 py-2 text-ink-600" role="option" aria-disabled="true" aria-selected="false">Tidak ditemukan</li>';   // listbox wajib berisi option (aria-required-children)
 			var sel = shown.findIndex(function (o) { return o.value === select.value; });
 			move(sel >= 0 ? sel : (shown.length ? 0 : -1));
 		}
