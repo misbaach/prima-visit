@@ -1,6 +1,7 @@
-// Data Customer (migrasi 032): kode KOTA-KODETOKO-NOMOR (urut per toko), asal bergabung (LogBook / Analisis Kulit) yang tidak berubah,
-// ringkasan aktivitas, status Baru / Aktif / Tidak aktif (90 hari), menu untuk semua role dengan cakupan wilayah, detail, ekspor,
-// dan tampilan di form LogBook & ekspor LogBook. Migrasi 032 diuji naik-turun (kode sama).
+// Data Customer (migrasi 032 & 034): kode KOTA-KODETOKO-NOMOR (urut per toko), asal bergabung (LogBook / Analisis Kulit) yang tidak berubah,
+// ringkasan aktivitas, toko yang pernah didatangi (customer_toko), status Baru / Aktif / Tidak aktif (90 hari), semua role melihat customer
+// se-Indonesia, filter toko/kota "bergabung atau pernah datang", detail, ekspor, dan tampilan di form LogBook & ekspor LogBook.
+// Migrasi 032–034 diuji naik-turun (kode & ringkasan toko sama).
 const { execFileSync } = require('child_process');
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
@@ -36,6 +37,10 @@ const CODE = /^[A-Z0-9]{1,10}-[A-Z0-9]{1,10}-\d{6}$/;
   const actDiff = sql(`SELECT COUNT(*) FROM customers c LEFT JOIN (SELECT customer_id, COUNT(*) n, SUM(nilai) t, MAX(tanggal) d FROM logbooks GROUP BY customer_id) x ON x.customer_id = c.id
     WHERE c.kunjungan <> IFNULL(x.n, 0) OR c.total_belanja <> IFNULL(x.t, 0) OR (x.d IS NOT NULL AND c.terakhir_datang < x.d)`);
   ok(actDiff === '0', 'Ringkasan aktivitas (kunjungan, total belanja, terakhir datang) sesuai LogBook');
+  const storeDiff = sql(`SELECT COUNT(*) FROM (SELECT l.customer_id, v.store_id, COUNT(*) n, SUM(l.nilai) t, MIN(l.tanggal) a, MAX(l.tanggal) z FROM logbooks l JOIN visits v ON v.id = l.visit_id
+    GROUP BY l.customer_id, v.store_id) x LEFT JOIN customer_toko ct ON ct.customer_id = x.customer_id AND ct.store_id = x.store_id
+    WHERE ct.customer_id IS NULL OR ct.kunjungan <> x.n OR ct.total_belanja <> x.t OR ct.pertama_datang > x.a OR ct.terakhir_datang < x.z`);
+  ok(storeDiff === '0' && +sql('SELECT COUNT(*) FROM customer_toko') > 0, 'Ringkasan per toko (customer_toko) sesuai LogBook: kunjungan, belanja, pertama & terakhir datang');
 
   // ---------------------------------------------------------------- customer baru lewat LogBook → kode toko berikutnya
   const ayu = await login('ayu.ba@primaderma.id');
@@ -59,6 +64,8 @@ const CODE = /^[A-Z0-9]{1,10}-[A-Z0-9]{1,10}-\d{6}$/;
   r = await ayu.evaluate(d => api('logbook/simpan', d), entry({ store_id: other, 'items[0][jenis_item]': 'Sample', 'items[0][produk_id]': sql("SELECT id FROM products WHERE jenis = 'Sample' AND status_aktif = 1 LIMIT 1"), 'items[0][jumlah]': 1 }));
   ok(r.ok && cust(`id = ${newId}`, "CONCAT_WS('|', kode, bergabung_store_id, kunjungan, total_belanja, terakhir_store_id)") === [code, store, 2, value, other].join('|'),
     'Datang lagi di toko lain: kode & asal bergabung tetap, kunjungan +1, toko terakhir berubah');
+  ok(sql(`SELECT GROUP_CONCAT(CONCAT(store_id, ':', kunjungan, ':', total_belanja) ORDER BY store_id = ${store} DESC) FROM customer_toko WHERE customer_id = ${newId}`) === `${store}:1:${value},${other}:1:0`,
+    'customer_toko: dua toko tercatat terpisah (kunjungan & belanja per toko)');
 
   // ---------------------------------------------------------------- customer baru lewat Analisis Kulit
   await ayu.goto(B + '/analisis-kulit/tambah');
@@ -74,17 +81,22 @@ const CODE = /^[A-Z0-9]{1,10}-[A-Z0-9]{1,10}-\d{6}$/;
   }, [d, METRICS]);
   ok(r.ok && cust("no_hp = '081300007002'", "CONCAT_WS('|', bergabung_via, bergabung_store_id, kunjungan)") === `Analisis Kulit|${picked}|0` && CODE.test(cust("no_hp = '081300007002'", 'kode')),
     'Customer pertama kali lewat Analisis Kulit: kode toko + asal "Analisis Kulit" (belum ada kunjungan LogBook)' + (r.ok ? '' : ' — ' + JSON.stringify(r)));
+  ok(sql(`SELECT CONCAT_WS('|', ct.store_id, ct.kunjungan, ct.terakhir_datang) FROM customer_toko ct JOIN customers c ON c.id = ct.customer_id WHERE c.no_hp = '081300007002'`)
+    === [picked, 0, sql('SELECT CURDATE()')].join('|'), 'Analisis kulit mencatat toko yang didatangi (tanpa menambah kunjungan LogBook)');
 
-  // ---------------------------------------------------------------- migrasi 032 naik-turun: kode tetap sama
+  // ---------------------------------------------------------------- migrasi 032–034 naik-turun: kode & ringkasan toko tetap sama
   const before = sql("SELECT GROUP_CONCAT(CONCAT(id, ':', kode) ORDER BY id) FROM customers WHERE no_hp NOT LIKE '0813000070%'");
+  const storesBefore = sql("SELECT MD5(GROUP_CONCAT(CONCAT_WS(':', customer_id, store_id, kota_id, kunjungan, total_belanja, pertama_datang, terakhir_datang) ORDER BY customer_id, store_id)) FROM customer_toko");
   const migrate = v => execFileSync(env.PHP, ['index.php', 'migrate'].concat(v ? ['version', String(v)] : []), { cwd: env.ROOT,
     env: { ...process.env, DB_NAME: env.DB, DB_USER: process.env.PF_TEST_DB_USER || 'root', DB_PASS: process.env.PF_TEST_DB_PASS || '', DB_HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'ignore'] }).toString();
   migrate(31);
   const down = sql("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'customers' AND column_name = 'kode'");
   migrate();
   ok(down === '0' && sql("SELECT GROUP_CONCAT(CONCAT(id, ':', kode) ORDER BY id) FROM customers WHERE no_hp NOT LIKE '0813000070%'") === before, 'Migrasi 032 turun-naik: kolom dihapus lalu kode customer lama terbentuk sama persis');
+  ok(sql("SELECT MD5(GROUP_CONCAT(CONCAT_WS(':', customer_id, store_id, kota_id, kunjungan, total_belanja, pertama_datang, terakhir_datang) ORDER BY customer_id, store_id)) FROM customer_toko") === storesBefore,
+    'Migrasi 034 turun-naik: customer_toko dari pengisian ulang = hasil pencatatan langsung (LogBook & analisis)');
 
-  // ---------------------------------------------------------------- menu & cakupan
+  // ---------------------------------------------------------------- menu & cakupan se-Indonesia
   for (const email of ['ayu.ba@primaderma.id', 'bayu.tl@primaderma.id', 'rina.admin@primaderma.id', 'fajar.aw@primaderma.id', 'sinta.mr@primaderma.id']) {
     const p = email === 'ayu.ba@primaderma.id' ? ayu : await login(email);
     const st = await status(p, 'customer');
@@ -94,12 +106,34 @@ const CODE = /^[A-Z0-9]{1,10}-[A-Z0-9]{1,10}-\d{6}$/;
   const outside = sql(`SELECT c.id FROM customers c LEFT JOIN stores t ON t.id = c.terakhir_store_id WHERE c.bergabung_kota_id <> ${kediri} AND (t.kota_id IS NULL OR t.kota_id <> ${kediri}) LIMIT 1`);
   const outsideCode = cust(`id = ${outside}`, 'kode');
   await ayu.goto(B + '/customer?q=' + encodeURIComponent(outsideCode));
-  ok(await ayu.locator('[data-customer-row]').count() === 0 && await status(ayu, 'customer/lihat/' + outside) === 404, 'BA: customer kota lain tidak terlihat (daftar & detail 404)');
+  ok(await ayu.locator('[data-customer-row]').count() === 1 && await status(ayu, 'customer/lihat/' + outside) === 200, 'BA: customer kota lain juga terlihat (daftar & detail) — se-Indonesia');
+  await ayu.goto(B + '/customer');
+  const allCount = +(await ayu.textContent('[data-status-card="semua"] p:nth-child(2)')).replace(/\D/g, '');
+  ok(allCount === +sql('SELECT COUNT(*) FROM customers'), `BA: kartu "Semua customer" = seluruh customer se-Indonesia (${allCount})`);
+  ok(await ayu.locator('select[name=kota] option[value]:not([value=""])').count() === +sql('SELECT COUNT(*) FROM cities'), 'BA: filter kota berisi semua kota');
+  const outsideKota = sql(`SELECT bergabung_kota_id FROM customers WHERE id = ${outside}`);
+  await ayu.goto(B + '/customer?kota=' + outsideKota + '&q=' + encodeURIComponent(outsideCode));
+  const inKota = +(await ayu.textContent('[data-status-card="semua"] p:nth-child(2)')).replace(/\D/g, '');
+  const onlyKediri = cust("no_hp = '081300007002'", 'kode');   // customer uji analisis: hanya pernah datang ke satu toko Kediri
+  await ayu.goto(B + '/customer?kota=' + outsideKota + '&q=' + encodeURIComponent(onlyKediri));
+  ok(inKota === 1 && await ayu.locator('[data-customer-row]').count() === 0, 'BA: filter kota lain menampilkan customer kota itu; customer yang tak pernah ke kota itu tidak');
   const admin = await login('rina.admin@primaderma.id');
   await admin.goto(B + '/customer?q=' + encodeURIComponent(outsideCode));
   ok(await admin.locator('[data-customer-row]').count() === 1 && await status(admin, 'customer/lihat/' + outside) === 200, 'Admin: semua customer terlihat');
   const tl = await login('bayu.tl@primaderma.id');
-  ok(await status(tl, 'customer/lihat/' + outside) === 404 && await status(tl, 'customer/lihat/' + newId) === 200, 'TL: hanya wilayahnya');
+  ok(await status(tl, 'customer/lihat/' + outside) === 200 && await status(tl, 'customer/lihat/' + newId) === 200, 'TL: customer di luar wilayahnya juga terlihat');
+  await tl.goto(B + '/customer');
+  ok(await tl.locator('select[name=kota] option[value]:not([value=""])').count() === +sql('SELECT COUNT(*) FROM cities'), 'TL: filter kota berisi semua kota (bukan hanya wilayahnya)');
+
+  // ---------------------------------------------------------------- belanja di beberapa toko
+  await ayu.goto(B + '/customer?toko=' + other);
+  ok(await ayu.locator(`[data-customer-row="${newId}"]`).count() === 1, 'Filter toko: customer yang pernah datang ke toko itu ikut tampil (walau bergabung di toko lain)');
+  await ayu.goto(B + '/customer?toko=' + store);
+  ok(await ayu.locator(`[data-customer-row="${newId}"]`).count() === 1, 'Filter toko tempat bergabung tetap menampilkannya');
+  await ayu.goto(B + '/customer?kota=' + kediri + '&toko=' + sql(`SELECT id FROM stores WHERE kota_id <> ${kediri} LIMIT 1`));
+  ok((await ayu.inputValue('select[name=toko]')) === '', 'Toko di luar kota terpilih diabaikan (filter toko kosong)');
+  await ayu.goto(B + '/customer?q=' + code);
+  ok((await ayu.textContent(`[data-customer-row="${newId}"] [data-n-toko]`)).trim() === '2 toko', 'Daftar: customer dengan 2 toko diberi keterangan "2 toko"');
 
   // ---------------------------------------------------------------- daftar, status & pencarian
   await ayu.goto(B + '/customer?q=' + code);
@@ -121,6 +155,8 @@ const CODE = /^[A-Z0-9]{1,10}-[A-Z0-9]{1,10}-\d{6}$/;
   const join = await ayu.textContent('[data-customer-join]'), act = await ayu.textContent('[data-customer-activity]');
   ok((await ayu.textContent('[data-customer-head] [data-customer-code]')) === code && join.includes(sql(`SELECT nama_toko FROM stores WHERE id = ${store}`)) && join.includes('Ayu')
     && /2×/.test(act) && await ayu.locator('[data-customer-history] li').count() === 2, 'Detail: kode, asal bergabung (toko & BA), 2 kunjungan & riwayat LogBook');
+  const storeRows = await ayu.$$eval('[data-customer-stores] [data-store-row]', rs => rs.map(r => r.dataset.storeRow + ':' + (/Tempat bergabung/.test(r.textContent) ? 'B' : '')));
+  ok(storeRows.length === 2 && storeRows.includes(store + ':B') && storeRows.includes(other + ':') && /2 toko/.test(act), 'Detail: daftar 2 toko yang pernah didatangi, toko bergabung ditandai');
 
   // ---------------------------------------------------------------- form LogBook & ekspor
   await ayu.goto(B + '/logbook/tambah');
@@ -131,6 +167,12 @@ const CODE = /^[A-Z0-9]{1,10}-[A-Z0-9]{1,10}-\d{6}$/;
   ok((await ayu.request.get(B + '/customer/export')).status() === 403, 'BA tidak bisa mengekspor data customer (butuh izin ekspor)');
   const xl = await admin.request.get(B + '/customer/export');
   ok(xl.status() === 200 && /spreadsheetml/.test(xl.headers()['content-type'] || ''), 'Admin: ekspor Excel data customer');
+  const xf = env.out('customer_' + Date.now() + '.xlsx');
+  require('fs').writeFileSync(xf, await xl.body());
+  const xj = JSON.parse(execFileSync(env.PHP, [env.XLSX_DUMP, xf], { maxBuffer: 64 * 1024 * 1024 }).toString());
+  require('fs').unlinkSync(xf);
+  const xrow = xj.rows.find(rw => rw[0] === code), col = xj.header.indexOf('Toko yang Pernah Didatangi');
+  ok(col > 0 && xrow && xrow[col].split('; ').length === 2, 'Ekspor: kolom "Toko yang Pernah Didatangi" berisi 2 toko customer uji');
   const lx = await admin.request.get(B + '/logbook/export?dari=2020-01-01');
   ok(lx.status() === 200, 'Ekspor LogBook tetap jalan (kolom kode & asal bergabung customer)');
 

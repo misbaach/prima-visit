@@ -59,7 +59,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const res = await ad.request.get(B + '/logbook/export?q=' + lbId);
   const file = env.out('logbook_export.xlsx');
   fs.writeFileSync(file, await res.body());
-  const dump = execSync(`"${env.PHP}" "${env.XLSX_DUMP}" "${file}"`).toString();
+  const dump = execSync(`"${env.PHP}" "${env.XLSX_DUMP}" "${file}"`, { maxBuffer: 64 * 1024 * 1024 }).toString();
   const xj = JSON.parse(dump), col = xj.header.indexOf('Kebutuhan Lain');
   ok(col === xj.header.indexOf('Kebutuhan Kulit') + 1 && xj.rows[0][col] === 'Ingin produk <b>tanpa</b> pewangi', 'Ekspor Excel: kolom "Kebutuhan Lain" tepat setelah "Kebutuhan Kulit"');
 

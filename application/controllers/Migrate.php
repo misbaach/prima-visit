@@ -170,6 +170,8 @@ class Migrate extends CI_Controller {
 		$this->logbook_model->refresh_summaries();
 		if ( ! class_exists('Migration_Customer_bergabung', FALSE)) require_once APPPATH.'migrations/032_customer_bergabung.php';
 		foreach (Migration_Customer_bergabung::backfill() as $sql) $this->db->query($sql); // kode & asal bergabung customer demo
+		if ( ! class_exists('Migration_Customer_toko', FALSE)) require_once APPPATH.'migrations/034_customer_toko.php';
+		foreach (Migration_Customer_toko::backfill() as $sql) $this->db->query($sql); // toko yang pernah didatangi customer demo
 
 
 		$rows = array();

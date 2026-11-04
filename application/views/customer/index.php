@@ -13,7 +13,7 @@ $cards = array(
 $actions = $can_export ? '<a href="'.site_url('customer/export').'?'.http_build_query($q).'" class="'.UI_BTN.'">'.icon('download', 'h-4 w-4').' Ekspor Excel</a>' : '';
 ?>
 
-<?= page_header('Data Customer', 'Kode, asal bergabung, dan aktivitas setiap customer. Kode customer = KOTA-TOKO-NOMOR tempat ia pertama bergabung.', $actions) ?>
+<?= page_header('Data Customer', 'Semua customer se-Indonesia: kode, asal bergabung, toko yang pernah didatangi, dan aktivitasnya. Kode customer = KOTA-TOKO-NOMOR tempat ia pertama bergabung.', $actions) ?>
 
 <!-- Ringkasan status (sekaligus filter) -->
 <nav class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Filter status customer">
@@ -34,15 +34,13 @@ $actions = $can_export ? '<a href="'.site_url('customer/export').'?'.http_build_
 			<span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-500"><?= icon('search', 'h-4 w-4') ?></span>
 			<input type="search" name="q" value="<?= html_escape($f['q']) ?>" placeholder="Cari nama, no. HP, atau kode customer…" class="<?= UI_FILTER ?> pl-9" aria-label="Cari customer">
 		</div>
-		<?php if ($cities): ?>
-		<select name="kota" class="<?= UI_FILTER ?>" aria-label="Kota bergabung" title="Kota tempat customer bergabung" data-autosubmit>
+		<select name="kota" class="<?= UI_FILTER ?>" aria-label="Kota (bergabung atau pernah datang)" title="Customer yang bergabung atau pernah datang ke toko di kota ini" data-autosubmit>
 			<option value="">Semua kota</option>
 			<?php foreach ($cities as $c): ?><option value="<?= $c['id'] ?>" <?= $f['kota'] === $c['id'] ? 'selected' : '' ?>><?= html_escape($c['nama_kota']) ?></option><?php endforeach; ?>
 		</select>
-		<?php endif; ?>
-		<select name="toko" class="<?= UI_FILTER ?>" aria-label="Toko bergabung" title="Toko tempat customer bergabung" data-autosubmit>
+		<select name="toko" class="<?= UI_FILTER ?>" aria-label="Toko (bergabung atau pernah datang)" title="Customer yang bergabung atau pernah datang ke toko ini" data-autosubmit>
 			<option value="">Semua toko</option>
-			<?php foreach ($stores as $s): ?><option value="<?= $s['id'] ?>" <?= $f['toko'] === $s['id'] ? 'selected' : '' ?>><?= html_escape($s['nama_toko']) ?></option><?php endforeach; ?>
+			<?php foreach ($stores as $s): ?><option value="<?= $s['id'] ?>" <?= $f['toko'] === $s['id'] ? 'selected' : '' ?>><?= html_escape($s['nama_toko'].($f['kota'] ? '' : ' — '.$s['nama_kota'])) ?></option><?php endforeach; ?>
 		</select>
 		<input type="date" name="dari" value="<?= $f['dari'] ?>" class="<?= UI_FILTER ?>" aria-label="Bergabung dari tanggal" title="Bergabung dari tanggal">
 		<input type="date" name="sampai" value="<?= $f['sampai'] ?>" class="<?= UI_FILTER ?>" aria-label="Bergabung sampai tanggal" title="Bergabung sampai tanggal">
@@ -84,7 +82,7 @@ $actions = $can_export ? '<a href="'.site_url('customer/export').'?'.http_build_
 						<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-900" title="<?= rupiah($c['total_belanja']) ?>"><?= rupiah_singkat($c['total_belanja']) ?></td>
 						<td class="<?= UI_TD ?> min-w-[9rem]">
 							<p class="text-ink-900"><?= tanggal_indo($c['terakhir_datang'], 'short') ?></p>
-							<p class="text-xs text-ink-600"><?= html_escape($c['toko_terakhir'] ?: '—') ?></p>
+							<p class="text-xs text-ink-600"><?= html_escape($c['toko_terakhir'] ?: '—') ?><?php if ($c['n_toko'] > 1): ?> · <span class="font-medium text-ink-700" data-n-toko><?= $c['n_toko'] ?> toko</span><?php endif; ?></p>
 						</td>
 						<td class="<?= UI_TD ?> whitespace-nowrap"><?= status_badge($c['status']) ?></td>
 						<td class="<?= UI_TD ?> text-right"><a href="<?= site_url('customer/lihat/'.$c['id']) ?>" class="<?= UI_BTN ?> py-1.5"><?= icon('eye', 'h-4 w-4') ?> Detail</a></td>
@@ -98,6 +96,6 @@ $actions = $can_export ? '<a href="'.site_url('customer/export').'?'.http_build_
 	<?php $this->load->view('partials/pagination', array('page_no' => $page_no, 'pages' => $pages, 'total' => $total, 'per_page' => Customer_model::PER_PAGE, 'base' => 'customer')); ?>
 	<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600">
 		Baru = bergabung bulan ini · Aktif = datang (LogBook / analisis kulit) dalam <?= Customer_model::INACTIVE_DAYS ?> hari terakhir · Tidak aktif = lebih dari <?= Customer_model::INACTIVE_DAYS ?> hari tidak datang.
-		Asal bergabung dicatat sekali saat customer pertama tercatat dan tidak berubah.
+		Asal bergabung dicatat sekali saat customer pertama tercatat dan tidak berubah. Filter kota/toko mencakup customer yang bergabung atau pernah datang ke sana.
 	</p>
 </section>

@@ -17,7 +17,7 @@ const TTD = env.TTD;
     await p.click('button[type=submit]'); await p.waitForURL(/dashboard/);
     return p;
   }
-  const api = (p, url, data) => p.evaluate(([u, d]) => api(u, d), [url, data || {}]);
+  const api = env.api;
   const draw = async (p, sel) => {
     const box = await p.locator(sel).boundingBox();
     await p.mouse.move(box.x + 30, box.y + box.height * 0.6); await p.mouse.down();
@@ -43,11 +43,14 @@ const TTD = env.TTD;
   const sampleOpt = await putri.$eval('[data-group="Sample"] [data-product]', s => s.options[s.selectedIndex].textContent);
   const testerOpt = await putri.$eval('[data-group="Tester"] [data-product]', s => s.options[s.selectedIndex].textContent);
   ok(!/^SM-|·/.test(sampleOpt) && !/^TS-|·/.test(testerOpt), `Pilihan produk: sample & tester tanpa kode ("${sampleOpt.slice(0, 30)}…", "${testerOpt.slice(0, 30)}…")`);
+  await putri.setInputFiles('input[name=lampiran_kondisi]', env.fixture('ttd_uji.jpg'));
+  await putri.waitForSelector('[data-attach="lampiran_kondisi"] [data-photo-preview].flex:not([data-photo-busy])');
+  await putri.waitForFunction(() => !document.querySelector('[data-photo-busy]'));
   const nReq = sql('SELECT COUNT(*) FROM stock_requests');
   await putri.click('[data-request-form] button[type=submit]');
   await putri.waitForTimeout(500);
   ok(await putri.isVisible('[data-my-sign-error]') && sql('SELECT COUNT(*) FROM stock_requests') === nReq && /buat/.test(putri.url()), 'Kirim tanpa tanda tangan: pesan di kartu tanda tangan, surat tidak terkirim');
-  let x = await api(putri, 'permohonan/simpan', { store_id: 1, keperluan: 'Uji server tanpa tanda tangan', 'items[0][produk_id]': 35, 'items[0][jumlah]': 5 });
+  let x = await api(putri, 'permohonan/simpan', { store_id: 1, keperluan: 'Uji server tanpa tanda tangan', 'items[0][produk_id]': 35, 'items[0][jumlah]': 5, lampiran_kondisi: '@foto' });
   ok(!x.ok && /tanda tangan/.test(x.message) && sql('SELECT COUNT(*) FROM stock_requests') === nReq, 'Server juga menolak surat dari BA tanpa tanda tangan');
 
   await mark(putri);
