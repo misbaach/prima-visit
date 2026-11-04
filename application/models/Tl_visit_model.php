@@ -3,9 +3,11 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Kunjungan Team Leader ke toko di wilayahnya: check-in saat tiba, check-out dengan catatan hasil kunjungan.
+ * Kunjungan Team Leader ke toko di wilayahnya: check-in saat tiba → isi checklist per bagian (Tl_checklist_model) → check-out
+ * (butuh semua bagian wajib; ringkasan skor, nilai, catatan untuk BA & tindak lanjut disalin ke tl_visits).
  *
- * @property Master_model $master_model
+ * @property Master_model       $master_model
+ * @property Tl_checklist_model $tl_checklist_model
  */
 class Tl_visit_model extends MY_Model {
 
@@ -42,12 +44,54 @@ class Tl_visit_model extends MY_Model {
 	}
 
 	/** @return array kunjungan yang baru ditutup */
-	public function check_out($tl_id, $catatan)
+	public function check_out($tl_id)
 	{
 		$active = $this->active($tl_id);
 		if ( ! $active) throw new Domain_exception('Tidak ada kunjungan yang sedang berjalan.');
-		$this->db->where('id', $active['id'])->update('tl_visits', array('status' => 'Selesai', 'waktu_check_out' => date('Y-m-d H:i:s'), 'catatan' => $catatan));
+		$this->load->model('tl_checklist_model');
+		$sections = $this->tl_checklist_model->sections_of($active['id']);
+		$missing  = Tl_checklist_model::missing($sections);
+		if ($missing) throw new Domain_exception('Lengkapi dulu bagian: '.implode(', ', $missing).'.', array(), array('missing' => $missing), 409);
+		$this->db->where('id', $active['id'])->update('tl_visits', $this->_closing_fields($sections));
 		return $this->find($active['id']);
+	}
+
+	/** Ringkasan kunjungan dari bagian Kesimpulan + skor; catatan lama (daftar & ekspor) = catatan untuk BA */
+	protected function _closing_fields(array $sections)
+	{
+		$k = $sections['kesimpulan']['jawaban'];
+		return array('status' => 'Selesai', 'waktu_check_out' => date('Y-m-d H:i:s'), 'catatan' => $k['catatan_ba'], 'skor' => Tl_checklist_model::score($sections),
+			'nilai' => $k['nilai'], 'catatan_ba' => $k['catatan_ba'], 'tindak_lanjut' => $k['tindak_lanjut'] !== '' ? $k['tindak_lanjut'] : NULL, 'tenggat' => $k['tenggat'] !== '' ? $k['tenggat'] : NULL);
+	}
+
+	/**
+	 * Simpan satu bagian checklist pada kunjungan TL yang sedang berjalan.
+	 * @return array visit_id, foto_lama (path foto yang diganti | NULL)
+	 */
+	public function save_section($tl_id, $bagian, array $input)
+	{
+		$active = $this->active($tl_id);
+		if ( ! $active) throw new Domain_exception('Tidak ada kunjungan yang sedang berjalan — check-in dulu.', array(), array(), 409);
+		$this->load->model('tl_checklist_model');
+		return array('visit_id' => $active['id'], 'foto_lama' => $this->tl_checklist_model->save_section($active['id'], $bagian, $input));
+	}
+
+	/** Kunjungan untuk halaman detail: milik TL itu sendiri ($tl_id), atau dalam wilayah pengguna ($tl_id NULL) */
+	public function find_visible($id, $tl_id)
+	{
+		$this->_list_query()->where('v.id', (int) $id);
+		if ($tl_id) $this->db->where('v.tl_id', (int) $tl_id);
+		else $this->where_kota('s.kota_id');
+		$row = $this->db->get()->row_array();
+		return $row ? $this->_row($row) : NULL;
+	}
+
+	/** Kunjungan TL terakhir (30 hari) yang sudah dinilai di toko ini — kartu di dashboard BA */
+	public function latest_for_store($store_id)
+	{
+		$row = $this->_list_query()->where('v.store_id', (int) $store_id)->where('v.status', 'Selesai')->where('v.nilai IS NOT NULL', NULL, FALSE)
+			->where('v.tanggal >=', date('Y-m-d', strtotime('-30 days')))->order_by('v.waktu_check_out DESC, v.id DESC')->limit(1)->get()->row_array();
+		return $row ? $this->_row($row) : NULL;
 	}
 
 	public function find($id)

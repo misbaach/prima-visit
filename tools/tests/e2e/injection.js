@@ -88,8 +88,9 @@ const XSS = 'Uji<img src=x data-pwn onerror=alert(1)>"\'><svg data-pwn onload=al
   await api(admin, 'pengguna/simpan', { nama_lengkap: XSS, email: 'xss.ba@primaderma.id', role: 'ba', kota_id: 1, password: 'AwalSandi123', status_aktif: 1 });
   const tl = await login('bayu.tl@primaderma.id');
   await api(tl, 'kunjungan-tl/check_in', { store_id: sql('SELECT id FROM stores WHERE kota_id=1 AND status_aktif=1 ORDER BY id LIMIT 1') });
-  x = await api(tl, 'kunjungan-tl/check_out', { catatan: XSS });
-  ok(x.ok, 'Catatan kunjungan TL berisi tag diterima sebagai teks');
+  await env.fillChecklist(tl, XSS);
+  x = await api(tl, 'kunjungan-tl/check_out');
+  ok(x.ok, 'Catatan kunjungan TL (catatan untuk BA) berisi tag diterima sebagai teks');
   const ba = await login('ayu.ba@primaderma.id');
   x = await api(ba, 'permohonan/simpan', { store_id: sql('SELECT id FROM stores WHERE kota_id=1 AND status_aktif=1 ORDER BY id LIMIT 1'), keperluan: XSS, 'items[0][produk_id]': 23, 'items[0][jumlah]': 1, lampiran_kondisi: '@foto' });
   const req = sql('SELECT MAX(id) FROM stock_requests');

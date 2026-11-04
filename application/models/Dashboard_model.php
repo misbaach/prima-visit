@@ -21,7 +21,7 @@ class Dashboard_model extends MY_Model {
 	public function __construct()
 	{
 		parent::__construct();
-		$this->load->model(array('report_model', 'visit_model', 'logbook_model', 'stock_model', 'user_model', 'target_model'));
+		$this->load->model(array('report_model', 'visit_model', 'logbook_model', 'stock_model', 'user_model', 'target_model', 'tl_visit_model'));
 	}
 
 	/** @param int $periode */
@@ -85,6 +85,7 @@ class Dashboard_model extends MY_Model {
 			'followups' => $this->logbook_model->followups($ba['id']),
 			'target'    => $with_target ? $this->target_model->ba_progress($ba['id']) : NULL,
 			'stats'     => $this->_ba_stats($ba['id']),
+			'tl_visit'  => $store ? $this->tl_visit_model->latest_for_store($store['id']) : NULL,   // kunjungan TL terakhir di toko aktif (30 hari)
 			'metrics'   => Target_model::METRICS,
 		);
 	}

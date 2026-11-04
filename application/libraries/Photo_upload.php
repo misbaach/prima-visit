@@ -3,14 +3,14 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Foto unggahan umum (lampiran permohonan, foto LogBook; nanti kunjungan TL & dokumen toko) → <PF_UPLOAD_DIR>/<folder>/<uuid>.webp.
+ * Foto unggahan umum (lampiran permohonan, foto LogBook, foto checklist kunjungan TL; nanti dokumen toko) → <PF_UPLOAD_DIR>/<folder>/<uuid>.webp.
  * Browser sudah memperkecil & meng-encode foto (assets/js/photo-input.js: WebP, atau JPEG bila browser tak bisa WebP).
  * Server tidak memercayai kiriman: tipe & ukurannya dicek, lalu di-encode ulang dengan GD ke WebP (metadata & isi asing terbuang).
  * Folder unggahan tidak bisa dibuka langsung dari web; foto disajikan controller yang memeriksa izin (MY_Controller::send_photo).
  */
 class Photo_upload {
 
-	const FOLDERS   = array('permohonan', 'logbook');
+	const FOLDERS   = array('permohonan', 'logbook', 'kunjungan');
 	const MAX_BYTES = 1572864;   // 1,5 MB — foto dari browser umumnya 200–600 KB
 	const MAX_SIDE  = 2400;      // surat yang difoto harus tetap terbaca
 	const QUALITY   = 80;

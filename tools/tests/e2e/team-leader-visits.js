@@ -45,13 +45,20 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(!x.ok && /Selesaikan dulu/.test(x.message) && sql(`SELECT COUNT(*) FROM tl_visits WHERE status='Berjalan'`) === '1', 'Hanya satu kunjungan berjalan per TL');
   await tl.goto(B + '/kunjungan-tl');
   await a11y(tl, 'HP, Kunjungan Toko — check-out');
-  ok(/Sedang berkunjung/.test(await tl.textContent('main')) && await tl.locator('#catatan[required]').count() === 1, 'Halaman menampilkan kunjungan berjalan + kolom catatan wajib');
-  x = await api(tl, 'kunjungan-tl/check_out', { catatan: '  ' });
-  ok(!x.ok && x.errors && x.errors.catatan && visit() === 'Berjalan|-', 'Catatan kosong ditolak per kolom — ' + (x.errors && x.errors.catatan));
+  ok(/Sedang berkunjung/.test(await tl.textContent('main')) && await tl.locator('[data-section]').count() === 7 && await tl.isDisabled('[data-checkout-btn]'),
+    'Halaman menampilkan kunjungan berjalan + 7 bagian checklist; check-out belum aktif');
+  x = await api(tl, 'kunjungan-tl/check_out');
+  ok(!x.ok && /Lengkapi dulu bagian/.test(x.message) && visit() === 'Berjalan|-', 'Check-out sebelum checklist lengkap ditolak — ' + x.message);
   const note = 'Display rapi <b>tebal</b>; tester habis, BA perlu pendampingan.';
-  await tl.fill('#catatan', note);
-  await Promise.all([tl.waitForNavigation(), tl.click('form[action$="check_out"] button[type=submit]')]);
-  ok(visit() === 'Selesai|' + note, 'Check-out lewat form: status Selesai + catatan tersimpan');
+  await env.fillChecklist(tl, 'sementara');
+  await tl.goto(B + '/kunjungan-tl');
+  await tl.click('[data-section="kesimpulan"] summary');
+  await tl.fill('#kes-catatan', note);
+  await Promise.all([tl.waitForResponse(r => /simpan_bagian/.test(r.url())), tl.click('[data-section="kesimpulan"] button[type=submit]')]);
+  await tl.waitForFunction(() => !document.querySelector('[data-checkout-btn]').disabled);
+  await Promise.all([tl.waitForNavigation(), tl.click('[data-checkout-btn]')]);
+  ok(visit() === 'Selesai|' + note && /kunjungan-tl\/lihat\/\d+$/.test(tl.url()), 'Check-out lewat form: status Selesai + catatan untuk BA tersimpan, lalu ke halaman detail');
+  await tl.goto(B + '/kunjungan-tl');
   ok(/Mulai kunjungan/.test(await tl.textContent('main')) && (await tl.textContent('main aside')).includes(note), 'Setelah check-out: form check-in kembali, catatan tampil di riwayat');
   ok(await tl.locator('main aside b').count() === 0, 'Catatan di-escape (tag HTML tidak dirender)');
   ok(await status(tl, 'kunjungan-tl/pantau') === 403, 'TL tidak punya akses pantau');

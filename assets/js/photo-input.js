@@ -68,6 +68,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		});
 		field.querySelector('[data-photo-change]').addEventListener('click', function () { input.click(); });
 		if (input.form) input.form.addEventListener('reset', function () { show(false); clearError(); });   // form.reset() mengosongkan file
+		field.addEventListener('photo:clear', function () { input.value = ''; show(false); clearError(); });   // kosongkan setelah foto tersimpan
 	}
 
 	document.querySelectorAll('[data-photo-field]').forEach(setup);

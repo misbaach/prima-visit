@@ -3,14 +3,18 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * @property Tl_visit_model $tl_visit_model
- * @property Master_model   $master_model
+ * @property Tl_visit_model     $tl_visit_model
+ * @property Master_model       $master_model
+ * @property Tl_checklist_model $tl_checklist_model
+ * @property Photo_upload       $photo_upload
  */
 class Kunjungan_tl extends MY_Controller {
 
 	const PER_PAGE    = 20;
-	const NOTE_RULES  = array('catatan' => array('Catatan kunjungan', 'trim|required|min_length[5]|max_length[1000]'));
-	const EXPORT_HEADER = array('Tanggal', 'Team Leader', 'Toko', 'Retailer', 'Kota', 'Check-in', 'Check-out', 'Durasi', 'Status', 'Catatan');
+	const EXPORT_HEADER = array('Tanggal', 'Team Leader', 'Toko', 'Retailer', 'Kota', 'Check-in', 'Check-out', 'Durasi', 'Status', 'Skor (%)', 'Nilai', 'Catatan untuk BA',
+		'Tindak Lanjut', 'Tenggat');
+
+	protected $read_only_session = array('foto');
 
 	public function __construct()
 	{
@@ -22,8 +26,10 @@ class Kunjungan_tl extends MY_Controller {
 	{
 		$this->require_perm('kunjungan_tl.record');
 		$recent = $this->tl_visit_model->history(array('dari' => date('Y-m-d', strtotime('-30 days')), 'sampai' => date('Y-m-d'), 'tl' => $this->user['id']), 8);
+		$active = $this->tl_visit_model->active($this->user['id']);
+		$this->load->model('tl_checklist_model');
 		$this->render('kunjungan_tl/index', array(
-			'active' => $this->tl_visit_model->active($this->user['id']), 'stores' => $this->master_model->stores(TRUE),
+			'active' => $active, 'stores' => $this->master_model->stores(TRUE), 'sections' => $active ? $this->tl_checklist_model->sections_of($active['id']) : array(),
 			'recent' => array_values(array_filter($recent, function ($v) { return $v['status'] !== 'Berjalan'; })),
 		), array('title' => 'Kunjungan Toko', 'active' => 'kunjungan_tl'));
 	}
@@ -36,13 +42,45 @@ class Kunjungan_tl extends MY_Controller {
 		$this->json_ok('Check-in di '.$visit['toko'].' tercatat pukul '.$visit['check_in'].'.', array('reload' => TRUE));
 	}
 
+	/** Simpan satu bagian checklist (jawaban, catatan, foto) pada kunjungan yang sedang berjalan */
+	public function simpan_bagian()
+	{
+		$this->require_perm('kunjungan_tl.record');
+		$this->require_post();
+		$this->load->model('tl_checklist_model');
+		$bagian = (string) $this->input->post('bagian');
+		if ( ! isset(Tl_checklist_model::SECTIONS[$bagian])) return $this->json_error('Bagian checklist tidak dikenal.');
+		$saved = $this->_save_section($bagian);
+		$this->json_ok('Bagian '.Tl_checklist_model::SECTIONS[$bagian]['judul'].' tersimpan.', $this->_progress($saved['visit_id'], $bagian));
+	}
+
 	public function check_out()
 	{
 		$this->require_perm('kunjungan_tl.record');
 		$this->require_post();
-		if ( ! $this->validate(self::NOTE_RULES)) return;
-		$visit = $this->tl_visit_model->check_out($this->user['id'], trim((string) $this->input->post('catatan')));
-		$this->json_ok('Kunjungan di '.$visit['toko'].' selesai pukul '.$visit['check_out'].'.', array('reload' => TRUE));
+		$visit = $this->tl_visit_model->check_out($this->user['id']);
+		$this->json_ok('Kunjungan di '.$visit['toko'].' selesai pukul '.$visit['check_out'].($visit['skor'] !== NULL ? ' — skor '.$visit['skor'].'%, nilai '.$visit['nilai'] : '').'.',
+			array('redirect' => site_url('kunjungan-tl/lihat/'.$visit['id'])));
+	}
+
+	/** Detail kunjungan: TL pemilik, atau pemantau (Manager Retail / Admin) dalam wilayahnya */
+	public function lihat($id = 0)
+	{
+		$visit = $this->_visible_visit($id);
+		$this->load->model('tl_checklist_model');
+		$this->render('kunjungan_tl/lihat', array('v' => $visit, 'sections' => $this->tl_checklist_model->sections_of($visit['id'])),
+			array('title' => 'Kunjungan '.$visit['toko'], 'active' => $this->can('kunjungan_tl.view') ? 'pantau_tl' : 'kunjungan_tl'));
+	}
+
+	/** Foto satu bagian checklist — hanya bagi yang boleh melihat kunjungannya */
+	public function foto($id = 0, $bagian = '')
+	{
+		$visit = $this->_visible_visit($id);
+		$this->load->library('photo_upload');
+		$path = $this->db->select('foto')->get_where('tl_visit_sections', array('visit_id' => $visit['id'], 'bagian' => (string) $bagian))->row('foto');
+		$file = $this->photo_upload->path($path);
+		if ( ! $file) return $this->_not_found();
+		$this->send_photo($file);
 	}
 
 	public function pantau()
@@ -64,9 +102,43 @@ class Kunjungan_tl extends MY_Controller {
 		$this->require_perm('laporan.export');
 		$filter = $this->_filters();
 		$rows   = array_map(function ($v) {
-			return array($v['tanggal'], $v['tl'], $v['toko'], $v['retailer'], $v['kota'], $v['check_in'], $v['check_out'], $v['durasi'], $v['status'], (string) $v['catatan']);
+			return array($v['tanggal'], $v['tl'], $v['toko'], $v['retailer'], $v['kota'], $v['check_in'], $v['check_out'], $v['durasi'], $v['status'],
+				$v['skor'] !== NULL ? (int) $v['skor'] : '', (string) $v['nilai'], (string) ($v['catatan_ba'] ?: $v['catatan']), (string) $v['tindak_lanjut'], (string) $v['tenggat']);
 		}, $this->tl_visit_model->history($filter));
 		$this->xlsx('kunjungan_tl_'.$filter['dari'].'_'.$filter['sampai'], self::EXPORT_HEADER, $rows);
+	}
+
+	/** Foto baru disimpan dulu; dihapus lagi bila bagian gagal disimpan, foto lama dibuang setelah berhasil */
+	protected function _save_section($bagian)
+	{
+		$this->load->library('photo_upload');
+		$file = $this->photo_upload->posted('foto');
+		$foto = $file ? $this->_for_field('foto', function () use ($file, $bagian) { return $this->photo_upload->save($file, 'kunjungan', 'Foto '.strtolower(Tl_checklist_model::SECTIONS[$bagian]['judul'])); }) : NULL;
+		try{
+			$saved = $this->tl_visit_model->save_section($this->user['id'], $bagian, array('jawaban' => (array) $this->input->post('jawaban'), 'catatan' => $this->input->post('catatan'), 'foto' => $foto));
+		}
+		catch (Throwable $e){
+			$this->photo_upload->delete($foto);
+			throw $e;
+		}
+		$this->photo_upload->delete($saved['foto_lama']);
+		return $saved;
+	}
+
+	/** @return array tersimpan (bagian yang sudah disimpan), kurang (judul bagian wajib yang belum), skor sementara, foto_url bagian ini */
+	protected function _progress($visit_id, $bagian)
+	{
+		$sections = $this->tl_checklist_model->sections_of($visit_id);
+		$foto     = empty($sections[$bagian]['foto']) ? NULL : site_url('kunjungan-tl/foto/'.(int) $visit_id.'/'.$bagian).'?v='.time();
+		return array('tersimpan' => array_keys($sections), 'kurang' => Tl_checklist_model::missing($sections), 'skor' => Tl_checklist_model::score($sections), 'foto_url' => $foto);
+	}
+
+	protected function _visible_visit($id)
+	{
+		$visit = $this->can('kunjungan_tl.view') ? $this->tl_visit_model->find_visible($id, NULL) : NULL;
+		if ( ! $visit && $this->can('kunjungan_tl.record')) $visit = $this->tl_visit_model->find_visible($id, $this->user['id']);
+		if ( ! $visit) show_404();
+		return $visit;
 	}
 
 	protected function _filters()

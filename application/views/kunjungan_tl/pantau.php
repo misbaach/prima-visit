@@ -112,8 +112,10 @@ $filter_link = function (array $extra) use ($f) { return site_url('kunjungan-tl/
 					<th scope="col" class="<?= UI_TH ?>">Toko</th>
 					<th scope="col" class="<?= UI_TH ?>">Waktu</th>
 					<th scope="col" class="<?= UI_TH ?>">Durasi</th>
+					<th scope="col" class="<?= UI_TH ?>">Hasil</th>
 					<th scope="col" class="<?= UI_TH ?>">Catatan</th>
 					<th scope="col" class="<?= UI_TH ?>">Status</th>
+					<th scope="col" data-card="actions" class="<?= UI_TH ?>"><span class="sr-only">Aksi</span></th>
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-line-100">
@@ -124,8 +126,10 @@ $filter_link = function (array $extra) use ($f) { return site_url('kunjungan-tl/
 						<td class="<?= UI_TD ?> min-w-[11rem]"><p class="text-ink-700"><?= html_escape($v['toko']) ?></p><p class="text-xs text-ink-500"><?= html_escape($v['retailer'].' · '.$v['kota']) ?></p></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap tabular text-ink-600"><?= $v['check_in'] ?>–<?= $v['status'] === 'Ditutup Otomatis' ? '<span class="text-brand-peach-800" title="Ditutup sistem">auto</span>' : ($v['check_out'] ?: '…') ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap tabular text-ink-600"><?= $v['durasi'] ?: '<span class="text-ink-500">—</span>' ?></td>
+						<td class="<?= UI_TD ?> whitespace-nowrap" data-visit-result><?= $v['nilai'] ? status_badge($v['nilai']).' <span class="ml-1 text-xs font-semibold tabular text-ink-700">'.($v['skor'] !== NULL ? (int) $v['skor'].'%' : '').'</span>' : '<span class="text-ink-500">—</span>' ?></td>
 						<td class="<?= UI_TD ?> min-w-[16rem] max-w-md whitespace-pre-line text-ink-700"><?= $v['catatan'] !== NULL && $v['catatan'] !== '' ? html_escape($v['catatan']) : '<span class="text-ink-500">—</span>' ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap"><?= status_badge($v['status']) ?></td>
+						<td class="<?= UI_TD ?> text-right"><a href="<?= site_url('kunjungan-tl/lihat/'.$v['id']) ?>" class="<?= UI_BTN ?> py-1.5" data-visit-detail><?= icon('eye', 'h-4 w-4') ?> Detail</a></td>
 					</tr>
 				<?php endforeach; ?>
 			</tbody>
