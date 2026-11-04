@@ -59,6 +59,9 @@ $route['logout'] = 'auth/logout';
 
 // File tanda tangan (wajib login): segmen URL = config/signature.php 'route'
 $route['tanda-tangan/(:any)'] = 'tanda_tangan/lihat/$1';
+// Persetujuan Manager Retail tanpa login (link WhatsApp + PIN TTD)
+$route['ttd/([A-Za-z0-9_-]+)/lampiran/(surat|kondisi)'] = 'ttd/lampiran/$1/$2';
+$route['ttd/([A-Za-z0-9_-]+)'] = 'ttd/index/$1';
 $route['kunjungan-tl']          = 'kunjungan_tl/index';
 $route['kunjungan-tl/(:any)']   = 'kunjungan_tl/$1';
 $route['analisis-kulit']        = 'analisis_kulit/index';

@@ -9,6 +9,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Signature              $signature
  * @property Request_letter         $request_letter
  * @property Photo_upload           $photo_upload
+ * @property Approval_link_model    $approval_link_model
  */
 class Permohonan extends MY_Controller {
 
@@ -62,6 +63,18 @@ class Permohonan extends MY_Controller {
 		$id      = $this->_create_with_attachments(is_array($items) ? $items : array());
 		$request = $this->stock_request_model->find($id);
 		$this->json_ok('Surat permohonan '.$request['nomor'].' terkirim ke '.$request['kepada'][0].'.', array('redirect' => site_url('permohonan/lihat/'.$id)));
+	}
+
+	/** Link persetujuan tanpa login untuk Manager Retail (dikirim lewat WhatsApp); link lama surat ini hangus */
+	public function buat_link($id = 0)
+	{
+		$this->require_post();
+		$request = $this->_find_or_404($id);
+		if ( ! $this->_can_link($request)) return $this->json_error('Anda tidak bisa membuat link untuk surat ini.', array(), 403);
+		$this->load->model('approval_link_model');
+		$link = $this->approval_link_model->create($request, (int) $this->input->post('mr_id'), $this->user['id']);
+		$this->json_ok('Link untuk '.$link['mr']['nama_lengkap'].' dibuat — berlaku sampai '.tanggal_indo($link['berlaku_sampai'], 'short').' '.substr($link['berlaku_sampai'], 11, 5).'.',
+			array('link' => $link['url'], 'wa' => $this->_whatsapp_url($request, $link)));
 	}
 
 	/** Foto lampiran (surat manual / kondisi tester) — hanya bagi yang boleh melihat surat ini */
@@ -206,11 +219,35 @@ class Permohonan extends MY_Controller {
 		);
 	}
 
-	/** Lampiran surat (tahap pertama wajib mencentang "sudah diperiksa"); surat Produk Jual selesai → tombol catat barang masuk */
+	/** Lampiran surat (tahap pertama wajib mencentang "sudah diperiksa"); surat Produk Jual selesai → tombol catat barang masuk; link TTD MR */
 	protected function _attachment_data(array $request, $decide)
 	{
 		$receive = $request['status'] === 'Disetujui' && $request['jalur'] === 'jual' && ! $request['diterima_pada'] && $this->can('stok.manage');
-		return array('lampiran' => Stock_request_model::attachments($request), 'periksa' => $decide && Request_approval_model::reviews_attachments($request), 'can_receive' => $receive);
+		return array('lampiran' => Stock_request_model::attachments($request), 'periksa' => $decide && Request_approval_model::reviews_attachments($request), 'can_receive' => $receive,
+			'link_mr' => $this->_can_link($request) ? $this->_link_data($request) : NULL);
+	}
+
+	/** Saat surat menunggu Manager Retail: BA pemohon, Team Leader, atau Admin boleh mengirim link TTD ke MR */
+	protected function _can_link(array $request)
+	{
+		$step = $request['status'] === 'Menunggu' && $request['tahap'] === 'MR';   // = Approval_link_model::STEP (model belum dimuat)
+		return $step && ($request['ba_id'] === (int) $this->user['id'] || $this->can('permohonan.approve') || $this->is_role('admin'));
+	}
+
+	protected function _link_data(array $request)
+	{
+		$this->load->model('approval_link_model');
+		return array('kandidat' => $this->approval_link_model->candidates($request), 'aktif' => $this->approval_link_model->active_for($request['id']));
+	}
+
+	/** wa.me dengan pesan siap kirim; ke nomor MR bila tercatat, selain itu pengirim memilih kontak sendiri */
+	protected function _whatsapp_url(array $request, array $link)
+	{
+		$until = tanggal_indo($link['berlaku_sampai'], 'short').' '.substr($link['berlaku_sampai'], 11, 5);
+		$text  = 'Halo '.$link['mr']['nama_lengkap'].', mohon persetujuan surat permohonan '.$request['nomor'].' ('.$request['nama_toko'].', '.$request['nama_kota'].').'
+			."\nBuka link berikut dan masukkan PIN TTD Anda (berlaku sampai ".$until.', sekali pakai):'."\n".$link['url'];
+		$hp = normalize_hp((string) $link['mr']['no_hp']);
+		return 'https://wa.me/'.($hp !== '' ? '62'.substr($hp, 1) : '').'?text='.rawurlencode($text);
 	}
 
 	protected function _decide($id, $verdict)

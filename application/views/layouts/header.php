@@ -18,7 +18,7 @@ foreach ($items as $it)
 	$more_badge += ! empty($it['badge']) ? (int) $it['badge'] : 0;
 	$more_active = $more_active || ! empty($it['active']);
 }
-$more_active = $more_active || in_array($page['active'], array('password', 'ttd'), TRUE);
+$more_active = $more_active || in_array($page['active'], array('password', 'ttd', 'pin'), TRUE);
 // Halaman dengan bilah aksi sendiri di bawah layar (form LogBook): bilah navigasi bawah disembunyikan agar tidak bertumpuk
 $tabbar = $page['active'] !== 'logbook_add';
 $badge_html = function ($n, $cls) { return $n ? '<span class="'.$cls.' grid min-w-[1.25rem] place-items-center rounded-full bg-accent px-1 text-xs font-semibold leading-5 text-white ring-2 ring-white tabular"><span class="sr-only">jumlah menunggu: </span>'.(int) $n.'</span>' : ''; };
@@ -94,6 +94,7 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 	<div class="space-y-0.5 border-t border-line-200 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
 		<?= $nav_link('akun/password', 'Ganti Password', 'key', $page['active'] === 'password') ?>
 		<?php if ($can_sign): ?><?= $nav_link('akun/tanda_tangan', 'Tanda Tangan', 'pencil', $page['active'] === 'ttd') ?><?php endif; ?>
+		<?php if ($can_pin): ?><?= $nav_link('akun/pin', 'PIN TTD', 'lock', $page['active'] === 'pin') ?><?php endif; ?>
 		<?= $nav_link('logout', 'Keluar', 'logout', FALSE) ?>
 	</div>
 </aside>
@@ -229,6 +230,7 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 					</div>
 					<a href="<?= site_url('akun/password') ?>" class="flex min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('key', 'h-4 w-4 text-ink-500') ?> Ganti Password</a>
 					<?php if ($can_sign): ?><a href="<?= site_url('akun/tanda_tangan') ?>" class="flex min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('pencil', 'h-4 w-4 text-ink-500') ?> Tanda Tangan</a><?php endif; ?>
+					<?php if ($can_pin): ?><a href="<?= site_url('akun/pin') ?>" class="flex min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('lock', 'h-4 w-4 text-ink-500') ?> PIN TTD</a><?php endif; ?>
 					<a href="<?= site_url('logout') ?>" class="flex min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('logout', 'h-4 w-4 text-ink-500') ?> Keluar</a>
 				</div>
 			</div>

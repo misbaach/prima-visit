@@ -100,6 +100,7 @@ class Request_approval_model extends MY_Model {
 		$this->db->insert('stock_request_approvals', array(
 			'request_id' => (int) $request['id'], 'tahap' => $request['tahap'], 'user_id' => (int) $approver['id'], 'keputusan' => $decision['keputusan'],
 			'alasan' => $approved ? NULL : trim($decision['alasan']), 'ttd_file' => $approved ? $approver['tanda_tangan_url'] : NULL, 'waktu' => date('Y-m-d H:i:s'),
+			'lewat_link' => empty($decision['lewat_link']) ? 0 : 1,
 		));
 	}
 
