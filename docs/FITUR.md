@@ -64,7 +64,14 @@ Implementasi cakupan: controller pemantauan BA memasang `protected $ba_monitorin
 
 ## 2. Kunjungan Team Leader
 
-Menu **Kunjungan Toko** (`kunjungan_tl.record`, TL): pilih toko aktif di kota tugasnya → *Check-in* saat tiba → *Selesai & Check-out* dengan **catatan wajib** (5–1.000 karakter: temuan, kondisi BA/display/stok, tindak lanjut). Tanpa jadwal; hanya satu kunjungan berjalan per TL. Kunjungan yang lupa di-check-out ditutup otomatis keesokan hari (status *Ditutup Otomatis*, jam 23:59:59). Data di tabel `tl_visits`; ekspor Excel di halaman pantau untuk role dengan `laporan.export`.
+Menu **Kunjungan Toko** (`kunjungan_tl.record`, TL): pilih toko aktif di kota tugasnya → *Check-in* saat tiba → isi **checklist kunjungan** → *Selesai & Check-out*. Tanpa jadwal; hanya satu kunjungan berjalan per TL. Kunjungan yang lupa di-check-out ditutup otomatis keesokan hari (status *Ditutup Otomatis*, jam 23:59:59). Data di tabel `tl_visits`; ekspor Excel di halaman pantau untuk role dengan `laporan.export`.
+
+- **Checklist** (fitur #7, migrasi 039, definisi di `Tl_checklist_model::SECTIONS`): 7 bagian — *Display & planogram*, *Stok & tester*, *BA: kehadiran & penampilan*, *Pelayanan & penjualan*, *Kebersihan counter* (tiap butir **Sesuai / Perlu perbaikan / Tidak berlaku**), *Kompetitor* (promo & produk baru Ya/Tidak + keterangan, harga; **opsional**), dan *Kesimpulan* (nilai **Baik / Cukup / Kurang**, **catatan untuk BA** wajib, tindak lanjut & tenggat opsional). Tiap bagian punya catatan & foto sendiri; **foto wajib hanya di Display**.
+  - Tiap bagian **disimpan sendiri** ke `tl_visit_sections` (`POST kunjungan-tl/simpan_bagian`, tanpa reload) — isian tidak hilang bila sinyal putus; bagian tersimpan ditandai ✓ dan bisa diubah selama kunjungan berjalan (foto lama dihapus saat diganti). Check-out baru aktif setelah semua bagian wajib (semua kecuali Kompetitor) tersimpan; server memeriksanya lagi.
+  - Saat check-out, ringkasan disalin ke `tl_visits`: **skor** (% butir *Sesuai* dari butir yang berlaku; Kompetitor & Kesimpulan tidak dihitung), **nilai**, **catatan untuk BA** (juga mengisi kolom `catatan` lama), tindak lanjut, tenggat.
+  - **Detail kunjungan** `kunjungan-tl/lihat/<id>` (semua jawaban, catatan, foto `kunjungan-tl/foto/<id>/<bagian>`): TL pemiliknya dan pemantau (`kunjungan_tl.view` — Manager Retail, Admin) dalam wilayahnya. Riwayat TL & Pantau menampilkan nilai + skor dan tautan Detail; ekspor Excel menambah kolom Skor, Nilai, Catatan untuk BA, Tindak Lanjut, Tenggat.
+  - **Dashboard BA**: kartu *Kunjungan TL terakhir* (30 hari) di toko aktifnya — nilai, catatan untuk BA, tindak lanjut & tenggat; penilaian per butir tidak ditampilkan ke BA.
+  - Kunjungan sebelum migrasi 039 tetap tampil dengan catatannya saja.
 
 ## 3. Surat permohonan produk
 

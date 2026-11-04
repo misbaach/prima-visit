@@ -65,6 +65,23 @@ env.api = (p, url, data) => p.evaluate(async ([u, d]) => {
   return api(u, d);
 }, [url, data || {}]);
 
+/** Butir bagian wajib bertipe penilaian di checklist kunjungan TL (= Tl_checklist_model::SECTIONS) */
+env.CHECKLIST = {
+  display: ['planogram', 'harga', 'posm', 'unggulan'], stok: ['laris', 'tester', 'sample', 'kedaluwarsa'],
+  ba: ['hadir', 'grooming', 'pengetahuan', 'logbook'], pelayanan: ['menyapa', 'tester', 'analisis', 'target'], kebersihan: ['counter', 'cermin', 'penyimpanan'],
+};
+/** Isi semua bagian wajib kunjungan TL yang sedang berjalan lewat API (display + foto, lalu kesimpulan); hasil simpan bagian terakhir */
+env.fillChecklist = async (p, catatanBa, rating) => {
+  for (const [bagian, butir] of Object.entries(env.CHECKLIST)) {
+    const d = { bagian };
+    butir.forEach(b => { d[`jawaban[${b}]`] = rating || 'Sesuai'; });
+    if (bagian === 'display') d.foto = '@foto';
+    const r = await env.api(p, 'kunjungan-tl/simpan_bagian', d);
+    if (!r.ok) return r;
+  }
+  return env.api(p, 'kunjungan-tl/simpan_bagian', { bagian: 'kesimpulan', 'jawaban[nilai]': 'Baik', 'jawaban[catatan_ba]': catatanBa });
+};
+
 /** Path berkas contoh di tools/tests/fixtures */
 env.fixture = name => env.FIXTURES + '/' + name;
 

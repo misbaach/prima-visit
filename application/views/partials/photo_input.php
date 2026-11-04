@@ -2,9 +2,9 @@
 /**
  * Input satu foto yang dikompres di browser sebelum dikirim (assets/js/photo-input.js; disimpan Photo_upload).
  * Variabel: $name, $label, $hint, $class (opsional, mis. 'hidden'), $attrs (opsional, atribut HTML tambahan pada pembungkus — sudah aman),
- *           $optional (opsional, TRUE = tanpa tanda wajib *; tulis "(opsional)" di judul bagiannya)
+ *           $optional (opsional, TRUE = tanpa tanda wajib *; tulis "(opsional)" di judul bagiannya), $id (opsional, awalan id unik)
  */
-$id = 'ph-'.$name;
+$id = isset($id) ? $id : 'ph-'.$name;   // $id opsional: beberapa input foto bernama sama di satu halaman
 ?>
 <div data-field data-photo-field class="<?= isset($class) ? $class : '' ?>" <?= isset($attrs) ? $attrs : '' ?>>
 	<span class="<?= UI_LABEL ?>" id="<?= $id ?>-label"><?= html_escape($label) ?> <?= empty($optional) ? '<span class="text-red-600" aria-hidden="true">*</span>' : '' ?></span>

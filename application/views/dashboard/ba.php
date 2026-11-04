@@ -2,7 +2,7 @@
 /**
  * Dashboard Beauty Advisor (mobile-first).
  * Variabel: $user, $stores, $store (toko aktif BA | NULL), $logbooks, $stok (Stock_model::attention | NULL), $followups, $stats,
- *           $target (Target_model::ba_progress | NULL), $metrics (Target_model::METRICS)
+ *           $target (Target_model::ba_progress | NULL), $metrics (Target_model::METRICS), $tl_visit (Tl_visit_model::latest_for_store | NULL)
  */
 ?>
 
@@ -124,6 +124,23 @@
 	</div>
 
 	<div class="space-y-6">
+		<?php if ($tl_visit): ?>
+		<!-- Hasil kunjungan Team Leader terakhir di toko aktif: nilai, catatan untuk BA, tindak lanjut (penilaian per butir hanya untuk TL / MR / Admin) -->
+		<section class="<?= UI_CARD ?> p-5" aria-labelledby="ba-tlv-title" data-ba-tl-visit>
+			<div class="flex items-start justify-between gap-3">
+				<div class="min-w-0">
+					<h2 id="ba-tlv-title" class="text-base font-semibold text-ink-900">Kunjungan TL terakhir</h2>
+					<p class="text-xs text-ink-600"><?= html_escape($tl_visit['tl']) ?> · <?= tanggal_indo($tl_visit['tanggal'], 'short') ?> · <?= html_escape($tl_visit['toko']) ?></p>
+				</div>
+				<?= status_badge($tl_visit['nilai']) ?>
+			</div>
+			<p class="mt-3 whitespace-pre-line text-sm text-ink-800"><?= html_escape($tl_visit['catatan_ba']) ?></p>
+			<?php if ($tl_visit['tindak_lanjut']): ?>
+				<p class="mt-3 rounded-lg bg-brand-peach-50 p-3 text-sm text-brand-peach-900"><b class="font-medium">Tindak lanjut:</b> <?= html_escape($tl_visit['tindak_lanjut']) ?><?= $tl_visit['tenggat'] ? ' · sebelum '.tanggal_indo($tl_visit['tenggat'], 'short') : '' ?></p>
+			<?php endif; ?>
+		</section>
+		<?php endif; ?>
+
 		<!-- Stok toko aktif BA: (1) kondisi tester = tugas BA, (2) stok produk jual = informasi (diurus Admin Wilayah) -->
 		<section class="<?= UI_CARD ?>" data-stok-perhatian>
 			<div class="border-b border-line-200 px-5 py-4">

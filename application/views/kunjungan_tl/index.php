@@ -1,8 +1,9 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
-/** Variabel: $active (kunjungan berjalan|NULL), $stores (toko aktif di wilayah TL), $recent */
+/** Variabel: $active (kunjungan berjalan|NULL), $sections (bagian checklist tersimpan, Tl_checklist_model::sections_of), $stores (toko aktif di wilayah TL), $recent */
+$missing = $active ? Tl_checklist_model::missing($sections) : array();
 ?>
 
-<?= page_header('Kunjungan Toko', tanggal_indo($today).' · Check-in saat tiba di toko → check-out dengan catatan hasil kunjungan') ?>
+<?= page_header('Kunjungan Toko', tanggal_indo($today).' · Check-in saat tiba di toko → isi checklist kunjungan → check-out') ?>
 
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
 	<div class="space-y-6 lg:col-span-2">
@@ -20,16 +21,21 @@
 					<p class="mt-1 text-sm text-ink-600 tabular">Check-in <?= $active['check_in'] ?><?= $active['tanggal'] !== $today ? ', '.tanggal_indo($active['tanggal'], 'short') : '' ?></p>
 				</div>
 			</div>
-			<form action="<?= site_url('kunjungan-tl/check_out') ?>" data-ajax-form class="space-y-4 px-5 py-4">
-				<div data-field>
-					<label for="catatan" class="<?= UI_LABEL ?>">Catatan kunjungan</label>
-					<textarea id="catatan" name="catatan" rows="4" required minlength="5" maxlength="1000" class="<?= UI_INPUT ?>" aria-describedby="catatan-help"
-						placeholder="Contoh: display rapi, stok tester habis, BA perlu pendampingan penjualan…"></textarea>
-					<p id="catatan-help" class="<?= UI_HELP ?>">Wajib diisi: temuan di toko, kondisi BA/display/stok, dan tindak lanjut. Maks. 1.000 karakter.</p>
-				</div>
-				<button type="submit" class="<?= UI_BTN_PRIMARY ?> w-full sm:w-auto"><?= icon('stop', 'h-4 w-4') ?> Selesai &amp; Check-out</button>
-			</form>
+			<!-- Kemajuan checklist + check-out (aktif setelah semua bagian wajib tersimpan) -->
+			<div class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between" data-checklist-progress>
+				<p class="text-sm text-ink-700" data-progress-text role="status" aria-live="polite"><?= $missing ? 'Belum lengkap: '.html_escape(implode(', ', $missing)).'.' : 'Semua bagian wajib sudah tersimpan — siap check-out.' ?></p>
+				<form action="<?= site_url('kunjungan-tl/check_out') ?>" data-ajax-form data-checkout-form class="shrink-0">
+					<button type="submit" class="<?= UI_BTN_PRIMARY ?> w-full sm:w-auto" <?= $missing ? 'disabled' : '' ?> data-checkout-btn><?= icon('stop', 'h-4 w-4') ?> Selesai &amp; Check-out</button>
+				</form>
+			</div>
 		</section>
+
+		<!-- Checklist kunjungan: tiap bagian disimpan sendiri -->
+		<div class="space-y-3" data-checklist>
+			<?php $no = 0; foreach (Tl_checklist_model::SECTIONS as $key => $def): $no++; ?>
+				<?php $this->load->view('kunjungan_tl/_bagian', array('key' => $key, 'def' => $def, 'saved' => isset($sections[$key]) ? $sections[$key] : NULL, 'no' => $no, 'visit_id' => $active['id'])); ?>
+			<?php endforeach; ?>
+		</div>
 		<?php else: ?>
 		<section class="<?= UI_CARD ?>" aria-labelledby="tlv-mulai">
 			<div class="border-b border-line-200 px-5 py-4">
@@ -67,10 +73,11 @@
 				<?php foreach ($recent as $v): ?>
 					<li class="px-5 py-3 text-sm">
 						<div class="flex items-center justify-between gap-2">
-							<p class="truncate font-medium text-ink-900"><?= html_escape($v['toko']) ?></p>
-							<?= status_badge($v['status']) ?>
+							<a href="<?= site_url('kunjungan-tl/lihat/'.$v['id']) ?>" class="truncate font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($v['toko']) ?></a>
+							<?= $v['nilai'] ? status_badge($v['nilai']) : status_badge($v['status']) ?>
 						</div>
 						<p class="mt-0.5 text-xs text-ink-600 tabular"><?= tanggal_indo($v['tanggal'], 'day') ?>, <?= tanggal_indo($v['tanggal'], 'short') ?> · <?= $v['check_in'] ?>–<?= $v['status'] === 'Ditutup Otomatis' ? 'auto' : $v['check_out'] ?></p>
+						<?php if ($v['skor'] !== NULL): ?><p class="mt-0.5 text-xs text-ink-600">Skor <span class="font-semibold tabular text-ink-900"><?= (int) $v['skor'] ?>%</span></p><?php endif; ?>
 						<?php if ($v['catatan']): ?><p class="mt-1 line-clamp-2 text-ink-700"><?= html_escape($v['catatan']) ?></p><?php endif; ?>
 					</li>
 				<?php endforeach; ?>
@@ -79,3 +86,5 @@
 		</section>
 	</aside>
 </div>
+<?= page_script('photo-input') ?>
+<?= page_script('kunjungan-tl') ?>
