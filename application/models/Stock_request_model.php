@@ -250,8 +250,8 @@ class Stock_request_model extends MY_Model {
 	{
 		$this->_base($this->_query(array('scope_ba' => $scope_ba)));
 		return $this->db->select('r.*, u.nama_lengkap AS ba_nama, u.no_hp AS ba_hp, s.nama_toko, s.alamat AS toko_alamat, s.kota_id, c.nama_kota, c.email_distributor,
-				c.provinsi_kode, wp.nama AS nama_provinsi, d.nama_lengkap AS pemutus')
-			->join('users d', 'd.id = r.diputuskan_oleh', 'left')->join('wil_provinsi wp', 'wp.kode = c.provinsi_kode', 'left')
+				c.provinsi_kode, wp.nama AS nama_provinsi, d.nama_lengkap AS pemutus, t.nama_lengkap AS penerima_barang')
+			->join('users d', 'd.id = r.diputuskan_oleh', 'left')->join('users t', 't.id = r.diterima_oleh', 'left')->join('wil_provinsi wp', 'wp.kode = c.provinsi_kode', 'left')
 			->where('r.id', (int) $id)->get()->row_array();
 	}
 
@@ -284,6 +284,33 @@ class Stock_request_model extends MY_Model {
 			'status' => $log['status'], 'keterangan' => $log['keterangan'] !== NULL ? mb_substr($log['keterangan'], 0, 500) : NULL,
 			'dikirim_oleh' => $log['dikirim_oleh'] ? (int) $log['dikirim_oleh'] : NULL, 'dibuat_pada' => date('Y-m-d H:i:s'),
 		));
+	}
+
+	/** Surat Produk Jual yang sudah disetujui & barangnya belum diterima di toko ini + jumlah Produk Jual-nya (isi otomatis Barang masuk) */
+	public function receivable($store_id)
+	{
+		$rows = $this->db->select('id, nomor, diputuskan_pada')->where(array('store_id' => (int) $store_id, 'status' => 'Disetujui', 'jalur' => 'jual'))
+			->where('diterima_pada IS NULL', NULL, FALSE)->order_by('diputuskan_pada DESC, id DESC')->limit(20)->get('stock_requests')->result_array();
+		if ( ! $rows) return array();
+		$items = $this->db->select('i.request_id, i.produk_id, i.jumlah')->from('stock_request_items i')->join('products p', 'p.id = i.produk_id')
+			->where('p.jenis', 'Jual')->where_in('i.request_id', array_column($rows, 'id'))->get()->result_array();
+		return array_map(function ($r) use ($items) {
+			$own = array_filter($items, function ($i) use ($r) { return $i['request_id'] === $r['id']; });
+			return array('id' => (int) $r['id'], 'nomor' => $r['nomor'], 'tanggal' => substr((string) $r['diputuskan_pada'], 0, 10), 'items' => array_map('intval', array_column($own, 'jumlah', 'produk_id')));
+		}, $rows);
+	}
+
+	/** Tandai barang surat sudah diterima di toko (sekali). Dipanggil di dalam transaksi Stock_model::adjust_many. */
+	public function mark_received($id, $store_id, $user_id)
+	{
+		$this->db->select('id, nomor, store_id, status, jalur, diterima_pada')->where('id', (int) $id);
+		$r = $this->_get_for_update('stock_requests');
+		if ( ! $r || (int) $r['store_id'] !== (int) $store_id || $r['status'] !== 'Disetujui' || $r['jalur'] !== 'jual'){
+			throw new Domain_exception('Surat ini tidak bisa diterima di toko ini — hanya surat Produk Jual yang sudah selesai disetujui.', array(), array(), 409);
+		}
+		if ($r['diterima_pada']) throw new Domain_exception('Barang surat '.$r['nomor'].' sudah dicatat diterima sebelumnya.', array(), array(), 409);
+		$this->db->where('id', (int) $r['id'])->update('stock_requests', array('diterima_pada' => date('Y-m-d H:i:s'), 'diterima_oleh' => (int) $user_id));
+		return $r;
 	}
 
 	public function count_waiting(array $actions, $ba_id = NULL)

@@ -48,8 +48,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(vs.slice(firstNonUrgent).every(r => r.a === '0') && vs.slice(0, firstNonUrgent).every(r => r.a === '1'), `Urutan: ${firstNonUrgent} produk yang perlu perhatian di paling atas`);
   const h = await aw.$$eval('#stock-table [data-row]:not(.hidden)', rs => rs.reduce((a, r) => a + r.getBoundingClientRect().height, 0) / rs.length);
   ok(h < 95, `Baris ringkas di HP: rata-rata ${Math.round(h)} px/baris (sebelumnya ±195 px)`);
-  const chipSum = await aw.$$eval('[data-status-group="Jual"] [data-filter-status]:not([data-filter-status=""]):not([data-filter-status=perhatian])', bs => bs.reduce((a, b) => a + +b.querySelector('[data-count]').textContent, 0));
-  ok(chipSum === nJual && await aw.locator('[data-status-group="Tester"]:not(.hidden)').count() === 0, 'Chip status khusus produk jual (Habis+Menipis+Belum diisi+Aman = jumlah produk jual); chip tester tersembunyi');
+  const chips = await aw.$$eval('[data-status-group="Jual"] [data-filter-status]', bs => bs.map(b => [b.dataset.filterStatus, b.textContent.replace(/\d+/g, '').trim(), +b.querySelector('[data-count]').textContent]));
+  const belumDiisi = vs.filter(r => r.s === 'Belum diisi').length;
+  ok(chips.map(c => c[1]).join('|') === 'Semua|Perlu diisi|Aman' && chips[1][2] + chips[2][2] + belumDiisi === nJual && await aw.locator('[data-status-group="Tester"]:not(.hidden)').count() === 0,
+    'Produk jual cukup 3 pilihan status: Semua · Perlu diisi (menipis/habis) · Aman; chip tester tersembunyi');
+  ok(await aw.locator('#stock-table [data-row] [data-modal-open="#stock-modal"], #stock-modal, [data-min-legend]').count() === 0 && await aw.locator('[data-stock-meta]').count() === nJual,
+    'Baris produk jual tanpa tombol ikon per baris & tanpa bilah garis minimum (teks "Terjual 7 hari · batas min.")');
 
   await aw.evaluate(() => window.scrollTo(0, 1600)); await aw.waitForTimeout(200);
   const stickyTop = await aw.$eval('[data-stock-filters]', el => Math.round(el.getBoundingClientRect().top));
@@ -73,52 +77,27 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(s.q === '' && s.status === '' && s.jenis === 'Jual' && !s.clear && (await visible(aw)).length === nJual && !/q=|status=/.test(aw.url())
     && await aw.evaluate(() => document.activeElement.matches('[data-filter-q]')), '"Hapus filter": pencarian & status kosong, tab tetap, fokus ke kotak cari');
 
-  await aw.click('[data-status-group]:not(.hidden) [data-filter-status=Menipis]');
+  await aw.click('[data-status-group]:not(.hidden) [data-filter-status=Aman]');
   await aw.click('[data-filter-jenis=Tester]');
   s = await st(aw);
-  ok(s.jenis === 'Tester' && s.status === '' && (await visible(aw)).every(r => r.j === 'Tester') && await aw.locator('[data-status-group="Tester"] [data-filter-status="Kurang baik"]').isVisible(),
-    'Pindah ke tab Tester: status "Menipis" (khusus produk jual) dilepas, chip kondisi tester tampil');
-  ok(await aw.isHidden('[data-min-legend]'), 'Keterangan garis batas minimum hanya di tab Produk jual');
+  ok(s.jenis === 'Tester' && s.status === '' && (await visible(aw)).every(r => r.j === 'Tester') && await aw.locator('[data-status-group="Tester"] [data-filter-status="Belum dicek"]').isVisible(),
+    'Pindah ke tab Tester: status "Aman" (khusus produk jual) dilepas, chip kondisi tester tampil');
   await aw.click('[data-status-group]:not(.hidden) [data-filter-status=perhatian]');
   await aw.click('[data-filter-jenis=Jual]');
   ok((await st(aw)).status === 'perhatian' && (await visible(aw)).every(r => r.a === '1'), '"Perlu perhatian" berlaku di kedua tab (tetap aktif saat pindah tab)');
   await aw.click('[data-status-group]:not(.hidden) [data-filter-status=""]');
 
-  await mark(aw);
-  vs = await visible(aw);
-  const target = vs[vs.length - 1];
-  const btn = aw.locator(`#stock-table [data-row][data-produk="${target.id}"] [data-modal-open="#stock-modal"][data-title="Barang Masuk"]`);
-  await btn.scrollIntoViewIfNeeded();
-  const scrollBefore = await aw.evaluate(() => scrollY);
-  const awal = stokOf(store, target.id);
-  const movBefore = sql(`SELECT COUNT(*) FROM stock_movements WHERE store_id=${store}`);
-  await btn.click();
-  await aw.fill('#sm-jumlah', '3');
-  ok(await submit(aw, '#stock-modal button[type=submit]') && (await aw.getByText(/sekarang [0-9]+ pcs/).count()) > 0, 'Toast hasil simpan tampil');
-  ok(await notReloaded(aw) && stokOf(store, target.id) === awal + 3, 'Simpan stok TANPA memuat ulang halaman; stok di DB +3');
-  ok((await aw.textContent(`[data-row][data-produk="${target.id}"] .text-lg`)).trim() === String(awal + 3), 'Angka stok di baris langsung diperbarui');
-  ok((await st(aw)).jenis === 'Jual' && (await visible(aw)).every(r => r.j === 'Jual'), 'Tab "Produk jual" tetap aktif setelah simpan');
-  ok(Math.abs((await aw.evaluate(() => scrollY)) - scrollBefore) < 5, 'Posisi gulir tidak lompat ke atas');
-  ok(await aw.evaluate(id => document.activeElement && document.activeElement.closest(`[data-produk="${id}"]`) !== null, target.id), 'Fokus kembali ke tombol + di baris yang diubah');
-  ok(+movBefore + 1 === +sql(`SELECT COUNT(*) FROM stock_movements WHERE store_id=${store}`) && (await aw.locator('[data-stock-movements] li', { hasText: sql(`SELECT nama_produk FROM products WHERE id=${target.id}`) }).filter({ hasText: '+3' }).count()) > 0, 'Riwayat pergerakan langsung menampilkan entri baru (+3)');
-  const jualQty = sql(`SELECT SUM(ss.stok) FROM store_stocks ss JOIN products p ON p.id=ss.produk_id AND p.jenis='Jual' AND p.status_aktif=1 WHERE ss.store_id=${store}`);
-  ok((await aw.textContent('[data-stock-summary]')).replace(/\./g, '').includes(jualQty + ' pcs'), `Kartu ringkasan "Stok produk jual" ikut diperbarui (${jualQty})`);
-
+  // Barang masuk & stok opname kini di halaman isian massal (diuji di stok-massal.js); riwayat & toko lain dilipat
+  ok((await aw.getAttribute('[data-batch-link="masuk"]', 'href')).endsWith('/stok/masuk?toko=' + store) && (await aw.getAttribute('[data-batch-link="opname"]', 'href')).endsWith('/stok/opname?toko=' + store),
+    'Tombol "Barang masuk" & "Stok opname" membuka halaman isian banyak produk untuk toko ini');
+  ok(await aw.$eval('[data-movements-panel]', d => !d.open) && await aw.isHidden('[data-stock-movements]'), 'Riwayat pergerakan dilipat (tertutup) secara bawaan');
+  const pageH = await aw.evaluate(() => document.documentElement.scrollHeight);
+  ok(pageH < 4200, `Halaman Stok di HP lebih pendek (${pageH} px; sebelumnya ±4.800 px)`);
+  await aw.click('[data-movements-panel] summary');
+  ok(await aw.isVisible('[data-stock-movements]') && await aw.locator('[data-stock-movements] li').count() > 0, 'Ketuk "Riwayat Pergerakan Stok" → daftar terbuka');
   sql(`UPDATE store_stocks SET stok=3 WHERE store_id=${store} AND produk_id=2`);
-  await aw.reload();
-  await aw.click('[data-status-group]:not(.hidden) [data-filter-status=Menipis]');
-  const menipis = await visible(aw);
-  const m = menipis[0];
-  const min = +sql(`SELECT batas_stok_minimum FROM products WHERE id=${m.id}`);
-  await aw.click(`[data-row][data-produk="${m.id}"] [data-modal-open="#stock-modal"][data-title="Barang Masuk"]`);
-  await aw.fill('#sm-jumlah', String(min * 3));
-  await submit(aw, '#stock-modal button[type=submit]');
-  const row = (await visible(aw)).find(r => r.id === m.id);
-  ok(row && row.s === 'Aman' && row.pin && (await aw.textContent(`[data-row][data-produk="${m.id}"] [data-pin-note]`)).includes('tidak cocok dengan filter'),
-    'Filter "Menipis": produk yang jadi "Aman" setelah simpan TETAP tampil dengan keterangan (tidak menghilang tiba-tiba)');
-  ok((await st(aw)).result === `Menampilkan ${menipis.length - 1} dari ${nJual} produk jual · 1 baru diperbarui`, 'Teks hasil memisahkan baris yang cocok dan baris yang baru diperbarui');
-  await aw.click('[data-status-group]:not(.hidden) [data-filter-status=Habis]'); await aw.click('[data-status-group]:not(.hidden) [data-filter-status=Menipis]');
-  ok(!(await visible(aw)).some(r => r.id === m.id), 'Setelah filter diubah, baris yang sudah Aman tidak tampil lagi di filter "Menipis"');
+  await aw.goto(B + '/stok?toko=' + store + '&status=Menipis');
+  ok((await st(aw)).status === 'perhatian' && (await visible(aw)).some(r => r.id === '2'), 'Tautan lama ?status=Menipis → "Perlu diisi"');
 
   const bat = await login('ayu.ba@primaderma.id', { width: 390, height: 844 });
   await bat.goto(B + '/stok');
@@ -182,25 +161,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   const adm = await login('fajar.aw@primaderma.id');
   await adm.goto(B + '/stok?toko=1&status=Aman');
-  await mark(adm);
-  await adm.click('[data-modal-open="#stock-modal"][data-title="Barang Masuk"]:not([data-fill*=produk_id])');
-  await adm.selectOption('#sm-toko', '2');
-  await adm.selectOption('#sm-produk', sql("SELECT id FROM products WHERE jenis='Jual' AND status_aktif=1 LIMIT 1"));
-  await adm.fill('#sm-jumlah', '2');
-  await Promise.all([adm.waitForNavigation(), adm.click('#stock-modal button[type=submit]')]);
-  s = await st(adm);
-  ok(!(await notReloaded(adm)) && s.jenis === 'Jual' && s.status === 'Aman' && new URL(adm.url()).searchParams.get('toko') === '1', 'Menambah stok untuk toko LAIN: halaman dimuat ulang, filter & toko yang dilihat tetap');
-  await mark(adm);
-  const first = (await visible(adm))[0];
-  await adm.click(`[data-row][data-produk="${first.id}"] [data-modal-open="#stock-modal"][data-title="Barang Masuk"]`);
-  await adm.fill('#sm-jumlah', '1');
-  await submit(adm, '#stock-modal button[type=submit]');
-  ok(await notReloaded(adm) && (await st(adm)).jenis === 'Jual', 'Menambah stok di toko yang sedang dilihat: tanpa reload');
   await adm.evaluate(() => window.scrollTo(0, 900)); await adm.waitForTimeout(150);
   ok(await adm.$eval('[data-stock-filters]', el => Math.round(el.getBoundingClientRect().top)) === 64, 'Desktop: bilah filter juga menempel saat digulir');
   await adm.evaluate(AXE);
   v = await adm.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(x => x.id + ' ' + x.nodes[0].target.join(' ')));
-  ok(v.length === 0, 'axe (desktop, setelah update tanpa reload): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
+  ok(v.length === 0, 'axe (desktop): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
 
   console.log('\nJS errors: ' + (errors.length ? errors.join('\n') : 'none'));
   if (errors.length) failures++;

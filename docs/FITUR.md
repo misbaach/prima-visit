@@ -116,7 +116,10 @@ Prinsipnya (migrasi 013): **BA fokus jualan & LogBook, tidak melakukan stock opn
 - **Sample tidak dicatat stoknya** — jumlah sample yang dibagikan tetap tercatat di LogBook (untuk laporan).
 - **Tester tidak punya stok** — yang dicatat kondisinya oleh BA. Semua tester aktif bisa dicobakan di LogBook, kecuali yang kondisi isinya tercatat **Habis** di toko itu.
 - Saat LogBook disimpan (satu transaksi), **produk dibeli** mengurangi stok toko. **Penjualan tidak boleh melebihi stok** (v15, mencegah stok minus): di form LogBook produk jual yang stoknya 0 tidak bisa dipilih ("stok habis", diletakkan di bawah), jumlah maksimal = sisa stok, dan server mengunci baris stok lalu menolak bila stok tidak cukup (mis. terjual BA lain saat form terbuka — form langsung menampilkan stok terbaru). Bila semua produk jual habis, tombol tambah produk dibeli nonaktif dengan penjelasan. Stok yang terlanjur minus dari data lama tetap ditandai **"perlu stok opname"** untuk Admin Wilayah.
-- **Admin Wilayah** cukup dua aksi: **Barang masuk** (tambah jumlah) dan **Stok opname** (isi jumlah fisik di toko; selisih dengan stok sistem dicatat otomatis sebagai Penyesuaian, termasuk menutup stok minus).
+- **Admin Wilayah** cukup dua aksi, masing-masing di **halaman isian banyak produk sekaligus** (`stok/masuk`, `stok/opname` → `POST stok/simpan_massal`, satu transaksi; `Stock_model::adjust_many`):
+  - **Barang masuk** — daftar semua Produk Jual toko, isi jumlah hanya untuk yang datang lalu simpan sekali (satu catatan, mis. nomor surat jalan). **Terima dari surat permohonan** (migrasi 037): pilih surat Produk Jual yang sudah selesai disetujui → jumlah terisi sesuai surat (bisa diubah bila kiriman tidak lengkap); setelah disimpan surat ditandai *barang diterima* (`stock_requests.diterima_pada/oleh`, sekali saja), pergerakannya merujuk surat (`stock_movements.referensi_id`), dan linimasa surat menampilkan **Barang diterima di toko**. Di halaman surat yang selesai, Admin Wilayah melihat tombol **Catat barang masuk** yang langsung membuka isian dari surat itu.
+  - **Stok opname** — isi jumlah fisik hasil hitung; selisih dengan stok sistem terlihat per baris sebelum disimpan dan dicatat otomatis sebagai Penyesuaian (termasuk menutup stok minus). Produk yang dikosongkan tidak diubah.
+  - Jumlah tidak valid ditandai di barisnya dan **tidak ada yang tersimpan** (semua atau tidak sama sekali). Endpoint satu produk `POST stok/simpan` tetap ada untuk integrasi.
 - Peringatan menipis/habis hanya untuk produk yang pernah diisi di toko tersebut; produk yang belum didistribusikan tampil "Belum diisi".
 - **Siapa yang boleh mengubah** (bisa diatur di halaman Permission):
 
@@ -143,10 +146,18 @@ Prinsipnya (migrasi 013): **BA fokus jualan & LogBook, tidak melakukan stock opn
 
 - **Dua tab terpisah**: *Produk jual* (stok) dan *Tester* (kondisi) — tidak dicampur. Tab awal: *Tester* untuk BA (tugasnya mencatat kondisi tester; toko bawaan = toko terakhir tempat ia mencatat LogBook), selain itu *Produk jual*.
 - **Bilah tab + kotak cari menempel** di bawah topbar saat digulir; cari berdasarkan **kode atau nama** produk (bisa sebagian kata).
-- **Status per jenis** dengan jumlahnya — produk jual: Perlu perhatian/Habis/Menipis/Belum diisi/Aman; tester: Perlu perhatian/Kurang baik/Belum dicek/Baik — plus "Menampilkan X dari Y" dan **Hapus filter**.
-- **Baris ringkas** (±86 px di HP, sebelumnya ±195 px): kode + nama tanpa awalan "PRIMADERMA" (nama lengkap di tooltip), stok & bilah minimum satu baris; kondisi tester hanya menonjolkan yang bermasalah. Yang **perlu perhatian (paling mendesak) selalu di atas**.
+- **Status per jenis** (disederhanakan, fitur #5) dengan jumlahnya — produk jual: **Semua · Perlu diisi** (menipis/habis) **· Aman**; tester: Semua · Perlu perhatian · Belum dicek · Baik — plus "Menampilkan X dari Y" dan **Hapus filter**. Tautan lama `?status=Menipis/Habis/Kurang baik` dibaca sebagai *Perlu diisi / Perlu perhatian*.
+- **Baris ringkas**: kode + nama tanpa awalan "PRIMADERMA" (nama lengkap di tooltip), stok besar + label status, teks "Terjual 7 hari · batas min." (tanpa bilah garis, tanpa tombol ikon per baris — perubahan stok lewat halaman Barang masuk / Stok opname); kondisi tester hanya menonjolkan yang bermasalah. Yang **perlu perhatian (paling mendesak) selalu di atas**.
+- Daftar selebar halaman; **Riwayat Pergerakan Stok** dan **Perlu Diisi di Toko Lain** dilipat di bawahnya (tertutup bawaan) — halaman di HP ±3.000 px (sebelumnya ±4.800 px).
 - Filter disimpan di URL (`?jenis=Tester&status=perhatian&q=serum`): tetap saat ganti toko, refresh, dan tombol Back; kembali ke tab awal tanpa filter saat Stok dibuka dari menu/dashboard. Tautan lama `?perhatian=1` masih dikenali.
-- Tambah/penyesuaian stok dan catat kondisi tester **tidak memuat ulang halaman**: server mengembalikan HTML baris produk, kartu ringkasan, dan riwayat (`Stok::_fragments`, partial `stok/_row.php`, `_summary.php`, `_movements.php`), jadi filter, posisi gulir, dan fokus tetap. Baris yang berubah dan tidak lagi cocok dengan filter tetap tampil dengan keterangan sampai filter diubah. Bila yang disimpan toko lain (TL/Admin memilih toko berbeda di form), halaman dimuat ulang dengan filter yang sama.
+- Catat kondisi tester **tidak memuat ulang halaman**: server mengembalikan HTML baris produk, kartu ringkasan, dan riwayat (`Stok::_fragments`, partial `stok/_row.php`, `_summary.php`, `_movements.php`), jadi filter, posisi gulir, dan fokus tetap. Baris yang berubah dan tidak lagi cocok dengan filter tetap tampil dengan keterangan sampai filter diubah. Bila yang disimpan toko lain (TL/Admin memilih toko berbeda di form), halaman dimuat ulang dengan filter yang sama.
+
+### Rekap stok (fitur #5)
+
+- **Stok → Rekap stok** (`stok/rekap`, permission `stok.view` — BA, TL, Admin Wilayah, Admin, masing-masing sesuai cakupan tokonya; Manager Retail tetap tanpa akses Stok): Produk Jual per **bulan** (24 bulan terakhir), dikelompokkan **per toko, per produk, per kota, atau per bulan** (12 bulan sampai bulan terpilih), bisa disaring kota, toko, dan produk.
+- Kolom: **Stok awal · Masuk · Terjual** (LogBook) **· Opname** (penyesuaian ±) **· Stok akhir**, plus baris Total (per bulan: stok awal = awal bulan pertama, stok akhir = akhir bulan terakhir).
+- Dihitung dari stok sekarang mundur lewat riwayat `stock_movements` (`Stock_recap_model`): stok akhir bulan M = stok sekarang − pergerakan sesudah M; stok awal = stok akhir − pergerakan bulan M. Tidak butuh tabel tambahan dan data lama ikut terekap.
+- **Ekspor Excel** (`stok/rekap_export`) untuk tampilan yang sedang dilihat (angka bertipe angka, baris Total di akhir).
 
 ## 5. LogBook & data customer
 

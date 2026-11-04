@@ -44,6 +44,9 @@ if ($r['jalur'] === 'jual')
 	$last = $r['emails'] ? $r['emails'][0] : NULL;
 	$timeline[] = array('judul' => 'Dikirim ke distributor', 'state' => $last && $last['status'] !== 'Gagal' ? 'done' : ($last ? 'rejected' : ($r['status'] === 'Ditolak' ? 'skip' : 'todo')),
 		'ket' => $last ? $last['status'].' · '.$fmt($last['dibuat_pada']) : 'Otomatis setelah tanda tangan toko');
+	// Barang dari distributor dicatat masuk ke stok toko (Stok → Barang masuk → Terima dari surat, migrasi 037)
+	$timeline[] = array('judul' => 'Barang diterima di toko', 'state' => $r['diterima_pada'] ? 'done' : ($r['status'] === 'Ditolak' ? 'skip' : 'todo'),
+		'ket' => $r['diterima_pada'] ? 'Dicatat '.$r['penerima_barang'].' · '.$fmt($r['diterima_pada']) : ($r['status'] === 'Disetujui' ? 'Menunggu barang dicatat masuk oleh Admin Wilayah' : ''));
 }
 $dot = array(
 	'done'     => array('bg-brand-mint-100 text-brand-mint-800 ring-brand-mint-300', 'check'),
@@ -150,6 +153,15 @@ $dot = array(
 
 		<?php if ($r['jalur'] === 'jual' && ($r['emails'] || $can_email)): ?>
 			<!-- Email ke distributor & Admin Wilayah -->
+			<?php if ($can_receive): ?>
+			<!-- Barang dari surat ini sudah datang → catat masuk ke stok toko (jumlah terisi sesuai surat) -->
+			<section class="<?= UI_CARD ?> p-5" data-receive>
+				<h2 class="text-base font-semibold text-ink-900">Barang sudah datang?</h2>
+				<p class="mt-1 text-sm text-ink-600">Catat barang masuk ke stok <?= html_escape($r['nama_toko']) ?> — jumlah terisi sesuai surat ini dan bisa diubah bila kiriman tidak lengkap.</p>
+				<a href="<?= site_url('stok/masuk').'?toko='.(int) $r['store_id'].'&surat='.(int) $r['id'] ?>" class="<?= UI_BTN_PRIMARY ?> mt-4 w-full"><?= icon('plus', 'h-4 w-4') ?> Catat barang masuk</a>
+			</section>
+			<?php endif; ?>
+
 			<section class="<?= UI_CARD ?> p-5" data-email-log>
 				<h2 class="text-base font-semibold text-ink-900">Email ke distributor</h2>
 				<p class="mt-1 text-xs text-ink-600">Tujuan: <?= $penerima ? html_escape(implode(', ', $penerima)) : '<span class="font-medium text-red-700">belum ada — isi email distributor di Data Master → Kota</span>' ?></p>

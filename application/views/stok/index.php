@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Variabel: $stores, $store, $items, $movements, $others, $summary, $products,
- *           $can_adjust (stok.manage — Admin / Admin Wilayah), $can_tester (stok.kondisi_tester — BA: toko di kotanya),
+ * Variabel: $stores, $store, $items, $movements, $others, $summary,
+ *           $can_adjust (stok.manage — Admin Wilayah), $can_tester (stok.kondisi_tester — BA: toko di kotanya),
  *           $tester_options (Stock_model::$tester_options), $jenis_default (tab awal: Tester untuk BA, selain itu Jual),
  *           $filter (filter dari URL: jenis, status — 'perhatian' = perlu perhatian, q = cari kode/nama)
  */
@@ -11,10 +11,12 @@
 	<?= page_header('Stok Toko') ?>
 	<div class="<?= UI_CARD ?>"><?= empty_state('Belum ada toko', 'Belum ada toko aktif yang bisa ditampilkan stoknya.', 'store') ?></div>
 <?php else:
-	$actions  = $can_adjust
-		? '<button type="button" class="'.UI_BTN.'" data-modal-open="#stock-modal" data-title="Stok Opname" data-fill=\''.json_attr(array('store_id' => $store['id'], 'jenis' => 'Stok Opname')).'\'>'.icon('adjust', 'h-4 w-4').' Stok opname</button>'
-		 .'<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#stock-modal" data-title="Barang Masuk" data-fill=\''.json_attr(array('store_id' => $store['id'], 'jenis' => 'Penambahan Manual')).'\'>'.icon('plus', 'h-4 w-4').' Barang masuk</button>'
-		: '';
+	// Barang masuk & stok opname: halaman isian banyak produk sekaligus (Stok::masuk / Stok::opname)
+	$actions  = '<a href="'.site_url('stok/rekap').'" class="'.UI_BTN.'" data-recap-link>'.icon('chart', 'h-4 w-4').' Rekap stok</a>'
+		.($can_adjust
+		? '<a href="'.site_url('stok/opname').'?toko='.$store['id'].'" class="'.UI_BTN.'" data-batch-link="opname">'.icon('adjust', 'h-4 w-4').' Stok opname</a>'
+		 .'<a href="'.site_url('stok/masuk').'?toko='.$store['id'].'" class="'.UI_BTN_PRIMARY.'" data-batch-link="masuk">'.icon('plus', 'h-4 w-4').' Barang masuk</a>'
+		: '');
 ?>
 
 <?= page_header('Stok Toko', 'Stok Produk Jual per toko berkurang otomatis dari penjualan di LogBook. Tester cukup dicatat kondisinya; Sample tidak dicatat stoknya.', $actions) ?>
@@ -46,15 +48,14 @@
 <!-- Ringkasan toko -->
 <?php $this->load->view('stok/_summary', array('summary' => $summary)); ?>
 
-<div class="grid grid-cols-1 gap-6 xl:grid-cols-5">
-	<!-- Daftar stok toko -->
-	<section class="<?= UI_CARD ?> xl:col-span-3">
+<!-- Daftar stok toko (selebar halaman; riwayat & toko lain di bagian lipat di bawahnya) -->
+	<section class="<?= UI_CARD ?>">
 		<?php
 		$jenis_opts  = array('Jual' => 'Produk jual', 'Tester' => 'Tester');
 		// Status berbeda per jenis: produk jual = jumlah stok, tester = kondisi
 		$status_opts = array(
-			'Jual'   => array('' => 'Semua', 'perhatian' => 'Perlu perhatian', 'Habis' => 'Habis', 'Menipis' => 'Menipis', 'Belum diisi' => 'Belum diisi', 'Aman' => 'Aman'),
-			'Tester' => array('' => 'Semua', 'perhatian' => 'Perlu perhatian', 'Kurang baik' => 'Kurang baik', 'Belum dicek' => 'Belum dicek', 'Baik' => 'Baik'),
+			'Jual'   => array('' => 'Semua', 'perhatian' => 'Perlu diisi', 'Aman' => 'Aman'),   // perlu diisi = menipis / habis
+			'Tester' => array('' => 'Semua', 'perhatian' => 'Perlu perhatian', 'Belum dicek' => 'Belum dicek', 'Baik' => 'Baik'),
 		);
 		$chip     = 'inline-flex min-h-10 xl:min-h-[36px] items-center gap-1.5 rounded-md border px-2.5 text-sm transition-colors sm:px-3';
 		$tab      = 'flex min-h-[40px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded px-3 transition-colors sm:flex-none';
@@ -101,18 +102,26 @@
 				<button type="button" class="<?= UI_BTN ?> mt-4" data-filter-clear><?= icon('x', 'h-4 w-4') ?> Hapus filter</button>
 			</li>
 		</ul>
-		<p class="flex items-center gap-2 border-t border-line-200 px-5 py-3 text-xs text-ink-600" data-min-legend><span class="inline-block h-3 w-0.5 rounded bg-ink-600"></span> Garis = batas stok minimum (diatur per produk di Data Master) · Terjual = 7 hari terakhir</p>
 	</section>
 
-	<div class="space-y-6 xl:col-span-2">
+<div class="mt-6 grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+		<!-- Riwayat pergerakan toko (dilipat) -->
+		<details class="<?= UI_CARD ?> group" data-movements-panel>
+			<summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
+				<span><span class="block text-base font-semibold text-ink-900">Riwayat Pergerakan Stok</span><span class="block text-sm text-ink-600">20 pergerakan terbaru di toko ini</span></span>
+				<?= icon('chevron-down', 'h-5 w-5 shrink-0 text-ink-500 transition-transform group-open:rotate-180') ?>
+			</summary>
+			<div class="border-t border-line-200"><?php $this->load->view('stok/_movements', array('movements' => $movements)); ?></div>
+		</details>
+
 		<?php if ($others): ?>
-		<!-- Toko lain yang perlu diisi -->
-		<section class="<?= UI_CARD ?>">
-			<div class="border-b border-line-200 px-5 py-4">
-				<h2 class="text-base font-semibold text-ink-900">Perlu Diisi di Toko Lain</h2>
-				<p class="text-sm text-ink-600">Produk jual menipis / habis</p>
-			</div>
-			<ul class="divide-y divide-line-100">
+		<!-- Toko lain yang perlu diisi (dilipat) -->
+		<details class="<?= UI_CARD ?> group" data-others-panel>
+			<summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
+				<span><span class="block text-base font-semibold text-ink-900">Perlu Diisi di Toko Lain <span class="ml-1 rounded-full bg-brand-peach-100 px-2 text-xs font-medium text-brand-peach-800"><?= count($others) ?></span></span><span class="block text-sm text-ink-600">Produk jual menipis / habis</span></span>
+				<?= icon('chevron-down', 'h-5 w-5 shrink-0 text-ink-500 transition-transform group-open:rotate-180') ?>
+			</summary>
+			<ul class="divide-y divide-line-100 border-t border-line-200">
 				<?php foreach ($others as $o): ?>
 					<li>
 						<a href="<?= site_url('stok').'?toko='.$o['store_id'] ?>" class="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-paper">
@@ -125,70 +134,9 @@
 					</li>
 				<?php endforeach; ?>
 			</ul>
-		</section>
+		</details>
 		<?php endif; ?>
-
-		<!-- Riwayat pergerakan toko -->
-		<section class="<?= UI_CARD ?>">
-			<div class="border-b border-line-200 px-5 py-4">
-				<h2 class="text-base font-semibold text-ink-900">Riwayat Pergerakan Stok</h2>
-				<p class="text-sm text-ink-600">20 pergerakan terbaru di toko ini</p>
-			</div>
-			<?php $this->load->view('stok/_movements', array('movements' => $movements)); ?>
-		</section>
-	</div>
 </div>
-
-<?php if ($can_adjust): ?>
-<!-- Modal tambah / penyesuaian stok -->
-<div id="stock-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-4 sm:items-center" data-modal role="dialog" aria-modal="true" aria-labelledby="stock-title">
-	<form class="w-full max-w-md rounded-lg bg-white shadow-xl" action="<?= site_url('stok/simpan') ?>" data-ajax-form data-reload="false" data-stock-form>
-		<input type="hidden" name="view_store" value="<?= $store['id'] ?>" data-keep>
-		<div class="flex items-center justify-between border-b border-line-200 px-5 py-4">
-			<h3 id="stock-title" class="text-base font-semibold text-ink-900" data-modal-title>Tambah Stok</h3>
-			<button type="button" class="<?= UI_ICON_BTN ?>" data-modal-close aria-label="Tutup"><?= icon('x', 'h-5 w-5') ?></button>
-		</div>
-		<div class="space-y-4 px-5 py-4">
-			<div data-field>
-				<label class="<?= UI_LABEL ?>" for="sm-toko">Toko <span class="text-red-600">*</span></label>
-				<select id="sm-toko" name="store_id" required class="<?= UI_INPUT ?>">
-					<?php foreach ($stores as $s): ?><option value="<?= $s['id'] ?>"><?= html_escape($s['nama_toko']) ?> — <?= html_escape($s['nama_kota']) ?></option><?php endforeach; ?>
-				</select>
-			</div>
-			<div data-field>
-				<label class="<?= UI_LABEL ?>" for="sm-produk">Produk <span class="text-red-600">*</span></label>
-				<select id="sm-produk" name="produk_id" required class="<?= UI_INPUT ?>">
-					<option value="">Pilih produk</option>
-					<?php foreach ($products as $pr): ?><option value="<?= $pr['id'] ?>"><?= html_escape($pr['kode_barang'].' · '.$pr['nama_produk']) ?></option><?php endforeach; ?>
-				</select>
-			</div>
-			<div class="grid grid-cols-2 gap-4">
-				<div data-field>
-					<label class="<?= UI_LABEL ?>" for="sm-jenis">Jenis</label>
-					<select id="sm-jenis" name="jenis" class="<?= UI_INPUT ?>">
-						<option value="Penambahan Manual">Barang masuk</option>
-						<option value="Stok Opname">Stok opname</option>
-					</select>
-				</div>
-				<div data-field>
-					<label class="<?= UI_LABEL ?>" for="sm-jumlah"><span data-jumlah-label>Jumlah masuk</span> <span class="text-red-600">*</span></label>
-					<input id="sm-jumlah" name="jumlah" type="number" required min="1" step="1" class="<?= UI_INPUT ?>" placeholder="0" data-jumlah>
-				</div>
-			</div>
-			<div data-field>
-				<label class="<?= UI_LABEL ?>" for="sm-catatan">Catatan</label>
-				<textarea id="sm-catatan" name="catatan" rows="2" class="<?= UI_INPUT ?>" placeholder="Mis. kiriman gudang batch Oktober / 2 rusak"></textarea>
-				<p class="mt-1 text-xs text-ink-600" data-jenis-help></p>
-			</div>
-		</div>
-		<div class="flex justify-end gap-2 border-t border-line-200 px-5 py-4">
-			<button type="button" class="<?= UI_BTN ?>" data-modal-close>Batal</button>
-			<button type="submit" class="<?= UI_BTN_PRIMARY ?>">Simpan</button>
-		</div>
-	</form>
-</div>
-
-<?php endif; ?>
 
 <?php if ($can_tester): ?>
 <!-- Modal kondisi tester -->

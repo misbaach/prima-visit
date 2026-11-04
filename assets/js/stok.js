@@ -1,4 +1,5 @@
-/* Stok toko: filter jenis/status/cari (tersimpan di URL), modal stok masuk/opname & kondisi tester (views/stok/index.php) */
+/* Stok toko: filter jenis/status/cari (tersimpan di URL) & modal kondisi tester (views/stok/index.php).
+   Barang masuk / stok opname di halaman tersendiri (stok-massal.js). */
 /*
  * Filter daftar stok: tab jenis (Produk jual / Tester) + status (per jenis) + pencarian kode/nama.
  * - Disimpan di URL (?jenis=Tester&status=perhatian&q=…): bertahan saat ganti toko, refresh, dan tombol Back;
@@ -14,8 +15,9 @@
 	var DEFAULT_JENIS = DATA.defaultJenis;
 	var box = document.querySelector('[data-stock-filters]'), list = document.getElementById('stock-table');
 	var chipsBox = list.previousElementSibling, search = box.querySelector('[data-filter-q]');
-	var emptyRow = list.querySelector('[data-empty-row]'), legend = document.querySelector('[data-min-legend]');
+	var emptyRow = list.querySelector('[data-empty-row]');
 	var state = { jenis: DATA.filter.jenis, status: DATA.filter.status, q: DATA.filter.q };
+	if (!(state.status in LABEL.status[state.jenis])) state.status = '';   // mis. ?jenis=Jual&status=Belum dicek
 
 	function rows() { return [].slice.call(list.querySelectorAll('[data-row]')); }
 	function norm(s) { return (s || '').toLowerCase().trim(); }
@@ -71,7 +73,6 @@
 		if (state.status) desc.push('status "' + LABEL.status[state.jenis][state.status] + '"');
 		if (state.q) desc.push('kata "' + state.q.trim() + '"');
 		emptyRow.querySelector('[data-empty-text]').textContent = 'Tidak ada ' + LABEL.jenis[state.jenis].toLowerCase() + ' dengan ' + desc.join(' dan ') + ' di toko ini. Periksa ejaan atau hapus filter.';
-		if (legend) legend.classList.toggle('hidden', state.jenis !== 'Jual');
 		// URL & form ganti toko ikut menyimpan filter
 		var p = new URLSearchParams(location.search);
 		['jenis', 'status', 'perhatian', 'q'].forEach(function (k) { p.delete(k); });
@@ -137,7 +138,7 @@
 		}, 60);
 	}
 	// Modal dirender di bawah skrip ini dan event-nya tidak bubble → dengarkan di fase capture
-	var MODALS = '#stock-modal, #tester-modal';
+	var MODALS = '#tester-modal';
 	document.addEventListener('modal:open', function (e) {
 		if (e.target.matches && e.target.matches(MODALS)) lastTrigger = e.detail && e.detail.trigger || null;
 	}, true);
@@ -148,23 +149,6 @@
 
 	render();
 })();
-
-if (document.querySelector('#stock-modal')) {
-	// Barang masuk: jumlah ≥ 1. Stok opname: isi hasil hitung fisik (≥ 0), sistem menghitung selisihnya.
-	(function () {
-		var form = document.querySelector('[data-stock-form]');
-		function sync() {
-			var opname = form.jenis.value === 'Stok Opname';
-			form.querySelector('[data-jumlah]').min = opname ? '0' : '1';
-			form.querySelector('[data-jumlah-label]').textContent = opname ? 'Jumlah fisik di toko' : 'Jumlah masuk';
-			form.querySelector('[data-jenis-help]').textContent = opname
-				? 'Hitung barang yang ada di toko lalu isi jumlahnya — selisih dengan stok sistem disesuaikan otomatis dan tercatat di riwayat.'
-				: 'Barang yang baru diterima toko. Semua perubahan tercatat di riwayat toko.';
-		}
-		form.jenis.addEventListener('change', sync);
-		document.getElementById('stock-modal').addEventListener('modal:open', function () { setTimeout(sync, 0); });
-	})();
-}
 
 if (document.querySelector('#tester-modal')) {
 	// Nama produk di modal mengikuti tombol yang diklik

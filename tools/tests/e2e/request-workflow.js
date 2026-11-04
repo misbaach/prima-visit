@@ -66,7 +66,7 @@ const D = env.FIXTURES + '/';
   ok(/^PMH\/KDR\/\d{4}\/\d{2}\/\d{4}$/.test(nomor) && sql(`SELECT CONCAT(jalur,'|',status,'|',tahap,'|',ba_id,'|',store_id) FROM stock_requests WHERE id=${newId}`) === `jual|Menunggu|TL|10|${todayStore}`,
     `Surat ${nomor}: jalur produk jual, menunggu Team Leader`);
   ok((await ayu.textContent('[data-surat]')).includes('<script>alert(1)</script>') && await ayu.locator('[data-surat] script').count() === 0, 'Keperluan berisi tag tampil sebagai teks');
-  ok(await ayu.locator('[data-timeline] li').count() === 6 && await ayu.locator('[data-timeline] li[data-step-state=current]').count() === 1, 'Linimasa: Diajukan + 4 tahap + Dikirim ke distributor; 1 tahap berjalan');
+  ok(await ayu.locator('[data-timeline] li').count() === 7 && await ayu.locator('[data-timeline] li[data-step-state=current]').count() === 1, 'Linimasa: Diajukan + 4 tahap + Dikirim ke distributor + Barang diterima; 1 tahap berjalan');
   ok(await ayu.locator('[data-decide], [data-store-sign]').count() === 0, 'BA tidak melihat tombol validasi / TTD toko saat masih di tahap TL');
   const files = sql(`SELECT CONCAT(lampiran_surat,'|',lampiran_kondisi) FROM stock_requests WHERE id=${newId}`).split('|');
   ok(files.every(f => /^permohonan\/[0-9a-f-]{36}\.webp$/.test(f) && fs.existsSync(env.TTD + f)), 'Lampiran tersimpan sebagai WebP di folder unggahan permohonan');

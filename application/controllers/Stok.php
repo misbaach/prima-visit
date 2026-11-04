@@ -5,10 +5,24 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * @property Master_model           $master_model
  * @property Tester_condition_model $tester_condition_model
+ * @property Stock_request_model    $stock_request_model
+ * @property Stock_recap_model      $stock_recap_model
  */
 class Stok extends MY_Controller {
 
 	const FILTER_STATUSES = array('perhatian', 'Aman', 'Menipis', 'Habis', 'Belum diisi', 'Baik', 'Kurang baik', 'Belum dicek');
+	/** Status dari tautan lama → pilihan filter yang tersisa (Perlu diisi / perhatian, Aman, Belum dicek, Baik) */
+	const LEGACY_STATUSES = array('Menipis' => 'perhatian', 'Habis' => 'perhatian', 'Kurang baik' => 'perhatian', 'Belum diisi' => '');
+	// Kunci = Stock_model::INBOUND / STOCK_TAKE (ditulis langsung: konstanta controller dievaluasi sebelum model dimuat)
+	const BATCH_TITLES = array('Penambahan Manual' => 'Barang Masuk', 'Stok Opname' => 'Stok Opname');
+	const BATCH_RULES = array(
+		'store_id'   => array('Toko', 'required|is_natural_no_zero'),
+		'jenis'      => array('Jenis', 'required|in_list[Penambahan Manual,Stok Opname]'),
+		'catatan'    => array('Catatan', 'trim|max_length[200]'),
+		'request_id' => array('Surat permohonan', 'is_natural'),
+	);
+	const RECAP_FIELDS = array('Stok Awal', 'Masuk', 'Terjual', 'Penyesuaian Opname', 'Stok Akhir');
+	const RECAP_MONTHS = 24;   // bulan yang bisa dipilih di rekap
 
 	public function __construct()
 	{
@@ -34,6 +48,51 @@ class Stok extends MY_Controller {
 		$this->json_ok($this->_adjust_message($result, $change['jenis']), $this->_fragments($change['store_id'], $change['produk_id']));
 	}
 
+	/** Barang masuk banyak produk sekaligus (opsional: isi otomatis dari surat Produk Jual yang disetujui) */
+	public function masuk()
+	{
+		$this->_batch_page(Stock_model::INBOUND);
+	}
+
+	/** Stok opname: jumlah fisik banyak produk sekaligus, selisih terlihat sebelum disimpan */
+	public function opname()
+	{
+		$this->_batch_page(Stock_model::STOCK_TAKE);
+	}
+
+	public function simpan_massal()
+	{
+		$this->require_perm('stok.manage');
+		$this->require_post();
+		if ( ! $this->validate(self::BATCH_RULES)) return;
+		$batch  = $this->input->post(array('store_id', 'jenis', 'catatan', 'request_id')) + array('lines' => (array) $this->input->post('jumlah'));
+		$result = $this->stock_model->adjust_many($batch, $this->user['id']);
+		$this->json_ok($this->_batch_message($result, $batch['jenis']), array('redirect' => site_url('stok').'?toko='.(int) $batch['store_id'].'&jenis=Jual'));
+	}
+
+	/** Rekap stok Produk Jual per bulan — per toko / produk / kota / bulan (semua role yang bisa melihat stok, sesuai cakupan tokonya) */
+	public function rekap()
+	{
+		$this->require_perm('stok.view');
+		$this->load->model('stock_recap_model');
+		$f      = $this->_recap_filter();
+		$stores = $this->_allowed_stores();
+		$data   = $this->stock_recap_model->recap($f, array_keys($stores));
+		$this->render('stok/rekap', $data + array('f' => $f) + $this->_recap_options($stores, $f), array('title' => 'Rekap Stok', 'active' => 'stok',
+			'breadcrumbs' => array('Stok Toko' => 'stok', 'Rekap Stok' => NULL)));
+	}
+
+	public function rekap_export()
+	{
+		$this->require_perm('stok.view');
+		$this->load->model('stock_recap_model');
+		$f    = $this->_recap_filter();
+		$data = $this->stock_recap_model->recap($f, array_keys($this->_allowed_stores()));
+		$rows = array_map(function ($r) use ($f) { return $this->_recap_row($r, $f['group']); }, $data['rows']);
+		$rows[] = $this->_recap_row(array('label' => 'Total', 'sub' => '') + $data['total'], $f['group']);
+		$this->xlsx('rekap_stok_'.$f['group'].'_'.$f['bulan'], $this->_recap_header($f['group']), $rows, 'Rekap Stok');
+	}
+
 	public function kondisi_tester()
 	{
 		$this->require_perm('stok.kondisi_tester');
@@ -42,6 +101,67 @@ class Stok extends MY_Controller {
 		$record = array('store_id' => $this->_tester_store_id()) + $this->input->post(array('produk_id', 'isi', 'wadah', 'kualitas', 'catatan'));
 		$result = $this->tester_condition_model->save($record, $this->user['id']);
 		$this->json_ok($this->_tester_message($result), $this->_fragments($record['store_id'], $record['produk_id']));
+	}
+
+	protected function _batch_page($jenis)
+	{
+		$this->require_perm('stok.manage');
+		$stores = $this->_allowed_stores();
+		if ( ! $stores) show_404();
+		$store_id = isset($stores[(int) $this->input->get('toko')]) ? (int) $this->input->get('toko') : (int) key($stores);
+		$title    = self::BATCH_TITLES[$jenis];
+		$this->render('stok/massal', $this->_batch_data($jenis, $stores, $store_id), array('title' => $title.' — '.$stores[$store_id]['nama_toko'], 'active' => 'stok',
+			'breadcrumbs' => array('Stok Toko' => 'stok?toko='.$store_id, $title => NULL)));
+	}
+
+	protected function _batch_data($jenis, array $stores, $store_id)
+	{
+		$this->load->model('stock_request_model');
+		$letters = $jenis === Stock_model::INBOUND ? $this->stock_request_model->receivable($store_id) : array();
+		$pick    = (int) $this->input->get('surat');
+		return array('jenis' => $jenis, 'judul' => self::BATCH_TITLES[$jenis], 'stores' => $stores, 'store' => $stores[$store_id],
+			'items' => $this->stock_model->store_items($store_id, array(Stock_model::STOCKED_TYPE)), 'surat' => $letters,
+			'pilih_surat' => in_array($pick, array_column($letters, 'id'), TRUE) ? $pick : 0);
+	}
+
+	protected function _batch_message(array $result, $jenis)
+	{
+		if ($jenis === Stock_model::INBOUND){
+			return 'Barang masuk di '.$result['toko'].' tercatat: '.$result['produk'].' produk, '.number_format($result['masuk'], 0, ',', '.').' unit.'.($result['surat'] ? ' Surat '.$result['surat'].' ditandai sudah diterima.' : '');
+		}
+		$fixed = $result['disesuaikan'] ? $result['disesuaikan'].' produk disesuaikan dengan hasil hitung' : 'semua sesuai, tidak ada selisih';
+		return 'Stok opname '.$result['produk'].' produk di '.$result['toko'].' tersimpan — '.$fixed.'.';
+	}
+
+	protected function _recap_filter()
+	{
+		$bulan = (string) $this->input->get('bulan');
+		$group = (string) $this->input->get('per');
+		$valid = preg_match('/^\d{4}-\d{2}$/', $bulan) && $bulan <= date('Y-m') && $bulan >= date('Y-m', strtotime('first day of -'.(self::RECAP_MONTHS - 1).' months'));
+		return array('bulan' => $valid ? $bulan : date('Y-m'), 'group' => isset(Stock_recap_model::GROUPS[$group]) ? $group : 'toko',
+			'kota' => (int) $this->input->get('kota'), 'toko' => (int) $this->input->get('toko'), 'produk' => (int) $this->input->get('produk'));
+	}
+
+	/** Pilihan filter: bulan (24 terakhir), kota & toko dalam cakupan (toko mengikuti kota terpilih), Produk Jual */
+	protected function _recap_options(array $stores, array $f)
+	{
+		$months = array();
+		for ($i = 0; $i < self::RECAP_MONTHS; $i++) $months[] = date('Y-m', strtotime('first day of -'.$i.' months'));
+		$cities = array_unique(array_column($stores, 'nama_kota', 'kota_id'));
+		$in_city = $f['kota'] ? array_filter($stores, function ($s) use ($f) { return (int) $s['kota_id'] === $f['kota']; }) : $stores;
+		return array('months_opt' => $months, 'cities' => $cities, 'stores' => $in_city, 'products' => $this->master_model->products(Stock_model::STOCKED_TYPE));
+	}
+
+	protected function _recap_header($group)
+	{
+		$first = array('toko' => array('Toko', 'Kota'), 'produk' => array('Produk', 'Kode · Satuan'), 'kota' => array('Kota'), 'bulan' => array('Bulan'))[$group];
+		return array_merge($first, self::RECAP_FIELDS);
+	}
+
+	protected function _recap_row(array $r, $group)
+	{
+		$first = in_array($group, array('toko', 'produk'), TRUE) ? array($r['label'], $r['sub']) : array($r['label']);
+		return array_merge($first, array_map('intval', array($r['awal'], $r['masuk'], $r['terjual'], $r['opname'], $r['akhir'])));
 	}
 
 	protected function _store_page(array $stores)
@@ -70,7 +190,7 @@ class Stok extends MY_Controller {
 
 	protected function _form_data()
 	{
-		return array('products' => $this->master_model->products(Stock_model::STOCKED_TYPE, TRUE)) + $this->_row_options();
+		return $this->_row_options();
 	}
 
 	protected function _row_options()
@@ -103,7 +223,7 @@ class Stok extends MY_Controller {
 		$status = $this->input->get('status');
 		return array(
 			'jenis'  => in_array($jenis, array('Tester', 'Jual'), TRUE) ? $jenis : $default_tab,
-			'status' => in_array($status, self::FILTER_STATUSES, TRUE) ? $status : ($this->input->get('perhatian') === '1' ? 'perhatian' : ''),
+			'status' => in_array($status, self::FILTER_STATUSES, TRUE) ? self::LEGACY_STATUSES[$status] ?? $status : ($this->input->get('perhatian') === '1' ? 'perhatian' : ''),
 			'q'      => mb_substr(trim((string) $this->input->get('q')), 0, 60),
 		);
 	}
