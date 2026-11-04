@@ -1,10 +1,14 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Detail customer. Variabel: $c (Customer_model::find), $favorit, $toko_favorit, $riwayat (Logbook_model::for_customer), $analisis (jumlah), $can_analysis
+ * Detail customer. Variabel: $c (Customer_model::find), $favorit, $toko (Customer_model::stores_of), $riwayat (Logbook_model::for_customer), $analisis (jumlah), $can_analysis
  */
 $num  = function ($v) { return number_format((float) $v, 0, ',', '.'); };
 $fact = function ($label, $value) {
 	return '<div class="flex justify-between gap-4 py-2 text-sm"><dt class="shrink-0 text-ink-600">'.$label.'</dt><dd class="min-w-0 text-right font-medium text-ink-900">'.($value !== '' && $value !== NULL ? $value : '<span class="font-normal text-ink-500">—</span>').'</dd></div>';
+};
+$store_tags = function (array $t, $i) use ($c, $toko) {
+	$tags = (int) $t['store_id'] === (int) $c['bergabung_store_id'] ? ' <span class="rounded bg-brand-mint-50 px-1.5 py-0.5 font-medium text-brand-mint-800">Tempat bergabung</span>' : '';
+	return $tags.($i === 0 && count($toko) > 1 && $t['kunjungan'] > 0 ? ' <span class="rounded bg-brand-peach-50 px-1.5 py-0.5 font-medium text-brand-peach-800">Paling sering</span>' : '');
 };
 $needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['kebutuhan_kulit']) : '', $c['kebutuhan_lain'] ? '"'.$c['kebutuhan_lain'].'"' : ''));
 ?>
@@ -43,7 +47,7 @@ $needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['k
 			<?= $fact('Kunjungan (LogBook)', $num($c['kunjungan']).'×') ?>
 			<?= $fact('Total belanja', rupiah($c['total_belanja'])) ?>
 			<?= $fact('Terakhir datang', tanggal_indo($c['terakhir_datang'], 'short').($c['toko_terakhir'] ? ' · '.html_escape($c['toko_terakhir']) : '')) ?>
-			<?= $fact('Toko paling sering', $toko_favorit ? html_escape($toko_favorit['nama_toko']).' ('.(int) $toko_favorit['n'].'×)' : '') ?>
+			<?= $fact('Toko yang didatangi', $toko ? count($toko).' toko'.(count(array_unique(array_column($toko, 'kota_id'))) > 1 ? ' · '.count(array_unique(array_column($toko, 'kota_id'))).' kota' : '') : '') ?>
 			<?php if ($can_analysis): ?>
 				<?= $fact('Analisis kulit', $analisis ? '<a href="'.site_url('analisis-kulit/customer/'.$c['id']).'" class="text-accent-strong hover:text-brand-pink-800">'.$analisis.'× — lihat perkembangan</a>' : '') ?>
 			<?php endif; ?>
@@ -59,6 +63,63 @@ $needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['k
 			<?= $fact('Skincare sebelumnya', html_escape((string) $c['skincare_sebelumnya'])) ?>
 			<?= $fact('Alamat', html_escape(implode(' — ', array_filter(array((string) $c['alamat'], $c['wilayah']))))) ?>
 		</dl>
+	</section>
+
+	<!-- Semua toko yang pernah didatangi (customer bisa belanja di beberapa toko, lintas kota) -->
+	<section class="<?= UI_CARD ?> lg:col-span-3" aria-labelledby="toko-title" data-customer-stores>
+		<div class="border-b border-line-200 px-5 py-4">
+			<h2 id="toko-title" class="text-base font-semibold text-ink-900">Toko yang pernah didatangi</h2>
+			<p class="text-sm text-ink-600">Dari LogBook & analisis kulit; kunjungan terbanyak di atas.</p>
+		</div>
+		<?php if ( ! $toko): ?>
+			<p class="px-5 py-6 text-sm text-ink-600">Belum ada kunjungan ke toko.</p>
+		<?php else: ?>
+		<!-- HP: daftar ringkas (2 baris per toko) -->
+		<ul class="divide-y divide-line-100 md:hidden">
+			<?php foreach ($toko as $i => $t): ?>
+				<li class="px-5 py-3" data-store-item="<?= $t['store_id'] ?>">
+					<div class="flex items-start justify-between gap-3">
+						<div class="min-w-0">
+							<p class="font-medium text-ink-900"><?= html_escape($t['nama_toko']) ?></p>
+							<p class="flex flex-wrap items-center gap-1.5 text-xs text-ink-600"><?= html_escape($t['nama_kota']) ?><?= $store_tags($t, $i) ?></p>
+						</div>
+						<div class="shrink-0 text-right text-sm">
+							<p class="font-medium tabular text-ink-900"><?= $num($t['kunjungan']) ?>× kunjungan</p>
+							<p class="text-xs tabular text-ink-600"><?= rupiah($t['total_belanja']) ?></p>
+						</div>
+					</div>
+					<p class="mt-1 text-xs text-ink-600"><?= tanggal_indo($t['pertama_datang'], 'short') ?> – <?= tanggal_indo($t['terakhir_datang'], 'short') ?></p>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<div class="<?= UI_TABLE_WRAP ?> hidden md:block">
+			<table class="min-w-full divide-y divide-line-100 text-sm">
+				<thead class="bg-paper">
+					<tr>
+						<th scope="col" class="<?= UI_TH ?>">Toko</th>
+						<th scope="col" class="<?= UI_TH ?> text-right">Kunjungan</th>
+						<th scope="col" class="<?= UI_TH ?> text-right">Total belanja</th>
+						<th scope="col" class="<?= UI_TH ?>">Pertama datang</th>
+						<th scope="col" class="<?= UI_TH ?>">Terakhir datang</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-line-100">
+					<?php foreach ($toko as $i => $t): ?>
+						<tr data-store-row="<?= $t['store_id'] ?>">
+							<td class="<?= UI_TD ?>">
+								<p class="font-medium text-ink-900"><?= html_escape($t['nama_toko']) ?></p>
+								<p class="flex flex-wrap items-center gap-1.5 text-xs text-ink-600"><?= html_escape($t['nama_kota']) ?><?= $store_tags($t, $i) ?></p>
+							</td>
+							<td class="<?= UI_TD ?> text-right tabular text-ink-900"><?= $num($t['kunjungan']) ?>×</td>
+							<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-900"><?= rupiah($t['total_belanja']) ?></td>
+							<td class="<?= UI_TD ?> whitespace-nowrap text-ink-700"><?= tanggal_indo($t['pertama_datang'], 'short') ?></td>
+							<td class="<?= UI_TD ?> whitespace-nowrap text-ink-700"><?= tanggal_indo($t['terakhir_datang'], 'short') ?></td>
+						</tr>
+					<?php endforeach; ?>
+				</tbody>
+			</table>
+		</div>
+		<?php endif; ?>
 	</section>
 
 	<!-- Riwayat LogBook -->

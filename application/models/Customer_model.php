@@ -110,6 +110,18 @@ class Customer_model extends MY_Model {
 		if ($event['store_id']) $this->db->set('terakhir_store_id', (int) $event['store_id'])->set('terakhir_kota_id', '(SELECT kota_id FROM stores WHERE id = '.(int) $event['store_id'].')', FALSE);
 		if ($event['via'] === 'LogBook') $this->db->set('kunjungan', 'kunjungan + 1', FALSE)->set('total_belanja', 'total_belanja + '.(int) round($event['nilai']), FALSE);
 		$this->db->where('id', (int) $customer_id)->update('customers');
+		$this->_record_store($customer_id, $event);
+	}
+
+	/** Ringkasan per toko yang pernah didatangi (migrasi 034): kunjungan & belanja dari LogBook; analisis kulit hanya tanggal datang */
+	protected function _record_store($customer_id, array $event)
+	{
+		if ( ! $event['store_id']) return;
+		$logbook = $event['via'] === 'LogBook';
+		$this->db->query('INSERT INTO customer_toko (customer_id, store_id, kota_id, kunjungan, total_belanja, pertama_datang, terakhir_datang)
+			SELECT ?, id, kota_id, ?, ?, ?, ? FROM stores WHERE id = ? ON DUPLICATE KEY UPDATE kunjungan = kunjungan + VALUES(kunjungan), total_belanja = total_belanja + VALUES(total_belanja),
+			pertama_datang = LEAST(pertama_datang, VALUES(pertama_datang)), terakhir_datang = GREATEST(terakhir_datang, VALUES(terakhir_datang))',
+			array((int) $customer_id, (int) $logbook, $logbook ? (int) round($event['nilai']) : 0, $event['tanggal'], $event['tanggal'], (int) $event['store_id']));
 	}
 
 	protected function _join($customer_id, array $event)
@@ -148,16 +160,36 @@ class Customer_model extends MY_Model {
 	/* ---------- menu Data Customer ---------- */
 
 	/**
-	 * @param array $f q (nama / HP / kode), kota, toko (tempat bergabung), status (baru | aktif | tidak_aktif), dari, sampai (tanggal bergabung), limit, offset
-	 * @param int[]|NULL $kota_ids cakupan BA (kota tugasnya); NULL = batas wilayah login (TL, Admin Wilayah, Manager Retail) atau semua
+	 * Semua customer se-Indonesia untuk semua role (customer bisa belanja lintas kota).
+	 * @param array $f q (nama / HP / kode), kota & toko (bergabung atau pernah datang), status (baru | aktif | tidak_aktif), dari, sampai (tanggal bergabung), limit, offset
 	 */
-	public function search(array $f, $kota_ids)
+	public function search(array $f)
 	{
 		$f  += array('limit' => self::PER_PAGE, 'offset' => 0);
-		$ids = array_column($this->_list_query($f, $kota_ids)->select('c.id')->order_by('c.terakhir_datang DESC, c.id DESC')->limit($f['limit'], $f['offset'])->get()->result_array(), 'id');
+		$ids = array_column($this->_list_query($f)->select('c.id')->order_by('c.terakhir_datang DESC, c.id DESC')->limit($f['limit'], $f['offset'])->get()->result_array(), 'id');
 		if ( ! $ids) return array();
 		$rows = array_column($this->_display_query()->where_in('c.id', array_map('intval', $ids))->get()->result_array(), NULL, 'id');
-		return array_values(array_map(function ($id) use ($rows) { return $rows[$id] + array('status' => self::status_of($rows[$id])); }, $ids));
+		$toko = $this->_store_counts($ids);
+		return array_values(array_map(function ($id) use ($rows, $toko) {
+			return $rows[$id] + array('status' => self::status_of($rows[$id]), 'n_toko' => isset($toko[$id]) ? (int) $toko[$id] : 0);
+		}, $ids));
+	}
+
+	/** customer_id => jumlah toko yang pernah didatangi, hanya untuk baris yang tampil */
+	protected function _store_counts(array $ids)
+	{
+		$rows = $this->db->select('customer_id, COUNT(*) AS n', FALSE)->where_in('customer_id', array_map('intval', $ids))->group_by('customer_id')->get('customer_toko')->result_array();
+		return array_column($rows, 'n', 'customer_id');
+	}
+
+	/** customer_id => "Toko A (Kota); Toko B (Kota)" — untuk ekspor, kunjungan terbanyak dulu */
+	public function store_names(array $ids)
+	{
+		if ( ! $ids) return array();
+		$rows = $this->db->select("ct.customer_id, GROUP_CONCAT(CONCAT(s.nama_toko, ' (', k.nama_kota, ')') ORDER BY ct.kunjungan DESC, ct.terakhir_datang DESC SEPARATOR '; ') AS toko", FALSE)
+			->from('customer_toko ct')->join('stores s', 's.id = ct.store_id')->join('cities k', 'k.id = ct.kota_id')
+			->where_in('ct.customer_id', array_map('intval', $ids))->group_by('ct.customer_id')->get()->result_array();
+		return array_column($rows, 'toko', 'customer_id');
 	}
 
 	/** Kolom tampilan + nama toko/kota/BA — hanya untuk baris yang tampil (filter & hitungan cukup membaca tabel customers) */
@@ -168,17 +200,17 @@ class Customer_model extends MY_Model {
 			->join('stores ts', 'ts.id = c.terakhir_store_id', 'left')->join('users ba', 'ba.id = c.bergabung_ba_id', 'left');
 	}
 
-	public function search_count(array $f, $kota_ids)
+	public function search_count(array $f)
 	{
-		return $this->_list_query($f, $kota_ids)->count_all_results();
+		return $this->_list_query($f)->count_all_results();
 	}
 
 	/** @return array total, baru, aktif, tidak_aktif — sesuai filter selain status */
-	public function status_counts(array $f, $kota_ids)
+	public function status_counts(array $f)
 	{
 		$month = $this->db->escape(date('Y-m-01'));
 		$cut   = $this->db->escape(self::active_since());
-		$row   = $this->_list_query(array('status' => '') + $f, $kota_ids)->select("COUNT(*) total, SUM(c.bergabung_pada >= $month) baru,
+		$row   = $this->_list_query(array('status' => '') + $f)->select("COUNT(*) total, SUM(c.bergabung_pada >= $month) baru,
 			SUM(c.bergabung_pada < $month AND c.terakhir_datang >= $cut) aktif", FALSE)->get()->row_array();
 		return array_map('intval', $row) + array('tidak_aktif' => (int) $row['total'] - (int) $row['baru'] - (int) $row['aktif']);
 	}
@@ -195,24 +227,23 @@ class Customer_model extends MY_Model {
 		return date('Y-m-d', strtotime('-'.self::INACTIVE_DAYS.' days'));
 	}
 
-	protected function _list_query(array $f, $kota_ids)
+	protected function _list_query(array $f)
 	{
 		$this->db->from('customers c');
-		$this->_scope($kota_ids);
-		foreach (array('kota' => 'c.bergabung_kota_id', 'toko' => 'c.bergabung_store_id') as $key => $col) if ( ! empty($f[$key])) $this->db->where($col, (int) $f[$key]);
+		$this->_filter_place($f);
 		if ( ! empty($f['dari'])) $this->db->where('c.bergabung_pada >=', $f['dari']);
 		if ( ! empty($f['sampai'])) $this->db->where('c.bergabung_pada <=', $f['sampai']);
 		$this->_filter_status(isset($f['status']) ? $f['status'] : '');
 		return isset($f['q']) && $f['q'] !== '' ? $this->_filter_keyword($f['q']) : $this->db;
 	}
 
-	/** Customer terlihat bila bergabung di kota dalam cakupan atau terakhir datang ke toko di kota dalam cakupan */
-	protected function _scope($kota_ids)
+	/** Toko / kota: customer yang bergabung di sana ATAU pernah datang ke sana (customer_toko) */
+	protected function _filter_place(array $f)
 	{
-		$ids = $kota_ids !== NULL ? $kota_ids : self::$wilayah;
-		if ($ids === NULL) return;
-		$in = implode(',', array_map('intval', $ids)) ?: '0';
-		$this->db->where("(c.bergabung_kota_id IN ($in) OR c.terakhir_kota_id IN ($in))", NULL, FALSE);
+		$toko = empty($f['toko']) ? 0 : (int) $f['toko'];
+		$kota = empty($f['kota']) ? 0 : (int) $f['kota'];
+		if ($toko) $this->db->where("(c.bergabung_store_id = $toko OR c.id IN (SELECT customer_id FROM customer_toko WHERE store_id = $toko))", NULL, FALSE);
+		if ($kota) $this->db->where("(c.bergabung_kota_id = $kota OR c.id IN (SELECT customer_id FROM customer_toko WHERE kota_id = $kota))", NULL, FALSE);
 	}
 
 	protected function _filter_status($status)
@@ -234,11 +265,10 @@ class Customer_model extends MY_Model {
 		return $this->db->group_end();
 	}
 
-	/** @return array|NULL customer + asal bergabung + status, dalam cakupan */
-	public function find($id, $kota_ids)
+	/** @return array|NULL customer + asal bergabung + status */
+	public function find($id)
 	{
 		$this->_display_query();
-		$this->_scope($kota_ids);
 		$c = $this->db->where('c.id', (int) $id)->get()->row_array();
 		return $c ? $c + array('status' => self::status_of($c), 'umur' => self::age($c['tanggal_lahir']), 'wilayah' => $this->_area_label($c['kecamatan_kode'])) : NULL;
 	}
@@ -250,14 +280,19 @@ class Customer_model extends MY_Model {
 		return $area ? Area_model::label($area['kecamatan'], $area['kabupaten'], $area['provinsi']) : '';
 	}
 
-	/** Ringkasan untuk halaman detail: produk favorit, toko yang paling sering didatangi, riwayat LogBook */
+	/** Ringkasan untuk halaman detail: produk favorit, semua toko yang pernah didatangi, riwayat LogBook */
 	public function overview($customer_id)
 	{
 		$this->load->model('logbook_model');
-		$store = $this->db->select('s.nama_toko, COUNT(*) AS n', FALSE)->from('logbooks l')->join('visits v', 'v.id = l.visit_id')->join('stores s', 's.id = v.store_id')
-			->where('l.customer_id', (int) $customer_id)->group_by('s.id')->order_by('n DESC, MAX(l.tanggal) DESC', '', FALSE)->limit(1)->get()->row_array();
-		return array('favorit' => $this->_favorites((int) $customer_id), 'toko_favorit' => $store, 'riwayat' => $this->logbook_model->for_customer((int) $customer_id, 10),
+		return array('favorit' => $this->_favorites((int) $customer_id), 'toko' => $this->stores_of((int) $customer_id), 'riwayat' => $this->logbook_model->for_customer((int) $customer_id, 10),
 			'analisis' => $this->db->where('customer_id', (int) $customer_id)->count_all_results('skin_analyses'));
+	}
+
+	/** Toko yang pernah didatangi (LogBook / analisis kulit), kunjungan terbanyak dulu */
+	public function stores_of($customer_id)
+	{
+		return $this->db->select('ct.*, s.nama_toko, k.nama_kota')->from('customer_toko ct')->join('stores s', 's.id = ct.store_id')->join('cities k', 'k.id = ct.kota_id')
+			->where('ct.customer_id', (int) $customer_id)->order_by('ct.kunjungan DESC, ct.terakhir_datang DESC')->get()->result_array();
 	}
 
 	/** Data dasar untuk mengisi form analisis kulit otomatis (tanpa riwayat belanja) */

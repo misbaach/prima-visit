@@ -25,7 +25,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     const f = env.out('dl_' + Date.now() + '.xlsx');
     fs.writeFileSync(f, await r.body());
     let j;
-    try { j = JSON.parse(execSync(PHP + ' ' + JSON.stringify(env.XLSX_DUMP) + ' ' + JSON.stringify(f)).toString()); } catch (e) { j = { error: 'tidak terbaca' }; }
+    try { j = JSON.parse(execSync(PHP + ' ' + JSON.stringify(env.XLSX_DUMP) + ' ' + JSON.stringify(f), { maxBuffer: 64 * 1024 * 1024 }).toString()); } catch (e) { j = { error: 'tidak terbaca' }; }
     fs.unlinkSync(f);
     j.ctype = r.headers()['content-type']; j.disp = r.headers()['content-disposition'] || '';
     return j;
