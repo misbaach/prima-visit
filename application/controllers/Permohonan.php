@@ -206,10 +206,11 @@ class Permohonan extends MY_Controller {
 		);
 	}
 
-	/** Lampiran surat; tahap pertama wajib mencentang "sudah diperiksa" sebelum menyetujui */
+	/** Lampiran surat (tahap pertama wajib mencentang "sudah diperiksa"); surat Produk Jual selesai → tombol catat barang masuk */
 	protected function _attachment_data(array $request, $decide)
 	{
-		return array('lampiran' => Stock_request_model::attachments($request), 'periksa' => $decide && Request_approval_model::reviews_attachments($request));
+		$receive = $request['status'] === 'Disetujui' && $request['jalur'] === 'jual' && ! $request['diterima_pada'] && $this->can('stok.manage');
+		return array('lampiran' => Stock_request_model::attachments($request), 'periksa' => $decide && Request_approval_model::reviews_attachments($request), 'can_receive' => $receive);
 	}
 
 	protected function _decide($id, $verdict)

@@ -116,7 +116,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await aw.goto(B + '/stok');
   const awStores = await aw.$$eval('#pilih-toko option', os => os.map(o => o.value));
   ok(awStores.length === +sql("SELECT COUNT(*) FROM stores s JOIN cities c ON c.id=s.kota_id WHERE c.provinsi_kode='35' AND s.status_aktif=1") && await aw.locator('[data-modal-open="#tester-modal"]').count() === 0
-    && await aw.locator('#stock-table [data-modal-open="#stock-modal"][data-title="Stok Opname"]').count() === 22, 'Admin Wilayah (provinsi Jawa Timur): semua toko Kediri, Jombang, Surabaya — tanpa Bandung; tombol stok opname di 22 produk jual; tanpa tombol kondisi tester');
+    && await aw.locator('[data-batch-link="opname"]').count() === 1 && await aw.locator('[data-batch-link="masuk"]').count() === 1, 'Admin Wilayah (provinsi Jawa Timur): semua toko Kediri, Jombang, Surabaya — tanpa Bandung; tombol Stok opname & Barang masuk (isian massal); tanpa tombol kondisi tester');
   let v = await axe(aw);
   ok(v.length === 0, 'axe Stok (Admin Wilayah): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
 

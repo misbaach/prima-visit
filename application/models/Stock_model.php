@@ -2,12 +2,16 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+/**
+ * @property Stock_request_model $stock_request_model
+ */
 class Stock_model extends MY_Model {
 
 	const STOCKED_TYPE = 'Jual';
 	const INBOUND    = 'Penambahan Manual';
 	const STOCK_TAKE = 'Stok Opname';
 	const MOVEMENT_LABELS = array(self::INBOUND => 'Barang masuk', 'Penyesuaian' => 'Stok opname', 'LogBook' => 'Terjual');
+	const MAX_QTY = 99999;
 
 	public function __construct()
 	{
@@ -272,6 +276,58 @@ class Stock_model extends MY_Model {
 		return array('produk' => $product['nama_produk'], 'satuan' => $product['satuan'], 'toko' => $store['nama_toko']) + $result;
 	}
 
+	/**
+	 * Barang masuk / stok opname banyak produk sekaligus, satu transaksi (Stok → Barang masuk / Stok opname).
+	 * @param array $batch store_id, jenis (INBOUND | STOCK_TAKE), catatan, lines (produk_id => jumlah; kosong = dilewati),
+	 *                     request_id (opsional: surat Produk Jual disetujui yang barangnya diterima)
+	 * @return array toko, produk (jumlah baris), masuk (total unit), disesuaikan (baris dengan selisih), surat (nomor | NULL)
+	 */
+	public function adjust_many(array $batch, $user_id)
+	{
+		$store = $this->master_model->active_store($batch['store_id']);
+		if ( ! $store) throw new Domain_exception('Toko tidak ditemukan / nonaktif.');
+		$lines  = $this->_batch_lines($batch['lines'], $batch['jenis']);
+		$result = $this->_transaction(function () use ($batch, $lines, $user_id) { return $this->_apply_batch($batch, $lines, $user_id); }, 'Gagal menyimpan perubahan stok.');
+		return array('toko' => $store['nama_toko']) + $result;
+	}
+
+	/** Hanya baris yang diisi; produk harus Produk Jual aktif. Galat per baris memakai field jumlah[<produk_id>]. */
+	protected function _batch_lines(array $input, $jenis)
+	{
+		$products = $this->master_model->products(self::STOCKED_TYPE, TRUE);
+		$lines    = array();
+		foreach ($input as $id => $qty){
+			$qty = trim((string) $qty);
+			if ($qty === '') continue;
+			if ( ! isset($products[(int) $id])) throw new Domain_exception('Produk tidak ditemukan atau nonaktif. Muat ulang halaman lalu coba lagi.');
+			$lines[(int) $id] = $this->_batch_qty($qty, $products[(int) $id], $jenis);
+		}
+		if ( ! $lines) throw new Domain_exception('Isi jumlah minimal satu produk.');
+		return $lines;
+	}
+
+	protected function _batch_qty($qty, array $product, $jenis)
+	{
+		$min = $jenis === self::INBOUND ? 1 : 0;
+		if (ctype_digit($qty) && (int) $qty >= $min && (int) $qty <= self::MAX_QTY) return (int) $qty;
+		$msg = 'Jumlah '.nama_ringkas($product['nama_produk']).' harus '.$min.'–'.self::MAX_QTY.'.';
+		throw new Domain_exception($msg, array('jumlah['.(int) $product['id'].']' => $msg));
+	}
+
+	protected function _apply_batch(array $batch, array $lines, $user_id)
+	{
+		$this->load->model('stock_request_model');
+		$request = empty($batch['request_id']) ? NULL : $this->stock_request_model->mark_received($batch['request_id'], $batch['store_id'], $user_id);
+		$note    = trim(($request ? 'Surat '.$request['nomor'].'. ' : '').(string) $batch['catatan']);
+		$deltas  = array();
+		foreach ($lines as $id => $qty){
+			$change = array('store_id' => (int) $batch['store_id'], 'produk_id' => $id, 'jenis' => $batch['jenis'], 'jumlah' => $qty, 'catatan' => $note, 'referensi_id' => $request ? $request['id'] : NULL);
+			$deltas[] = $this->_apply_change($change, $user_id)['selisih'];
+		}
+		return array('produk' => count($lines), 'masuk' => array_sum(array_filter($deltas, function ($d) { return $d > 0; })),
+			'disesuaikan' => count(array_filter($deltas)), 'surat' => $request ? $request['nomor'] : NULL);
+	}
+
 	protected function _validate_change(array $change)
 	{
 		$jumlah = (int) $change['jumlah'];
@@ -301,7 +357,7 @@ class Stock_model extends MY_Model {
 		if ($delta !== 0){
 			$note = $opname ? trim('Stok opname: fisik '.$jumlah.', sistem '.$current.'. '.$change['catatan']) : (string) $change['catatan'];
 			$this->record_movement(array('store_id' => $change['store_id'], 'produk_id' => $change['produk_id'], 'delta' => $delta,
-				'sumber' => $opname ? 'Penyesuaian' : self::INBOUND, 'user_id' => $user_id, 'catatan' => $note));
+				'sumber' => $opname ? 'Penyesuaian' : self::INBOUND, 'user_id' => $user_id, 'catatan' => $note, 'referensi_id' => isset($change['referensi_id']) ? $change['referensi_id'] : NULL));
 		}
 		return array('stok' => $current + $delta, 'selisih' => $delta);
 	}
