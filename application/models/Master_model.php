@@ -8,7 +8,7 @@ class Master_model extends MY_Model {
 		'cities'    => array(array('stores', 'kota_id', 'toko'), array('users', 'kota_id', 'pengguna')),
 		'retailers' => array(array('stores', 'retailer_id', 'toko')),
 		'stores'    => array(array('visits', 'store_id', 'LogBook'), array('customers', 'bergabung_store_id', 'customer'), array('stock_movements', 'store_id', 'riwayat stok'), array('stock_requests', 'store_id', 'surat permohonan'), array('tl_visits', 'store_id', 'kunjungan Team Leader')),
-		'products'  => array(array('logbook_items', 'produk_id', 'item LogBook'), array('stock_movements', 'produk_id', 'riwayat stok'), array('stock_request_items', 'produk_id', 'surat permohonan')),
+		'products'  => array(array('logbook_items', 'produk_id', 'item LogBook'), array('stock_movements', 'produk_id', 'riwayat stok'), array('stock_request_items', 'produk_id', 'surat permohonan'), array('skin_analysis_products', 'produk_id', 'analisis kulit')),
 	);
 
 	public function cities()

@@ -48,9 +48,12 @@ class Skin_analysis_model extends MY_Model {
 	/** Dark circle halaman 13: 4 tingkat berwarna, tanpa label teks di laporan */
 	const DARK_CIRCLE = array(1 => 'Level 1 · hijau (paling ringan)', 2 => 'Level 2 · kuning', 3 => 'Level 3 · oranye', 4 => 'Level 4 · merah (paling berat)');
 	const PER_PAGE = 20;
+	const MAX_PRODUCTS = 20;   // produk yang dipakai per pemeriksaan (migrasi 035)
+	const SUGGESTIONS  = 6;
 
 	/**
-	 * @param array $entry customer (lihat Customer_model::save_from_analysis), store_id, kota_id, dibuat_oleh, summary, metrics, photos (metrik => path)
+	 * @param array $entry customer (lihat Customer_model::save_from_analysis), store_id, kota_id, dibuat_oleh, summary, metrics, photos (metrik => path),
+	 *                     products (produk_id => tanggal beli; produk Jual aktif yang dipakai customer)
 	 * @return int id analisis
 	 */
 	public function create(array $entry)
@@ -66,10 +69,19 @@ class Skin_analysis_model extends MY_Model {
 		$this->db->insert('skin_analyses', $entry['summary'] + array('customer_id' => $customer_id, 'store_id' => $entry['store_id'], 'kota_id' => $entry['kota_id'],
 			'dibuat_oleh' => $entry['dibuat_oleh'], 'persetujuan_pada' => date('Y-m-d H:i:s'), 'dibuat_pada' => date('Y-m-d H:i:s')));
 		$id = (int) $this->db->insert_id();
-		foreach ($entry['metrics'] as $key => $m) $this->db->insert('skin_analysis_results', $m + array('analysis_id' => $id, 'metrik' => $key, 'foto' => $entry['photos'][$key]));
+		$this->_insert_details($id, $entry);
 		$this->customer_model->record_activity($customer_id, array('via' => 'Analisis Kulit', 'tanggal' => $entry['summary']['tanggal_pemeriksaan'], 'store_id' => $entry['store_id'],
 			'kota_id' => $entry['kota_id'], 'ba_id' => $entry['dibuat_oleh'], 'nilai' => 0));
 		return $id;
+	}
+
+	/** Hasil per metrik (+ foto) dan produk yang dipakai */
+	protected function _insert_details($id, array $entry)
+	{
+		foreach ($entry['metrics'] as $key => $m) $this->db->insert('skin_analysis_results', $m + array('analysis_id' => $id, 'metrik' => $key, 'foto' => $entry['photos'][$key]));
+		$rows = array();
+		foreach ($entry['products'] as $produk_id => $date) $rows[] = array('analysis_id' => $id, 'produk_id' => (int) $produk_id, 'tanggal_beli' => $date);
+		if ($rows) $this->db->insert_batch('skin_analysis_products', $rows);
 	}
 
 	protected function _reject_duplicate($sha)
@@ -163,7 +175,30 @@ class Skin_analysis_model extends MY_Model {
 		$row = $this->_where_scope($scope)->get()->row_array();
 		if ( ! $row) return NULL;
 		$row['results'] = array_column($this->db->get_where('skin_analysis_results', array('analysis_id' => (int) $id))->result_array(), NULL, 'metrik');
+		$row['produk']  = $this->products_of($id);
 		return $row;
+	}
+
+	/** Produk yang dipakai pada satu pemeriksaan, pembelian terbaru dulu */
+	public function products_of($id)
+	{
+		return $this->db->select('sp.produk_id, sp.tanggal_beli, p.kode_barang, p.nama_produk, p.satuan')->from('skin_analysis_products sp')->join('products p', 'p.id = sp.produk_id')
+			->where('sp.analysis_id', (int) $id)->order_by('sp.tanggal_beli DESC, p.nama_produk')->get()->result_array();
+	}
+
+	/**
+	 * Saran isian "produk yang dipakai" untuk customer lama: produk Jual aktif yang pernah dibelinya (LogBook) atau tercatat
+	 * dipakai di analisis sebelumnya, dengan tanggal beli terakhir.
+	 * @return array [id, nama, tanggal]
+	 */
+	public function product_suggestions($customer_id)
+	{
+		$rows = $this->db->query("SELECT p.id, p.nama_produk, MAX(x.tanggal) AS tanggal FROM (
+				SELECT li.produk_id, l.tanggal FROM logbook_items li JOIN logbooks l ON l.id = li.logbook_id WHERE l.customer_id = ? AND li.jenis_item = 'Purchase'
+				UNION ALL SELECT sp.produk_id, sp.tanggal_beli FROM skin_analysis_products sp JOIN skin_analyses a ON a.id = sp.analysis_id WHERE a.customer_id = ?
+			) x JOIN products p ON p.id = x.produk_id AND p.jenis = 'Jual' AND p.status_aktif = 1
+			GROUP BY p.id, p.nama_produk ORDER BY tanggal DESC, p.nama_produk LIMIT ".self::SUGGESTIONS, array((int) $customer_id, (int) $customer_id))->result_array();
+		return array_map(function ($r) { return array('id' => (int) $r['id'], 'nama' => nama_ringkas($r['nama_produk']), 'tanggal' => $r['tanggal']); }, $rows);
 	}
 
 	/** Path foto satu metrik bila pemeriksaannya terlihat oleh $scope — query ringan untuk endpoint gambar */

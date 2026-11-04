@@ -1,7 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Impor laporan PDF LineVu → tinjau → simpan ke customer. Angka & foto diisi assets/js/analisis-kulit.js.
- * Variabel: $vendor (URL assets/vendor/), $stores, $store (Visit_model::store_choice; NULL selain BA), $tipe_kulit, $gender
+ * Variabel: $vendor (URL assets/vendor/), $stores, $store (Visit_model::store_choice; NULL selain BA), $tipe_kulit, $gender,
+ *           $produk (produk Jual aktif: id, kode, nama — pilihan "produk yang dipakai", diisi assets/js/analisis-produk.js)
  */
 $step = function ($n, $title) { return '<h2 class="flex items-center gap-2 text-base font-semibold text-ink-900"><span class="grid h-6 w-6 place-items-center rounded-full bg-accent text-xs text-white">'.$n.'</span> '.$title.'</h2>'; };
 $num  = function ($name, $label, $min, $max, $extra = '') {
@@ -81,8 +82,21 @@ $choice = function ($name, $label, array $options) {
 		</div>
 	</section>
 
+	<!-- Produk Primaderma yang dipakai customer (opsional) -->
+	<section class="<?= UI_CARD ?> p-5" aria-describedby="produk-help" data-products>
+		<?= $step(3, 'Produk yang Dipakai <span class="text-sm font-normal text-ink-600">(opsional)</span>') ?>
+		<p id="produk-help" class="mt-2 text-sm text-ink-600">Produk Primaderma yang sedang dipakai customer dan kapan dibeli — membantu melihat perkembangan kulit di pemeriksaan berikutnya.</p>
+		<div class="mt-3 hidden rounded-lg border border-brand-mint-200 bg-brand-mint-50 p-3" data-product-suggest>
+			<p class="text-sm font-medium text-brand-mint-900">Pernah dibeli customer ini — ketuk untuk menambahkan:</p>
+			<div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2" data-product-chips></div>
+		</div>
+		<div class="mt-3 divide-y divide-line-100" data-product-rows></div>
+		<p class="mt-3 text-sm text-ink-500" data-product-empty>Belum ada produk. Lewati bila customer belum memakai produk Primaderma.</p>
+		<button type="button" class="<?= UI_BTN ?> mt-3" data-product-add <?= $produk ? '' : 'disabled' ?>><?= icon('plus', 'h-4 w-4') ?> Tambah produk</button>
+	</section>
+
 	<section class="<?= UI_CARD ?> p-5">
-		<?= $step(3, 'Periksa Hasil Analisis') ?>
+		<?= $step(4, 'Periksa Hasil Analisis') ?>
 		<p class="mt-2 text-sm text-ink-600" data-review-note>Angka dibaca otomatis dari laporan. Kolom bertanda <span class="rounded bg-brand-peach-100 px-1 font-medium text-brand-peach-900">oranye</span> perlu dicocokkan dengan PDF.</p>
 		<div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
 			<div class="col-span-2 sm:col-span-1" data-field>
@@ -136,7 +150,7 @@ $choice = function ($name, $label, array $options) {
 	</section>
 
 	<section class="<?= UI_CARD ?> p-5">
-		<?= $step(4, 'Persetujuan &amp; Simpan') ?>
+		<?= $step(5, 'Persetujuan &amp; Simpan') ?>
 		<div class="mt-4" data-field>
 			<label class="flex cursor-pointer items-start gap-3 rounded-lg border border-line-300 p-3 text-sm text-ink-800 has-[:checked]:border-accent has-[:checked]:bg-brand-pink-50">
 				<input type="checkbox" name="persetujuan" value="1" required class="mt-0.5 h-5 w-5 shrink-0">
@@ -150,6 +164,24 @@ $choice = function ($name, $label, array $options) {
 	</section>
 </form>
 
+<template data-product-template>
+	<div class="grid grid-cols-12 items-end gap-2 py-3" data-product-row>
+		<div class="col-span-12 sm:col-span-7" data-field>
+			<label class="<?= UI_LABEL ?>" data-label-product>Produk</label>
+			<select class="<?= UI_INPUT ?>" required data-product data-combobox data-placeholder="Cari nama atau kode produk…"></select>
+		</div>
+		<div class="col-span-9 sm:col-span-4" data-field>
+			<label class="<?= UI_LABEL ?>" data-label-date>Tanggal beli</label>
+			<input type="date" required min="2000-01-01" max="<?= date('Y-m-d') ?>" class="<?= UI_INPUT ?>" data-product-date>
+		</div>
+		<div class="col-span-3 flex justify-end sm:col-span-1">
+			<button type="button" class="<?= UI_ICON_BTN ?> hover:text-red-600" aria-label="Hapus produk" data-product-remove><?= icon('trash', 'h-4 w-4') ?></button>
+		</div>
+	</div>
+</template>
+
+<?= page_data('analisis-produk-data', array('produk' => $produk, 'max' => Skin_analysis_model::MAX_PRODUCTS)) ?>
 <?= page_data('linevu-config', array('vendor' => $vendor, 'lookup' => site_url('analisis-kulit/cari_customer'))) ?>
 <script src="<?= $vendor ?>tesseract/tesseract.min.js"></script>
 <?= page_script('analisis-kulit') ?>
+<?= page_script('analisis-produk') ?>

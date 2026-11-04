@@ -10,6 +10,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Skin_analysis_model $skin_analysis_model
  * @property Customer_model      $customer_model
  * @property Skin_photo          $skin_photo
+ * @property Master_model        $master_model
  */
 class Analisis_kulit extends MY_Controller {
 
@@ -39,7 +40,7 @@ class Analisis_kulit extends MY_Controller {
 	{
 		$this->require_perm('analisis_kulit.import');
 		$choice = $this->is_role('ba') ? $this->visit_model->store_choice($this->user, $this->input->get('toko')) : array('stores' => array(), 'store' => NULL);
-		$data   = array('vendor' => base_url('assets/vendor/'), 'tipe_kulit' => Customer_model::SKIN_TYPES, 'gender' => Customer_model::GENDERS);
+		$data   = array('vendor' => base_url('assets/vendor/'), 'tipe_kulit' => Customer_model::SKIN_TYPES, 'gender' => Customer_model::GENDERS, 'produk' => $this->_product_options());
 		$this->render('analisis_kulit/tambah', $choice + $data, array('title' => 'Impor Analisis Kulit') + self::PAGE);
 	}
 
@@ -114,7 +115,15 @@ class Analisis_kulit extends MY_Controller {
 	protected function _customer_history($hp, $customer_id)
 	{
 		$dates = $this->skin_analysis_model->dates_for_phone($hp, $this->_scope());
-		return array('analisis' => count($dates), 'tanggal' => $dates, 'riwayat' => $dates ? site_url('analisis-kulit/customer/'.$customer_id) : NULL);
+		return array('analisis' => count($dates), 'tanggal' => $dates, 'riwayat' => $dates ? site_url('analisis-kulit/customer/'.$customer_id) : NULL,
+			'produk' => $this->skin_analysis_model->product_suggestions($customer_id));
+	}
+
+	/** Pilihan "produk yang dipakai": produk Jual Primaderma yang aktif */
+	protected function _product_options()
+	{
+		$this->load->model('master_model');
+		return array_values(array_map(function ($p) { return array('id' => (int) $p['id'], 'kode' => $p['kode_barang'], 'nama' => nama_ringkas($p['nama_produk'])); }, $this->master_model->products('Jual', TRUE)));
 	}
 
 	/** NULL = semua hasil; selain itu hasil di kota user + yang diinputnya sendiri */
@@ -144,15 +153,48 @@ class Analisis_kulit extends MY_Controller {
 	{
 		$store = $this->_chosen_store();
 		return array(
-			'customer'    => array('no_hp' => $this->input->post('no_hp'), 'nama_customer' => $this->input->post('nama_customer'), 'gender' => $this->input->post('gender'),
-				'tanggal_lahir' => $this->input->post('tanggal_lahir') ?: NULL, 'tipe_kulit' => $this->input->post('tipe_kulit') ?: NULL),
+			'customer'    => $this->_customer(),
 			'store_id'    => $store ? (int) $store['id'] : NULL,
 			'kota_id'     => $store ? (int) $store['kota_id'] : ($this->user['kota_id'] ? (int) $this->user['kota_id'] : NULL),
 			'dibuat_oleh' => (int) $this->user['id'],
 			'summary'     => $this->_summary(),
 			'metrics'     => $this->_metrics((array) $this->input->post('metrik')),
 			'photos'      => $photos,
+			'products'    => $this->_products(),
 		);
+	}
+
+	protected function _customer()
+	{
+		return array('no_hp' => $this->input->post('no_hp'), 'nama_customer' => $this->input->post('nama_customer'), 'gender' => $this->input->post('gender'),
+			'tanggal_lahir' => $this->input->post('tanggal_lahir') ?: NULL, 'tipe_kulit' => $this->input->post('tipe_kulit') ?: NULL);
+	}
+
+	/** @return array produk_id => tanggal beli; produk yang sama digabung (tanggal terbaru), baris tanpa produk diabaikan */
+	protected function _products()
+	{
+		$this->load->model('master_model');
+		$valid = $this->master_model->products('Jual', TRUE);
+		$out   = array();
+		foreach ((array) $this->input->post('produk') as $i => $p){
+			$line = is_array($p) ? $this->_product_line($p, $i, $valid) : NULL;
+			if ($line) $out[$line[0]] = isset($out[$line[0]]) ? max($out[$line[0]], $line[1]) : $line[1];
+		}
+		if (count($out) > Skin_analysis_model::MAX_PRODUCTS) throw new Domain_exception('Maksimal '.Skin_analysis_model::MAX_PRODUCTS.' produk yang dipakai per pemeriksaan.');
+		return $out;
+	}
+
+	/** @return array|NULL array(produk_id, tanggal beli) */
+	protected function _product_line(array $p, $i, array $valid)
+	{
+		$id = isset($p['produk_id']) ? (int) $p['produk_id'] : 0;
+		if ( ! $id) return NULL;
+		if ( ! isset($valid[$id])) throw new Domain_exception('Produk yang dipakai tidak ditemukan atau nonaktif. Muat ulang halaman lalu coba lagi.');
+		$date = isset($p['tanggal_beli']) ? (string) $p['tanggal_beli'] : '';
+		$ok   = DateTime::createFromFormat('!Y-m-d', $date);
+		if ($ok && $ok->format('Y-m-d') === $date && $date >= '2000-01-01' && $date <= date('Y-m-d')) return array($id, $date);
+		$msg = 'Tanggal beli '.$valid[$id]['nama_produk'].' wajib diisi dan tidak boleh setelah hari ini.';
+		throw new Domain_exception($msg, array('produk['.$i.'][tanggal_beli]' => $msg));
 	}
 
 	protected function _summary()

@@ -2,7 +2,7 @@
 /**
  * Satu halaman per customer: selalu hasil cek TERAKHIR. Dropdown "Bandingkan dengan" memilih pemeriksaan lama (?banding=<id>)
  * → setiap kartu menampilkan Lama vs Baru (foto, kondisi, rata-rata) di tempat yang sama.
- * Variabel: $a (pemeriksaan terakhir + customer + results), $others (pemeriksaan lain, terbaru dulu), $b (pemeriksaan lama | NULL),
+ * Variabel: $a (pemeriksaan terakhir + customer + results + produk), $others (pemeriksaan lain, terbaru dulu), $b (pemeriksaan lama | NULL),
  * $diff (Skin_analysis_model::compare($b, $a) | NULL), $can_delete
  */
 $umur  = Customer_model::age($a['tanggal_lahir']);
@@ -18,6 +18,17 @@ $versus = function ($old, $new) use ($b) {
 	if ( ! $b) return '<span class="text-lg font-semibold tabular text-ink-900">'.$new.'</span>';
 	return '<span class="flex flex-wrap items-baseline gap-x-1.5 tabular"><span class="text-ink-600">'.$old.'</span><span class="text-xs text-ink-500">vs</span>'
 		.'<span class="text-lg font-semibold text-ink-900">'.$new.'</span></span>';
+};
+// Produk yang dipakai pada satu pemeriksaan (migrasi 035) + lama pemakaian sampai tanggal cek
+$products = function (array $r) {
+	if ( ! $r['produk']) return '<p class="text-sm text-ink-500">Tidak ada produk yang dicatat.</p>';
+	$html = '<ul class="divide-y divide-line-100">';
+	foreach ($r['produk'] as $p){
+		$days = (int) date_diff(date_create($p['tanggal_beli']), date_create($r['tanggal_pemeriksaan']))->format('%r%a');
+		$html .= '<li class="py-2" data-used-product="'.(int) $p['produk_id'].'"><p class="text-sm font-medium text-ink-900">'.html_escape(nama_ringkas($p['nama_produk'])).'</p>'
+			.'<p class="text-xs text-ink-600">Dibeli '.tanggal_indo($p['tanggal_beli'], 'short').($days > 0 ? ' · dipakai ±'.$days.' hari sebelum cek' : ($days === 0 ? ' · dibeli di hari cek' : '')).'</p></li>';
+	}
+	return $html.'</ul>';
 };
 $lama = $b ? 'Lama · '.$date($b) : '';
 $baru = $b ? 'Baru · '.$date($a) : '';
@@ -74,6 +85,21 @@ $actions = '<a href="'.site_url('analisis-kulit').'" class="'.UI_BTN.'">'.icon('
 	<?php endif; ?>
 	<noscript><button type="submit" class="<?= UI_BTN_PRIMARY ?> mt-3">Bandingkan</button></noscript>
 </form>
+<?php endif; ?>
+
+<?php if ($a['produk'] || ($b && $b['produk'])): ?>
+<!-- Produk Primaderma yang dipakai customer -->
+<section class="<?= UI_CARD ?> mb-6 p-5" aria-labelledby="h-produk" data-analysis-products>
+	<h2 id="h-produk" class="text-base font-semibold text-ink-900">Produk yang dipakai<?= $b ? ' <span class="text-sm font-normal text-ink-600">(lama vs baru)</span>' : '' ?></h2>
+	<?php if ($b): ?>
+		<div class="mt-3 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+			<div data-products-of="lama"><p class="text-xs font-medium uppercase tracking-wide text-ink-600"><?= html_escape($lama) ?></p><?= $products($b) ?></div>
+			<div data-products-of="baru"><p class="text-xs font-medium uppercase tracking-wide text-ink-600"><?= html_escape($baru) ?></p><?= $products($a) ?></div>
+		</div>
+	<?php else: ?>
+		<div class="mt-2" data-products-of="baru"><?= $products($a) ?></div>
+	<?php endif; ?>
+</section>
 <?php endif; ?>
 
 <!-- Ringkasan -->

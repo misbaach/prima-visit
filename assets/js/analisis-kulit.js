@@ -506,6 +506,7 @@
 		found.classList.toggle('hidden', !c);
 		fresh.classList.toggle('hidden', !!c);
 		form.toggleAttribute('data-known-customer', !!c);
+		form.dispatchEvent(new CustomEvent('customer:lookup', { detail: c }));   // analisis-produk.js: saran produk yang pernah dibeli
 		if (!c) { applyCustomer(reportCustomer, true); updateNote(); return; }
 		found.textContent = 'Customer lama: ' + c.nama + (c.analisis ? ' · ' + c.analisis + ' analisis sebelumnya' : '') + '. Data di bawah diisi dari profilnya (boleh diperbarui). ';
 		if (c.riwayat) {   // tab baru: hasil baca PDF di halaman ini tidak hilang
