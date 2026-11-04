@@ -3,7 +3,8 @@
  * Detail surat permohonan + alur persetujuan bertingkat.
  * Variabel: $r (Stock_request_model::find), $surat (HTML isi surat), $can_decide (tahap berjalan = tahap pengguna),
  *           $can_store (boleh menggambar TTD toko), $can_email (boleh kirim ulang email), $penerima (email tujuan), $my_ttd,
- *           $lampiran (Stock_request_model::attachments), $periksa (tahap pertama: wajib centang "lampiran sudah diperiksa" sebelum menyetujui)
+ *           $lampiran (Stock_request_model::attachments), $periksa (tahap pertama: wajib centang "lampiran sudah diperiksa" sebelum menyetujui),
+ *           $can_receive (catat barang masuk dari surat), $link_mr (NULL | kandidat, aktif — link TTD Manager Retail lewat WhatsApp)
  */
 $actions = '<a href="'.site_url('permohonan').'" class="'.UI_BTN.'">'.icon('arrow-left', 'h-4 w-4').' Kembali</a>'
 	.'<a href="'.site_url('permohonan/pdf/'.$r['id']).'" class="'.UI_BTN.'" data-pdf>'.icon('download', 'h-4 w-4').' Ekspor PDF</a>';
@@ -24,7 +25,7 @@ foreach ($r['steps'] as $step)
 	elseif ($a)
 	{
 		$t['state'] = $a['keputusan'] === 'Disetujui' ? 'done' : 'rejected';
-		$t['ket']   = ($a['keputusan'] === 'Disetujui' ? 'Disetujui' : 'Ditolak').' oleh '.$a['nama_lengkap'].' · '.$fmt($a['waktu']);
+		$t['ket']   = ($a['keputusan'] === 'Disetujui' ? 'Disetujui' : 'Ditolak').' oleh '.$a['nama_lengkap'].' · '.$fmt($a['waktu']).( ! empty($a['lewat_link']) ? ' · lewat link WhatsApp' : '');
 	}
 	elseif ($r['status'] === 'Menunggu' && $r['tahap'] === $step)
 	{
@@ -151,17 +152,52 @@ $dot = array(
 			</section>
 		<?php endif; ?>
 
+		<?php if ($link_mr): ?>
+		<!-- Minta TTD Manager Retail tanpa login: link + PIN, dikirim lewat WhatsApp -->
+		<section class="<?= UI_CARD ?> p-5" data-link-mr>
+			<h2 class="text-base font-semibold text-ink-900">Minta TTD Manager Retail lewat WhatsApp</h2>
+			<p class="mt-1 text-sm text-ink-600">Manager Retail bisa menyetujui tanpa login: buka link, periksa surat, masukkan PIN TTD-nya. Berlaku 48 jam, sekali pakai.</p>
+			<?php if ($link_mr['aktif']): ?>
+				<p class="mt-3 rounded-lg bg-paper p-3 text-xs text-ink-700" data-link-active>Link aktif untuk <b class="font-medium"><?= html_escape($link_mr['aktif']['mr_nama']) ?></b>, dibuat <?= html_escape($link_mr['aktif']['pembuat']) ?> · <?= $fmt($link_mr['aktif']['dibuat_pada']) ?>, berlaku sampai <?= $fmt($link_mr['aktif']['berlaku_sampai']) ?>. Membuat link baru membatalkan link ini.</p>
+			<?php endif; ?>
+			<?php if ( ! $link_mr['kandidat']): ?>
+				<p class="mt-3 text-sm font-medium text-brand-peach-800">Belum ada akun Manager Retail aktif untuk wilayah surat ini.</p>
+			<?php else: ?>
+			<form action="<?= site_url('permohonan/buat_link/'.$r['id']) ?>" data-ajax-form data-reset="false" data-reload="false" data-link-form class="mt-3 space-y-3">
+				<div data-field>
+					<label for="link-mr" class="<?= UI_LABEL ?>">Kirim ke</label>
+					<select id="link-mr" name="mr_id" class="<?= UI_INPUT ?>">
+						<?php foreach ($link_mr['kandidat'] as $k): ?>
+							<option value="<?= (int) $k['id'] ?>" <?= $k['punya_pin'] && $k['punya_ttd'] ? '' : 'disabled' ?>><?= html_escape($k['nama_lengkap']) ?><?= $k['punya_pin'] ? ($k['punya_ttd'] ? '' : ' — belum punya tanda tangan') : ' — belum membuat PIN TTD' ?></option>
+						<?php endforeach; ?>
+					</select>
+				</div>
+				<button type="submit" class="<?= UI_BTN ?> w-full"><?= icon('send', 'h-4 w-4') ?> Buat link</button>
+			</form>
+			<div class="mt-3 hidden space-y-2" data-link-result>
+				<label for="link-url" class="<?= UI_LABEL ?>">Link persetujuan</label>
+				<input id="link-url" type="text" readonly class="<?= UI_INPUT ?> font-mono text-xs" data-link-url>
+				<div class="grid grid-cols-2 gap-2">
+					<button type="button" class="<?= UI_BTN ?>" data-link-copy><?= icon('document', 'h-4 w-4') ?> Salin</button>
+					<a href="#" target="_blank" rel="noopener noreferrer" class="<?= UI_BTN_PRIMARY ?>" data-link-wa><?= icon('chat', 'h-4 w-4') ?> WhatsApp</a>
+				</div>
+				<p class="text-xs text-ink-600">Link hanya tampil sekali. Jangan kirim ke grup.</p>
+			</div>
+			<?php endif; ?>
+		</section>
+		<?php endif; ?>
+
+		<?php if ($can_receive): ?>
+		<!-- Barang dari surat ini sudah datang → catat masuk ke stok toko (jumlah terisi sesuai surat) -->
+		<section class="<?= UI_CARD ?> p-5" data-receive>
+			<h2 class="text-base font-semibold text-ink-900">Barang sudah datang?</h2>
+			<p class="mt-1 text-sm text-ink-600">Catat barang masuk ke stok <?= html_escape($r['nama_toko']) ?> — jumlah terisi sesuai surat ini dan bisa diubah bila kiriman tidak lengkap.</p>
+			<a href="<?= site_url('stok/masuk').'?toko='.(int) $r['store_id'].'&surat='.(int) $r['id'] ?>" class="<?= UI_BTN_PRIMARY ?> mt-4 w-full"><?= icon('plus', 'h-4 w-4') ?> Catat barang masuk</a>
+		</section>
+		<?php endif; ?>
+
 		<?php if ($r['jalur'] === 'jual' && ($r['emails'] || $can_email)): ?>
 			<!-- Email ke distributor & Admin Wilayah -->
-			<?php if ($can_receive): ?>
-			<!-- Barang dari surat ini sudah datang → catat masuk ke stok toko (jumlah terisi sesuai surat) -->
-			<section class="<?= UI_CARD ?> p-5" data-receive>
-				<h2 class="text-base font-semibold text-ink-900">Barang sudah datang?</h2>
-				<p class="mt-1 text-sm text-ink-600">Catat barang masuk ke stok <?= html_escape($r['nama_toko']) ?> — jumlah terisi sesuai surat ini dan bisa diubah bila kiriman tidak lengkap.</p>
-				<a href="<?= site_url('stok/masuk').'?toko='.(int) $r['store_id'].'&surat='.(int) $r['id'] ?>" class="<?= UI_BTN_PRIMARY ?> mt-4 w-full"><?= icon('plus', 'h-4 w-4') ?> Catat barang masuk</a>
-			</section>
-			<?php endif; ?>
-
 			<section class="<?= UI_CARD ?> p-5" data-email-log>
 				<h2 class="text-base font-semibold text-ink-900">Email ke distributor</h2>
 				<p class="mt-1 text-xs text-ink-600">Tujuan: <?= $penerima ? html_escape(implode(', ', $penerima)) : '<span class="font-medium text-red-700">belum ada — isi email distributor di Data Master → Kota</span>' ?></p>

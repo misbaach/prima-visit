@@ -80,6 +80,10 @@ $actions = '<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#u
 								data-fill="<?= json_attr(array('nama_lengkap' => $u['nama_lengkap'], 'email' => $u['email'], 'role' => $u['role'], 'kota_id' => $u['kota_id'], 'provinsi_kode' => (string) $u['provinsi_kode'], 'status_aktif' => $u['status_aktif'], 'id' => $u['id'])) ?>"><?= icon('pencil', 'h-4 w-4') ?></button>
 							<button type="button" class="<?= UI_ICON_BTN ?>" title="Reset kata sandi" aria-label="Reset kata sandi <?= html_escape($u['nama_lengkap']) ?>"
 								data-confirm="Kata sandi acak baru akan dibuat untuk <?= html_escape($u['nama_lengkap']) ?> dan langsung ditampilkan. Kata sandi lama tidak berlaku lagi." data-confirm-title="Reset kata sandi?" data-confirm-ok="Reset" data-confirm-url="pengguna/reset_password/<?= $u['id'] ?>"><?= icon('key', 'h-4 w-4') ?></button>
+							<?php if ($u['pin_ttd_diatur']): ?>
+							<button type="button" class="<?= UI_ICON_BTN ?>" title="Reset PIN TTD" aria-label="Reset PIN TTD <?= html_escape($u['nama_lengkap']) ?>" data-reset-pin="<?= $u['id'] ?>"
+								data-confirm="PIN TTD <?= html_escape($u['nama_lengkap']) ?> akan dihapus. Ia perlu membuat PIN baru di menu Akun → PIN TTD sebelum memakai link persetujuan WhatsApp lagi." data-confirm-title="Reset PIN TTD?" data-confirm-ok="Reset PIN" data-confirm-url="pengguna/reset_pin/<?= $u['id'] ?>"><?= icon('lock', 'h-4 w-4') ?></button>
+							<?php endif; ?>
 						</td>
 					</tr>
 				<?php endforeach; ?>

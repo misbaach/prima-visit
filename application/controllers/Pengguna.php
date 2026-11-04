@@ -6,6 +6,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Master_model   $master_model
  * @property Area_model     $area_model
  * @property Password_model $password_model
+ * @property Pin_model      $pin_model
  */
 class Pengguna extends MY_Controller {
 
@@ -52,6 +53,17 @@ class Pengguna extends MY_Controller {
 		$this->require_post();
 		list($user, $password) = $this->password_model->reset($id);
 		$this->json_ok('Kata sandi '.$user['nama_lengkap'].' direset.', array('notice' => $this->_new_password_notice($user, $password)));
+	}
+
+	/** Hapus PIN TTD (mis. lupa PIN); pengguna membuat PIN baru di Akun → PIN TTD sebelum memakai link persetujuan lagi */
+	public function reset_pin($id = 0)
+	{
+		$this->require_post();
+		$user = $this->user_model->find($id);
+		if ( ! $user) return $this->json_error('Pengguna tidak ditemukan.', array(), 404);
+		$this->load->model('pin_model');
+		$this->pin_model->clear($user['id']);
+		$this->json_ok('PIN TTD '.$user['nama_lengkap'].' direset. Ia perlu membuat PIN baru di menu Akun → PIN TTD.', array('reload' => TRUE));
 	}
 
 	protected function _users_with_override_counts()

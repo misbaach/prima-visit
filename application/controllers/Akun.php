@@ -5,6 +5,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * @property Password_model $password_model
  * @property Signature      $signature
+ * @property Pin_model      $pin_model
  */
 class Akun extends MY_Controller {
 
@@ -26,6 +27,23 @@ class Akun extends MY_Controller {
 		$this->session->sess_regenerate(TRUE);
 		if ($was_forced) return $this->json_ok('Kata sandi berhasil diganti. Selamat bekerja!', array('redirect' => site_url('dashboard')));
 		$this->json_ok('Kata sandi berhasil diganti.');
+	}
+
+	/** PIN TTD untuk menyetujui surat lewat link WhatsApp tanpa login (Manager Retail) */
+	public function pin()
+	{
+		$this->require_perm('permohonan.approve_mr');
+		$this->render('akun/pin', array('diatur' => $this->user['pin_ttd_diatur'], 'punya_ttd' => ! empty($this->user['tanda_tangan_url'])), array('title' => 'PIN TTD', 'active' => 'pin'));
+	}
+
+	public function simpan_pin()
+	{
+		$this->require_perm('permohonan.approve_mr');
+		$this->require_post();
+		$this->load->model('pin_model');
+		if ( ! $this->validate(array('pin' => array('PIN', Pin_model::RULES), 'pin2' => array('Ulangi PIN', 'required|matches[pin]'), 'password' => array('Kata sandi akun', 'required')))) return;
+		$this->pin_model->set_own($this->user['id'], $this->input->post(array('pin', 'password')));
+		$this->json_ok('PIN TTD tersimpan. Pakai PIN ini saat membuka link persetujuan dari WhatsApp.', array('reload' => TRUE));
 	}
 
 	public function tanda_tangan()

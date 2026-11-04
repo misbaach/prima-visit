@@ -323,6 +323,7 @@ class MY_Controller extends CI_Controller {
 			'roles'      => array_column($this->permission_model->roles(), 'nama_role', 'kode'),
 			'wilayah'    => $this->region,
 			'can_sign'   => $this->can_any(Permission_model::REQUEST_ACCESS),
+			'can_pin'    => $this->can('permohonan.approve_mr'),   // PIN TTD untuk link persetujuan WhatsApp
 			'can_search' => $this->can('logbook.view_all'),
 		);
 	}

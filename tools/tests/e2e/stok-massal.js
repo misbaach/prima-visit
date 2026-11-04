@@ -82,6 +82,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- terima dari surat permohonan
   const letter = sql(`SELECT id FROM stock_requests WHERE store_id = ${STORE} AND status = 'Disetujui' AND jalur = 'jual' AND diterima_pada IS NULL LIMIT 1`);
   const items = sql(`SELECT GROUP_CONCAT(CONCAT(i.produk_id, ':', i.jumlah)) FROM stock_request_items i JOIN products p ON p.id = i.produk_id WHERE i.request_id = ${letter} AND p.jenis = 'Jual'`).split(',').map(x => x.split(':'));
+  sql(`DELETE FROM email_log WHERE request_id = ${letter}`);   // kartu "Barang sudah datang?" tidak bergantung pada riwayat email
   await aw.goto(B + '/permohonan/lihat/' + letter);
   ok(await aw.locator('[data-receive] a').count() === 1 && /Menunggu barang dicatat masuk/.test(await aw.textContent('[data-timeline]')), 'Surat Produk Jual selesai: tombol "Catat barang masuk" + linimasa menunggu barang');
   await Promise.all([aw.waitForURL(/stok\/masuk/), aw.click('[data-receive] a')]);
