@@ -45,6 +45,13 @@
 				<ul class="mt-1.5 divide-y divide-line-100 rounded-lg border border-line-200" data-lb="items"></ul>
 			</div>
 
+			<div data-lb-section="foto">
+				<h3 class="text-sm font-semibold text-ink-900">Foto bersama customer</h3>
+				<a href="#" target="_blank" rel="noopener" class="mt-1.5 block overflow-hidden rounded-lg border border-line-200 bg-line-100" data-lb-foto-link>
+					<img alt="" class="max-h-80 w-full object-contain" data-lb-foto>
+				</a>
+			</div>
+
 			<div data-lb-section="followup">
 				<h3 class="text-sm font-semibold text-ink-900">Follow-up</h3>
 				<p class="mt-1.5 text-ink-700" data-lb="followup"></p>

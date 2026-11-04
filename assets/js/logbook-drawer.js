@@ -39,6 +39,10 @@
 					? '<span class="shrink-0 text-xs text-ink-600">dicobakan</span>'
 					: '<span class="shrink-0 font-medium text-ink-900 tabular">' + it.jumlah + ' ' + esc(it.satuan) + '</span>') + '</li>';
 		}).join(''));
+		var img = drawer.querySelector('[data-lb-foto]');
+		drawer.querySelector('[data-lb-section="foto"]').classList.toggle('hidden', !lb.foto_url);
+		img.removeAttribute('src');   // foto LogBook sebelumnya tidak sempat tampil
+		if (lb.foto_url) { img.src = lb.foto_url; img.alt = 'Foto BA bersama ' + lb.nama_customer; drawer.querySelector('[data-lb-foto-link]').href = lb.foto_url; }
 		drawer.querySelector('[data-lb-section="followup"]').classList.toggle('hidden', !lb.tanggal_follow_up);
 		set('followup', lb.tanggal_follow_up ? '<span class="font-medium">' + fmtDate(lb.tanggal_follow_up) + '</span> — ' + esc(lb.catatan_follow_up || '') : '');
 	}

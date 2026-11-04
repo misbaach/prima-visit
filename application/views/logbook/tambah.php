@@ -238,6 +238,14 @@ $groups = array(
 					</div>
 				</div>
 			</section>
+
+			<!-- 5. Foto bersama customer (opsional, data internal) -->
+			<section class="<?= UI_CARD ?> p-5" data-logbook-photo>
+				<h2 class="mb-3 flex items-center gap-2 text-base font-semibold text-ink-900"><span class="grid h-6 w-6 place-items-center rounded-full bg-line-200 text-xs text-ink-600">5</span> Foto Bersama Customer <span class="text-sm font-normal text-ink-500">(opsional)</span></h2>
+				<?php $this->load->view('partials/photo_input', array('name' => 'foto', 'label' => 'Foto BA bersama customer', 'optional' => TRUE,
+					'hint' => 'Untuk dokumentasi internal; tidak dipublikasikan. Pastikan wajah customer & suasana toko terlihat jelas.', 'attrs' => 'data-max-side="1600"')); ?>
+				<p class="mt-1 hidden text-xs text-red-600" data-error="foto" role="alert"></p>
+			</section>
 		</div>
 
 		<!-- Ringkasan & simpan -->
@@ -289,5 +297,6 @@ $groups = array(
 </div>
 
 <?= page_data('logbook-products', $products) ?>
+<?= page_script('photo-input') ?>
 <?= page_script('logbook-tambah') ?>
 <?php endif; ?>
