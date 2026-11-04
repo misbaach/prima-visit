@@ -130,7 +130,7 @@ class Logbook_model extends MY_Model {
 			'alamat' => $profile['alamat'], 'kecamatan_kode' => $profile['kecamatan_kode'], 'kebutuhan_kulit' => $profile['kebutuhan_kulit'], 'kebutuhan_lain' => $profile['kebutuhan_lain'],
 			'jam_kunjungan' => $entry['jam_kunjungan'], 'topik_edukasi' => trim($entry['topik_edukasi']), 'status_validasi' => 'Valid', 'dibuat_pada' => date('Y-m-d H:i:s'),
 			'pertama' => (int) $this->_is_first_logbook($customer_id), 'tanggal_follow_up' => $follow_up ? $entry['tanggal_follow_up'] : NULL,
-			'catatan_follow_up' => $follow_up && ! empty($entry['catatan_follow_up']) ? trim($entry['catatan_follow_up']) : NULL,
+			'catatan_follow_up' => $follow_up && ! empty($entry['catatan_follow_up']) ? trim($entry['catatan_follow_up']) : NULL, 'foto' => isset($entry['foto']) ? $entry['foto'] : NULL,
 		));
 		return (int) $this->db->insert_id();
 	}
@@ -350,7 +350,14 @@ class Logbook_model extends MY_Model {
 	protected function _visit_notes(array $r)
 	{
 		return array('jam_kunjungan' => substr($r['jam_kunjungan'], 0, 5), 'topik_edukasi' => $r['topik_edukasi'], 'tanggal_follow_up' => $r['tanggal_follow_up'],
-			'catatan_follow_up' => $r['catatan_follow_up'], 'dibuat_pada' => substr($r['dibuat_pada'], 0, 16), 'ba_nama' => $r['ba_nama'], 'toko_nama' => $r['toko_nama']);
+			'catatan_follow_up' => $r['catatan_follow_up'], 'dibuat_pada' => substr($r['dibuat_pada'], 0, 16), 'ba_nama' => $r['ba_nama'], 'toko_nama' => $r['toko_nama'],
+			'foto_url' => empty($r['foto']) ? NULL : site_url('logbook/foto/'.(int) $r['id']));
+	}
+
+	/** Path foto bersama customer (migrasi 036) — query ringan untuk endpoint gambar */
+	public function photo_of($id)
+	{
+		return $this->db->select('foto')->where('id', (int) $id)->get('logbooks')->row('foto');
 	}
 
 	protected function _items_view(array $items)

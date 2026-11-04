@@ -133,13 +133,20 @@ $needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['k
 		<?php else: ?>
 		<ul class="divide-y divide-line-100">
 			<?php foreach ($riwayat as $lb): ?>
-				<li class="px-5 py-3">
+				<li class="flex gap-3 px-5 py-3">
+					<?php if ($lb['foto_url']): ?>
+						<a href="<?= $lb['foto_url'] ?>" target="_blank" rel="noopener" class="shrink-0" data-history-photo>
+							<img src="<?= $lb['foto_url'] ?>" alt="Foto bersama <?= html_escape($c['nama_customer']).' '.tanggal_indo($lb['tanggal'], 'short') ?>" loading="lazy" class="h-16 w-16 rounded-md border border-line-200 bg-line-100 object-cover">
+						</a>
+					<?php endif; ?>
+					<div class="min-w-0 flex-1">
 					<p class="text-sm"><span class="font-semibold text-ink-900"><?= tanggal_indo($lb['tanggal'], 'short') ?></span> <span class="text-ink-600">· <?= html_escape($lb['toko_nama']) ?> · <?= html_escape($lb['ba_nama']) ?></span></p>
 					<p class="mt-0.5 text-sm text-ink-600"><?= html_escape($lb['topik_edukasi']) ?></p>
 					<div class="mt-1.5 flex flex-wrap gap-1.5">
 						<?php foreach ($lb['items_view'] as $it): ?>
 							<span class="inline-flex items-center gap-1 rounded bg-line-100 px-1.5 py-0.5 text-xs text-ink-600"><?= type_badge($it['jenis']) ?> <?= $it['jumlah'] === NULL ? '' : $it['jumlah'].'× ' ?><?= html_escape(nama_ringkas($it['produk'])) ?></span>
 						<?php endforeach; ?>
+					</div>
 					</div>
 				</li>
 			<?php endforeach; ?>

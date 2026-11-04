@@ -50,7 +50,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			info.textContent = '';
 			show(true);
 			try {
-				var out = await compress(file, parseInt(input.dataset.maxSide, 10) || 2000);
+				var out = await compress(file, parseInt(input.dataset.maxSide || field.dataset.maxSide, 10) || 2000);
 				var dt = new DataTransfer();
 				dt.items.add(out);
 				input.files = dt.files;
@@ -67,6 +67,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			delete field.dataset.photoBusy;
 		});
 		field.querySelector('[data-photo-change]').addEventListener('click', function () { input.click(); });
+		if (input.form) input.form.addEventListener('reset', function () { show(false); clearError(); });   // form.reset() mengosongkan file
 	}
 
 	document.querySelectorAll('[data-photo-field]').forEach(setup);

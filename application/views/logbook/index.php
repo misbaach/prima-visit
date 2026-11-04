@@ -67,7 +67,7 @@ if ( ! $all)
 							<p class="text-xs text-ink-600 tabular"><?= $lb['jam_kunjungan'] ?> · #<?= $lb['id'] ?></p>
 						</td>
 						<td class="<?= UI_TD ?> whitespace-nowrap">
-							<p class="font-medium text-ink-900"><?= html_escape($lb['nama_customer']) ?></p>
+							<p class="flex items-center gap-1.5 font-medium text-ink-900"><?= html_escape($lb['nama_customer']) ?><?php if ($lb['foto_url']): ?><span class="text-ink-500" title="Ada foto bersama customer" data-lb-has-photo><?= icon('camera', 'h-4 w-4') ?><span class="sr-only">(ada foto)</span></span><?php endif; ?></p>
 							<p class="text-xs text-ink-600"><?= html_escape($lb['no_hp']) ?></p>
 						</td>
 						<?php if ($all): ?><td class="<?= UI_TD ?> whitespace-nowrap text-ink-700"><?= html_escape($lb['ba_nama']) ?></td><?php endif; ?>

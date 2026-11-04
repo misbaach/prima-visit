@@ -7,10 +7,12 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Customer_model $customer_model
  * @property Area_model     $area_model
  * @property Master_model   $master_model
+ * @property Photo_upload   $photo_upload
  */
 class Logbook extends MY_Controller {
 
 	protected $ba_monitoring = TRUE;
+	protected $read_only_session = array('foto');
 
 	const PER_PAGE     = 15;
 	const EXPORT_LIMIT = 10000;
@@ -62,8 +64,33 @@ class Logbook extends MY_Controller {
 		$this->require_post();
 		if ( ! $this->validate($this->_form_rules())) return;
 		$items  = $this->input->post('items');
-		$result = $this->logbook_model->create($this->user, $this->_entry(), is_array($items) ? $items : array());
+		$result = $this->_create_with_photo(is_array($items) ? $items : array());
 		$this->json_ok('LogBook '.$this->input->post('nama_customer').' tersimpan.', $result);
+	}
+
+	/** Foto bersama customer (opsional). Siapa pun yang boleh melihat LogBook atau Data Customer (riwayat kunjungan) boleh melihatnya. */
+	public function foto($id = 0)
+	{
+		$this->require_perm(array('logbook.view_own', 'logbook.view_all', 'customer.view'));
+		$this->load->library('photo_upload');
+		$file = $this->photo_upload->path($this->logbook_model->photo_of($id));
+		if ( ! $file) return $this->_not_found();
+		$this->send_photo($file);
+	}
+
+	/** Foto disimpan dulu (bila ada), lalu LogBook; foto dihapus lagi bila LogBook gagal disimpan (mis. stok berubah) */
+	protected function _create_with_photo(array $items)
+	{
+		$this->load->library('photo_upload');
+		$file = $this->photo_upload->posted('foto');
+		$foto = $file ? $this->_for_field('foto', function () use ($file) { return $this->photo_upload->save($file, 'logbook', 'Foto bersama customer'); }) : NULL;
+		try{
+			return $this->logbook_model->create($this->user, $this->_entry() + array('foto' => $foto), $items);
+		}
+		catch (Throwable $e){
+			$this->photo_upload->delete($foto);
+			throw $e;
+		}
 	}
 
 	public function cari_customer()

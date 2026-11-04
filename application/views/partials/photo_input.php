@@ -1,12 +1,13 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Input satu foto yang dikompres di browser sebelum dikirim (assets/js/photo-input.js; disimpan Photo_upload).
- * Variabel: $name, $label, $hint, $class (opsional, mis. 'hidden'), $attrs (opsional, atribut HTML tambahan pada pembungkus — sudah aman)
+ * Variabel: $name, $label, $hint, $class (opsional, mis. 'hidden'), $attrs (opsional, atribut HTML tambahan pada pembungkus — sudah aman),
+ *           $optional (opsional, TRUE = tanpa tanda wajib *; tulis "(opsional)" di judul bagiannya)
  */
 $id = 'ph-'.$name;
 ?>
 <div data-field data-photo-field class="<?= isset($class) ? $class : '' ?>" <?= isset($attrs) ? $attrs : '' ?>>
-	<span class="<?= UI_LABEL ?>" id="<?= $id ?>-label"><?= html_escape($label) ?> <span class="text-red-600" aria-hidden="true">*</span></span>
+	<span class="<?= UI_LABEL ?>" id="<?= $id ?>-label"><?= html_escape($label) ?> <?= empty($optional) ? '<span class="text-red-600" aria-hidden="true">*</span>' : '' ?></span>
 	<p class="<?= UI_HELP ?>" id="<?= $id ?>-help"><?= html_escape($hint) ?></p>
 	<label class="mt-2 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-line-500 bg-paper px-4 py-5 text-sm font-medium text-ink-700 transition-colors hover:border-accent hover:text-accent-strong focus-within:ring-2 focus-within:ring-accent" data-photo-pick>
 		<?= icon('camera', 'h-5 w-5') ?> <span>Ambil atau pilih foto</span>

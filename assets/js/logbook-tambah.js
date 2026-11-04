@@ -407,6 +407,7 @@
 		if (n === 'tanggal_lahir') showError('tanggal_lahir', false);
 		if (n === 'topik_edukasi' && form.topik_edukasi.value.trim()) showError('topik_edukasi', false);
 		if (e.target.matches('[data-item-product]') && e.target.value) showError('items', false);
+		if (n === 'foto') showError('foto', false);
 	}
 
 	/* ---- Simpan ke server ---- */
@@ -432,6 +433,8 @@
 			payload.tanggal_follow_up = form.tanggal_follow_up.value;
 			payload.catatan_follow_up = form.catatan_follow_up.value;
 		}
+		var foto = form.querySelector('[name=foto]');   // foto bersama customer (opsional), sudah dikompres photo-input.js
+		if (foto && foto.files.length) payload.foto = foto.files[0];
 		var n = 0;
 		form.querySelectorAll('[data-group]').forEach(function (g) {
 			g.querySelectorAll('[data-item-row]').forEach(function (row) {
@@ -446,6 +449,7 @@
 		bad = showError('items', n === 0) || bad;
 		if (fuToggle.checked && !form.tanggal_follow_up.value) { form.tanggal_follow_up.reportValidity(); bad = true; }
 		if (!update()) { bad = true; showToast(problem, true); }
+		if (window.photoBusy && photoBusy(form)) { bad = true; showToast('Tunggu sebentar, foto masih diproses.', true); }
 		if (bad) {
 			var first = form.querySelector('[data-error]:not(.hidden), .border-red-300');
 			if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
