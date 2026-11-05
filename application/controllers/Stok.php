@@ -206,13 +206,14 @@ class Stok extends MY_Controller {
 	{
 		$store_id = (int) $this->input->get('toko');
 		if ($this->is_role('ba')) return $this->_ba_store_id($stores, $store_id);
+		if ( ! isset($stores[$store_id]) && $this->is_role('tl')) $store_id = $this->daily_store_model->today_id($this->user['id']);   // TL: bawaan toko hari ini
 		return isset($stores[$store_id]) ? $store_id : (int) key($stores);
 	}
 
 	/** BA: toko yang dipilih di sini menjadi toko aktifnya (dipakai juga di LogBook, Analisis, Permohonan) */
 	protected function _ba_store_id(array $stores, $store_id)
 	{
-		if (isset($stores[$store_id])) $this->visit_model->remember_store($store_id);
+		if (isset($stores[$store_id])) $this->visit_model->remember_store($this->user['id'], $store_id);
 		else $store_id = $this->visit_model->active_store_id($this->user['id']);
 		return isset($stores[$store_id]) ? $store_id : (int) key($stores);
 	}

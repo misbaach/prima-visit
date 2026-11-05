@@ -66,3 +66,6 @@ $route['kunjungan-tl']          = 'kunjungan_tl/index';
 $route['kunjungan-tl/(.+)']    = 'kunjungan_tl/$1';   // (.+): juga lihat/<id> & foto/<id>/<bagian>
 $route['analisis-kulit']        = 'analisis_kulit/index';
 $route['analisis-kulit/(.+)']   = 'analisis_kulit/$1';
+// Toko hari ini BA & Team Leader (wajib dipilih sekali per hari, MY_Controller::_require_today_store)
+$route['toko-hari-ini']        = 'toko_hari_ini/index';
+$route['toko-hari-ini/(.+)']   = 'toko_hari_ini/$1';

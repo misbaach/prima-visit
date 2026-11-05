@@ -11,6 +11,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Target_model           $target_model
  * @property Stock_request_model    $stock_request_model
  * @property Master_model           $master_model
+ * @property Daily_store_model      $daily_store_model
  */
 
 class Dashboard_model extends MY_Model {
@@ -21,7 +22,7 @@ class Dashboard_model extends MY_Model {
 	public function __construct()
 	{
 		parent::__construct();
-		$this->load->model(array('report_model', 'visit_model', 'logbook_model', 'stock_model', 'user_model', 'target_model', 'tl_visit_model'));
+		$this->load->model(array('report_model', 'visit_model', 'logbook_model', 'stock_model', 'user_model', 'target_model', 'tl_visit_model', 'daily_store_model'));
 	}
 
 	/** @param int $periode */
@@ -36,20 +37,22 @@ class Dashboard_model extends MY_Model {
 		);
 	}
 
-	/** Aktivitas BA hari ini dari LogBook (bukan absensi): yang sudah mencatat di atas, customer terbanyak dulu */
+	/** Posisi & aktivitas BA hari ini (toko hari ini + LogBook): yang sudah mencatat di atas, lalu yang sudah memilih toko */
 	public function ba_today()
 	{
 		$bas  = $this->user_model->bas(TRUE);
 		$act  = $this->visit_model->today_activity(array_keys($bas));
-		$rows = array_map(function ($ba) use ($act) { return $this->_ba_today_row($ba, isset($act[$ba['id']]) ? $act[$ba['id']] : NULL); }, array_values($bas));
-		usort($rows, function ($a, $b) { return $b['logbook'] - $a['logbook'] ?: strcmp($a['ba'], $b['ba']); });
+		$pos  = $this->daily_store_model->positions(array_keys($bas));
+		$rows = array_map(function ($ba) use ($act, $pos) { return $this->_ba_today_row($ba, $act[$ba['id']] ?? NULL, $pos[$ba['id']] ?? NULL); }, array_values($bas));
+		usort($rows, function ($a, $b) { return $b['logbook'] - $a['logbook'] ?: (int) ! $a['posisi'] - (int) ! $b['posisi'] ?: strcmp($a['ba'], $b['ba']); });
 		return $rows;
 	}
 
-	protected function _ba_today_row(array $ba, $act)
+	protected function _ba_today_row(array $ba, $act, $pos)
 	{
 		return array('id' => (int) $ba['id'], 'ba' => $ba['nama_lengkap'], 'kota' => $ba['kota'], 'toko' => $act ? $act['toko'] : NULL,
-			'logbook' => $act ? (int) $act['logbook'] : 0, 'terakhir' => $act ? substr($act['terakhir'], 0, 5) : NULL);
+			'logbook' => $act ? (int) $act['logbook'] : 0, 'terakhir' => $act ? substr($act['terakhir'], 0, 5) : NULL,
+			'posisi' => $pos ? $pos['toko'] : NULL, 'jam_pilih' => $pos ? $pos['jam'] : NULL);
 	}
 
 	protected function _team_kpi(array $chart, array $low)
@@ -154,8 +157,9 @@ class Dashboard_model extends MY_Model {
 
 	public function team_leaders_today()
 	{
-		$this->load->model('tl_visit_model');
-		return $this->tl_visit_model->today_overview();
+		$rows = $this->tl_visit_model->today_overview();
+		$pos  = $this->daily_store_model->positions(array_column($rows, 'id'));
+		return array_map(function ($t) use ($pos) { return $t + array('posisi' => $pos[$t['id']]['toko'] ?? NULL, 'jam_pilih' => $pos[$t['id']]['jam'] ?? NULL); }, $rows);
 	}
 
 	public function request_queue(array $actions)

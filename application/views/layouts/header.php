@@ -184,6 +184,13 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 			</label>
 			<?php endif; ?>
 
+			<?php if ($today_store !== FALSE): ?>
+			<a href="<?= site_url('toko-hari-ini') ?>" class="flex min-h-11 max-w-[9rem] items-center gap-1.5 rounded-full border border-line-200 bg-white px-3 text-xs font-medium text-ink-700 hover:bg-paper sm:max-w-[14rem] lg:min-h-10" data-today-chip
+				aria-label="<?= $today_store ? 'Toko hari ini: '.html_escape($today_store['nama_toko']).' — ganti toko' : 'Pilih toko hari ini' ?>">
+				<?= icon('map-pin', 'h-4 w-4 shrink-0 text-accent') ?><span class="truncate"><?= $today_store ? html_escape($today_store['nama_toko']) : 'Pilih toko' ?></span>
+			</a>
+			<?php endif; ?>
+
 			<?php $unread = count(array_filter($notif, function ($n) { return ! $n['read']; })); ?>
 			<div class="relative" data-notif>
 				<button type="button" class="<?= UI_ICON_BTN ?> relative" aria-label="Notifikasi<?= $unread ? ' ('.$unread.' belum dibaca)' : '' ?>" data-dropdown-toggle="#notif-menu" data-notif-toggle>
@@ -228,6 +235,7 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 						<p class="text-sm font-semibold text-ink-900"><?= html_escape($user['nama_lengkap']) ?></p>
 						<p class="truncate text-xs text-ink-600"><?= html_escape($user['email']) ?></p>
 					</div>
+					<?php if ($today_store !== FALSE): ?><a href="<?= site_url('toko-hari-ini') ?>" class="flex min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('map-pin', 'h-4 w-4 text-ink-500') ?> Ganti Toko Hari Ini</a><?php endif; ?>
 					<a href="<?= site_url('akun/password') ?>" class="flex min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('key', 'h-4 w-4 text-ink-500') ?> Ganti Password</a>
 					<?php if ($can_sign): ?><a href="<?= site_url('akun/tanda_tangan') ?>" class="flex min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('pencil', 'h-4 w-4 text-ink-500') ?> Tanda Tangan</a><?php endif; ?>
 					<?php if ($can_pin): ?><a href="<?= site_url('akun/pin') ?>" class="flex min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('lock', 'h-4 w-4 text-ink-500') ?> PIN TTD</a><?php endif; ?>

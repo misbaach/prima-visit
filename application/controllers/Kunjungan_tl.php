@@ -29,7 +29,7 @@ class Kunjungan_tl extends MY_Controller {
 		$active = $this->tl_visit_model->active($this->user['id']);
 		$this->load->model('tl_checklist_model');
 		$this->render('kunjungan_tl/index', array(
-			'active' => $active, 'stores' => $this->master_model->stores(TRUE), 'sections' => $active ? $this->tl_checklist_model->sections_of($active['id']) : array(),
+			'active' => $active, 'stores' => $this->master_model->stores(TRUE), 'today_store' => $this->daily_store_model->today_id($this->user['id']), 'sections' => $active ? $this->tl_checklist_model->sections_of($active['id']) : array(),
 			'recent' => array_values(array_filter($recent, function ($v) { return $v['status'] !== 'Berjalan'; })),
 		), array('title' => 'Kunjungan Toko', 'active' => 'kunjungan_tl'));
 	}
@@ -39,6 +39,7 @@ class Kunjungan_tl extends MY_Controller {
 		$this->require_perm('kunjungan_tl.record');
 		$this->require_post();
 		$visit = $this->tl_visit_model->check_in($this->user['id'], (int) $this->input->post('store_id'));
+		if (Daily_store_model::applies_to($this->user)) $this->daily_store_model->set($this->user['id'], $visit['store_id']);   // TL pindah toko = toko hari ininya
 		$this->json_ok('Check-in di '.$visit['toko'].' tercatat pukul '.$visit['check_in'].'.', array('reload' => TRUE));
 	}
 

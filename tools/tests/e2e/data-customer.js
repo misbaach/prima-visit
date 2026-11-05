@@ -18,7 +18,7 @@ const CODE = /^[A-Z0-9]{1,10}-[A-Z0-9]{1,10}-\d{6}$/;
     const p = await (await browser.newContext({ viewport: vp || { width: 1366, height: 900 } })).newPage();
     p.on('pageerror', e => errors.push(email + ' ' + p.url() + ': ' + e.message));
     await p.goto(B + '/login'); await p.fill('#email', email); await p.fill('#password', 'Primaderma123');
-    await p.click('button[type=submit]'); await p.waitForURL(/dashboard/);
+    await p.click('button[type=submit]'); await env.afterLogin(p);   // BA/TL baru: pilih toko hari ini dulu
     return p;
   }
   const status = async (p, url) => (await p.goto(B + '/' + url)).status();
@@ -92,6 +92,7 @@ const CODE = /^[A-Z0-9]{1,10}-[A-Z0-9]{1,10}-\d{6}$/;
   migrate(31);
   const down = sql("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'customers' AND column_name = 'kode'");
   migrate();
+  sql(`INSERT IGNORE INTO daily_stores VALUES (${ayuId}, CURDATE(), ${store}, NOW())`);   // turun ke 031 ikut menghapus toko hari ini (migrasi 040)
   ok(down === '0' && sql("SELECT GROUP_CONCAT(CONCAT(id, ':', kode) ORDER BY id) FROM customers WHERE no_hp NOT LIKE '0813000070%'") === before, 'Migrasi 032 turun-naik: kolom dihapus lalu kode customer lama terbentuk sama persis');
   ok(sql("SELECT MD5(GROUP_CONCAT(CONCAT_WS(':', customer_id, store_id, kota_id, kunjungan, total_belanja, pertama_datang, terakhir_datang) ORDER BY customer_id, store_id)) FROM customer_toko") === storesBefore,
     'Migrasi 034 turun-naik: customer_toko dari pengisian ulang = hasil pencatatan langsung (LogBook & analisis)');

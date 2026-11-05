@@ -5,12 +5,12 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Hari kerja BA (tabel visits): "BA bertugas di toko X pada tanggal Y". Jadwal & absensi ada di aplikasi lain
  * (migrasi 030) — BA memilih toko di form, baris dibuat otomatis saat LogBook pertama hari itu di toko tersebut.
- * Toko aktif BA = pilihan terakhirnya di sesi ini (dashboard, LogBook, Stok, Analisis), lalu toko LogBook terakhirnya.
- * @property Master_model $master_model
+ * Toko aktif BA = toko hari ini (Daily_store_model, dipilih sekali per hari; ganti lewat ?toko= di dashboard/LogBook/Stok/Analisis),
+ * cadangan toko LogBook terakhirnya.
+ * @property Master_model      $master_model
+ * @property Daily_store_model $daily_store_model
  */
 class Visit_model extends MY_Model {
-
-	const ACTIVE_STORE = 'toko_aktif_ba';
 
 	/** @return array id => toko aktif di kota BA */
 	public function ba_stores(array $ba)
@@ -27,21 +27,24 @@ class Visit_model extends MY_Model {
 	{
 		$stores = $this->ba_stores($ba);
 		$id     = (int) $requested;
-		if (isset($stores[$id])) $this->remember_store($id);
+		if (isset($stores[$id])) $this->remember_store($ba['id'], $id);
 		else $id = $this->active_store_id($ba['id']);
 		if ( ! isset($stores[$id])) $id = (int) key($stores);
 		return array('stores' => $stores, 'store' => isset($stores[$id]) ? $stores[$id] : NULL);
 	}
 
-	/** Toko aktif BA: pilihan terakhir di sesi ini, atau toko tempat ia terakhir mencatat LogBook */
+	/** Toko aktif BA: toko hari ini, atau toko tempat ia terakhir mencatat LogBook */
 	public function active_store_id($ba_id)
 	{
-		return (int) $this->session->userdata(self::ACTIVE_STORE) ?: $this->last_store_id($ba_id);
+		$this->load->model('daily_store_model');
+		return $this->daily_store_model->today_id($ba_id) ?: $this->last_store_id($ba_id);
 	}
 
-	public function remember_store($store_id)
+	/** Toko yang dipilih/dipakai BA menjadi toko hari ininya (pemanggil sudah memastikan tokonya valid) */
+	public function remember_store($ba_id, $store_id)
 	{
-		$this->session->set_userdata(self::ACTIVE_STORE, (int) $store_id);
+		$this->load->model('daily_store_model');
+		$this->daily_store_model->set($ba_id, $store_id);
 	}
 
 	public function last_store_id($ba_id)
@@ -67,7 +70,7 @@ class Visit_model extends MY_Model {
 		}
 		$key = array('ba_id' => (int) $ba['id'], 'store_id' => (int) $store_id, 'tanggal' => date('Y-m-d'));
 		$this->_insert_ignore('visits', $key);
-		$this->remember_store($store_id);
+		$this->remember_store($ba['id'], $store_id);
 		return $this->db->get_where('visits', $key)->row_array();
 	}
 }

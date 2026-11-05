@@ -1,4 +1,4 @@
-// Toko aktif BA (pengganti jadwal, migrasi 030): satu pilihan toko berlaku di dashboard, LogBook, Stok, Permohonan & Analisis Kulit;
+// Toko aktif BA = toko hari ini (migrasi 030 → 040, lihat juga toko-hari-ini.js): satu pilihan toko berlaku di dashboard, LogBook, Stok, Permohonan & Analisis Kulit;
 // mengganti toko saat ada isian yang belum disimpan meminta konfirmasi; pesan sukses LogBook menyebut tokonya.
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
@@ -29,7 +29,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     await p.goto(B + '/' + u); seen[u] = await p.inputValue(sel);
   }
   ok(Object.values(seen).every(v => v === other), 'Toko aktif dipakai otomatis di LogBook, Stok, Permohonan & Analisis Kulit — ' + JSON.stringify(seen));
-  ok((await p.textContent('label[for=pilih-toko]')).trim() === 'Toko aktif', 'Label pemilih toko sama di semua form: "Toko aktif"');
+  ok((await p.textContent('label[for=pilih-toko]')).trim() === 'Toko hari ini', 'Label pemilih toko sama di semua form: "Toko hari ini"');
 
   // ---------------------------------------------------------------- isian belum disimpan → konfirmasi dulu
   await p.goto(B + '/logbook/tambah');

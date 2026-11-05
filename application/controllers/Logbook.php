@@ -111,9 +111,16 @@ class Logbook extends MY_Controller {
 			'q'      => trim((string) $this->input->get('q')),
 			'dari'   => $this->date_param('dari', date('Y-m-d', strtotime('-13 days'))),
 			'sampai' => $this->date_param('sampai', date('Y-m-d')),
-			'toko'   => (int) $this->input->get('toko'),
+			'toko'   => $this->_store_filter(),
 			'ba'     => (int) $this->input->get('ba'),
 		);
+	}
+
+	/** Filter toko; TL yang membuka daftar tanpa filter apa pun langsung melihat toko hari ininya */
+	protected function _store_filter()
+	{
+		$fresh = (string) $this->input->server('QUERY_STRING') === '' && $this->is_role('tl');
+		return $fresh ? $this->daily_store_model->today_id($this->user['id']) : (int) $this->input->get('toko');
 	}
 
 	protected function _filter_options()
