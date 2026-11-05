@@ -1,5 +1,6 @@
-// Toko aktif BA = toko hari ini (migrasi 030 → 040, lihat juga toko-hari-ini.js): satu pilihan toko berlaku di dashboard, LogBook, Stok, Permohonan & Analisis Kulit;
-// mengganti toko saat ada isian yang belum disimpan meminta konfirmasi; pesan sukses LogBook menyebut tokonya.
+// Toko aktif BA = toko hari ini (migrasi 030 → 040, lihat juga toko-hari-ini.js): satu baris toko + "Ganti" di dashboard, LogBook, Stok
+// & Analisis Kulit (form Permohonan memakai sebagai bawaan); "Ganti" saat ada isian yang belum disimpan meminta konfirmasi lalu kembali
+// ke halaman asal; pesan sukses LogBook menyebut tokonya.
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
 const sql = env.sql;
@@ -20,26 +21,32 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const last = env.lastStore(siti);
   ok(+await p.inputValue('[data-store-picker]') === last && await p.isVisible('[data-store-box] a[href$="logbook/tambah"]'),
     `Dashboard BA: kartu "Toko aktif" = toko LogBook terakhir (${name(last)}) + tombol Input LogBook`);
-  const other = await p.$eval('[data-store-picker]', s => [...s.options].find(o => !o.selected).value);
-  await Promise.all([p.waitForNavigation(), p.selectOption('[data-store-picker]', other)]);
-  ok(await p.inputValue('[data-store-picker]') === other && (await p.textContent('[data-stok-perhatian] h2 + p')).includes(name(other)), `Ganti toko di dashboard → ringkasan stok ikut toko ${name(other)}`);
+  const other = sql(`SELECT id FROM stores WHERE kota_id = (SELECT kota_id FROM users WHERE id = ${siti}) AND status_aktif = 1 AND id <> ${last} ORDER BY id LIMIT 1`);
+  const pickStore = async id => { await p.check(`[data-today-option] input[value="${id}"]`); await Promise.all([p.waitForNavigation(), p.click('[data-today-form] button[type=submit]')]); };
+  ok(await p.isVisible('[data-store-box] [data-store-change]') && await p.locator('[data-store-box] select').count() === 0, 'Dashboard BA: toko hari ini satu baris + tombol "Ganti" (tanpa dropdown)');
+  await Promise.all([p.waitForNavigation(), p.click('[data-store-change]')]);
+  ok(/toko-hari-ini/.test(p.url()) && await p.isVisible('[data-today-current]'), '"Ganti" membuka halaman pilih toko (menampilkan toko sekarang)');
+  await pickStore(other);
+  ok(/dashboard/.test(p.url()) && await p.inputValue('[data-store-picker]') === other && (await p.textContent('[data-stok-perhatian] h2 + p')).includes(name(other)),
+    `Pilih ${name(other)} → kembali ke dashboard, ringkasan stok ikut toko itu`);
 
   const seen = {};
-  for (const [u, sel] of [['logbook/tambah', '[data-store-picker]'], ['stok', '#pilih-toko'], ['permohonan/buat', '#rq-store'], ['analisis-kulit/tambah', '[data-store-picker]']]) {
+  for (const [u, sel] of [['logbook/tambah', '[data-store-picker]'], ['stok', '[data-store-picker]'], ['permohonan/buat', '#rq-store'], ['analisis-kulit/tambah', '[data-store-picker]']]) {
     await p.goto(B + '/' + u); seen[u] = await p.inputValue(sel);
   }
   ok(Object.values(seen).every(v => v === other), 'Toko aktif dipakai otomatis di LogBook, Stok, Permohonan & Analisis Kulit — ' + JSON.stringify(seen));
-  ok((await p.textContent('label[for=pilih-toko]')).trim() === 'Toko hari ini', 'Label pemilih toko sama di semua form: "Toko hari ini"');
+  ok((await p.textContent('[data-store-box]')).includes('Toko hari ini') && (await p.textContent('[data-store-box] [data-store-name]')).trim() === name(other), 'Baris toko sama di semua form: nama toko + "Toko hari ini"');
 
   // ---------------------------------------------------------------- isian belum disimpan → konfirmasi dulu
   await p.goto(B + '/logbook/tambah');
   await p.fill('#nama_customer', 'Uji Toko Aktif');
-  await p.selectOption('[data-store-picker]', String(last));
+  await p.click('[data-store-change]');
   await p.waitForSelector('#confirm-modal:not(.hidden)');
   ok(/logbook\/tambah$/.test(p.url()) && await p.inputValue('[data-store-picker]') === other && /belum disimpan/.test(await p.textContent('#confirm-modal')),
-    'Ada isian: ganti toko menampilkan konfirmasi, halaman & pilihan tidak berubah dulu');
+    'Ada isian: "Ganti" menampilkan konfirmasi, halaman & toko tidak berubah dulu');
   await Promise.all([p.waitForNavigation(), p.click('[data-confirm-accept]')]);
-  ok(+new URL(p.url()).searchParams.get('toko') === last && +await p.inputValue('[data-store-picker]') === last, 'Setuju → pindah ke toko yang dipilih');
+  await pickStore(last);
+  ok(/logbook\/tambah/.test(p.url()) && +await p.inputValue('[data-store-picker]') === last, 'Setuju → pilih toko → kembali ke form LogBook dengan toko yang dipilih');
 
   // ---------------------------------------------------------------- simpan LogBook: pesan menyebut toko, toko aktif = toko simpan
   const sample = sql("SELECT id FROM products WHERE jenis = 'Sample' AND status_aktif = 1 LIMIT 1");

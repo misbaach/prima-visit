@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Pilih toko hari ini (Toko_hari_ini::index) — wajib sekali per hari untuk BA & TL, dipakai otomatis di halaman berikutnya.
- * Variabel: $stores (id => toko di kota tugas), $today_row (pilihan hari ini | NULL), $pilihan (id terpilih/saran, 0 = belum), $lanjut (datang dari halaman lain)
+ * Variabel: $stores (id => toko di kota tugas), $today_row (pilihan hari ini | NULL), $pilihan (id terpilih/saran, 0 = belum), $lanjut (path halaman asal, '' = tidak ada)
  */
 $many = count($stores) > 8;   // banyak toko → kotak pilihan dengan pencarian
 ?>
@@ -17,7 +17,7 @@ $many = count($stores) > 8;   // banyak toko → kotak pilihan dengan pencarian
 			<?= icon('check-circle', 'h-5 w-5 shrink-0') ?>
 			<span>Sekarang tercatat di <b class="font-semibold"><?= html_escape($today_row['nama_toko']) ?></b> sejak <?= substr($today_row['dipilih_pada'], 11, 5) ?>.</span>
 		</p>
-	<?php elseif ($lanjut): ?>
+	<?php elseif ($lanjut !== ''): ?>
 		<p class="mb-4 flex items-center gap-2 rounded-lg bg-brand-peach-50 p-3 text-sm text-brand-peach-900" role="status">
 			<?= icon('info', 'h-5 w-5 shrink-0') ?> Pilih toko dulu — setelah itu halaman yang kamu buka langsung dilanjutkan.
 		</p>
@@ -54,7 +54,7 @@ $many = count($stores) > 8;   // banyak toko → kotak pilihan dengan pencarian
 			<?php endif; ?>
 		</fieldset>
 		<div class="flex flex-col-reverse gap-2 border-t border-line-200 px-5 py-4 sm:flex-row sm:justify-end">
-			<?php if ($today_row): ?><a href="<?= site_url('dashboard') ?>" class="<?= UI_BTN ?>">Batal</a><?php endif; ?>
+			<?php if ($today_row): ?><a href="<?= site_url($lanjut !== '' ? $lanjut : 'dashboard') ?>" class="<?= UI_BTN ?>">Batal</a><?php endif; ?>
 			<button type="submit" class="<?= UI_BTN_PRIMARY ?>"><?= icon('map-pin', 'h-4 w-4') ?> <?= $today_row ? 'Ganti toko' : 'Mulai bertugas' ?></button>
 		</div>
 	</form>

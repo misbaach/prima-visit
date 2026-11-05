@@ -15,7 +15,7 @@ $tabs += array('' => 'Semua', 'Menunggu' => 'Diproses', 'Disetujui' => 'Disetuju
 <?= page_header('Permohonan Produk', $subtitle, $actions) ?>
 
 <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-	<div class="<?= UI_TABS ?> sm:inline-flex">
+	<div class="<?= UI_TABS ?> flex-wrap sm:inline-flex sm:flex-nowrap">
 		<?php foreach ($tabs as $key => $label):
 			$active = $f['status'] === $key;
 			$n = $key === 'aksi' ? $counts['aksi'] : ($key ? $counts[$key] : $counts['Menunggu'] + $counts['Disetujui'] + $counts['Ditolak']); ?>

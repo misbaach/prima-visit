@@ -14,18 +14,19 @@ $placed = count(array_filter($tl_today, function ($t) { return $t['posisi']; }))
 	<?php if ($tl_today): ?>
 	<ul class="grid grid-cols-1 divide-y divide-line-100 sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-3">
 		<?php foreach ($tl_today as $t): ?>
-			<li class="flex items-center gap-3 px-5 py-3">
+			<li class="flex min-h-11 items-center gap-3 px-5 py-3">
 				<?= avatar($t['tl'], 'h-9 w-9 text-xs') ?>
 				<div class="min-w-0 flex-1 text-sm">
 					<p class="truncate font-medium text-ink-900"><?= html_escape($t['tl']) ?> <span class="font-normal text-ink-500">· <?= html_escape($t['kota'] ?: 'tanpa kota') ?></span></p>
 					<?php if ($t['di_toko']): ?>
 						<p class="truncate text-brand-mint-800">Sedang kunjungan di <?= html_escape($t['di_toko']) ?></p>
 					<?php elseif ($t['posisi']): ?>
-						<p class="truncate text-ink-700" data-tl-posisi>Di <?= html_escape($t['posisi']) ?> sejak <?= $t['jam_pilih'] ?> · <?= $t['kunjungan'] ? $t['kunjungan'].' kunjungan selesai' : 'belum ada kunjungan' ?></p>
+						<p class="truncate text-ink-700" data-tl-posisi>Di <?= html_escape($t['posisi']) ?> · <?= $t['kunjungan'] ? $t['kunjungan'].' kunjungan selesai' : 'belum ada kunjungan' ?></p>
 					<?php else: ?>
 						<p class="truncate text-brand-peach-800" data-tl-posisi>Belum memilih toko hari ini</p>
 					<?php endif; ?>
 				</div>
+				<?php if ($t['posisi'] && ! $t['di_toko']): ?><span class="w-14 shrink-0 text-right text-xs text-ink-500"><span class="block">sejak</span><span class="tabular text-ink-700"><?= $t['jam_pilih'] ?></span></span><?php endif; ?>
 			</li>
 		<?php endforeach; ?>
 	</ul>

@@ -478,7 +478,7 @@
 			refreshPurchaseOptions();
 			var lines = [];
 			var success = page.querySelector('[data-success]');
-			var picker = document.querySelector('[data-store-picker]'), toko = picker ? picker.selectedOptions[0].textContent.split(' — ')[0] : '';
+			var picker = document.querySelector('[data-store-name]'), toko = picker ? picker.textContent.trim() : '';
 			success.querySelector('[data-success-text]').textContent = '#' + json.id + ' · ' + form.nama_customer.value + ' · ' + form.jam_kunjungan.value + (toko ? ' · ' + toko : '') + ' · ' + n + ' produk dicatat.';
 			success.querySelector('[data-success-stock]').innerHTML = lines.join('');
 			form.classList.add('hidden');

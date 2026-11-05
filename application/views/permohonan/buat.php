@@ -33,15 +33,12 @@ $groups = array(
 
 	<?php foreach ($groups as $key => $g): ?>
 		<section class="<?= UI_CARD ?>" data-group="<?= $key ?>">
-			<div class="flex items-start justify-between gap-3 border-b border-line-200 px-5 py-4">
-				<div class="flex items-start gap-2">
-					<?= type_badge($key) ?>
-					<div>
-						<h2 class="text-base font-semibold text-ink-900"><?= $g['label'] ?></h2>
-						<p class="text-sm text-ink-600"><?= $g['hint'] ?></p>
-					</div>
+			<div class="border-b border-line-200 px-5 py-4">
+				<div class="flex items-center justify-between gap-3">
+					<h2 class="flex items-center gap-2 text-base font-semibold text-ink-900"><span class="h-2.5 w-2.5 shrink-0 rounded-sm <?= array('Tester' => 'bg-brand-peach-400', 'Sample' => 'bg-brand-mint-500', 'Jual' => 'bg-brand-pink-400')[$key] ?>" aria-hidden="true"></span><?= $g['label'] ?></h2>
+					<button type="button" class="<?= UI_BTN ?> shrink-0" data-add="<?= $key ?>" <?= $products[$key] ? '' : 'disabled' ?>><?= icon('plus', 'h-4 w-4') ?> Tambah</button>
 				</div>
-				<button type="button" class="<?= UI_BTN ?> shrink-0" data-add="<?= $key ?>" <?= $products[$key] ? '' : 'disabled' ?>><?= icon('plus', 'h-4 w-4') ?> Tambah</button>
+				<p class="mt-1 text-sm text-ink-600"><?= $g['hint'] ?></p>
 			</div>
 			<div class="divide-y divide-line-100" data-rows></div>
 			<p class="px-5 py-4 text-sm text-ink-500" data-empty><?= $products[$key] ? 'Belum ada '.strtolower($g['label']).' yang diminta.' : 'Tidak ada produk '.strtolower($g['label']).' aktif.' ?></p>

@@ -132,6 +132,10 @@ BA bekerja di HP, TL & Admin Wilayah sering di tablet. Rancang dari HP dulu, lal
 - **Isian 16px** di semua perangkat sentuh (`@media (pointer: coarse)` di `app.css`) agar iOS tidak memperbesar halaman; tetap 14px untuk mouse di desktop.
 - **Area aman**: `viewport-fit=cover`; bilah yang menempel di bawah memakai `pb-safe` / `env(safe-area-inset-bottom)`. Toast naik di atas bilah bawah.
 - **Halaman tugas berbilah aksi sendiri** (form LogBook): bilah bawah disembunyikan, menu lewat tombol ☰ di header.
+- **Header HP**: bila chip *Toko hari ini* tampil, merek cukup logo "PF" (teks "Prima Field" mulai `sm`) agar tidak pecah dua baris.
+- **Konteks yang sudah dipilih** (mis. toko hari ini BA): satu baris ringkas + tautan **Ganti** ke halaman pemilihnya (`?kembali=` ke halaman asal), bukan dropdown berulang di tiap form; konten utama halaman harus mulai di layar pertama HP.
+- **Urutan halaman "Hari ini"**: angka hari ini dulu, target bulanan sesudahnya. Kolom waktu di daftar posisi/aktivitas selalu di kanan (lebar tetap), teks di kiri boleh terpotong.
+- **Judul grup form**: judul + aksi di satu baris, keterangan selebar kartu di bawahnya (bukan kolom sempit di samping tombol); jangan ulang nama grup sebagai lencana.
 - **Detail dengan aksi** (surat permohonan): kartu status & tombol aksi tampil **sebelum** dokumen di HP/tablet (`order-first xl:order-none`).
 - Uji: 320 (setara zoom 200%), 375, 390, 768, 1024 (sentuh & mouse), 844×390 lanskap — tanpa gulir horizontal.
 

@@ -14,9 +14,9 @@
 <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
 	<div class="space-y-6 lg:col-span-2">
 
-		<!-- Aksi utama: pilih toko aktif lalu catat customer -->
+		<!-- Aksi utama: toko hari ini lalu catat customer -->
 		<?php if ($store): ?>
-			<?php $this->load->view('partials/store_picker', array('url' => 'dashboard', 'note' => 'dipakai otomatis di LogBook, Stok, Permohonan & Analisis Kulit',
+			<?php $this->load->view('partials/store_picker', array('url' => 'dashboard', 'note' => 'dipakai di LogBook, Stok, Permohonan & Analisis',
 				'class' => '', 'action' => '<a href="'.site_url('logbook/tambah').'" class="'.UI_BTN_PRIMARY.' w-full sm:w-auto">'.icon('plus', 'h-4 w-4').' Input LogBook</a>')); ?>
 		<?php else: ?>
 			<section class="<?= UI_CARD ?> p-5" data-ba-start>
@@ -24,6 +24,22 @@
 				<p class="text-sm text-ink-600">Minta Admin menambahkan toko agar kamu bisa mencatat LogBook.</p>
 			</section>
 		<?php endif; ?>
+
+		<!-- Statistik singkat -->
+		<section class="grid grid-cols-3 gap-3" aria-label="Ringkasan hari ini">
+			<div class="<?= UI_CARD ?> p-4">
+				<p class="truncate text-sm text-ink-600">Customer</p>
+				<p class="mt-1 text-2xl font-semibold text-ink-900 tabular"><?= $stats['customer'] ?></p>
+			</div>
+			<div class="<?= UI_CARD ?> p-4">
+				<p class="truncate text-sm text-ink-600" title="Produk terjual">Terjual</p>
+				<p class="mt-1 text-2xl font-semibold text-ink-900 tabular"><?= $stats['terjual'] ?> <span class="text-sm font-normal text-ink-600">unit</span></p>
+			</div>
+			<div class="<?= UI_CARD ?> p-4">
+				<p class="truncate text-sm text-ink-600" title="Sample terpakai">Sample</p>
+				<p class="mt-1 text-2xl font-semibold text-ink-900 tabular"><?= $stats['sample'] ?> <span class="text-sm font-normal text-ink-600">sachet</span></p>
+			</div>
+		</section>
 
 		<?php if ($target !== NULL):
 			$tg = $target['target'];
@@ -64,22 +80,6 @@
 		</section>
 		<?php endif; ?>
 
-		<!-- Statistik singkat -->
-		<section class="grid grid-cols-3 gap-3" aria-label="Ringkasan hari ini">
-			<div class="<?= UI_CARD ?> p-4">
-				<p class="truncate text-sm text-ink-600">Customer</p>
-				<p class="mt-1 text-2xl font-semibold text-ink-900 tabular"><?= $stats['customer'] ?></p>
-			</div>
-			<div class="<?= UI_CARD ?> p-4">
-				<p class="truncate text-sm text-ink-600" title="Produk terjual">Terjual</p>
-				<p class="mt-1 text-2xl font-semibold text-ink-900 tabular"><?= $stats['terjual'] ?> <span class="text-sm font-normal text-ink-600">unit</span></p>
-			</div>
-			<div class="<?= UI_CARD ?> p-4">
-				<p class="truncate text-sm text-ink-600" title="Sample terpakai">Sample</p>
-				<p class="mt-1 text-2xl font-semibold text-ink-900 tabular"><?= $stats['sample'] ?> <span class="text-sm font-normal text-ink-600">sachet</span></p>
-			</div>
-		</section>
-
 		<!-- LogBook hari ini -->
 		<section class="<?= UI_CARD ?>">
 			<div class="flex items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
@@ -117,8 +117,9 @@
 				<?php endforeach; ?>
 			</ul>
 			<?php endif; ?>
-			<div class="border-t border-line-200 px-5 py-3">
+			<div class="flex flex-wrap items-center justify-between gap-x-3 border-t border-line-200 px-5 py-3">
 				<a href="<?= site_url('logbook') ?>" class="<?= UI_LINK ?>">Lihat riwayat LogBook <?= icon('chevron-right', 'h-4 w-4') ?></a>
+				<span class="text-xs text-ink-600 tabular" data-month-logbook><?= $stats['month_logbook'] ?> LogBook bulan ini</span>
 			</div>
 		</section>
 	</div>
@@ -260,6 +261,5 @@
 			<?php endif; ?>
 		</section>
 
-		<p class="text-center text-xs text-ink-500"><?= $stats['month_logbook'] ?> LogBook tercatat bulan ini</p>
 	</div>
 </div>

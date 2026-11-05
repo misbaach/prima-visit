@@ -53,9 +53,9 @@ sql(`UPDATE logbooks l JOIN visits v ON v.id=l.visit_id SET l.topik_edukasi='+cm
     await ba.goto(B + '/' + u);
     ok(!(await pwned(ba)), `BA /${u}: aman`);
   }
-  await ba.goto(B + '/logbook/tambah');
-  const optText = await ba.$$eval('[data-store-picker] option', os => os.map(o => o.textContent));
-  ok(optText.some(t => t.includes('</script><script>')) && !(await pwned(ba)), 'Pilihan toko BA di form LogBook menampilkan nama toko sebagai teks');
+  await ba.goto(B + '/toko-hari-ini');
+  const optText = await ba.$$eval('[data-today-option], #today-store option', os => os.map(o => o.textContent));
+  ok(optText.some(t => t.includes('</script><script>')) && !(await pwned(ba)), 'Pilihan toko BA (halaman toko hari ini) menampilkan nama toko sebagai teks');
   await ba.goto(B + '/logbook/tambah');
   if (await ba.locator('[data-add-item=Purchase]').count()) {
     await ba.click('[data-add-item=Purchase]');

@@ -508,26 +508,25 @@
 	document.addEventListener('change', function (e) {
 		var el = e.target;
 		if (el.matches('[data-autosubmit]') && el.form) el.form.submit();
-		if (el.matches('[data-store-picker]')) return switchStore(el);
 		if (el.matches('[data-navigate]')) location.href = el.dataset.navigate + el.value;
 	});
 
-	/* ---------- Ganti toko aktif BA tanpa kehilangan isian ---------- */
+	/* ---------- Ganti toko hari ini BA tanpa kehilangan isian ---------- */
 	// Isian di dalam [data-guard-unsaved] menandai halaman "belum disimpan"; form yang di-reset (mis. "Customer berikutnya")
-	// atau halaman yang memanggil markSaved() membersihkannya. Ganti toko (memuat ulang halaman) lalu minta konfirmasi dulu.
+	// atau halaman yang memanggil markSaved() membersihkannya. Tautan "Ganti" toko ([data-store-change]) lalu minta konfirmasi dulu.
 	document.addEventListener('input', markUnsaved);
 	document.addEventListener('change', markUnsaved);
 	document.addEventListener('reset', function () { window.markSaved(); });
 	function markUnsaved(e) {
-		if (e.isTrusted && e.target.closest('[data-guard-unsaved]') && !e.target.matches('[data-store-picker]')) document.body.dataset.unsaved = '1';
+		if (e.isTrusted && e.target.closest('[data-guard-unsaved]')) document.body.dataset.unsaved = '1';
 	}
 	window.markSaved = function () { delete document.body.dataset.unsaved; };
-	function switchStore(el) {
-		var chosen = el.value, go = function () { location.href = el.dataset.navigate + chosen; };
-		if (!document.body.dataset.unsaved) return go();
-		el.value = el.querySelector('option[selected]') ? el.querySelector('option[selected]').value : el.value;
-		confirmAction({ title: 'Ganti toko?', text: 'Isian yang belum disimpan di halaman ini akan hilang.', ok: 'Ganti toko', tone: 'primary', onConfirm: go });
-	}
+	document.addEventListener('click', function (e) {
+		var link = e.target.closest('[data-store-change]');
+		if (!link || !document.body.dataset.unsaved) return;
+		e.preventDefault();
+		confirmAction({ title: 'Ganti toko?', text: 'Isian yang belum disimpan di halaman ini akan hilang.', ok: 'Ganti toko', tone: 'primary', onConfirm: function () { location.href = link.href; } });
+	});
 	document.addEventListener('click', function (e) {
 		var btn = e.target.closest('[data-toast-title]');
 		if (btn) showToast(btn.title);

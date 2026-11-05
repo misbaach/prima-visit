@@ -21,9 +21,12 @@
 
 <?= page_header('Stok Toko', 'Stok Produk Jual berkurang otomatis dari LogBook. Tester cukup dicatat kondisinya.', $actions) ?>
 
+<?php if ($user['role'] === 'ba'): ?>
+	<?php $this->load->view('partials/store_picker', array('url' => 'stok', 'note' => $can_tester ? 'stok jual diurus Admin Wilayah, tugasmu catat kondisi tester' : 'stok jual diurus Admin Wilayah')); ?>
+<?php else: ?>
 <!-- Pilih toko -->
 <form method="get" action="<?= site_url('stok') ?>" class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center">
-	<label for="pilih-toko" class="text-sm font-medium text-ink-700"><?= $user['role'] === 'ba' ? 'Toko hari ini' : 'Toko' ?></label>
+	<label for="pilih-toko" class="text-sm font-medium text-ink-700">Toko</label>
 	<select id="pilih-toko" name="toko" class="<?= UI_FILTER ?> sm:!w-80" data-autosubmit>
 		<?php $kota = NULL; foreach ($stores as $s): ?>
 			<?php if ($kota !== $s['nama_kota']): ?><?= $kota !== NULL ? '</optgroup>' : '' ?><optgroup label="<?= html_escape($s['nama_kota']) ?>"><?php $kota = $s['nama_kota']; endif; ?>
@@ -31,10 +34,11 @@
 		<?php endforeach; ?></optgroup>
 	</select>
 	<?php foreach ($filter as $k => $v): ?><input type="hidden" name="<?= $k ?>" value="<?= html_escape($v) ?>" data-keep-filter><?php endforeach; ?>
-	<span class="text-sm text-ink-600"><?= html_escape($store['nama_kota']) ?><?= $user['role'] === 'ba' ? ' · toko aktifmu' : '' ?></span>
+	<span class="text-sm text-ink-600"><?= html_escape($store['nama_kota']) ?></span>
 </form>
+<?php endif; ?>
 
-<?php if ( ! $can_adjust): ?>
+<?php if ( ! $can_adjust && $user['role'] !== 'ba'): ?>
 	<div class="mb-6 flex flex-wrap items-center gap-2 rounded-lg bg-line-100 px-4 py-3 text-sm text-ink-600">
 		<?= icon('info', 'h-4 w-4 shrink-0 text-ink-500') ?>
 		<?php if ($can_tester): ?>

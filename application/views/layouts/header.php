@@ -153,7 +153,7 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 		<!-- Merek di HP (rel/sidebar menampilkannya di layar lebih besar) -->
 		<a href="<?= site_url('dashboard') ?>" class="flex min-h-11 items-center gap-2 md:hidden" aria-label="Prima Field — Beranda">
 			<span class="grid h-8 w-8 place-items-center rounded-md bg-accent text-sm font-bold tracking-tight text-white" aria-hidden="true">PF</span>
-			<span class="text-base font-semibold text-ink-900">Prima Field</span>
+			<span class="<?= $today_store !== FALSE ? 'hidden sm:inline' : '' ?> text-base font-semibold text-ink-900">Prima Field</span>
 		</a>
 		<?php if ( ! $tabbar): ?>
 		<button type="button" class="<?= UI_ICON_BTN ?> -ml-2 order-first md:hidden" data-sidebar-open aria-controls="sidebar" aria-expanded="false" aria-label="Buka menu">

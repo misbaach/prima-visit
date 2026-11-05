@@ -59,7 +59,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     `Pilih ${name(Y)} → langsung lanjut ke LogBook dengan toko itu, tercatat di daily_stores`);
   ok((await p.textContent('[data-today-chip]')).includes(name(Y)), 'Chip header menampilkan toko hari ini');
   const seen = {};
-  for (const [u, sel] of [['dashboard', '[data-store-picker]'], ['stok', '#pilih-toko'], ['permohonan/buat', '#rq-store'], ['analisis-kulit/tambah', '[data-store-picker]']]) {
+  for (const [u, sel] of [['dashboard', '[data-store-picker]'], ['stok', '[data-store-picker]'], ['permohonan/buat', '#rq-store'], ['analisis-kulit/tambah', '[data-store-picker]']]) {
     await p.goto(B + '/' + u); seen[u] = +await p.inputValue(sel);
   }
   ok(Object.values(seen).every(s => s === Y), 'Toko hari ini dipakai otomatis di Dashboard, Stok, Permohonan & Analisis Kulit — ' + JSON.stringify(seen));
@@ -73,11 +73,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(/dashboard/.test(p.url()) && today(ayu).startsWith(X + '|') && today(ayu).split('|')[1] > firstPick && +await p.inputValue('[data-store-picker]') === X,
     `Ganti ke ${name(X)} → kembali ke Dashboard, jam pilih diperbarui`);
   const pickX = today(ayu);
-  await Promise.all([p.waitForNavigation(), p.selectOption('[data-store-picker]', String(X))]).catch(() => {});
   await p.goto(B + '/dashboard?toko=' + X);
   ok(today(ayu) === pickX, 'Memilih toko yang sama lagi tidak mengubah jam pilih');
-  await Promise.all([p.waitForNavigation(), p.selectOption('[data-store-picker]', String(Y))]);
-  ok(today(ayu).startsWith(Y + '|'), 'Ganti lewat pemilih toko di dashboard juga mengganti toko hari ini');
+  await Promise.all([p.waitForNavigation(), p.click('[data-store-change]')]);
+  await choose(p, Y);
+  ok(/dashboard/.test(p.url()) && today(ayu).startsWith(Y + '|'), 'Tombol "Ganti" di baris toko dashboard → pilih toko → kembali ke dashboard');
 
   // ---------------------------------------------------------------- ganti hari → wajib pilih lagi
   sql(`DELETE FROM daily_stores WHERE user_id = ${ayu} AND tanggal < CURDATE()`);
@@ -86,7 +86,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(/toko-hari-ini/.test(p.url()) && /Hari ini kamu di toko mana/.test(await p.textContent('h1')) && await p.isChecked(`[data-today-option] input[value="${Y}"]`),
     'Hari berganti → saat membuka halaman berikutnya wajib memilih lagi (saran = pilihan kemarin)');
   await choose(p, Y);
-  ok(/stok/.test(p.url()) && +await p.inputValue('#pilih-toko') === Y, 'Setelah memilih → lanjut ke Stok');
+  ok(/stok/.test(p.url()) && +await p.inputValue('[data-store-picker]') === Y, 'Setelah memilih → lanjut ke Stok');
 
   // ---------------------------------------------------------------- Team Leader
   const t = await login('bayu.tl@primaderma.id', /toko-hari-ini/, { width: 1280, height: 900 });
@@ -112,11 +112,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const baRow = async n => a.$eval(`[data-ba-today-row]:has-text("${n}")`, el => el.textContent.replace(/\s+/g, ' ')).catch(() => '');
   const tlRow = async n => a.$eval(`#tl-today-title >> xpath=ancestor::section >> li:has-text("${n}")`, el => el.textContent.replace(/\s+/g, ' ')).catch(() => '');
   ok(/Belum memilih toko/.test(await baRow('Rahma Aulia')), 'Dashboard Admin: BA yang belum memilih → "Belum memilih toko hari ini"');
-  ok(/Di .+ sejak 07:30 · belum ada LogBook/.test(await baRow('Aurora Wulan')), 'Dashboard Admin: BA sudah memilih tapi belum LogBook → "Di <toko> sejak <jam>"');
+  ok(/Di .+ · belum ada LogBook ?sejak ?07:30/.test(await baRow('Aurora Wulan')), 'Dashboard Admin: BA sudah memilih tapi belum LogBook → "Di <toko> · belum ada LogBook" + kolom kanan "sejak <jam>" — ' + await baRow('Aurora Wulan'));
   ok((await baRow('Ayu Pratiwi')).includes(name(Y)), 'Dashboard Admin: BA yang sudah memilih → nama tokonya');
   ok(/\d+ dari \d+ BA sudah memilih toko/.test(await a.textContent('[data-ba-today] p')), 'Ringkasan "x dari y BA sudah memilih toko"');
-  ok(/Belum memilih toko/.test(await tlRow('Dewi Lestari')) && /Sedang kunjungan di/.test(await tlRow('Bayu Santoso')) && /Di .+ sejak 07:30/.test(await tlRow('Hendra Wijaya')),
-    'Dashboard Admin: posisi TL — belum memilih / sedang kunjungan / di toko sejak jam pilih');
+  ok(/Belum memilih toko/.test(await tlRow('Dewi Lestari')) && /Sedang kunjungan di/.test(await tlRow('Bayu Santoso')) && /Di .+ · .+sejak ?07:30/.test(await tlRow('Hendra Wijaya')),
+    'Dashboard Admin: posisi TL — belum memilih / sedang kunjungan / di toko sejak jam pilih — ' + await tlRow('Hendra Wijaya'));
 
   ok(errors.length === 0, 'Tanpa error JS: ' + (errors.join(' | ') || '0'));
   await browser.close();
