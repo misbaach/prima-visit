@@ -281,7 +281,7 @@ class Migrate extends CI_Controller {
 	protected function _demo_toko_hari_ini()
 	{
 		$fixed = $this->db->escape(date('Y-m-d')).', '.$this->db->escape(date('Y-m-d 07:30:00'));
-		$users = "FROM users u JOIN roles r ON r.id = u.role_id WHERE u.status_aktif = 1 AND r.kode IN ('ba', 'tl')";
+		$users = "FROM users u JOIN roles r ON r.id = u.role_id WHERE u.status_aktif = 1 AND r.kode = 'ba'";
 		$this->db->query("INSERT INTO daily_stores (user_id, store_id, tanggal, dipilih_pada) SELECT u.id, (SELECT v.store_id FROM visits v WHERE v.ba_id = u.id ORDER BY v.tanggal DESC, v.id DESC LIMIT 1) AS s, $fixed $users HAVING s IS NOT NULL");
 		$this->db->query("INSERT INTO daily_stores (user_id, store_id, tanggal, dipilih_pada) SELECT u.id, (SELECT MIN(s.id) FROM stores s WHERE s.kota_id = u.kota_id AND s.status_aktif = 1) AS s, $fixed $users
 			AND NOT EXISTS (SELECT 1 FROM daily_stores d WHERE d.user_id = u.id) HAVING s IS NOT NULL");

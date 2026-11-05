@@ -29,6 +29,13 @@ class Tl_visit_model extends MY_Model {
 		return $row ? $this->_row($row) : NULL;
 	}
 
+	/** @return int toko kunjungan TL hari ini (berjalan / terakhir), 0 = belum kunjungan — bawaan Stok & Riwayat LogBook TL */
+	public function today_store_id($tl_id)
+	{
+		$where = array('tl_id' => (int) $tl_id, 'tanggal' => date('Y-m-d'));
+		return (int) $this->db->select('store_id')->where($where)->order_by('id', 'DESC')->limit(1)->get('tl_visits')->row('store_id');
+	}
+
 	/** @return array */
 	public function check_in($tl_id, $store_id)
 	{
@@ -137,8 +144,10 @@ class Tl_visit_model extends MY_Model {
 	public function today_overview()
 	{
 		$today = $this->db->escape(date('Y-m-d'));
+		$last = "FROM tl_visits t JOIN stores s ON s.id = t.store_id WHERE t.tl_id = u.id AND t.tanggal = $today ORDER BY t.id DESC LIMIT 1";
 		$this->db->select("u.id, u.nama_lengkap AS tl, c.nama_kota AS kota, (SELECT COUNT(*) FROM tl_visits t WHERE t.tl_id = u.id AND t.tanggal = $today) AS kunjungan,
-				(SELECT s.nama_toko FROM tl_visits t JOIN stores s ON s.id = t.store_id WHERE t.tl_id = u.id AND t.status = 'Berjalan' ORDER BY t.id DESC LIMIT 1) AS di_toko", FALSE)
+				(SELECT s.nama_toko FROM tl_visits t JOIN stores s ON s.id = t.store_id WHERE t.tl_id = u.id AND t.status = 'Berjalan' ORDER BY t.id DESC LIMIT 1) AS di_toko,
+				(SELECT s.nama_toko $last) AS terakhir_di, (SELECT DATE_FORMAT(t.waktu_check_out, '%H:%i') $last) AS jam_keluar", FALSE)
 			->from('users u')->join('roles r', 'r.id = u.role_id')->join('cities c', 'c.id = u.kota_id', 'left')->where('r.kode', 'tl')->where('u.status_aktif', 1);
 		$rows = $this->where_kota('u.kota_id')->order_by('c.nama_kota, u.nama_lengkap')->get()->result_array();
 		return array_map(function ($r) { return array_merge($r, array('id' => (int) $r['id'], 'kunjungan' => (int) $r['kunjungan'])); }, $rows);

@@ -1,6 +1,6 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Pilih toko hari ini (Toko_hari_ini::index) — wajib sekali per hari untuk BA & TL, dipakai otomatis di halaman berikutnya.
+ * Pilih toko hari ini (Toko_hari_ini::index) — wajib sekali per hari untuk BA, dipakai otomatis di halaman berikutnya.
  * Variabel: $stores (id => toko di kota tugas), $today_row (pilihan hari ini | NULL), $pilihan (id terpilih/saran, 0 = belum), $lanjut (path halaman asal, '' = tidak ada)
  */
 $many = count($stores) > 8;   // banyak toko → kotak pilihan dengan pencarian

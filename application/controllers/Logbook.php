@@ -116,11 +116,12 @@ class Logbook extends MY_Controller {
 		);
 	}
 
-	/** Filter toko; TL yang membuka daftar tanpa filter apa pun langsung melihat toko hari ininya */
+	/** Filter toko; TL yang membuka daftar tanpa filter apa pun langsung melihat toko kunjungannya hari ini (bila ada) */
 	protected function _store_filter()
 	{
 		$fresh = (string) $this->input->server('QUERY_STRING') === '' && $this->is_role('tl');
-		return $fresh ? $this->daily_store_model->today_id($this->user['id']) : (int) $this->input->get('toko');
+		if ($fresh) $this->load->model('tl_visit_model');
+		return $fresh ? $this->tl_visit_model->today_store_id($this->user['id']) : (int) $this->input->get('toko');
 	}
 
 	protected function _filter_options()

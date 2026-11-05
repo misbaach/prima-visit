@@ -3,14 +3,15 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Toko hari ini BA & Team Leader (tabel daily_stores, migrasi 040): dipilih saat pertama membuka aplikasi tiap hari
- * (MY_Controller::_require_today_store → halaman toko-hari-ini), lalu dipakai otomatis di LogBook, Stok, Permohonan,
- * Analisis Kulit & Kunjungan TL. Berganti hari = harus memilih lagi; boleh ganti toko di tengah hari.
+ * Toko hari ini BA (tabel daily_stores, migrasi 040): dipilih saat pertama membuka aplikasi tiap hari
+ * (MY_Controller::_require_today_store → halaman toko-hari-ini), lalu dipakai otomatis di LogBook, Stok, Permohonan &
+ * Analisis Kulit. Berganti hari = harus memilih lagi; boleh ganti toko di tengah hari. Team Leader tidak memilih toko:
+ * posisinya dari Kunjungan TL (Tl_visit_model::today_store_id / today_overview).
  * @property Master_model $master_model
  */
 class Daily_store_model extends MY_Model {
 
-	const ROLES = array('ba', 'tl');
+	const ROLES = array('ba');
 
 	/** @var array user_id => pilihan hari ini (cache per permintaan) */
 	protected $today = array();
@@ -20,7 +21,7 @@ class Daily_store_model extends MY_Model {
 		return in_array($user['role'], self::ROLES, TRUE);
 	}
 
-	/** @return array id => toko aktif di kota tugas BA/TL */
+	/** @return array id => toko aktif di kota tugas BA */
 	public function stores_for(array $user)
 	{
 		$this->load->model('master_model');
@@ -70,7 +71,7 @@ class Daily_store_model extends MY_Model {
 		return (int) $this->db->select('store_id')->where('user_id', (int) $user_id)->order_by('tanggal', 'DESC')->limit(1)->get('daily_stores')->row('store_id');
 	}
 
-	/** @return array user_id => toko, jam (HH:MM pilihan terakhir) — posisi BA/TL hari ini untuk dashboard atasan */
+	/** @return array user_id => toko, jam (HH:MM pilihan terakhir) — posisi BA hari ini untuk dashboard atasan */
 	public function positions(array $user_ids)
 	{
 		if ( ! $user_ids) return array();
