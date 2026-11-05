@@ -72,5 +72,6 @@ document.addEventListener("DOMContentLoaded", function () {
 	}
 
 	document.querySelectorAll('[data-photo-field]').forEach(setup);
+	window.photoField = setup;   // input foto yang ditambahkan belakangan (mis. per baris tester di form permohonan)
 	window.photoBusy = function (root) { return !!root.querySelector('[data-photo-field][data-photo-busy]'); };
 });

@@ -2,7 +2,14 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+/**
+ * Kondisi tester per toko: tester_conditions = kondisi terakhir (dipakai LogBook & Stok), tester_condition_logs = riwayatnya
+ * (migrasi 041, dipakai Tester_audit_model) — tiap simpan menulis keduanya.
+ */
 class Tester_condition_model extends MY_Model {
+
+	/** Kondisi tester baru yang dicatat saat tester dari surat permohonan diterima di toko */
+	const NEW_TESTER = array('isi' => 'Masih banyak', 'wadah' => 'Baik', 'kualitas' => 'Baik');
 
 	const UNCHECKED = array('kondisi' => NULL, 'masalah' => array(), 'belum_dicek' => TRUE, 'perhatian' => FALSE,
 		'urgensi' => 0, 'tersedia' => TRUE, 'status' => 'Belum dicek');
@@ -65,8 +72,27 @@ class Tester_condition_model extends MY_Model {
 			throw new Domain_exception('Produk tester atau toko tidak ditemukan / nonaktif.');
 		}
 		$verified = array('store_id' => (int) $store['id'], 'produk_id' => (int) $product['id']);
-		$this->db->replace('tester_conditions', $this->_condition_row($verified + $record, $user_id));
+		$this->_record($this->_condition_row($verified + $record, $user_id), array('sumber' => 'Cek'));
 		return array('produk' => $product['nama_produk'], 'toko' => $store['nama_toko'], 'masalah' => self::problems($record));
+	}
+
+	/**
+	 * Tester dari surat yang disetujui diterima di toko → kondisinya "Masih banyak / Baik" + riwayat sumber 'Tester baru'
+	 * @param array $request id, nomor, store_id
+	 * @param int[] $produk_ids produk tester di surat
+	 */
+	public function install(array $request, array $produk_ids, $user_id)
+	{
+		foreach ($produk_ids as $produk_id){
+			$row = $this->_condition_row(self::NEW_TESTER + array('store_id' => (int) $request['store_id'], 'produk_id' => (int) $produk_id, 'catatan' => 'Tester baru dari surat '.$request['nomor']), $user_id);
+			$this->_record($row, array('sumber' => 'Tester baru', 'request_id' => (int) $request['id']));
+		}
+	}
+
+	protected function _record(array $row, array $log)
+	{
+		$this->db->replace('tester_conditions', $row);
+		$this->db->insert('tester_condition_logs', $row + $log);
 	}
 
 	protected function _validate_options(array $record)

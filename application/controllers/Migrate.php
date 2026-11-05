@@ -203,6 +203,8 @@ class Migrate extends CI_Controller {
 		$this->_demo_permohonan($dd);
 		$this->_demo_kondisi_tester($dd);
 		$this->_demo_toko_hari_ini();
+		if ( ! class_exists('Migration_Tester_kewajaran', FALSE)) require_once APPPATH.'migrations/041_tester_kewajaran.php';
+		foreach (Migration_Tester_kewajaran::backfill() as $sql) $this->db->query($sql); // riwayat kondisi tester demo
 
 		$this->db->trans_complete();
 

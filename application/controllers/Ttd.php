@@ -32,17 +32,24 @@ class Ttd extends CI_Controller {
 		$request = $this->stock_request_model->find($link['request_id']);
 		$this->load->view('ttd/index', array('link' => $link, 'r' => $request, 'result' => $result, 'surat' => $this->request_letter->html($request, TRUE),
 			'max_pin' => Approval_link_model::MAX_WRONG_PIN, 'input' => $this->input->post(array('keputusan', 'alasan')), 'token' => $token,
-			'lampiran' => Stock_request_model::attachments($request), 'periksa' => Request_approval_model::reviews_attachments($request)));
+			'lampiran' => Stock_request_model::attachments($request), 'periksa' => Request_approval_model::reviews_attachments($request), 'audit' => $this->_tester_audit($link, $request)));
+	}
+
+	/** Angka kewajaran tester untuk Manager Retail — hanya selama link masih aktif */
+	protected function _tester_audit(array $link, array $request)
+	{
+		if ($link['state'] !== 'aktif') return array();
+		$this->load->model('tester_audit_model');
+		return $this->tester_audit_model->for_request($request);
 	}
 
 	/** Foto lampiran surat — hanya selama link masih aktif (MR tahap pertama wajib memeriksanya) */
 	public function lampiran($token = '', $kind = '')
 	{
 		$link = $this->approval_link_model->resolve($token);
-		if ( ! $link || $link['state'] !== 'aktif' || ! isset(Stock_request_model::ATTACHMENT_KINDS[$kind])) show_404();
+		if ( ! $link || $link['state'] !== 'aktif') show_404();
 		$this->load->library('photo_upload');
-		$path = $this->db->select(Stock_request_model::ATTACHMENT_KINDS[$kind])->where('id', (int) $link['request_id'])->get('stock_requests')->row(Stock_request_model::ATTACHMENT_KINDS[$kind]);
-		$file = $this->photo_upload->path($path);
+		$file = $this->photo_upload->path($this->stock_request_model->attachment_path($link['request_id'], $kind));   // surat / kondisi / tester<id item>
 		if ( ! $file) show_404();
 		$this->output->set_header('Content-Type: image/webp')->set_header('Cache-Control: private, no-store')->set_header('X-Content-Type-Options: nosniff')->set_output(file_get_contents($file));
 	}

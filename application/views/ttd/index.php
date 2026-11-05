@@ -3,7 +3,8 @@
  * Persetujuan Manager Retail tanpa login (Ttd::index). Halaman mandiri (tanpa layout aplikasi; tidak ada sesi login).
  * Variabel: $link (Approval_link_model::resolve: state, mr_nama, berlaku_sampai), $r (Stock_request_model::find), $surat (HTML surat, gambar ditanam),
  *           $result (NULL | ok, message, sisa), $max_pin, $input (isian sebelumnya bila gagal), $token,
- *           $lampiran (Stock_request_model::attachments), $periksa (MR tahap pertama — kota tanpa TL — wajib memeriksa lampiran)
+ *           $lampiran (Stock_request_model::attachments), $periksa (MR tahap pertama — kota tanpa TL — wajib memeriksa lampiran),
+ *           $audit (Tester_audit_model::for_request — riwayat tester di toko, kosong bila surat tanpa tester)
  */
 $fmt  = function ($dt) { return tanggal_indo(substr($dt, 0, 10), 'short').' '.substr($dt, 11, 5); };
 $done = $result && $result['ok'];
@@ -63,6 +64,7 @@ $states = array(
 					<?php endforeach; ?>
 				</div>
 			<?php endif; ?>
+			<?php if ($audit): ?><?php $this->load->view('permohonan/_tester_audit', array('audit' => $audit, 'class' => 'mt-4')); ?><?php endif; ?>
 			<?php if ($periksa): ?>
 				<label class="mt-4 flex cursor-pointer items-start gap-3 rounded-lg border border-line-200 bg-paper p-3 text-sm text-ink-700">
 					<input type="checkbox" name="lampiran_ok" value="1" class="mt-0.5 h-5 w-5 shrink-0" data-ttd-periksa>

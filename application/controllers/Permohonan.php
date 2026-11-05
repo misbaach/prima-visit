@@ -4,6 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * @property Stock_request_model    $stock_request_model
+ * @property Tester_audit_model     $tester_audit_model
  * @property Request_approval_model $request_approval_model
  * @property Master_model           $master_model
  * @property Signature              $signature
@@ -65,6 +66,16 @@ class Permohonan extends MY_Controller {
 		$this->json_ok('Surat permohonan '.$request['nomor'].' terkirim ke '.$request['kepada'][0].'.', array('redirect' => site_url('permohonan/lihat/'.$id)));
 	}
 
+	/** Tester/Sample dari surat (jalur standar) yang disetujui sudah sampai di toko → tester di surat tercatat baru (riwayat kondisi) */
+	public function terima_tester($id = 0)
+	{
+		$this->require_post();
+		$request = $this->_find_or_404($id);
+		if ( ! $this->_can_receive_tester($request)) return $this->json_error('Surat ini tidak sedang menunggu dicatat diterima oleh Anda.', array(), 409);
+		$n = $this->stock_request_model->mark_tester_received($request['id'], $this->user['id']);
+		$this->json_ok('Surat '.$request['nomor'].' tercatat diterima'.($n ? ' — '.$n.' tester baru berkondisi "Masih banyak".' : '.'), array('reload' => TRUE));
+	}
+
 	/** Link persetujuan tanpa login untuk Manager Retail (dikirim lewat WhatsApp); link lama surat ini hangus */
 	public function buat_link($id = 0)
 	{
@@ -81,9 +92,8 @@ class Permohonan extends MY_Controller {
 	public function lampiran($id = 0, $kind = '')
 	{
 		$request = $this->_find_or_404($id);
-		$field   = isset(Stock_request_model::ATTACHMENT_KINDS[$kind]) ? Stock_request_model::ATTACHMENT_KINDS[$kind] : NULL;
 		$this->load->library('photo_upload');
-		$file = $field ? $this->photo_upload->path($request[$field]) : NULL;
+		$file = $this->photo_upload->path($this->stock_request_model->attachment_path($request['id'], $kind));   // surat / kondisi / tester<id item>
 		if ( ! $file) return $this->_not_found();
 		$this->send_photo($file);
 	}
@@ -207,7 +217,7 @@ class Permohonan extends MY_Controller {
 	protected function _detail_data(array $request)
 	{
 		$decide = $request['status'] === 'Menunggu' && in_array($request['tahap'], Request_approval_model::steps_for($this->perms), TRUE);
-		return $this->_attachment_data($request, $decide) + array(
+		return $this->_attachment_data($request, $decide) + $this->_tester_data($request) + array(
 			'r'           => $request,
 			'surat'       => $this->request_letter->html($request, FALSE),
 			'step_labels' => Request_approval_model::STEP_LABELS,
@@ -217,6 +227,21 @@ class Permohonan extends MY_Controller {
 			'penerima'    => $request['jalur'] === 'jual' ? $this->request_letter->recipients($request) : array(),
 			'my_ttd'      => $decide ? $this->signature->url($this->user['tanda_tangan_url']) : NULL,
 		);
+	}
+
+	/** Catat tester diterima; angka kewajaran tester (Tester_audit_model) hanya untuk penyetuju & Admin, tidak untuk BA */
+	protected function _tester_data(array $request)
+	{
+		$audit = $this->can_any(array_values(Request_approval_model::STEP_PERMS)) || $this->is_role('admin');
+		if ($audit) $this->load->model('tester_audit_model');
+		return array('can_receive_tester' => $this->_can_receive_tester($request), 'audit' => $audit ? $this->tester_audit_model->for_request($request) : array());
+	}
+
+	/** Penerima tester/sample: BA pemohon, Team Leader, atau Admin (pencatat kondisi tester) */
+	protected function _can_receive_tester(array $request)
+	{
+		if ($request['status'] !== 'Disetujui' || $request['jalur'] !== 'standar' || $request['diterima_pada']) return FALSE;
+		return $request['ba_id'] === (int) $this->user['id'] || $this->can('permohonan.approve') || ($this->can('stok.kondisi_tester') && ! $this->is_role('ba'));
 	}
 
 	/** Lampiran surat (tahap pertama wajib mencentang "sudah diperiksa"); surat Produk Jual selesai → tombol catat barang masuk; link TTD MR */

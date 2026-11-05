@@ -42,6 +42,7 @@ const D = env.FIXTURES + '/';
   await ayu.click('[data-add="Tester"]');
   await ayu.selectOption('[data-group="Tester"] [data-product]', { index: 1 });
   await ayu.fill('[data-group="Tester"] [data-qty]', '2');
+  await ayu.selectOption('[data-group="Tester"] [data-tester-reason]', 'Habis');
   await ayu.click('[data-add="Sample"]');
   await ayu.selectOption('[data-group="Sample"] [data-product]', { index: 2 });
   await ayu.fill('[data-group="Sample"] [data-qty]', '30');
@@ -50,13 +51,15 @@ const D = env.FIXTURES + '/';
   await ayu.selectOption('[data-group="Jual"] [data-product]', { index: 3 });
   await ayu.fill('[data-group="Jual"] [data-qty]', '12');
   ok((await ayu.textContent('[data-summary]')).includes('3 produk · 44 unit'), 'Ringkasan: 3 produk · 44 unit');
-  ok(await ayu.isVisible('[data-attach="lampiran_surat"]') && await ayu.isVisible('[data-attach="lampiran_kondisi"]'), 'Ada Produk Jual + Tester/Sample: dua lampiran wajib tampil');
+  ok(await ayu.isVisible('[data-attach="lampiran_surat"]') && await ayu.isVisible('[data-attach="lampiran_kondisi"]') && await ayu.isVisible('[data-group="Tester"] [data-tester-photo]'),
+    'Ada Produk Jual + Sample + Tester: foto surat, foto kondisi sample & foto wadah tester lama wajib tampil');
   await ayu.click('button[type=submit]');
   await ayu.waitForTimeout(400);
-  ok(ayu.url().includes('/buat') && await ayu.locator('[data-attach] [data-field-error]').count() === 2, 'Tanpa lampiran: surat tidak terkirim, kedua lampiran ditandai wajib');
+  ok(ayu.url().includes('/buat') && await ayu.locator('[data-attach] [data-field-error]').count() === 3, 'Tanpa lampiran: surat tidak terkirim, ketiga lampiran ditandai wajib');
   await ayu.setInputFiles('input[name=lampiran_surat]', D + 'ttd_uji.jpg');
   await ayu.setInputFiles('input[name=lampiran_kondisi]', D + 'ttd_uji.jpg');
-  await ayu.waitForFunction(() => document.querySelectorAll('[data-photo-preview].flex').length === 2 && !document.querySelector('[data-photo-busy]'));
+  await ayu.setInputFiles('[data-group="Tester"] input[name^=foto_item_]', D + 'ttd_uji.jpg');
+  await ayu.waitForFunction(() => document.querySelectorAll('[data-photo-preview].flex').length === 3 && !document.querySelector('[data-photo-busy]'));
   ok(await ayu.$$eval('[data-photo-input]', is => is.every(i => i.files.length === 1 && /^image\/(webp|jpeg)$/.test(i.files[0].type))) && await ayu.locator('[data-attach] [data-field-error]').count() === 0,
     'Foto lampiran dikompres di browser (WebP/JPEG), pratinjau tampil, tanda error hilang');
   await ayu.click('button[type=submit]');
@@ -70,7 +73,8 @@ const D = env.FIXTURES + '/';
   ok(await ayu.locator('[data-decide], [data-store-sign]').count() === 0, 'BA tidak melihat tombol validasi / TTD toko saat masih di tahap TL');
   const files = sql(`SELECT CONCAT(lampiran_surat,'|',lampiran_kondisi) FROM stock_requests WHERE id=${newId}`).split('|');
   ok(files.every(f => /^permohonan\/[0-9a-f-]{36}\.webp$/.test(f) && fs.existsSync(env.TTD + f)), 'Lampiran tersimpan sebagai WebP di folder unggahan permohonan');
-  ok(await ayu.locator('[data-lampiran-card] [data-lampiran-item]').count() === 2 && await ayu.locator('[data-surat] [data-lampiran-item], [data-surat] img[src*="lampiran"]').count() === 0, 'Detail: kartu lampiran berisi 2 foto; lampiran tidak masuk isi surat');
+  ok(/^permohonan\/[0-9a-f-]{36}\.webp$/.test(sql(`SELECT i.foto FROM stock_request_items i JOIN products p ON p.id = i.produk_id WHERE i.request_id=${newId} AND p.jenis='Tester'`)), 'Foto wadah tester lama tersimpan per item');
+  ok(await ayu.locator('[data-lampiran-card] [data-lampiran-item]').count() === 3 && await ayu.locator('[data-surat] [data-lampiran-item], [data-surat] img[src*="lampiran"]').count() === 0, 'Detail: kartu lampiran berisi 3 foto (surat, sample, tester); lampiran tidak masuk isi surat');
   const lampiranRes = await ayu.request.get(B + '/permohonan/lampiran/' + newId + '/surat');
   ok(lampiranRes.status() === 200 && lampiranRes.headers()['content-type'] === 'image/webp', 'BA pemohon bisa membuka foto lampiran');
   ok((await ayu.request.get(B + '/permohonan/lampiran/' + newId + '/lain')).status() === 404, 'Jenis lampiran tidak dikenal → 404');
@@ -79,13 +83,13 @@ const D = env.FIXTURES + '/';
   await ayu.goto(B + '/permohonan');
   await ayu.click(`[data-request-table] tr[data-row]:has(a[href$="lihat/${newId}"]) [data-lampiran]`);
   await ayu.waitForSelector('#lampiran-modal.flex');
-  ok(await ayu.locator('#lampiran-modal [data-lampiran-item]').count() === 2 && (await ayu.textContent('#lampiran-modal')).includes(nomor), 'Daftar surat: tombol mata membuka modal 2 foto lampiran');
+  ok(await ayu.locator('#lampiran-modal [data-lampiran-item]').count() === 3 && (await ayu.textContent('#lampiran-modal')).includes(nomor), 'Daftar surat: tombol mata membuka modal 3 foto lampiran (termasuk foto tester)');
   await ayu.keyboard.press('Escape');
   const noFiles = await api(ayu, 'permohonan/simpan', { store_id: todayStore, keperluan: 'Uji tanpa lampiran lewat API', 'items[0][produk_id]': 1, 'items[0][jumlah]': 1 });
   ok(!noFiles.ok && noFiles.errors && noFiles.errors.lampiran_surat && !noFiles.errors.lampiran_kondisi, 'Server: Produk Jual tanpa foto surat manual ditolak (hanya lampiran yang wajib)');
-  const fake = await ayu.evaluate(s => api('permohonan/simpan', { store_id: s, keperluan: 'Uji lampiran palsu', 'items[0][produk_id]': 23, 'items[0][jumlah]': 1,
-    lampiran_kondisi: new File(['<?php echo 1;'], 'foto.jpg', { type: 'image/jpeg' }) }), todayStore);
-  ok(!fake.ok && fake.errors && /harus berupa foto/.test(fake.errors.lampiran_kondisi) && sql("SELECT COUNT(*) FROM stock_requests WHERE keperluan='Uji lampiran palsu'") === '0',
+  const fake = await ayu.evaluate(s => api('permohonan/simpan', { store_id: s, keperluan: 'Uji lampiran palsu', 'items[0][produk_id]': 23, 'items[0][jumlah]': 1, 'items[0][alasan]': 'Rusak',
+    foto_item_0: new File(['<?php echo 1;'], 'foto.jpg', { type: 'image/jpeg' }) }), todayStore);
+  ok(!fake.ok && fake.errors && /harus berupa foto/.test(fake.errors.foto_item_0) && sql("SELECT COUNT(*) FROM stock_requests WHERE keperluan='Uji lampiran palsu'") === '0',
     'Server: file bukan foto ditolak walau bernama .jpg; surat tidak dibuat');
 
   const photoCount = () => fs.readdirSync(env.TTD + 'permohonan').filter(f => f.endsWith('.webp')).length;
@@ -131,7 +135,7 @@ const D = env.FIXTURES + '/';
   ok(mrMenu.join('|') === 'Dashboard|Permohonan Produk|Kunjungan TL|Performa BA|Data Customer|Riwayat LogBook|Target & KPI|Kota|Retailer|Toko' && (await sinta.goto(B + '/stok')).status() === 403,
     'Manager Retail: menu surat, pantau TL & BA (kota tanpa TL), Data Master Kota/Retailer/Toko; tanpa Stok — ' + mrMenu.join('|'));
   await sinta.goto(B + '/permohonan/lihat/' + newId);
-  ok(await sinta.locator('[data-periksa]').count() === 0 && await sinta.locator('[data-lampiran-card] [data-lampiran-item]').count() === 2, 'MR: lampiran tetap terlihat, tanpa centang pemeriksaan (sudah diperiksa TL)');
+  ok(await sinta.locator('[data-periksa]').count() === 0 && await sinta.locator('[data-lampiran-card] [data-lampiran-item]').count() === 3, 'MR: 3 lampiran tetap terlihat, tanpa centang pemeriksaan (sudah diperiksa TL)');
   await approveUi(sinta, newId);
   ok(req(newId) === 'Menunggu|AW', 'MR menyetujui → lanjut ke Admin Wilayah');
 
@@ -205,7 +209,7 @@ const D = env.FIXTURES + '/';
   y = await api(sinta, 'permohonan/setujui/' + std);
   ok(req(std) === 'Disetujui|-' && /semua tahap selesai/.test(y.message) && sql(`SELECT COUNT(*) FROM email_log WHERE request_id=${std}`) === '0', 'Jalur standar selesai setelah MR (tanpa TTD toko & email)');
 
-  await api(ayu, 'permohonan/simpan', { store_id: todayStore, keperluan: 'Tester rusak, perlu pengganti segera', 'items[0][produk_id]': 23, 'items[0][jumlah]': 2, lampiran_kondisi: '@foto' });
+  await api(ayu, 'permohonan/simpan', { store_id: todayStore, keperluan: 'Tester rusak, perlu pengganti segera', 'items[0][produk_id]': 23, 'items[0][jumlah]': 2, 'items[0][alasan]': 'Rusak', foto_item_0: '@foto' });
   const rj = sql('SELECT MAX(id) FROM stock_requests');
   await api(bayu, 'permohonan/setujui/' + rj, { lampiran_ok: 1 });
   x = await api(sinta, 'permohonan/tolak/' + rj, { alasan: '' });
