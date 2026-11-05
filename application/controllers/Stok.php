@@ -111,7 +111,7 @@ class Stok extends MY_Controller {
 		$store_id = isset($stores[(int) $this->input->get('toko')]) ? (int) $this->input->get('toko') : (int) key($stores);
 		$title    = self::BATCH_TITLES[$jenis];
 		$this->render('stok/massal', $this->_batch_data($jenis, $stores, $store_id), array('title' => $title.' — '.$stores[$store_id]['nama_toko'], 'active' => 'stok',
-			'breadcrumbs' => array('Stok Toko' => 'stok?toko='.$store_id, $title => NULL)));
+			'breadcrumbs' => array('Stok Toko' => 'stok?toko='.$store_id.'&jenis=Jual', $title => NULL)));
 	}
 
 	protected function _batch_data($jenis, array $stores, $store_id)

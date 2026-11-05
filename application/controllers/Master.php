@@ -78,7 +78,7 @@ class Master extends MY_Controller {
 	protected function _page($key)
 	{
 		$cfg = $this->_entity($key)->page($this->_region_summary());
-		$this->render('master/crud', array('cfg' => $cfg), array('title' => $cfg['title'], 'active' => $cfg['menu'], 'breadcrumbs' => array('Data Master' => NULL, $cfg['title'] => NULL)));
+		$this->render('master/crud', array('cfg' => $cfg), array('title' => $cfg['title'], 'active' => $cfg['menu']));
 	}
 
 	protected function _entity($key)

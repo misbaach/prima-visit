@@ -8,8 +8,7 @@ $num   = function ($v) { return number_format((int) $v, 0, ',', '.'); };
 $signed = function ($v) use ($num) { return (int) $v > 0 ? '+'.$num($v) : ((int) $v < 0 ? '−'.$num(-$v) : '0'); };
 $head  = array('toko' => 'Toko', 'produk' => 'Produk', 'kota' => 'Kota', 'bulan' => 'Bulan')[$f['group']];
 $period = $f['group'] === 'bulan' ? tanggal_indo($months[0].'-01', 'bulan').' – '.tanggal_indo($f['bulan'].'-01', 'bulan') : tanggal_indo($f['bulan'].'-01', 'bulan');
-$actions = '<a href="'.site_url('stok').'" class="'.UI_BTN.'">'.icon('arrow-left', 'h-4 w-4').' Stok Toko</a>'
-	.'<a href="'.site_url('stok/rekap_export').'?'.http_build_query($q).'" class="'.UI_BTN_PRIMARY.'" data-recap-export>'.icon('download', 'h-4 w-4').' Ekspor Excel</a>';
+$actions = '<a href="'.site_url('stok/rekap_export').'?'.http_build_query($q).'" class="'.UI_BTN.'" data-recap-export>'.icon('download', 'h-4 w-4').' Ekspor Excel</a>';
 ?>
 
 <?= page_header('Rekap Stok', 'Produk Jual · '.$period.' — awal, masuk, terjual, opname, akhir.', $actions) ?>

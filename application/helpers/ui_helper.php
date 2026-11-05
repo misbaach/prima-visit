@@ -131,9 +131,20 @@ if ( ! function_exists('avatar')){
 	}
 }
 
+if ( ! function_exists('back_button')){
+	/** Tombol "Kembali" ke halaman induk (MY_Controller::render → page_back); kosong di halaman menu. JS memakai history.back() bila datang dari induk. */
+	function back_button()
+	{
+		$url = get_instance()->load->get_var('page_back');
+		return $url ? '<a href="'.site_url($url).'" class="'.UI_BTN.'" data-back>'.icon('arrow-left', 'h-4 w-4').' Kembali</a>' : '';
+	}
+}
+
 if ( ! function_exists('page_header')){
+	/** Judul halaman + tombol aksi. Urutan aksi: Kembali (otomatis) → aksi sekunder (Rekap, Ekspor) → satu aksi utama (Tambah / Input / Buat) paling kanan */
 	function page_header($title, $subtitle = NULL, $actions = '')
 	{
+		$actions = back_button().$actions;
 		return '<div class="mb-6 flex flex-col gap-4 border-b border-line-200 pb-5 sm:flex-row sm:items-end sm:justify-between">'
 			.'<div class="min-w-0"><h1 class="text-2xl text-ink-900 sm:leading-tight">'.html_escape($title).'</h1>'
 			.($subtitle ? '<p class="mt-1 max-w-3xl text-sm text-ink-600">'.html_escape($subtitle).'</p>' : '')

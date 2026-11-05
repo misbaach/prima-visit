@@ -3,13 +3,11 @@
  * Detail satu kunjungan TL (Kunjungan_tl::lihat). Variabel: $v (Tl_visit_model::find_visible), $sections (Tl_checklist_model::sections_of)
  * Kunjungan sebelum checklist (migrasi 039) hanya punya catatan.
  */
-$back  = $user['role'] === 'tl' ? 'kunjungan-tl' : 'kunjungan-tl/pantau';
 $label = function ($v) { return $v !== '' && $v !== NULL ? status_badge($v) : '<span class="text-ink-500">—</span>'; };
 $k     = isset($sections['kesimpulan']) ? $sections['kesimpulan']['jawaban'] : NULL;
 ?>
 
-<?= page_header('Kunjungan '.$v['toko'], tanggal_indo($v['tanggal']).' · '.$v['tl'].' · '.$v['check_in'].'–'.($v['status'] === 'Ditutup Otomatis' ? 'ditutup otomatis' : ($v['check_out'] ?: '…')),
-	'<a href="'.site_url($back).'" class="'.UI_BTN.'">'.icon('arrow-left', 'h-4 w-4').' Kembali</a>') ?>
+<?= page_header('Kunjungan '.$v['toko'], tanggal_indo($v['tanggal']).' · '.$v['tl'].' · '.$v['check_in'].'–'.($v['status'] === 'Ditutup Otomatis' ? 'ditutup otomatis' : ($v['check_out'] ?: '…'))) ?>
 
 <section class="<?= UI_CARD ?> mb-6 grid grid-cols-2 gap-4 p-5 sm:grid-cols-4" data-visit-summary>
 	<div><p class="text-xs text-ink-600">Status</p><p class="mt-1"><?= status_badge($v['status']) ?></p></div>

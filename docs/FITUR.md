@@ -18,6 +18,7 @@ Nomor migrasi `(migrasi 0NN)` menunjukkan kapan sebuah aturan diperkenalkan. Ber
 10. [Kinerja dengan data besar](#10-kinerja-dengan-data-besar)
 11. [Analisis kulit (LineVu)](#11-analisis-kulit-linevu)
 12. [Data customer](#12-data-customer)
+13. [Navigasi halaman](#13-navigasi-halaman)
 
 ---
 
@@ -337,3 +338,9 @@ Menu **Data Customer** (permission `customer.view`, **semua role**; migrasi 032 
 - **Daftar**: cari nama / no. HP / kode (atau nomornya saja), filter **kota & toko = bergabung di sana ATAU pernah datang ke sana** (customer yang belanja di 2 toko muncul di filter kedua toko), rentang tanggal bergabung; urut terakhir datang. Customer yang pernah ke lebih dari satu toko diberi keterangan "*n* toko". Pilihan toko mengikuti kota terpilih (toko di luar kota itu diabaikan). **Ekspor Excel** butuh `laporan.export` (BA tidak); kolom terakhir *Toko yang Pernah Didatangi* ("Toko (Kota); …", kunjungan terbanyak dulu).
 - **Detail** `customer/lihat/<id>`: identitas & kode, asal bergabung, aktivitas (jumlah toko & kota yang didatangi, tautan perkembangan analisis kulit), profil kulit & alamat, **daftar semua toko yang pernah didatangi** (kota, kunjungan, belanja, pertama & terakhir datang; penanda *Tempat bergabung* & *Paling sering*), 10 kunjungan terakhir, produk yang sering dibeli.
 - Kode & asal bergabung juga tampil di **form LogBook** (saat nomor HP dikenali, kode tertaut ke profil), **detail LogBook**, dan **ekspor LogBook** (kolom Kode Customer, Bergabung, Toko & Kota Bergabung).
+
+## 13. Navigasi halaman
+
+- **Jejak navigasi (breadcrumb)** di atas judul semua halaman kecuali Dashboard dan halaman *Toko hari ini*: *Beranda › grup menu › halaman menu › halaman ini* (mis. *Beranda › Riwayat & Laporan › Data Customer › KDR-GALUH-000007*). Dibentuk otomatis dari menu (`MY_Controller::_breadcrumbs`, `config/menu.php`); halaman Akun memakai *Beranda › Akun › …*. Di HP nama grup menu tidak ditampilkan agar ringkas.
+- **Tombol Kembali** otomatis di halaman anak (detail surat, detail customer, detail Performa BA, detail kunjungan TL, detail/impor analisis kulit, buat surat, rekap stok, barang masuk / stok opname) — selalu paling kiri di baris aksi, menuju halaman induknya. Bila halaman dibuka dari daftar, Kembali mengembalikan daftar **dengan filter & posisi gulir yang sama**; bila ada isian yang belum disimpan, muncul konfirmasi dulu.
+- **Urutan tombol header**: Kembali → aksi sekunder (Rekap, Ekspor Excel/PDF) → satu aksi utama (Tambah / Input / Buat / Impor) paling kanan. Tombol hanya muncul bila halaman dan izin pengguna memang memilikinya.

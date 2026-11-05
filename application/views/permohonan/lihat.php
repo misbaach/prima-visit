@@ -7,8 +7,7 @@
  *           $can_receive (catat barang masuk dari surat), $link_mr (NULL | kandidat, aktif — link TTD Manager Retail, satu link aktif per surat),
  *           $can_receive_tester (catat tester/sample surat standar diterima), $audit (Tester_audit_model::for_request — hanya penyetuju & Admin)
  */
-$actions = '<a href="'.site_url('permohonan').'" class="'.UI_BTN.'">'.icon('arrow-left', 'h-4 w-4').' Kembali</a>'
-	.'<a href="'.site_url('permohonan/pdf/'.$r['id']).'" class="'.UI_BTN.'" data-pdf>'.icon('download', 'h-4 w-4').' Ekspor PDF</a>';
+$actions = '<a href="'.site_url('permohonan/pdf/'.$r['id']).'" class="'.UI_BTN.'" data-pdf>'.icon('download', 'h-4 w-4').' Ekspor PDF</a>';
 $fmt = function ($dt) { return $dt ? tanggal_indo(substr($dt, 0, 10), 'short').' '.substr($dt, 11, 5) : ''; };
 $step_title = $step_labels;
 

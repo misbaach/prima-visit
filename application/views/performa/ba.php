@@ -45,7 +45,7 @@ $actions = '<a href="'.site_url('logbook').'?'.http_build_query(array('ba' => $b
 			<p class="text-sm text-ink-600"><?= html_escape($ba['kota'] ?: '-') ?> · <?= html_escape($ba['email']) ?><?= $ba['no_hp'] ? ' · '.$ba['no_hp'] : '' ?><?= $ba['status_aktif'] ? '' : ' · <span class="text-red-600">Nonaktif</span>' ?></p>
 		</div>
 	</div>
-	<div class="flex flex-wrap gap-2"><?= $actions ?></div>
+	<div class="flex flex-wrap gap-2"><?= back_button().$actions ?></div>
 </div>
 
 <div class="mb-6 flex flex-wrap items-center gap-2">

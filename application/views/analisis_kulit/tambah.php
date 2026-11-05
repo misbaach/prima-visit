@@ -17,8 +17,7 @@ $choice = function ($name, $label, array $options) {
 };
 ?>
 
-<?= page_header('Impor Analisis Kulit', 'Baca laporan PDF mesin LineVu, periksa angkanya, lalu simpan ke data customer.',
-	'<a href="'.site_url('analisis-kulit').'" class="'.UI_BTN.'">'.icon('arrow-left', 'h-4 w-4').' Daftar analisis</a>') ?>
+<?= page_header('Impor Analisis Kulit', 'Baca laporan PDF mesin LineVu, periksa angkanya, lalu simpan ke data customer.') ?>
 
 <?php if ($store): ?>
 	<?php $this->load->view('partials/store_picker', array('url' => 'analisis-kulit/tambah', 'note' => 'Hasil analisis dicatat untuk toko ini')); ?>

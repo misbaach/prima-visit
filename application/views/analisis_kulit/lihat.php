@@ -34,8 +34,7 @@ $lama = $b ? 'Lama · '.$date($b) : '';
 $baru = $b ? 'Baru · '.$date($a) : '';
 $summary = array('usia_kulit' => array('Usia kulit', ' th'), 'kelembapan_total' => array('Kelembapan total', '%'), 'kelembapan_t' => array('Kelembapan zona T', '%'),
 	'kelembapan_u' => array('Kelembapan zona U', '%'), 'kemerahan' => array('Kemerahan', ' / 5'), 'jerawat' => array('Jerawat', ' / 5'));
-$actions = '<a href="'.site_url('analisis-kulit').'" class="'.UI_BTN.'">'.icon('arrow-left', 'h-4 w-4').' Daftar analisis</a>'
-	.($can_delete ? '<button type="button" class="'.UI_BTN_DANGER_OUTLINE.'" data-confirm-title="Hapus hasil analisis?" data-confirm-ok="Hapus permanen"'
+$actions = ($can_delete ? '<button type="button" class="'.UI_BTN_DANGER_OUTLINE.'" data-confirm-title="Hapus hasil analisis?" data-confirm-ok="Hapus permanen"'
 		.' data-confirm="'.html_escape('Pemeriksaan terakhir '.$a['nama_customer'].' tanggal '.tanggal_indo($a['tanggal_pemeriksaan']).' beserta 11 fotonya akan dihapus permanen dan tidak bisa dikembalikan. Data customer tidak ikut terhapus.').'"'
 		.' data-confirm-url="analisis-kulit/hapus/'.(int) $a['id'].'">'.icon('trash', 'h-4 w-4').' Hapus</button>' : '');
 ?>
