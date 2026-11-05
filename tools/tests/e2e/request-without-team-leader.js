@@ -30,7 +30,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const deca = await login('deca.ba@primaderma.id', 'AwalSandi123');
   await deca.goto(B + '/permohonan/buat');
   ok(/Kota Anda belum punya Team Leader/.test(await deca.textContent('main')), 'Form surat: BA diberi tahu suratnya langsung ke Manager Retail');
-  x = await api(deca, 'permohonan/simpan', { store_id: toko, keperluan: 'Tester habis di toko Malang.', 'items[0][produk_id]': 23, 'items[0][jumlah]': 2, 'items[1][produk_id]': 35, 'items[1][jumlah]': 20, lampiran_kondisi: '@foto' });
+  x = await api(deca, 'permohonan/simpan', { store_id: toko, keperluan: 'Tester habis di toko Malang.', 'items[0][produk_id]': 23, 'items[0][jumlah]': 2, 'items[0][alasan]': 'Baru', 'items[1][produk_id]': 35, 'items[1][jumlah]': 20, lampiran_kondisi: '@foto' });
   const std = sql('SELECT MAX(id) FROM stock_requests');
   ok(x.ok && req(std) === 'Menunggu|MR|1', `Surat tester/sample #${std}: tahap pertama Manager Retail, tanpa_tl = 1`);
   await deca.goto(B + '/permohonan/lihat/' + std);

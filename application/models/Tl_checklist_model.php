@@ -18,7 +18,8 @@ class Tl_checklist_model extends MY_Model {
 			'posm' => 'POSM (poster, standee, wobbler) terpasang', 'unggulan' => 'Produk unggulan di posisi depan')),
 		'stok' => array('judul' => 'Stok & tester', 'tipe' => 'rating', 'wajib' => TRUE, 'foto_wajib' => FALSE, 'butir' => array(
 			'laris' => 'Produk jual laris tersedia di rak', 'tester' => 'Tester lengkap & layak pakai',
-			'sample' => 'Sample tersedia untuk dibagikan', 'kedaluwarsa' => 'Tidak ada produk rusak / mendekati kedaluwarsa di rak')),
+			'sample' => 'Sample tersedia untuk dibagikan', 'kedaluwarsa' => 'Tidak ada produk rusak / mendekati kedaluwarsa di rak',
+			'wadah' => 'Wadah tester bekas sudah dikumpulkan (tukar dengan tester baru)')),
 		'ba' => array('judul' => 'BA: kehadiran & penampilan', 'tipe' => 'rating', 'wajib' => TRUE, 'foto_wajib' => FALSE, 'butir' => array(
 			'hadir' => 'BA hadir sesuai jam kerja', 'grooming' => 'Seragam & grooming sesuai standar',
 			'pengetahuan' => 'Menguasai pengetahuan produk', 'logbook' => 'LogBook diisi rutin')),

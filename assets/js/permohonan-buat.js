@@ -5,6 +5,7 @@ document.addEventListener("DOMContentLoaded", function () {
 	var STOK = DATA.stok; // stok produk jual saat ini: { toko: { produk: stok } }
 	var form = document.querySelector('[data-request-form]');
 	var tpl = document.querySelector('[data-row-template]');
+	var testerTpl = document.querySelector('[data-tester-template]');
 	var seq = 0;
 
 	function chosen(group, except) {
@@ -27,17 +28,22 @@ document.addEventListener("DOMContentLoaded", function () {
 		form.querySelector('[data-summary]').textContent = total ? total + ' produk · ' + qty.toLocaleString('id-ID') + ' unit diminta' : 'Belum ada produk dipilih.';
 		attachments();
 	}
-	// Lampiran wajib mengikuti jenis produk: Produk Jual → foto surat manual; Tester/Sample → satu foto kondisi.
-	// Lampiran yang tidak wajib disembunyikan & dinonaktifkan (tidak ikut terkirim).
+	// Lampiran wajib mengikuti jenis produk: Produk Jual → foto surat manual; Sample → satu foto kondisi; tiap Tester → foto wadah lamanya
+	// (kecuali alasan "Baru"). Lampiran yang tidak wajib disembunyikan & dinonaktifkan (tidak ikut terkirim).
 	function attachments() {
 		var jual = !!form.querySelector('[data-group="Jual"] [data-item]');
-		var std = !!form.querySelector('[data-group="Tester"] [data-item], [data-group="Sample"] [data-item]');
-		[['lampiran_surat', jual], ['lampiran_kondisi', std]].forEach(function (a) {
+		var sample = !!form.querySelector('[data-group="Sample"] [data-item]');
+		[['lampiran_surat', jual], ['lampiran_kondisi', sample]].forEach(function (a) {
 			var field = form.querySelector('[data-attach="' + a[0] + '"]');
 			field.classList.toggle('hidden', !a[1]);
 			field.querySelector('[data-photo-input]').disabled = !a[1];
 		});
-		form.querySelector('[data-attach-empty]').classList.toggle('hidden', jual || std);
+		form.querySelector('[data-attach-empty]').classList.toggle('hidden', jual || sample || !!form.querySelector('[data-group="Tester"] [data-item]'));
+		form.querySelectorAll('[data-tester-extra]').forEach(function (extra) {
+			var need = extra.querySelector('[data-tester-reason]').value !== 'Baru', photo = extra.querySelector('[data-tester-photo]');
+			photo.classList.toggle('hidden', !need);
+			photo.querySelector('[data-photo-input]').disabled = !need;
+		});
 	}
 	function missingAttachments() {
 		var missing = {};
@@ -85,6 +91,11 @@ document.addEventListener("DOMContentLoaded", function () {
 		}).join('');
 		// Produk jual: stok saat ini juga tampil di bawah baris (teks pilihan terpotong di HP)
 		if (key === 'Jual') row.insertAdjacentHTML('beforeend', '<p class="col-span-12 -mt-1 hidden text-xs text-ink-600" data-stock-note></p>');
+		// Tester: alasan + foto wadah lama per baris
+		if (key === 'Tester') {
+			row.insertAdjacentHTML('beforeend', testerTpl.innerHTML.replace(/__i__/g, i));
+			window.photoField(row.querySelector('[data-photo-field]'));
+		}
 		row.querySelector('[data-qty]').name = 'items[' + i + '][jumlah]';
 		row.querySelector('[data-note]').name = 'items[' + i + '][catatan]';
 		group.querySelector('[data-rows]').appendChild(row);

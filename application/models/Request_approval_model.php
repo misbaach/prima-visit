@@ -30,7 +30,7 @@ class Request_approval_model extends MY_Model {
 	/** Tahap pertama (Team Leader; kota tanpa TL: Manager Retail) memverifikasi lampiran sebelum menyetujui */
 	public static function reviews_attachments(array $request)
 	{
-		$has_files = ! empty($request['lampiran_surat']) || ! empty($request['lampiran_kondisi']);
+		$has_files = ! empty($request['lampiran_surat']) || ! empty($request['lampiran_kondisi']) || ! empty($request['foto_item']);   // + foto wadah tester lama
 		return $has_files && $request['status'] === 'Menunggu' && $request['tahap'] === self::steps_of($request)[0];
 	}
 
@@ -84,7 +84,7 @@ class Request_approval_model extends MY_Model {
 
 	protected function _lock_pending($id, array $perms)
 	{
-		$this->db->select('id, nomor, status, tahap, jalur, tanpa_tl, lampiran_surat, lampiran_kondisi')->where('id', (int) $id);
+		$this->db->select('id, nomor, status, tahap, jalur, tanpa_tl, lampiran_surat, lampiran_kondisi, (SELECT COUNT(foto) FROM stock_request_items i WHERE i.request_id = stock_requests.id) AS foto_item', FALSE)->where('id', (int) $id);
 		$this->where_store('store_id');
 		$request = $this->_get_for_update('stock_requests');
 		if ( ! $request) $this->_conflict('Surat permohonan tidak ditemukan.');

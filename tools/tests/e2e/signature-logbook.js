@@ -37,6 +37,8 @@ const TTD = env.TTD;
   await putri.fill('#rq-need', 'Sample habis untuk event akhir pekan di toko.');
   await putri.click('[data-add="Tester"]');
   await putri.selectOption('[data-group="Tester"] [data-product]', { index: 1 });
+  await putri.selectOption('[data-group="Tester"] [data-tester-reason]', 'Habis');
+  await putri.setInputFiles('[data-group="Tester"] input[name^=foto_item_]', env.fixture('ttd_uji.jpg'));
   await putri.click('[data-add="Sample"]');
   await putri.selectOption('[data-group="Sample"] [data-product]', { index: 1 });
   await putri.fill('[data-group="Sample"] [data-qty]', '25');

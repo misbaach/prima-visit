@@ -76,13 +76,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await api(tl, 'kunjungan-tl/simpan_bagian', { bagian: 'kompetitor', 'jawaban[promo]': 'Ya', 'jawaban[promo_ket]': 'Merek X diskon 20%', 'jawaban[produk_baru]': 'Tidak', 'jawaban[harga]': 'Serum X Rp 89.000' });
   const tenggat = sql("SELECT CURDATE() + INTERVAL 3 DAY");
   r = await api(tl, 'kunjungan-tl/simpan_bagian', { bagian: 'kesimpulan', 'jawaban[nilai]': 'Cukup', 'jawaban[catatan_ba]': 'Display sudah rapi, tolong rapikan standee & tawarkan analisis kulit.', 'jawaban[tindak_lanjut]': 'Ganti standee', 'jawaban[tenggat]': tenggat });
-  // Skor: 19 butir; display 1 Perlu perbaikan; stok 1 Tidak berlaku → 17 Sesuai dari 18 berlaku = 94%
-  ok(r.ok && r.kurang.length === 0 && r.skor === 94, 'Semua bagian wajib tersimpan; skor sementara 94% (17 dari 18 butir berlaku)');
+  // Skor: 20 butir; display 1 Perlu perbaikan; stok 1 Tidak berlaku → 18 Sesuai dari 19 berlaku = 95%
+  ok(r.ok && r.kurang.length === 0 && r.skor === 95, 'Semua bagian wajib tersimpan; skor sementara 95% (18 dari 19 butir berlaku)');
   await tl.goto(B + '/kunjungan-tl');
   await Promise.all([tl.waitForNavigation(), tl.click('[data-checkout-btn]')]);
-  ok(/kunjungan-tl\/lihat\/\d+$/.test(tl.url()) && sql(`SELECT CONCAT_WS('|', status, skor, nilai, tindak_lanjut, tenggat, catatan = catatan_ba) FROM tl_visits WHERE id = ${vid}`) === `Selesai|94|Cukup|Ganti standee|${tenggat}|1`,
+  ok(/kunjungan-tl\/lihat\/\d+$/.test(tl.url()) && sql(`SELECT CONCAT_WS('|', status, skor, nilai, tindak_lanjut, tenggat, catatan = catatan_ba) FROM tl_visits WHERE id = ${vid}`) === `Selesai|95|Cukup|Ganti standee|${tenggat}|1`,
     'Check-out: ringkasan (skor, nilai, tindak lanjut, tenggat) tersimpan, lalu ke halaman detail');
-  ok(/94%/.test(await tl.textContent('[data-visit-score]')) && await tl.locator('[data-visit-section]').count() === 6 && /Merek X diskon 20%/.test(await tl.textContent('[data-visit-section="kompetitor"]'))
+  ok(/95%/.test(await tl.textContent('[data-visit-score]')) && await tl.locator('[data-visit-section]').count() === 6 && /Merek X diskon 20%/.test(await tl.textContent('[data-visit-section="kompetitor"]'))
     && await tl.locator('[data-visit-section="display"] [data-visit-photo] img').count() === 1, 'Detail: skor, 6 bagian (jawaban, catatan kompetitor) & foto display');
   r = await api(tl, 'kunjungan-tl/simpan_bagian', rate('stok', 'Sesuai'));
   ok(!r.ok, 'Setelah check-out bagian tidak bisa diubah lagi');
@@ -97,7 +97,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const sinta = await login('sinta.mr@primaderma.id');
   await sinta.goto(B + '/kunjungan-tl/pantau?status=Selesai');
   const row = sinta.locator('tr', { has: sinta.locator(`a[href$="/kunjungan-tl/lihat/${vid}"]`) });
-  ok(/Cukup/.test(await row.locator('[data-visit-result]').textContent()) && /94%/.test(await row.locator('[data-visit-result]').textContent()), 'Pantau (Manager Retail): kolom hasil nilai + skor & tombol Detail');
+  ok(/Cukup/.test(await row.locator('[data-visit-result]').textContent()) && /95%/.test(await row.locator('[data-visit-result]').textContent()), 'Pantau (Manager Retail): kolom hasil nilai + skor & tombol Detail');
   ok((await sinta.goto(B + '/kunjungan-tl/lihat/' + vid)).status() === 200 && (await sinta.request.get(photo)).status() === 200, 'Manager Retail membuka detail & foto kunjungan');
   const v2 = await axe(sinta);
   ok(v2.length === 0, 'axe detail kunjungan: ' + (v2.join(', ') || '0 pelanggaran'));
@@ -108,7 +108,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const x = JSON.parse(execFileSync(env.PHP, [env.XLSX_DUMP, f], { maxBuffer: 64 * 1024 * 1024 }).toString());
   fs.unlinkSync(f);
   const xr = x.rows.find(rw => rw[x.header.indexOf('Tindak Lanjut')] === 'Ganti standee');
-  ok(['Skor (%)', 'Nilai', 'Catatan untuk BA', 'Tindak Lanjut', 'Tenggat'].every(h => x.header.includes(h)) && xr && +xr[x.header.indexOf('Skor (%)')] === 94, 'Ekspor Excel: kolom skor, nilai, catatan untuk BA, tindak lanjut, tenggat');
+  ok(['Skor (%)', 'Nilai', 'Catatan untuk BA', 'Tindak Lanjut', 'Tenggat'].every(h => x.header.includes(h)) && xr && +xr[x.header.indexOf('Skor (%)')] === 95, 'Ekspor Excel: kolom skor, nilai, catatan untuk BA, tindak lanjut, tenggat');
 
   // ---------------------------------------------------------------- dashboard BA
   await ayu.goto(B + '/dashboard');

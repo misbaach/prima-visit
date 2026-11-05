@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /** Variabel: $stores, $store_id, $products (Tester|Sample|Jual => [id, kode, nama, satuan] — kode hanya untuk Jual), $stok (store_id => produk_id => stok produk jual), $my_ttd (data URI tanda tangan BA | NULL), $tanpa_tl (kota BA belum punya Team Leader → langsung Manager Retail) */
 $groups = array(
-	'Tester' => array('label' => 'Tester', 'hint' => 'Produk tester untuk dicobakan ke customer di toko.'),
+	'Tester' => array('label' => 'Tester', 'hint' => 'Produk tester untuk dicobakan ke customer di toko. Tiap tester: pilih alasannya dan foto wadah tester lamanya.'),
 	'Sample' => array('label' => 'Sample', 'hint' => 'Sachet sample untuk dibagikan ke customer.'),
 	'Jual'   => array('label' => 'Produk Jual', 'hint' => 'Stok produk jual untuk toko — stok saat ini ikut ditampilkan.'),
 );
@@ -63,9 +63,9 @@ $groups = array(
 			$this->load->view('partials/photo_input', array('name' => 'lampiran_surat', 'label' => 'Foto surat permohonan manual', 'class' => 'hidden',
 				'hint' => 'Wajib untuk Produk Jual: surat permohonan barang yang sudah diisi tangan dan ditandatangani. Pastikan seluruh halaman masuk dan tulisannya terbaca.',
 				'attrs' => 'data-attach="lampiran_surat" data-missing="Foto surat permohonan manual wajib dilampirkan."'));
-			$this->load->view('partials/photo_input', array('name' => 'lampiran_kondisi', 'label' => 'Foto kondisi tester/sample', 'class' => 'hidden',
-				'hint' => 'Wajib untuk Tester/Sample: satu foto yang memperlihatkan kondisi tester/sample saat ini di toko.',
-				'attrs' => 'data-attach="lampiran_kondisi" data-missing="Foto kondisi tester/sample wajib dilampirkan."'));
+			$this->load->view('partials/photo_input', array('name' => 'lampiran_kondisi', 'label' => 'Foto kondisi sample', 'class' => 'hidden',
+				'hint' => 'Wajib untuk Sample: satu foto yang memperlihatkan sisa sample saat ini di toko. (Tester difoto per produk di bagian Tester.)',
+				'attrs' => 'data-attach="lampiran_kondisi" data-missing="Foto kondisi sample wajib dilampirkan."'));
 			?>
 		</div>
 	</section>
@@ -138,6 +138,23 @@ $groups = array(
 		<div class="col-span-2 sm:col-span-1 flex justify-end">
 			<button type="button" class="<?= UI_ICON_BTN ?> mt-1 hover:text-red-600" aria-label="Hapus baris" data-remove><?= icon('trash', 'h-4 w-4') ?></button>
 		</div>
+	</div>
+</template>
+
+<!-- Tambahan baris Tester: alasan + foto wadah tester lama (wajib kecuali "Belum pernah ada di toko"); __i__ = nomor baris -->
+<template data-tester-template>
+	<div class="col-span-12 grid grid-cols-1 gap-3 rounded-md bg-paper p-3 sm:grid-cols-2" data-tester-extra>
+		<div data-field>
+			<label for="rq-alasan-__i__" class="<?= UI_LABEL ?>">Alasan meminta tester <span class="text-red-600">*</span></label>
+			<select id="rq-alasan-__i__" name="items[__i__][alasan]" required class="<?= UI_INPUT ?>" data-tester-reason>
+				<option value="">Pilih alasan…</option>
+				<?php foreach (Stock_request_model::TESTER_REASONS as $k => $v): ?><option value="<?= $k ?>"><?= $v ?></option><?php endforeach; ?>
+			</select>
+			<p class="<?= UI_HELP ?>">"Belum pernah ada" hanya untuk tester yang belum pernah dimiliki toko ini.</p>
+		</div>
+		<?php $this->load->view('partials/photo_input', array('name' => 'foto_item___i__', 'id' => 'ph-tester-__i__', 'label' => 'Foto wadah tester lama',
+			'hint' => 'Foto tester lama yang habis/rusak. Wadahnya diserahkan ke Team Leader saat tester baru datang.',
+			'attrs' => 'data-attach="foto_item___i__" data-tester-photo data-missing="Foto wadah tester lama wajib dilampirkan."')); ?>
 	</div>
 </template>
 

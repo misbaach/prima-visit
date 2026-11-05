@@ -5,15 +5,19 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * @property Request_approval_model $request_approval_model
  * @property Master_model           $master_model
+ * @property Tester_condition_model $tester_condition_model
  */
 class Stock_request_model extends MY_Model {
 
 	const MAX_ITEMS = 50;
 	const MAX_QTY   = 9999;
 	const STATUSES = array('Menunggu', 'Disetujui', 'Ditolak');
-	/** Lampiran wajib: field → judul. Surat manual bila ada Produk Jual; satu foto kondisi bila ada Tester/Sample */
-	const ATTACHMENTS = array('lampiran_surat' => 'Foto surat permohonan manual', 'lampiran_kondisi' => 'Foto kondisi tester/sample');
+	/** Lampiran wajib: field → judul. Surat manual bila ada Produk Jual; satu foto kondisi bila ada Sample (surat lama: juga Tester) */
+	const ATTACHMENTS = array('lampiran_surat' => 'Foto surat permohonan manual', 'lampiran_kondisi' => 'Foto kondisi sample');
 	const ATTACHMENT_KINDS = array('surat' => 'lampiran_surat', 'kondisi' => 'lampiran_kondisi');
+	/** Alasan per item Tester (migrasi 041); selain "Baru" wajib foto wadah tester lamanya (field foto_item_<indeks baris>) */
+	const TESTER_REASONS = array('Habis' => 'Tester lama habis', 'Rusak' => 'Tester lama rusak', 'Baru' => 'Belum pernah ada di toko');
+	const ITEM_PHOTO = 'foto_item_';
 
 	public function __construct()
 	{
@@ -48,8 +52,8 @@ class Stock_request_model extends MY_Model {
 	{
 		if (empty($ba['tanda_tangan_url'])) throw new Domain_exception('Buat tanda tangan Anda terlebih dahulu — tanda tangan pemohon wajib ada di surat.');
 		$store = $this->_store_of_ba($letter['store_id'], $ba);
-		$lines = $this->_clean_items($items);
-		$files = $this->_attachments_of($letter, $lines);
+		$files = $this->_attachments_of($letter, $lines = $this->_clean_items($items));
+		$lines['items'] = $this->_tester_lines($lines['items'], $store['id'], $letter);
 		return $this->_transaction(function () use ($ba, $store, $letter, $lines, $files) {
 			$id = $this->_insert_request($ba, $store, $files + array('keperluan' => $letter['keperluan'], 'jalur' => $lines['jual'] ? 'jual' : 'standar',
 				'tahap' => $this->request_approval_model->first_step($store['kota_id'])));
@@ -69,20 +73,22 @@ class Stock_request_model extends MY_Model {
 	}
 
 	/**
-	 * Lampiran yang wajib untuk daftar produk ini (field => judul); juga memvalidasi produknya
+	 * Lampiran yang wajib untuk daftar produk ini (field => judul): surat manual, foto kondisi sample, foto wadah tester lama per item; juga memvalidasi produknya
 	 * @param array $items items[] dari form
 	 */
 	public function attachment_needs(array $items)
 	{
 		$lines = $this->_clean_items($items);
-		return array_intersect_key(self::ATTACHMENTS, array_filter(array('lampiran_surat' => $lines['jual'], 'lampiran_kondisi' => $lines['standar'])));
+		$needs = array_intersect_key(self::ATTACHMENTS, array_filter(array('lampiran_surat' => $lines['jual'], 'lampiran_kondisi' => $lines['sample'])));
+		foreach ($lines['items'] as $line) if ($line['alasan'] && $line['alasan'] !== 'Baru') $needs[self::ITEM_PHOTO.$line['index']] = 'Foto tester lama '.$line['nama'];
+		return $needs;
 	}
 
 	/** Path foto lampiran yang wajib (sudah disimpan controller); yang tidak wajib diabaikan */
 	protected function _attachments_of(array $letter, array $lines)
 	{
 		$files = array();
-		foreach (array('lampiran_surat' => $lines['jual'], 'lampiran_kondisi' => $lines['standar']) as $field => $needed){
+		foreach (array('lampiran_surat' => $lines['jual'], 'lampiran_kondisi' => $lines['sample']) as $field => $needed){
 			if ( ! $needed) continue;
 			if (empty($letter[$field])) throw new Domain_exception(self::ATTACHMENTS[$field].' wajib dilampirkan.', array($field => self::ATTACHMENTS[$field].' wajib dilampirkan.'));
 			$files[$field] = $letter[$field];
@@ -90,14 +96,50 @@ class Stock_request_model extends MY_Model {
 		return $files;
 	}
 
-	/** Lampiran yang ada pada surat → [jenis, judul, url]; surat lama tanpa lampiran → array kosong */
+	/**
+	 * Item Tester: foto wadah lama (sudah disimpan controller) wajib kecuali "Baru" — dan "Baru" hanya bila toko memang belum
+	 * pernah punya tester itu (belum ada catatan kondisi / surat lain yang disetujui)
+	 */
+	protected function _tester_lines(array $items, $store_id, array $letter)
+	{
+		foreach ($items as $id => $line){
+			if ($line['alasan'] === 'Baru' && $this->_store_had_tester($store_id, $id)){
+				throw new Domain_exception('Toko ini sudah pernah punya tester '.$line['nama'].' — pilih alasan Habis atau Rusak dan foto wadah lamanya.', array('items['.$line['index'].'][alasan]' => 'Toko ini sudah pernah punya tester ini.'));
+			}
+			$photo = self::ITEM_PHOTO.$line['index'];
+			$items[$id]['foto'] = $line['alasan'] && $line['alasan'] !== 'Baru' && ! empty($letter[$photo]) ? $letter[$photo] : NULL;
+			unset($items[$id]['index'], $items[$id]['nama']);
+		}
+		return $items;
+	}
+
+	protected function _store_had_tester($store_id, $produk_id)
+	{
+		$where = array('store_id' => (int) $store_id, 'produk_id' => (int) $produk_id);
+		if ($this->db->where($where)->count_all_results('tester_conditions')) return TRUE;
+		return $this->db->from('stock_requests r')->join('stock_request_items i', 'i.request_id = r.id')
+			->where(array('r.store_id' => (int) $store_id, 'i.produk_id' => (int) $produk_id, 'r.status' => 'Disetujui'))->count_all_results() > 0;
+	}
+
+	/** Lampiran yang ada pada surat → [jenis, judul, url] (+ foto wadah tester lama per item); surat lama tanpa lampiran → array kosong */
 	public static function attachments(array $request)
 	{
 		$list = array();
 		foreach (self::ATTACHMENT_KINDS as $kind => $field){
 			if ( ! empty($request[$field])) $list[] = array('jenis' => $kind, 'judul' => self::ATTACHMENTS[$field], 'url' => site_url('permohonan/lampiran/'.$request['id'].'/'.$kind));
 		}
+		foreach (isset($request['items']) ? $request['items'] : array() as $i){
+			if ( ! empty($i['foto'])) $list[] = array('jenis' => 'tester'.$i['id'], 'judul' => 'Foto tester lama '.$i['nama_produk'], 'url' => site_url('permohonan/lampiran/'.$request['id'].'/tester'.$i['id']));
+		}
 		return $list;
+	}
+
+	/** Path file lampiran: surat / kondisi, atau tester<id item> (foto wadah tester lama) */
+	public function attachment_path($request_id, $kind)
+	{
+		if (isset(self::ATTACHMENT_KINDS[$kind])) return $this->db->select(self::ATTACHMENT_KINDS[$kind].' AS f')->where('id', (int) $request_id)->get('stock_requests')->row('f');
+		if ( ! preg_match('/^tester(\d+)$/', (string) $kind, $m)) return NULL;
+		return $this->db->select('foto')->where(array('id' => (int) $m[1], 'request_id' => (int) $request_id))->get('stock_request_items')->row('foto');
 	}
 
 	/**
@@ -107,12 +149,12 @@ class Stock_request_model extends MY_Model {
 	{
 		$this->load->model('master_model');
 		$products = $this->master_model->products(NULL, TRUE);
-		$lines    = array('items' => array(), 'jual' => FALSE, 'standar' => FALSE);
-		foreach ($items as $item){
-			$line = $this->_clean_item($item, $products);
+		$lines    = array('items' => array(), 'jual' => FALSE, 'sample' => FALSE);
+		foreach ($items as $index => $item){
+			$line = $this->_clean_item((array) $item, $products);
 			if ( ! $line) continue;
-			$lines[$products[$line['produk_id']]['jenis'] === 'Jual' ? 'jual' : 'standar'] = TRUE;
-			$lines['items'] = $this->_merge_item($lines['items'], $line);
+			if (($jenis = $products[$line['produk_id']]['jenis']) !== 'Tester') $lines[$jenis === 'Jual' ? 'jual' : 'sample'] = TRUE;
+			$lines['items'] = $this->_merge_item($lines['items'], $line + array('index' => (int) $index));
 		}
 		$this->_validate_item_count(count($lines['items']));
 		return $lines;
@@ -126,7 +168,16 @@ class Stock_request_model extends MY_Model {
 		if ( ! $produk_id) return NULL;
 		if ( ! isset($products[$produk_id])) throw new Domain_exception('Produk tidak ditemukan atau nonaktif. Muat ulang halaman lalu coba lagi.');
 		if ( ! ctype_digit($qty) || (int) $qty < 1 || (int) $qty > self::MAX_QTY) throw new Domain_exception('Jumlah '.$products[$produk_id]['nama_produk'].' harus 1–'.self::MAX_QTY.'.');
-		return array('produk_id' => $produk_id, 'jumlah' => (int) $qty, 'catatan' => $note !== '' ? mb_substr($note, 0, 255) : NULL);
+		return array('produk_id' => $produk_id, 'jumlah' => (int) $qty, 'catatan' => $note !== '' ? mb_substr($note, 0, 255) : NULL,
+			'nama' => $products[$produk_id]['nama_produk'], 'alasan' => $this->_tester_reason($item, $products[$produk_id]));
+	}
+
+	protected function _tester_reason(array $item, array $product)
+	{
+		if ($product['jenis'] !== 'Tester') return NULL;
+		$reason = isset($item['alasan']) ? (string) $item['alasan'] : '';
+		if ( ! isset(self::TESTER_REASONS[$reason])) throw new Domain_exception('Pilih alasan permintaan tester '.$product['nama_produk'].'.');
+		return $reason;
 	}
 
 	protected function _merge_item(array $items, array $line)
@@ -169,10 +220,22 @@ class Stock_request_model extends MY_Model {
 		$this->db->select('r.*, u.nama_lengkap AS ba_nama, s.nama_toko, c.nama_kota, d.nama_lengkap AS pemutus')->join('users d', 'd.id = r.diputuskan_oleh', 'left');
 		if ($query['actions']) $this->db->select("(r.status = 'Menunggu' AND r.tahap IN (".$this->_sql_list($query['actions']).')) AS perlu_aksi', FALSE);
 		$rows   = $this->db->order_by("FIELD(r.status, 'Menunggu', 'Disetujui', 'Ditolak'), r.dibuat_pada DESC, r.id DESC", '', FALSE)->limit($query['limit'], $query['offset'])->get()->result_array();
-		$totals = $this->_item_totals(array_column($rows, 'id'));
-		return array_map(function ($r) use ($totals) {
-			return array_merge($r, isset($totals[$r['id']]) ? $totals[$r['id']] : array('n_item' => 0, 'total_qty' => 0), array('label' => Request_approval_model::status_label($r), 'perlu_aksi' => ! empty($r['perlu_aksi'])));
+		list($totals, $photos) = array($this->_item_totals($ids = array_column($rows, 'id')), $this->_item_photos($ids));   // foto wadah tester lama → modal lampiran
+		return array_map(function ($r) use ($totals, $photos) {
+			return array_merge($r, isset($totals[$r['id']]) ? $totals[$r['id']] : array('n_item' => 0, 'total_qty' => 0), array('label' => Request_approval_model::status_label($r), 'perlu_aksi' => ! empty($r['perlu_aksi']),
+				'items' => isset($photos[$r['id']]) ? $photos[$r['id']] : array()));
 		}, $rows);
+	}
+
+	/** @return array request_id => [id, foto, nama_produk] — hanya item yang punya foto */
+	protected function _item_photos(array $ids)
+	{
+		if ( ! $ids) return array();
+		$rows = $this->_where_ids('i.request_id', $ids)->select('i.id, i.request_id, i.foto, p.nama_produk')->from('stock_request_items i')->join('products p', 'p.id = i.produk_id')
+			->where('i.foto IS NOT NULL', NULL, FALSE)->order_by('i.id')->get()->result_array();
+		$by_request = array();
+		foreach ($rows as $r) $by_request[$r['request_id']][] = $r;
+		return $by_request;
 	}
 
 	/** Jumlah baris & qty item hanya untuk surat yang tampil (bukan dihitung untuk semua surat sebelum diurutkan) */
@@ -243,7 +306,8 @@ class Stock_request_model extends MY_Model {
 			'items' => $this->_items($request['id']), 'approvals' => $this->_approvals($request['id']),
 			'penanggung' => $this->request_approval_model->approvers($request['kota_id']),
 		));
-		return $request + array('kepada' => $this->request_approval_model->addressees($request), 'emails' => $this->_email_log($request['id']));
+		// foto_item: foto wadah tester lama (ikut diperiksa tahap pertama)
+		return $request + array('kepada' => $this->request_approval_model->addressees($request), 'emails' => $this->_email_log($request['id']), 'foto_item' => count(array_filter(array_column($request['items'], 'foto'))));
 	}
 
 	protected function _find_row($id, $scope_ba)
@@ -309,8 +373,36 @@ class Stock_request_model extends MY_Model {
 			throw new Domain_exception('Surat ini tidak bisa diterima di toko ini — hanya surat Produk Jual yang sudah selesai disetujui.', array(), array(), 409);
 		}
 		if ($r['diterima_pada']) throw new Domain_exception('Barang surat '.$r['nomor'].' sudah dicatat diterima sebelumnya.', array(), array(), 409);
-		$this->db->where('id', (int) $r['id'])->update('stock_requests', array('diterima_pada' => date('Y-m-d H:i:s'), 'diterima_oleh' => (int) $user_id));
+		$this->_received($r, $user_id);
 		return $r;
+	}
+
+	/**
+	 * Tester/Sample dari surat jalur standar yang sudah disetujui sudah sampai di toko (BA pemohon / pencatat kondisi tester);
+	 * tester di surat ini tercatat baru (Tester_condition_model::install). Hak pengguna atas surat dicek controller.
+	 */
+	public function mark_tester_received($id, $user_id)
+	{
+		return $this->_transaction(function () use ($id, $user_id) {
+			$this->db->select('id, nomor, store_id, status, jalur, diterima_pada')->where('id', (int) $id);
+			$r = $this->_get_for_update('stock_requests');
+			if ( ! $r || $r['status'] !== 'Disetujui' || $r['jalur'] !== 'standar'){
+				throw new Domain_exception('Surat ini tidak bisa dicatat diterima — hanya surat Tester/Sample yang sudah disetujui.', array(), array(), 409);
+			}
+			if ($r['diterima_pada']) throw new Domain_exception('Tester/sample surat '.$r['nomor'].' sudah dicatat diterima sebelumnya.', array(), array(), 409);
+			return $this->_received($r, $user_id);
+		}, 'Gagal mencatat penerimaan.');
+	}
+
+	/** Catat diterima + tester di surat menjadi tester baru di toko; @return int jumlah tester */
+	protected function _received(array $r, $user_id)
+	{
+		$this->db->where('id', (int) $r['id'])->update('stock_requests', array('diterima_pada' => date('Y-m-d H:i:s'), 'diterima_oleh' => (int) $user_id));
+		$testers = array_column($this->db->select('i.produk_id')->from('stock_request_items i')->join('products p', 'p.id = i.produk_id')
+			->where(array('i.request_id' => (int) $r['id'], 'p.jenis' => 'Tester'))->get()->result_array(), 'produk_id');
+		$this->load->model('tester_condition_model');
+		$this->tester_condition_model->install($r, $testers, $user_id);
+		return count($testers);
 	}
 
 	public function count_waiting(array $actions, $ba_id = NULL)

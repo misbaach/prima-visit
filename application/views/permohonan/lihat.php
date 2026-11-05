@@ -4,7 +4,8 @@
  * Variabel: $r (Stock_request_model::find), $surat (HTML isi surat), $can_decide (tahap berjalan = tahap pengguna),
  *           $can_store (boleh menggambar TTD toko), $can_email (boleh kirim ulang email), $penerima (email tujuan), $my_ttd,
  *           $lampiran (Stock_request_model::attachments), $periksa (tahap pertama: wajib centang "lampiran sudah diperiksa" sebelum menyetujui),
- *           $can_receive (catat barang masuk dari surat), $link_mr (NULL | kandidat, aktif — link TTD Manager Retail lewat WhatsApp)
+ *           $can_receive (catat barang masuk dari surat), $link_mr (NULL | kandidat, aktif — link TTD Manager Retail lewat WhatsApp),
+ *           $can_receive_tester (catat tester/sample surat standar diterima), $audit (Tester_audit_model::for_request — hanya penyetuju & Admin)
  */
 $actions = '<a href="'.site_url('permohonan').'" class="'.UI_BTN.'">'.icon('arrow-left', 'h-4 w-4').' Kembali</a>'
 	.'<a href="'.site_url('permohonan/pdf/'.$r['id']).'" class="'.UI_BTN.'" data-pdf>'.icon('download', 'h-4 w-4').' Ekspor PDF</a>';
@@ -48,6 +49,12 @@ if ($r['jalur'] === 'jual')
 	// Barang dari distributor dicatat masuk ke stok toko (Stok → Barang masuk → Terima dari surat, migrasi 037)
 	$timeline[] = array('judul' => 'Barang diterima di toko', 'state' => $r['diterima_pada'] ? 'done' : ($r['status'] === 'Ditolak' ? 'skip' : 'todo'),
 		'ket' => $r['diterima_pada'] ? 'Dicatat '.$r['penerima_barang'].' · '.$fmt($r['diterima_pada']) : ($r['status'] === 'Disetujui' ? 'Menunggu barang dicatat masuk oleh Admin Wilayah' : ''));
+}
+else
+{
+	// Tester/sample sampai di toko → tester di surat tercatat baru (migrasi 041)
+	$timeline[] = array('judul' => 'Tester/sample diterima di toko', 'state' => $r['diterima_pada'] ? 'done' : ($r['status'] === 'Ditolak' ? 'skip' : 'todo'),
+		'ket' => $r['diterima_pada'] ? 'Dicatat '.$r['penerima_barang'].' · '.$fmt($r['diterima_pada']) : ($r['status'] === 'Disetujui' ? 'Menunggu dicatat diterima oleh BA / Team Leader' : ''));
 }
 $dot = array(
 	'done'     => array('bg-brand-mint-100 text-brand-mint-800 ring-brand-mint-300', 'check'),
@@ -107,6 +114,8 @@ $dot = array(
 				</div>
 			</section>
 		<?php endif; ?>
+
+		<?php if ($audit): ?><?php $this->load->view('permohonan/_tester_audit', array('audit' => $audit)); ?><?php endif; ?>
 
 		<?php if ($can_decide): ?>
 			<!-- Keputusan tahap pengguna -->
@@ -193,6 +202,16 @@ $dot = array(
 			<h2 class="text-base font-semibold text-ink-900">Barang sudah datang?</h2>
 			<p class="mt-1 text-sm text-ink-600">Catat barang masuk ke stok <?= html_escape($r['nama_toko']) ?> — jumlah terisi sesuai surat ini dan bisa diubah bila kiriman tidak lengkap.</p>
 			<a href="<?= site_url('stok/masuk').'?toko='.(int) $r['store_id'].'&surat='.(int) $r['id'] ?>" class="<?= UI_BTN_PRIMARY ?> mt-4 w-full"><?= icon('plus', 'h-4 w-4') ?> Catat barang masuk</a>
+		</section>
+		<?php endif; ?>
+
+		<?php if ($can_receive_tester): ?>
+		<!-- Tester/sample surat ini sudah sampai → tester tercatat baru di toko (umur tester dihitung dari sini) -->
+		<section class="<?= UI_CARD ?> p-5" data-receive-tester>
+			<h2 class="text-base font-semibold text-ink-900">Tester/sample sudah sampai?</h2>
+			<p class="mt-1 text-sm text-ink-600">Catat saat barangnya diterima di <?= html_escape($r['nama_toko']) ?>. Tester di surat ini otomatis tercatat baru (kondisi "Masih banyak"). Serahkan wadah tester lama ke Team Leader.</p>
+			<button type="button" class="<?= UI_BTN_PRIMARY ?> mt-4 w-full" data-confirm-url="permohonan/terima_tester/<?= (int) $r['id'] ?>" data-confirm-title="Tester/sample sudah diterima?"
+				data-confirm-ok="Ya, sudah diterima" data-confirm="Tester/sample surat <?= html_escape($r['nomor']) ?> dicatat sudah sampai di <?= html_escape($r['nama_toko']) ?>. Pastikan wadah tester lama sudah diserahkan ke Team Leader."><?= icon('check', 'h-4 w-4') ?> Tester/sample sudah diterima</button>
 		</section>
 		<?php endif; ?>
 

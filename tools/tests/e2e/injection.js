@@ -92,7 +92,7 @@ const XSS = 'Uji<img src=x data-pwn onerror=alert(1)>"\'><svg data-pwn onload=al
   x = await api(tl, 'kunjungan-tl/check_out');
   ok(x.ok, 'Catatan kunjungan TL (catatan untuk BA) berisi tag diterima sebagai teks');
   const ba = await login('ayu.ba@primaderma.id');
-  x = await api(ba, 'permohonan/simpan', { store_id: sql('SELECT id FROM stores WHERE kota_id=1 AND status_aktif=1 ORDER BY id LIMIT 1'), keperluan: XSS, 'items[0][produk_id]': 23, 'items[0][jumlah]': 1, lampiran_kondisi: '@foto' });
+  x = await api(ba, 'permohonan/simpan', { store_id: sql('SELECT id FROM stores WHERE kota_id=1 AND status_aktif=1 ORDER BY id LIMIT 1'), keperluan: XSS, 'items[0][produk_id]': 23, 'items[0][jumlah]': 1, 'items[0][alasan]': 'Habis', foto_item_0: '@foto' });
   const req = sql('SELECT MAX(id) FROM stock_requests');
   ok(x.ok, 'Keperluan surat berisi tag diterima sebagai teks');
 
