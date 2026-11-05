@@ -15,7 +15,7 @@ $log_url = function ($ba_id = NULL) use ($today) { return site_url('logbook').'?
 			<h2 id="ba-today-title" class="text-base font-semibold text-ink-900">Aktivitas BA hari ini</h2>
 			<p class="text-sm text-ink-600"><?= $ba_today ? $placed.' dari '.count($ba_today).' BA sudah memilih toko · '.$working.' mencatat LogBook' : 'Belum ada BA aktif' ?></p>
 		</div>
-		<a href="<?= $log_url() ?>" class="text-sm font-medium text-accent-strong hover:text-brand-pink-800">LogBook hari ini</a>
+		<a href="<?= $log_url() ?>" class="<?= UI_LINK ?>">LogBook hari ini</a>
 	</div>
 	<?php if ($ba_today): ?>
 	<ul class="grid grid-cols-1 divide-y divide-line-100 sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-3">

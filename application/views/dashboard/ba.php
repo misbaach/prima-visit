@@ -87,7 +87,7 @@
 					<h2 class="text-base font-semibold text-ink-900">LogBook Hari Ini</h2>
 					<p class="text-sm text-ink-600"><?= count($logbooks) ?> customer tercatat</p>
 				</div>
-				<a href="<?= site_url('logbook/tambah') ?>" class="inline-flex items-center gap-1 rounded-lg bg-brand-pink-50 px-3 py-2 text-sm font-medium text-accent-strong hover:bg-brand-pink-100">
+				<a href="<?= site_url('logbook/tambah') ?>" class="inline-flex min-h-11 items-center gap-1 rounded-lg bg-brand-pink-50 px-3 py-2 text-sm font-medium text-accent-strong lg:min-h-9 hover:bg-brand-pink-100">
 					<?= icon('plus', 'h-4 w-4') ?> Tambah
 				</a>
 			</div>
@@ -118,7 +118,7 @@
 			</ul>
 			<?php endif; ?>
 			<div class="border-t border-line-200 px-5 py-3">
-				<a href="<?= site_url('logbook') ?>" class="inline-flex items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat riwayat LogBook <?= icon('chevron-right', 'h-4 w-4') ?></a>
+				<a href="<?= site_url('logbook') ?>" class="<?= UI_LINK ?>">Lihat riwayat LogBook <?= icon('chevron-right', 'h-4 w-4') ?></a>
 			</div>
 		</section>
 	</div>
@@ -192,7 +192,7 @@
 								</li>
 							<?php endforeach; ?>
 						</ul>
-						<a href="<?= site_url('stok').'?jenis=Tester&status=perhatian' ?>" class="mt-2 inline-flex min-h-[40px] items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">
+						<a href="<?= site_url('stok').'?jenis=Tester&status=perhatian' ?>" class="mt-2 inline-flex min-h-11 lg:min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">
 							Lihat semua tester kurang baik<?= $tg['total'] > count($tg['items']) ? ' ('.$tg['total'].')' : '' ?> <?= icon('chevron-right', 'h-4 w-4') ?>
 						</a>
 					<?php endif; ?>
@@ -222,7 +222,7 @@
 							<?php endforeach; ?>
 						</ul>
 						<?php if ($jg['total'] > count($jg['items'])): ?>
-							<a href="<?= site_url('stok').'?jenis=Jual&status=perhatian' ?>" class="mt-1 inline-flex min-h-[40px] items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat semua (<?= $jg['total'] ?>) <?= icon('chevron-right', 'h-4 w-4') ?></a>
+							<a href="<?= site_url('stok').'?jenis=Jual&status=perhatian' ?>" class="mt-1 inline-flex min-h-11 lg:min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat semua (<?= $jg['total'] ?>) <?= icon('chevron-right', 'h-4 w-4') ?></a>
 						<?php endif; ?>
 					<?php endif; ?>
 					<p class="mt-3 rounded-md bg-paper px-3 py-2 text-xs text-ink-600">Stok diisi Admin Wilayah. Produk yang habis tidak bisa dicatat sebagai pembelian di LogBook<?= $jg['total'] ? ' — butuh tambahan? <a href="'.site_url('permohonan/buat').'" class="font-medium text-accent-strong underline-offset-2 hover:underline">Ajukan permohonan</a>' : '' ?>.</p>
@@ -230,7 +230,7 @@
 			</div>
 			<?php endif; ?>
 			<div class="border-t border-line-200 px-5 py-3">
-				<a href="<?= site_url('stok') ?>" class="inline-flex items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Semua stok toko <?= icon('chevron-right', 'h-4 w-4') ?></a>
+				<a href="<?= site_url('stok') ?>" class="<?= UI_LINK ?>">Semua stok toko <?= icon('chevron-right', 'h-4 w-4') ?></a>
 			</div>
 		</section>
 

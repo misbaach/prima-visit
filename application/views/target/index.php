@@ -36,9 +36,9 @@ $actions = $prev_count
 			<input id="periode" type="month" name="periode" value="<?= $ym ?>" class="<?= UI_FILTER ?> !w-44" data-autosubmit>
 			<a href="<?= $link(array('periode' => date('Y-m', strtotime($periode.' +1 month')))) ?>" class="<?= UI_ICON_BTN ?> border border-line-200 bg-white" aria-label="Bulan berikutnya"><?= icon('chevron-right', 'h-4 w-4') ?></a>
 		</form>
-		<div class="flex gap-1 rounded-lg bg-line-100 p-1 text-sm font-medium">
+		<div class="<?= UI_TABS ?>">
 			<?php foreach (array('toko' => 'Per Toko', 'ba' => 'Per BA') as $t => $label): ?>
-				<a href="<?= $link(array('tab' => $t)) ?>" class="flex items-center gap-1.5 rounded-md px-3 py-1.5 <?= $type === $t ? 'bg-white text-ink-900 ring-1 ring-line-300' : 'text-ink-600 hover:text-ink-700' ?>" <?= $type === $t ? 'aria-current="page"' : '' ?>>
+				<a href="<?= $link(array('tab' => $t)) ?>" class="<?= $type === $t ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $type === $t ? 'aria-current="page"' : '' ?>>
 					<?= $label ?> <span class="rounded-full px-1.5 text-xs tabular <?= $type === $t ? 'bg-brand-pink-50 text-accent-strong' : 'bg-line-200/70' ?>"><?= $counts[$t] ?></span>
 				</a>
 			<?php endforeach; ?>
@@ -106,7 +106,7 @@ $actions = $prev_count
 					<?php foreach ($metrics as $m => $def): ?>
 						<td class="px-4 py-3">
 							<div class="flex items-center gap-1">
-								<input <?= ! empty($def['currency']) ? 'type="text" inputmode="numeric" data-currency placeholder="Rp"' : 'type="number" min="0" max="'.$def['max'].'" step="'.($def['decimal'] ? '0.1' : '1').'"' ?> class="<?= ! empty($def['currency']) ? 'w-28' : 'w-20' ?> rounded-lg border border-line-300 bg-white px-2 py-1.5 text-sm tabular focus:border-brand-pink-600 focus:outline-none focus:ring-2 focus:ring-brand-pink-100" data-fill-all="<?= $m ?>" aria-label="Isi semua <?= $def['label'] ?>">
+								<input <?= ! empty($def['currency']) ? 'type="text" inputmode="numeric" data-currency placeholder="Rp"' : 'type="number" min="0" max="'.$def['max'].'" step="'.($def['decimal'] ? '0.1' : '1').'"' ?> class="<?= ! empty($def['currency']) ? 'w-28' : 'w-20' ?> <?= UI_CONTROL ?> px-2 py-1.5" data-fill-all="<?= $m ?>" aria-label="Isi semua <?= $def['label'] ?>">
 								<button type="button" class="inline-flex min-h-11 items-center rounded-md px-3 text-xs font-medium text-accent-strong hover:bg-brand-pink-100 lg:min-h-8" data-apply-all="<?= $m ?>">Terapkan</button>
 							</div>
 						</td>
@@ -134,7 +134,7 @@ $actions = $prev_count
 							<td class="px-4 py-3 align-top" data-field>
 								<input name="rows[<?= $id ?>][<?= $m ?>]" value="<?= $input_value($m, $def, $tv) ?>"
 									<?= ! empty($def['currency']) ? 'type="text" inputmode="numeric" data-currency' : 'type="number" min="0" max="'.$def['max'].'" step="'.($def['decimal'] ? '0.1' : '1').'"' ?> placeholder="—"
-									class="<?= ! empty($def['currency']) ? 'w-32' : 'w-24' ?> rounded-lg border border-line-300 bg-white px-2.5 py-1.5 text-sm tabular placeholder:text-ink-500 focus:border-brand-pink-600 focus:outline-none focus:ring-2 focus:ring-brand-pink-100"
+									class="<?= ! empty($def['currency']) ? 'w-32' : 'w-24' ?> <?= UI_CONTROL ?> px-2.5 py-1.5 placeholder:text-ink-500"
 									data-m="<?= $m ?>" data-initial="<?= $input_value($m, $def, $tv) ?>"
 									aria-label="Target <?= $def['label'] ?> <?= html_escape($e['nama']) ?>">
 								<p class="mt-1.5 text-xs text-ink-600 tabular">

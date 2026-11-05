@@ -9,7 +9,7 @@ $placed = count(array_filter($tl_today, function ($t) { return $t['posisi']; }))
 			<h2 id="tl-today-title" class="text-base font-semibold text-ink-900">Kunjungan Team Leader hari ini</h2>
 			<p class="text-sm text-ink-600"><?= $tl_today ? $placed.' dari '.count($tl_today).' Team Leader sudah memilih toko · '.$active.' sedang kunjungan' : 'Belum ada Team Leader aktif' ?></p>
 		</div>
-		<a href="<?= site_url('kunjungan-tl/pantau') ?>" class="text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat semua</a>
+		<a href="<?= site_url('kunjungan-tl/pantau') ?>" class="<?= UI_LINK ?>">Lihat semua</a>
 	</div>
 	<?php if ($tl_today): ?>
 	<ul class="grid grid-cols-1 divide-y divide-line-100 sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-3">

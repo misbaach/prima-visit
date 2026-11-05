@@ -62,7 +62,7 @@ $groups = array(
 									<p class="font-medium text-brand-mint-900">Customer lama: <span data-found-name></span></p>
 									<p class="text-xs text-brand-mint-900" data-found-identity><a href="#" class="font-mono font-semibold underline decoration-brand-mint-700/40 underline-offset-2" data-found-code target="_blank" rel="noopener"></a> <span data-found-join></span></p>
 									<p class="text-brand-mint-800">Nama, gender, tanggal lahir, alamat, tipe kulit &amp; skincare sebelumnya terisi otomatis (boleh diperbarui). <b class="font-medium">Kebutuhan kulit ditanyakan lagi</b> — bisa berubah tiap kunjungan. <b class="font-medium">Masuk target Data konsumen bila membeli produk.</b></p>
-									<button type="button" class="mt-1.5 inline-flex min-h-[36px] items-center gap-1 rounded-md px-1.5 font-medium text-brand-mint-900 underline decoration-brand-mint-700/40 underline-offset-2 hover:bg-white/60" data-show-history><?= icon('clock', 'h-4 w-4') ?> Lihat riwayat <span data-found-count></span></button>
+									<button type="button" class="mt-1.5 inline-flex min-h-11 lg:min-h-9 items-center gap-1 rounded-md px-1.5 font-medium text-brand-mint-900 underline decoration-brand-mint-700/40 underline-offset-2 hover:bg-white/60" data-show-history><?= icon('clock', 'h-4 w-4') ?> Lihat riwayat <span data-found-count></span></button>
 								</div>
 							</div>
 						</div>
@@ -83,7 +83,7 @@ $groups = array(
 						<legend class="<?= UI_LABEL ?>">Gender <span class="text-red-600">*</span></legend>
 						<div class="grid grid-cols-2 gap-2">
 							<?php foreach ($opsi['gender'] as $g): ?>
-								<label class="flex min-h-[40px] cursor-pointer items-center gap-2 rounded-md border border-line-300 px-3 text-sm text-ink-900 hover:border-line-500 has-[:checked]:border-accent has-[:checked]:bg-brand-pink-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
+								<label class="flex min-h-11 lg:min-h-10 cursor-pointer items-center gap-2 rounded-md border border-line-300 px-3 text-sm text-ink-900 hover:border-line-500 has-[:checked]:border-accent has-[:checked]:bg-brand-pink-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
 									<input type="radio" name="gender" value="<?= $g ?>" class="h-4 w-4 shrink-0"> <?= $g ?>
 								</label>
 							<?php endforeach; ?>
@@ -132,7 +132,7 @@ $groups = array(
 							<legend class="<?= UI_LABEL ?>">Tipe kulit</legend>
 							<div class="flex flex-wrap gap-2">
 								<?php foreach (array_merge(array('' => 'Belum diketahui'), array_combine($opsi['tipe_kulit'], $opsi['tipe_kulit'])) as $v => $l): ?>
-									<label class="inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-md border border-line-300 px-3 text-sm text-ink-900 hover:border-line-500 has-[:checked]:border-accent has-[:checked]:bg-brand-pink-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
+									<label class="inline-flex min-h-11 lg:min-h-9 cursor-pointer items-center gap-2 rounded-md border border-line-300 px-3 text-sm text-ink-900 hover:border-line-500 has-[:checked]:border-accent has-[:checked]:bg-brand-pink-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
 										<input type="radio" name="tipe_kulit" value="<?= html_escape($v) ?>" class="h-4 w-4 shrink-0" <?= $v === '' ? 'checked' : '' ?>> <?= html_escape($l) ?>
 									</label>
 								<?php endforeach; ?>
@@ -143,7 +143,7 @@ $groups = array(
 							<p class="-mt-0.5 mb-2 hidden text-xs text-ink-600" data-need-last></p>
 							<div class="flex flex-wrap gap-2">
 								<?php foreach ($opsi['kebutuhan'] as $k): ?>
-									<label class="inline-flex min-h-[36px] cursor-pointer items-center gap-2 rounded-md border border-line-300 px-3 text-sm text-ink-900 hover:border-line-500 has-[:checked]:border-accent has-[:checked]:bg-brand-pink-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
+									<label class="inline-flex min-h-11 lg:min-h-9 cursor-pointer items-center gap-2 rounded-md border border-line-300 px-3 text-sm text-ink-900 hover:border-line-500 has-[:checked]:border-accent has-[:checked]:bg-brand-pink-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
 										<input type="checkbox" name="kebutuhan[]" value="<?= html_escape($k) ?>" class="h-4 w-4 shrink-0"> <?= html_escape($k) ?>
 									</label>
 								<?php endforeach; ?>
@@ -166,7 +166,7 @@ $groups = array(
 				<h2 class="flex items-center gap-2 text-base font-semibold text-ink-900"><span class="grid h-6 w-6 place-items-center rounded-full bg-accent text-xs text-white">2</span> Topik Edukasi</h2>
 				<div class="mt-3 flex flex-wrap gap-2">
 					<?php foreach ($topics as $t): ?>
-						<button type="button" class="min-h-10 rounded-full border border-line-200 px-3.5 py-1 text-sm text-ink-600 lg:min-h-8 lg:text-xs hover:border-brand-pink-300 hover:bg-brand-pink-50 hover:text-accent-strong" data-topic="<?= html_escape($t) ?>"><?= html_escape($t) ?></button>
+						<button type="button" class="min-h-11 rounded-full border border-line-200 px-3.5 py-1 text-sm text-ink-600 lg:min-h-8 lg:text-xs hover:border-brand-pink-300 hover:bg-brand-pink-50 hover:text-accent-strong" data-topic="<?= html_escape($t) ?>"><?= html_escape($t) ?></button>
 					<?php endforeach; ?>
 				</div>
 				<label for="topik_edukasi" class="sr-only">Topik edukasi</label>
@@ -203,7 +203,7 @@ $groups = array(
 					<div class="rounded-lg border border-line-200 p-2.5" data-item-row>
 						<!-- HP: produk selebar baris, jumlah & hapus di bawahnya; layar lebar: satu baris -->
 						<div class="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-							<select class="min-h-11 w-full min-w-0 rounded-lg border border-line-300 bg-white px-2.5 py-2 text-sm sm:w-auto sm:flex-1 lg:min-h-0 focus:border-brand-pink-600 focus:outline-none focus:ring-2 focus:ring-brand-pink-100" data-item-product aria-label="Produk"></select>
+							<select class="<?= UI_CONTROL ?> w-full min-w-0 px-2.5 py-2 sm:w-auto sm:flex-1" data-item-product aria-label="Produk"></select>
 							<div class="flex items-center rounded-lg border border-line-300" data-qty-box>
 								<button type="button" class="min-h-11 min-w-11 px-2.5 text-lg text-ink-600 hover:text-ink-900 active:bg-line-100 lg:min-h-0 lg:min-w-0 lg:py-2 lg:text-base" data-qty="-1" aria-label="Kurangi">−</button>
 								<input type="number" min="1" value="1" class="w-10 border-0 p-0 text-center text-sm tabular focus:ring-0" data-item-qty aria-label="Jumlah">
@@ -220,10 +220,9 @@ $groups = array(
 			<section class="<?= UI_CARD ?> p-5">
 				<div class="flex items-center justify-between gap-3">
 					<h2 class="flex items-center gap-2 text-base font-semibold text-ink-900"><span class="grid h-6 w-6 place-items-center rounded-full bg-line-200 text-xs text-ink-600">4</span> Rencana Follow-up <span class="text-sm font-normal text-ink-500">(opsional)</span></h2>
-					<label class="relative inline-flex cursor-pointer items-center">
+					<label class="inline-flex min-h-11 cursor-pointer items-center">
 						<input type="checkbox" class="peer sr-only" data-followup-toggle>
-						<span class="h-6 w-11 rounded-full bg-line-500 transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2"></span>
-						<span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
+						<span class="relative h-6 w-11 rounded-full bg-line-500 transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2 peer-checked:[&>span]:translate-x-5"><span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition"></span></span>
 						<span class="sr-only">Aktifkan follow-up</span>
 					</label>
 				</div>
@@ -287,7 +286,7 @@ $groups = array(
 					<div>
 						<h3 class="text-sm font-semibold text-ink-900">Kunjungan terakhir</h3>
 						<ol class="mt-1 divide-y divide-line-100" data-h-list></ol>
-						<button type="button" class="mt-1 hidden min-h-[36px] items-center gap-1 rounded-md px-1.5 text-sm font-medium text-accent-strong hover:bg-brand-pink-50" data-h-toggle aria-expanded="false"></button>
+						<button type="button" class="mt-1 hidden min-h-11 lg:min-h-9 items-center gap-1 rounded-md px-1.5 text-sm font-medium text-accent-strong hover:bg-brand-pink-50" data-h-toggle aria-expanded="false"></button>
 						<p class="mt-1 text-xs text-ink-600" data-h-more></p>
 					</div>
 				</div>

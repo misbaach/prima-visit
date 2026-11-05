@@ -15,11 +15,11 @@ $tabs += array('' => 'Semua', 'Menunggu' => 'Diproses', 'Disetujui' => 'Disetuju
 <?= page_header('Permohonan Produk', $subtitle, $actions) ?>
 
 <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-	<div class="flex gap-1 overflow-x-auto rounded-lg bg-line-100 p-1 text-sm font-medium sm:inline-flex">
+	<div class="<?= UI_TABS ?> sm:inline-flex">
 		<?php foreach ($tabs as $key => $label):
 			$active = $f['status'] === $key;
 			$n = $key === 'aksi' ? $counts['aksi'] : ($key ? $counts[$key] : $counts['Menunggu'] + $counts['Disetujui'] + $counts['Ditolak']); ?>
-			<a href="<?= site_url('permohonan').'?'.http_build_query(array_filter(array('status' => $key, 'q' => $f['q']))) ?>" class="flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 <?= $active ? 'bg-white text-ink-900 ring-1 ring-line-300' : 'text-ink-600 hover:text-ink-700' ?>" <?= $active ? 'aria-current="page"' : '' ?> data-tab-status="<?= $key ?>">
+			<a href="<?= site_url('permohonan').'?'.http_build_query(array_filter(array('status' => $key, 'q' => $f['q']))) ?>" class="<?= $active ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $active ? 'aria-current="page"' : '' ?> data-tab-status="<?= $key ?>">
 				<?= $label ?> <span class="rounded-full px-1.5 text-xs tabular <?= $active || ($key === 'aksi' && $n) ? 'bg-brand-pink-50 text-accent-strong' : 'bg-line-200/70' ?>"><?= $n ?></span>
 			</a>
 		<?php endforeach; ?>
@@ -71,7 +71,7 @@ $tabs += array('' => 'Semua', 'Menunggu' => 'Diproses', 'Disetujui' => 'Disetuju
 										<button type="button" class="<?= UI_ICON_BTN ?>" title="Lihat lampiran" aria-label="Lihat lampiran surat <?= html_escape($r['nomor']) ?>"
 											data-lampiran="<?= html_escape(json_encode(array('nomor' => $r['nomor'], 'items' => $lampiran))) ?>"><?= icon('eye', 'h-5 w-5') ?></button>
 									<?php endif; ?>
-									<a href="<?= site_url('permohonan/lihat/'.$r['id']) ?>" class="text-sm font-medium text-accent-strong hover:text-brand-pink-800"><?= $r['perlu_aksi'] ? ($r['tahap'] === 'TOKO' ? 'Minta TTD toko' : 'Tinjau') : 'Lihat' ?></a>
+									<a href="<?= site_url('permohonan/lihat/'.$r['id']) ?>" class="<?= $r['perlu_aksi'] ? UI_BTN_PRIMARY : UI_BTN ?> w-full sm:w-auto"><?= $r['perlu_aksi'] ? ($r['tahap'] === 'TOKO' ? 'Minta TTD toko' : 'Tinjau') : 'Lihat' ?></a>
 								</div>
 							</td>
 						</tr>

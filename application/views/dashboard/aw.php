@@ -56,7 +56,7 @@ $kpi   = array(
 					<li class="px-5 py-3">
 						<div class="flex items-center justify-between gap-3">
 							<p class="flex min-w-0 items-center gap-2 font-medium text-ink-900"><?= icon('store', 'h-4 w-4 shrink-0 text-ink-500') ?><span class="truncate"><?= html_escape($store['toko']) ?></span></p>
-							<a href="<?= site_url('stok?toko='.$store['store_id']) ?>" class="inline-flex min-h-10 shrink-0 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Buka stok <?= icon('chevron-right', 'h-4 w-4') ?></a>
+							<a href="<?= site_url('stok?toko='.$store['store_id']) ?>" class="inline-flex min-h-11 lg:min-h-10 shrink-0 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Buka stok <?= icon('chevron-right', 'h-4 w-4') ?></a>
 						</div>
 						<ul class="mt-1 space-y-1.5">
 							<?php foreach ($store['items'] as $s): ?>
@@ -68,7 +68,7 @@ $kpi   = array(
 							<?php endforeach; ?>
 						</ul>
 						<?php if ($store['lainnya']): ?>
-							<a href="<?= site_url('stok?toko='.$store['store_id']) ?>" class="mt-1.5 inline-flex min-h-10 items-center text-xs font-medium text-accent-strong hover:text-brand-pink-800 md:min-h-0">+<?= $store['lainnya'] ?> produk lain perlu perhatian</a>
+							<a href="<?= site_url('stok?toko='.$store['store_id']) ?>" class="mt-1.5 inline-flex min-h-11 lg:min-h-10 items-center text-xs font-medium text-accent-strong hover:text-brand-pink-800 md:min-h-0">+<?= $store['lainnya'] ?> produk lain perlu perhatian</a>
 						<?php endif; ?>
 					</li>
 				<?php endforeach; ?>
@@ -87,7 +87,7 @@ $kpi   = array(
 				<h2 class="text-base font-semibold text-ink-900">Pergerakan Stok Terbaru</h2>
 				<p class="text-sm text-ink-600">Barang masuk, stok opname, dan penjualan di toko <?= html_escape($area) ?></p>
 			</div>
-			<a href="<?= site_url('stok') ?>" class="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Stok Toko <?= icon('chevron-right', 'h-4 w-4') ?></a>
+			<a href="<?= site_url('stok') ?>" class="<?= UI_LINK ?>">Stok Toko <?= icon('chevron-right', 'h-4 w-4') ?></a>
 		</div>
 		<?php if ( ! $movements): ?>
 			<p class="px-5 py-6 text-center text-sm text-ink-600">Belum ada pergerakan stok.</p>

@@ -86,6 +86,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		var i = seq++;
 		var sel = row.querySelector('[data-product]');
 		sel.name = 'items[' + i + '][produk_id]';
+		sel.setAttribute('aria-label', 'Produk ' + (key === 'Jual' ? 'jual' : key.toLowerCase()));
 		sel.innerHTML = '<option value="">Pilih produk…</option>' + PRODUCTS[key].map(function (p) {
 			return '<option value="' + p.id + '">' + escapeHtml(label(key, p)) + '</option>';
 		}).join('');

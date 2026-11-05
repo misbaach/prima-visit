@@ -105,7 +105,7 @@ $groups = array(
 		<div class="scrollbar-thin overflow-y-auto px-5 py-4" data-field>
 			<div class="flex items-center justify-between">
 				<span class="<?= UI_LABEL ?> mb-0" id="ms-canvas-label">Gambar tanda tangan <span class="text-red-600">*</span></span>
-				<button type="button" class="inline-flex min-h-[36px] items-center gap-1 rounded-md px-2 text-sm font-medium text-accent-strong hover:bg-brand-pink-50" data-sign-clear><?= icon('refresh', 'h-4 w-4') ?> Ulangi</button>
+				<button type="button" class="inline-flex min-h-11 lg:min-h-9 items-center gap-1 rounded-md px-2 text-sm font-medium text-accent-strong hover:bg-brand-pink-50" data-sign-clear><?= icon('refresh', 'h-4 w-4') ?> Ulangi</button>
 			</div>
 			<div class="relative mt-1 rounded-lg border-2 border-dashed border-line-500 bg-white">
 				<canvas class="block h-52 w-full touch-none rounded-lg" role="img" aria-labelledby="ms-canvas-label" aria-describedby="ms-canvas-help" data-sign-canvas></canvas>
@@ -125,8 +125,7 @@ $groups = array(
 <template data-row-template>
 	<div class="grid grid-cols-12 items-start gap-2 px-5 py-3" data-item>
 		<div class="col-span-12 sm:col-span-6">
-			<label class="sr-only">Produk</label>
-			<select class="<?= UI_INPUT ?> !mt-0" required data-product></select>
+			<select class="<?= UI_INPUT ?> !mt-0" required data-product aria-label="Produk"></select>
 		</div>
 		<div class="col-span-4 sm:col-span-2">
 			<label class="sr-only">Jumlah</label>

@@ -235,11 +235,11 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 						<p class="text-sm font-semibold text-ink-900"><?= html_escape($user['nama_lengkap']) ?></p>
 						<p class="truncate text-xs text-ink-600"><?= html_escape($user['email']) ?></p>
 					</div>
-					<?php if ($today_store !== FALSE): ?><a href="<?= site_url('toko-hari-ini') ?>" class="flex min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('map-pin', 'h-4 w-4 text-ink-500') ?> Ganti Toko Hari Ini</a><?php endif; ?>
-					<a href="<?= site_url('akun/password') ?>" class="flex min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('key', 'h-4 w-4 text-ink-500') ?> Ganti Password</a>
-					<?php if ($can_sign): ?><a href="<?= site_url('akun/tanda_tangan') ?>" class="flex min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('pencil', 'h-4 w-4 text-ink-500') ?> Tanda Tangan</a><?php endif; ?>
-					<?php if ($can_pin): ?><a href="<?= site_url('akun/pin') ?>" class="flex min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('lock', 'h-4 w-4 text-ink-500') ?> PIN TTD</a><?php endif; ?>
-					<a href="<?= site_url('logout') ?>" class="flex min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('logout', 'h-4 w-4 text-ink-500') ?> Keluar</a>
+					<?php if ($today_store !== FALSE): ?><a href="<?= site_url('toko-hari-ini') ?>" class="flex min-h-11 lg:min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('map-pin', 'h-4 w-4 text-ink-500') ?> Ganti Toko Hari Ini</a><?php endif; ?>
+					<a href="<?= site_url('akun/password') ?>" class="flex min-h-11 lg:min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('key', 'h-4 w-4 text-ink-500') ?> Ganti Password</a>
+					<?php if ($can_sign): ?><a href="<?= site_url('akun/tanda_tangan') ?>" class="flex min-h-11 lg:min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('pencil', 'h-4 w-4 text-ink-500') ?> Tanda Tangan</a><?php endif; ?>
+					<?php if ($can_pin): ?><a href="<?= site_url('akun/pin') ?>" class="flex min-h-11 lg:min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('lock', 'h-4 w-4 text-ink-500') ?> PIN TTD</a><?php endif; ?>
+					<a href="<?= site_url('logout') ?>" class="flex min-h-11 lg:min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('logout', 'h-4 w-4 text-ink-500') ?> Keluar</a>
 				</div>
 			</div>
 		</div>
@@ -258,7 +258,7 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 		<?php if ( ! empty($page['breadcrumbs'])): ?>
 			<nav class="mb-2 flex flex-wrap items-center gap-1 text-xs text-ink-600" aria-label="Breadcrumb">
 				<?php $n = count($page['breadcrumbs']); $k = 0; foreach ($page['breadcrumbs'] as $label => $url): $k++; ?>
-					<?php if ($url): ?><a href="<?= site_url($url) ?>" class="rounded hover:text-ink-900 hover:underline"><?= html_escape($label) ?></a><?php else: ?><span class="font-medium text-ink-700" aria-current="page"><?= html_escape($label) ?></span><?php endif; ?>
+					<?php if ($url): ?><a href="<?= site_url($url) ?>" class="-my-3.5 rounded py-3.5 hover:text-ink-900 hover:underline lg:my-0 lg:py-0"><?= html_escape($label) ?></a><?php else: ?><span class="font-medium text-ink-700" aria-current="page"><?= html_escape($label) ?></span><?php endif; ?>
 					<?php if ($k < $n): ?><?= icon('chevron-right', 'h-3 w-3 text-ink-500') ?><?php endif; ?>
 				<?php endforeach; ?>
 			</nav>

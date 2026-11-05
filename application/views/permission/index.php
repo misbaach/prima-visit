@@ -6,8 +6,8 @@ $sel_user = $users[$selected];
 <?= page_header('Permission', 'Menu dan tombol mengikuti daftar permission ini — bukan sekadar nama role — sehingga pengecualian per akun tetap bisa dibuat.') ?>
 
 <div class="mb-4 inline-flex gap-1 rounded-lg bg-line-100 p-1 text-sm font-medium" data-tabs role="tablist">
-	<button type="button" role="tab" data-tab="tab-role" aria-selected="<?= $tab === 'role' ? 'true' : 'false' ?>" class="rounded-md px-3 py-1.5 text-ink-600 hover:text-ink-700 aria-selected:bg-white aria-selected:text-ink-900 aria-selected:shadow-sm">Per role</button>
-	<button type="button" role="tab" data-tab="tab-akun" aria-selected="<?= $tab === 'akun' ? 'true' : 'false' ?>" class="rounded-md px-3 py-1.5 text-ink-600 hover:text-ink-700 aria-selected:bg-white aria-selected:text-ink-900 aria-selected:shadow-sm">Pengecualian per akun</button>
+	<button type="button" role="tab" data-tab="tab-role" aria-selected="<?= $tab === 'role' ? 'true' : 'false' ?>" class="flex min-h-11 items-center rounded-md px-3 py-1.5 text-ink-600 hover:text-ink-700 aria-selected:bg-white aria-selected:text-ink-900 aria-selected:ring-1 aria-selected:ring-line-300 lg:min-h-0">Per role</button>
+	<button type="button" role="tab" data-tab="tab-akun" aria-selected="<?= $tab === 'akun' ? 'true' : 'false' ?>" class="flex min-h-11 items-center rounded-md px-3 py-1.5 text-ink-600 hover:text-ink-700 aria-selected:bg-white aria-selected:text-ink-900 aria-selected:ring-1 aria-selected:ring-line-300 lg:min-h-0">Pengecualian per akun</button>
 </div>
 
 <!-- ================= Per role ================= -->
@@ -41,7 +41,7 @@ $sel_user = $users[$selected];
 									$on   = in_array($p['kode_fitur'], $role_perms[$key], TRUE);
 									$lock = isset($locked[$key]) && in_array($p['kode_fitur'], $locked[$key], TRUE); ?>
 									<td class="px-4 py-2.5 text-center <?= $focus_role === $key ? 'bg-brand-pink-50/50' : '' ?>">
-										<input type="checkbox" class="h-4 w-4 rounded border-line-300 text-accent focus:ring-brand-pink-600 disabled:opacity-50"
+										<input type="checkbox" class="h-4 w-4 rounded border-line-500 text-accent focus:ring-accent disabled:opacity-50"
 											aria-label="<?= html_escape($r['nama_role'].': '.$p['nama_fitur']) ?>"
 											name="matrix[<?= $key ?>][]" value="<?= $p['kode_fitur'] ?>" data-role="<?= $key ?>" data-initial="<?= $on ? '1' : '0' ?>" <?= $on ? 'checked' : '' ?> <?= $lock ? 'disabled title="Dikunci agar Admin tidak kehilangan akses"' : '' ?>>
 									</td>
@@ -114,7 +114,7 @@ $sel_user = $users[$selected];
 									</td>
 									<td class="px-4 py-2.5 text-center"><?= $from_role ? icon('check', 'mx-auto h-4 w-4 text-ink-600') : '<span class="text-ink-500">—</span>' ?></td>
 									<td class="px-4 py-2.5">
-										<select class="rounded-lg border border-line-200 bg-white py-1.5 pl-2.5 pr-8 text-sm focus:border-brand-pink-600 focus:outline-none focus:ring-2 focus:ring-brand-pink-100" name="override[<?= (int) $p['id'] ?>]" data-ov aria-label="Pengecualian <?= html_escape($p['nama_fitur']) ?>">
+										<select class="<?= UI_CONTROL ?> py-1.5 pl-2.5 pr-8" name="override[<?= (int) $p['id'] ?>]" data-ov aria-label="Pengecualian <?= html_escape($p['nama_fitur']) ?>">
 											<option value="" <?= $ov === '' ? 'selected' : '' ?>>Ikuti role</option>
 											<option value="grant" <?= $ov === 'grant' ? 'selected' : '' ?>>Izinkan</option>
 											<option value="revoke" <?= $ov === 'revoke' ? 'selected' : '' ?>>Cabut</option>

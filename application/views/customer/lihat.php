@@ -126,7 +126,7 @@ $needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['k
 	<section class="<?= UI_CARD ?> lg:col-span-2" data-customer-history>
 		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
 			<h2 class="text-base font-semibold text-ink-900">Kunjungan terakhir</h2>
-			<a href="<?= site_url('logbook').'?'.http_build_query(array('q' => $c['no_hp'], 'dari' => $c['bergabung_pada'])) ?>" class="text-sm font-medium text-accent-strong hover:text-brand-pink-800">Semua di Riwayat LogBook</a>
+			<a href="<?= site_url('logbook').'?'.http_build_query(array('q' => $c['no_hp'], 'dari' => $c['bergabung_pada'])) ?>" class="<?= UI_LINK ?>">Semua di Riwayat LogBook</a>
 		</div>
 		<?php if ( ! $riwayat): ?>
 			<p class="px-5 py-6 text-sm text-ink-600">Belum ada LogBook untuk customer ini.</p>
