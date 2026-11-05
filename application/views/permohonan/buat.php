@@ -13,7 +13,7 @@ $groups = array(
 <?php if ( ! $stores): ?>
 	<section class="<?= UI_CARD ?>"><?= empty_state('Belum ada toko di kota tugas Anda', 'Hubungi Admin untuk mengatur kota tugas dan toko.', 'store') ?></section>
 <?php else: ?>
-<form action="<?= site_url('permohonan/simpan') ?>" data-ajax-form data-reset="false" data-request-form novalidate class="space-y-6">
+<form action="<?= site_url('permohonan/simpan') ?>" data-ajax-form data-reset="false" data-request-form data-guard-unsaved novalidate class="space-y-6">
 	<section class="<?= UI_CARD ?> p-5">
 		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 			<div data-field>

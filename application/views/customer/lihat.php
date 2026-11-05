@@ -24,7 +24,7 @@ $needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['k
 			<?php if ($c['gender']): ?><span><?= html_escape($c['gender']) ?><?= $c['umur'] !== NULL ? ' · '.$c['umur'].' tahun' : '' ?></span><?php endif; ?>
 		</p>
 	</div>
-	<div class="shrink-0"><?= status_badge($c['status']) ?></div>
+	<div class="flex shrink-0 flex-wrap items-center gap-2"><?= status_badge($c['status']) ?><?= back_button() ?></div>
 </section>
 
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">

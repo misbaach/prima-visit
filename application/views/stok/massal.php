@@ -5,15 +5,13 @@
  *           $surat (Stock_request_model::receivable — hanya Barang masuk), $pilih_surat (id surat dari ?surat=, 0 = tanpa)
  */
 $masuk = $jenis === Stock_model::INBOUND;
-$back  = site_url('stok').'?toko='.$store['id'].'&jenis=Jual';
-$other = $masuk ? array('stok/opname', 'Stok opname') : array('stok/masuk', 'Barang masuk');
+$other = $masuk ? array('stok/opname', 'Stok opname', 'adjust') : array('stok/masuk', 'Barang masuk', 'plus');
 ?>
 
 <?= page_header($judul, $masuk
 	? 'Isi jumlah produk yang datang saja, lalu simpan sekali.'
 	: 'Isi hasil hitung fisik. Produk yang dikosongkan tidak diubah.',
-	'<a href="'.$back.'" class="'.UI_BTN.'">'.icon('arrow-left', 'h-4 w-4').' Stok Toko</a>'
-	.'<a href="'.site_url($other[0]).'?toko='.$store['id'].'" class="'.UI_BTN.'">'.$other[1].'</a>') ?>
+	'<a href="'.site_url($other[0]).'?toko='.$store['id'].'" class="'.UI_BTN.'">'.icon($other[2], 'h-4 w-4').' '.$other[1].'</a>') ?>
 
 <form method="get" action="<?= site_url($masuk ? 'stok/masuk' : 'stok/opname') ?>" class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
 	<label for="massal-toko" class="text-sm font-medium text-ink-700">Toko</label>

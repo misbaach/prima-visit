@@ -16,7 +16,7 @@ class Akun extends MY_Controller {
 
 	public function password()
 	{
-		$this->render('akun/password', array('wajib' => $this->user['wajib_ganti_sandi']), array('title' => 'Ganti Password', 'active' => 'password'));
+		$this->render('akun/password', array('wajib' => $this->user['wajib_ganti_sandi']), array('title' => 'Ganti Password', 'active' => 'password', 'breadcrumbs' => array('Akun' => NULL, 'Ganti Password' => NULL)));
 	}
 
 	public function simpan_password()
@@ -33,7 +33,7 @@ class Akun extends MY_Controller {
 	public function pin()
 	{
 		$this->require_perm('permohonan.approve_mr');
-		$this->render('akun/pin', array('diatur' => $this->user['pin_ttd_diatur'], 'punya_ttd' => ! empty($this->user['tanda_tangan_url'])), array('title' => 'PIN TTD', 'active' => 'pin'));
+		$this->render('akun/pin', array('diatur' => $this->user['pin_ttd_diatur'], 'punya_ttd' => ! empty($this->user['tanda_tangan_url'])), array('title' => 'PIN TTD', 'active' => 'pin', 'breadcrumbs' => array('Akun' => NULL, 'PIN TTD' => NULL)));
 	}
 
 	public function simpan_pin()
@@ -54,7 +54,7 @@ class Akun extends MY_Controller {
 			'ttd'        => $this->signature->url($this->user['tanda_tangan_url']),
 			'diperbarui' => $this->user['ttd_diperbarui'],
 			'pemohon'    => $this->can('permohonan.create'),
-		), array('title' => 'Tanda Tangan', 'active' => 'ttd'));
+		), array('title' => 'Tanda Tangan', 'active' => 'ttd', 'breadcrumbs' => array('Akun' => NULL, 'Tanda Tangan' => NULL)));
 	}
 
 	public function simpan_ttd()

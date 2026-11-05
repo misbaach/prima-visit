@@ -19,7 +19,7 @@ class Toko_hari_ini extends MY_Controller {
 		$this->render('toko_hari_ini/index', array(
 			'stores' => $stores, 'today_row' => $today, 'pilihan' => $today ? (int) $today['store_id'] : $this->_suggestion($stores),
 			'lanjut' => (string) $this->session->userdata('after_today_store'),
-		), array('title' => 'Toko Hari Ini', 'active' => 'toko_hari_ini'));
+		), array('title' => 'Toko Hari Ini', 'active' => 'toko_hari_ini', 'breadcrumbs' => FALSE));
 	}
 
 	public function pilih()

@@ -256,10 +256,15 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 		<?php endif; ?>
 
 		<?php if ( ! empty($page['breadcrumbs'])): ?>
-			<nav class="mb-2 flex flex-wrap items-center gap-1 text-xs text-ink-600" aria-label="Breadcrumb">
-				<?php $n = count($page['breadcrumbs']); $k = 0; foreach ($page['breadcrumbs'] as $label => $url): $k++; ?>
-					<?php if ($url): ?><a href="<?= site_url($url) ?>" class="-my-3.5 rounded py-3.5 hover:text-ink-900 hover:underline lg:my-0 lg:py-0"><?= html_escape($label) ?></a><?php else: ?><span class="font-medium text-ink-700" aria-current="page"><?= html_escape($label) ?></span><?php endif; ?>
-					<?php if ($k < $n): ?><?= icon('chevron-right', 'h-3 w-3 text-ink-500') ?><?php endif; ?>
+			<!-- Jejak navigasi (MY_Controller::_breadcrumbs); nama grup menu (tanpa tautan) disembunyikan di HP -->
+			<nav class="mb-2 flex flex-wrap items-center gap-x-1 text-xs text-ink-600" aria-label="Breadcrumb" data-breadcrumb>
+				<?php $n = count($page['breadcrumbs']); $k = 0; foreach ($page['breadcrumbs'] as $label => $url): $k++; $last = $k === $n; ?>
+					<span class="<?= ! $url && ! $last ? 'hidden sm:inline-flex' : 'inline-flex' ?> min-w-0 items-center gap-1">
+						<?php if ($url): ?><a href="<?= site_url($url) ?>" class="-my-3.5 rounded py-3.5 hover:text-ink-900 hover:underline lg:my-0 lg:py-0"><?= html_escape($label) ?></a>
+						<?php elseif ($last): ?><span class="truncate font-medium text-ink-700" aria-current="page"><?= html_escape($label) ?></span>
+						<?php else: ?><span><?= html_escape($label) ?></span><?php endif; ?>
+						<?php if ( ! $last): ?><?= icon('chevron-right', 'h-3 w-3 shrink-0 text-ink-500') ?><?php endif; ?>
+					</span>
 				<?php endforeach; ?>
 			</nav>
 		<?php endif; ?>

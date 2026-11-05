@@ -332,10 +332,42 @@ class MY_Controller extends CI_Controller {
 	protected function render($view, array $data = array(), array $page = array())
 	{
 		$page   = array_merge(array('title' => 'Prima Field', 'active' => NULL, 'breadcrumbs' => array()), $page);
+		$page['breadcrumbs'] = $this->_breadcrumbs($page);
+		$this->load->vars('page_back', self::_back_of($page['breadcrumbs']));   // tombol "Kembali" (back_button / page_header)
 		$layout = array_merge($this->_layout_user(), MY_Model::within($this->region_ids, function () use ($page) { return $this->_layout_page($page); }));
 		$this->load->view('layouts/header', $layout);
 		$this->load->view($view, array_merge($layout, $data));
 		$this->load->view('layouts/footer', $layout);
+	}
+
+	/**
+	 * Jejak navigasi: Beranda › grup menu › halaman menu › halaman ini. $page['breadcrumbs'] (opsional) = jejak setelah grup menu,
+	 * mis. array('Permohonan Produk' => 'permohonan', 'Surat X' => NULL); FALSE = tanpa jejak. Dashboard tidak punya jejak.
+	 */
+	protected function _breadcrumbs(array $page)
+	{
+		if ($page['breadcrumbs'] === FALSE || $page['active'] === 'dashboard') return array();
+		list($heading, $item) = $this->_menu_entry($page['active']);
+		$child = $item && uri_string() !== $item['url'] ? array($item['label'] => $item['url']) : array();
+		$trail = $page['breadcrumbs'] ?: $child + array($page['title'] => NULL);
+		return array('Beranda' => 'dashboard') + ($heading && $heading !== 'Utama' ? array($heading => NULL) : array()) + $trail;
+	}
+
+	/** @return array [judul grup, item menu] untuk kunci menu aktif — [NULL, NULL] bila tidak ada di menu */
+	protected function _menu_entry($key)
+	{
+		$this->config->load('menu', TRUE);
+		foreach ($this->config->item('groups', 'menu') as $heading => $items){
+			foreach ($items as $item) if ($item['key'] === $key) return array($heading, $item);
+		}
+		return array(NULL, NULL);
+	}
+
+	/** Halaman induk = tautan terakhir di jejak selain Beranda; NULL untuk halaman menu (tanpa tombol Kembali) */
+	protected static function _back_of(array $trail)
+	{
+		$urls = array_values(array_filter(array_slice($trail, 1)));
+		return $urls ? end($urls) : NULL;
 	}
 
 	protected function _layout_user()

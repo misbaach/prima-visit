@@ -527,6 +527,21 @@
 		e.preventDefault();
 		confirmAction({ title: 'Ganti toko?', text: 'Isian yang belum disimpan di halaman ini akan hilang.', ok: 'Ganti toko', tone: 'primary', onConfirm: function () { location.href = link.href; } });
 	});
+	/* ---------- Tombol "Kembali" ke halaman induk (back_button) ---------- */
+	// Datang dari halaman induk → history.back() agar filter & posisi gulir induk tetap; ada isian belum disimpan → konfirmasi dulu.
+	document.addEventListener('click', function (e) {
+		var link = e.target.closest('[data-back]');
+		if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+		e.preventDefault();
+		var go = function () {
+			var ref = document.referrer ? new URL(document.referrer) : null, to = new URL(link.href);
+			var page = function (u) { return u.pathname.replace(/^\/index\.php(?=\/|$)/, ''); };   // /index.php/customer = /customer
+			if (ref && ref.origin === to.origin && page(ref) === page(to) && history.length > 1) history.back();
+			else location.href = link.href;
+		};
+		if (document.body.dataset.unsaved) confirmAction({ title: 'Tinggalkan halaman?', text: 'Isian yang belum disimpan di halaman ini akan hilang.', ok: 'Tinggalkan', tone: 'primary', onConfirm: go });
+		else go();
+	});
 	document.addEventListener('click', function (e) {
 		var btn = e.target.closest('[data-toast-title]');
 		if (btn) showToast(btn.title);

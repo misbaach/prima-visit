@@ -97,10 +97,13 @@ Helper: `page_header()` (judul & subjudul **selalu di-escape**), `status_badge()
 
 ## 6. Pola interaksi
 - **Aksi:** primer di kanan; Tolak/Hapus = outline destruktif. Urutan dalam dialog: Batal, lalu aksi.
+- **Baris aksi header halaman** (`page_header` / `back_button()`): **Kembali** (otomatis, paling kiri) → aksi sekunder `UI_BTN` (Rekap, LogBook, **Ekspor Excel/PDF** — ekspor selalu sekunder, ikon `download`) → **satu** aksi utama `UI_BTN_PRIMARY` paling kanan (**Tambah …** / **Input …** / **Buat …** / **Impor …**, ikon `plus`/`upload`). Tiap tombol berikon. Tombol hanya ada bila halaman memang punya aksinya (mis. Ekspor hanya bila ada endpoint ekspor & izinnya) — jangan menambah tombol kosong demi keseragaman.
 - **Konfirmasi:** `data-confirm="…" data-confirm-url="…"`; nada primer (bukan merah) untuk aksi non-destruktif: `data-confirm-tone="primary"`. Dari JS: `confirmAction({title, text, ok, tone, onConfirm})`.
 - **Form:** label di atas input, error di bawah field (otomatis `aria-invalid` + `aria-describedby`), **satu tombol submit per form**, state loading otomatis (spinner + `aria-busy`).
 - **Tabel:** header sticky, kolom aksi paling kanan, angka rata kanan, state kosong lewat `empty_state()`.
 - **Navigasi:** aktif = latar `pink-100` + bilah kiri aksen 3 px + teks tebal + `aria-current="page"`; menu mengikuti permission (role).
+- **Jejak navigasi (breadcrumb)** otomatis di semua halaman kecuali Dashboard & gerbang *Toko hari ini* (`MY_Controller::_breadcrumbs`, dari `config/menu.php`): *Beranda › grup menu › halaman menu › halaman ini*. Nama grup (tanpa tautan) disembunyikan di HP; hanya halaman ini yang `aria-current`. Halaman anak cukup memberi `'breadcrumbs' => array('Induk' => 'url', 'Judul' => NULL)` bila induknya bukan halaman menu aktif.
+- **Kembali** = halaman induk di jejak (bukan `history.back()` buta): tombol otomatis hanya di halaman anak (detail, form, rekap); bila pengguna datang dari induk, JS memakai `history.back()` agar filter & posisi gulir induk tetap; ada isian `[data-guard-unsaved]` yang belum disimpan → konfirmasi dulu. Jangan menulis tombol kembali manual di view.
 - **Data di `<script>`:** selalu `js_json()`; HTML yang dirakit JS memakai `escapeHtml()`.
 - **Dropdown panjang / data bertingkat** (mis. provinsi → kab/kota → kecamatan): `<select data-combobox data-placeholder="Cari…" data-empty="Pilih … dulu">` — otomatis menjadi combobox ARIA (ketik untuk mencari, ↑↓ Enter Esc). Select asli tetap menyimpan nilai; setelah mengganti opsi panggil `select._cb.refresh()`.
 - **Pilihan tunggal ≤ 4 opsi** (mis. kondisi tester): radio berbentuk kartu 2 kolom, min. 40 px, terpilih = `border-accent` + `bg-brand-pink-50` (`has-[:checked]:`), dikelompokkan `fieldset` + `legend`.
