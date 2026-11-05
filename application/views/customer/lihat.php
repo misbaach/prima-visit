@@ -144,7 +144,7 @@ $needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['k
 					<p class="mt-0.5 text-sm text-ink-600"><?= html_escape($lb['topik_edukasi']) ?></p>
 					<div class="mt-1.5 flex flex-wrap gap-1.5">
 						<?php foreach ($lb['items_view'] as $it): ?>
-							<span class="inline-flex items-center gap-1 rounded bg-line-100 px-1.5 py-0.5 text-xs text-ink-600"><?= type_badge($it['jenis']) ?> <?= $it['jumlah'] === NULL ? '' : $it['jumlah'].'× ' ?><?= html_escape(nama_ringkas($it['produk'])) ?></span>
+							<span class="inline-flex items-center gap-1.5 rounded bg-line-100 px-1.5 py-0.5 text-sm text-ink-700" title="<?= html_escape($it['produk']) ?>"><?= type_badge($it['jenis']) ?> <?= $it['jumlah'] === NULL ? '' : $it['jumlah'].'× ' ?><?= html_escape(nama_ringkas($it['produk'])) ?></span>
 						<?php endforeach; ?>
 					</div>
 					</div>

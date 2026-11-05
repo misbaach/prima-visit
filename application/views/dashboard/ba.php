@@ -67,16 +67,16 @@
 		<!-- Statistik singkat -->
 		<section class="grid grid-cols-3 gap-3" aria-label="Ringkasan hari ini">
 			<div class="<?= UI_CARD ?> p-4">
-				<p class="text-xs text-ink-600">Customer</p>
-				<p class="mt-1 text-2xl font-semibold text-ink-900"><?= $stats['customer'] ?></p>
+				<p class="truncate text-sm text-ink-600">Customer</p>
+				<p class="mt-1 text-2xl font-semibold text-ink-900 tabular"><?= $stats['customer'] ?></p>
 			</div>
 			<div class="<?= UI_CARD ?> p-4">
-				<p class="text-xs text-ink-600">Produk terjual</p>
-				<p class="mt-1 text-2xl font-semibold text-ink-900"><?= $stats['terjual'] ?></p>
+				<p class="truncate text-sm text-ink-600" title="Produk terjual">Terjual</p>
+				<p class="mt-1 text-2xl font-semibold text-ink-900 tabular"><?= $stats['terjual'] ?> <span class="text-sm font-normal text-ink-600">unit</span></p>
 			</div>
 			<div class="<?= UI_CARD ?> p-4">
-				<p class="text-xs text-ink-600">Sample terpakai</p>
-				<p class="mt-1 text-2xl font-semibold text-ink-900"><?= $stats['sample'] ?></p>
+				<p class="truncate text-sm text-ink-600" title="Sample terpakai">Sample</p>
+				<p class="mt-1 text-2xl font-semibold text-ink-900 tabular"><?= $stats['sample'] ?> <span class="text-sm font-normal text-ink-600">sachet</span></p>
 			</div>
 		</section>
 
@@ -110,7 +110,7 @@
 						<p class="mt-2 text-sm text-ink-600"><?= html_escape($lb['topik_edukasi']) ?></p>
 						<div class="mt-2 flex flex-wrap gap-1.5">
 							<?php foreach ($lb['items_view'] as $it): ?>
-								<span class="inline-flex items-center gap-1 rounded bg-line-100 px-1.5 py-0.5 text-xs text-ink-600"><?= type_badge($it['jenis']) ?> <?= $it['jumlah'] === NULL ? '' : $it['jumlah'].'× ' ?><?= html_escape($it['produk']) ?></span>
+								<span class="inline-flex items-center gap-1.5 rounded bg-line-100 px-1.5 py-0.5 text-sm text-ink-700" title="<?= html_escape($it['produk']) ?>"><?= type_badge($it['jenis']) ?> <?= $it['jumlah'] === NULL ? '' : $it['jumlah'].'× ' ?><?= html_escape(nama_ringkas($it['produk'])) ?></span>
 							<?php endforeach; ?>
 						</div>
 					</li>

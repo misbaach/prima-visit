@@ -5,8 +5,8 @@
  */
 $actions = $can_create ? '<a href="'.site_url('permohonan/buat').'" class="'.UI_BTN_PRIMARY.'">'.icon('plus', 'h-4 w-4').' Buat Surat Permohonan</a>' : '';
 $subtitle = $own
-	? 'Surat permohonan tester, sample, dan produk jual Anda. Surat produk jual perlu tanda tangan toko setelah disetujui.'
-	: 'Surat permohonan dari Beauty Advisor'.($wilayah && $wilayah['nama'] ? ' wilayah '.$wilayah['nama'] : '').'. Tester & sample: Team Leader → Manager Retail (kota tanpa Team Leader: langsung Manager Retail). Produk jual: + Admin Wilayah → tanda tangan toko → email distributor.';
+	? 'Surat tester, sample & produk jual Anda. Produk jual perlu tanda tangan toko setelah disetujui.'
+	: 'Surat dari Beauty Advisor'.($wilayah && $wilayah['nama'] ? ' wilayah '.$wilayah['nama'] : '').'. Alur tiap surat tampil di linimasa halamannya.';
 $tabs = array();
 if ($aksi) $tabs['aksi'] = 'Perlu tindakan';
 $tabs += array('' => 'Semua', 'Menunggu' => 'Diproses', 'Disetujui' => 'Disetujui', 'Ditolak' => 'Ditolak');

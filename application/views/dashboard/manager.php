@@ -248,11 +248,11 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 
 		<dl class="mt-6 grid grid-cols-2 gap-3 border-t border-line-200 pt-4">
 			<div>
-				<dt class="text-xs text-ink-600">Terjual hari ini</dt>
+				<dt class="text-sm text-ink-600">Terjual hari ini</dt>
 				<dd class="mt-0.5 text-lg font-semibold text-ink-900"><?= $kpi['sales_today'] ?> <span class="text-sm font-normal text-ink-500">unit</span></dd>
 			</div>
 			<div>
-				<dt class="text-xs text-ink-600">Sample terpakai</dt>
+				<dt class="text-sm text-ink-600">Sample terpakai</dt>
 				<dd class="mt-0.5 text-lg font-semibold text-ink-900"><?= $kpi['sample_today'] ?> <span class="text-sm font-normal text-ink-500">sachet</span></dd>
 			</div>
 		</dl>

@@ -63,12 +63,14 @@ Selalu lewat `status_badge($status)`. Jenis produk (`type_badge`) memakai badge 
 - **Plus Jakarta Sans** (Tokotype, Indonesia) — seluruh UI termasuk judul & wordmark; angka tabel `.tabular`.
 - Hierarki lewat **ukuran & bobot**, bukan keluarga kedua. `h1` otomatis bobot 700 + tracking −0,02em (`app.css`).
 - Label dan header tabel **sentence case** — tanpa `uppercase` + `tracking-wide` (eyebrow kapital).
+- **Subjudul halaman** = konteks (cakupan, periode, aturan inti) maks. ±2 baris di HP 390px — penjelasan alur ada di linimasa/halamannya, bukan di subjudul.
 
 | Elemen | Ukuran |
 |---|---|
 | Judul halaman (`h1`, bobot 700) | 24 px |
 | Judul seksi | 16 px semibold |
-| Isi & tabel | 14 px |
+| Isi & tabel, **label angka KPI**, isi chip produk (nama via `nama_ringkas()`, lengkap di `title`) | 14 px |
+| Meta: cap waktu, header tabel, badge, sumbu grafik, bantuan isian, catatan kaki | 12 px |
 | Input | 16 px di layar kecil (cegah zoom iOS), 14 px ≥ sm |
 | Minimum | 12 px (`text-xs`) — tidak ada 10–11 px |
 

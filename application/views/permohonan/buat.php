@@ -7,8 +7,8 @@ $groups = array(
 );
 ?>
 
-<?= page_header('Buat Surat Permohonan', ($tanpa_tl ? 'Kota Anda belum punya Team Leader, jadi surat langsung divalidasi Manager Retail' : 'Surat divalidasi Team Leader lalu Manager Retail')
-	.'; surat berisi Produk Jual juga divalidasi Admin Wilayah dan ditandatangani pihak toko. Anda mendapat notifikasi di setiap tahap penting.') ?>
+<?= page_header('Buat Surat Permohonan', ($tanpa_tl ? 'Kota Anda belum punya Team Leader: surat langsung ke Manager Retail.' : 'Divalidasi Team Leader lalu Manager Retail.')
+	.' Produk Jual: + Admin Wilayah & tanda tangan toko.') ?>
 
 <?php if ( ! $stores): ?>
 	<section class="<?= UI_CARD ?>"><?= empty_state('Belum ada toko di kota tugas Anda', 'Hubungi Admin untuk mengatur kota tugas dan toko.', 'store') ?></section>

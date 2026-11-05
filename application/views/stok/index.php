@@ -19,7 +19,7 @@
 		: '');
 ?>
 
-<?= page_header('Stok Toko', 'Stok Produk Jual per toko berkurang otomatis dari penjualan di LogBook. Tester cukup dicatat kondisinya; Sample tidak dicatat stoknya.', $actions) ?>
+<?= page_header('Stok Toko', 'Stok Produk Jual berkurang otomatis dari LogBook. Tester cukup dicatat kondisinya.', $actions) ?>
 
 <!-- Pilih toko -->
 <form method="get" action="<?= site_url('stok') ?>" class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center">

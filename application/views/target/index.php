@@ -23,7 +23,7 @@ $actions = $prev_count
 	: '';
 ?>
 
-<?= page_header('Target & KPI', 'Target bulanan per toko dan per Beauty Advisor. Setiap toko/BA boleh punya target berbeda; kolom kosong = tidak ada target untuk KPI itu.', $actions) ?>
+<?= page_header('Target & KPI', 'Target bulanan per toko & per BA. Kolom kosong = tanpa target untuk KPI itu.', $actions) ?>
 
 <!-- Periode, tab, filter -->
 <div class="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
