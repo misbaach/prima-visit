@@ -76,7 +76,7 @@ class Permohonan extends MY_Controller {
 		$this->json_ok('Surat '.$request['nomor'].' tercatat diterima'.($n ? ' — '.$n.' tester baru berkondisi "Masih banyak".' : '.'), array('reload' => TRUE));
 	}
 
-	/** Link persetujuan tanpa login untuk Manager Retail (dikirim lewat WhatsApp); link lama surat ini hangus */
+	/** Link persetujuan tanpa login untuk Manager Retail (disalin & dikirim sendiri); ditolak bila surat ini masih punya link aktif */
 	public function buat_link($id = 0)
 	{
 		$this->require_post();
@@ -84,8 +84,9 @@ class Permohonan extends MY_Controller {
 		if ( ! $this->_can_link($request)) return $this->json_error('Anda tidak bisa membuat link untuk surat ini.', array(), 403);
 		$this->load->model('approval_link_model');
 		$link = $this->approval_link_model->create($request, (int) $this->input->post('mr_id'), $this->user['id']);
-		$this->json_ok('Link untuk '.$link['mr']['nama_lengkap'].' dibuat — berlaku sampai '.tanggal_indo($link['berlaku_sampai'], 'short').' '.substr($link['berlaku_sampai'], 11, 5).'.',
-			array('link' => $link['url'], 'wa' => $this->_whatsapp_url($request, $link)));
+		$until = tanggal_indo($link['berlaku_sampai'], 'short').' '.substr($link['berlaku_sampai'], 11, 5);
+		$this->json_ok('Link untuk '.$link['mr']['nama_lengkap'].' dibuat — salin lalu kirim ke Manager Retail.',
+			array('link' => $link['url'], 'info' => 'Link aktif untuk '.$link['mr']['nama_lengkap'].' · berlaku sampai '.$until));
 	}
 
 	/** Foto lampiran (surat manual / kondisi tester) — hanya bagi yang boleh melihat surat ini */
@@ -263,16 +264,6 @@ class Permohonan extends MY_Controller {
 	{
 		$this->load->model('approval_link_model');
 		return array('kandidat' => $this->approval_link_model->candidates($request), 'aktif' => $this->approval_link_model->active_for($request['id']));
-	}
-
-	/** wa.me dengan pesan siap kirim; ke nomor MR bila tercatat, selain itu pengirim memilih kontak sendiri */
-	protected function _whatsapp_url(array $request, array $link)
-	{
-		$until = tanggal_indo($link['berlaku_sampai'], 'short').' '.substr($link['berlaku_sampai'], 11, 5);
-		$text  = 'Halo '.$link['mr']['nama_lengkap'].', mohon persetujuan surat permohonan '.$request['nomor'].' ('.$request['nama_toko'].', '.$request['nama_kota'].').'
-			."\nBuka link berikut dan masukkan PIN TTD Anda (berlaku sampai ".$until.', sekali pakai):'."\n".$link['url'];
-		$hp = normalize_hp((string) $link['mr']['no_hp']);
-		return 'https://wa.me/'.($hp !== '' ? '62'.substr($hp, 1) : '').'?text='.rawurlencode($text);
 	}
 
 	protected function _decide($id, $verdict)

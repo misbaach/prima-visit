@@ -4,8 +4,9 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * Link persetujuan tanpa login untuk Manager Retail (migrasi 038). Dibuat dari halaman surat yang menunggu MR, disalin lalu dikirim
- * lewat WhatsApp. Hanya hash SHA-256 token yang disimpan. Berlaku 48 jam, sekali pakai, wajib PIN TTD milik MR;
- * batal bila dibuat link baru untuk surat itu atau PIN salah MAX_WRONG_PIN kali. Keputusan diteruskan ke
+ * sendiri (mis. chat WhatsApp pribadi). Hanya hash SHA-256 token yang disimpan; token diturunkan dari baris link + kunci rahasia
+ * server (token()), jadi link aktif bisa disalin ulang dari halaman surat. Berlaku 48 jam, sekali pakai, wajib PIN TTD milik MR.
+ * Satu link aktif per surat: link baru baru bisa dibuat setelah link itu kedaluwarsa, dipakai, atau hangus (PIN salah MAX_WRONG_PIN kali). Keputusan diteruskan ke
  * Request_approval_model::decide atas nama MR (izin, tanda tangan & tahap diperiksa seperti biasa) dan ditandai "lewat link".
  *
  * @property Pin_model              $pin_model
@@ -31,15 +32,51 @@ class Approval_link_model extends MY_Model {
 	 */
 	public function create(array $request, $mr_id, $creator_id)
 	{
-		$mr    = $this->_eligible_mr($request, $mr_id);
-		$token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-		$until = date('Y-m-d H:i:s', time() + self::LIFETIME);
-		$this->_transaction(function () use ($request, $mr, $token, $until, $creator_id) {
-			$this->_revoke_active($request['id']);
-			$this->db->insert('approval_links', array('request_id' => (int) $request['id'], 'user_id' => (int) $mr['id'], 'token_hash' => hash('sha256', $token),
-				'dibuat_oleh' => (int) $creator_id, 'dibuat_pada' => date('Y-m-d H:i:s'), 'berlaku_sampai' => $until));
-		}, 'Gagal membuat link persetujuan.');
-		return array('url' => site_url('ttd/'.$token), 'berlaku_sampai' => $until, 'mr' => $mr);
+		$mr   = $this->_eligible_mr($request, $mr_id);
+		$link = array('request_id' => (int) $request['id'], 'user_id' => (int) $mr['id'], 'token_hash' => hash('sha256', random_bytes(32)),   // sementara, diganti setelah id ada
+			'dibuat_oleh' => (int) $creator_id, 'dibuat_pada' => date('Y-m-d H:i:s'), 'berlaku_sampai' => date('Y-m-d H:i:s', time() + self::LIFETIME));
+		$link = $this->_transaction(function () use ($link) { return $this->_insert_link($link); }, 'Gagal membuat link persetujuan.');
+		return array('url' => self::url($link), 'berlaku_sampai' => $link['berlaku_sampai'], 'mr' => $mr);
+	}
+
+	/** Surat dikunci dulu agar dua klik bersamaan tidak menghasilkan dua link aktif */
+	protected function _insert_link(array $link)
+	{
+		$this->db->select('id')->where('id', $link['request_id']);
+		$this->_get_for_update('stock_requests');
+		$this->_refuse_if_active($link['request_id']);
+		$this->db->insert('approval_links', $link);
+		$link['id']         = (int) $this->db->insert_id();
+		$link['token_hash'] = hash('sha256', self::token($link));
+		$this->db->where('id', $link['id'])->update('approval_links', array('token_hash' => $link['token_hash']));
+		return $link;
+	}
+
+	/** Link aktif yang bisa disalin ulang menahan pembuatan link baru; link lama (token acak, sebelum token turunan) dibatalkan saja */
+	protected function _refuse_if_active($request_id)
+	{
+		$active = $this->active_for($request_id);
+		if ($active && $active['url']){
+			throw new Domain_exception('Link untuk '.$active['mr_nama'].' masih aktif. Salin link itu; link baru bisa dibuat setelah kedaluwarsa, dipakai, atau hangus.', array(), array(), 409);
+		}
+		$this->_revoke_active($request_id);
+	}
+
+	/** Token 43 karakter = HMAC(kunci server, baris link); dipisahkan dari tanda tangan foto kulit oleh awalan 'ttd-link|' */
+	public static function token(array $link)
+	{
+		require_once APPPATH.'libraries/Skin_photo_url.php';   // kunci rahasia acak server (cache/skin-photo.key)
+		$key = Skin_photo_url::key();
+		if (strlen($key) !== 64) throw new RuntimeException('Kunci rahasia link TTD tidak tersedia (folder cache tidak bisa ditulis).');   // tanpa kunci = token bisa ditebak
+		$data = 'ttd-link|'.$link['id'].'|'.$link['request_id'].'|'.$link['user_id'].'|'.$link['dibuat_pada'];
+		return rtrim(strtr(base64_encode(hash_hmac('sha256', $data, $key, TRUE)), '+/', '-_'), '=');
+	}
+
+	/** @return string|NULL URL link; NULL bila token tidak bisa diturunkan ulang (link lama / kunci server berganti) */
+	public static function url(array $link)
+	{
+		$token = self::token($link);
+		return hash_equals($link['token_hash'], hash('sha256', $token)) ? site_url('ttd/'.$token) : NULL;
 	}
 
 	/** Manager Retail penanggung jawab surat (aktif) — pilihan penerima link + apakah sudah punya PIN & tanda tangan */
@@ -68,13 +105,14 @@ class Approval_link_model extends MY_Model {
 			->update('approval_links', array('dibatalkan_pada' => date('Y-m-d H:i:s')));
 	}
 
-	/** Link aktif terbaru surat ini (untuk info di halaman surat); token tidak bisa ditampilkan ulang */
+	/** @return array|NULL link aktif terbaru surat ini + url (untuk disalin ulang di halaman surat) */
 	public function active_for($request_id)
 	{
-		return $this->db->select('l.id, l.dibuat_pada, l.berlaku_sampai, u.nama_lengkap AS mr_nama, c.nama_lengkap AS pembuat')->from('approval_links l')
-			->join('users u', 'u.id = l.user_id')->join('users c', 'c.id = l.dibuat_oleh')->where('l.request_id', (int) $request_id)
+		$row = $this->db->select('l.id, l.request_id, l.user_id, l.token_hash, l.dibuat_pada, l.berlaku_sampai, u.nama_lengkap AS mr_nama, c.nama_lengkap AS pembuat')
+			->from('approval_links l')->join('users u', 'u.id = l.user_id')->join('users c', 'c.id = l.dibuat_oleh')->where('l.request_id', (int) $request_id)
 			->where('l.dipakai_pada IS NULL', NULL, FALSE)->where('l.dibatalkan_pada IS NULL', NULL, FALSE)->where('l.berlaku_sampai >', date('Y-m-d H:i:s'))
 			->order_by('l.id DESC')->limit(1)->get()->row_array();
+		return $row ? $row + array('url' => self::url($row)) : NULL;
 	}
 
 	/** @return array|NULL link + mr_nama + state (aktif | dipakai | kedaluwarsa | batal | selesai = surat sudah tidak menunggu MR) */
