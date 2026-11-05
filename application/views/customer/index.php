@@ -13,7 +13,7 @@ $cards = array(
 $actions = $can_export ? '<a href="'.site_url('customer/export').'?'.http_build_query($q).'" class="'.UI_BTN.'">'.icon('download', 'h-4 w-4').' Ekspor Excel</a>' : '';
 ?>
 
-<?= page_header('Data Customer', 'Semua customer se-Indonesia: kode, asal bergabung, toko yang pernah didatangi, dan aktivitasnya. Kode customer = KOTA-TOKO-NOMOR tempat ia pertama bergabung.', $actions) ?>
+<?= page_header('Data Customer', 'Customer se-Indonesia & toko yang didatanginya. Kode = KOTA-TOKO-NOMOR.', $actions) ?>
 
 <!-- Ringkasan status (sekaligus filter) -->
 <nav class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Filter status customer">

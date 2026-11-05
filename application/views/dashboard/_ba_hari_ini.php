@@ -15,7 +15,7 @@ $log_url = function ($ba_id = NULL) use ($today) { return site_url('logbook').'?
 			<h2 id="ba-today-title" class="text-base font-semibold text-ink-900">Aktivitas BA hari ini</h2>
 			<p class="text-sm text-ink-600"><?= $ba_today ? $placed.' dari '.count($ba_today).' BA sudah memilih toko · '.$working.' mencatat LogBook' : 'Belum ada BA aktif' ?></p>
 		</div>
-		<a href="<?= $log_url() ?>" class="text-sm font-medium text-accent-strong hover:text-brand-pink-800">LogBook hari ini</a>
+		<a href="<?= $log_url() ?>" class="<?= UI_LINK ?>">LogBook hari ini</a>
 	</div>
 	<?php if ($ba_today): ?>
 	<ul class="grid grid-cols-1 divide-y divide-line-100 sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-3">
@@ -28,12 +28,12 @@ $log_url = function ($ba_id = NULL) use ($today) { return site_url('logbook').'?
 						<?php if ($b['logbook']): ?>
 							<span class="block truncate text-brand-mint-800"><?= $b['logbook'] ?> customer · <?= html_escape($b['posisi'] ?: $b['toko']) ?></span>
 						<?php elseif ($b['posisi']): ?>
-							<span class="block truncate text-ink-700" data-ba-posisi>Di <?= html_escape($b['posisi']) ?> sejak <?= $b['jam_pilih'] ?> · belum ada LogBook</span>
+							<span class="block truncate text-ink-700" data-ba-posisi>Di <?= html_escape($b['posisi']) ?> · belum ada LogBook</span>
 						<?php else: ?>
 							<span class="block truncate text-brand-peach-800" data-ba-posisi>Belum memilih toko hari ini</span>
 						<?php endif; ?>
 					</span>
-					<?php if ($b['logbook']): ?><span class="shrink-0 text-right text-xs text-ink-500"><span class="block">terakhir</span><span class="tabular text-ink-700"><?= $b['terakhir'] ?></span></span><?php endif; ?>
+					<?php if ($b['logbook'] || $b['posisi']): ?><span class="w-14 shrink-0 text-right text-xs text-ink-500"><span class="block"><?= $b['logbook'] ? 'terakhir' : 'sejak' ?></span><span class="tabular text-ink-700"><?= $b['logbook'] ? $b['terakhir'] : $b['jam_pilih'] ?></span></span><?php endif; ?>
 				</a>
 			</li>
 		<?php endforeach; ?>

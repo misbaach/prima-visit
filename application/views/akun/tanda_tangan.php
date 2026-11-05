@@ -3,7 +3,7 @@
 // Latar kotak-kotak: memperlihatkan bagian transparan tanda tangan (fungsional, bukan dekorasi)
 $checker = 'bg-[linear-gradient(45deg,#F1EFF0_25%,transparent_25%,transparent_75%,#F1EFF0_75%),linear-gradient(45deg,#F1EFF0_25%,transparent_25%,transparent_75%,#F1EFF0_75%)] bg-[length:18px_18px] bg-[position:0_0,9px_9px]';
 $guna    = $pemohon ? 'mengirim' : 'menyetujui';
-$tab     = 'flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded px-3 text-ink-600 hover:text-ink-900 aria-selected:bg-white aria-selected:font-semibold aria-selected:text-ink-900 aria-selected:ring-1 aria-selected:ring-line-300 sm:flex-none';
+$tab     = 'flex min-h-11 lg:min-h-10 flex-1 items-center justify-center gap-1.5 rounded px-3 text-ink-600 hover:text-ink-900 aria-selected:bg-white aria-selected:font-semibold aria-selected:text-ink-900 aria-selected:ring-1 aria-selected:ring-line-300 sm:flex-none';
 ?>
 
 <?= page_header('Tanda Tangan', $pemohon

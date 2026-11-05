@@ -14,7 +14,7 @@ $actions = '<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#u
 				<span class="text-2xl font-semibold text-ink-900"><?= isset($role_count[$key]) ? $role_count[$key] : 0 ?></span>
 			</div>
 			<p class="mt-3 text-sm text-ink-600"><?= html_escape($r['deskripsi']) ?></p>
-			<a href="<?= site_url('permission').'?role='.$key ?>" class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800"><?= count($role_perms[$key]) ?> permission <?= icon('chevron-right', 'h-4 w-4') ?></a>
+			<a href="<?= site_url('permission').'?role='.$key ?>" class="<?= UI_LINK ?> mt-1"><?= count($role_perms[$key]) ?> permission <?= icon('chevron-right', 'h-4 w-4') ?></a>
 		</div>
 	<?php endforeach; ?>
 </section>
@@ -62,15 +62,15 @@ $actions = '<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#u
 						<td class="<?= UI_TD ?> whitespace-nowrap text-ink-700"><?= $u['role'] === 'admin_wilayah' ? ($u['provinsi'] ? 'Prov. '.html_escape($u['provinsi']) : '<span class="text-ink-500">Belum diatur</span>') : html_escape($u['kota']) ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap">
 							<?php if ($u['override']): ?>
-								<a href="<?= site_url('permission').'?tab=akun&user='.$u['id'] ?>" class="inline-flex items-center gap-1 rounded-full bg-brand-peach-50 px-2 py-0.5 text-xs font-medium text-brand-peach-800 ring-1 ring-inset ring-brand-peach-700/20 hover:bg-brand-peach-100"><?= icon('key', 'h-3.5 w-3.5') ?><?= $u['override'] ?> khusus</a>
+								<a href="<?= site_url('permission').'?tab=akun&user='.$u['id'] ?>" class="group -my-3 inline-flex py-3 lg:my-0 lg:py-0"><span class="inline-flex items-center gap-1 rounded-full bg-brand-peach-50 px-2 py-0.5 text-xs font-medium text-brand-peach-800 ring-1 ring-inset ring-brand-peach-700/20 group-hover:bg-brand-peach-100"><?= icon('key', 'h-3.5 w-3.5') ?><?= $u['override'] ?> khusus</span></a>
 							<?php else: ?><span class="text-xs text-ink-500">Ikuti role</span><?php endif; ?>
 						</td>
 						<td class="<?= UI_TD ?> whitespace-nowrap text-ink-600"><?= tanggal_indo($u['dibuat_pada'], 'short') ?> <?= date('Y', strtotime($u['dibuat_pada'])) ?></td>
 						<td class="<?= UI_TD ?>">
-							<label class="relative inline-flex items-center <?= $me ? 'cursor-not-allowed opacity-50' : 'cursor-pointer' ?>" title="<?= $me ? 'Tidak bisa menonaktifkan akun sendiri' : 'Aktif / nonaktif' ?>">
+							<label class="inline-flex min-h-11 min-w-11 items-center <?= $me ? 'cursor-not-allowed opacity-50' : 'cursor-pointer' ?>" title="<?= $me ? 'Tidak bisa menonaktifkan akun sendiri' : 'Aktif / nonaktif' ?>">
 								<input type="checkbox" class="peer sr-only" <?= $u['status_aktif'] ? 'checked' : '' ?> <?= $me ? 'disabled' : '' ?> data-toggle-active="<?= $u['id'] ?>" data-name="<?= html_escape($u['nama_lengkap']) ?>">
-								<span class="h-5 w-9 rounded-full bg-line-500 transition peer-checked:bg-brand-mint-700"></span>
-								<span class="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition peer-checked:translate-x-4"></span>
+								<!-- Area sentuh 44px (label); sakelar 36×20 di dalamnya -->
+								<span class="relative h-5 w-9 rounded-full bg-line-500 transition peer-checked:bg-brand-mint-700 peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2 peer-checked:[&>span]:translate-x-4"><span class="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition"></span></span>
 								<span class="sr-only">Status aktif <?= html_escape($u['nama_lengkap']) ?></span>
 							</label>
 						</td>

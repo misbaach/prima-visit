@@ -10,8 +10,8 @@ $other = $masuk ? array('stok/opname', 'Stok opname') : array('stok/masuk', 'Bar
 ?>
 
 <?= page_header($judul, $masuk
-	? 'Isi jumlah yang diterima untuk produk yang datang saja, lalu simpan sekali. Stok toko langsung bertambah.'
-	: 'Hitung fisik barang di toko, lalu isi jumlahnya. Produk yang dikosongkan tidak diubah; selisih terlihat sebelum disimpan.',
+	? 'Isi jumlah produk yang datang saja, lalu simpan sekali.'
+	: 'Isi hasil hitung fisik. Produk yang dikosongkan tidak diubah.',
 	'<a href="'.$back.'" class="'.UI_BTN.'">'.icon('arrow-left', 'h-4 w-4').' Stok Toko</a>'
 	.'<a href="'.site_url($other[0]).'?toko='.$store['id'].'" class="'.UI_BTN.'">'.$other[1].'</a>') ?>
 

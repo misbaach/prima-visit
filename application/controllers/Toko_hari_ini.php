@@ -13,11 +13,12 @@ class Toko_hari_ini extends MY_Controller {
 	public function index()
 	{
 		if ( ! Daily_store_model::applies_to($this->user)) redirect('dashboard');
+		$this->_remember_return((string) $this->input->get('kembali'));
 		$stores = $this->daily_store_model->stores_for($this->user);
 		$today  = $this->daily_store_model->today($this->user['id']);
 		$this->render('toko_hari_ini/index', array(
 			'stores' => $stores, 'today_row' => $today, 'pilihan' => $today ? (int) $today['store_id'] : $this->_suggestion($stores),
-			'lanjut' => (bool) $this->session->userdata('after_today_store'),
+			'lanjut' => (string) $this->session->userdata('after_today_store'),
 		), array('title' => 'Toko Hari Ini', 'active' => 'toko_hari_ini'));
 	}
 
@@ -29,6 +30,12 @@ class Toko_hari_ini extends MY_Controller {
 		$next = (string) $this->session->userdata('after_today_store');
 		$this->session->unset_userdata('after_today_store');
 		$this->json_ok('Toko hari ini: '.$row['nama_toko'].'. Selamat bertugas!', array('redirect' => site_url($next !== '' ? $next : 'dashboard')));
+	}
+
+	/** Halaman asal tautan "Ganti" (path internal saja, mis. logbook/tambah) — dibuka lagi setelah memilih */
+	protected function _remember_return($path)
+	{
+		if (preg_match('#^[a-z][a-z0-9_/-]{0,80}$#', $path)) $this->session->set_userdata('after_today_store', $path);
 	}
 
 	/** Saran: toko yang terakhir dipilih, lalu (BA) toko LogBook terakhir; harus masih ada di daftar */

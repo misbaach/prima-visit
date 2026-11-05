@@ -3,7 +3,7 @@
 $actions = $can_import ? '<a href="'.site_url('analisis-kulit/tambah').'" class="'.UI_BTN_PRIMARY.'">'.icon('upload', 'h-4 w-4').' Impor laporan LineVu</a>' : '';
 ?>
 
-<?= page_header('Analisis Kulit', 'Satu baris per customer — kondisi kulit terakhirnya. Buka untuk melihat detail dan membandingkan dengan pemeriksaan sebelumnya.', $actions) ?>
+<?= page_header('Analisis Kulit', 'Kondisi kulit terakhir tiap customer. Buka untuk detail & perbandingan.', $actions) ?>
 
 <section class="<?= UI_CARD ?>">
 	<form method="get" action="<?= site_url('analisis-kulit') ?>" class="flex flex-col gap-2 border-b border-line-200 p-4 sm:flex-row">

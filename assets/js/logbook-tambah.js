@@ -130,7 +130,7 @@
 						+ '<span class="min-w-0 flex-1"><span class="block truncate font-medium text-ink-900" title="' + escapeHtml(f.kode + ' · ' + f.nama) + '">' + escapeHtml(f.nama) + '</span>'
 						+ '<span class="block text-xs text-ink-600">' + f.kali + '× dibeli · terakhir ' + escapeHtml(f.terakhir) + '</span></span>'
 						+ (ada
-							? '<button type="button" class="inline-flex min-h-[36px] shrink-0 items-center rounded-md border border-line-300 px-2.5 text-sm font-medium text-accent-strong hover:border-accent hover:bg-brand-pink-50" data-buy-again="' + f.id + '" aria-label="Beli lagi ' + escapeHtml(f.nama) + '">+ Beli lagi</button>'
+							? '<button type="button" class="inline-flex min-h-11 lg:min-h-9 shrink-0 items-center rounded-md border border-line-300 px-2.5 text-sm font-medium text-accent-strong hover:border-accent hover:bg-brand-pink-50" data-buy-again="' + f.id + '" aria-label="Beli lagi ' + escapeHtml(f.nama) + '">+ Beli lagi</button>'
 							: '<span class="shrink-0 text-xs text-ink-500">Stok habis</span>')
 						+ '</li>';
 				}).join('');
@@ -478,7 +478,7 @@
 			refreshPurchaseOptions();
 			var lines = [];
 			var success = page.querySelector('[data-success]');
-			var picker = document.querySelector('[data-store-picker]'), toko = picker ? picker.selectedOptions[0].textContent.split(' — ')[0] : '';
+			var picker = document.querySelector('[data-store-name]'), toko = picker ? picker.textContent.trim() : '';
 			success.querySelector('[data-success-text]').textContent = '#' + json.id + ' · ' + form.nama_customer.value + ' · ' + form.jam_kunjungan.value + (toko ? ' · ' + toko : '') + ' · ' + n + ' produk dicatat.';
 			success.querySelector('[data-success-stock]').innerHTML = lines.join('');
 			form.classList.add('hidden');

@@ -7,8 +7,8 @@ $groups = array(
 );
 ?>
 
-<?= page_header('Buat Surat Permohonan', ($tanpa_tl ? 'Kota Anda belum punya Team Leader, jadi surat langsung divalidasi Manager Retail' : 'Surat divalidasi Team Leader lalu Manager Retail')
-	.'; surat berisi Produk Jual juga divalidasi Admin Wilayah dan ditandatangani pihak toko. Anda mendapat notifikasi di setiap tahap penting.') ?>
+<?= page_header('Buat Surat Permohonan', ($tanpa_tl ? 'Kota Anda belum punya Team Leader: surat langsung ke Manager Retail.' : 'Divalidasi Team Leader lalu Manager Retail.')
+	.' Produk Jual: + Admin Wilayah & tanda tangan toko.') ?>
 
 <?php if ( ! $stores): ?>
 	<section class="<?= UI_CARD ?>"><?= empty_state('Belum ada toko di kota tugas Anda', 'Hubungi Admin untuk mengatur kota tugas dan toko.', 'store') ?></section>
@@ -33,15 +33,12 @@ $groups = array(
 
 	<?php foreach ($groups as $key => $g): ?>
 		<section class="<?= UI_CARD ?>" data-group="<?= $key ?>">
-			<div class="flex items-start justify-between gap-3 border-b border-line-200 px-5 py-4">
-				<div class="flex items-start gap-2">
-					<?= type_badge($key) ?>
-					<div>
-						<h2 class="text-base font-semibold text-ink-900"><?= $g['label'] ?></h2>
-						<p class="text-sm text-ink-600"><?= $g['hint'] ?></p>
-					</div>
+			<div class="border-b border-line-200 px-5 py-4">
+				<div class="flex items-center justify-between gap-3">
+					<h2 class="flex items-center gap-2 text-base font-semibold text-ink-900"><span class="h-2.5 w-2.5 shrink-0 rounded-sm <?= array('Tester' => 'bg-brand-peach-400', 'Sample' => 'bg-brand-mint-500', 'Jual' => 'bg-brand-pink-400')[$key] ?>" aria-hidden="true"></span><?= $g['label'] ?></h2>
+					<button type="button" class="<?= UI_BTN ?> shrink-0" data-add="<?= $key ?>" <?= $products[$key] ? '' : 'disabled' ?>><?= icon('plus', 'h-4 w-4') ?> Tambah</button>
 				</div>
-				<button type="button" class="<?= UI_BTN ?> shrink-0" data-add="<?= $key ?>" <?= $products[$key] ? '' : 'disabled' ?>><?= icon('plus', 'h-4 w-4') ?> Tambah</button>
+				<p class="mt-1 text-sm text-ink-600"><?= $g['hint'] ?></p>
 			</div>
 			<div class="divide-y divide-line-100" data-rows></div>
 			<p class="px-5 py-4 text-sm text-ink-500" data-empty><?= $products[$key] ? 'Belum ada '.strtolower($g['label']).' yang diminta.' : 'Tidak ada produk '.strtolower($g['label']).' aktif.' ?></p>
@@ -105,7 +102,7 @@ $groups = array(
 		<div class="scrollbar-thin overflow-y-auto px-5 py-4" data-field>
 			<div class="flex items-center justify-between">
 				<span class="<?= UI_LABEL ?> mb-0" id="ms-canvas-label">Gambar tanda tangan <span class="text-red-600">*</span></span>
-				<button type="button" class="inline-flex min-h-[36px] items-center gap-1 rounded-md px-2 text-sm font-medium text-accent-strong hover:bg-brand-pink-50" data-sign-clear><?= icon('refresh', 'h-4 w-4') ?> Ulangi</button>
+				<button type="button" class="inline-flex min-h-11 lg:min-h-9 items-center gap-1 rounded-md px-2 text-sm font-medium text-accent-strong hover:bg-brand-pink-50" data-sign-clear><?= icon('refresh', 'h-4 w-4') ?> Ulangi</button>
 			</div>
 			<div class="relative mt-1 rounded-lg border-2 border-dashed border-line-500 bg-white">
 				<canvas class="block h-52 w-full touch-none rounded-lg" role="img" aria-labelledby="ms-canvas-label" aria-describedby="ms-canvas-help" data-sign-canvas></canvas>
@@ -125,8 +122,7 @@ $groups = array(
 <template data-row-template>
 	<div class="grid grid-cols-12 items-start gap-2 px-5 py-3" data-item>
 		<div class="col-span-12 sm:col-span-6">
-			<label class="sr-only">Produk</label>
-			<select class="<?= UI_INPUT ?> !mt-0" required data-product></select>
+			<select class="<?= UI_INPUT ?> !mt-0" required data-product aria-label="Produk"></select>
 		</div>
 		<div class="col-span-4 sm:col-span-2">
 			<label class="sr-only">Jumlah</label>

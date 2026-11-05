@@ -115,7 +115,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await notReloaded(bat) && r && r.a === '0' && r.pin && sql(`SELECT CONCAT(isi,wadah,kualitas) FROM tester_conditions WHERE store_id=${store} AND produk_id=${bad.id}`) === 'Masih banyakBaikBaik',
     'Kondisi tester disimpan tanpa reload; tester yang kini baik tetap tampil (ditahan) di filter "Perlu perhatian"');
   ok((await bat.textContent(`[data-row][data-produk="${bad.id}"] [data-kondisi]`)).includes('Isi: Masih banyak'), 'Chip kondisi di baris langsung diperbarui');
-  const other = await bat.$eval('#pilih-toko', x => [...x.options].find(o => !o.selected).value);
+  const other = sql(`SELECT id FROM stores WHERE status_aktif = 1 AND id <> ${store} AND kota_id = (SELECT kota_id FROM stores WHERE id = ${store}) LIMIT 1`);   // BA: baris toko hari ini (tanpa dropdown)
   await bat.goto(B + '/stok?toko=' + other);
   ok((await st(bat)).jenis === 'Tester' && await bat.locator('[data-modal-open="#tester-modal"]').count() > 0,
     'BA di toko lain sekotanya juga bisa mencatat kondisi tester (tanpa jadwal)');

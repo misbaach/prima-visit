@@ -63,12 +63,14 @@ Selalu lewat `status_badge($status)`. Jenis produk (`type_badge`) memakai badge 
 - **Plus Jakarta Sans** (Tokotype, Indonesia) — seluruh UI termasuk judul & wordmark; angka tabel `.tabular`.
 - Hierarki lewat **ukuran & bobot**, bukan keluarga kedua. `h1` otomatis bobot 700 + tracking −0,02em (`app.css`).
 - Label dan header tabel **sentence case** — tanpa `uppercase` + `tracking-wide` (eyebrow kapital).
+- **Subjudul halaman** = konteks (cakupan, periode, aturan inti) maks. ±2 baris di HP 390px — penjelasan alur ada di linimasa/halamannya, bukan di subjudul.
 
 | Elemen | Ukuran |
 |---|---|
 | Judul halaman (`h1`, bobot 700) | 24 px |
 | Judul seksi | 16 px semibold |
-| Isi & tabel | 14 px |
+| Isi & tabel, **label angka KPI**, isi chip produk (nama via `nama_ringkas()`, lengkap di `title`) | 14 px |
+| Meta: cap waktu, header tabel, badge, sumbu grafik, bantuan isian, catatan kaki | 12 px |
 | Input | 16 px di layar kecil (cegah zoom iOS), 14 px ≥ sm |
 | Minimum | 12 px (`text-xs`) — tidak ada 10–11 px |
 
@@ -87,7 +89,9 @@ Bayangan **hanya** untuk elemen melayang (modal, dropdown, toast).
 | `UI_BTN_DANGER` | tombol **final** destruktif di dalam dialog |
 | `UI_ICON_BTN` | tombol ikon 40 px, wajib `aria-label` |
 | `UI_TABLE_WRAP`, `UI_TH`, `UI_TD` | tabel: scroll di dalam wrapper, header sticky |
-| `UI_TABS`, `UI_TAB`, `UI_TAB_ACTIVE` | segmen/tab (aktif = latar putih + cincin) |
+| `UI_TABS`, `UI_TAB`, `UI_TAB_ACTIVE` | segmen/tab (aktif = latar putih + cincin) — **semua** tab/segmen memakai ini (bukan kelas buatan sendiri), 44px di layar sentuh |
+| `UI_CONTROL` | isian ringkas di dalam tabel/baris (target, produk LogBook, pengecualian izin): border `line-500` & fokus aksen seperti `UI_INPUT`, 44px di layar sentuh; lebar & padding ditambah sendiri |
+| `UI_LINK` | tautan mandiri (bukan di dalam kalimat), mis. "Lihat semua" di kepala kartu — area sentuh 44px di bawah desktop |
 
 Helper: `page_header()` (judul & subjudul **selalu di-escape**), `status_badge()`, `type_badge()`, `role_badge()`, `avatar()`, `empty_state()`.
 
@@ -124,10 +128,14 @@ BA bekerja di HP, TL & Admin Wilayah sering di tablet. Rancang dari HP dulu, lal
 - **Tabel daftar** = `<table data-cards>`; label kolom otomatis dari `<th>` (skrip layout). `<th data-card="title">` = judul kartu, `<th data-card="actions">` = baris tombol, `data-card-label` mengganti label. Kolom yang bisa diurutkan di desktop perlu pilihan **Urutkan** untuk HP/tablet (lihat Performa).
 - **Tabel matriks** (jadwal, permission, target) = `<table data-matrix>`: tetap digulir menyamping, kolom pertama menempel. Bila dipakai harian di HP, sediakan tampilan alternatif (Jadwal → agenda per hari, `xl:hidden`).
 - **Filter** = `<form data-filter-form>`; elemen `[data-filter-main]` (cari/tanggal) & `[data-filter-actions]` selalu terlihat, sisanya dilipat di HP di balik tombol **Filter** (jumlah filter aktif ditampilkan).
-- **Target sentuh**: 44px di bawah desktop (`min-h-11 lg:min-h-10`, `UI_ICON_BTN` 44px), bilah bawah 64px, + umpan balik ketuk `active:bg-line-100`.
+- **Target sentuh**: 44px di bawah desktop (`min-h-11 lg:min-h-10`, `UI_ICON_BTN` 44px), bilah bawah 64px, + umpan balik ketuk `active:bg-line-100`. Berlaku juga untuk input/select (`UI_INPUT`), tab, kartu radio, sakelar (label 44px, sakelar di dalamnya), tautan mandiri (`UI_LINK`) dan breadcrumb (padding + margin negatif agar baris tidak bertambah tinggi). Aksi utama baris daftar di HP = tombol (`UI_BTN`/`UI_BTN_PRIMARY`), bukan tautan teks. Kontrol isian tidak boleh ber-border `line-200/300` (kontras < 3:1, WCAG 1.4.11).
 - **Isian 16px** di semua perangkat sentuh (`@media (pointer: coarse)` di `app.css`) agar iOS tidak memperbesar halaman; tetap 14px untuk mouse di desktop.
 - **Area aman**: `viewport-fit=cover`; bilah yang menempel di bawah memakai `pb-safe` / `env(safe-area-inset-bottom)`. Toast naik di atas bilah bawah.
 - **Halaman tugas berbilah aksi sendiri** (form LogBook): bilah bawah disembunyikan, menu lewat tombol ☰ di header.
+- **Header HP**: bila chip *Toko hari ini* tampil, merek cukup logo "PF" (teks "Prima Field" mulai `sm`) agar tidak pecah dua baris.
+- **Konteks yang sudah dipilih** (mis. toko hari ini BA): satu baris ringkas + tautan **Ganti** ke halaman pemilihnya (`?kembali=` ke halaman asal), bukan dropdown berulang di tiap form; konten utama halaman harus mulai di layar pertama HP.
+- **Urutan halaman "Hari ini"**: angka hari ini dulu, target bulanan sesudahnya. Kolom waktu di daftar posisi/aktivitas selalu di kanan (lebar tetap), teks di kiri boleh terpotong.
+- **Judul grup form**: judul + aksi di satu baris, keterangan selebar kartu di bawahnya (bukan kolom sempit di samping tombol); jangan ulang nama grup sebagai lencana.
 - **Detail dengan aksi** (surat permohonan): kartu status & tombol aksi tampil **sebelum** dokumen di HP/tablet (`order-first xl:order-none`).
 - Uji: 320 (setara zoom 200%), 375, 390, 768, 1024 (sentuh & mouse), 844×390 lanskap — tanpa gulir horizontal.
 

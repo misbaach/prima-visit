@@ -12,7 +12,7 @@ $actions = '<a href="'.site_url('stok').'" class="'.UI_BTN.'">'.icon('arrow-left
 	.'<a href="'.site_url('stok/rekap_export').'?'.http_build_query($q).'" class="'.UI_BTN_PRIMARY.'" data-recap-export>'.icon('download', 'h-4 w-4').' Ekspor Excel</a>';
 ?>
 
-<?= page_header('Rekap Stok', 'Produk Jual · '.$period.'. Stok awal, barang masuk, terjual lewat LogBook, penyesuaian stok opname, dan stok akhir.', $actions) ?>
+<?= page_header('Rekap Stok', 'Produk Jual · '.$period.' — awal, masuk, terjual, opname, akhir.', $actions) ?>
 
 <nav class="<?= UI_TABS ?> mb-4 w-full sm:w-fit" aria-label="Kelompokkan rekap">
 	<?php foreach (Stock_recap_model::GROUPS as $key => $label): $on = $f['group'] === $key; ?>
