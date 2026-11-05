@@ -49,7 +49,7 @@ Setiap Team Leader hanya melihat dan mengelola data **wilayahnya** = *kota tugas
 - Implementasi: `application/core/MY_Model.php` (batas wilayah dipasang oleh `MY_Controller` saat TL login, dipakai helper `where_kota/where_store/where_ba` di model).
 - Satu TL memegang satu kota. BA di kota tanpa TL dipantau Manager Retail (lihat *Role Manager Retail*).
 
-**Jadwal, hari libur & absensi BA** (check-in/out, jam absen, Riwayat Kunjungan) **dipindah ke aplikasi lain** (migrasi 030): menu, halaman, permission (`kunjungan.today`, `jadwal.*`, `laporan.kunjungan`), serta tabel `schedules` & `holidays` dihapus. Lihat [§5 Toko BA](#toko-ba--hari-kerja-migrasi-030).
+**Jadwal, hari libur & absensi BA** (check-in/out, jam absen, Riwayat Kunjungan) **dipindah ke aplikasi lain** (migrasi 030): menu, halaman, permission (`kunjungan.today`, `jadwal.*`, `laporan.kunjungan`), serta tabel `schedules` & `holidays` dihapus. Lihat [§5 Toko hari ini](#toko-hari-ini-migrasi-040).
 
 ### Role Manager Retail
 
@@ -64,7 +64,7 @@ Implementasi cakupan: controller pemantauan BA memasang `protected $ba_monitorin
 
 ## 2. Kunjungan Team Leader
 
-Menu **Kunjungan Toko** (`kunjungan_tl.record`, TL): pilih toko aktif di kota tugasnya → *Check-in* saat tiba → isi **checklist kunjungan** → *Selesai & Check-out*. Tanpa jadwal; hanya satu kunjungan berjalan per TL. Kunjungan yang lupa di-check-out ditutup otomatis keesokan hari (status *Ditutup Otomatis*, jam 23:59:59). Data di tabel `tl_visits`; ekspor Excel di halaman pantau untuk role dengan `laporan.export`.
+Menu **Kunjungan Toko** (`kunjungan_tl.record`, TL): pilih toko aktif di kota tugasnya (bawaan = toko hari ini, §5) → *Check-in* saat tiba → isi **checklist kunjungan** → *Selesai & Check-out*. Tanpa jadwal; hanya satu kunjungan berjalan per TL. Kunjungan yang lupa di-check-out ditutup otomatis keesokan hari (status *Ditutup Otomatis*, jam 23:59:59). Data di tabel `tl_visits`; ekspor Excel di halaman pantau untuk role dengan `laporan.export`.
 
 - **Checklist** (fitur #7, migrasi 039, definisi di `Tl_checklist_model::SECTIONS`): 7 bagian — *Display & planogram*, *Stok & tester*, *BA: kehadiran & penampilan*, *Pelayanan & penjualan*, *Kebersihan counter* (tiap butir **Sesuai / Perlu perbaikan / Tidak berlaku**), *Kompetitor* (promo & produk baru Ya/Tidak + keterangan, harga; **opsional**), dan *Kesimpulan* (nilai **Baik / Cukup / Kurang**, **catatan untuk BA** wajib, tindak lanjut & tenggat opsional). Tiap bagian punya catatan & foto sendiri; **foto wajib hanya di Display**.
   - Tiap bagian **disimpan sendiri** ke `tl_visit_sections` (`POST kunjungan-tl/simpan_bagian`, tanpa reload) — isian tidak hilang bila sinyal putus; bagian tersimpan ditandai ✓ dan bisa diubah selama kunjungan berjalan (foto lama dihapus saat diganti). Check-out baru aktif setelah semua bagian wajib (semua kecuali Kompetitor) tersimpan; server memeriksanya lagi.
@@ -173,12 +173,19 @@ Prinsipnya (migrasi 013): **BA fokus jualan & LogBook, tidak melakukan stock opn
 
 ## 5. LogBook & data customer
 
-### Toko BA & hari kerja (migrasi 030)
+### Toko hari ini (migrasi 040)
 
-- BA punya satu **Toko aktif** (pilihan toko aktif di kota tugasnya), tampil sebagai kartu di dashboard dan di atas form **Input LogBook** & **Impor Analisis Kulit**; Stok Toko & form Permohonan memakainya sebagai bawaan. Mengganti toko di mana pun langsung berlaku di semua halaman (diingat di sesi; tanpa pilihan = toko tempat ia terakhir mencatat LogBook — `Visit_model::active_store_id`).
+- **BA & Team Leader wajib memilih toko hari ini** saat pertama membuka aplikasi tiap hari: halaman `toko-hari-ini` (*Hari ini kamu di toko mana?*) muncul otomatis sebelum halaman lain (`MY_Controller::_require_today_store`), lalu halaman yang tadi dibuka langsung dilanjutkan. Saran pilihan = toko yang terakhir dipilih (BA baru: toko LogBook terakhir). Pilihan berlaku **sampai hari berganti** — besoknya harus memilih lagi. Permintaan AJAX/POST sebelum memilih ditolak `409`. Menu Akun & Notifikasi tetap bisa dibuka; BA/TL yang kotanya belum punya toko aktif tidak ditahan.
+- Hanya toko aktif di **kota tugas** BA/TL; disimpan di tabel `daily_stores` (satu baris per orang per tanggal: `store_id`, `dipilih_pada`) lewat `Daily_store_model`. **Boleh ganti di tengah hari** lewat chip toko di header / menu akun *Ganti Toko Hari Ini* (BA juga lewat pemilih toko di dashboard, LogBook, Stok & Analisis); jam pilih hanya berubah bila tokonya berganti.
+- **Dipakai otomatis**: BA — kartu dashboard, Input LogBook, Impor Analisis Kulit, Stok Toko & form Permohonan (LogBook di toko lain juga menjadikannya toko hari ini). TL — toko check-in Kunjungan TL terisi otomatis (check-in di toko lain memindahkan toko hari ininya), Stok Toko dibuka pada toko itu, dan Riwayat LogBook tanpa filter langsung tersaring ke toko itu (*Semua toko* tetap bisa dipilih).
+- **Dashboard Admin / TL / Manager Retail**: kartu BA hari ini menampilkan posisi tiap BA (*Di <toko> sejak <jam> · belum ada LogBook* / jumlah customer / **Belum memilih toko hari ini**) dan ringkasan *x dari y BA sudah memilih toko*; kartu Team Leader hari ini menampilkan *Sedang kunjungan di …* / *Di <toko> sejak <jam>* / *Belum memilih toko hari ini*.
+- Menggantikan "toko aktif" lama yang disimpan di sesi (`Visit_model::active_store_id` kini membaca toko hari ini, cadangan toko LogBook terakhir).
+
+### Hari kerja BA (migrasi 030)
+
 - Mengganti toko memuat ulang halaman (stok produk jual per toko); bila ada isian yang belum disimpan, aplikasi meminta konfirmasi dulu (`data-guard-unsaved` + `data-store-picker`, `assets/js/app.js`). Pesan sukses LogBook menyebut tokonya.
 - Server selalu memeriksa ulang toko yang dikirim (`Visit_model::open_day`, toko di luar kota BA ditolak).
-- Dashboard Admin, Team Leader & Manager Retail menampilkan **Aktivitas BA hari ini** dari LogBook (bukan absensi): per BA di wilayahnya — jumlah customer, toko, dan jam LogBook terakhir, atau *Belum ada LogBook*; yang sudah mencatat di atas, maks. 12 BA (sisanya lewat Performa BA). Tiap BA tertaut ke LogBook-nya hari ini.
+- Dashboard Admin, Team Leader & Manager Retail menampilkan **Aktivitas BA hari ini**: per BA di wilayahnya — jumlah customer, toko, dan jam LogBook terakhir, atau posisi toko hari ininya (lihat di atas); yang sudah mencatat di atas, lalu yang sudah memilih toko, maks. 12 BA (sisanya lewat Performa BA). Tiap BA tertaut ke LogBook-nya hari ini.
 - Bilah bawah HP BA: Beranda · LogBook · Stok · Analisis · Menu (Permohonan Produk ada di Menu); urutan sidebar sama.
 - Tabel `visits` kini berarti **hari kerja BA di toko** (`ba_id`, `store_id`, `tanggal`, unik per kombinasi) — dibuat otomatis saat LogBook pertama hari itu di toko tersebut. LogBook lama tetap terhubung; hari kerja tanpa LogBook dihapus oleh migrasi 030.
 - Tanpa jadwal/check-in, LogBook bisa diisi kapan saja selama toko dipilih. Dashboard BA menampilkan toko terakhir + tombol **Input LogBook**.

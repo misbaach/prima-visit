@@ -12,12 +12,16 @@ require_once APPPATH.'core/Domain_exception.php';
  * @property Logbook_model      $logbook_model
  * @property Stock_model        $stock_model
  * @property Notification_model $notification_model
+ * @property Daily_store_model  $daily_store_model
  * @property Remember           $remember
  * @property CI_Form_validation $form_validation
  */
 class MY_Controller extends CI_Controller {
 
 	const PASSWORD_CHANGE_PAGES = array('akun/password', 'akun/simpan_password');
+
+	/** Controller yang tetap bisa dibuka BA/TL sebelum memilih toko hari ini */
+	const BEFORE_TODAY_STORE = array('toko_hari_ini', 'akun', 'notifikasi');
 
 	/** @var array */
 	protected $user;
@@ -52,6 +56,7 @@ class MY_Controller extends CI_Controller {
 		$this->perms = $this->permission_model->effective($this->user);
 		$this->_apply_region_scope();
 		$this->_close_stale_visits_daily();
+		$this->_require_today_store();
 	}
 
 	public function _remap($method, array $params = array())
@@ -135,6 +140,25 @@ class MY_Controller extends CI_Controller {
 	protected function _within_ba_scope(callable $work)
 	{
 		return MY_Model::within($this->user_model->ba_city_ids($this->user), $work);
+	}
+
+	/** BA & TL wajib memilih toko hari ini dulu (sekali per hari); tanpa toko di kotanya → tidak ditahan */
+	protected function _require_today_store()
+	{
+		if ( ! $this->_needs_today_store()) return;
+		$this->_exit_if_ajax(array('ok' => FALSE, 'message' => 'Pilih dulu toko tempatmu bertugas hari ini.', 'redirect' => site_url('toko-hari-ini')), 409);
+		if ($this->input->method() !== 'get') $this->_json_exit(array('ok' => FALSE, 'message' => 'Pilih dulu toko tempatmu bertugas hari ini.'), 409);
+		$query = (string) $this->input->server('QUERY_STRING');
+		$this->session->set_userdata('after_today_store', uri_string().($query !== '' ? '?'.$query : ''));
+		redirect('toko-hari-ini');
+	}
+
+	protected function _needs_today_store()
+	{
+		$this->load->model('daily_store_model');
+		if ( ! Daily_store_model::applies_to($this->user) || in_array($this->router->fetch_class(), self::BEFORE_TODAY_STORE, TRUE)) return FALSE;
+		if (in_array($this->router->fetch_method(), $this->read_only_session, TRUE)) return FALSE;   // foto dsb.
+		return ! $this->daily_store_model->today_id($this->user['id']) && $this->daily_store_model->stores_for($this->user);
 	}
 
 	protected function _close_stale_visits_daily()
@@ -325,6 +349,7 @@ class MY_Controller extends CI_Controller {
 			'can_sign'   => $this->can_any(Permission_model::REQUEST_ACCESS),
 			'can_pin'    => $this->can('permohonan.approve_mr'),   // PIN TTD untuk link persetujuan WhatsApp
 			'can_search' => $this->can('logbook.view_all'),
+			'today_store' => Daily_store_model::applies_to($this->user) ? $this->daily_store_model->today($this->user['id']) : FALSE,   // chip "Toko hari ini" di header
 		);
 	}
 

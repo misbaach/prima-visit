@@ -99,12 +99,13 @@ const TLS = {
   const card = async p => { await p.goto(B + '/dashboard'); return { sub: (await p.textContent('[data-ba-today] h2 + p')).trim(), rows: await p.$$eval('[data-ba-today-row]', rs => rs.map(r => ({ t: r.textContent.replace(/\s+/g, ' ').trim(), href: r.getAttribute('href') }))) }; };
   let c = await card(ad);
   const nBa = +sql("SELECT COUNT(*) FROM users u JOIN roles r ON r.id = u.role_id WHERE r.kode = 'ba' AND u.status_aktif = 1");
-  ok(c.sub === `${worked()} dari ${nBa} BA sudah mencatat LogBook` && c.rows.length === Math.min(12, nBa) && /\d+ customer · .+terakhir\s*\d\d:\d\d$/.test(c.rows[0].t),
+  const placed = +sql("SELECT COUNT(*) FROM daily_stores d JOIN users u ON u.id = d.user_id JOIN roles r ON r.id = u.role_id WHERE r.kode = 'ba' AND u.status_aktif = 1 AND d.tanggal = CURDATE()");
+  ok(c.sub === `${placed} dari ${nBa} BA sudah memilih toko · ${worked()} mencatat LogBook` && c.rows.length === Math.min(12, nBa) && /\d+ customer · .+terakhir\s*\d\d:\d\d$/.test(c.rows[0].t),
     `Dashboard Admin: "Aktivitas BA hari ini" — ${c.sub}; yang sudah mencatat di atas`);
   ok(c.rows.every(r => /logbook\?dari=\d{4}-\d\d-\d\d&sampai=\d{4}-\d\d-\d\d&ba=\d+$/.test(r.href)), 'Tiap BA tertaut ke LogBook-nya hari ini');
   const tl = await login('bayu.tl@primaderma.id');
   c = await card(tl);
-  ok(c.rows.length === 3 && c.rows.every(r => /Kediri/.test(r.t)) && c.sub.startsWith(`${worked(1)} dari 3 BA`), 'Dashboard TL: hanya BA Kediri — ' + c.sub);
+  ok(c.rows.length === 3 && c.rows.every(r => /Kediri/.test(r.t)) && /^\d dari 3 BA sudah memilih toko · /.test(c.sub) && c.sub.endsWith(`${worked(1)} mencatat LogBook`), 'Dashboard TL: hanya BA Kediri — ' + c.sub);
 
   console.log('\nJS errors: ' + (errors.length ? errors.join('\n') : 'none'));
   if (errors.length) failures++;

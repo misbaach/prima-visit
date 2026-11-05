@@ -23,7 +23,7 @@
 
 <!-- Pilih toko -->
 <form method="get" action="<?= site_url('stok') ?>" class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center">
-	<label for="pilih-toko" class="text-sm font-medium text-ink-700"><?= $user['role'] === 'ba' ? 'Toko aktif' : 'Toko' ?></label>
+	<label for="pilih-toko" class="text-sm font-medium text-ink-700"><?= $user['role'] === 'ba' ? 'Toko hari ini' : 'Toko' ?></label>
 	<select id="pilih-toko" name="toko" class="<?= UI_FILTER ?> sm:!w-80" data-autosubmit>
 		<?php $kota = NULL; foreach ($stores as $s): ?>
 			<?php if ($kota !== $s['nama_kota']): ?><?= $kota !== NULL ? '</optgroup>' : '' ?><optgroup label="<?= html_escape($s['nama_kota']) ?>"><?php $kota = $s['nama_kota']; endif; ?>

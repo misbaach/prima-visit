@@ -12,7 +12,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     const p = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
     p.on('pageerror', e => errors.push(email + ' ' + p.url() + ': ' + e.message));
     await p.goto(B + '/login'); await p.fill('#email', email); await p.fill('#password', password || 'Primaderma123');
-    await p.click('button[type=submit]'); await p.waitForURL(/dashboard/);
+    await p.click('button[type=submit]'); await env.afterLogin(p);   // BA/TL baru: pilih toko hari ini dulu
     return p;
   }
   const api = env.api;

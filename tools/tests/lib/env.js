@@ -82,6 +82,15 @@ env.fillChecklist = async (p, catatanBa, rating) => {
   return env.api(p, 'kunjungan-tl/simpan_bagian', { bagian: 'kesimpulan', 'jawaban[nilai]': 'Baik', 'jawaban[catatan_ba]': catatanBa });
 };
 
+/** Tunggu halaman setelah login; BA/TL yang belum memilih toko hari ini (migrasi 040) memilih saran / toko pertama lalu ke dashboard */
+env.afterLogin = async p => {
+  await p.waitForURL(/dashboard|toko-hari-ini/);
+  if (!/toko-hari-ini/.test(p.url())) return;
+  const pick = p.locator('[data-today-option] input:checked');
+  if (!await pick.count()) await p.locator('[data-today-option] input').first().check();
+  await Promise.all([p.waitForURL(/dashboard/), p.click('[data-today-form] button[type=submit]')]);
+};
+
 /** Path berkas contoh di tools/tests/fixtures */
 env.fixture = name => env.FIXTURES + '/' + name;
 

@@ -1,5 +1,5 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
-/** Variabel: $active (kunjungan berjalan|NULL), $sections (bagian checklist tersimpan, Tl_checklist_model::sections_of), $stores (toko aktif di wilayah TL), $recent */
+/** Variabel: $active (kunjungan berjalan|NULL), $today_store (id toko hari ini TL, 0 = belum), $sections (bagian checklist tersimpan, Tl_checklist_model::sections_of), $stores (toko aktif di wilayah TL), $recent */
 $missing = $active ? Tl_checklist_model::missing($sections) : array();
 ?>
 
@@ -50,8 +50,9 @@ $missing = $active ? Tl_checklist_model::missing($sections) : array();
 					<label for="store_id" class="<?= UI_LABEL ?>">Toko</label>
 					<select id="store_id" name="store_id" required class="<?= UI_INPUT ?>" data-combobox data-placeholder="Cari nama toko atau retailer…">
 						<option value="">Pilih toko…</option>
-						<?php foreach ($stores as $s): ?><option value="<?= $s['id'] ?>"><?= html_escape($s['nama_toko'].' — '.$s['nama_retailer']) ?></option><?php endforeach; ?>
+						<?php foreach ($stores as $s): ?><option value="<?= $s['id'] ?>"<?= $s['id'] === $today_store ? ' selected' : '' ?>><?= html_escape($s['nama_toko'].' — '.$s['nama_retailer']) ?></option><?php endforeach; ?>
 					</select>
+					<?php if (isset($stores[$today_store])): ?><p class="<?= UI_HELP ?>" data-tlv-today>Terisi otomatis dari toko hari ini. Check-in di toko lain juga mengganti toko hari ini.</p><?php endif; ?>
 				</div>
 				<button type="submit" class="<?= UI_BTN_PRIMARY ?> w-full sm:w-auto"><?= icon('play', 'h-4 w-4') ?> Check-in</button>
 			</form>
