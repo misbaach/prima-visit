@@ -4,7 +4,7 @@
  * Variabel: $r (Stock_request_model::find), $surat (HTML isi surat), $can_decide (tahap berjalan = tahap pengguna),
  *           $can_store (boleh menggambar TTD toko), $can_email (boleh kirim ulang email), $penerima (email tujuan), $my_ttd,
  *           $lampiran (Stock_request_model::attachments), $periksa (tahap pertama: wajib centang "lampiran sudah diperiksa" sebelum menyetujui),
- *           $can_receive (catat barang masuk dari surat), $link_mr (NULL | kandidat, aktif — link TTD Manager Retail lewat WhatsApp),
+ *           $can_receive (catat barang masuk dari surat), $link_mr (NULL | kandidat, aktif — link TTD Manager Retail, satu link aktif per surat),
  *           $can_receive_tester (catat tester/sample surat standar diterima), $audit (Tester_audit_model::for_request — hanya penyetuju & Admin)
  */
 $actions = '<a href="'.site_url('permohonan').'" class="'.UI_BTN.'">'.icon('arrow-left', 'h-4 w-4').' Kembali</a>'
@@ -161,15 +161,16 @@ $dot = array(
 			</section>
 		<?php endif; ?>
 
-		<?php if ($link_mr): ?>
-		<!-- Minta TTD Manager Retail tanpa login: link + PIN, dikirim lewat WhatsApp -->
+		<?php if ($link_mr): $live = $link_mr['aktif'] && $link_mr['aktif']['url'] ? $link_mr['aktif'] : NULL; ?>
+		<!-- Minta TTD Manager Retail tanpa login: link + PIN, disalin lalu dikirim sendiri; satu link aktif per surat -->
 		<section class="<?= UI_CARD ?> p-5" data-link-mr>
-			<h2 class="text-base font-semibold text-ink-900">Minta TTD Manager Retail lewat WhatsApp</h2>
+			<h2 class="text-base font-semibold text-ink-900">Link TTD Manager Retail</h2>
 			<p class="mt-1 text-sm text-ink-600">Manager Retail bisa menyetujui tanpa login: buka link, periksa surat, masukkan PIN TTD-nya. Berlaku 48 jam, sekali pakai.</p>
-			<?php if ($link_mr['aktif']): ?>
-				<p class="mt-3 rounded-lg bg-paper p-3 text-xs text-ink-700" data-link-active>Link aktif untuk <b class="font-medium"><?= html_escape($link_mr['aktif']['mr_nama']) ?></b>, dibuat <?= html_escape($link_mr['aktif']['pembuat']) ?> · <?= $fmt($link_mr['aktif']['dibuat_pada']) ?>, berlaku sampai <?= $fmt($link_mr['aktif']['berlaku_sampai']) ?>. Membuat link baru membatalkan link ini.</p>
+			<?php if ($link_mr['aktif'] && ! $live): ?>
+				<p class="mt-3 rounded-lg bg-paper p-3 text-xs text-ink-700" data-link-legacy>Link lama untuk <b class="font-medium"><?= html_escape($link_mr['aktif']['mr_nama']) ?></b> (berlaku sampai <?= $fmt($link_mr['aktif']['berlaku_sampai']) ?>) tidak bisa disalin ulang. Membuat link baru membatalkannya.</p>
 			<?php endif; ?>
-			<?php if ( ! $link_mr['kandidat']): ?>
+			<?php if ($live): ?>
+			<?php elseif ( ! $link_mr['kandidat']): ?>
 				<p class="mt-3 text-sm font-medium text-brand-peach-800">Belum ada akun Manager Retail aktif untuk wilayah surat ini.</p>
 			<?php else: ?>
 			<form action="<?= site_url('permohonan/buat_link/'.$r['id']) ?>" data-ajax-form data-reset="false" data-reload="false" data-link-form class="mt-3 space-y-3">
@@ -183,16 +184,16 @@ $dot = array(
 				</div>
 				<button type="submit" class="<?= UI_BTN ?> w-full"><?= icon('send', 'h-4 w-4') ?> Buat link</button>
 			</form>
-			<div class="mt-3 hidden space-y-2" data-link-result>
-				<label for="link-url" class="<?= UI_LABEL ?>">Link persetujuan</label>
-				<input id="link-url" type="text" readonly class="<?= UI_INPUT ?> font-mono text-xs" data-link-url>
-				<div class="grid grid-cols-2 gap-2">
-					<button type="button" class="<?= UI_BTN ?>" data-link-copy><?= icon('document', 'h-4 w-4') ?> Salin</button>
-					<a href="#" target="_blank" rel="noopener noreferrer" class="<?= UI_BTN_PRIMARY ?>" data-link-wa><?= icon('chat', 'h-4 w-4') ?> WhatsApp</a>
-				</div>
-				<p class="text-xs text-ink-600">Link hanya tampil sekali. Jangan kirim ke grup.</p>
-			</div>
 			<?php endif; ?>
+			<div class="mt-3 space-y-2 <?= $live ? '' : 'hidden' ?>" data-link-result<?= $live ? ' data-link-active' : '' ?>>
+				<p class="rounded-lg bg-brand-mint-50 px-3 py-2 text-sm text-brand-mint-800" data-link-info><?= $live ? html_escape('Link aktif untuk '.$live['mr_nama'].' · berlaku sampai '.$fmt($live['berlaku_sampai'])) : '' ?></p>
+				<label for="link-url" class="<?= UI_LABEL ?>">Link persetujuan</label>
+				<div class="flex gap-2">
+					<input id="link-url" type="text" readonly value="<?= $live ? html_escape($live['url']) : '' ?>" class="<?= UI_INPUT ?> min-w-0 flex-1 font-mono text-xs" data-link-url>
+					<button type="button" class="<?= UI_BTN_PRIMARY ?> shrink-0" data-link-copy><?= icon('document', 'h-4 w-4') ?> Salin</button>
+				</div>
+				<p class="text-xs text-ink-600">Kirim lewat chat pribadi, jangan ke grup. Link baru bisa dibuat setelah link ini kedaluwarsa, dipakai, atau hangus karena PIN salah 5×.</p>
+			</div>
 		</section>
 		<?php endif; ?>
 

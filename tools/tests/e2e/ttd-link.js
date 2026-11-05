@@ -1,5 +1,5 @@
-// Persetujuan Manager Retail tanpa login (migrasi 038): PIN TTD (Akun → PIN TTD, reset oleh Admin), link per surat yang dikirim
-// lewat WhatsApp (hanya hash token disimpan; 48 jam; sekali pakai; batal bila diganti link baru / PIN salah 5×), halaman publik
+// Persetujuan Manager Retail tanpa login (migrasi 038): PIN TTD (Akun → PIN TTD, reset oleh Admin), link per surat yang disalin
+// (hanya hash token disimpan; 48 jam; sekali pakai; satu link aktif per surat — link baru setelah kedaluwarsa/dipakai/PIN salah 5×), halaman publik
 // ttd/<token> (setujui / tolak dengan PIN, lampiran selama link aktif), keputusan tercatat "lewat link".
 const crypto = require('crypto');
 const env = require('../lib/env');
@@ -46,7 +46,7 @@ const PIN = '4826';
   const id1 = await letterAtMr('A');
   ok(!!id1, 'Data uji: surat sample menunggu Manager Retail');
   await ayu.goto(B + '/permohonan/lihat/' + id1);
-  ok(await ayu.locator('[data-link-mr]').count() === 1 && await ayu.locator(`#link-mr option[value="${SINTA}"]`).isDisabled(), 'BA pemohon: kartu "Minta TTD lewat WhatsApp"; Sinta belum bisa dipilih (belum ada PIN)');
+  ok(await ayu.locator('[data-link-mr]').count() === 1 && await ayu.locator(`#link-mr option[value="${SINTA}"]`).isDisabled(), 'BA pemohon: kartu "Link TTD Manager Retail"; Sinta belum bisa dipilih (belum ada PIN)');
   let r = await newLink(ayu, id1);
   ok(!r.ok && /belum membuat PIN TTD/.test(r.message), 'Server: link tidak bisa dibuat untuk MR tanpa PIN');
 
@@ -72,10 +72,17 @@ const PIN = '4826';
   await ayu.goto(B + '/permohonan/lihat/' + id1);
   await ayu.click('[data-link-form] button[type=submit]');
   await ayu.waitForSelector('[data-link-result]:not(.hidden)');
-  const url = await ayu.inputValue('[data-link-url]'), wa = await ayu.getAttribute('[data-link-wa]', 'href');
+  const url = await ayu.inputValue('[data-link-url]');
   const token = url.split('/ttd/')[1];
-  ok(/^[A-Za-z0-9_-]{43}$/.test(token) && /^https:\/\/wa\.me\/\d*\?text=/.test(wa) && decodeURIComponent(wa).includes(url) && decodeURIComponent(wa).includes('PIN TTD'),
-    'BA: link dibuat & tampil sekali + tombol WhatsApp berisi pesan, link & petunjuk PIN');
+  ok(/^[A-Za-z0-9_-]{43}$/.test(token) && await ayu.isVisible('[data-link-copy]') && await ayu.locator('[data-link-wa], a[href*="wa.me"]').count() === 0
+    && await ayu.locator('[data-link-form]').count() === 0 && (await ayu.textContent('[data-link-info]')).includes('Sinta Maharani'),
+    'BA: link dibuat → tampil + tombol Salin (tanpa tombol WhatsApp), form buat link hilang');
+  await ayu.reload();
+  ok(await ayu.inputValue('[data-link-url]') === url && await ayu.isVisible('[data-link-active] [data-link-copy]') && await ayu.locator('[data-link-form]').count() === 0,
+    'Halaman dibuka lagi: link aktif yang sama tampil & bisa disalin ulang, tanpa form buat link');
+  r = await newLink(ayu, id1);
+  ok(!r.ok && /masih aktif/.test(r.message) && sql(`SELECT COUNT(*) FROM approval_links WHERE request_id = ${id1} AND dibatalkan_pada IS NULL`) === '1',
+    'Selama link aktif: membuat link baru ditolak server, link lama tetap berlaku');
   const sha = crypto.createHash('sha256').update(token).digest('hex');
   ok(sql(`SELECT COUNT(*) FROM approval_links WHERE token_hash = '${sha}' AND request_id = ${id1}`) === '1' && sql(`SELECT COUNT(*) FROM approval_links WHERE token_hash LIKE '%${token.slice(0, 10)}%'`) === '0',
     'Database hanya menyimpan hash SHA-256 token, bukan tokennya');
@@ -105,9 +112,9 @@ const PIN = '4826';
 
   // ---------------------------------------------------------------- tolak lewat link, link diganti, PIN salah 5×, kedaluwarsa, selesai lewat login
   const id2 = await letterAtMr('B');
-  const l1 = (await newLink(bayu, id2)).link, l2 = (await newLink(bayu, id2)).link;
-  await pub.goto(l1);
-  ok(await pub.locator('[data-ttd-state="batal"]').count() === 1, 'TL juga bisa membuat link; link baru membatalkan link lama surat itu');
+  const l2 = (await newLink(bayu, id2)).link;
+  await bayu.goto(B + '/permohonan/lihat/' + id2);
+  ok(/^http/.test(l2 || '') && await bayu.inputValue('[data-link-url]') === l2, 'TL juga bisa membuat link & melihat link aktifnya');
   await pub.goto(l2);
   await submit(PIN, 'Ditolak', 'Stok gudang kosong, ajukan bulan depan.');
   ok(await pub.locator('[data-ttd-result="Ditolak"]').count() === 1 && req(id2) === 'Ditolak|-' && sql(`SELECT alasan_penolakan FROM stock_requests WHERE id = ${id2}`) === 'Stok gudang kosong, ajukan bulan depan.',
@@ -118,12 +125,20 @@ const PIN = '4826';
   for (let i = 0; i < 5; i++) await submit('9' + i + '17', 'Disetujui');
   ok(await pub.locator('[data-ttd-state="batal"]').count() === 1 && req(id3) === 'Menunggu|MR', 'PIN salah 5 kali → link hangus, surat tetap menunggu MR');
   const l4 = (await newLink(ayu, id3)).link;
+  ok(/^http/.test(l4 || ''), 'Setelah link hangus (PIN salah 5×) → link baru bisa dibuat');
   sql(`UPDATE approval_links SET berlaku_sampai = NOW() - INTERVAL 1 MINUTE WHERE token_hash = '${crypto.createHash('sha256').update(l4.split('/ttd/')[1]).digest('hex')}'`);
   await pub.goto(l4);
   ok(await pub.locator('[data-ttd-state="kedaluwarsa"]').count() === 1, 'Lewat 48 jam → link kedaluwarsa');
   const l5 = (await newLink(ayu, id3)).link;
+  ok(/^http/.test(l5 || ''), 'Setelah link kedaluwarsa → link baru bisa dibuat');
+  const legacy = sql(`SELECT id FROM approval_links WHERE token_hash = '${crypto.createHash('sha256').update(l5.split('/ttd/')[1]).digest('hex')}'`);
+  sql(`UPDATE approval_links SET token_hash = SHA2('token-lama-acak', 256) WHERE id = ${legacy}`);   // link sebelum token turunan: tidak bisa disalin ulang
+  await ayu.goto(B + '/permohonan/lihat/' + id3);
+  ok(await ayu.isVisible('[data-link-legacy]') && await ayu.isVisible('[data-link-form]'), 'Link lama (tidak bisa disalin ulang) → keterangan + form buat link tetap ada');
+  const l6 = (await newLink(ayu, id3)).link;
+  ok(/^http/.test(l6 || '') && sql(`SELECT dibatalkan_pada IS NOT NULL FROM approval_links WHERE id = ${legacy}`) === '1', 'Membuat link baru membatalkan link lama itu');
   await api(sinta, 'permohonan/setujui/' + id3);
-  await pub.goto(l5);
+  await pub.goto(l6);
   ok(await pub.locator('[data-ttd-state="selesai"]').count() === 1, 'Surat sudah diputuskan MR lewat login → link menampilkan "sudah diproses"');
   ok((await pub.goto(B + '/ttd/bukan-token')).status() === 404 && (await pub.goto(B + '/ttd/' + 'A'.repeat(43))).status() === 404, 'Token tidak dikenal → 404');
 

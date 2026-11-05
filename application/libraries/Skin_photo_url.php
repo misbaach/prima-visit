@@ -28,10 +28,11 @@ class Skin_photo_url {
 		return substr(hash_hmac('sha256', 'skin|'.$uuid.'|'.$exp, self::key()), 0, 32);
 	}
 
-	/** Kunci acak 32 byte, dibuat sekali di folder cache aplikasi (tidak bisa diakses dari web) */
+	/** Kunci acak 32 byte (64 heksadesimal), dibuat sekali di folder cache aplikasi (tidak bisa diakses dari web); juga dipakai link TTD MR */
 	public static function key()
 	{
 		static $cached = NULL;   // dibaca sekali per permintaan (halaman perbandingan menandatangani 22 URL)
+		if ( ! $cached && ! is_dir(PF_STORAGE_DIR.'cache')) @mkdir(PF_STORAGE_DIR.'cache', 0700, TRUE);   // folder storage baru (mis. uji otomatis)
 		return $cached = $cached ?: self::_load_key();
 	}
 
