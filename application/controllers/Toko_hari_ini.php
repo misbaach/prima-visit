@@ -3,7 +3,7 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Pilih toko hari ini (BA & Team Leader). Halaman ini terbuka otomatis saat pertama membuka aplikasi tiap hari
+ * Pilih toko hari ini (BA; Team Leader tidak memilih — posisinya dari Kunjungan TL). Halaman ini terbuka otomatis saat pertama membuka aplikasi tiap hari
  * (MY_Controller::_require_today_store) dan lewat chip "Toko hari ini" di header untuk ganti toko di tengah hari.
  * @property Daily_store_model $daily_store_model
  * @property Visit_model       $visit_model
@@ -25,7 +25,7 @@ class Toko_hari_ini extends MY_Controller {
 	public function pilih()
 	{
 		$this->require_post();
-		if ( ! Daily_store_model::applies_to($this->user)) return $this->json_error('Pilihan toko hari ini hanya untuk BA dan Team Leader.', array(), 403);
+		if ( ! Daily_store_model::applies_to($this->user)) return $this->json_error('Pilihan toko hari ini hanya untuk Beauty Advisor.', array(), 403);
 		$row  = $this->daily_store_model->choose($this->user, (int) $this->input->post('store_id'));
 		$next = (string) $this->session->userdata('after_today_store');
 		$this->session->unset_userdata('after_today_store');

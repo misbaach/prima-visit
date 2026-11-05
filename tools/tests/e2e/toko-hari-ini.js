@@ -1,6 +1,7 @@
-// Toko hari ini (migrasi 040): BA & TL wajib memilih toko saat pertama membuka aplikasi tiap hari; pilihan dipakai otomatis
-// (LogBook, Stok, Permohonan, Analisis, Kunjungan TL), boleh diganti di tengah hari, dan harus dipilih lagi setelah ganti hari.
-// Dashboard Admin menampilkan posisi BA & TL hari ini.
+// Toko hari ini (migrasi 040): BA wajib memilih toko saat pertama membuka aplikasi tiap hari; pilihan dipakai otomatis
+// (LogBook, Stok, Permohonan, Analisis), boleh diganti di tengah hari, dan harus dipilih lagi setelah ganti hari.
+// Team Leader TIDAK memilih toko: Stok & Riwayat LogBook memakai toko kunjungannya hari ini. Dashboard Admin menampilkan posisi BA
+// (toko hari ini) & TL (kunjungan hari ini).
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
 const sql = env.sql;
@@ -28,7 +29,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const today = id => sql(`SELECT CONCAT(store_id, '|', dipilih_pada) FROM daily_stores WHERE user_id = ${id} AND tanggal = CURDATE()`);
   const choose = async (p, id) => { await p.check(`[data-today-option] input[value="${id}"]`); await Promise.all([p.waitForNavigation(), p.click('[data-today-form] button[type=submit]')]); };
 
-  const ayu = 10, rahma = 15, bayu = 2, dewiTl = 3;   // Rahma & Aurora: tanpa LogBook hari ini di data demo
+  const ayu = 10, rahma = 15, bayu = 2, dewiTl = 3, hendra = 4;   // Rahma & Aurora: tanpa LogBook hari ini di data demo
   const stores = sql('SELECT id FROM stores WHERE kota_id = 1 AND status_aktif = 1 ORDER BY id').split('\n').map(Number);
   const [X, Y] = stores;
   const foreign = sql('SELECT id FROM stores WHERE kota_id <> 1 AND status_aktif = 1 ORDER BY id LIMIT 1');
@@ -89,20 +90,24 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(/stok/.test(p.url()) && +await p.inputValue('[data-store-picker]') === Y, 'Setelah memilih → lanjut ke Stok');
 
   // ---------------------------------------------------------------- Team Leader
-  const t = await login('bayu.tl@primaderma.id', /toko-hari-ini/, { width: 1280, height: 900 });
-  ok(await t.isVisible('[data-today-chip]') && await t.isVisible('[data-today-form]'), 'Login TL → wajib memilih toko hari ini');
-  await choose(t, X);
-  ok(/dashboard/.test(t.url()) && today(bayu).startsWith(X + '|'), `TL memilih ${name(X)} → Dashboard`);
+  sql(`DELETE FROM tl_visits WHERE tl_id IN (${bayu}, ${dewiTl}, ${hendra}) AND tanggal = CURDATE()`);
+  const t = await login('bayu.tl@primaderma.id', /dashboard/, { width: 1280, height: 900 });
+  ok(!await t.isVisible('[data-today-chip]'), 'Login TL → langsung Dashboard, tanpa memilih toko hari ini (tanpa chip toko di header)');
+  await t.goto(B + '/toko-hari-ini');
+  ok(/dashboard/.test(t.url()) && (await raw(t, 'toko-hari-ini/pilih', { store_id: X })).status === 403 && today(bayu) === '', 'Halaman pilih toko → Dashboard; mengirim pilihan → 403');
   await t.goto(B + '/kunjungan-tl');
-  ok(+await t.inputValue('#store_id') === X && await t.isVisible('[data-tlv-today]'), 'Kunjungan TL: toko check-in terisi otomatis dari toko hari ini');
+  ok(await t.inputValue('#store_id') === '' && !await t.isVisible('[data-tlv-today]'), 'Kunjungan TL: toko check-in dipilih sendiri (tanpa bawaan toko hari ini)');
   await t.goto(B + '/logbook');
-  ok(+await t.inputValue('select[name=toko]') === X, 'Riwayat LogBook (tanpa filter) langsung pada toko hari ini');
+  ok(await t.inputValue('select[name=toko]') === '', 'Belum kunjungan: Riwayat LogBook (tanpa filter) = semua toko');
+  const ci = await api(t, 'kunjungan-tl/check_in', { store_id: Y });
+  ok(ci.ok && today(bayu) === '', `Check-in di ${name(Y)} tidak membuat toko hari ini TL`);
+  await t.goto(B + '/logbook');
+  ok(+await t.inputValue('select[name=toko]') === Y, 'Sudah kunjungan: Riwayat LogBook (tanpa filter) langsung pada toko kunjungan');
   await t.goto(B + '/logbook?toko=');
   ok(await t.inputValue('select[name=toko]') === '', '"Semua toko" tetap bisa dipilih');
   await t.goto(B + '/stok');
-  ok(+await t.inputValue('#pilih-toko') === X, 'Stok TL dibuka pada toko hari ini');
-  const ci = await api(t, 'kunjungan-tl/check_in', { store_id: Y });
-  ok(ci.ok && today(bayu).startsWith(Y + '|'), `Check-in kunjungan di ${name(Y)} → toko hari ini TL ikut pindah`);
+  ok(+await t.inputValue('#pilih-toko') === Y, 'Stok TL dibuka pada toko kunjungan hari ini');
+  sql(`INSERT INTO tl_visits (tl_id, store_id, tanggal, waktu_check_in, waktu_check_out, status) VALUES (${hendra}, ${X}, CURDATE(), CONCAT(CURDATE(), ' 08:00:00'), CONCAT(CURDATE(), ' 09:15:00'), 'Selesai')`);
 
   // ---------------------------------------------------------------- Admin: posisi hari ini & tidak ditahan
   const a = await login('rina.admin@primaderma.id', /dashboard/, { width: 1280, height: 900 });
@@ -115,8 +120,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(/Di .+ · belum ada LogBook ?sejak ?07:30/.test(await baRow('Aurora Wulan')), 'Dashboard Admin: BA sudah memilih tapi belum LogBook → "Di <toko> · belum ada LogBook" + kolom kanan "sejak <jam>" — ' + await baRow('Aurora Wulan'));
   ok((await baRow('Ayu Pratiwi')).includes(name(Y)), 'Dashboard Admin: BA yang sudah memilih → nama tokonya');
   ok(/\d+ dari \d+ BA sudah memilih toko/.test(await a.textContent('[data-ba-today] p')), 'Ringkasan "x dari y BA sudah memilih toko"');
-  ok(/Belum memilih toko/.test(await tlRow('Dewi Lestari')) && /Sedang kunjungan di/.test(await tlRow('Bayu Santoso')) && /Di .+ · .+sejak ?07:30/.test(await tlRow('Hendra Wijaya')),
-    'Dashboard Admin: posisi TL — belum memilih / sedang kunjungan / di toko sejak jam pilih — ' + await tlRow('Hendra Wijaya'));
+  ok(/Belum ada kunjungan hari ini/.test(await tlRow('Dewi Lestari')) && (await tlRow('Bayu Santoso')).includes('Sedang kunjungan di ' + name(Y))
+    && new RegExp(`Terakhir di ${name(X)} · 1 kunjungan selesai ?selesai ?09:15`).test(await tlRow('Hendra Wijaya')),
+    'Dashboard Admin: posisi TL dari kunjungan — belum ada / sedang kunjungan / terakhir di toko + jam selesai — ' + await tlRow('Hendra Wijaya'));
+  ok(/\d+ dari \d+ Team Leader sudah kunjungan/.test(await a.textContent('#tl-today-title + p')), 'Ringkasan "x dari y Team Leader sudah kunjungan"');
 
   ok(errors.length === 0, 'Tanpa error JS: ' + (errors.join(' | ') || '0'));
   await browser.close();

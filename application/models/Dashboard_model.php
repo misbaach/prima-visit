@@ -157,9 +157,7 @@ class Dashboard_model extends MY_Model {
 
 	public function team_leaders_today()
 	{
-		$rows = $this->tl_visit_model->today_overview();
-		$pos  = $this->daily_store_model->positions(array_column($rows, 'id'));
-		return array_map(function ($t) use ($pos) { return $t + array('posisi' => $pos[$t['id']]['toko'] ?? NULL, 'jam_pilih' => $pos[$t['id']]['jam'] ?? NULL); }, $rows);
+		return $this->tl_visit_model->today_overview();   // posisi TL = kunjungan hari ini (TL tidak memilih toko hari ini)
 	}
 
 	public function request_queue(array $actions)
