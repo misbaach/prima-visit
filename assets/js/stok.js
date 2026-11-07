@@ -157,3 +157,51 @@ if (document.querySelector('#tester-modal')) {
 		this.querySelector('[data-tester-name]').textContent = t ? t.dataset.testerName : '';
 	});
 }
+
+/* ---------- Riwayat pergerakan stok (views/stok/_movements.php) ----------
+ * Chip jenis menyaring baris yang sudah dimuat (judul tanggal tanpa baris ikut disembunyikan); "Muat lebih banyak" mengambil
+ * 20 pergerakan berikutnya (Stok::riwayat). Delegasi di document: daftar dirender ulang setelah simpan stok. */
+(function () {
+	function box() { return document.querySelector('[data-stock-movements]'); }
+	function applyFilter(root) {
+		var on = root.querySelector('[data-mv-filter][aria-pressed="true"]'), type = on ? on.dataset.mvFilter : '', shown = 0, header = null, headerRows = 0;
+		var close = function () { if (header) header.classList.toggle('hidden', headerRows === 0); };
+		root.querySelectorAll('[data-mv-list] > li').forEach(function (li) {
+			if (li.hasAttribute('data-mv-day')) { close(); header = li; headerRows = 0; return; }
+			var hit = !type || li.dataset.mvType === type;
+			li.classList.toggle('hidden', !hit);
+			if (hit) { shown++; headerRows++; }
+		});
+		close();
+		root.querySelector('[data-mv-empty]').classList.toggle('hidden', shown > 0);
+	}
+	document.addEventListener('click', function (e) {
+		var chip = e.target.closest('[data-mv-filter]');
+		if (!chip) return;
+		var root = box();
+		root.querySelectorAll('[data-mv-filter]').forEach(function (c) { c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });
+		applyFilter(root);
+	});
+	document.addEventListener('click', function (e) {
+		var btn = e.target.closest('[data-mv-more]');
+		if (!btn || btn.disabled) return;
+		btn.disabled = true;
+		fetch(btn.dataset.mvMore + '&sebelum=' + encodeURIComponent(btn.dataset.before), { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+			.then(function (r) { return r.json(); })
+			.then(function (json) {
+				btn.disabled = false;
+				if (!json.ok) { showToast(json.message || 'Gagal memuat riwayat.'); return; }
+				var root = box(), list = root.querySelector('[data-mv-list]'), t = document.createElement('template');
+				t.innerHTML = json.html.trim();
+				var days = list.querySelectorAll('[data-mv-day]'), lastDay = days.length ? days[days.length - 1].dataset.mvDay : null;
+				var first = t.content.firstElementChild;
+				if (first && first.dataset.mvDay && first.dataset.mvDay === lastDay) first.remove();   // tanggal yang sama berlanjut
+				list.appendChild(t.content);
+				var rows = list.querySelectorAll('[data-mv]');
+				if (rows.length) btn.dataset.before = rows[rows.length - 1].dataset.mvId;
+				root.querySelector('[data-mv-more-wrap]').classList.toggle('hidden', !json.more);
+				applyFilter(root);
+			})
+			.catch(function () { btn.disabled = false; showToast('Gagal memuat riwayat. Periksa koneksi lalu coba lagi.'); });
+	});
+})();

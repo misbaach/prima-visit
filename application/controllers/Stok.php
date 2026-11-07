@@ -11,9 +11,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class Stok extends MY_Controller {
 
 	const FILTER_STATUSES = array('perhatian', 'Aman', 'Menipis', 'Habis', 'Belum diisi', 'Baik', 'Kurang baik', 'Belum dicek');
-	/** Status dari tautan lama → pilihan filter yang tersisa (Perlu diisi / perhatian, Aman, Belum dicek, Baik) */
 	const LEGACY_STATUSES = array('Menipis' => 'perhatian', 'Habis' => 'perhatian', 'Kurang baik' => 'perhatian', 'Belum diisi' => '');
-	// Kunci = Stock_model::INBOUND / STOCK_TAKE (ditulis langsung: konstanta controller dievaluasi sebelum model dimuat)
 	const BATCH_TITLES = array('Penambahan Manual' => 'Barang Masuk', 'Stok Opname' => 'Stok Opname');
 	const BATCH_RULES = array(
 		'store_id'   => array('Toko', 'required|is_natural_no_zero'),
@@ -22,7 +20,7 @@ class Stok extends MY_Controller {
 		'request_id' => array('Surat permohonan', 'is_natural'),
 	);
 	const RECAP_FIELDS = array('Stok Awal', 'Masuk', 'Terjual', 'Penyesuaian Opname', 'Stok Akhir');
-	const RECAP_MONTHS = 24;   // bulan yang bisa dipilih di rekap
+	const RECAP_MONTHS = 24;
 
 	public function __construct()
 	{
@@ -48,13 +46,27 @@ class Stok extends MY_Controller {
 		$this->json_ok($this->_adjust_message($result, $change['jenis']), $this->_fragments($change['store_id'], $change['produk_id']));
 	}
 
-	/** Barang masuk banyak produk sekaligus (opsional: isi otomatis dari surat Produk Jual yang disetujui) */
+	public function riwayat()
+	{
+		$this->require_perm('stok.view');
+		$store_id = (int) $this->input->get('toko');
+		if ( ! isset($this->_allowed_stores()[$store_id])) return $this->json_error('Toko tidak ditemukan.', array(), 404);
+		$moves = $this->_moves($store_id, (int) $this->input->get('sebelum'));
+		$this->json_ok('', array('html' => $this->load->view('stok/_movement_rows', $moves, TRUE), 'more' => $moves['more']));
+	}
+
+	/** @return array movements (maks. MOVES_PAGE), more (masih ada yang lebih lama), store_id */
+	protected function _moves($store_id, $before = 0)
+	{
+		$rows = $this->stock_model->movements($store_id, Stock_model::MOVES_PAGE + 1, $before);
+		return array('movements' => array_slice($rows, 0, Stock_model::MOVES_PAGE), 'more' => count($rows) > Stock_model::MOVES_PAGE, 'store_id' => (int) $store_id);
+	}
+
 	public function masuk()
 	{
 		$this->_batch_page(Stock_model::INBOUND);
 	}
 
-	/** Stok opname: jumlah fisik banyak produk sekaligus, selisih terlihat sebelum disimpan */
 	public function opname()
 	{
 		$this->_batch_page(Stock_model::STOCK_TAKE);
@@ -70,7 +82,6 @@ class Stok extends MY_Controller {
 		$this->json_ok($this->_batch_message($result, $batch['jenis']), array('redirect' => site_url('stok').'?toko='.(int) $batch['store_id'].'&jenis=Jual'));
 	}
 
-	/** Rekap stok Produk Jual per bulan — per toko / produk / kota / bulan (semua role yang bisa melihat stok, sesuai cakupan tokonya) */
 	public function rekap()
 	{
 		$this->require_perm('stok.view');
@@ -142,7 +153,6 @@ class Stok extends MY_Controller {
 			'kota' => (int) $this->input->get('kota'), 'toko' => (int) $this->input->get('toko'), 'produk' => (int) $this->input->get('produk'));
 	}
 
-	/** Pilihan filter: bulan (24 terakhir), kota & toko dalam cakupan (toko mengikuti kota terpilih), Produk Jual */
 	protected function _recap_options(array $stores, array $f)
 	{
 		$months = array();
@@ -168,7 +178,7 @@ class Stok extends MY_Controller {
 	{
 		$store_id = $this->_selected_store_id($stores);
 		$items    = $this->stock_model->sort_by_attention($this->stock_model->store_items($store_id));
-		$tab      = $this->is_role('ba') && $this->_can_tester() ? 'Tester' : 'Jual'; // tugas BA di halaman ini = kondisi tester
+		$tab      = $this->is_role('ba') && $this->_can_tester() ? 'Tester' : 'Jual'; 
 		return array_merge(
 			$this->_stock_data($stores, $store_id, $items),
 			$this->_form_data(),
@@ -183,7 +193,7 @@ class Stok extends MY_Controller {
 			'store'     => $stores[$store_id],
 			'items'     => $items,
 			'summary'   => $this->stock_model->summarize($items),
-			'movements' => $this->stock_model->movements($store_id, 20),
+			'moves'     => $this->_moves($store_id),
 			'others'    => $this->stock_model->low_stock(array_diff(array_keys($stores), array($store_id)), 8),
 		);
 	}
@@ -206,7 +216,7 @@ class Stok extends MY_Controller {
 	{
 		$store_id = (int) $this->input->get('toko');
 		if ($this->is_role('ba')) return $this->_ba_store_id($stores, $store_id);
-		if ( ! isset($stores[$store_id]) && $this->is_role('tl')) $store_id = $this->_tl_visit_store();   // TL: bawaan toko kunjungan hari ini
+		if ( ! isset($stores[$store_id]) && $this->is_role('tl')) $store_id = $this->_tl_visit_store();
 		return isset($stores[$store_id]) ? $store_id : (int) key($stores);
 	}
 
@@ -216,7 +226,6 @@ class Stok extends MY_Controller {
 		return $this->tl_visit_model->today_store_id($this->user['id']);
 	}
 
-	/** BA: toko yang dipilih di sini menjadi toko aktifnya (dipakai juga di LogBook, Analisis, Permohonan) */
 	protected function _ba_store_id(array $stores, $store_id)
 	{
 		if (isset($stores[$store_id])) $this->visit_model->remember_store($this->user['id'], $store_id);
@@ -281,7 +290,6 @@ class Stok extends MY_Controller {
 		return $rules;
 	}
 
-	/** BA hanya mencatat tester di toko aktif kotanya */
 	protected function _tester_store_id()
 	{
 		$store_id = (int) $this->input->post('store_id');
@@ -302,7 +310,7 @@ class Stok extends MY_Controller {
 			'produk_id' => (int) $produk_id,
 			'row'       => $this->load->view('stok/_row', array('p' => $row, 'store' => array('id' => (int) $store_id)) + $this->_row_options(), TRUE),
 			'summary'   => $this->load->view('stok/_summary', array('summary' => $this->stock_model->summarize($items)), TRUE),
-			'movements' => $this->load->view('stok/_movements', array('movements' => $this->stock_model->movements($store_id, 20)), TRUE),
+			'movements' => $this->load->view('stok/_movements', $this->_moves($store_id), TRUE),
 		));
 	}
 
