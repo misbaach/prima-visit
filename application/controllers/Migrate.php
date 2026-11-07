@@ -242,6 +242,8 @@ class Migrate extends CI_Controller {
 				'dibuat_pada'  => $u['dibuat_pada'],
 			));
 		}
+		if ( ! class_exists('Migration_Tl_multi_kota', FALSE)) require_once APPPATH.'migrations/042_tl_multi_kota.php';
+		$this->db->query(Migration_Tl_multi_kota::backfill());   // kota TL demo → user_cities
 		$permission_ids = $this->_permission_ids();
 		foreach ($dd->user_permissions as $uid => $map){
 			foreach ($map as $code => $allow){

@@ -25,7 +25,7 @@ $conv     = $kpi['logbook'] ? round($kpi['beli'] / $kpi['logbook'] * 100) : 0;
 				class="<?= $periode === $p ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $periode === $p ? 'aria-current="true"' : '' ?>><?= $label ?></a>
 		<?php endforeach; ?>
 	</nav>
-	<?php if ( ! $wilayah): // TL: data sudah dibatasi wilayahnya ?>
+	<?php if ( ! $wilayah || count($wilayah['kota_ids']) > 1): // wilayah satu kota: filter kota tidak perlu ?>
 	<select name="kota" class="<?= UI_FILTER ?> !w-auto" data-autosubmit aria-label="Kota">
 		<option value="">Semua kota</option>
 		<?php foreach ($cities as $c): ?><option value="<?= $c['id'] ?>" <?= $kota === $c['id'] ? 'selected' : '' ?>><?= html_escape($c['nama_kota']) ?></option><?php endforeach; ?>

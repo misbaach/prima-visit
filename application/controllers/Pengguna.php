@@ -35,7 +35,7 @@ class Pengguna extends MY_Controller {
 		$this->require_post();
 		$id = (int) $this->input->post('id');
 		if ( ! $this->validate($this->_account_rules($id))) return;
-		$input = array('id' => $id) + $this->input->post(array('nama_lengkap', 'email', 'role', 'kota_id', 'provinsi_kode', 'no_hp', 'password', 'status_aktif'));
+		$input = array('id' => $id) + $this->input->post(array('nama_lengkap', 'email', 'role', 'kota_id', 'kota_ids', 'provinsi_kode', 'no_hp', 'password', 'status_aktif'));
 		$this->user_model->save_account($input, $this->user);
 		$this->json_ok($id ? 'Data pengguna disimpan.' : 'Akun '.$input['email'].' dibuat.', array('reload' => TRUE));
 	}

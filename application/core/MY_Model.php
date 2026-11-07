@@ -62,6 +62,13 @@ class MY_Model extends CI_Model {
 		return $this->db;
 	}
 
+	/** Team Leader yang memegang minimal satu kota di wilayah aktif (user_cities, migrasi 042) */
+	protected function where_tl($col)
+	{
+		if (self::$wilayah !== NULL) $this->db->where($col.' IN (SELECT user_id FROM user_cities WHERE kota_id IN ('.self::_in().'))', NULL, FALSE);
+		return $this->db;
+	}
+
 	protected function where_ba($col)
 	{
 		if (self::$wilayah !== NULL) $this->db->where($col.' IN (SELECT id FROM users WHERE kota_id IN ('.self::_in().'))', NULL, FALSE);

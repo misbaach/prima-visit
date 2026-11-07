@@ -86,7 +86,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   main = await sinta.textContent('main');
   ok(/LogBook hari ini/.test(main) && /Menunggu Validasi Anda/.test(main) && /belum punya Team Leader: Malang\./.test(main), 'Dashboard Manager Retail: ringkasan BA kota tanpa TL (Malang) + antrean surat');
 
-  x = await api(admin, 'pengguna/simpan', { nama_lengkap: 'April Arza', email: 'april.tl@primaderma.id', role: 'tl', kota_id: kota, password: 'AwalSandi123', status_aktif: 1 });
+  x = await api(admin, 'pengguna/simpan', { nama_lengkap: 'April Arza', email: 'april.tl@primaderma.id', role: 'tl', 'kota_ids[0]': kota, password: 'AwalSandi123', status_aktif: 1 });
   x = await api(deca, 'permohonan/simpan', { store_id: toko, keperluan: 'Sample untuk event.', 'items[0][produk_id]': 36, 'items[0][jumlah]': 10, lampiran_kondisi: '@foto' });
   const after = sql('SELECT MAX(id) FROM stock_requests');
   ok(x.ok && req(after) === 'Menunggu|TL|0', 'Setelah ada Team Leader Malang: surat baru mulai di Team Leader (tanpa_tl = 0)');

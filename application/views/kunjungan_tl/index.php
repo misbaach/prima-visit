@@ -50,7 +50,8 @@ $missing = $active ? Tl_checklist_model::missing($sections) : array();
 					<label for="store_id" class="<?= UI_LABEL ?>">Toko</label>
 					<select id="store_id" name="store_id" required class="<?= UI_INPUT ?>" data-combobox data-placeholder="Cari nama toko atau retailer…">
 						<option value="">Pilih toko…</option>
-						<?php foreach ($stores as $s): ?><option value="<?= $s['id'] ?>"><?= html_escape($s['nama_toko'].' — '.$s['nama_retailer']) ?></option><?php endforeach; ?>
+						<?php $multi = count(array_unique(array_column($stores, 'kota_id'))) > 1;   // TL beberapa kota: sebut kotanya ?>
+						<?php foreach ($stores as $s): ?><option value="<?= $s['id'] ?>"><?= html_escape($s['nama_toko'].' — '.$s['nama_retailer'].($multi ? ' · '.$s['nama_kota'] : '')) ?></option><?php endforeach; ?>
 					</select>
 				</div>
 				<button type="submit" class="<?= UI_BTN_PRIMARY ?> w-full sm:w-auto"><?= icon('play', 'h-4 w-4') ?> Check-in</button>
