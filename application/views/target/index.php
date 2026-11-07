@@ -162,7 +162,7 @@ $actions = $prev_count
 		<span class="inline-flex items-center gap-1.5"><span class="h-1.5 w-5 rounded-full bg-viz-series"></span> Pencapaian</span>
 		<span class="inline-flex items-center gap-1.5"><span class="h-1.5 w-5 rounded-full bg-brand-mint-600"></span> Tercapai (≥ 100%)</span>
 		<?php if ($elapsed && $elapsed < $days_in): ?><span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-px bg-ink-600"></span> Posisi waktu berjalan (<?= $time_pct ?>%)</span><?php endif; ?>
-		<span>Realisasi: data konsumen = customer baru + customer lama yang membeli ≥ 1 produk (1× per customer per bulan), customer = entri LogBook, terjual = qty produk dibeli, nilai penjualan = qty × harga jual, konversi = % LogBook dengan pembelian.</span>
+		<span>Realisasi: data konsumen = customer baru + customer loyal (membeli untuk ke-2 kali atau lebih; 1× per customer per bulan), terjual = qty produk dibeli, nilai penjualan = qty × harga jual, konversi = % data konsumen bulan ini yang membeli.</span>
 	</div>
 
 	<!-- Bar simpan -->

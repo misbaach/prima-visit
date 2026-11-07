@@ -117,7 +117,6 @@ class Migrate extends CI_Controller {
 
 		$this->db->trans_start();
 
-		// Generator memakai jadwal internal untuk menentukan hari kerja; yang disimpan hanya hari kerja BA yang punya LogBook (migrasi 030)
 		$used = array_flip(array_column($dd->logbooks, 'visit_id'));
 		$rows = array();
 		foreach ($dd->visits as $v){
@@ -188,13 +187,13 @@ class Migrate extends CI_Controller {
 			foreach ($dd->stores as $s){
 				if ( ! $s['status_aktif'] || in_array($s['id'], array(9, 10), TRUE)) continue;
 				$targets[] = array('periode' => $periode, 'store_id' => $s['id'], 'ba_id' => NULL,
-					'konsumen' => $now ? 120 + ($s['id'] % 3) * 25 : NULL, 'logbook' => $now ? NULL : 120 + ($s['id'] % 3) * 25, 'terjual' => 90 + ($s['id'] % 3) * 20, 'penjualan' => 7500000 + ($s['id'] % 3) * 1500000, 'konversi' => 60,
+					'konsumen' => 120 + ($s['id'] % 3) * 25, 'terjual' => 90 + ($s['id'] % 3) * 20, 'penjualan' => 7500000 + ($s['id'] % 3) * 1500000, 'konversi' => 60,
 					'diperbarui_oleh' => $dd->tl_for_kota($s['kota_id']), 'diperbarui_pada' => $periode.' 08:00:00');
 			}
 			foreach ($dd->bas(TRUE) as $b){
 				if ($b['id'] === 15) continue;
 				$targets[] = array('periode' => $periode, 'store_id' => NULL, 'ba_id' => $b['id'],
-					'konsumen' => $now ? 90 : NULL, 'logbook' => $now ? NULL : 180 + ($b['id'] % 3) * 20, 'terjual' => 130 + ($b['id'] % 3) * 20, 'penjualan' => 11000000 + ($b['id'] % 3) * 1500000, 'konversi' => 60,
+					'konsumen' => $now ? 90 : 85, 'terjual' => 130 + ($b['id'] % 3) * 20, 'penjualan' => 11000000 + ($b['id'] % 3) * 1500000, 'konversi' => 60,
 					'diperbarui_oleh' => $dd->tl_for_kota($b['kota_id']), 'diperbarui_pada' => $periode.' 08:00:00');
 			}
 		}
@@ -279,7 +278,6 @@ class Migrate extends CI_Controller {
 		exit(1);
 	}
 
-	/** Toko hari ini contoh: BA & TL aktif sudah memilih (BA = toko hari kerja terakhir, lainnya = toko pertama di kotanya); pemilihnya diuji di suite toko-hari-ini */
 	protected function _demo_toko_hari_ini()
 	{
 		$fixed = $this->db->escape(date('Y-m-d')).', '.$this->db->escape(date('Y-m-d 07:30:00'));

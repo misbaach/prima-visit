@@ -1,6 +1,7 @@
 // KPI "Data konsumen" (permintaan Manager Retail): customer unik per bulan = BARU (pertama kali tercatat) + LOYAL
-// (sudah pernah tercatat, membeli ≥ 1 produk Jual bulan ini). Diuji: rumus vs SQL independen, skenario hitung tangan,
-// tampilan (Target & KPI, dashboard BA, Performa BA, LogBook), flag LogBook (migrasi 029), dan migrasi 028 (pindah target bulan berjalan).
+// (bulan ini membeli untuk ke-2 kali atau lebih dibanding SELURUH riwayatnya — mis. beli Januari, beli lagi Agustus).
+// Diuji: rumus vs SQL independen, skenario hitung tangan, tampilan (Target & KPI, dashboard BA, Performa BA, LogBook),
+// flag LogBook (migrasi 029), migrasi 028 & 043 (target "Customer dilayani" pindah ke Data konsumen).
 const { execFileSync } = require('child_process');
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
@@ -14,7 +15,9 @@ function expected() {
   const baru = `SELECT v.ba_id, l.customer_id FROM logbooks l JOIN visits v ON v.id = l.visit_id WHERE ${MONTH}
     AND NOT EXISTS (SELECT 1 FROM logbooks e WHERE e.customer_id = l.customer_id AND e.id < l.id)`;
   const beli = `SELECT DISTINCT v.ba_id, l.customer_id FROM logbooks l JOIN visits v ON v.id = l.visit_id
-    JOIN logbook_items li ON li.logbook_id = l.id AND li.jenis_item = 'Purchase' WHERE ${MONTH}`;
+    JOIN logbook_items li ON li.logbook_id = l.id AND li.jenis_item = 'Purchase' WHERE ${MONTH}
+    AND EXISTS (SELECT 1 FROM logbooks e JOIN logbook_items ei ON ei.logbook_id = e.id AND ei.jenis_item = 'Purchase'
+      WHERE e.customer_id = l.customer_id AND (e.tanggal < l.tanggal OR (e.tanggal = l.tanggal AND e.id < l.id)))`;
   const rows = sql(`SELECT u.ba_id, COUNT(*), (SELECT COUNT(*) FROM (${baru}) b WHERE b.ba_id = u.ba_id) FROM (${baru} UNION ${beli}) u GROUP BY u.ba_id`);
   const out = {};
   rows.split('\n').filter(Boolean).forEach(line => { const [id, total, nb] = line.split('\t').map(Number); out[id] = { total, baru: nb, loyal: total - nb }; });
@@ -81,10 +84,19 @@ function expected() {
   ok(s2.total === s1.total && s2.loyal === s1.loyal, 'Customer lama tanpa beli → tidak dihitung');
   buy(lamaLb);
   const s3 = (await targetReal(admin))[silvy];
-  ok(s3.total === s2.total + 1 && s3.loyal === s2.loyal + 1, `Customer lama membeli ≥ 1 produk Jual → +1 loyal (${s2.loyal} → ${s3.loyal})`);
-  buy(addLog(baruId)); buy(addLog(lama));
+  ok(s3.total === s2.total && s3.loyal === s2.loyal, `Customer lama membeli untuk PERTAMA kali → belum loyal (${s2.loyal} → ${s3.loyal})`);
+  buy(addLog(lama));
+  const s3b = (await targetReal(admin))[silvy];
+  ok(s3b.total === s3.total + 1 && s3b.loyal === s3.loyal + 1, `Customer yang sama membeli lagi (pembelian ke-2) → +1 loyal (${s3.loyal} → ${s3b.loyal})`);
+  sql("INSERT INTO customers (nama_customer, no_hp, dibuat_pada) VALUES ('Uji Konsumen Setia', '081300009004', NOW())");
+  const setia = sql("SELECT id FROM customers WHERE no_hp = '081300009004'");
+  buy(addLog(setia, prevVisit));   // beli bulan lalu (mis. Januari) …
+  buy(addLog(setia));              // … beli lagi bulan ini (mis. Agustus)
+  const s3c = (await targetReal(admin))[silvy];
+  ok(s3c.total === s3b.total + 1 && s3c.loyal === s3b.loyal + 1, 'Beli di bulan sebelumnya lalu beli lagi bulan ini → loyal pada pembelian pertamanya bulan ini');
+  buy(addLog(baruId)); buy(addLog(lama)); buy(addLog(setia));
   const s4 = (await targetReal(admin))[silvy];
-  ok(s4.total === s3.total && s4.baru === s3.baru && s4.loyal === s3.loyal, 'Dicatat & membeli lagi di bulan yang sama → tetap dihitung 1× per customer');
+  ok(s4.total === s3c.total && s4.baru === s3c.baru && s4.loyal === s3c.loyal, 'Dicatat & membeli lagi di bulan yang sama → tetap dihitung 1× per customer');
   ok(expected()[silvy].total === s4.total, 'Setelah skenario, angka tetap sama dengan SQL independen');
 
   // ---------------------------------------------------------------- lewat aplikasi: LogBook baru mencatat flag pertama/membeli sendiri
@@ -130,25 +142,52 @@ function expected() {
   const order = await admin.$$eval('tr[data-row]', rs => rs.map(r => +r.dataset.vKonsumen));
   ok(orphan.length === 0 && order.length > 1 && order.every((v, i, a) => !i || a[i - 1] >= v),
     `Performa BA: ${sorts.length} pilihan urutan semuanya punya kolom & bisa dipakai, kembali ke data konsumen terurut turun` + (orphan.length ? ' — tanpa kolom: ' + orphan.join(',') : ''));
+  // Customer dilayani = orang unik sepanjang waktu (bukan entri LogBook bulan ini) — sama untuk bulan apa pun yang dipilih
+  const served = (id, until) => sql(`SELECT CONCAT(COUNT(DISTINCT l.customer_id), '|', COUNT(DISTINCT IF(l.membeli = 1, l.customer_id, NULL))) FROM logbooks l JOIN visits v ON v.id = l.visit_id WHERE v.ba_id = ${id}${until ? ` AND v.tanggal <= ${until}` : ''}`).split('|').map(Number);
+  const [sd, sp] = served(silvy);
+  const rowSel = `tr[data-row]:has(a[href*="/performa/ba/${silvy}"])`;
+  ok(+await admin.getAttribute(rowSel, 'data-v-dilayani') === sd && (await admin.textContent(rowSel)).includes(sp + ' membeli') && sd > s4.total,
+    `Performa BA: Customer dilayani = ${sd} orang sepanjang waktu (${sp} pernah membeli), bukan entri LogBook bulan ini`);
+  const ids2 = await admin.$$eval('tr[data-row]', rs => rs.map(r => r.querySelector('a[href*="/performa/ba/"]').href.match(/ba\/(\d+)/)[1]));
+  const teamServed = +sql(`SELECT COUNT(DISTINCT l.customer_id) FROM logbooks l JOIN visits v ON v.id = l.visit_id WHERE v.ba_id IN (${ids2.join(',')})`);
+  ok(+(await admin.textContent('[data-team-dilayani]')).replace(/\D/g, '') === teamServed, `Ringkasan tim: ${teamServed} customer berbeda (dilayani 2 BA dihitung sekali)`);
+  // Konversi data konsumen = % data konsumen bulan ini yang membeli (baru yang membeli + loyal), dihitung ulang dengan SQL lain
+  const bought = +sql(`SELECT COUNT(DISTINCT l.customer_id) FROM logbooks l JOIN visits v ON v.id = l.visit_id WHERE v.ba_id = ${silvy} AND ${MONTH}
+    AND EXISTS (SELECT 1 FROM logbook_items li WHERE li.logbook_id = l.id AND li.jenis_item = 'Purchase')
+    AND (NOT EXISTS (SELECT 1 FROM logbooks e WHERE e.customer_id = l.customer_id AND e.id < l.id) OR l.customer_id IN (SELECT x.customer_id FROM logbooks x JOIN visits xv ON xv.id = x.visit_id WHERE xv.ba_id = ${silvy} AND ${MONTH.replace(/v\./g, 'xv.')} AND x.pertama = 1)
+      OR EXISTS (SELECT 1 FROM logbooks e JOIN logbook_items ei ON ei.logbook_id = e.id AND ei.jenis_item = 'Purchase' WHERE e.customer_id = l.customer_id AND (e.tanggal < l.tanggal OR (e.tanggal = l.tanggal AND e.id < l.id))))`);
+  const konv = +await admin.getAttribute(rowSel, 'data-v-konversi');
+  ok(Math.abs(konv - Math.round(bought / s4.total * 1000) / 10) < 0.05, `Konversi data konsumen = ${bought} dari ${s4.total} konsumen membeli = ${konv}%`);
+  ok((await admin.textContent(rowSel)).includes(sp + ' membeli · ' + (Math.round(sp / sd * 1000) / 10).toLocaleString('id-ID', { minimumFractionDigits: 1 }) + '%'),
+    'Konversi customer dilayani di baris BA = pernah membeli ÷ pernah dilayani');
+  ok(/Konversi \d+(,\d)?% · (tetap|.*poin) vs bulan lalu/.test(await admin.textContent('[data-team-konversi]')) && /vs bulan lalu/.test(await admin.textContent('[data-team-konversi-dilayani]')),
+    'Ringkasan tim: dua konversi (data konsumen & customer dilayani) + naik/turun dibanding bulan lalu');
+  const back2 = new Date(new Date().getFullYear(), new Date().getMonth() - 2, 1), ym2 = back2.getFullYear() + '-' + String(back2.getMonth() + 1).padStart(2, '0');
+  await admin.goto(B + '/performa?periode=' + ym2);
+  const [od] = served(silvy, `LAST_DAY('${ym2}-01')`);
+  ok(+await admin.getAttribute(rowSel, 'data-v-dilayani') === od && od <= sd && /s\.d\. akhir/.test(await admin.textContent('main')),
+    `Bulan lalu: Customer dilayani kumulatif s.d. akhir bulan itu (${od} ≤ ${sd} sekarang) — tren konversi bisa dilacak per bulan`);
   await admin.goto(B + '/performa/ba/' + silvy);
-  ok(/Data konsumen[\s\S]*baru · \d+ loyal/.test(await admin.locator('main, body').first().innerText()), 'Detail Performa BA: kartu Data konsumen dengan rincian');
+  const detail = await admin.locator('main, body').first().innerText();
+  const card = detail.slice(detail.indexOf('Customer dilayani'), detail.indexOf('Customer dilayani') + 80).replace(/\s+/g, ' ');
+  ok(/Data konsumen[\s\S]*baru · \d+ loyal/.test(detail) && card.includes(sd.toLocaleString('id-ID') + ' ' + sp.toLocaleString('id-ID') + ' pernah membeli · sepanjang waktu'), 'Detail Performa BA: kartu Data konsumen (rincian) & Customer dilayani sepanjang waktu — ' + card);
   const exp = await admin.request.get(B + '/performa/export');
   ok(exp.status() === 200 && /spreadsheetml/.test(exp.headers()['content-type'] || ''), 'Ekspor Performa BA tetap jalan (kolom Data/Baru/Loyal)');
   await sv.goto(B + '/logbook/tambah');
   const lbHtml = await sv.content();
-  ok(/Masuk target Data konsumen bila membeli produk/.test(lbHtml) && /Otomatis masuk target Data konsumen/.test(lbHtml), 'Form LogBook menjelaskan aturan target untuk customer lama & baru');
+  ok(/Masuk target Data konsumen bila membeli lagi/.test(lbHtml) && /Otomatis masuk target Data konsumen/.test(lbHtml), 'Form LogBook menjelaskan aturan target untuk customer lama & baru');
 
   // ---------------------------------------------------------------- migrasi 028: target bulan berjalan pindah, bulan lalu tetap
   const cell = (when, col) => sql(`SELECT IFNULL(${col}, 'NULL') FROM kpi_targets WHERE ba_id = ${ayu} AND periode = ${when}`);
   const NOW = "DATE_FORMAT(CURDATE(), '%Y-%m-01')", PREV = "DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m-01')";
-  const prevLogbook = cell(PREV, 'logbook');
+  const prevKonsumen = cell(PREV, 'konsumen');
   const migrate = v => execFileSync(env.PHP, ['index.php', 'migrate'].concat(v ? ['version', String(v)] : []), { cwd: env.ROOT,
     env: { ...process.env, DB_NAME: env.DB, DB_USER: process.env.PF_TEST_DB_USER || 'root', DB_PASS: process.env.PF_TEST_DB_PASS || '', DB_HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'ignore'] }).toString();
   migrate(27);
   const down = cell(NOW, 'logbook');
   migrate();
-  ok(down === '90' && cell(NOW, 'konsumen') === '90' && cell(NOW, 'logbook') === 'NULL' && cell(PREV, 'konsumen') === 'NULL' && cell(PREV, 'logbook') === prevLogbook,
-    `Migrasi 028 naik-turun: target 90 bulan berjalan pindah ke Data konsumen, bulan lalu tetap "Customer dilayani" (${prevLogbook})`);
+  ok(down === '90' && cell(NOW, 'konsumen') === '90' && cell(NOW, 'logbook') === 'NULL' && cell(PREV, 'konsumen') === prevKonsumen && prevKonsumen !== 'NULL',
+    `Migrasi 028 + 043 naik-turun: target "Customer dilayani" (bulan berjalan & bulan lalu) pindah ke Data konsumen (${prevKonsumen})`);
   ok(stale() === '0' && sql("SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND index_name = 'idx_lb_visit_ringkas'") === '9',
     'Migrasi 029–031 naik-turun: flag, tanggal & ringkasan diisi ulang dari data asli + indeks covering terpasang');
 

@@ -1,8 +1,7 @@
-<?php defined('BASEPATH') OR exit('No direct script access allowed');
-/**
- * Ringkasan performa semua BA dalam satu bulan.
- * Variabel: $periode, $kota, $rows (ba_id => metrik), $team, $time, $cities, $can_export
- */
+<?php 
+
+defined('BASEPATH') OR exit('No direct script access allowed');
+
 $ym   = substr($periode, 0, 7);
 $link = function ($params) use ($ym, $kota) {
 	return site_url('performa').'?'.http_build_query(array_merge(array('periode' => $ym, 'kota' => $kota ?: NULL), $params));
@@ -14,6 +13,7 @@ $pct_badge = function ($p) {
 	return '<span class="text-xs tabular '.$cls.'">'.$p.'%</span>';
 };
 $attention = array_filter($rows, function ($r) { return $r['issues']; });
+$served_when = $time['current'] ? 'sepanjang waktu' : 's.d. akhir '.tanggal_indo($periode, 'bulan');   // Customer dilayani kumulatif sampai akhir bulan dipilih
 
 $actions = $can_export
 	? '<a href="'.site_url('performa/export').'?'.http_build_query(array('periode' => $ym, 'kota' => $kota ?: NULL)).'" class="'.UI_BTN.'">'.icon('download', 'h-4 w-4').' Ekspor Excel</a>'
@@ -22,7 +22,6 @@ $actions = $can_export
 
 <?= page_header('Performa BA', 'Pantau data konsumen, penjualan, dan pencapaian target setiap Beauty Advisor.', $actions) ?>
 
-<!-- Periode & filter -->
 <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 	<form method="get" action="<?= site_url('performa') ?>" class="flex items-center gap-1">
 		<?php if ($kota): ?><input type="hidden" name="kota" value="<?= $kota ?>"><?php endif; ?>
@@ -51,22 +50,23 @@ $actions = $can_export
 	</div>
 </div>
 
-<!-- Ringkasan tim -->
 <section class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
 	<div class="<?= UI_CARD ?> p-4">
-		<p class="text-sm text-ink-600">Customer dilayani</p>
-		<p class="mt-1 text-2xl font-semibold text-ink-900"><?= $num($team['logbook']) ?></p>
-		<p class="mt-1 text-xs text-ink-600"><?= $team['ba'] ?> BA aktif</p>
-	</div>
-	<div class="<?= UI_CARD ?> p-4">
-		<p class="text-sm text-ink-600">Nilai penjualan</p>
-		<p class="mt-1 text-2xl font-semibold text-ink-900"><?= rupiah_singkat($team['penjualan']) ?></p>
-		<p class="mt-1 text-xs text-ink-600"><?= $num($team['terjual']) ?> unit · konversi <?= $num($team['konversi'], 1) ?>%</p>
+		<p class="text-sm text-ink-600">Customer dilayani <span class="text-xs">(<?= $served_when ?>)</span></p>
+		<p class="mt-1 text-2xl font-semibold text-ink-900" data-team-dilayani><?= $num($team['dilayani']) ?></p>
+		<p class="mt-1 text-xs text-ink-600"><?= $num($team['pembeli']) ?> pernah membeli · <?= $team['ba'] ?> BA aktif</p>
+		<p class="mt-1 text-xs text-ink-600" data-team-konversi-dilayani>Konversi <b class="font-semibold text-ink-900 tabular"><?= $num($team['konversi_dilayani'], 1) ?>%</b> · <?= trend_poin($team['konversi_dilayani'], $prev['konversi_dilayani']) ?> vs bulan lalu</p>
 	</div>
 	<div class="<?= UI_CARD ?> p-4">
 		<p class="text-sm text-ink-600">Data konsumen</p>
 		<p class="mt-1 text-2xl font-semibold text-ink-900"><?= $num($team['konsumen']) ?></p>
-		<p class="mt-1 text-xs text-ink-600"><?= $num($team['konsumen_baru']) ?> baru · <?= $num($team['konsumen_loyal']) ?> loyal (beli lagi)</p>
+		<p class="mt-1 text-xs text-ink-600"><?= $num($team['konsumen_baru']) ?> baru · <?= $num($team['konsumen_loyal']) ?> loyal (beli ≥ 2×)</p>
+		<p class="mt-1 text-xs text-ink-600" data-team-konversi>Konversi <b class="font-semibold text-ink-900 tabular"><?= $num($team['konversi'], 1) ?>%</b> · <?= trend_poin($team['konversi'], $prev['konversi']) ?> vs bulan lalu</p>
+	</div>
+	<div class="<?= UI_CARD ?> p-4">
+		<p class="text-sm text-ink-600">Nilai penjualan</p>
+		<p class="mt-1 text-2xl font-semibold text-ink-900"><?= rupiah_singkat($team['penjualan']) ?></p>
+		<p class="mt-1 text-xs text-ink-600"><?= $num($team['terjual']) ?> unit terjual</p>
 	</div>
 	<div class="<?= UI_CARD ?> p-4">
 		<p class="text-sm text-ink-600">Target tercapai</p>
@@ -76,7 +76,6 @@ $actions = $can_export
 </section>
 
 <?php if ($attention): ?>
-<!-- Perlu perhatian -->
 <section class="mb-6 rounded-lg border border-brand-peach-200 bg-brand-peach-50/60 p-5">
 	<h2 class="flex items-center gap-2 text-base font-semibold text-brand-peach-900"><?= icon('warning', 'h-5 w-5 text-brand-peach-700') ?> Perlu perhatian (<?= count($attention) ?> BA)</h2>
 	<ul class="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -95,23 +94,21 @@ $actions = $can_export
 </section>
 <?php endif; ?>
 
-<!-- Tabel performa -->
 <section class="<?= UI_CARD ?>">
 	<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line-200 px-5 py-4">
 		<div>
 			<h2 class="text-base font-semibold text-ink-900">Peringkat BA — <?= tanggal_indo($periode, 'bulan') ?></h2>
 			<p class="text-sm text-ink-600"><span class="hidden xl:inline">Klik judul kolom untuk mengurutkan. </span>Persentase kecil = pencapaian target.</p>
 		</div>
-		<!-- HP & tablet: tabel tampil sebagai kartu (tanpa judul kolom), urutan dipilih di sini -->
 		<?php if ($rows): ?>
 		<label class="flex w-full items-center gap-2 text-sm text-ink-700 sm:w-auto xl:hidden">
 			<span class="shrink-0">Urutkan</span>
 			<select class="<?= UI_FILTER ?> sm:w-56" data-perf-sort aria-label="Urutkan peringkat BA">
 				<option value="konsumen">Data konsumen terbanyak</option>
-				<option value="logbook">Customer terbanyak</option>
+				<option value="dilayani">Customer dilayani terbanyak</option>
 				<option value="penjualan">Nilai penjualan tertinggi</option>
 				<option value="terjual">Unit terjual terbanyak</option>
-				<option value="konversi">Konversi tertinggi</option>
+				<option value="konversi">Konversi data konsumen tertinggi</option>
 				<option value="target">Pencapaian target tertinggi</option>
 				<option value="nama">Nama (A–Z)</option>
 			</select>
@@ -128,10 +125,10 @@ $actions = $can_export
 					<th scope="col" class="<?= UI_TH ?>" data-card-label="Peringkat">#</th>
 					<th scope="col" data-card="title" class="<?= UI_TH ?> cursor-pointer select-none hover:text-ink-700" data-sort="nama" data-sort-type="text">Beauty Advisor</th>
 					<th scope="col" class="<?= UI_TH ?> cursor-pointer select-none text-right hover:text-ink-700" data-sort="konsumen">Data<br>konsumen</th>
-					<th scope="col" class="<?= UI_TH ?> cursor-pointer select-none text-right hover:text-ink-700" data-sort="logbook">Customer</th>
+					<th scope="col" class="<?= UI_TH ?> cursor-pointer select-none text-right hover:text-ink-700" data-sort="dilayani">Customer<br>dilayani</th>
 					<th scope="col" class="<?= UI_TH ?> cursor-pointer select-none text-right hover:text-ink-700" data-sort="terjual">Unit<br>terjual</th>
 					<th scope="col" class="<?= UI_TH ?> cursor-pointer select-none text-right hover:text-ink-700" data-sort="penjualan">Nilai<br>penjualan</th>
-					<th scope="col" class="<?= UI_TH ?> cursor-pointer select-none text-right hover:text-ink-700" data-sort="konversi">Konversi</th>
+					<th scope="col" class="<?= UI_TH ?> cursor-pointer select-none text-right hover:text-ink-700" data-sort="konversi">Konversi<br>konsumen</th>
 					<th scope="col" class="<?= UI_TH ?> cursor-pointer select-none hover:text-ink-700" data-sort="target">Target</th>
 					<th scope="col" data-card="actions" class="<?= UI_TH ?>"><span class="sr-only">Detail</span></th>
 				</tr>
@@ -139,7 +136,7 @@ $actions = $can_export
 			<tbody class="divide-y divide-line-100">
 				<?php $rank = 0; foreach ($rows as $id => $r): $rank++; ?>
 					<tr class="hover:bg-paper" data-row data-v-nama="<?= html_escape($r['ba']['nama_lengkap']) ?>"
-						data-v-konsumen="<?= $r['konsumen'] ?>" data-v-logbook="<?= $r['logbook'] ?>"
+						data-v-konsumen="<?= $r['konsumen'] ?>" data-v-dilayani="<?= $r['dilayani'] ?>"
 						data-v-terjual="<?= $r['terjual'] ?>" data-v-penjualan="<?= round($r['penjualan']) ?>" data-v-konversi="<?= $r['konversi'] ?>"
 						data-v-target="<?= $r['target_score'] === NULL ? -1 : $r['target_score'] ?>">
 						<td class="<?= UI_TD ?> text-xs text-ink-500 tabular" data-rank><?= $rank ?></td>
@@ -154,7 +151,8 @@ $actions = $can_export
 						</td>
 						<td class="<?= UI_TD ?> whitespace-nowrap text-right"><span class="font-medium tabular text-ink-900"><?= $num($r['konsumen']) ?></span><br><?= $pct_badge($r['pct']['konsumen']) ?>
 							<span class="block text-xs text-ink-500 tabular"><?= $r['konsumen_baru'] ?> baru · <?= $r['konsumen_loyal'] ?> loyal</span></td>
-						<td class="<?= UI_TD ?> whitespace-nowrap text-right"><span class="font-medium tabular text-ink-900"><?= $num($r['logbook']) ?></span><br><?= $pct_badge($r['pct']['logbook']) ?></td>
+						<td class="<?= UI_TD ?> whitespace-nowrap text-right"><span class="font-medium tabular text-ink-900"><?= $num($r['dilayani']) ?></span>
+							<span class="block text-xs text-ink-500 tabular"><?= $num($r['pembeli']) ?> membeli · <?= $num($r['konversi_dilayani'], 1) ?>%</span></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap text-right"><span class="font-medium tabular text-ink-900"><?= $num($r['terjual']) ?></span><br><?= $pct_badge($r['pct']['terjual']) ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap text-right" title="<?= rupiah($r['penjualan']) ?>"><span class="font-medium tabular text-ink-900"><?= rupiah_singkat($r['penjualan']) ?></span><br><?= $pct_badge($r['pct']['penjualan']) ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap text-right"><span class="tabular text-ink-700"><?= $num($r['konversi'], 1) ?>%</span><br><?= $pct_badge($r['pct']['konversi']) ?></td>
@@ -179,7 +177,9 @@ $actions = $can_export
 		</table>
 	</div>
 	<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600">
-		Data konsumen = customer baru (pertama kali tercatat) + customer lama yang membeli ≥ 1 produk, masing-masing dihitung 1× per bulan.
+		Data konsumen (bulan ini) = customer baru (pertama kali tercatat) + customer loyal (membeli untuk ke-2 kali atau lebih, dibanding seluruh riwayatnya), masing-masing 1× per bulan.
+		Customer dilayani = orang berbeda yang pernah dilayani BA sejak awal sampai akhir bulan yang dipilih (bulan berjalan = sepanjang waktu), dan berapa di antaranya pernah membeli.
+		Konversi konsumen = % data konsumen bulan ini yang membeli; konversi customer dilayani = % customer dilayani yang pernah membeli — naik/turun dibanding bulan sebelumnya.
 		Target = rata-rata pencapaian KPI yang punya target<?= $time['current'] ? '; garis tipis = posisi waktu berjalan ('.$time['pct'].'%)' : '' ?>.
 		Ditandai <?= icon('warning', 'inline h-3.5 w-3.5 text-brand-peach-600') ?> bila target tertinggal &gt; 20 poin dari waktu berjalan.
 	</p>

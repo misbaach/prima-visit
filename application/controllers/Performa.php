@@ -12,8 +12,8 @@ class Performa extends MY_Controller {
 	protected $ba_monitoring = TRUE;
 
 	const EXPORT_HEADER = array('Beauty Advisor', 'Kota',
-		'Data Konsumen', 'Konsumen Baru', 'Konsumen Loyal', 'Customer (LogBook)', 'Unit Terjual', 'Nilai Penjualan (Rp)', 'Sample', 'Tester Dicobakan',
-		'Konversi %', 'Pencapaian Target %', 'Perlu Perhatian');
+		'Data Konsumen', 'Konsumen Baru', 'Konsumen Loyal', 'Customer Dilayani (sepanjang waktu)', 'Customer Pernah Membeli (sepanjang waktu)', 'Kunjungan (LogBook)', 'Unit Terjual', 'Nilai Penjualan (Rp)', 'Sample', 'Tester Dicobakan',
+		'Konversi Data Konsumen %', 'Konversi Customer Dilayani %', 'Pencapaian Target %', 'Perlu Perhatian');
 
 	public function __construct()
 	{
@@ -27,9 +27,10 @@ class Performa extends MY_Controller {
 		$period = $this->_period();
 		$kota   = (int) $this->input->get('kota');
 		$rows   = $this->performance_model->board($period, $kota ?: NULL);
-		uasort($rows, function ($a, $b) { return $b['konsumen'] - $a['konsumen'] ?: $b['logbook'] - $a['logbook']; }); // data konsumen terbanyak dulu
+		uasort($rows, function ($a, $b) { return $b['konsumen'] - $a['konsumen'] ?: $b['dilayani'] - $a['dilayani']; }); // data konsumen terbanyak dulu
 		$this->render('performa/index', array(
-			'periode' => $period['periode'], 'kota' => $kota, 'rows' => $rows, 'team' => $this->performance_model->team($rows), 'time' => $period['progress'],
+			'periode' => $period['periode'], 'kota' => $kota, 'rows' => $rows, 'team' => $this->performance_model->team($rows, $period['sampai']), 'time' => $period['progress'],
+			'prev' => $this->_previous_team($period, $kota),
 			'cities' => $this->master_model->cities(), 'can_export' => $this->can('laporan.export'),
 		), array('title' => 'Performa BA', 'active' => 'performa'));
 	}
@@ -54,6 +55,13 @@ class Performa extends MY_Controller {
 		$this->xlsx('performa_ba_'.substr($period['periode'], 0, 7), self::EXPORT_HEADER, array_values(array_map(array($this, '_export_row'), $rows)), 'Performa BA');
 	}
 
+	/** Ringkasan tim bulan sebelumnya — pembanding naik/turunnya kedua konversi */
+	protected function _previous_team(array $period, $kota)
+	{
+		$prev = Target_model::period(Target_model::previous_month($period['periode']));
+		return $this->performance_model->team($this->performance_model->board($prev, $kota ?: NULL), $prev['sampai']) + array('periode' => $prev['periode']);
+	}
+
 	protected function _period()
 	{
 		return Target_model::period(Target_model::periode_date($this->input->get('periode')) ?: date('Y-m-01'));
@@ -75,6 +83,7 @@ class Performa extends MY_Controller {
 			'stores'     => $this->performance_model->per_store($ba_id, $period),
 			'top_sold'   => $this->performance_model->top_items($ba_id, $period, 'Purchase'),
 			'top_sample' => $this->performance_model->top_items($ba_id, $period, 'Sample'),
+			'prev'       => $this->performance_model->summary($ba_id, Target_model::period(Target_model::previous_month($period['periode']))),
 		);
 	}
 
@@ -82,8 +91,8 @@ class Performa extends MY_Controller {
 	{
 		return array(
 			$r['ba']['nama_lengkap'], $r['ba']['kota'],
-			$r['konsumen'], $r['konsumen_baru'], $r['konsumen_loyal'], $r['logbook'], $r['terjual'], (int) round($r['penjualan']), $r['sample'], $r['tester'],
-			$r['konversi'], $r['target_score'] === NULL ? '' : $r['target_score'], implode('; ', $r['issues']),
+			$r['konsumen'], $r['konsumen_baru'], $r['konsumen_loyal'], $r['dilayani'], $r['pembeli'], $r['logbook'], $r['terjual'], (int) round($r['penjualan']), $r['sample'], $r['tester'],
+			$r['konversi'], $r['konversi_dilayani'], $r['target_score'] === NULL ? '' : $r['target_score'], implode('; ', $r['issues']),
 		);
 	}
 }

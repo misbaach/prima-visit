@@ -131,6 +131,18 @@ if ( ! function_exists('avatar')){
 	}
 }
 
+if ( ! function_exists('trend_poin')){
+	/** Naik/turun persentase dibanding bulan sebelumnya ("▲ 1,5 poin" hijau / "▼ 2,0 poin" merah muda / "tetap") */
+	function trend_poin($now, $prev)
+	{
+		$d = round((float) $now - (float) $prev, 1);
+		if (abs($d) < 0.05) return '<span class="text-ink-500" data-trend="0">tetap</span>';
+		$up = $d > 0;
+		return '<span class="inline-flex items-center gap-0.5 font-medium '.($up ? 'text-brand-mint-800' : 'text-brand-pink-800').'" data-trend="'.$d.'">'.icon($up ? 'trend-up' : 'trend-down', 'h-3.5 w-3.5')
+			.'<span class="sr-only">'.($up ? 'naik' : 'turun').'</span> '.number_format(abs($d), 1, ',', '.').' poin</span>';
+	}
+}
+
 if ( ! function_exists('back_button')){
 	/** Tombol "Kembali" ke halaman induk (MY_Controller::render → page_back); kosong di halaman menu. JS memakai history.back() bila datang dari induk. */
 	function back_button()

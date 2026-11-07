@@ -231,17 +231,16 @@ Menu **Target & KPI** (permission `target.manage`, default TL & Admin) untuk men
 | KPI | Realisasi dihitung dari |
 |---|---|
 | **Data konsumen** (migrasi 028) | customer **unik** per bulan = **baru** + **loyal** (lihat di bawah) |
-| Customer dilayani | jumlah entri LogBook (aktivitas; customer yang sama bisa terhitung berkali-kali) |
 | Unit terjual | qty produk dibeli di LogBook |
 | Nilai penjualan (Rp) | Σ qty × harga produk dibeli di LogBook |
-| Konversi beli (%) | % LogBook yang ada pembeliannya |
+| Konversi data konsumen (%) | % data konsumen bulan itu yang membeli (customer baru yang membeli + loyal) |
 
-- **Data konsumen** (permintaan Manager Retail, target mis. 90/BA/bulan): customer baru makin sulit dicari dari bulan ke bulan, maka customer lama yang setia ikut menutup target — tetapi hanya bila membeli. Rumus tunggal `Target_model::consumers()` (dipakai Target & KPI, dashboard BA, Performa BA):
+- **Data konsumen** (permintaan Manager Retail, target mis. 90/BA/bulan): customer baru makin sulit dicari dari bulan ke bulan, maka customer lama yang setia ikut menutup target — tetapi hanya bila membeli **lagi**. Rumus tunggal `Target_model::consumers()` (dipakai Target & KPI, dashboard BA, Performa BA):
   - **Baru**: LogBook pertama customer itu di aplikasi tercatat di toko/BA ini bulan ini — dengan atau tanpa pembelian;
-  - **Loyal**: sudah pernah tercatat sebelumnya (oleh BA mana pun, mis. sebelum rotasi) dan **membeli ≥ 1 produk Jual** di toko/BA ini bulan ini;
-  - customer lama yang tidak membeli tidak dihitung; setiap customer dihitung **1× per bulan** walau dicatat berkali-kali.
+  - **Loyal** (sejak migrasi 043): bulan ini **membeli untuk ke-2 kali atau lebih** dibanding **seluruh riwayatnya** (pembelian sebelumnya kapan pun, oleh BA/toko mana pun — mis. beli Januari, beli lagi Agustus → loyal di Agustus) di toko/BA ini (`Target_model::SQL_BOUGHT_BEFORE`);
+  - customer lama yang tidak membeli, atau baru membeli untuk pertama kalinya, tidak dihitung; setiap customer dihitung **1× per bulan** walau dicatat berkali-kali.
   - Dashboard BA, Target & KPI, dan Performa BA menampilkan rincian *x baru · y loyal*; form LogBook menjelaskan aturannya saat nomor HP dikenali. "Perlu perhatian" ikut memantau target data konsumen yang tertinggal.
-  - Migrasi 028 memindahkan target "Customer dilayani" bulan berjalan & seterusnya ke "Data konsumen" (bulan lalu tidak diubah).
+  - Migrasi 028 memindahkan target "Customer dilayani" bulan berjalan & seterusnya ke "Data konsumen"; **migrasi 043** menghapus KPI "Customer dilayani" dari Target & KPI dan memindahkan sisa target lamanya (bulan sebelumnya) ke "Data konsumen" bila masih kosong (kolom `kpi_targets.logbook` tidak dipakai lagi).
   - Kecepatan (migrasi 029): saat LogBook disimpan, `logbooks.pertama` (LogBook pertama customer) & `logbooks.membeli` (ada produk Jual) ikut dicatat, dibaca lewat indeks covering — hitungan ±15× lebih cepat. Aman karena LogBook tidak pernah diubah/dihapus; data yang dimasukkan langsung ke database (mis. data demo) harus memanggil `Logbook_model::refresh_summaries()` (migrasi 031 menambah ringkasan item & tanggal).
 - Kolom kosong = tidak ada target untuk KPI itu; mengosongkan semua kolom menghapus target toko/BA tersebut.
 - Fitur bantu: **Isi semua** (terapkan satu nilai ke semua baris yang tampil, bisa dikombinasikan dengan filter kota/pencarian) dan **Salin dari bulan lalu** (hanya untuk toko/BA yang belum punya target).
@@ -261,10 +260,14 @@ Menu **Target & KPI** (permission `target.manage`, default TL & Admin) untuk men
 
 Menu **Performa BA** (permission `performa.view`, default TL & Admin) untuk memonitor setiap Beauty Advisor per bulan.
 
-- **Ringkasan tim**: customer dilayani, nilai penjualan, unit terjual & konversi, data konsumen (baru · loyal), jumlah BA yang mencapai target.
-- **Perlu perhatian** (otomatis): target data konsumen/customer/unit terjual/nilai penjualan tertinggal > 20 poin dari waktu berjalan. Metrik kehadiran, lupa check-out, jam check-in & per kunjungan dihapus bersama absensi (migrasi 030). Ambang batas ada di konstanta `Performance_model` (`application/models/Performance_model.php`).
-- **Tabel peringkat** (bisa diurutkan per kolom; bawaan = data konsumen terbanyak): data konsumen (baru · loyal), customer, nilai penjualan, unit terjual, konversi, pencapaian target.
-- **Detail per BA**: KPI vs target, grafik customer harian, performa per toko, produk terlaris & sample terpakai.
+- **Ringkasan tim**: customer dilayani (sepanjang waktu, orang berbeda di seluruh BA yang tampil + berapa pernah membeli), nilai penjualan, unit terjual & konversi, data konsumen (baru · loyal), jumlah BA yang mencapai target.
+- **Perlu perhatian** (otomatis): target data konsumen/unit terjual/nilai penjualan tertinggal > 20 poin dari waktu berjalan. Metrik kehadiran, lupa check-out, jam check-in & per kunjungan dihapus bersama absensi (migrasi 030). Ambang batas ada di konstanta `Performance_model` (`application/models/Performance_model.php`).
+- **Tabel peringkat** (bisa diurutkan per kolom; bawaan = data konsumen terbanyak): data konsumen (baru · loyal), customer dilayani (sepanjang waktu · membeli), nilai penjualan, unit terjual, konversi, pencapaian target.
+- **Customer dilayani** = jumlah **orang berbeda** yang pernah dilayani BA itu sejak awal **sampai akhir bulan yang dipilih** (bulan berjalan = sepanjang waktu; `Performance_model::_served`) + berapa di antaranya pernah membeli darinya; bukan KPI bertarget. Jumlah entri LogBook per bulan tampil sebagai **kunjungan** (grafik harian, tabel per toko, "kunjungan berisi pembelian").
+- **Dua konversi** (ringkasan tim, tabel peringkat, detail BA), masing-masing dengan **naik/turun (poin) dibanding bulan sebelumnya** agar terlihat meningkat atau stagnan (`trend_poin()`):
+  - **Konversi data konsumen** = % data konsumen bulan itu yang membeli — juga KPI bertarget di Target & KPI. Karena customer loyal pasti membeli, angka ini terutama digerakkan oleh customer **baru** yang membeli;
+  - **Konversi customer dilayani** = % customer dilayani (kumulatif) yang pernah membeli. Karena kumulatif, buka bulan-bulan sebelumnya untuk melihat trennya.
+- **Detail per BA**: KPI vs target, grafik kunjungan customer harian, performa per toko, produk terlaris & sample terpakai.
 - **Ekspor Excel** (butuh `laporan.export`).
 
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
