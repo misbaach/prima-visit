@@ -47,7 +47,7 @@ $actions = $prev_count
 	<div class="flex flex-col gap-2 sm:flex-row">
 		<form method="get" action="<?= site_url('target') ?>">
 			<input type="hidden" name="periode" value="<?= $ym ?>"><input type="hidden" name="tab" value="<?= $type ?>">
-			<?php if ( ! $wilayah): // TL: data sudah dibatasi wilayahnya ?>
+			<?php if ( ! $wilayah || count($wilayah['kota_ids']) > 1): // wilayah satu kota: filter kota tidak perlu ?>
 			<select name="kota" class="<?= UI_FILTER ?> sm:!w-44" data-autosubmit aria-label="Filter kota">
 				<option value="">Semua kota</option>
 				<?php foreach ($cities as $c): ?><option value="<?= $c['id'] ?>" <?= $kota === $c['id'] ? 'selected' : '' ?>><?= html_escape($c['nama_kota']) ?></option><?php endforeach; ?>

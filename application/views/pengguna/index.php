@@ -77,7 +77,7 @@ $actions = '<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#u
 						<td class="<?= UI_TD ?> whitespace-nowrap text-right">
 							<button type="button" class="<?= UI_ICON_BTN ?>" title="Ubah" aria-label="Ubah <?= html_escape($u['nama_lengkap']) ?>"
 								data-modal-open="#user-modal" data-title="Ubah Pengguna" data-submit-label="Simpan Perubahan"
-								data-fill="<?= json_attr(array('nama_lengkap' => $u['nama_lengkap'], 'email' => $u['email'], 'role' => $u['role'], 'kota_id' => $u['kota_id'], 'provinsi_kode' => (string) $u['provinsi_kode'], 'status_aktif' => $u['status_aktif'], 'id' => $u['id'])) ?>"><?= icon('pencil', 'h-4 w-4') ?></button>
+								data-fill="<?= json_attr(array('nama_lengkap' => $u['nama_lengkap'], 'email' => $u['email'], 'role' => $u['role'], 'kota_id' => $u['kota_id'], 'kota_ids[]' => $u['kota_ids'], 'provinsi_kode' => (string) $u['provinsi_kode'], 'status_aktif' => $u['status_aktif'], 'id' => $u['id'])) ?>"><?= icon('pencil', 'h-4 w-4') ?></button>
 							<button type="button" class="<?= UI_ICON_BTN ?>" title="Reset kata sandi" aria-label="Reset kata sandi <?= html_escape($u['nama_lengkap']) ?>"
 								data-confirm="Kata sandi acak baru akan dibuat untuk <?= html_escape($u['nama_lengkap']) ?> dan langsung ditampilkan. Kata sandi lama tidak berlaku lagi." data-confirm-title="Reset kata sandi?" data-confirm-ok="Reset" data-confirm-url="pengguna/reset_password/<?= $u['id'] ?>"><?= icon('key', 'h-4 w-4') ?></button>
 							<?php if ($u['pin_ttd_diatur']): ?>
@@ -124,8 +124,21 @@ $actions = '<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#u
 					<option value="">Pilih kota</option>
 					<?php foreach ($cities as $c): ?><option value="<?= $c['id'] ?>"><?= html_escape($c['nama_kota']) ?></option><?php endforeach; ?>
 				</select>
-				<p class="mt-1 text-xs text-ink-600">Wajib untuk Beauty Advisor. Team Leader: kota yang dipegang. Manager Retail: kosongkan untuk nasional, atau isi untuk membatasi ke satu kota.</p>
+				<p class="mt-1 text-xs text-ink-600">Wajib untuk Beauty Advisor. Manager Retail: kosongkan untuk nasional, atau isi untuk membatasi ke satu kota.</p>
 			</div>
+			<!-- Team Leader: boleh memegang beberapa kota (user_cities, migrasi 042) -->
+			<fieldset class="hidden sm:col-span-2" data-kota-multi data-field>
+				<legend class="<?= UI_LABEL ?>">Kota yang dipegang <span class="text-red-600">*</span></legend>
+				<input type="search" class="<?= UI_INPUT ?> mb-2" placeholder="Cari kota…" aria-label="Cari kota" data-kota-search>
+				<div class="grid max-h-56 grid-cols-1 gap-1 overflow-y-auto rounded-md border border-line-300 p-2 sm:grid-cols-2">
+					<?php foreach ($cities as $c): ?>
+						<label class="flex min-h-11 items-center gap-2 rounded px-2 text-sm hover:bg-paper lg:min-h-9" data-kota-option="<?= html_escape(strtolower($c['nama_kota'])) ?>">
+							<input type="checkbox" name="kota_ids[]" value="<?= $c['id'] ?>" class="h-4 w-4 rounded border-line-500 text-accent focus:ring-accent"> <?= html_escape($c['nama_kota']) ?>
+						</label>
+					<?php endforeach; ?>
+				</div>
+				<p class="mt-1 text-xs text-ink-600">Boleh lebih dari satu. Surat permohonan dari kota-kota ini divalidasi Team Leader ini; datanya tampil di semua halamannya.</p>
+			</fieldset>
 			<div class="hidden" data-provinsi-field>
 				<label for="u-provinsi" class="<?= UI_LABEL ?>">Provinsi <span class="text-red-600">*</span></label>
 				<select id="u-provinsi" name="provinsi_kode" class="<?= UI_INPUT ?>">

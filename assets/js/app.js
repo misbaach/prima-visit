@@ -210,7 +210,7 @@
 			Object.keys(opts.fill).forEach(function (key) {
 				$$('[name="' + key + '"]', form).forEach(function (el) {
 					var val = opts.fill[key];
-					if (el.type === 'checkbox') el.checked = !!val;
+					if (el.type === 'checkbox') el.checked = Array.isArray(val) ? val.map(String).indexOf(el.value) !== -1 : !!val;   // kotak centang ganda: name="x[]" + array
 					else if (el.type === 'radio') el.checked = (String(el.value) === String(val));
 					else el.value = (val === null || val === undefined) ? '' : val;
 				});

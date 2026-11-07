@@ -50,7 +50,9 @@ class User_model extends MY_Model {
 	protected function _base()
 	{
 		return $this->db->select('u.id, u.nama_lengkap, u.email, u.kata_sandi, u.wajib_ganti_sandi, u.pin_ttd_diatur, u.role_id, u.kota_id, u.provinsi_kode, u.no_hp, u.tanda_tangan_url, u.ttd_diperbarui,
-				u.status_aktif, u.login_terakhir, u.dibuat_pada, r.kode AS role, r.nama_role AS role_label, c.nama_kota AS kota, wp.nama AS provinsi')
+				u.status_aktif, u.login_terakhir, u.dibuat_pada, r.kode AS role, r.nama_role AS role_label, c.nama_kota AS kota, wp.nama AS provinsi,
+				(SELECT GROUP_CONCAT(uc.kota_id ORDER BY cc.nama_kota) FROM user_cities uc JOIN cities cc ON cc.id = uc.kota_id WHERE uc.user_id = u.id) AS tl_kota_ids,
+				(SELECT GROUP_CONCAT(cc.nama_kota ORDER BY cc.nama_kota SEPARATOR \', \') FROM user_cities uc JOIN cities cc ON cc.id = uc.kota_id WHERE uc.user_id = u.id) AS tl_kota', FALSE)
 			->from('users u')->join('roles r', 'r.id = u.role_id')->join('cities c', 'c.id = u.kota_id', 'left')->join('wil_provinsi wp', 'wp.kode = u.provinsi_kode', 'left');
 	}
 
@@ -63,6 +65,14 @@ class User_model extends MY_Model {
 		$row['status_aktif']      = (bool) $row['status_aktif'];
 		$row['wajib_ganti_sandi'] = ! empty($row['wajib_ganti_sandi']);
 		$row['no_hp']             = $row['no_hp'] ? format_hp($row['no_hp']) : '';
+		return $this->_with_tl_cities($row);
+	}
+
+	protected function _with_tl_cities(array $row)
+	{
+		$row['kota_ids'] = $row['tl_kota_ids'] ? array_map('intval', explode(',', $row['tl_kota_ids'])) : array();
+		if ($row['tl_kota']) $row['kota'] = $row['tl_kota'];
+		unset($row['tl_kota_ids'], $row['tl_kota']);
 		return $row;
 	}
 
@@ -74,12 +84,11 @@ class User_model extends MY_Model {
 	public function region_city_ids(array $user)
 	{
 		if ($user['role'] === 'admin_wilayah') return $this->_city_ids_in_province($user['provinsi_kode']);
-		if ($user['role'] === 'tl') return $user['kota_id'] ? array($user['kota_id']) : array();
+		if ($user['role'] === 'tl') return $user['kota_ids'];   // bisa lebih dari satu kota (migrasi 042)
 		if ($user['role'] === 'manager_retail' && $user['kota_id']) return array($user['kota_id']);
 		return NULL;
 	}
 
-	/** Kota tempat user memantau BA: Manager Retail hanya kota (di wilayahnya) yang belum punya TL aktif */
 	public function ba_city_ids(array $user)
 	{
 		$region = $this->region_city_ids($user);
@@ -89,8 +98,8 @@ class User_model extends MY_Model {
 	/** @param int[]|NULL $within NULL = semua kota */
 	public function cities_without_team_leader($within = NULL)
 	{
-		$this->db->select('c.id')->from('cities c')->where("NOT EXISTS (SELECT 1 FROM users tl JOIN roles ro ON ro.id = tl.role_id
-			WHERE ro.kode = 'tl' AND tl.status_aktif = 1 AND tl.kota_id = c.id)", NULL, FALSE);
+		$this->db->select('c.id')->from('cities c')->where("NOT EXISTS (SELECT 1 FROM user_cities uc JOIN users tl ON tl.id = uc.user_id JOIN roles ro ON ro.id = tl.role_id
+			WHERE ro.kode = 'tl' AND tl.status_aktif = 1 AND uc.kota_id = c.id)", NULL, FALSE);
 		if ($within !== NULL) $this->db->where_in('c.id', $within ?: array(0));
 		return array_map('intval', array_column($this->db->order_by('c.id')->get()->result_array(), 'id'));
 	}
@@ -129,12 +138,22 @@ class User_model extends MY_Model {
 		$data = array_merge($input, $this->_account_area($input), array('role_id' => $this->_role_id($input['role'])));
 		if ($id === $admin['id']) $data = array_merge($data, array('role_id' => $admin['role_id'], 'status_aktif' => 1));
 		if ($existing) $data = array_merge(array_diff_key($data, array('password' => 1)), array('no_hp' => $existing['no_hp'])); // kata sandi diganti lewat reset
-		return $this->save($id, $data);
+		return $this->_transaction(function () use ($id, $data) { return $this->_save_with_cities($id, $data); });
+	}
+
+	protected function _save_with_cities($id, array $data)
+	{
+		$id  = $this->save($id, $data);
+		$ids = isset($data['kota_ids']) && (int) $data['role_id'] === (int) $this->_role_id('tl') ? $data['kota_ids'] : array();
+		$this->db->delete('user_cities', array('user_id' => $id));
+		if ($ids) $this->db->insert_batch('user_cities', array_map(function ($k) use ($id) { return array('user_id' => $id, 'kota_id' => $k); }, $ids));
+		return $id;
 	}
 
 	/** @return array */
 	protected function _account_area(array $input)
 	{
+		if ($input['role'] === 'tl') return $this->_tl_area($input);
 		$this->load->model(array('master_model', 'area_model'));
 		$province = $input['role'] === 'admin_wilayah';
 		$kota_id  = $province ? NULL : $input['kota_id'];
@@ -142,6 +161,14 @@ class User_model extends MY_Model {
 		if ($kota_id && ! $this->master_model->exists('cities', $kota_id)) throw new Domain_exception('Kota tidak ditemukan.', array('kota_id' => 'Kota tidak ditemukan.'));
 		if ($province && ! isset($this->area_model->provinces()[$kode])) throw new Domain_exception('Provinsi tidak ditemukan.', array('provinsi_kode' => 'Pilih provinsi dari daftar.'));
 		return array('kota_id' => $kota_id, 'provinsi_kode' => $kode);
+	}
+
+	protected function _tl_area(array $input)
+	{
+		$ids   = array_values(array_unique(array_filter(array_map('intval', (array) $input['kota_ids']))));
+		$known = $ids ? $this->db->where_in('id', $ids)->count_all_results('cities') : 0;
+		if ( ! $ids || $known !== count($ids)) throw new Domain_exception('Pilih minimal satu kota yang dipegang Team Leader ini.', array('kota_ids' => 'Pilih minimal satu kota.'));
+		return array('kota_id' => $ids[0], 'provinsi_kode' => NULL, 'kota_ids' => $ids);
 	}
 
 	protected function _role_id($role)

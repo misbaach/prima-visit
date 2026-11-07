@@ -27,7 +27,6 @@ class Request_approval_model extends MY_Model {
 		return empty($request['tanpa_tl']) ? $steps : array_values(array_diff($steps, array('TL')));
 	}
 
-	/** Tahap pertama (Team Leader; kota tanpa TL: Manager Retail) memverifikasi lampiran sebelum menyetujui */
 	public static function reviews_attachments(array $request)
 	{
 		$has_files = ! empty($request['lampiran_surat']) || ! empty($request['lampiran_kondisi']) || ! empty($request['foto_item']);   // + foto wadah tester lama
@@ -42,7 +41,7 @@ class Request_approval_model extends MY_Model {
 	public function has_team_leader($kota_id)
 	{
 		return $this->db->from('users u')->join('roles ro', 'ro.id = u.role_id')
-			->where(array('ro.kode' => self::STEP_ROLES['TL'], 'u.status_aktif' => 1, 'u.kota_id' => (int) $kota_id))->count_all_results() > 0;
+			->join('user_cities uc', 'uc.user_id = u.id')->where(array('ro.kode' => self::STEP_ROLES['TL'], 'u.status_aktif' => 1, 'uc.kota_id' => (int) $kota_id))->count_all_results() > 0;
 	}
 
 	public static function next_step($jalur, $step)
@@ -168,13 +167,15 @@ class Request_approval_model extends MY_Model {
 
 	protected function _approver_accounts()
 	{
-		return $this->db->select('u.nama_lengkap, u.email, u.kota_id, u.provinsi_kode, ro.kode')->from('users u')->join('roles ro', 'ro.id = u.role_id')
+		return $this->db->select('u.nama_lengkap, u.email, u.kota_id, u.provinsi_kode, ro.kode, (SELECT GROUP_CONCAT(uc.kota_id) FROM user_cities uc WHERE uc.user_id = u.id) AS kota_tl', FALSE)
+			->from('users u')->join('roles ro', 'ro.id = u.role_id')
 			->where('u.status_aktif', 1)->where_in('ro.kode', array_values(self::STEP_ROLES))->order_by('u.id')->get()->result_array();
 	}
 
 	protected function _covers($step, array $user, array $area)
 	{
 		if ($step === 'AW') return $area['provinsi_kode'] !== NULL && $user['provinsi_kode'] === $area['provinsi_kode'];
+		if ($step === 'TL') return in_array((string) $area['kota_id'], explode(',', (string) $user['kota_tl']), TRUE);   // TL bisa memegang beberapa kota
 		return (int) $user['kota_id'] === $area['kota_id'] || ($step === 'MR' && $user['kota_id'] === NULL);
 	}
 

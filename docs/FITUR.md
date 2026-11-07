@@ -36,19 +36,21 @@ Hak akses = **permission per fitur** (27 permission, daftar & default per role d
 
 ### Batas wilayah (Team Leader, Admin Wilayah, Manager Retail)
 
-Setiap Team Leader hanya melihat dan mengelola data **wilayahnya** = *kota tugas* di akunnya (Pengguna & Role → kolom Kota). Admin tetap melihat semua wilayah; BA tetap dibatasi pada datanya sendiri.
+Setiap Team Leader hanya melihat dan mengelola data **wilayahnya** = *kota-kota yang dipegangnya* (Pengguna & Role → *Kota yang dipegang*, boleh lebih dari satu — migrasi 042). Admin tetap melihat semua wilayah; BA tetap dibatasi pada datanya sendiri.
 
 - Berlaku di semua menu TL: dashboard, notifikasi & badge, Stok Toko, Performa BA, Riwayat LogBook, Target & KPI, Laporan Penjualan, Data Master Produk, pencarian, dan semua ekspor Excel.
 - Role **Admin Wilayah** berskala **provinsi** (migrasi 016): di Pengguna & Role diisi *Provinsi* (wajib, bukan kota), dan ia melihat & mengelola **semua kota di provinsi itu** — stok toko (barang masuk & stok opname), surat permohonan tahap Admin Wilayah, serta menerima email surat yang selesai. Provinsi tiap kota diatur di **Data Master → Kota** (wajib); mengubah provinsi kota langsung mengubah wilayah Admin Wilayah. Migrasi 016 mengisi provinsi kota otomatis dari nama kota (data Kepmendagri) dan mengubah kota tugas Admin Wilayah lama menjadi provinsinya.
 - **Dashboard Admin Wilayah hanya berisi stok** (tanpa LogBook BA): ringkasan (toko aktif, produk jual menipis, habis, surat yang menunggu validasinya), *Stok Perlu Perhatian* per toko (tautan langsung ke Stok Toko), antrean surat produk jual, dan *Pergerakan Stok Terbaru* — sumbernya ditulis dari sudut pandang stok (*Barang masuk*, *Stok opname*, *Terjual*), penjualan tanpa nama BA.
-- Implementasi: batas wilayah = **daftar kota** (`MY_Model::set_wilayah(array)`); TL & Manager Retail berkota = satu kota, Admin Wilayah = kota-kota di provinsinya, NULL = semua.
+- Implementasi: batas wilayah = **daftar kota** (`MY_Model::set_wilayah(array)`); TL = semua kota di tabel `user_cities`, Manager Retail berkota = satu kota, Admin Wilayah = kota-kota di provinsinya, NULL = semua.
 - Role **Manager Retail**: kota tugas kosong = nasional; bila diisi, dibatasi ke kota itu.
 - Kepemilikan data: LogBook, stok, dan target toko mengikuti **kota toko**; daftar BA dan target BA mengikuti **kota tugas BA**.
 - Penegakan di server, bukan hanya tampilan: data di luar wilayah dianggap tidak ada, sehingga TL tidak bisa mengisi/menyalin target di kota lain (ditolak / 404).
-- Filter kota disembunyikan untuk TL; header menampilkan "Wilayah <kota>".
+- Filter kota (Performa BA, Target & KPI, Laporan Penjualan) disembunyikan bila wilayah hanya satu kota; TL beberapa kota bisa menyaring per kota. Header menampilkan "Wilayah <kota, kota>".
 - TL tanpa kota tugas tidak melihat data apa pun sampai Admin mengisinya.
 - Implementasi: `application/core/MY_Model.php` (batas wilayah dipasang oleh `MY_Controller` saat TL login, dipakai helper `where_kota/where_store/where_ba` di model).
-- Satu TL memegang satu kota. BA di kota tanpa TL dipantau Manager Retail (lihat *Role Manager Retail*).
+- **TL boleh memegang beberapa kota** (migrasi 042, tabel `user_cities`; kota pertama juga disimpan di `users.kota_id`). Di form Pengguna, role Team Leader memilih kota lewat kotak centang (bisa dicari), minimal satu; role lain tidak punya baris `user_cities` (ganti role → daftar kota TL dikosongkan). Satu kota boleh dipegang lebih dari satu TL — surat dari kota itu bisa divalidasi salah satunya.
+- Ikut `user_cities`: wilayah TL di semua menu, penanggung jawab **tahap TL** surat permohonan (`Request_approval_model::has_team_leader` / `approvers`), daftar **kota tanpa TL** (pantauan BA Manager Retail), kartu *Kunjungan Team Leader hari ini* & filter TL di pantau kunjungan (TL tampil bila minimal satu kotanya di wilayah pemantau, kolom kota = semua kotanya). Pilihan toko check-in Kunjungan TL menyebut kota bila tokonya dari beberapa kota.
+- BA di kota tanpa TL dipantau Manager Retail (lihat *Role Manager Retail*).
 
 **Jadwal, hari libur & absensi BA** (check-in/out, jam absen, Riwayat Kunjungan) **dipindah ke aplikasi lain** (migrasi 030): menu, halaman, permission (`kunjungan.today`, `jadwal.*`, `laporan.kunjungan`), serta tabel `schedules` & `holidays` dihapus. Lihat [§5 Toko hari ini](#toko-hari-ini-migrasi-040).
 
