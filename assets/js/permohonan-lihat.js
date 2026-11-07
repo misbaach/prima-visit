@@ -1,6 +1,4 @@
-/* Detail surat permohonan: centang "lampiran sudah diperiksa", link TTD Manager Retail (salin) & tanda tangan toko di kanvas (views/permohonan/lihat.php) */
 document.addEventListener("DOMContentLoaded", function () {
-	// Tahap pertama: tombol Setujui baru aktif setelah lampiran dicentang sudah diperiksa (server juga memeriksa)
 	var check = document.querySelector('[data-periksa-check]'), approve = document.querySelector('[data-approve][data-needs-check]');
 	if (check && approve) {
 		var hasTtd = !!document.querySelector('[data-my-ttd]');
@@ -11,7 +9,27 @@ document.addEventListener("DOMContentLoaded", function () {
 		});
 	}
 
-	// Link TTD Manager Retail: setelah dibuat → form diganti link aktif + tombol Salin (link aktif juga tampil saat halaman dibuka lagi)
+	if (window.matchMedia('(min-width: 1280px)').matches) {
+		document.querySelectorAll('details[data-open-xl]').forEach(function (d) { d.open = true; });
+	}
+
+	var bar = document.querySelector('[data-action-bar]');
+	var card = document.querySelector('[data-decide]') || document.querySelector('[data-store-sign]');
+	var target = document.querySelector('[data-action-target]');
+	if (bar && target && 'IntersectionObserver' in window) {
+		new IntersectionObserver(function (entries) {
+			bar.classList.toggle('hidden', entries[0].isIntersecting);
+		}, { rootMargin: '-64px 0px -' + (window.innerWidth < 768 ? 80 : 16) + 'px 0px', threshold: 1 }).observe(target);  
+	}
+	var jump = document.querySelector('[data-action-jump]');
+	if (jump) jump.addEventListener('click', function () {
+		var btn = document.querySelector('[data-approve]');
+		if (btn && !btn.disabled) { btn.click(); return; }
+		card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+		if (check && !check.checked) { check.focus({ preventScroll: true }); showToast('Centang dulu "Lampiran sudah saya periksa", lalu tekan Setujui.'); }
+		else showToast('Unggah tanda tangan Anda terlebih dahulu untuk menyetujui surat.');
+	});
+
 	var box = document.querySelector('[data-link-result]');
 	if (box) {
 		var url = box.querySelector('[data-link-url]'), linkForm = document.querySelector('[data-link-form]');
@@ -23,7 +41,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			box.setAttribute('data-link-active', '');
 			linkForm.remove();
 			var legacy = document.querySelector('[data-link-legacy]');
-			if (legacy) legacy.remove();   // link lama sudah dibatalkan server
+			if (legacy) legacy.remove();  
 			url.focus(); url.select();
 		});
 		box.querySelector('[data-link-copy]').addEventListener('click', function () {
@@ -34,7 +52,6 @@ document.addEventListener("DOMContentLoaded", function () {
 		});
 	}
 
-	// Kanvas tanda tangan toko (window.signaturePad di layout)
 	var modal = document.getElementById('store-sign-modal');
 	if (!modal) return;
 	var form = modal.querySelector('[data-store-sign-form]');
@@ -42,7 +59,6 @@ document.addEventListener("DOMContentLoaded", function () {
 	var pad = signaturePad(form);
 	modal.addEventListener('modal:open', function () { value.value = ''; setTimeout(pad.setup, 30); });
 
-	// Sebelum dikirim: kanvas → data URI PNG; kanvas kosong ditolak di klien
 	form.addEventListener('ajax:before', function (e) {
 		if (pad.isEmpty()) {
 			e.preventDefault();
