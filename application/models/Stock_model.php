@@ -11,6 +11,11 @@ class Stock_model extends MY_Model {
 	const INBOUND    = 'Penambahan Manual';
 	const STOCK_TAKE = 'Stok Opname';
 	const MOVEMENT_LABELS = array(self::INBOUND => 'Barang masuk', 'Penyesuaian' => 'Stok opname', 'LogBook' => 'Terjual');
+	const MOVEMENT_TYPES  = array(self::INBOUND => 'masuk', 'Penyesuaian' => 'opname', 'LogBook' => 'terjual');
+	const MOVES_PAGE      = 20;
+	const SQL_BALANCE_AFTER = "(SELECT IFNULL(MAX(ss.stok), 0) FROM store_stocks ss WHERE ss.store_id = m.store_id AND ss.produk_id = m.produk_id)
+		- IFNULL((SELECT SUM(IF(n.jenis_pergerakan = 'Masuk', n.jumlah, -n.jumlah)) FROM stock_movements n
+			WHERE n.store_id = m.store_id AND n.produk_id = m.produk_id AND (n.waktu, n.id) > (m.waktu, m.id)), 0)";
 	const MAX_QTY = 99999;
 
 	public function __construct()
@@ -27,7 +32,7 @@ class Stock_model extends MY_Model {
 
 	protected function _store_items_query($store_id, array $jenis)
 	{
-		$sold = $this->_sold_last_week_sql($store_id); // subquery disusun lebih dulu (Query Builder yang sama)
+		$sold = $this->_sold_last_week_sql($store_id);
 		return $this->db->select('p.id, p.kode_barang, p.nama_produk, p.jenis, p.satuan, p.harga, p.batas_stok_minimum,
 				COALESCE(ss.stok, 0) AS stok, ss.id IS NOT NULL AS terdistribusi, ('.$sold.') AS terpakai,
 				tc.isi, tc.wadah, tc.kualitas, tc.catatan AS kondisi_catatan, tc.dicatat_pada AS kondisi_pada, cu.nama_lengkap AS kondisi_oleh', FALSE)
@@ -182,7 +187,6 @@ class Stock_model extends MY_Model {
 
 	protected function _low_stock_query()
 	{
-		// STRAIGHT_JOIN: pindai store_stocks dulu (tabel kecil) — tanpa ini MySQL memasangkan semua toko × produk lalu mencari satu per satu (±5× lebih lambat)
 		$this->db->select('STRAIGHT_JOIN p.id AS produk_id, p.nama_produk AS produk, p.jenis, p.satuan, p.batas_stok_minimum AS min, s.id AS store_id, s.nama_toko AS toko, ss.stok', FALSE)
 			->from('store_stocks ss')->join('stores s', 's.id = ss.store_id')->join('products p', 'p.id = ss.produk_id')
 			->where(array('s.status_aktif' => 1, 'p.status_aktif' => 1, 'p.jenis' => self::STOCKED_TYPE))
@@ -219,14 +223,21 @@ class Stock_model extends MY_Model {
 		return $map;
 	}
 
-	public function movements($store_id = NULL, $limit = 20)
+	public function movements($store_id = NULL, $limit = 20, $before = 0)
 	{
-		$this->db->select('m.*, p.nama_produk AS produk, p.jenis, p.satuan, u.nama_lengkap AS oleh, s.nama_toko AS toko')
-			->from('stock_movements m')->join('products p', 'p.id = m.produk_id')->join('users u', 'u.id = m.dicatat_oleh')->join('stores s', 's.id = m.store_id', 'left');
-		if ($store_id) $this->db->where('m.store_id', (int) $store_id);
+		$this->db->select('m.*, p.nama_produk AS produk, p.jenis, p.satuan, u.nama_lengkap AS oleh, s.nama_toko AS toko, r.nomor AS surat_nomor')
+			->from('stock_movements m')->join('products p', 'p.id = m.produk_id')->join('users u', 'u.id = m.dicatat_oleh')->join('stores s', 's.id = m.store_id', 'left')
+			->join('stock_requests r', "r.id = m.referensi_id AND m.sumber = '".self::INBOUND."'", 'left', FALSE);
+		if ($store_id) $this->_store_movements($store_id, $before);
 		$this->where_kota('s.kota_id');
 		$rows = $this->db->order_by('m.waktu DESC, m.id DESC')->limit($limit)->get()->result_array();
-		return array_map(function ($m) { return array_merge($m, array('waktu' => substr($m['waktu'], 0, 16))); }, $rows);
+		return array_map(function ($m) { return array_merge($m, array('waktu' => substr($m['waktu'], 0, 16), 'tipe' => self::MOVEMENT_TYPES[$m['sumber']])); }, $rows);
+	}
+
+	protected function _store_movements($store_id, $before)
+	{
+		$this->db->select(self::SQL_BALANCE_AFTER.' AS sisa', FALSE)->where('m.store_id', (int) $store_id);
+		if ($before) $this->db->where('(m.waktu, m.id) < (SELECT b.waktu, b.id FROM stock_movements b WHERE b.id = '.(int) $before.')', NULL, FALSE);
 	}
 
 	public function lock_stock($store_id, $produk_id)
@@ -277,7 +288,6 @@ class Stock_model extends MY_Model {
 	}
 
 	/**
-	 * Barang masuk / stok opname banyak produk sekaligus, satu transaksi (Stok → Barang masuk / Stok opname).
 	 * @param array $batch store_id, jenis (INBOUND | STOCK_TAKE), catatan, lines (produk_id => jumlah; kosong = dilewati),
 	 *                     request_id (opsional: surat Produk Jual disetujui yang barangnya diterima)
 	 * @return array toko, produk (jumlah baris), masuk (total unit), disesuaikan (baris dengan selisih), surat (nomor | NULL)
@@ -291,7 +301,6 @@ class Stock_model extends MY_Model {
 		return array('toko' => $store['nama_toko']) + $result;
 	}
 
-	/** Hanya baris yang diisi; produk harus Produk Jual aktif. Galat per baris memakai field jumlah[<produk_id>]. */
 	protected function _batch_lines(array $input, $jenis)
 	{
 		$products = $this->master_model->products(self::STOCKED_TYPE, TRUE);
