@@ -1,16 +1,16 @@
-<?php defined('BASEPATH') OR exit('No direct script access allowed');
-/**
- * Detail performa satu BA dalam satu bulan.
- * Variabel: $ba, $periode, $from, $to, $m (metrik + target + issues), $time, $daily, $stores, $top_sold, $top_sample
- */
+<?php 
+
+defined('BASEPATH') OR exit('No direct script access allowed');
+
 $ym  = substr($periode, 0, 7);
 $num = function ($v, $dec = 0) { return number_format((float) $v, $dec, ',', '.'); };
 $nav = function ($offset) use ($periode, $ba) {
 	return site_url('performa/ba/'.$ba['id']).'?periode='.date('Y-m', strtotime($periode.' '.$offset.' month'));
 };
 $tgt = $m['target'];
+$served_when = $time['current'] ? 'sepanjang waktu' : 's.d. akhir '.tanggal_indo($periode, 'bulan');
+$vs = function ($now, $before) { return trend_poin($now, $before).' vs bulan lalu'; };
 
-/** Kartu KPI dengan target (bila ada) */
 $kpi = function ($label, $value, $sub, $metric = NULL, $warn = FALSE) use ($m, $tgt, $time, $num) {
 	$p  = $metric ? $m['pct'][$metric] : NULL;
 	$tv = ($metric && $tgt) ? $tgt[$metric] : NULL;
@@ -28,7 +28,6 @@ $kpi = function ($label, $value, $sub, $metric = NULL, $warn = FALSE) use ($m, $
 	return $html.'</div>';
 };
 
-// Grafik harian
 $max_day  = max(1, max(array_column($daily, 'logbook')));
 $axis_max = (int) max(5, ceil($max_day / 5) * 5);
 $ticks    = array(0, $axis_max / 2, $axis_max);
@@ -36,7 +35,6 @@ $ticks    = array(0, $axis_max / 2, $axis_max);
 $actions = '<a href="'.site_url('logbook').'?'.http_build_query(array('ba' => $ba['id'], 'dari' => $from, 'sampai' => min($to, date('Y-m-d')))).'" class="'.UI_BTN.'">'.icon('book', 'h-4 w-4').' LogBook</a>';
 ?>
 
-<!-- Profil & periode -->
 <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 	<div class="flex items-center gap-4">
 		<?= avatar($ba['nama_lengkap'], 'h-14 w-14 text-lg bg-brand-pink-100 text-accent-strong') ?>
@@ -65,21 +63,20 @@ $actions = '<a href="'.site_url('logbook').'?'.http_build_query(array('ba' => $b
 	</div>
 <?php endif; ?>
 
-<!-- KPI -->
 <section class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-	<?= $kpi('Data konsumen', $num($m['konsumen']), $num($m['konsumen_baru']).' baru · '.$num($m['konsumen_loyal']).' loyal (beli lagi)', 'konsumen') ?>
-	<?= $kpi('Customer dilayani', $num($m['logbook']), 'entri LogBook bulan ini', 'logbook') ?>
+	<?= $kpi('Data konsumen', $num($m['konsumen']), $num($m['konsumen_baru']).' baru · '.$num($m['konsumen_loyal']).' loyal (beli ≥ 2×)', 'konsumen') ?>
+	<?= $kpi('Customer dilayani', $num($m['dilayani']), $num($m['pembeli']).' pernah membeli · '.$served_when) ?>
 	<?= $kpi('Nilai penjualan', rupiah_singkat($m['penjualan']), rupiah($m['penjualan']), 'penjualan') ?>
-	<?= $kpi('Unit terjual', $num($m['terjual']), $num($m['beli']).' customer membeli', 'terjual') ?>
-	<?= $kpi('Konversi beli', $num($m['konversi'], 1).'%', $num($m['beli']).' dari '.$num($m['logbook']).' customer membeli', 'konversi') ?>
+	<?= $kpi('Unit terjual', $num($m['terjual']), $num($m['beli']).' kunjungan berisi pembelian', 'terjual') ?>
+	<?= $kpi('Konversi data konsumen', $num($m['konversi'], 1).'%', $num($m['konsumen_beli']).' dari '.$num($m['konsumen']).' konsumen membeli<br>'.$vs($m['konversi'], $prev['konversi']), 'konversi') ?>
+	<?= $kpi('Konversi customer dilayani', $num($m['konversi_dilayani'], 1).'%', $num($m['pembeli']).' dari '.$num($m['dilayani']).' pernah membeli<br>'.$vs($m['konversi_dilayani'], $prev['konversi_dilayani'])) ?>
 	<?= $kpi('Sample dibagikan', $num($m['sample']), $num($m['tester']).' tester dicobakan') ?>
 	<?= $kpi('Pencapaian target', $m['target_score'] === NULL ? '—' : $m['target_score'].'%', $m['target_score'] === NULL ? 'Belum ada target' : 'Rata-rata KPI yang punya target') ?>
 </section>
 
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">
-	<!-- Grafik harian -->
 	<section class="<?= UI_CARD ?> p-5 lg:col-span-2">
-		<h2 class="text-base font-semibold text-ink-900">Customer Dilayani per Hari</h2>
+		<h2 class="text-base font-semibold text-ink-900">Kunjungan Customer per Hari</h2>
 		<p class="text-sm text-ink-600">Entri LogBook harian · <?= tanggal_indo($periode, 'bulan') ?></p>
 		<div class="mt-6 flex gap-2">
 			<div class="relative h-44 w-6 shrink-0 text-right text-xs text-viz-muted tabular" aria-hidden="true">
@@ -95,7 +92,7 @@ $actions = '<a href="'.site_url('logbook').'?'.http_build_query(array('ba' => $b
 									<div class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden w-36 -translate-x-1/2 rounded-lg border border-line-200 bg-white p-2 text-xs shadow-lg group-hover:block group-focus:block">
 										<p class="font-medium text-ink-900"><?= tanggal_indo($d['date'], 'day') ?>, <?= tanggal_indo($d['date'], 'short') ?></p>
 										<?php if ($d['logbook']): ?>
-											<p class="mt-1 flex justify-between text-ink-600"><span>Customer</span><span class="font-semibold text-ink-900 tabular"><?= $d['logbook'] ?></span></p>
+											<p class="mt-1 flex justify-between text-ink-600"><span>Kunjungan</span><span class="font-semibold text-ink-900 tabular"><?= $d['logbook'] ?></span></p>
 											<p class="flex justify-between text-ink-600"><span>Terjual</span><span class="tabular"><?= $d['terjual'] ?> unit</span></p>
 											<p class="flex justify-between text-ink-600"><span>Nilai</span><span class="tabular"><?= rupiah_singkat($d['penjualan']) ?></span></p>
 										<?php else: ?>
@@ -115,13 +112,12 @@ $actions = '<a href="'.site_url('logbook').'?'.http_build_query(array('ba' => $b
 			</div>
 		</div>
 		<table class="sr-only">
-			<caption>Customer dilayani per hari</caption>
-			<tr><th>Tanggal</th><th>Customer</th><th>Terjual</th></tr>
+			<caption>Kunjungan customer per hari</caption>
+			<tr><th>Tanggal</th><th>Kunjungan</th><th>Terjual</th></tr>
 			<?php foreach ($daily as $d): ?><tr><td><?= $d['date'] ?></td><td><?= $d['logbook'] ?></td><td><?= $d['terjual'] ?></td></tr><?php endforeach; ?>
 		</table>
 	</section>
 
-	<!-- Produk -->
 	<section class="<?= UI_CARD ?> p-5">
 		<h2 class="text-base font-semibold text-ink-900">Produk Terlaris</h2>
 		<?php if ( ! $top_sold): ?><p class="mt-3 text-sm text-ink-600">Belum ada penjualan.</p><?php endif; ?>
@@ -142,7 +138,6 @@ $actions = '<a href="'.site_url('logbook').'?'.http_build_query(array('ba' => $b
 		</ul>
 	</section>
 
-	<!-- Per toko -->
 	<section class="<?= UI_CARD ?> lg:col-span-2">
 		<div class="border-b border-line-200 px-5 py-4">
 			<h2 class="text-base font-semibold text-ink-900">Performa per Toko</h2>
@@ -154,10 +149,10 @@ $actions = '<a href="'.site_url('logbook').'?'.http_build_query(array('ba' => $b
 			<table data-cards class="min-w-full divide-y divide-line-100 text-sm">
 				<thead class="bg-paper"><tr>
 					<th scope="col" data-card="title" class="<?= UI_TH ?>">Toko</th>
-					<th scope="col" class="<?= UI_TH ?> text-right">Customer</th>
+					<th scope="col" class="<?= UI_TH ?> text-right">Kunjungan</th>
 					<th scope="col" class="<?= UI_TH ?> text-right">Unit terjual</th>
 					<th scope="col" class="<?= UI_TH ?> text-right">Nilai penjualan</th>
-					<th scope="col" class="<?= UI_TH ?> text-right">Konversi</th>
+					<th scope="col" class="<?= UI_TH ?> text-right">Kunjungan membeli</th>
 				</tr></thead>
 				<tbody class="divide-y divide-line-100">
 					<?php foreach ($stores as $s): ?>

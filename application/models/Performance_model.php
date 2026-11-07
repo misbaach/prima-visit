@@ -12,7 +12,7 @@ class Performance_model extends MY_Model {
 	const MIN_PACE_ELAPSED = 20;
 	const MAX_SCORE_PCT = 150;
 	const TOP_ITEMS = 5;
-	const PACE_METRICS = array('konsumen' => 'data konsumen', 'logbook' => 'customer', 'terjual' => 'unit terjual', 'penjualan' => 'nilai penjualan');
+	const PACE_METRICS = array('konsumen' => 'data konsumen', 'terjual' => 'unit terjual', 'penjualan' => 'nilai penjualan');
 
 	/** @return array */
 	public function board(array $period, $kota_id = NULL)
@@ -45,15 +45,15 @@ class Performance_model extends MY_Model {
 		return $this->_derive(array_merge($this->_empty(), isset($data[$ba_id]) ? $data[$ba_id] : array()));
 	}
 
-	public function team(array $rows)
+	/** $until = akhir periode (Y-m-d): Customer dilayani tim dihitung kumulatif sampai tanggal ini */
+	public function team(array $rows, $until)
 	{
 		$sums = array();
-		foreach (array('konsumen', 'konsumen_baru', 'konsumen_loyal', 'logbook', 'terjual', 'penjualan', 'beli') as $key){
+		foreach (array('konsumen', 'konsumen_baru', 'konsumen_loyal', 'konsumen_beli', 'logbook', 'terjual', 'penjualan', 'beli') as $key){
 			$sums[$key] = array_sum(array_column($rows, $key));
 		}
-		$team = array_merge(array('ba' => count($rows)), $sums, $this->_attention_counts($rows));
-		$team['konversi']  = $team['logbook'] ? round($team['beli'] / $team['logbook'] * 100, 1) : 0;
-		return $team;
+		$team = array_merge(array('ba' => count($rows)), $sums, $this->_attention_counts($rows), $this->served_total(array_keys($rows), $until));
+		return $this->_derive($team);
 	}
 
 	protected function _attention_counts(array $rows)
@@ -138,14 +138,35 @@ class Performance_model extends MY_Model {
 
 	protected function _empty()
 	{
-		return array('konsumen' => 0, 'konsumen_baru' => 0, 'konsumen_loyal' => 0, 'logbook' => 0, 'terjual' => 0, 'penjualan' => 0, 'sample' => 0, 'tester' => 0, 'beli' => 0);
+		return array('konsumen' => 0, 'konsumen_baru' => 0, 'konsumen_loyal' => 0, 'logbook' => 0, 'terjual' => 0, 'penjualan' => 0, 'sample' => 0, 'tester' => 0, 'beli' => 0,
+			'konsumen_beli' => 0, 'dilayani' => 0, 'pembeli' => 0);
 	}
 
 	/** @return array */
 	protected function _aggregate(array $period, array $ids)
 	{
 		$ids = array_map('intval', $ids);
-		return array_replace_recursive($this->_sales($period, $ids), $this->_consumers($period, $ids));
+		return array_replace_recursive($this->_sales($period, $ids), $this->_consumers($period, $ids), $this->_served($ids, $period['sampai']));
+	}
+
+	/** Customer dilayani per BA (orang unik), kumulatif sampai akhir periode */
+	protected function _served(array $ids, $until)
+	{
+		$rows = $this->_served_query($ids, $until)->select('v.ba_id')->group_by('v.ba_id')->get()->result_array();
+		return $this->_by_ba($rows, function ($r) { return array('dilayani' => (int) $r['dilayani'], 'pembeli' => (int) $r['pembeli']); });
+	}
+
+	/** @return array */
+	public function served_total(array $ids, $until)
+	{
+		$row = $ids ? $this->_served_query($ids, $until)->get()->row_array() : NULL;
+		return array('dilayani' => $row ? (int) $row['dilayani'] : 0, 'pembeli' => $row ? (int) $row['pembeli'] : 0);
+	}
+
+	protected function _served_query(array $ids, $until)
+	{
+		return $this->db->select('COUNT(DISTINCT l.customer_id) dilayani, COUNT(DISTINCT IF(l.membeli = 1, l.customer_id, NULL)) pembeli', FALSE)
+			->from('logbooks l')->join('visits v', 'v.id = l.visit_id')->where_in('v.ba_id', array_map('intval', $ids))->where('v.tanggal <=', $until);
 	}
 
 	protected function _consumers(array $period, array $ids)
@@ -174,9 +195,11 @@ class Performance_model extends MY_Model {
 		return $by_ba;
 	}
 
+	/** Dua konversi: data konsumen bulan ini yang membeli, dan customer dilayani (kumulatif) yang pernah membeli */
 	protected function _derive(array $r)
 	{
-		$r['konversi'] = $r['logbook'] ? round($r['beli'] / $r['logbook'] * 100, 1) : 0;
+		$r['konversi']          = $r['konsumen'] ? round($r['konsumen_beli'] / $r['konsumen'] * 100, 1) : 0;
+		$r['konversi_dilayani'] = $r['dilayani'] ? round($r['pembeli'] / $r['dilayani'] * 100, 1) : 0;
 		return $r;
 	}
 }
