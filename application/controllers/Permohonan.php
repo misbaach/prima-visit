@@ -34,6 +34,31 @@ class Permohonan extends MY_Controller {
 		$this->load->model(array('stock_request_model', 'request_approval_model'));
 	}
 
+	const EXPORT_HEADER = array('Nomor', 'Tanggal', 'Beauty Advisor', 'Toko', 'Kota', 'Jalur', 'Status', 'Menunggu', 'Team Leader', 'Manager Retail', 'Admin Wilayah',
+		'TTD Toko', 'Diterima di toko', 'Alasan penolakan', 'Jenis', 'Kode barang', 'Produk', 'Jumlah', 'Satuan', 'Alasan tester', 'Catatan');
+
+	/** Ekspor daftar surat (filter tab & pencarian yang sama) — satu baris per produk; batas jumlah = jumlah surat */
+	public function export()
+	{
+		$this->require_perm('laporan.export');
+		$query = $this->_list_query();
+		$this->stream_xlsx(array('file' => 'permohonan_'.date('Y-m-d'), 'header' => self::EXPORT_HEADER, 'title' => 'Surat Permohonan', 'total' => $this->stock_request_model->search_count($query)), function ($limit, $offset) use ($query) {
+			return array_map(array($this, '_export_row'), $this->stock_request_model->export_rows($query + array('limit' => $limit, 'offset' => $offset)));
+		});
+	}
+
+	protected function _export_row(array $x)
+	{
+		$r   = $x['surat'];
+		$it  = $x['item'] ?: array_fill_keys(array('jenis', 'kode_barang', 'nama_produk', 'jumlah', 'satuan', 'alasan', 'catatan'), '');
+		$who = function ($step) use ($r) { $a = isset($r['keputusan'][$step]) ? $r['keputusan'][$step] : NULL; return $a ? $a['keputusan'].' · '.$a['nama_lengkap'].' · '.substr($a['waktu'], 0, 16) : ''; };
+		return array($r['nomor'], substr($r['dibuat_pada'], 0, 10), $r['ba_nama'], $r['nama_toko'], $r['nama_kota'], $r['jalur'] === 'jual' ? 'Produk Jual' : 'Tester & Sample', $r['label'],
+			$r['status'] === 'Menunggu' ? Request_approval_model::STEP_LABELS[$r['tahap']] : '', $who('TL'), $who('MR'), $who('AW'),
+			$r['ttd_toko_pada'] ? $r['ttd_toko_nama'].' · '.substr($r['ttd_toko_pada'], 0, 16) : '', $r['diterima_pada'] ? substr($r['diterima_pada'], 0, 16) : '', (string) $r['alasan_penolakan'],
+			$it['jenis'] === 'Jual' ? 'Produk Jual' : $it['jenis'], $it['kode_barang'], $it['nama_produk'], $it['jumlah'], $it['satuan'],
+			isset(Stock_request_model::TESTER_REASONS[$it['alasan']]) ? Stock_request_model::TESTER_REASONS[$it['alasan']] : '', (string) $it['catatan']);
+	}
+
 	public function index()
 	{
 		$query  = $this->_list_query();
@@ -42,7 +67,7 @@ class Permohonan extends MY_Controller {
 		$rows   = $this->stock_request_model->search(array('limit' => self::PER_PAGE, 'offset' => $paging['offset']) + $query);
 		$this->render('permohonan/index', array(
 			'rows' => $rows, 'counts' => $this->stock_request_model->status_counts($query), 'total' => $total, 'f' => array('status' => $query['status'], 'q' => $query['q']),
-			'own' => (bool) $query['scope_ba'], 'aksi' => $query['actions'], 'can_create' => $this->can('permohonan.create'),
+			'own' => (bool) $query['scope_ba'], 'aksi' => $query['actions'], 'can_create' => $this->can('permohonan.create'), 'can_export' => $this->can('laporan.export'),
 		) + $paging, array('title' => 'Permohonan Produk', 'active' => 'permohonan'));
 	}
 

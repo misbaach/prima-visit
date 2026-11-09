@@ -80,3 +80,7 @@ defined('PF_STORAGE_DIR') OR define('PF_STORAGE_DIR', rtrim(getenv('PF_STORAGE_D
 
 // Folder unggahan (tanda tangan di <PF_UPLOAD_DIR>/signatures/). Default <root aplikasi>/uploads/; uji otomatis memakai PF_STORAGE_DIR.
 defined('PF_UPLOAD_DIR') OR define('PF_UPLOAD_DIR', rtrim(getenv('PF_UPLOAD_DIR') ?: (getenv('PF_STORAGE_DIR') ? PF_STORAGE_DIR.'uploads' : FCPATH.'uploads'), '/\\').'/');
+
+// Batas baris per file ekspor Excel bertahap (MY_Controller::stream_xlsx); lebih dari ini → pesan "persempit filter".
+// Env PF_EXPORT_MAX hanya untuk uji beban (menurunkan batas); hosting tidak mengatur env ini sehingga memakai 200.000.
+defined('PF_EXPORT_MAX') OR define('PF_EXPORT_MAX', max(1, (int) (getenv('PF_EXPORT_MAX') ?: 200000)));

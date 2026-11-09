@@ -15,7 +15,6 @@ class Logbook extends MY_Controller {
 	protected $read_only_session = array('foto');
 
 	const PER_PAGE     = 15;
-	const EXPORT_LIMIT = 10000;
 	const EXPORT_HEADER = array('ID', 'Tanggal', 'Jam', 'Beauty Advisor', 'Toko', 'Kode Customer', 'Customer', 'No. HP', 'Bergabung', 'Toko Bergabung', 'Kota Bergabung', 'Gender', 'Tanggal Lahir', 'Umur', 'Tipe Kulit',
 		'Kebutuhan Kulit', 'Kebutuhan Lain', 'Skincare Sebelumnya', 'Detail Alamat', 'Kecamatan', 'Kabupaten/Kota', 'Provinsi', 'Topik Edukasi', 'Produk',
 		'Follow-up', 'Catatan Follow-up');
@@ -41,9 +40,13 @@ class Logbook extends MY_Controller {
 	public function export()
 	{
 		$this->require_perm('laporan.export');
-		$filter = $this->_filters();
-		$rows   = $this->logbook_model->search($filter + array('scope_ba' => $this->_scope_ba(), 'limit' => self::EXPORT_LIMIT));
-		$this->xlsx('logbook_'.$filter['dari'].'_'.$filter['sampai'], self::EXPORT_HEADER, array_map(array($this, '_export_row'), $rows), 'LogBook');
+		$query = $this->_filters() + array('scope_ba' => $this->_scope_ba());
+		$after = NULL;   // lanjut dari baris terakhir halaman sebelumnya (bukan OFFSET — tetap cepat di halaman ke-50)
+		$this->stream_xlsx(array('file' => 'logbook_'.$query['dari'].'_'.$query['sampai'], 'header' => self::EXPORT_HEADER, 'title' => 'LogBook', 'total' => $this->logbook_model->search_count($query)), function ($limit) use ($query, &$after) {
+			$rows = $this->logbook_model->search($query + array('limit' => $limit, 'after' => $after));
+			if ($rows) $after = array(end($rows)['tanggal'], end($rows)['jam_kunjungan'], end($rows)['id']);
+			return array_map(array($this, '_export_row'), $rows);
+		});
 	}
 
 	public function tambah()

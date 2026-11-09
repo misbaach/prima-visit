@@ -101,11 +101,13 @@ class Kunjungan_tl extends MY_Controller {
 		$this->require_perm('kunjungan_tl.view');
 		$this->require_perm('laporan.export');
 		$filter = $this->_filters();
-		$rows   = array_map(function ($v) {
-			return array($v['tanggal'], $v['tl'], $v['toko'], $v['retailer'], $v['kota'], $v['check_in'], $v['check_out'], $v['durasi'], $v['status'],
-				$v['skor'] !== NULL ? (int) $v['skor'] : '', (string) $v['nilai'], (string) ($v['catatan_ba'] ?: $v['catatan']), (string) $v['tindak_lanjut'], (string) $v['tenggat']);
-		}, $this->tl_visit_model->history($filter));
-		$this->xlsx('kunjungan_tl_'.$filter['dari'].'_'.$filter['sampai'], self::EXPORT_HEADER, $rows);
+		$this->stream_xlsx(array('file' => 'kunjungan_tl_'.$filter['dari'].'_'.$filter['sampai'], 'header' => self::EXPORT_HEADER, 'title' => 'Kunjungan TL', 'total' => $this->tl_visit_model->history_stats($filter)['total']), function ($limit, $offset) use ($filter) { return array_map(array($this, '_export_row'), $this->tl_visit_model->history($filter, $limit, $offset)); });
+	}
+
+	protected function _export_row(array $v)
+	{
+		return array($v['tanggal'], $v['tl'], $v['toko'], $v['retailer'], $v['kota'], $v['check_in'], $v['check_out'], $v['durasi'], $v['status'],
+			$v['skor'] !== NULL ? (int) $v['skor'] : '', (string) $v['nilai'], (string) ($v['catatan_ba'] ?: $v['catatan']), (string) $v['tindak_lanjut'], (string) $v['tenggat']);
 	}
 
 	/** Foto baru disimpan dulu; dihapus lagi bila bagian gagal disimpan, foto lama dibuang setelah berhasil */

@@ -227,6 +227,34 @@ class Stock_request_model extends MY_Model {
 		}, $rows);
 	}
 
+	/** Ekspor: satu baris per produk di surat (data surat diulang) — urutan & filter sama dengan daftar; + keputusan per tahap */
+	public function export_rows(array $query)
+	{
+		$requests = $this->search($query);
+		if ( ! $requests) return array();
+		list($items, $decided) = $this->_export_details(array_column($requests, 'id'));
+		$rows = array();
+		foreach ($requests as $r){
+			$surat = $r + array('keputusan' => isset($decided[$r['id']]) ? $decided[$r['id']] : array());
+			foreach (isset($items[$r['id']]) ? $items[$r['id']] : array(NULL) as $it) $rows[] = array('surat' => $surat, 'item' => $it);
+		}
+		return $rows;
+	}
+
+	/** @return array [request_id => item[]], [request_id => tahap => keputusan] */
+	protected function _export_details(array $ids)
+	{
+		$items = $this->_where_ids('i.request_id', $ids)->select('i.request_id, i.jumlah, i.alasan, i.catatan, p.kode_barang, p.nama_produk, p.jenis, p.satuan')
+			->from('stock_request_items i')->join('products p', 'p.id = i.produk_id')->order_by("i.request_id, FIELD(p.jenis, 'Tester', 'Sample', 'Jual'), p.nama_produk", '', FALSE)->get()->result_array();
+		$steps = $this->_where_ids('a.request_id', $ids)->select('a.request_id, a.tahap, a.keputusan, a.waktu, u.nama_lengkap')->from('stock_request_approvals a')
+			->join('users u', 'u.id = a.user_id')->get()->result_array();
+		$by_request = array();
+		foreach ($items as $it) $by_request[$it['request_id']][] = $it;
+		$decided = array();
+		foreach ($steps as $a) $decided[$a['request_id']][$a['tahap']] = $a;
+		return array($by_request, $decided);
+	}
+
 	/** @return array request_id => [id, foto, nama_produk] — hanya item yang punya foto */
 	protected function _item_photos(array $ids)
 	{

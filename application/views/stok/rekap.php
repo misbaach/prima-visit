@@ -102,3 +102,20 @@ $actions = '<a href="'.site_url('stok/rekap_export').'?'.http_build_query($q).'"
 		<?= $f['group'] === 'bulan' ? 'Per bulan: total stok awal = awal bulan pertama, stok akhir = akhir bulan terakhir.' : '' ?>
 	</p>
 </section>
+
+<!-- Unduhan data stok lain — mengikuti filter kota, toko & produk di atas -->
+<?php $scope = array_filter(array('kota' => $f['kota'] ?: '', 'toko' => $f['toko'] ?: '', 'produk' => $f['produk'] ?: ''), 'strlen'); ?>
+<section class="<?= UI_CARD ?> mt-6 p-5" aria-labelledby="unduh-stok-title" data-stock-downloads>
+	<h2 id="unduh-stok-title" class="text-base font-semibold text-ink-900">Unduh data stok lainnya</h2>
+	<p class="mt-1 text-sm text-ink-600">Mengikuti filter kota, toko &amp; produk di atas. File Excel.</p>
+	<div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+		<a href="<?= site_url('stok/stok_export').'?'.http_build_query($scope) ?>" class="flex items-start gap-3 rounded-lg border border-line-200 p-3 transition-colors hover:border-line-500 hover:bg-paper" data-export-stok>
+			<span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-line-100 text-ink-600"><?= icon('download', 'h-4 w-4') ?></span>
+			<span class="min-w-0"><span class="block text-sm font-medium text-ink-900">Stok saat ini</span><span class="block text-xs text-ink-600">Per toko &amp; produk: stok, batas minimum, status aman / menipis / habis</span></span>
+		</a>
+		<a href="<?= site_url('stok/riwayat_export').'?'.http_build_query(array('bulan' => $f['bulan']) + $scope) ?>" class="flex items-start gap-3 rounded-lg border border-line-200 p-3 transition-colors hover:border-line-500 hover:bg-paper" data-export-riwayat>
+			<span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-line-100 text-ink-600"><?= icon('download', 'h-4 w-4') ?></span>
+			<span class="min-w-0"><span class="block text-sm font-medium text-ink-900">Riwayat pergerakan · <?= tanggal_indo($f['bulan'].'-01', 'bulan') ?></span><span class="block text-xs text-ink-600">Setiap barang masuk, terjual &amp; stok opname: waktu, jumlah, rujukan, pencatat</span></span>
+		</a>
+	</div>
+</section>

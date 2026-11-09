@@ -20,6 +20,8 @@ class Stok extends MY_Controller {
 		'request_id' => array('Surat permohonan', 'is_natural'),
 	);
 	const RECAP_FIELDS = array('Stok Awal', 'Masuk', 'Terjual', 'Penyesuaian Opname', 'Stok Akhir');
+	const STOCK_EXPORT_HEADER = array('Toko', 'Kota', 'Retailer', 'Kode Barang', 'Produk', 'Satuan', 'Stok', 'Batas Minimum', 'Status');
+	const MOVES_EXPORT_HEADER = array('Waktu', 'Toko', 'Kota', 'Kode Barang', 'Produk', 'Jenis', 'Masuk', 'Keluar', 'Rujukan', 'Dicatat Oleh', 'Catatan');
 	const RECAP_MONTHS = 24;
 
 	public function __construct()
@@ -104,6 +106,52 @@ class Stok extends MY_Controller {
 		$this->xlsx('rekap_stok_'.$f['group'].'_'.$f['bulan'], $this->_recap_header($f['group']), $rows, 'Rekap Stok');
 	}
 
+	/** Stok Produk Jual saat ini per toko & produk — mengikuti filter kota/toko/produk halaman Rekap */
+	public function stok_export()
+	{
+		$this->require_perm('stok.view');
+		$f = $this->_recap_filter();
+		$rows = array_map(array($this, '_stock_row'), $this->stock_model->stock_table($this->_export_store_ids($f), $f['produk']));
+		$this->xlsx('stok_'.date('Y-m-d'), self::STOCK_EXPORT_HEADER, $rows, 'Stok Toko');
+	}
+
+	/** Riwayat pergerakan stok bulan yang dipilih di Rekap (ekspor bertahap) */
+	public function riwayat_export()
+	{
+		$this->require_perm('stok.view');
+		$f = $this->_recap_filter();
+		$q = array('stores' => $this->_export_store_ids($f), 'dari' => $f['bulan'].'-01', 'sampai' => date('Y-m-t', strtotime($f['bulan'].'-01')), 'produk' => $f['produk']);
+		$after = NULL;   // lanjut dari baris terakhir (bukan OFFSET)
+		$this->stream_xlsx(array('file' => 'riwayat_stok_'.$f['bulan'], 'header' => self::MOVES_EXPORT_HEADER, 'title' => 'Riwayat Stok', 'total' => $this->stock_model->movement_count($q)), function ($limit) use ($q, &$after) {
+			$rows  = $this->stock_model->movement_page($q, $limit, $after);
+			$after = $rows ? array(end($rows)['waktu'], end($rows)['id']) : $after;
+			return array_map(array($this, '_move_row'), $rows);
+		});
+	}
+
+	/** Toko dalam wilayah, disaring kota / toko dari filter Rekap */
+	protected function _export_store_ids(array $f)
+	{
+		$stores = array_filter($this->_allowed_stores(), function ($s) use ($f) {
+			return ( ! $f['kota'] || (int) $s['kota_id'] === $f['kota']) && ( ! $f['toko'] || (int) $s['id'] === $f['toko']);
+		});
+		return array_keys($stores);
+	}
+
+	protected function _stock_row(array $s)
+	{
+		$status = (int) $s['stok'] <= 0 ? 'Habis' : ((int) $s['stok'] <= (int) $s['minimum'] ? 'Menipis' : 'Aman');
+		return array($s['nama_toko'], $s['nama_kota'], $s['nama_retailer'], $s['kode_barang'], $s['nama_produk'], $s['satuan'], (int) $s['stok'], (int) $s['minimum'], $status);
+	}
+
+	protected function _move_row(array $m)
+	{
+		$in  = $m['jenis_pergerakan'] === 'Masuk';
+		$ref = $m['sumber'] === 'LogBook' ? 'LogBook #'.$m['referensi_id'] : ($m['surat_nomor'] ? 'Surat '.$m['surat_nomor'] : '');
+		return array(substr($m['waktu'], 0, 16), $m['nama_toko'], $m['nama_kota'], $m['kode_barang'], $m['nama_produk'], Stock_model::MOVEMENT_LABELS[$m['sumber']],
+			$in ? (int) $m['jumlah'] : '', $in ? '' : (int) $m['jumlah'], $ref, $m['oleh'], (string) $m['catatan']);
+	}
+
 	public function kondisi_tester()
 	{
 		$this->require_perm('stok.kondisi_tester');
@@ -146,6 +194,7 @@ class Stok extends MY_Controller {
 
 	protected function _recap_filter()
 	{
+		$this->load->model('stock_recap_model');   // GROUPS — juga dipakai ekspor stok/riwayat
 		$bulan = (string) $this->input->get('bulan');
 		$group = (string) $this->input->get('per');
 		$valid = preg_match('/^\d{4}-\d{2}$/', $bulan) && $bulan <= date('Y-m') && $bulan >= date('Y-m', strtotime('first day of -'.(self::RECAP_MONTHS - 1).' months'));

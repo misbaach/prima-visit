@@ -244,6 +244,14 @@ class Customer_model extends MY_Model {
 		$kota = empty($f['kota']) ? 0 : (int) $f['kota'];
 		if ($toko) $this->db->where("(c.bergabung_store_id = $toko OR c.id IN (SELECT customer_id FROM customer_toko WHERE store_id = $toko))", NULL, FALSE);
 		if ($kota) $this->db->where("(c.bergabung_kota_id = $kota OR c.id IN (SELECT customer_id FROM customer_toko WHERE kota_id = $kota))", NULL, FALSE);
+		if (isset($f['kota_in']) && is_array($f['kota_in'])) $this->_filter_region($f['kota_in']);
+	}
+
+	/** Batas wilayah ekspor TL: bergabung di salah satu kotanya ATAU pernah datang ke tokonya; tanpa kota = tidak ada data */
+	protected function _filter_region(array $kota_ids)
+	{
+		$in = $kota_ids ? implode(',', array_map('intval', $kota_ids)) : '0';
+		$this->db->where("(c.bergabung_kota_id IN ($in) OR c.id IN (SELECT customer_id FROM customer_toko WHERE kota_id IN ($in)))", NULL, FALSE);
 	}
 
 	protected function _filter_status($status)

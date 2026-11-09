@@ -196,6 +196,7 @@ class Logbook_model extends MY_Model {
 		// STRAIGHT_JOIN + l.tanggal: urutan dibaca dari indeks idx_lb_tanggal & berhenti setelah satu halaman (migrasi 031)
 		$this->db->select('STRAIGHT_JOIN l.id', FALSE)->from('logbooks l')->join('visits v', 'v.id = l.visit_id');
 		$this->_filter($query);
+		if ( ! empty($query['after'])) $this->_after($query['after']);
 		$ids = $this->db->order_by('l.tanggal DESC, l.jam_kunjungan DESC, l.id DESC')->limit($query['limit'], $query['offset'])->get()->result_array();
 		return $this->_entries_by_ids(array_column($ids, 'id'));
 	}
@@ -287,6 +288,13 @@ class Logbook_model extends MY_Model {
 		if ( ! empty($f['toko'])) $this->db->where('v.store_id', (int) $f['toko']);
 		if ( ! empty($f['ba'])) $this->db->where('v.ba_id', (int) $f['ba']);
 		if (isset($f['q']) && $f['q'] !== '') $this->_filter_keyword(trim($f['q'], '# '));
+	}
+
+	/** Lanjut dari baris terakhir (ekspor bertahap, tanpa OFFSET): urutan tanggal, jam, id menurun — dibaca dari indeks idx_lb_tanggal */
+	protected function _after(array $a)
+	{
+		list($t, $j, $id) = array($this->db->escape($a[0]), $this->db->escape($a[1]), (int) $a[2]);
+		$this->db->where("(l.tanggal < $t OR (l.tanggal = $t AND (l.jam_kunjungan < $j OR (l.jam_kunjungan = $j AND l.id < $id))))", NULL, FALSE);
 	}
 
 	protected function _filter_keyword($q)
