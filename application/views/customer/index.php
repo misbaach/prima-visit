@@ -10,7 +10,8 @@ $cards = array(
 	'aktif'       => array('Aktif', $counts['aktif'], 'Datang ≤ '.Customer_model::INACTIVE_DAYS.' hari terakhir'),
 	'tidak_aktif' => array('Tidak aktif', $counts['tidak_aktif'], 'Tidak datang > '.Customer_model::INACTIVE_DAYS.' hari'),
 );
-$actions = $can_export ? '<a href="'.site_url('customer/export').'?'.http_build_query($q).'" class="'.UI_BTN.'">'.icon('download', 'h-4 w-4').' Ekspor Excel</a>' : '';
+$actions = $can_export ? '<a href="'.site_url('customer/export').'?'.http_build_query($q).'" class="'.UI_BTN.'" title="'.($wilayah ? 'Berisi customer yang bergabung atau pernah datang di wilayah Anda' : 'Semua customer sesuai filter').'" data-export>'
+	.icon('download', 'h-4 w-4').($wilayah ? ' Ekspor (wilayah Anda)' : ' Ekspor Excel').'</a>' : '';
 ?>
 
 <?= page_header('Data Customer', 'Customer se-Indonesia & toko yang didatanginya. Kode = KOTA-TOKO-NOMOR.', $actions) ?>

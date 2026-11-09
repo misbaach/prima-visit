@@ -30,6 +30,16 @@ class Pengguna extends MY_Controller {
 		), array('title' => 'Pengguna & Role', 'active' => 'pengguna'));
 	}
 
+	/** Jejak ekspor Excel (migrasi 044): siapa mengunduh data apa, kapan, berapa baris — termasuk yang ditolak karena terlalu besar */
+	public function log_ekspor()
+	{
+		$this->load->model('export_log_model');
+		$total  = $this->export_log_model->total();
+		$paging = $this->paginate($total, Export_log_model::PER_PAGE);
+		$this->render('pengguna/log_ekspor', array('rows' => $this->export_log_model->recent($paging['offset']), 'total' => $total) + $paging,
+			array('title' => 'Log Ekspor', 'active' => 'log_ekspor'));
+	}
+
 	public function simpan()
 	{
 		$this->require_post();

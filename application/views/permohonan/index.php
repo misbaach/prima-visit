@@ -1,9 +1,10 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Daftar surat permohonan.
- * Variabel: $rows, $counts (status + 'aksi'), $f, $total, $page_no, $pages, $own (BA), $aksi (tahap yang bisa ditindak), $can_create, $wilayah
+ * Variabel: $rows, $counts (status + 'aksi'), $f, $total, $page_no, $pages, $own (BA), $aksi (tahap yang bisa ditindak), $can_create, $can_export, $wilayah
  */
-$actions = $can_create ? '<a href="'.site_url('permohonan/buat').'" class="'.UI_BTN_PRIMARY.'">'.icon('plus', 'h-4 w-4').' Buat Surat Permohonan</a>' : '';
+$actions = ($can_export ? '<a href="'.site_url('permohonan/export').'?'.http_build_query(array_filter(array('status' => $f['status'], 'q' => $f['q']), 'strlen')).'" class="'.UI_BTN.'" data-export>'.icon('download', 'h-4 w-4').' Ekspor Excel</a>' : '')
+	.($can_create ? '<a href="'.site_url('permohonan/buat').'" class="'.UI_BTN_PRIMARY.'">'.icon('plus', 'h-4 w-4').' Buat Surat Permohonan</a>' : '');
 $subtitle = $own
 	? 'Surat tester, sample & produk jual Anda. Produk jual perlu tanda tangan toko setelah disetujui.'
 	: 'Surat dari Beauty Advisor'.($wilayah && $wilayah['nama'] ? ' wilayah '.$wilayah['nama'] : '').'. Alur tiap surat tampil di linimasa halamannya.';

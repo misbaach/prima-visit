@@ -10,7 +10,6 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Customer extends MY_Controller {
 
-	const EXPORT_LIMIT  = 10000;
 	const EXPORT_HEADER = array('Kode', 'Nama', 'No. HP', 'Status', 'Tanggal Bergabung', 'Toko Bergabung', 'Kota Bergabung', 'BA yang Mencatat', 'Lewat',
 		'Kunjungan', 'Total Belanja (Rp)', 'Terakhir Datang', 'Toko Terakhir', 'Toko yang Pernah Didatangi');
 
@@ -44,9 +43,12 @@ class Customer extends MY_Controller {
 	public function export()
 	{
 		$this->require_perm('laporan.export');
-		$rows = $this->customer_model->search($this->_filters() + array('limit' => self::EXPORT_LIMIT));
-		$toko = $this->customer_model->store_names(array_column($rows, 'id'));
-		$this->xlsx('customer_'.date('Y-m-d'), self::EXPORT_HEADER, array_map(function ($c) use ($toko) { return $this->_export_row($c, $toko); }, $rows), 'Customer');
+		$f = $this->_filters() + array('kota_in' => $this->region_ids);   // TL: hanya customer yang bergabung / pernah datang di kotanya; Admin: semua
+		$this->stream_xlsx(array('file' => 'customer_'.date('Y-m-d'), 'header' => self::EXPORT_HEADER, 'title' => 'Customer', 'total' => $this->customer_model->search_count($f)), function ($limit, $offset) use ($f) {
+			$rows = $this->customer_model->search($f + array('limit' => $limit, 'offset' => $offset));
+			$toko = $this->customer_model->store_names(array_column($rows, 'id'));
+			return array_map(function ($c) use ($toko) { return $this->_export_row($c, $toko); }, $rows);
+		});
 	}
 
 	protected function _filters()

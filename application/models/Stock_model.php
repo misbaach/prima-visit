@@ -234,6 +234,41 @@ class Stock_model extends MY_Model {
 		return array_map(function ($m) { return array_merge($m, array('waktu' => substr($m['waktu'], 0, 16), 'tipe' => self::MOVEMENT_TYPES[$m['sumber']])); }, $rows);
 	}
 
+	/** Ekspor stok saat ini: Produk Jual aktif × toko (stok 0 bila belum pernah ada) */
+	public function stock_table(array $store_ids, $produk_id = 0)
+	{
+		if ( ! $store_ids) return array();
+		$this->db->select('s.nama_toko, c.nama_kota, r.nama_retailer, p.kode_barang, p.nama_produk, p.satuan, p.batas_stok_minimum AS minimum, COALESCE(ss.stok, 0) AS stok', FALSE)
+			->from('stores s')->join('cities c', 'c.id = s.kota_id')->join('retailers r', 'r.id = s.retailer_id')
+			->join('products p', "p.jenis = '".self::STOCKED_TYPE."' AND p.status_aktif = 1", 'inner', FALSE)->join('store_stocks ss', 'ss.store_id = s.id AND ss.produk_id = p.id', 'left')
+			->where_in('s.id', array_map('intval', $store_ids));
+		if ($produk_id) $this->db->where('p.id', (int) $produk_id);
+		return $this->db->order_by('c.nama_kota, s.nama_toko, p.nama_produk')->get()->result_array();
+	}
+
+	/** Ekspor riwayat pergerakan: $q = stores (id[]), dari, sampai (Y-m-d), produk (0 = semua) — urut waktu naik */
+	public function movement_count(array $q)
+	{
+		return $this->_movement_export_query($q)->count_all_results();
+	}
+
+	/** @param array|NULL $after [waktu, id] baris terakhir halaman sebelumnya — lanjut lewat indeks idx_sm_waktu, tanpa OFFSET */
+	public function movement_page(array $q, $limit, $after = NULL)
+	{
+		$this->_movement_export_query($q)->select('STRAIGHT_JOIN m.*, s.nama_toko, c.nama_kota, p.kode_barang, p.nama_produk, u.nama_lengkap AS oleh, r.nomor AS surat_nomor', FALSE);   // urutan dari idx_sm_waktu, tanpa filesort
+		if ($after) $this->db->where('(m.waktu > '.$this->db->escape($after[0]).' OR (m.waktu = '.$this->db->escape($after[0]).' AND m.id > '.(int) $after[1].'))', NULL, FALSE);
+		return $this->db->order_by('m.waktu, m.id')->limit($limit)->get()->result_array();
+	}
+
+	protected function _movement_export_query(array $q)
+	{
+		$this->db->from('stock_movements m')->join('stores s', 's.id = m.store_id')->join('cities c', 'c.id = s.kota_id')->join('products p', 'p.id = m.produk_id')
+			->join('users u', 'u.id = m.dicatat_oleh')->join('stock_requests r', "r.id = m.referensi_id AND m.sumber = '".self::INBOUND."'", 'left', FALSE)
+			->where_in('m.store_id', $q['stores'] ? array_map('intval', $q['stores']) : array(0))->where('m.waktu >=', $q['dari'].' 00:00:00')->where('m.waktu <=', $q['sampai'].' 23:59:59');
+		if ( ! empty($q['produk'])) $this->db->where('m.produk_id', (int) $q['produk']);
+		return $this->db;
+	}
+
 	protected function _store_movements($store_id, $before)
 	{
 		$this->db->select(self::SQL_BALANCE_AFTER.' AS sisa', FALSE)->where('m.store_id', (int) $store_id);
