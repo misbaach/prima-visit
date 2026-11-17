@@ -44,7 +44,7 @@ class Notification_model extends MY_Model {
 		$steps = Request_approval_model::steps_for($perms);
 		$items = $steps ? $this->_awaiting_approval_items($steps) : array();
 		if ( ! in_array('permohonan.create', $perms, TRUE)) return $items;
-		return array_merge($items, $this->_awaiting_store_items($user['id']), array_map(array($this, '_decision_item'), $this->stock_request_model->recent_decisions($user['id'])));
+		return array_merge($items, array_map(array($this, '_decision_item'), $this->stock_request_model->recent_decisions($user['id'])));
 	}
 
 	protected function _awaiting_approval_items(array $steps)
@@ -53,14 +53,6 @@ class Notification_model extends MY_Model {
 		if ( ! $count) return array();
 		return array(array('key' => 'permohonan:'.$this->stock_request_model->max_waiting_id($steps), 'icon' => 'document', 'color' => 'text-accent',
 			'url' => 'permohonan?status=aksi', 'html' => '<b class="font-medium text-ink-900">'.(int) $count.' surat permohonan</b> produk menunggu validasi Anda.'));
-	}
-
-	protected function _awaiting_store_items($ba_id)
-	{
-		$count = $this->stock_request_model->count_waiting(array(), $ba_id);
-		if ( ! $count) return array();
-		return array(array('key' => 'permohonan-toko:'.$this->stock_request_model->max_waiting_id(array(), $ba_id), 'icon' => 'pencil', 'color' => 'text-accent',
-			'url' => 'permohonan?status=aksi', 'html' => '<b class="font-medium text-ink-900">'.(int) $count.' surat</b> sudah disetujui & menunggu <b class="font-medium text-ink-900">tanda tangan toko</b>.'));
 	}
 
 	protected function _decision_item(array $r)

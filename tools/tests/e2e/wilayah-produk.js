@@ -1,4 +1,4 @@
-// Admin Wilayah di Master Produk: angka stok hanya dari toko di provinsinya (hari libur sudah dipindah ke aplikasi lain — migrasi 030)
+// Team Leader di Master Produk: angka stok hanya dari toko di wilayahnya (Admin Wilayah ditiadakan — migrasi 045) (hari libur sudah dipindah ke aplikasi lain — migrasi 030)
 const env = require('../lib/env');
 const B = env.BASE;
 const sql = env.sql;
@@ -6,7 +6,7 @@ let fail = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++; };
 
 (async () => {
-  sql("INSERT INTO user_permissions (user_id, permission_id, boleh_akses) SELECT 6, id, 1 FROM permissions WHERE kode_fitur = 'master.produk'");
+  sql("INSERT INTO user_permissions (user_id, permission_id, boleh_akses) SELECT 2, id, 1 FROM permissions WHERE kode_fitur = 'master.produk'");
   const browser = await env.launch();
   const errors = [];
   const login = async email => {
@@ -17,10 +17,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fail++;
     return p;
   };
 
-  const aw = await login('fajar.aw@primaderma.id');
-  await aw.goto(B + '/master/produk');
-  const sub = await aw.textContent('main');
-  ok(!/belum punya wilayah/.test(sub) && /angka stok hanya dari \d+ toko aktif di wilayah Anda \(/.test(sub), 'AW: subtitle Master Produk menyebut toko di provinsinya');
+  const tl = await login('bayu.tl@primaderma.id');
+  await tl.goto(B + '/master/produk');
+  const sub = await tl.textContent('main');
+  ok(!/belum punya wilayah/.test(sub) && /angka stok hanya dari \d+ toko aktif di wilayah Anda \(/.test(sub), 'TL: subtitle Master Produk menyebut toko di wilayahnya');
 
   const adm = await login('rina.admin@primaderma.id');
   await adm.goto(B + '/master/produk');

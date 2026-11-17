@@ -62,7 +62,6 @@ class Dummy_data {
 			array('id' => 3,  'nama_lengkap' => 'Dewi Lestari',    'email' => 'dewi.tl@primaderma.id',    'role' => 'tl',    'kota_id' => 2, 'no_hp' => '0811-1000-2003', 'status_aktif' => TRUE, 'dibuat_pada' => '2026-01-06 10:00:00'),
 			array('id' => 4,  'nama_lengkap' => 'Hendra Wijaya',   'email' => 'hendra.tl@primaderma.id',  'role' => 'tl',    'kota_id' => 3, 'no_hp' => '0811-1000-2004', 'status_aktif' => TRUE, 'dibuat_pada' => '2026-01-06 10:30:00'),
 			array('id' => 5,  'nama_lengkap' => 'Kanya Mega',      'email' => 'kanya.tl@primaderma.id',   'role' => 'tl',    'kota_id' => 4, 'no_hp' => '0811-1000-2005', 'status_aktif' => TRUE, 'dibuat_pada' => '2026-03-10 09:00:00'),
-			array('id' => 6,  'nama_lengkap' => 'Fajar Nugroho',   'email' => 'fajar.aw@primaderma.id',   'role' => 'admin_wilayah', 'kota_id' => NULL, 'provinsi_kode' => '35', 'no_hp' => '0811-1000-2006', 'status_aktif' => TRUE, 'dibuat_pada' => '2026-10-01 09:00:00'),
 			array('id' => 7,  'nama_lengkap' => 'Sinta Maharani',  'email' => 'sinta.mr@primaderma.id',   'role' => 'manager_retail', 'kota_id' => NULL, 'no_hp' => '0811-1000-2007', 'status_aktif' => TRUE, 'dibuat_pada' => '2026-10-05 09:00:00'),
 			array('id' => 10, 'nama_lengkap' => 'Ayu Pratiwi',     'email' => 'ayu.ba@primaderma.id',     'role' => 'ba',    'kota_id' => 1, 'no_hp' => '0812-2000-3010', 'status_aktif' => TRUE, 'dibuat_pada' => '2026-01-10 08:30:00'),
 			array('id' => 11, 'nama_lengkap' => 'Putri Ramadhani', 'email' => 'putri.ba@primaderma.id',   'role' => 'ba',    'kota_id' => 1, 'no_hp' => '0812-2000-3011', 'status_aktif' => TRUE, 'dibuat_pada' => '2026-01-10 08:35:00'),
@@ -313,10 +312,10 @@ class Dummy_data {
 		}
 
 		$manual = array(
-			array(1, 1, 'Masuk', 24, 'Penambahan Manual', 6, '-2 days 08:15', 'Kiriman gudang'),
-			array(5, 2, 'Masuk', 12, 'Penambahan Manual', 6, '-2 days 08:20', 'Kiriman gudang'),
+			array(1, 1, 'Masuk', 24, 'Penambahan Manual', 1, '-2 days 08:15', 'Kiriman gudang'),
+			array(5, 2, 'Masuk', 12, 'Penambahan Manual', 1, '-2 days 08:20', 'Kiriman gudang'),
 			array(7, 5, 'Masuk', 18, 'Penambahan Manual', 1, '-5 days 08:00', 'Kiriman gudang'),
-			array(3, 1, 'Keluar', 2, 'Penyesuaian', 6, '-4 days 16:40', 'Stok opname: fisik 38, sistem 40.'),
+			array(3, 1, 'Keluar', 2, 'Penyesuaian', 1, '-4 days 16:40', 'Stok opname: fisik 38, sistem 40.'),
 			array(12, 4, 'Masuk', 20, 'Penambahan Manual', 1, '-8 days 08:10', 'Kiriman gudang'),
 		);
 		foreach ($manual as $m){

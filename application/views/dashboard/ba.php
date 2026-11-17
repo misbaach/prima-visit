@@ -142,7 +142,7 @@
 		</section>
 		<?php endif; ?>
 
-		<!-- Stok toko aktif BA: (1) kondisi tester = tugas BA, (2) stok produk jual = informasi (diurus Admin Wilayah) -->
+		<!-- Stok toko aktif BA: (1) kondisi tester = tugas BA, (2) stok produk jual = informasi (diurus Admin) -->
 		<section class="<?= UI_CARD ?>" data-stok-perhatian>
 			<div class="border-b border-line-200 px-5 py-4">
 				<h2 class="text-base font-semibold text-ink-900">Stok Toko</h2>
@@ -199,7 +199,7 @@
 					<?php endif; ?>
 				</div>
 
-				<!-- 2. Stok produk jual (informasi; stok diurus Admin Wilayah) -->
+				<!-- 2. Stok produk jual (informasi; stok diurus Admin) -->
 				<div class="px-5 py-4" data-stok-group="Jual">
 					<div class="flex items-center justify-between gap-3">
 						<h3 class="flex items-center gap-2 text-sm font-semibold text-ink-900"><?= type_badge('Jual') ?> Stok produk jual</h3>
@@ -226,7 +226,7 @@
 							<a href="<?= site_url('stok').'?jenis=Jual&status=perhatian' ?>" class="mt-1 inline-flex min-h-11 lg:min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat semua (<?= $jg['total'] ?>) <?= icon('chevron-right', 'h-4 w-4') ?></a>
 						<?php endif; ?>
 					<?php endif; ?>
-					<p class="mt-3 rounded-md bg-paper px-3 py-2 text-xs text-ink-600">Stok diisi Admin Wilayah. Produk yang habis tidak bisa dicatat sebagai pembelian di LogBook<?= $jg['total'] ? ' — butuh tambahan? <a href="'.site_url('permohonan/buat').'" class="font-medium text-accent-strong underline-offset-2 hover:underline">Ajukan permohonan</a>' : '' ?>.</p>
+					<p class="mt-3 rounded-md bg-paper px-3 py-2 text-xs text-ink-600">Stok diisi Admin. Produk yang habis tidak bisa dicatat sebagai pembelian di LogBook<?= $jg['total'] ? ' — butuh tambahan? <a href="'.site_url('permohonan/buat').'" class="font-medium text-accent-strong underline-offset-2 hover:underline">Ajukan permohonan</a>' : '' ?>.</p>
 				</div>
 			</div>
 			<?php endif; ?>

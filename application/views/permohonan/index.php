@@ -6,7 +6,7 @@
 $actions = ($can_export ? '<a href="'.site_url('permohonan/export').'?'.http_build_query(array_filter(array('status' => $f['status'], 'q' => $f['q']), 'strlen')).'" class="'.UI_BTN.'" data-export>'.icon('download', 'h-4 w-4').' Ekspor Excel</a>' : '')
 	.($can_create ? '<a href="'.site_url('permohonan/buat').'" class="'.UI_BTN_PRIMARY.'">'.icon('plus', 'h-4 w-4').' Buat Surat Permohonan</a>' : '');
 $subtitle = $own
-	? 'Surat tester, sample & produk jual Anda. Produk jual perlu tanda tangan toko setelah disetujui.'
+	? 'Surat tester, sample & produk jual Anda. Produk jual yang disetujui langsung dikirim ke email distributor.'
 	: 'Surat dari Beauty Advisor'.($wilayah && $wilayah['nama'] ? ' wilayah '.$wilayah['nama'] : '').'. Alur tiap surat tampil di linimasa halamannya.';
 $tabs = array();
 if ($aksi) $tabs['aksi'] = 'Perlu tindakan';
@@ -72,7 +72,7 @@ $tabs += array('' => 'Semua', 'Menunggu' => 'Diproses', 'Disetujui' => 'Disetuju
 										<button type="button" class="<?= UI_ICON_BTN ?>" title="Lihat lampiran" aria-label="Lihat lampiran surat <?= html_escape($r['nomor']) ?>"
 											data-lampiran="<?= html_escape(json_encode(array('nomor' => $r['nomor'], 'items' => $lampiran))) ?>"><?= icon('eye', 'h-5 w-5') ?></button>
 									<?php endif; ?>
-									<a href="<?= site_url('permohonan/lihat/'.$r['id']) ?>" class="<?= $r['perlu_aksi'] ? UI_BTN_PRIMARY : UI_BTN ?> w-full sm:w-auto"><?= $r['perlu_aksi'] ? ($r['tahap'] === 'TOKO' ? 'Minta TTD toko' : 'Tinjau') : 'Lihat' ?></a>
+									<a href="<?= site_url('permohonan/lihat/'.$r['id']) ?>" class="<?= $r['perlu_aksi'] ? UI_BTN_PRIMARY : UI_BTN ?> w-full sm:w-auto"><?= $r['perlu_aksi'] ? 'Tinjau' : 'Lihat' ?></a>
 								</div>
 							</td>
 						</tr>

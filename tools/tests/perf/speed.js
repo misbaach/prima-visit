@@ -12,7 +12,7 @@ const PROFILES = {
   laptop: { viewport: { width: 1366, height: 900 }, net: null, cpu: 1 },
   hp_4g: { viewport: { width: 390, height: 844 }, mobile: true, net: { latency: 150, downloadThroughput: 1638.4 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 }, cpu: 4 },
 };
-const ROLES = ['ayu.ba', 'bayu.tl', 'sinta.mr', 'fajar.aw', 'rina.admin'];
+const ROLES = ['ayu.ba', 'bayu.tl', 'sinta.mr', 'rina.admin'];
 const median = a => { const s = a.filter(x => x != null).sort((x, y) => x - y); return s.length ? Math.round(s[Math.floor(s.length / 2)]) : null; };
 const p95 = a => { const s = a.filter(x => x != null).sort((x, y) => x - y); return s.length ? Math.round(s[Math.min(s.length - 1, Math.floor(s.length * 0.95))]) : null; };
 

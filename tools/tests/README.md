@@ -4,7 +4,7 @@ Semua uji dijalankan lewat satu skrip dari **Git Bash** di folder aplikasi:
 
 ```bash
 npm install                          # sekali: playwright-core & axe-core (Chrome yang terpasang dipakai langsung)
-bash tools/tests/run.sh e2e          # semua uji E2E (17 suite, ±580 cek, ±15 menit)
+bash tools/tests/run.sh e2e          # semua uji E2E (35 suite, ±1000 cek, ±15 menit)
 bash tools/tests/run.sh e2e smoke security   # hanya suite tertentu
 ```
 
@@ -33,7 +33,7 @@ bash tools/tests/run.sh e2e smoke security   # hanya suite tertentu
 
 | Folder | Isi |
 |---|---|
-| `e2e/` | 17 suite: alur surat permohonan (dengan & tanpa Team Leader), keamanan (login, brute force, CSRF, IDOR, header), injeksi (SQL, XSS, path traversal, open redirect), stok & filter, LogBook & ekspor, tanda tangan (gambar & unggah), kunjungan Team Leader & Manager Retail, Admin Wilayah, UI responsif & aksesibilitas (axe), sanitasi output, smoke semua halaman. |
+| `e2e/` | 35 suite: alur surat permohonan (dengan & tanpa Team Leader), keamanan (login, brute force, CSRF, IDOR, header), injeksi (SQL, XSS, path traversal, open redirect), stok & filter, LogBook & ekspor, tanda tangan (gambar & unggah), kunjungan Team Leader & Manager Retail, Admin Wilayah, UI responsif & aksesibilitas (axe), sanitasi output, smoke semua halaman. |
 | `perf/` | `speed.js` (ukur kecepatan), `compare.py` (bandingkan dua hasil), `hasil/` (JSON pengukuran), `BASELINE-2026-10-21.md` (baseline & cara membaca). |
 | `regression/` | `snapshot.js`, `exports.js` + `compare-xlsx.php`, `js-check.js`, `sql-audit.php`, `method-stats.php`. |
 | `lib/env.js` | Konfigurasi bersama (URL, database, path PHP/MySQL/Chrome, helper `sql()`), dipakai semua suite. |

@@ -28,7 +28,7 @@ class City_entity extends Master_entity {
 		return array(
 			'title'    => 'Kota',
 			'entity'   => 'Kota',
-			'subtitle' => 'Daftar kota lokasi toko & Beauty Advisor. Provinsi menentukan wilayah Admin Wilayah; email distributor menerima surat permohonan produk jual yang sudah selesai.',
+			'subtitle' => 'Daftar kota lokasi toko & Beauty Advisor. Email distributor kota (opsional) menggantikan email distributor bawaan di Pengaturan untuk surat produk jual kota itu.',
 			'columns'  => self::COLUMNS,
 		);
 	}
@@ -39,9 +39,9 @@ class City_entity extends Master_entity {
 		return array(
 			array('name' => 'nama_kota', 'label' => 'Nama kota', 'type' => 'text', 'required' => TRUE, 'placeholder' => 'Mis. Jakarta', 'rules' => 'trim|required|max_length[100]'),
 			array('name' => 'kode_kota', 'label' => 'Kode kota', 'type' => 'text', 'required' => TRUE, 'placeholder' => 'Mis. JKT', 'help' => '2–5 huruf, unik.', 'pattern' => '[A-Za-z]{2,5}', 'rules' => 'trim|required|alpha|min_length[2]|max_length[5]'),
-			array('name' => 'provinsi_kode', 'label' => 'Provinsi', 'type' => 'select', 'required' => TRUE, 'col' => 'full', 'options' => $this->area_model->provinces(), 'help' => 'Kota ini masuk wilayah Admin Wilayah provinsi tersebut.',
+			array('name' => 'provinsi_kode', 'label' => 'Provinsi', 'type' => 'select', 'required' => TRUE, 'col' => 'full', 'options' => $this->area_model->provinces(), 'help' => 'Provinsi letak kota ini.',
 				'rules' => array('required', 'exact_length[2]', array('valid_province', array($this, 'valid_province')))),
-			array('name' => 'email_distributor', 'label' => 'Email distributor', 'type' => 'text', 'col' => 'full', 'placeholder' => 'distributor@contoh.com', 'help' => 'Penerima surat permohonan produk jual yang sudah selesai. Lebih dari satu: pisahkan dengan koma.',
+			array('name' => 'email_distributor', 'label' => 'Email distributor', 'type' => 'text', 'col' => 'full', 'placeholder' => 'distributor@contoh.com', 'help' => 'Kosongkan untuk memakai email distributor bawaan di Pengaturan. Lebih dari satu: pisahkan dengan koma.',
 				'rules' => array('trim', 'max_length[255]', array('valid_email_list', array($this, 'valid_email_list')))),
 		);
 	}

@@ -106,7 +106,7 @@ class Logbook_model extends MY_Model {
 	protected function _reject_insufficient_stock(array $product, $available)
 	{
 		$message = $available <= 0
-			? 'Stok '.$product['nama_produk'].' di toko ini habis, jadi belum bisa dijual. Minta Admin Wilayah mencatat barang masuk.'
+			? 'Stok '.$product['nama_produk'].' di toko ini habis, jadi belum bisa dijual. Minta Admin menambah stok.'
 			: 'Stok '.$product['nama_produk'].' di toko ini tinggal '.$available.' '.$product['satuan'].' — kurangi jumlah yang dibeli.';
 		throw new Domain_exception($message, array(), array('stock' => array(array('id' => $product['id'], 'sisa' => max(0, $available)))));
 	}

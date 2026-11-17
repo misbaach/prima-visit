@@ -25,11 +25,6 @@ class Master_model extends MY_Model {
 			->join('wil_provinsi wp', 'wp.kode = c.provinsi_kode', 'left')->order_by('c.nama_kota')->get()->result_array();
 	}
 
-	public function cities_in_province($kode)
-	{
-		return $this->db->select('id, nama_kota')->where('provinsi_kode', (string) $kode)->order_by('nama_kota')->get('cities')->result_array();
-	}
-
 	public function save_city($id, array $data)
 	{
 		$emails = preg_split('/[\s,;]+/', isset($data['email_distributor']) ? (string) $data['email_distributor'] : '', -1, PREG_SPLIT_NO_EMPTY);

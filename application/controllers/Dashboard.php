@@ -19,7 +19,6 @@ class Dashboard extends MY_Controller {
 		if ($this->is_role('manager_retail') && ! $this->can(self::TEAM_PERMISSION)){
 			return $this->render('dashboard/mr', $this->dashboard_model->retail_manager($actions), $page);
 		}
-		if ($this->is_role('admin_wilayah')) return $this->render('dashboard/aw', $this->dashboard_model->regional_admin($actions) + array('can' => $this->_shortcuts()), $page);
 		$is_ba = $this->is_role('ba');
 		$data  = $is_ba ? $this->dashboard_model->ba($this->user, $this->can('target.view_own'), $this->input->get('toko')) : $this->_team_data($actions);
 		$this->render($is_ba ? 'dashboard/ba' : 'dashboard/manager', $data + array('can' => $this->_shortcuts()), $page);

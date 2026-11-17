@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Isi surat permohonan — gaya inline & tabel agar sama di browser dan dompdf (PDF).
- * Variabel: $r (Stock_request_model::find), $ttd (data URI tanda tangan: BA = pemohon, per tahap TL, MR, AW, TOKO),
+ * Variabel: $r (Stock_request_model::find), $ttd (data URI tanda tangan: BA = pemohon, per tahap TL, MR),
  *           $step_labels (Request_approval_model::STEP_LABELS)
  * Kode barang hanya untuk Produk Jual: kolom Kode muncul bila surat memuat Produk Jual; Tester & Sample tanpa kode.
  * Toko: nama + lokasi (tanpa retailer).
@@ -92,23 +92,13 @@ $with_code = ! empty($per_jenis['Jual']);
 	<div style="page-break-inside:avoid;">
 	<p style="margin:0 0 14px;">Demikian surat permohonan ini saya sampaikan. Atas perhatian dan persetujuannya saya ucapkan terima kasih.</p>
 	<?php
-	// Blok tanda tangan: Pemohon + tiap tahap jalur (TL, MR[, Admin Wilayah, Pihak Toko])
+	// Blok tanda tangan: Pemohon + tiap tahap jalur (TL, MR)
 	$blocks = array(array('judul' => 'Pemohon,', 'img' => isset($ttd['BA']) ? $ttd['BA'] : NULL, 'nama' => $r['ba_nama'],
 		'ket' => 'Beauty Advisor · diajukan '.tanggal_indo(substr($r['dibuat_pada'], 0, 10), 'short').' '.substr($r['dibuat_pada'], 11, 5)));
-	$judul = array('TL' => 'Menyetujui,', 'MR' => 'Menyetujui,', 'AW' => 'Mengetahui,', 'TOKO' => 'Pihak Toko,');
 	foreach ($r['steps'] as $step)
 	{
-		$b = array('judul' => $judul[$step], 'img' => NULL, 'nama' => NULL, 'ket' => NULL, 'tolak' => NULL, 'tunggu' => NULL);
-		if ($step === 'TOKO')
-		{
-			if ($r['ttd_toko_pada'])
-			{
-				$b['img']  = $ttd['TOKO'];
-				$b['nama'] = $r['ttd_toko_nama'];
-				$b['ket']  = ($r['ttd_toko_jabatan'] ? $r['ttd_toko_jabatan'].', ' : '').$r['nama_toko'].' · '.tanggal_indo(substr($r['ttd_toko_pada'], 0, 10), 'short').' '.substr($r['ttd_toko_pada'], 11, 5);
-			}
-		}
-		elseif (isset($r['approvals'][$step]))
+		$b = array('judul' => 'Menyetujui,', 'img' => NULL, 'nama' => NULL, 'ket' => NULL, 'tolak' => NULL, 'tunggu' => NULL);
+		if (isset($r['approvals'][$step]))
 		{
 			$a = $r['approvals'][$step];
 			$when = tanggal_indo(substr($a['waktu'], 0, 10), 'short').' '.substr($a['waktu'], 11, 5);
@@ -126,9 +116,9 @@ $with_code = ! empty($per_jenis['Jual']);
 		if ( ! $b['nama'] && ! $b['tolak'])
 		{
 			$b['tunggu'] = $r['status'] === 'Menunggu' && $r['tahap'] === $step
-				? ($step === 'TOKO' ? '(menunggu tanda tangan toko)' : '(menunggu persetujuan '.$step_labels[$step].')')
+				? '(menunggu persetujuan '.$step_labels[$step].')'
 				: ($r['status'] === 'Menunggu' ? '(belum sampai tahap ini)' : '—');
-			$b['ket'] = $step === 'TOKO' ? $r['nama_toko'] : $step_labels[$step];
+			$b['ket'] = $step_labels[$step];
 		}
 		$blocks[] = $b;
 	}

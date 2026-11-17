@@ -29,14 +29,13 @@ Repository: **`prima-visit`** · Dibangun dengan **CodeIgniter 3.1.13 · PHP 8.3
 | **Beauty Advisor (BA)** | Pilih toko tempat bertugas, isi LogBook per customer (produk dicobakan, sample, pembelian), catat kondisi tester, ajukan surat permohonan produk |
 | **Team Leader (TL)** | Atur target BA di kotanya, pantau performa, setujui surat tahap pertama, catat kunjungan TL ke toko |
 | **Manager Retail (MR)** | Setujui surat tahap kedua, pantau kunjungan TL, pantau BA di kota yang belum punya TL, kelola kota/retailer/toko |
-| **Admin Wilayah (AW)** | Barang masuk & stok opname produk jual di provinsinya, setujui surat produk jual |
-| **Admin** | Data master, akun & hak akses, semua laporan |
+| **Admin** | Data master, akun & hak akses, Pengaturan email surat, barang masuk & stok opname, semua laporan |
 
 Konsep yang perlu dipahami sejak awal:
 
 - **Hak akses berbasis permission**, bukan berbasis nama role. Setiap fitur punya kode permission (mis. `stok.manage`); default per role ada di `application/config/access.php` dan bisa diubah Admin di menu *Permission*.
-- **Batas wilayah otomatis.** Data TL, AW, dan MR dibatasi ke kota/provinsi tugasnya di level query (`MY_Model::where_kota()` dkk.), sehingga controller tidak perlu memfilter manual.
-- **Pengguna utama memakai HP.** Semua halaman dirancang mobile-first (BA di HP, TL/AW sering di tablet).
+- **Batas wilayah otomatis.** Data TL dan MR dibatasi ke kota tugasnya di level query (`MY_Model::where_kota()` dkk.), sehingga controller tidak perlu memfilter manual.
+- **Pengguna utama memakai HP.** Semua halaman dirancang mobile-first (BA di HP, TL sering di tablet).
 
 Aturan bisnis lengkap per modul ada di **[docs/FITUR.md](docs/FITUR.md)**.
 
@@ -90,7 +89,6 @@ Server uji memakai database terpisah `offline_primaderma_test`, dibuat ulang set
 |---|---|
 | Admin | `rina.admin@primaderma.id` |
 | Manager Retail | `sinta.mr@primaderma.id` |
-| Admin Wilayah (Jawa Timur) | `fajar.aw@primaderma.id` |
 | Team Leader (Kediri) | `bayu.tl@primaderma.id` |
 | Beauty Advisor (Kediri) | `ayu.ba@primaderma.id` |
 
@@ -187,7 +185,6 @@ docs/            FITUR.md (aturan bisnis), OPERASIONAL.md (deploy, backup, troub
 | Role | Wilayah |
 |---|---|
 | TL, MR berkota | Kota tugasnya |
-| Admin Wilayah | Semua kota di provinsinya |
 | MR tanpa kota, Admin | Semua (`NULL`) |
 | MR di halaman pemantauan BA | Hanya kota yang belum punya TL aktif (`protected $ba_monitoring = TRUE` di controller) |
 

@@ -18,10 +18,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     return p;
   }
   const api = env.api;
-  const STORE = 9;   // Surabaya — wilayah Admin Wilayah Jawa Timur
+  const STORE = 9;   // Surabaya — wilayah TL Kanya
   const [p1, p2] = sql(`SELECT GROUP_CONCAT(p.id ORDER BY p.id) FROM products p JOIN store_stocks s ON s.produk_id = p.id AND s.store_id = ${STORE} WHERE p.jenis = 'Jual' AND p.status_aktif = 1`).split(',');
   const stock = id => +sql(`SELECT stok FROM store_stocks WHERE store_id = ${STORE} AND produk_id = ${id}`);
-  const aw = await login('fajar.aw@primaderma.id');
+  const aw = await login('rina.admin@primaderma.id');   // Admin mengelola stok (Admin Wilayah ditiadakan, migrasi 045)
 
   // ---------------------------------------------------------------- data: barang masuk + stok opname hari ini
   let r = await api(aw, 'stok/simpan_massal', { store_id: STORE, jenis: 'Penambahan Manual', catatan: 'Kiriman distributor', [`jumlah[${p1}]`]: 6 });
@@ -66,8 +66,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const days = await aw.$$eval('[data-mv-day]', ls => ls.map(l => l.dataset.mvDay));
   ok(after.length === before + 20 && new Set(after).size === after.length && after.slice(0, before).includes(+lastId), `"Muat lebih banyak": +20 pergerakan lebih lama, tanpa dobel (${before} → ${after.length})`);
   ok(new Set(days).size === days.length, 'Tanggal yang berlanjut ke halaman berikutnya tidak diulang judulnya');
-  const out = await aw.evaluate(async u => (await fetch(u, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })).status, B + '/stok/riwayat?toko=' + sql("SELECT s.id FROM stores s JOIN cities c ON c.id = s.kota_id WHERE c.provinsi_kode <> '35' LIMIT 1") + '&sebelum=0');
-  ok(out === 404, 'Toko di luar wilayah Admin Wilayah → 404');
+  const kanya = await login('kanya.tl@primaderma.id');
+  const out = await kanya.evaluate(async u => (await fetch(u, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })).status, B + '/stok/riwayat?toko=' + sql("SELECT id FROM stores WHERE kota_id <> 4 LIMIT 1") + '&sebelum=0');
+  ok(out === 404, 'Team Leader: riwayat toko di luar kotanya → 404');
 
   // ---------------------------------------------------------------- surat permohonan diterima → rujukan surat
   const surat = sql(`SELECT r.id FROM stock_requests r WHERE r.status = 'Disetujui' AND r.jalur = 'jual' AND r.diterima_pada IS NULL AND r.store_id = ${STORE} LIMIT 1`);
@@ -80,7 +81,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   } else ok(true, 'Tidak ada surat Produk Jual yang menunggu diterima di toko uji (lewati)');
 
   // ---------------------------------------------------------------- HP
-  const hp = await login('fajar.aw@primaderma.id', { width: 390, height: 844 });
+  const hp = await login('rina.admin@primaderma.id', { width: 390, height: 844 });
   await hp.goto(B + '/stok?toko=' + STORE);
   await hp.click('[data-movements-panel] summary');
   const chipsTop = await hp.$$eval('[data-mv-filter]', cs => new Set(cs.map(c => Math.round(c.getBoundingClientRect().top))).size);

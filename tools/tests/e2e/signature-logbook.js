@@ -154,7 +154,7 @@ const TTD = env.TTD;
   const saved = sql(`SELECT GROUP_CONCAT(CONCAT(produk_id,':',stok)) FROM store_stocks WHERE store_id=${store}`);
   sql(`UPDATE store_stocks ss JOIN products p ON p.id=ss.produk_id SET ss.stok=0 WHERE ss.store_id=${store} AND p.jenis='Jual'`);
   await ayu.goto(B + '/logbook/tambah');
-  ok(await ayu.isDisabled('[data-add-item="Purchase"]') && await ayu.isVisible('[data-purchase-empty]'), 'Semua produk jual habis: tombol "Tambah" produk dibeli nonaktif + penjelasan (minta Admin Wilayah)');
+  ok(await ayu.isDisabled('[data-add-item="Purchase"]') && await ayu.isVisible('[data-purchase-empty]'), 'Semua produk jual habis: tombol "Tambah" produk dibeli nonaktif + penjelasan (minta Admin)');
   saved.split(',').forEach(s => { const [p, q] = s.split(':'); sql(`UPDATE store_stocks SET stok=${q} WHERE store_id=${store} AND produk_id=${p}`); });
   sql(`UPDATE store_stocks SET stok=10 WHERE store_id=${store} AND produk_id IN (${pA}, ${pB})`); // uji stok selesai — produk favorit di bawah harus bisa "Beli lagi"
 

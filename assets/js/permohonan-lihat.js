@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded", function () {
 	}
 
 	var bar = document.querySelector('[data-action-bar]');
-	var card = document.querySelector('[data-decide]') || document.querySelector('[data-store-sign]');
+	var card = document.querySelector('[data-decide]');
 	var target = document.querySelector('[data-action-target]');
 	if (bar && target && 'IntersectionObserver' in window) {
 		new IntersectionObserver(function (entries) {
@@ -52,19 +52,4 @@ document.addEventListener("DOMContentLoaded", function () {
 		});
 	}
 
-	var modal = document.getElementById('store-sign-modal');
-	if (!modal) return;
-	var form = modal.querySelector('[data-store-sign-form]');
-	var value = form.querySelector('[data-sign-value]');
-	var pad = signaturePad(form);
-	modal.addEventListener('modal:open', function () { value.value = ''; setTimeout(pad.setup, 30); });
-
-	form.addEventListener('ajax:before', function (e) {
-		if (pad.isEmpty()) {
-			e.preventDefault();
-			showFieldErrors(form, { ttd: 'Minta pihak toko menggambar tanda tangannya terlebih dahulu.' });
-			return;
-		}
-		value.value = pad.toDataURL();
-	});
 });

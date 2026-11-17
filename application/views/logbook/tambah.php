@@ -192,7 +192,7 @@ $groups = array(
 							</div>
 							<p class="mt-0.5 text-xs text-ink-600"><?= $g['hint'] ?></p>
 							<?php if ($key === 'Purchase'): ?>
-								<p class="mt-2 hidden rounded-md bg-brand-peach-50 px-3 py-2 text-xs text-brand-peach-800" data-purchase-empty>Semua produk jual di toko ini stoknya habis, jadi belum bisa dicatat penjualannya. Minta Admin Wilayah mencatat barang masuk.</p>
+								<p class="mt-2 hidden rounded-md bg-brand-peach-50 px-3 py-2 text-xs text-brand-peach-800" data-purchase-empty>Semua produk jual di toko ini stoknya habis, jadi belum bisa dicatat penjualannya. Minta Admin menambah stok.</p>
 							<?php endif; ?>
 							<div class="mt-2 space-y-2" data-rows></div>
 						</div>

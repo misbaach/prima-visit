@@ -8,20 +8,16 @@ $step_title = $step_labels;
 $timeline = array(array('judul' => 'Diajukan', 'state' => 'done', 'ket' => $r['ba_nama'].' (Beauty Advisor) · '.$fmt($r['dibuat_pada'])));
 
 foreach ($r['steps'] as $step){
-	$t = array('judul' => $step === 'TOKO' ? 'Tanda tangan toko' : 'Validasi '.$step_title[$step], 'state' => 'todo', 'ket' => '');
+	$t = array('judul' => 'Validasi '.$step_title[$step], 'state' => 'todo', 'ket' => '');
 	$a = isset($r['approvals'][$step]) ? $r['approvals'][$step] : NULL;
-	if ($step === 'TOKO' && $r['ttd_toko_pada']){
-		$t['state'] = 'done';
-		$t['ket']   = $r['ttd_toko_nama'].($r['ttd_toko_jabatan'] ? ', '.$r['ttd_toko_jabatan'] : '').' · '.$fmt($r['ttd_toko_pada']);
-	}
-	elseif ($a){
+	if ($a){
 		$t['state'] = $a['keputusan'] === 'Disetujui' ? 'done' : 'rejected';
 		$t['ket']   = ($a['keputusan'] === 'Disetujui' ? 'Disetujui' : 'Ditolak').' oleh '.$a['nama_lengkap'].' · '.$fmt($a['waktu']).( ! empty($a['lewat_link']) ? ' · lewat link WhatsApp' : '');
 	}
 	elseif ($r['status'] === 'Menunggu' && $r['tahap'] === $step){
 		$t['state'] = 'current';
-		$names = $step === 'TOKO' ? array() : array_column($r['penanggung'][$step], 'nama');
-		$t['ket']   = $step === 'TOKO' ? 'Menunggu tanda tangan pihak '.$r['nama_toko'].' (lewat '.$r['ba_nama'].')' : 'Menunggu '.($names ? implode(', ', $names) : 'Admin Primaderma');
+		$names = array_column($r['penanggung'][$step], 'nama');
+		$t['ket']   = 'Menunggu '.($names ? implode(', ', $names) : 'Admin Primaderma');
 	}
 	elseif ($r['status'] !== 'Menunggu'){
 		$t['state'] = 'skip';
@@ -33,9 +29,9 @@ foreach ($r['steps'] as $step){
 if ($r['jalur'] === 'jual'){
 	$last = $r['emails'] ? $r['emails'][0] : NULL;
 	$timeline[] = array('judul' => 'Dikirim ke distributor', 'state' => $last && $last['status'] !== 'Gagal' ? 'done' : ($last ? 'rejected' : ($r['status'] === 'Ditolak' ? 'skip' : 'todo')),
-		'ket' => $last ? $last['status'].' · '.$fmt($last['dibuat_pada']) : 'Otomatis setelah tanda tangan toko');
+		'ket' => $last ? $last['status'].' · '.$fmt($last['dibuat_pada']) : 'Otomatis setelah disetujui Manager Retail');
 	$timeline[] = array('judul' => 'Barang diterima di toko', 'state' => $r['diterima_pada'] ? 'done' : ($r['status'] === 'Ditolak' ? 'skip' : 'todo'),
-		'ket' => $r['diterima_pada'] ? 'Dicatat '.$r['penerima_barang'].' · '.$fmt($r['diterima_pada']) : ($r['status'] === 'Disetujui' ? 'Menunggu barang dicatat masuk oleh Admin Wilayah' : ''));
+		'ket' => $r['diterima_pada'] ? 'Dicatat '.$r['penerima_barang'].' · '.$fmt($r['diterima_pada']) : ($r['status'] === 'Disetujui' ? 'Menunggu barang dicatat masuk' : ''));
 }
 
 else{
@@ -61,7 +57,7 @@ $per_jenis = array();
 foreach ($r['items'] as $it) $per_jenis[$it['jenis']][] = $it;
 $photo_of  = array_column(array_filter($lampiran, function ($l) { return strpos($l['jenis'], 'tester') === 0; }), 'url', 'jenis');
 $reasons   = Stock_request_model::TESTER_REASONS;
-$sticky    = $can_decide || $can_store;
+$sticky    = $can_decide;
 $has_task  = $sticky || $link_mr || $can_receive || $can_receive_tester;
 ?>
 
@@ -116,7 +112,7 @@ $has_task  = $sticky || $link_mr || $can_receive || $can_receive_tester;
 				<?php
 				$i_step = array_search($r['tahap'], $r['steps'], TRUE);
 				$next   = isset($r['steps'][$i_step + 1]) ? $r['steps'][$i_step + 1] : NULL;
-				$after  = $next === NULL ? 'Surat selesai disetujui.' : ($next === 'TOKO' ? 'Surat lanjut ke tanda tangan toko oleh '.$r['ba_nama'].'.' : 'Surat lanjut ke '.$step_title[$next].'.');
+				$after  = $next === NULL ? ($r['jalur'] === 'jual' ? 'Surat selesai dan langsung dikirim ke email distributor.' : 'Surat selesai disetujui.') : 'Surat lanjut ke '.$step_title[$next].'.';
 				?>
 				<?php if ($periksa): ?>
 					<label class="mt-4 flex cursor-pointer items-start gap-3 rounded-lg border border-line-200 bg-paper p-3 text-sm text-ink-700" data-periksa>
@@ -131,15 +127,6 @@ $has_task  = $sticky || $link_mr || $can_receive || $can_receive_tester;
 						data-confirm="Surat <?= html_escape($r['nomor']) ?> disetujui dengan tanda tangan Anda. <?= html_escape($after) ?>"
 						data-confirm-tone="primary" data-confirm-title="Setujui surat permohonan?" data-confirm-ok="Setujui &amp; Tanda Tangani" data-confirm-url="permohonan/setujui/<?= $r['id'] ?>"><?= icon('check-circle', 'h-4 w-4') ?> Setujui</button>
 				</div>
-			</section>
-		<?php endif; ?>
-
-		<?php if ($can_store): ?>
-			<section class="<?= UI_CARD ?> p-5" data-store-sign>
-				<h2 class="text-base font-semibold text-ink-900">Tanda tangan toko</h2>
-				<p class="mt-1 text-sm text-ink-600">Surat sudah disetujui <?= empty($r['tanpa_tl']) ? 'Team Leader, ' : '' ?>Manager Retail, dan Admin Wilayah. Minta pemilik / PIC <b class="font-medium text-ink-900"><?= html_escape($r['nama_toko']) ?></b> menandatangani langsung di layar.</p>
-				<button type="button" class="<?= UI_BTN_PRIMARY ?> mt-4 w-full" data-modal-open="#store-sign-modal" data-action-target><?= icon('pencil', 'h-4 w-4') ?> Minta tanda tangan toko</button>
-				<p class="mt-2 text-xs text-ink-600">Setelah ditandatangani, surat otomatis dikirim ke email distributor &amp; Admin Wilayah.</p>
 			</section>
 		<?php endif; ?>
 
@@ -268,7 +255,7 @@ $has_task  = $sticky || $link_mr || $can_receive || $can_receive_tester;
 					</ul>
 				<?php endif; ?>
 				<?php if ($can_email): ?>
-					<button type="button" class="<?= UI_BTN ?> mt-3 w-full" data-confirm="Kirim ulang surat <?= html_escape($r['nomor']) ?> (PDF) ke distributor &amp; Admin Wilayah?" data-confirm-tone="primary"
+					<button type="button" class="<?= UI_BTN ?> mt-3 w-full" data-confirm="Kirim ulang surat <?= html_escape($r['nomor']) ?> (PDF) ke email distributor?" data-confirm-tone="primary"
 						data-confirm-title="Kirim ulang email?" data-confirm-ok="Kirim" data-confirm-url="permohonan/kirim_email/<?= $r['id'] ?>"><?= icon('send', 'h-4 w-4') ?> Kirim ulang email</button>
 				<?php endif; ?>
 			</section>
@@ -296,57 +283,12 @@ $has_task  = $sticky || $link_mr || $can_receive || $can_receive_tester;
 </div>
 <?php endif; ?>
 
-<?php if ($can_store): ?>
-<div id="store-sign-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-4 sm:items-center" data-modal role="dialog" aria-modal="true" aria-labelledby="store-sign-title">
-	<form class="flex max-h-full w-full max-w-lg flex-col rounded-lg bg-white shadow-xl" action="<?= site_url('permohonan/ttd_toko/'.$r['id']) ?>" data-ajax-form data-store-sign-form>
-		<div class="flex items-center justify-between border-b border-line-200 px-5 py-4">
-			<h3 id="store-sign-title" class="text-base font-semibold text-ink-900">Tanda tangan <?= html_escape($r['nama_toko']) ?></h3>
-			<button type="button" class="<?= UI_ICON_BTN ?>" data-modal-close aria-label="Tutup"><?= icon('x', 'h-5 w-5') ?></button>
-		</div>
-		<div class="scrollbar-thin space-y-4 overflow-y-auto px-5 py-4">
-			<p class="rounded-lg bg-paper p-3 text-sm text-ink-700">Dengan menandatangani, pihak toko menyetujui permohonan <?= count($r['items']) ?> produk pada surat <b class="font-medium text-ink-900"><?= html_escape($r['nomor']) ?></b>.</p>
-			<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-				<div data-field>
-					<label for="st-nama" class="<?= UI_LABEL ?>">Nama penanda tangan <span class="text-red-600">*</span></label>
-					<input id="st-nama" name="nama" type="text" required minlength="3" maxlength="100" autocomplete="off" class="<?= UI_INPUT ?>" placeholder="Nama pemilik / PIC toko">
-				</div>
-				<div data-field>
-					<label for="st-jabatan" class="<?= UI_LABEL ?>">Jabatan</label>
-					<input id="st-jabatan" name="jabatan" type="text" maxlength="100" list="st-jabatan-list" class="<?= UI_INPUT ?>" placeholder="Mis. Pemilik toko">
-					<datalist id="st-jabatan-list"><option value="Pemilik toko"><option value="Store manager"><option value="Kepala toko"><option value="Staf toko"></datalist>
-				</div>
-			</div>
-			<div data-field>
-				<div class="flex items-center justify-between">
-					<span class="<?= UI_LABEL ?> mb-0" id="st-canvas-label">Tanda tangan <span class="text-red-600">*</span></span>
-					<button type="button" class="inline-flex min-h-11 lg:min-h-9 items-center gap-1 rounded-md px-2 text-sm font-medium text-accent-strong hover:bg-brand-pink-50" data-sign-clear><?= icon('refresh', 'h-4 w-4') ?> Ulangi</button>
-				</div>
-				<div class="relative mt-1 rounded-lg border-2 border-dashed border-line-500 bg-white" data-sign-pad>
-					<canvas class="block h-48 w-full touch-none rounded-lg" role="img" aria-labelledby="st-canvas-label" aria-describedby="st-canvas-help" data-sign-canvas></canvas>
-					<span class="pointer-events-none absolute inset-x-6 bottom-10 border-b border-line-300" aria-hidden="true"></span>
-					<span class="pointer-events-none absolute inset-0 grid place-items-center text-sm text-ink-500" data-sign-hint>Tanda tangan di sini</span>
-				</div>
-				<p class="mt-1 text-xs text-ink-600" id="st-canvas-help">Gunakan jari atau stylus. Tekan "Ulangi" bila salah.</p>
-				<input type="hidden" name="ttd" data-sign-value>
-			</div>
-		</div>
-		<div class="flex justify-end gap-2 border-t border-line-200 px-5 py-4">
-			<button type="button" class="<?= UI_BTN ?>" data-modal-close>Batal</button>
-			<button type="submit" class="<?= UI_BTN_PRIMARY ?>"><?= icon('check', 'h-4 w-4') ?> Simpan &amp; kirim</button>
-		</div>
-	</form>
-</div>
-<?php endif; ?>
 <?php if ($sticky): ?>
 <div class="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-20 hidden border-t border-line-300 bg-white/95 backdrop-blur md:bottom-0 md:left-24 xl:!hidden" data-action-bar>
 	<div class="mx-auto flex max-w-3xl items-center gap-2 px-4 py-3 md:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
-		<?php if ($can_decide): ?>
-			<p class="hidden min-w-0 flex-1 truncate text-sm text-ink-700 sm:block">Validasi sebagai <b class="font-medium text-ink-900"><?= $step_title[$r['tahap']] ?></b></p>
-			<button type="button" class="<?= UI_BTN_DANGER_OUTLINE ?> flex-1 sm:flex-none" data-modal-open="#reject-modal"><?= icon('x-circle', 'h-4 w-4') ?> Tolak</button>
-			<button type="button" class="<?= UI_BTN_PRIMARY ?> flex-1 sm:flex-none" data-action-jump="[data-decide]"><?= icon('check-circle', 'h-4 w-4') ?> Setujui</button>
-		<?php else: ?>
-			<button type="button" class="<?= UI_BTN_PRIMARY ?> w-full" data-modal-open="#store-sign-modal"><?= icon('pencil', 'h-4 w-4') ?> Minta tanda tangan toko</button>
-		<?php endif; ?>
+		<p class="hidden min-w-0 flex-1 truncate text-sm text-ink-700 sm:block">Validasi sebagai <b class="font-medium text-ink-900"><?= $step_title[$r['tahap']] ?></b></p>
+		<button type="button" class="<?= UI_BTN_DANGER_OUTLINE ?> flex-1 sm:flex-none" data-modal-open="#reject-modal"><?= icon('x-circle', 'h-4 w-4') ?> Tolak</button>
+		<button type="button" class="<?= UI_BTN_PRIMARY ?> flex-1 sm:flex-none" data-action-jump="[data-decide]"><?= icon('check-circle', 'h-4 w-4') ?> Setujui</button>
 	</div>
 </div>
 <?php endif; ?>

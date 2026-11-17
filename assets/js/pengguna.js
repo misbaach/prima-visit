@@ -13,13 +13,11 @@
 		for (var i = 0; i < bytes.length; i++) out += chars[bytes[i] % chars.length];
 		form.password.value = out;
 	});
-	// Admin Wilayah = skala provinsi (pilih provinsi); Team Leader = beberapa kota (kotak centang); role lain memakai satu kota
+	// Team Leader = beberapa kota (kotak centang); role lain memakai satu kota
 	function syncWilayah() {
-		var aw = form.role.value === 'admin_wilayah', tl = form.role.value === 'tl';
-		form.querySelector('[data-kota-field]').classList.toggle('hidden', aw || tl);
+		var tl = form.role.value === 'tl';
+		form.querySelector('[data-kota-field]').classList.toggle('hidden', tl);
 		form.querySelector('[data-kota-multi]').classList.toggle('hidden', !tl);
-		form.querySelector('[data-provinsi-field]').classList.toggle('hidden', !aw);
-		form.provinsi_kode.required = aw;
 		form.kota_id.required = form.role.value === 'ba';
 		form.querySelector('[data-kota-req]').classList.toggle('hidden', !form.kota_id.required);
 	}

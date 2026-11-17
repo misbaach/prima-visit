@@ -2,12 +2,17 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+/**
+ * Alur persetujuan surat permohonan (migrasi 045): kedua jalur BA → Team Leader → Manager Retail (kota tanpa TL: langsung MR).
+ * Surat Produk Jual yang disetujui MR langsung dikirim ke email distributor (Request_letter::send_if_done) — tahap Admin Wilayah
+ * dan tanda tangan toko ditiadakan.
+ */
 class Request_approval_model extends MY_Model {
 
-	const STEPS = array('standar' => array('TL', 'MR'), 'jual' => array('TL', 'MR', 'AW', 'TOKO'));
-	const STEP_LABELS = array('TL' => 'Team Leader', 'MR' => 'Manager Retail', 'AW' => 'Admin Wilayah', 'TOKO' => 'TTD Toko');
-	const STEP_PERMS = array('TL' => 'permohonan.approve', 'MR' => 'permohonan.approve_mr', 'AW' => 'permohonan.approve_aw');
-	const STEP_ROLES = array('TL' => 'tl', 'MR' => 'manager_retail', 'AW' => 'admin_wilayah');
+	const STEPS = array('standar' => array('TL', 'MR'), 'jual' => array('TL', 'MR'));
+	const STEP_LABELS = array('TL' => 'Team Leader', 'MR' => 'Manager Retail');
+	const STEP_PERMS = array('TL' => 'permohonan.approve', 'MR' => 'permohonan.approve_mr');
+	const STEP_ROLES = array('TL' => 'tl', 'MR' => 'manager_retail');
 	const DECISIONS = array('Disetujui', 'Ditolak');
 
 	public static function steps_for(array $perms)
@@ -18,7 +23,7 @@ class Request_approval_model extends MY_Model {
 	public static function status_label(array $request)
 	{
 		if ($request['status'] !== 'Menunggu' || empty($request['tahap'])) return $request['status'];
-		return $request['tahap'] === 'TOKO' ? 'Menunggu TTD Toko' : 'Menunggu '.self::STEP_LABELS[$request['tahap']];
+		return 'Menunggu '.self::STEP_LABELS[$request['tahap']];
 	}
 
 	public static function steps_of(array $request)
@@ -117,38 +122,6 @@ class Request_approval_model extends MY_Model {
 			'alasan_penolakan' => $decision['keputusan'] === 'Ditolak' ? trim($decision['alasan']) : NULL);
 	}
 
-	/**
-	 * @param array $signer
-	 * @param array $signature
-	 */
-	public function sign_store($id, array $signer, array $signature)
-	{
-		$this->_transaction(function () use ($id, $signer, $signature) {
-			$request = $this->_lock_awaiting_store($id, $signer);
-			$fields  = $this->_store_signature_fields($request, $signer, $signature); // dihitung dulu: berisi query, jangan di tengah rantai where()->update()
-			$this->db->where('id', (int) $request['id'])->update('stock_requests', $fields);
-		}, 'Gagal menyimpan tanda tangan toko.');
-	}
-
-	protected function _lock_awaiting_store($id, array $signer)
-	{
-		$this->db->select('id, nomor, ba_id, status, tahap')->where('id', (int) $id);
-		$request = $this->_get_for_update('stock_requests');
-		if ( ! $request || ($signer['role'] !== 'admin' && (int) $request['ba_id'] !== (int) $signer['id'])) $this->_conflict('Surat permohonan tidak ditemukan.');
-		if ($request['status'] !== 'Menunggu' || $request['tahap'] !== 'TOKO') $this->_conflict('Surat '.$request['nomor'].' tidak sedang menunggu tanda tangan toko.');
-		return $request;
-	}
-
-	protected function _store_signature_fields(array $request, array $signer, array $signature)
-	{
-		$aw  = $this->db->select('user_id')->where(array('request_id' => (int) $request['id'], 'tahap' => 'AW'))->get('stock_request_approvals')->row();
-		$now = date('Y-m-d H:i:s');
-		$position = trim((string) $signature['jabatan']);
-		return array('status' => 'Disetujui', 'tahap' => NULL, 'ttd_toko_file' => $signature['file'], 'ttd_toko_nama' => trim($signature['nama']),
-			'ttd_toko_jabatan' => $position !== '' ? $position : NULL, 'ttd_toko_pada' => $now,
-			'diputuskan_oleh' => $aw ? (int) $aw->user_id : (int) $signer['id'], 'diputuskan_pada' => $now);
-	}
-
 	protected function _conflict($message)
 	{
 		throw new Domain_exception($message, array(), array(), 409);
@@ -156,8 +129,8 @@ class Request_approval_model extends MY_Model {
 
 	public function approvers($kota_id)
 	{
-		$area = array('kota_id' => (int) $kota_id, 'provinsi_kode' => $this->db->select('provinsi_kode')->get_where('cities', array('id' => (int) $kota_id))->row('provinsi_kode'));
-		$approvers = array('TL' => array(), 'MR' => array(), 'AW' => array());
+		$area = array('kota_id' => (int) $kota_id);
+		$approvers = array('TL' => array(), 'MR' => array());
 		foreach ($this->_approver_accounts() as $user){
 			$step = array_search($user['kode'], self::STEP_ROLES, TRUE);
 			if ($this->_covers($step, $user, $area)) $approvers[$step][] = array('nama' => $user['nama_lengkap'], 'email' => $user['email']);
@@ -167,14 +140,13 @@ class Request_approval_model extends MY_Model {
 
 	protected function _approver_accounts()
 	{
-		return $this->db->select('u.nama_lengkap, u.email, u.kota_id, u.provinsi_kode, ro.kode, (SELECT GROUP_CONCAT(uc.kota_id) FROM user_cities uc WHERE uc.user_id = u.id) AS kota_tl', FALSE)
+		return $this->db->select('u.nama_lengkap, u.email, u.kota_id, ro.kode, (SELECT GROUP_CONCAT(uc.kota_id) FROM user_cities uc WHERE uc.user_id = u.id) AS kota_tl', FALSE)
 			->from('users u')->join('roles ro', 'ro.id = u.role_id')
 			->where('u.status_aktif', 1)->where_in('ro.kode', array_values(self::STEP_ROLES))->order_by('u.id')->get()->result_array();
 	}
 
 	protected function _covers($step, array $user, array $area)
 	{
-		if ($step === 'AW') return $area['provinsi_kode'] !== NULL && $user['provinsi_kode'] === $area['provinsi_kode'];
 		if ($step === 'TL') return in_array((string) $area['kota_id'], explode(',', (string) $user['kota_tl']), TRUE);   // TL bisa memegang beberapa kota
 		return (int) $user['kota_id'] === $area['kota_id'] || ($step === 'MR' && $user['kota_id'] === NULL);
 	}
@@ -182,7 +154,7 @@ class Request_approval_model extends MY_Model {
 	public function addressees(array $request)
 	{
 		$lines = array();
-		foreach (array_diff(self::steps_of($request), array('TOKO')) as $step){
+		foreach (self::steps_of($request) as $step){
 			$names   = array_column($request['penanggung'][$step], 'nama');
 			$lines[] = $this->_addressee_title($step, $request).($names ? ' ('.implode(', ', $names).')' : ' (diwakili Admin Primaderma)');
 		}
@@ -191,7 +163,6 @@ class Request_approval_model extends MY_Model {
 
 	protected function _addressee_title($step, array $request)
 	{
-		if ($step === 'AW') return 'Admin Wilayah '.($request['nama_provinsi'] ?: $request['nama_kota']);
 		return self::STEP_LABELS[$step].($step === 'MR' ? '' : ' Wilayah '.$request['nama_kota']);
 	}
 }

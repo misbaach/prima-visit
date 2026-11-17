@@ -16,9 +16,6 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 class Dashboard_model extends MY_Model {
 
-	const LOW_STOCK_STORES = 6;
-	const LOW_STOCK_ITEMS  = 5;
-
 	public function __construct()
 	{
 		parent::__construct();
@@ -110,42 +107,6 @@ class Dashboard_model extends MY_Model {
 			'counts'  => $this->stock_request_model->status_counts(array('actions' => $actions)),
 			'recent'  => $this->stock_request_model->search(array('status' => 'Disetujui', 'actions' => $actions, 'limit' => 5)),
 		);
-	}
-
-	/**
-	 * @param string[] $actions
-	 */
-	public function regional_admin(array $actions)
-	{
-		$this->load->model(array('master_model', 'stock_model', 'stock_request_model'));
-		$low    = $this->stock_model->low_stock();
-		$stores = $this->_low_stock_by_store($low);
-		return array(
-			'stock_kpi'  => $this->_stock_kpi($low) + array('waiting' => $this->stock_request_model->count_waiting($actions)),
-			'low_stores' => array_slice($stores, 0, self::LOW_STOCK_STORES),
-			'low_more'   => max(0, count($stores) - self::LOW_STOCK_STORES),
-			'movements'  => $this->stock_model->movements(NULL, 8),
-			'antrean'    => $this->request_queue($actions),
-		);
-	}
-
-	protected function _stock_kpi(array $low)
-	{
-		$out = count(array_filter($low, function ($s) { return $s['stok'] <= 0; }));
-		return array('stores' => count($this->master_model->stores(TRUE)), 'low' => count($low) - $out, 'out' => $out);
-	}
-
-	protected function _low_stock_by_store(array $low)
-	{
-		$stores = array();
-		foreach ($low as $s){
-			if ( ! isset($stores[$s['store_id']])) $stores[$s['store_id']] = array('store_id' => $s['store_id'], 'toko' => $s['toko'], 'items' => array());
-			$stores[$s['store_id']]['items'][] = $s;
-		}
-		return array_values(array_map(function ($store){
-			$rest = count($store['items']) - self::LOW_STOCK_ITEMS;
-			return array_merge($store, array('items' => array_slice($store['items'], 0, self::LOW_STOCK_ITEMS), 'lainnya' => max(0, $rest)));
-		}, $stores));
 	}
 
 	/** @return string[] nama kota dalam cakupan aktif */

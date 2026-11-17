@@ -8,6 +8,9 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Migrate extends CI_Controller {
 
+	const DEMO_DISTRIBUTOR_EMAIL = 'order@sakajaya.example.com';
+	const DEMO_WAREHOUSE_EMAIL   = 'gudang@primaderma.example.com';
+
 	public function __construct()
 	{
 		parent::__construct();
@@ -199,6 +202,7 @@ class Migrate extends CI_Controller {
 		}
 		$this->db->insert_batch('kpi_targets', $targets);
 
+		$this->_demo_settings();
 		$this->_demo_permohonan($dd);
 		$this->_demo_kondisi_tester($dd);
 		$this->_demo_toko_hari_ini();
@@ -322,7 +326,7 @@ class Migrate extends CI_Controller {
 		$this->load->library('signature');
 		mt_srand(crc32('permohonan-'.date('Y-m-d')));
 		$ttd = array();
-		foreach (array(1, 2, 4, 5, 6, 7) as $uid){
+		foreach (array(1, 2, 4, 5, 7) as $uid){
 			$ttd[$uid] = $this->_demo_ttd($uid);
 			$this->db->where('id', $uid)->update('users', array('tanda_tangan_url' => $ttd[$uid], 'ttd_diperbarui' => date('Y-m-d H:i:s', strtotime('-40 days'))));
 		}
@@ -342,18 +346,17 @@ class Migrate extends CI_Controller {
 			'Persiapan promo akhir bulan di toko.',
 		);
 		$reasons = array('TL' => 'Stok gudang tester sedang kosong, ajukan kembali minggu depan.', 'MR' => 'Jumlah produk terlalu banyak untuk satu toko, mohon disesuaikan dengan penjualan bulan lalu.');
-		$pic = array(array('Ibu Lestari', 'Pemilik toko'), array('Bapak Hendro', 'Store manager'), array('Ibu Wulan', 'Kepala toko'));
 		$plan    = array(array(18, 'selesai'), array(9, 'tolak'), array(1, 'tunggu'));
-		$waiting = array('TL', 'MR', 'AW', 'TOKO');
+		$waiting = array('TL', 'MR');
 		$mr      = 7;
 
 		foreach (array_values($dd->bas(TRUE)) as $n => $ba){
 			$stores = array_values($dd->stores_in_city($ba['kota_id'], TRUE));
 			$tl     = $dd->tl_for_kota($ba['kota_id']);
-			$signer = array('TL' => isset($ttd[$tl]) ? $tl : 1, 'MR' => $mr, 'AW' => $dd->cities[$ba['kota_id']]['provinsi_kode'] === '35' ? 6 : 1);
+			$signer = array('TL' => isset($ttd[$tl]) ? $tl : 1, 'MR' => $mr);
 			foreach ($plan as $i => $pl){
-				$stop  = $pl[1] === 'tunggu' ? $waiting[($n + $i) % 4] : NULL;
-				$jual  = $pl[1] === 'selesai' ? $n % 2 === 0 : ($stop === 'AW' || $stop === 'TOKO' || mt_rand(0, 1) === 1);
+				$stop  = $pl[1] === 'tunggu' ? $waiting[($n + $i) % 2] : NULL;
+				$jual  = $pl[1] === 'selesai' ? $n % 2 === 0 : mt_rand(0, 1) === 1;
 				$at    = date('Y-m-d H:i:s', strtotime('-'.$pl[0].' days '.(8 + $i).':'.sprintf('%02d', mt_rand(0, 59))));
 				$store = $stores[($ba['id'] + $i) % count($stores)];
 				$this->db->insert('stock_requests', array('ba_id' => $ba['id'], 'store_id' => $store['id'], 'keperluan' => $needs[($ba['id'] + $i) % count($needs)],
@@ -372,7 +375,7 @@ class Migrate extends CI_Controller {
 					}
 				}
 
-				$steps = $jual ? array('TL', 'MR', 'AW', 'TOKO') : array('TL', 'MR');
+				$steps = array('TL', 'MR');
 				$reject = $pl[1] === 'tolak' ? ($n % 2 ? 'MR' : 'TL') : NULL;
 				$t = strtotime($at);
 				foreach ($steps as $k => $step){
@@ -382,18 +385,6 @@ class Migrate extends CI_Controller {
 						$this->db->where('id', $id)->update('stock_requests', array('tahap' => $step));
 						break;
 					}
-					if ($step === 'TOKO'){
-						$p = $pic[$store['id'] % count($pic)];
-						$this->db->where('id', $id)->update('stock_requests', array('status' => 'Disetujui', 'tahap' => NULL, 'ttd_toko_file' => $this->_demo_ttd($store['id'], TRUE),
-							'ttd_toko_nama' => $p[0], 'ttd_toko_jabatan' => $p[1], 'ttd_toko_pada' => $when, 'diputuskan_oleh' => $signer['AW'], 'diputuskan_pada' => $when));
-						$aw = $dd->cities[$ba['kota_id']]['provinsi_kode'] === '35' ? array('fajar.aw@primaderma.id') : array();
-						$to = array_merge($dd->cities[$ba['kota_id']]['email_distributor'] ? array($dd->cities[$ba['kota_id']]['email_distributor']) : array(), $aw);
-						$this->db->insert('email_log', array('request_id' => $id, 'penerima' => $to ? implode(', ', $to) : '-',
-							'subjek' => 'Surat Permohonan Produk (demo)', 'status' => $to ? 'Disimpan' : 'Gagal',
-							'keterangan' => $to ? 'Data demo — SMTP belum diatur, email disimpan di outbox.' : 'Tidak ada penerima: email distributor kota '.$dd->cities[$ba['kota_id']]['nama_kota'].' dan email Admin Wilayah belum diatur.',
-							'dikirim_oleh' => $ba['id'], 'dibuat_pada' => $when));
-						break;
-					}
 					$tolak = $step === $reject;
 					$this->db->insert('stock_request_approvals', array('request_id' => $id, 'tahap' => $step, 'user_id' => $signer[$step],
 						'keputusan' => $tolak ? 'Ditolak' : 'Disetujui', 'alasan' => $tolak ? $reasons[$step] : NULL, 'ttd_file' => $tolak ? NULL : $ttd[$signer[$step]], 'waktu' => $when));
@@ -401,12 +392,28 @@ class Migrate extends CI_Controller {
 					if ($tolak || $last){
 						$this->db->where('id', $id)->update('stock_requests', array('status' => $tolak ? 'Ditolak' : 'Disetujui', 'tahap' => NULL,
 							'diputuskan_oleh' => $signer[$step], 'diputuskan_pada' => $when, 'alasan_penolakan' => $tolak ? $reasons[$step] : NULL));
+						if ( ! $tolak && $jual) $this->_demo_email(array('id' => $id, 'kota' => $dd->cities[$ba['kota_id']], 'oleh' => $signer[$step], 'waktu' => $when));   // Produk Jual disetujui MR → distributor
 						break;
 					}
 					$this->db->where('id', $id)->update('stock_requests', array('tahap' => $steps[$k + 1]));
 				}
 			}
 		}
+	}
+
+	/** Pengaturan email demo (halaman Pengaturan, migrasi 045) */
+	protected function _demo_settings()
+	{
+		$this->db->replace('app_settings', array('kunci' => 'email_distributor_bawaan', 'nilai' => self::DEMO_DISTRIBUTOR_EMAIL, 'diperbarui_oleh' => 1, 'diperbarui_pada' => date('Y-m-d H:i:s', strtotime('-30 days'))));
+		$this->db->replace('app_settings', array('kunci' => 'email_gudang', 'nilai' => self::DEMO_WAREHOUSE_EMAIL, 'diperbarui_oleh' => 1, 'diperbarui_pada' => date('Y-m-d H:i:s', strtotime('-30 days'))));
+	}
+
+	/** Email surat Produk Jual demo: email distributor kota, atau email distributor bawaan di Pengaturan */
+	protected function _demo_email(array $letter)
+	{
+		$to = $letter['kota']['email_distributor'] ?: self::DEMO_DISTRIBUTOR_EMAIL;
+		$this->db->insert('email_log', array('request_id' => $letter['id'], 'penerima' => $to, 'subjek' => 'Surat Permohonan Produk (demo)', 'status' => 'Disimpan',
+			'keterangan' => 'Data demo — SMTP belum diatur, email disimpan di outbox.', 'dikirim_oleh' => $letter['oleh'], 'dibuat_pada' => $letter['waktu']));
 	}
 
 	protected function _demo_ttd($uid, $toko = FALSE)

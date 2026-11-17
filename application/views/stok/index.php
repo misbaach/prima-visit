@@ -18,7 +18,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 <?= page_header('Stok Toko', 'Stok Produk Jual berkurang otomatis dari LogBook. Tester cukup dicatat kondisinya.', $actions) ?>
 
 <?php if ($user['role'] === 'ba'): ?>
-	<?php $this->load->view('partials/store_picker', array('url' => 'stok', 'note' => $can_tester ? 'stok jual diurus Admin Wilayah, tugasmu catat kondisi tester' : 'stok jual diurus Admin Wilayah')); ?>
+	<?php $this->load->view('partials/store_picker', array('url' => 'stok', 'note' => $can_tester ? 'stok jual diurus Admin, tugasmu catat kondisi tester' : 'stok jual diurus Admin')); ?>
 <?php else: ?>
 <form method="get" action="<?= site_url('stok') ?>" class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center">
 	<label for="pilih-toko" class="text-sm font-medium text-ink-700">Toko</label>
@@ -37,9 +37,9 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 	<div class="mb-6 flex flex-wrap items-center gap-2 rounded-lg bg-line-100 px-4 py-3 text-sm text-ink-600">
 		<?= icon('info', 'h-4 w-4 shrink-0 text-ink-500') ?>
 		<?php if ($can_tester): ?>
-			<span>Stok produk jual diurus Admin Wilayah. Tugasmu di sini cukup <b class="font-medium text-ink-900">catat kondisi tester</b> lewat tombol di tiap tester.</span>
+			<span>Stok produk jual diurus Admin. Tugasmu di sini cukup <b class="font-medium text-ink-900">catat kondisi tester</b> lewat tombol di tiap tester.</span>
 		<?php else: ?>
-			<span>Stok & kondisi tester hanya bisa dilihat. Stok produk jual diurus Admin Wilayah.</span>
+			<span>Stok & kondisi tester hanya bisa dilihat. Stok produk jual diurus Admin.</span>
 		<?php endif; ?>
 	</div>
 <?php endif; ?>

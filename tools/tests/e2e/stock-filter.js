@@ -34,13 +34,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const nJual = +sql("SELECT COUNT(*) FROM products WHERE status_aktif=1 AND jenis='Jual'");
   const nTester = +sql("SELECT COUNT(*) FROM products WHERE status_aktif=1 AND jenis='Tester'");
 
-  const aw = await login('fajar.aw@primaderma.id', { width: 390, height: 844 });
+  const aw = await login('rina.admin@primaderma.id', { width: 390, height: 844 });
   const store = env.lastStore(10); // toko bawaan BA Ayu
   await aw.goto(B + '/stok?toko=' + store);
   let s = await st(aw);
   let vs = await visible(aw);
   ok(s.jenis === 'Jual' && s.status === '' && s.result.startsWith(nJual + ' produk jual') && !s.clear && vs.length === nJual && vs.every(r => r.j === 'Jual'),
-    `Admin Wilayah: tab awal "Produk jual" — hanya ${nJual} produk jual tampil (tester di tab sendiri), tanpa "Hapus filter"`);
+    `Admin: tab awal "Produk jual" — hanya ${nJual} produk jual tampil (tester di tab sendiri), tanpa "Hapus filter"`);
   ok(await aw.locator('[data-filter-jenis=""]').count() === 0, 'Tab "Semua" dihapus: produk jual (stok) dan tester (kondisi) tidak dicampur');
   const tabCounts = await aw.$$eval('[data-filter-jenis]', bs => bs.map(b => b.dataset.filterJenis + '=' + b.querySelector('[data-count]').textContent));
   ok(tabCounts.join(',') === `Jual=${nJual},Tester=${nTester}`, `Jumlah per tab sesuai data (${tabCounts.join(', ')})`);
@@ -159,7 +159,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   let v = await aw.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(x => x.id + ' ' + x.nodes[0].target.join(' ')));
   ok(v.length === 0, 'axe (HP): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
 
-  const adm = await login('fajar.aw@primaderma.id');
+  const adm = await login('rina.admin@primaderma.id');
   await adm.goto(B + '/stok?toko=1&status=Aman');
   await adm.evaluate(() => window.scrollTo(0, 900)); await adm.waitForTimeout(150);
   ok(await adm.$eval('[data-stock-filters]', el => Math.round(el.getBoundingClientRect().top)) === 64, 'Desktop: bilah filter juga menempel saat digulir');

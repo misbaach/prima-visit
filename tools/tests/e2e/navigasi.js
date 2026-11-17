@@ -80,13 +80,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await hp.goto(B + '/kunjungan-tl');
   ok(await back(hp) === null, 'Kunjungan Toko (menu TL): tanpa Kembali');
 
-  // ---------------------------------------------------------------- Admin & Admin Wilayah
+  // ---------------------------------------------------------------- Admin
   const admin = await login('rina.admin@primaderma.id');
   for (const [url, trail] of [['kunjungan-tl/pantau', 'Beranda↗ › Riwayat & Laporan › Kunjungan Team Leader'], ['master/toko', 'Beranda↗ › Data Master › Toko'], ['pengguna', 'Beranda↗ › Akun & Akses › Pengguna & Role']]) {
     await admin.goto(B + '/' + url);
     ok((await crumbs(admin)).join(' › ') === trail && await back(admin) === null, `${url}: ${trail}, tanpa Kembali (judul halaman boleh beda dari label menu)`);
   }
-  const aw = await login('fajar.aw@primaderma.id');
+  const aw = admin;   // Admin Wilayah ditiadakan (migrasi 045): Admin yang mengelola stok
   const store = sql("SELECT s.id FROM stores s JOIN cities c ON c.id = s.kota_id WHERE s.status_aktif = 1 AND c.nama_kota = 'Surabaya' ORDER BY s.id LIMIT 1");
   await aw.goto(B + '/stok/masuk?toko=' + store);
   ok(await back(aw) === `stok?toko=${store}&jenis=Jual` && (await crumbs(aw)).join(' › ') === 'Beranda↗ › Stok Toko↗ › Barang Masuk', 'Barang masuk: Kembali ke Stok Toko (toko & filter Produk Jual)');

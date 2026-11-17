@@ -98,7 +98,7 @@ const CODE = /^[A-Z0-9]{1,10}-[A-Z0-9]{1,10}-\d{6}$/;
     'Migrasi 034 turun-naik: customer_toko dari pengisian ulang = hasil pencatatan langsung (LogBook & analisis)');
 
   // ---------------------------------------------------------------- menu & cakupan se-Indonesia
-  for (const email of ['ayu.ba@primaderma.id', 'bayu.tl@primaderma.id', 'rina.admin@primaderma.id', 'fajar.aw@primaderma.id', 'sinta.mr@primaderma.id']) {
+  for (const email of ['ayu.ba@primaderma.id', 'bayu.tl@primaderma.id', 'rina.admin@primaderma.id', 'sinta.mr@primaderma.id']) {
     const p = email === 'ayu.ba@primaderma.id' ? ayu : await login(email);
     const st = await status(p, 'customer');
     ok(st === 200 && await p.locator('#sidebar a[href$="/customer"]').count() === 1, `${email}: menu & halaman Data Customer terbuka`);
