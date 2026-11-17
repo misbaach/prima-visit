@@ -30,5 +30,6 @@ $config['groups'] = array(
 		array('key' => 'pengguna',    'label' => 'Pengguna & Role',    'short' => 'Pengguna',   'icon' => 'user',     'url' => 'pengguna',   'perm' => 'akses.users'),
 		array('key' => 'permission',  'label' => 'Permission',         'short' => 'Akses',      'icon' => 'key',      'url' => 'permission', 'perm' => 'akses.permission'),
 		array('key' => 'log_ekspor',  'label' => 'Log Ekspor',         'short' => 'Log Ekspor', 'icon' => 'download', 'url' => 'pengguna/log_ekspor', 'perm' => 'akses.users'),
+		array('key' => 'pengaturan',  'label' => 'Pengaturan',         'short' => 'Pengaturan', 'icon' => 'adjust',   'url' => 'pengaturan', 'perm' => 'akses.users'),
 	),
 );

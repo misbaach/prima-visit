@@ -23,7 +23,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const axe = async p => { await p.evaluate(AXE); return p.evaluate(async () => (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(x => x.id + ' ' + x.nodes[0].target.join(' '))); };
   const jual = sql("SELECT GROUP_CONCAT(id ORDER BY id) FROM products WHERE jenis = 'Jual' AND status_aktif = 1").split(',');
   const tester = sql("SELECT id FROM products WHERE jenis = 'Tester' AND status_aktif = 1 LIMIT 1");
-  const STORE = 9;   // Surabaya — wilayah Admin Wilayah Jawa Timur
+  const STORE = 9;   // Surabaya
   const [p1, p2, p3] = jual;
 
   // ---------------------------------------------------------------- akses
@@ -31,14 +31,14 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const tl = await login('bayu.tl@primaderma.id');
   const st = [(await ba.goto(B + '/stok/masuk')).status(), (await tl.goto(B + '/stok/opname')).status()];
   ok(st[0] === 403 && st[1] === 403, 'BA & TL tidak bisa membuka Barang masuk / Stok opname (403) — ' + st.join('/'));
-  const aw = await login('fajar.aw@primaderma.id');
+  const aw = await login('rina.admin@primaderma.id');   // Admin mengelola stok (Admin Wilayah ditiadakan, migrasi 045)
   await aw.goto(B + '/stok?toko=' + STORE);
   ok((await aw.locator('[data-batch-link="masuk"]').getAttribute('href')).endsWith('/stok/masuk?toko=' + STORE) && await aw.locator('[data-batch-link="opname"]').count() === 1,
     'Halaman Stok: tombol Barang masuk & Stok opname membuka halaman isian massal toko itu');
   await aw.goto(B + '/stok/masuk?toko=' + STORE);
   ok(await aw.locator('[data-batch-row]').count() === jual.length && await aw.inputValue('[data-batch-form] [name=store_id]') === String(STORE), `Barang masuk: semua ${jual.length} Produk Jual toko tampil dalam satu daftar`);
-  await aw.goto(B + '/stok/masuk?toko=7');   // Bandung — di luar wilayah Jawa Timur
-  ok(await aw.inputValue('[data-batch-form] [name=store_id]') !== '7', 'Toko di luar wilayah tidak bisa dipilih (kembali ke toko wilayahnya)');
+  await aw.goto(B + '/stok/masuk?toko=99999');
+  ok(await aw.inputValue('[data-batch-form] [name=store_id]') !== '99999', 'Toko yang tidak ada tidak bisa dipilih (kembali ke toko yang valid)');
 
   // ---------------------------------------------------------------- simpan massal: validasi & atomik
   let before = [stock(STORE, p1), stock(STORE, p2)], m0 = moves();
@@ -48,8 +48,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(!r.ok && /minimal satu produk/.test(r.message), 'Tanpa jumlah sama sekali ditolak');
   r = await api(aw, 'stok/simpan_massal', { store_id: STORE, jenis: 'Penambahan Manual', [`jumlah[${tester}]`]: 3 });
   ok(!r.ok && /tidak ditemukan atau nonaktif/.test(r.message), 'Produk selain Produk Jual (tester) ditolak');
-  r = await api(aw, 'stok/simpan_massal', { store_id: 7, jenis: 'Penambahan Manual', [`jumlah[${p1}]`]: 3 });
-  ok(!r.ok && /Toko tidak ditemukan/.test(r.message), 'Toko di luar wilayah ditolak server');
+  r = await api(aw, 'stok/simpan_massal', { store_id: 99999, jenis: 'Penambahan Manual', [`jumlah[${p1}]`]: 3 });
+  ok(!r.ok && /Toko tidak ditemukan/.test(r.message), 'Toko yang tidak ada ditolak server');
   r = await api(aw, 'stok/simpan_massal', { store_id: STORE, jenis: 'Penambahan Manual', catatan: 'Surat jalan 77', [`jumlah[${p1}]`]: 5, [`jumlah[${p2}]`]: 3, [`jumlah[${p3}]`]: '' });
   ok(r.ok && stock(STORE, p1) === before[0] + 5 && stock(STORE, p2) === before[1] + 3 && moves() === m0 + 2 && /2 produk, 8 unit/.test(r.message)
     && sql(`SELECT COUNT(*) FROM stock_movements WHERE store_id = ${STORE} AND sumber = 'Penambahan Manual' AND catatan = 'Surat jalan 77'`) === '2',
@@ -104,7 +104,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await aw.goto(B + '/stok/masuk?toko=' + STORE);
   ok(await aw.locator(`[data-letter-select] option[value="${letter}"]`).count() === 0, 'Surat yang sudah diterima tidak muncul lagi di pilihan');
   await aw.goto(B + '/permohonan/lihat/' + letter);
-  ok(await aw.locator('[data-receive]').count() === 0 && /Barang diterima di toko[\s\S]*Dicatat Fajar Nugroho/.test(await aw.textContent('[data-timeline]')), 'Linimasa surat: "Barang diterima di toko" oleh Admin Wilayah');
+  ok(await aw.locator('[data-receive]').count() === 0 && /Barang diterima di toko[\s\S]*Dicatat Rina Kartika/.test(await aw.textContent('[data-timeline]')), 'Linimasa surat: "Barang diterima di toko" oleh Admin');
 
   ok(errors.length === 0, 'Tanpa error JS: ' + (errors.join(' | ') || '0'));
   await browser.close();

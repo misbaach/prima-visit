@@ -19,11 +19,6 @@ class Permohonan extends MY_Controller {
 		'store_id'  => array('Toko', 'required|is_natural_no_zero'),
 		'keperluan' => array('Keperluan', 'trim|required|min_length[10]|max_length[1000]'),
 	);
-	const STORE_SIGNATURE_RULES = array(
-		'nama'    => array('Nama penanda tangan', 'trim|required|min_length[3]|max_length[100]'),
-		'jabatan' => array('Jabatan', 'trim|max_length[100]'),
-		'ttd'     => array('Tanda tangan', 'required'),
-	);
 
 	protected $read_only_session = array('lampiran');
 
@@ -34,8 +29,8 @@ class Permohonan extends MY_Controller {
 		$this->load->model(array('stock_request_model', 'request_approval_model'));
 	}
 
-	const EXPORT_HEADER = array('Nomor', 'Tanggal', 'Beauty Advisor', 'Toko', 'Kota', 'Jalur', 'Status', 'Menunggu', 'Team Leader', 'Manager Retail', 'Admin Wilayah',
-		'TTD Toko', 'Diterima di toko', 'Alasan penolakan', 'Jenis', 'Kode barang', 'Produk', 'Jumlah', 'Satuan', 'Alasan tester', 'Catatan');
+	const EXPORT_HEADER = array('Nomor', 'Tanggal', 'Beauty Advisor', 'Toko', 'Kota', 'Jalur', 'Status', 'Menunggu', 'Team Leader', 'Manager Retail',
+		'Diterima di toko', 'Alasan penolakan', 'Jenis', 'Kode barang', 'Produk', 'Jumlah', 'Satuan', 'Alasan tester', 'Catatan');
 
 	/** Ekspor daftar surat (filter tab & pencarian yang sama) — satu baris per produk; batas jumlah = jumlah surat */
 	public function export()
@@ -53,8 +48,7 @@ class Permohonan extends MY_Controller {
 		$it  = $x['item'] ?: array_fill_keys(array('jenis', 'kode_barang', 'nama_produk', 'jumlah', 'satuan', 'alasan', 'catatan'), '');
 		$who = function ($step) use ($r) { $a = isset($r['keputusan'][$step]) ? $r['keputusan'][$step] : NULL; return $a ? $a['keputusan'].' · '.$a['nama_lengkap'].' · '.substr($a['waktu'], 0, 16) : ''; };
 		return array($r['nomor'], substr($r['dibuat_pada'], 0, 10), $r['ba_nama'], $r['nama_toko'], $r['nama_kota'], $r['jalur'] === 'jual' ? 'Produk Jual' : 'Tester & Sample', $r['label'],
-			$r['status'] === 'Menunggu' ? Request_approval_model::STEP_LABELS[$r['tahap']] : '', $who('TL'), $who('MR'), $who('AW'),
-			$r['ttd_toko_pada'] ? $r['ttd_toko_nama'].' · '.substr($r['ttd_toko_pada'], 0, 16) : '', $r['diterima_pada'] ? substr($r['diterima_pada'], 0, 16) : '', (string) $r['alasan_penolakan'],
+			$r['status'] === 'Menunggu' ? Request_approval_model::STEP_LABELS[$r['tahap']] : '', $who('TL'), $who('MR'), $r['diterima_pada'] ? substr($r['diterima_pada'], 0, 16) : '', (string) $r['alasan_penolakan'],
 			$it['jenis'] === 'Jual' ? 'Produk Jual' : $it['jenis'], $it['kode_barang'], $it['nama_produk'], $it['jumlah'], $it['satuan'],
 			isset(Stock_request_model::TESTER_REASONS[$it['alasan']]) ? Stock_request_model::TESTER_REASONS[$it['alasan']] : '', (string) $it['catatan']);
 	}
@@ -144,21 +138,10 @@ class Permohonan extends MY_Controller {
 		$this->_decide($id, 'Ditolak');
 	}
 
-	public function ttd_toko($id = 0)
-	{
-		$this->require_post();
-		$request = $this->_find_or_404($id);
-		if ( ! $this->_can_sign_store($request)) return $this->json_error('Surat ini tidak sedang menunggu tanda tangan toko Anda.', array(), 409);
-		if ( ! $this->validate(self::STORE_SIGNATURE_RULES)) return;
-		$this->load->library(array('signature', 'request_letter'));
-		$this->_save_store_signature($request);
-		$email = $this->request_letter->send_email($this->stock_request_model->find($request['id']), $this->user['id']);
-		$this->json_ok('Tanda tangan toko tersimpan — surat '.$request['nomor'].' selesai. '.$email['pesan'], array('reload' => TRUE));
-	}
-
+	/** Kirim ulang email surat Produk Jual yang sudah selesai (mis. email distributor baru diisi) — izin permohonan.email (Admin) */
 	public function kirim_email($id = 0)
 	{
-		$this->require_perm('permohonan.approve_aw');
+		$this->require_perm('permohonan.email');
 		$this->require_post();
 		$request = $this->_find_or_404($id);
 		if ($request['status'] !== 'Disetujui' || $request['jalur'] !== 'jual') return $this->json_error('Hanya surat produk jual yang sudah selesai yang dikirim ke distributor.', array(), 409);
@@ -248,8 +231,7 @@ class Permohonan extends MY_Controller {
 			'surat'       => $this->request_letter->html($request, FALSE),
 			'step_labels' => Request_approval_model::STEP_LABELS,
 			'can_decide'  => $decide,
-			'can_store'   => $this->_can_sign_store($request),
-			'can_email'   => $request['status'] === 'Disetujui' && $request['jalur'] === 'jual' && $this->can('permohonan.approve_aw'),
+			'can_email'   => $request['status'] === 'Disetujui' && $request['jalur'] === 'jual' && $this->can('permohonan.email'),
 			'penerima'    => $request['jalur'] === 'jual' ? $this->request_letter->recipients($request) : array(),
 			'my_ttd'      => $decide ? $this->signature->url($this->user['tanda_tangan_url']) : NULL,
 		);
@@ -297,7 +279,10 @@ class Permohonan extends MY_Controller {
 		$this->require_post();
 		$decision = array('keputusan' => $verdict, 'alasan' => (string) $this->input->post('alasan'), 'lampiran_ok' => (bool) $this->input->post('lampiran_ok'));
 		$result   = $this->request_approval_model->decide($id, $decision, $this->user + array('perms' => $this->perms));
-		$this->json_ok($this->_decision_message($this->stock_request_model->find($id), $verdict, $result), array('reload' => TRUE));
+		$request  = $this->stock_request_model->find($id);
+		$this->load->library('request_letter');
+		$email    = $result['selesai'] ? $this->request_letter->send_if_done($request, $this->user['id']) : NULL;   // Produk Jual selesai → distributor
+		$this->json_ok($this->_decision_message($request, $verdict, $result).($email ? ' '.$email['pesan'] : ''), array('reload' => TRUE));
 	}
 
 	protected function _decision_message(array $request, $verdict, array $result)
@@ -305,32 +290,12 @@ class Permohonan extends MY_Controller {
 		$letter = 'Surat '.$request['nomor'];
 		if ($verdict === 'Ditolak') return $letter.' ditolak. '.$request['ba_nama'].' mendapat notifikasi.';
 		if ($result['selesai']) return $letter.' disetujui — semua tahap selesai. '.$request['ba_nama'].' mendapat notifikasi.';
-		$next = $result['tahap_berikut'] === 'TOKO' ? 'tanda tangan toko oleh '.$request['ba_nama'] : Request_approval_model::STEP_LABELS[$result['tahap_berikut']];
-		return $letter.' disetujui — lanjut ke '.$next.'.';
-	}
-
-	protected function _save_store_signature(array $request)
-	{
-		$file = $this->_for_field('ttd', function () use ($request) { return $this->signature->save_canvas($this->input->post('ttd')); });
-		try{
-			$this->request_approval_model->sign_store($request['id'], $this->user, array('file' => $file) + $this->input->post(array('nama', 'jabatan')));
-		}
-		catch (Domain_exception $e){
-			$this->signature->delete($file);
-			throw $e;
-		}
+		return $letter.' disetujui — lanjut ke '.Request_approval_model::STEP_LABELS[$result['tahap_berikut']].'.';
 	}
 
 	protected function _actions()
 	{
-		$actions = Request_approval_model::steps_for($this->perms);
-		if ($this->can('permohonan.create')) $actions[] = 'TOKO';
-		return $actions;
-	}
-
-	protected function _can_sign_store(array $request)
-	{
-		return $request['status'] === 'Menunggu' && $request['tahap'] === 'TOKO' && ($request['ba_id'] === (int) $this->user['id'] || $this->is_role('admin'));
+		return Request_approval_model::steps_for($this->perms);
 	}
 
 	protected function _scope_ba()

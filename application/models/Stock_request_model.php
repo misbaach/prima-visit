@@ -433,17 +433,17 @@ class Stock_request_model extends MY_Model {
 		return count($testers);
 	}
 
-	public function count_waiting(array $actions, $ba_id = NULL)
+	public function count_waiting(array $actions)
 	{
-		if ( ! $actions && ! $ba_id) return 0;
-		$this->_waiting($actions, $ba_id);
+		if ( ! $actions) return 0;
+		$this->_waiting($actions);
 		return $this->db->count_all_results();
 	}
 
-	public function max_waiting_id(array $actions, $ba_id = NULL)
+	public function max_waiting_id(array $actions)
 	{
-		if ( ! $actions && ! $ba_id) return 0;
-		$this->_waiting($actions, $ba_id);
+		if ( ! $actions) return 0;
+		$this->_waiting($actions);
 		return (int) $this->db->select_max('r.id', 'm')->get()->row()->m;
 	}
 
@@ -456,14 +456,10 @@ class Stock_request_model extends MY_Model {
 			->order_by('r.diputuskan_pada DESC, r.id DESC')->limit($limit)->get()->result_array();
 	}
 
-	protected function _waiting(array $actions, $ba_id)
+	protected function _waiting(array $actions)
 	{
 		$this->db->from('stock_requests r')->join('stores s', 's.id = r.store_id')->where('r.status', 'Menunggu');
-		if ($ba_id){
-			$this->db->where('r.ba_id', (int) $ba_id)->where('r.tahap', 'TOKO');
-			return;
-		}
-		$this->db->where_in('r.tahap', $actions ?: array('-'));
+		$this->db->where_in('r.tahap', $actions);
 		$this->where_kota('s.kota_id');
 	}
 }

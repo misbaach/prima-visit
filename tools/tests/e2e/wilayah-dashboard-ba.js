@@ -21,94 +21,21 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   const jatim = sql("SELECT GROUP_CONCAT(id ORDER BY id) FROM cities WHERE provinsi_kode='35'");
   ok(jatim === '1,2,4' && sql('SELECT IFNULL(provinsi_kode,"-") FROM cities WHERE id=3') === '32', 'Data: Kediri, Jombang, Surabaya = Jawa Timur; Bandung = Jawa Barat');
-  const fajar = await login('fajar.aw@primaderma.id');
-  ok((await fajar.textContent('[data-wilayah]')).trim() === 'Wilayah Jawa Timur', 'Header Admin Wilayah: "Wilayah Jawa Timur" (provinsi, bukan kota)');
-  const awMain = await fajar.textContent('main');
-  ok(await fajar.locator('[data-aw-kpi]').count() === 1 && await fajar.locator('[data-aw-low-stock]').count() === 1 && await fajar.locator('[data-aw-movements]').count() === 1
-    && /Menunggu Validasi Anda/.test(awMain), 'Dashboard Admin Wilayah: ringkasan stok, stok perlu perhatian, pergerakan stok, antrean surat');
-  const baNames = sql("SELECT u.nama_lengkap FROM users u JOIN roles r ON r.id=u.role_id WHERE r.kode='ba'").split(/\r?\n/);
-  const stockText = await fajar.textContent('[data-aw-kpi]') + await fajar.textContent('[data-aw-low-stock]') + await fajar.textContent('[data-aw-movements]');
-  const hit = (awMain.match(/Kunjungan Hari Ini|Status Kunjungan|LogBook|Jadwal Tim|Produk Terlaris/g) || []).concat(baNames.filter(n => n && stockText.includes(n)));
-  ok(hit.length === 0, 'Dashboard Admin Wilayah tanpa kunjungan, LogBook, jadwal; bagian stok tanpa nama BA' + (hit.length ? ' — ditemukan: ' + hit.join(', ') : ''));
-  ok(/Terjual/.test(await fajar.textContent('[data-aw-movements]')), 'Penjualan tampil sebagai pergerakan stok "Terjual"');
-  ok(await fajar.locator('#cari-global').count() === 0 && !/kunjungan, LogBook/.test(await fajar.textContent('footer')),
-    'Admin Wilayah: tanpa pencarian customer/BA di topbar, footer tanpa "kunjungan, LogBook"');
-  const perStore = await fajar.$$eval('[data-aw-low-stock] > ul > li', lis => lis.map(li => ({ n: li.querySelectorAll('ul > li').length, more: (li.querySelector('a[href*="stok?toko="].text-xs') || {}).textContent || '' })));
-  const lowTotal = +sql(`SELECT COUNT(*) ${"FROM store_stocks ss JOIN stores s ON s.id=ss.store_id JOIN cities c ON c.id=s.kota_id JOIN products p ON p.id=ss.produk_id WHERE c.provinsi_kode='35' AND s.status_aktif=1 AND p.status_aktif=1 AND p.jenis='Jual' AND ss.stok <= p.batas_stok_minimum"}`);
-  const shown = perStore.reduce((t, x) => t + x.n + (+(x.more.match(/\d+/) || [0])[0]), 0);
-  ok(perStore.length <= 6 && perStore.every(x => x.n <= 5) && (await fajar.locator('[data-aw-low-stock] p:has-text("toko lain")').count() > 0 || shown === lowTotal),
-    `Stok Perlu Perhatian ringkas: maks. 6 toko & 5 produk per toko, sisanya "+N produk lain" (${perStore.map(x => x.n + (x.more ? '+' + x.more.match(/\d+/)[0] : '')).join(', ')})`);
-  const jatimLow = "FROM store_stocks ss JOIN stores s ON s.id=ss.store_id JOIN cities c ON c.id=s.kota_id JOIN products p ON p.id=ss.produk_id WHERE c.provinsi_kode='35' AND s.status_aktif=1 AND p.status_aktif=1 AND p.jenis='Jual' AND ss.stok <= p.batas_stok_minimum";
-  const kpiVals = await fajar.$$eval('[data-aw-kpi] p.text-2xl', ps => ps.map(p => p.textContent.trim()));
-  const expected = [sql("SELECT COUNT(*) FROM stores s JOIN cities c ON c.id=s.kota_id WHERE c.provinsi_kode='35' AND s.status_aktif=1"),
-    sql(`SELECT COUNT(*) ${jatimLow} AND ss.stok > 0`), sql(`SELECT COUNT(*) ${jatimLow} AND ss.stok <= 0`)];
-  ok(kpiVals.slice(0, 3).join() === expected.join(), `Ringkasan stok sesuai data Jawa Timur (toko, menipis, habis): ${kpiVals.slice(0, 3).join(' / ')}`);
-  const lowStores = await fajar.$$eval('[data-aw-low-stock] a[href*="stok?toko="]', as => as.map(a => +a.href.split('toko=')[1]));
-  const jatimStores = sql("SELECT s.id FROM stores s JOIN cities c ON c.id=s.kota_id WHERE c.provinsi_kode='35'").split(/\s+/).map(Number);
-  ok(lowStores.length > 0 && lowStores.every(id => jatimStores.includes(id)), `Stok perlu perhatian hanya toko Jawa Timur (${lowStores.length} toko)`);
-  const moveStores = await fajar.$$eval('[data-aw-movements] li p.text-xs', ps => ps.map(p => p.textContent.split(' · ')[0]));
-  const jatimNames = sql("SELECT s.nama_toko FROM stores s JOIN cities c ON c.id=s.kota_id WHERE c.provinsi_kode='35'").split(/\r?\n/);
-  ok(moveStores.length > 0 && moveStores.every(n => jatimNames.includes(n)), 'Pergerakan stok hanya dari toko Jawa Timur');
-  await fajar.goto(B + '/stok');
-  const groups = await fajar.$$eval('#pilih-toko optgroup', g => g.map(x => x.label));
-  const nStores = +sql("SELECT COUNT(*) FROM stores s JOIN cities c ON c.id=s.kota_id WHERE c.provinsi_kode='35' AND s.status_aktif=1");
-  ok(groups.join(',') === 'Jombang,Kediri,Surabaya' && await fajar.locator('#pilih-toko option').count() === nStores, `Stok Toko: ${nStores} toko dari 3 kota Jawa Timur, tanpa Bandung`);
-  await fajar.goto(B + '/stok?toko=5');
-  ok(await fajar.$eval('#pilih-toko', s => s.value) !== '5', 'Toko Bandung (provinsi lain) tidak bisa dibuka lewat URL');
-  const pid = sql("SELECT id FROM products WHERE jenis='Jual' AND status_aktif=1 LIMIT 1");
-  let x = await api(fajar, 'stok/simpan', { store_id: 8, produk_id: pid, jenis: 'Penambahan Manual', jumlah: 2 });
-  ok(x.ok, 'Barang masuk di toko Surabaya (kota lain, provinsi sama) berhasil');
-  x = await api(fajar, 'stok/simpan', { store_id: 5, produk_id: pid, jenis: 'Penambahan Manual', jumlah: 2 });
-  ok(!x.ok, 'Barang masuk di toko Bandung (Jawa Barat) ditolak');
-  const bayu = await login('bayu.tl@primaderma.id');
-  await bayu.goto(B + '/stok');
-  ok((await bayu.$$eval('#pilih-toko optgroup', g => g.map(x => x.label))).join(',') === 'Kediri', 'Team Leader tetap satu kota (Kediri)');
-
-  const keisha = await login('keisha.ba@primaderma.id', { width: 390, height: 844 });
-  x = await api(keisha, 'permohonan/simpan', { store_id: 8, keperluan: 'Stok produk jual menipis jelang promo', 'items[0][produk_id]': pid, 'items[0][jumlah]': 6, lampiran_surat: '@foto' });
-  const sby = sql('SELECT MAX(id) FROM stock_requests');
-  const kanya = await login('kanya.tl@primaderma.id');
-  const sinta = await login('sinta.mr@primaderma.id');
-  await api(kanya, 'permohonan/setujui/' + sby, { lampiran_ok: 1 });
-  await api(sinta, 'permohonan/setujui/' + sby);
-  ok(x.ok && sql(`SELECT CONCAT(status,'|',tahap) FROM stock_requests WHERE id=${sby}`) === 'Menunggu|AW', 'Surat toko Surabaya sampai tahap Admin Wilayah');
-  await fajar.goto(B + '/permohonan?status=aksi');
-  ok(await fajar.locator(`[data-request-table] tr[data-row] a[href$="lihat/${sby}"]`).count() >= 1, 'Surat Surabaya masuk tab "Perlu tindakan" Admin Wilayah Jawa Timur');
-  await fajar.goto(B + '/permohonan/lihat/' + sby);
-  ok((await fajar.textContent('[data-surat]')).includes('Admin Wilayah Jawa Timur (Fajar Nugroho)'), 'Surat: "Kepada Admin Wilayah Jawa Timur (Fajar Nugroho)"');
-  x = await api(fajar, 'permohonan/setujui/' + sby);
-  ok(x.ok && sql(`SELECT tahap FROM stock_requests WHERE id=${sby}`) === 'TOKO', 'Admin Wilayah Jawa Timur menyetujui surat Surabaya');
-  const bdgAw = sql("SELECT r.id FROM stock_requests r JOIN stores s ON s.id=r.store_id WHERE s.kota_id=3 LIMIT 1");
-  ok((await fajar.goto(B + '/permohonan/lihat/' + bdgAw)).status() === 404, 'Surat Bandung (Jawa Barat) tidak terlihat oleh Admin Wilayah Jawa Timur (404)');
-  await keisha.goto(B + '/permohonan/lihat/' + sby);
-  await keisha.click('[data-modal-open="#store-sign-modal"]'); await keisha.waitForTimeout(300);
-  await keisha.fill('#st-nama', 'Ibu Wati');
-  const bx = await keisha.locator('[data-sign-canvas]').boundingBox();
-  await keisha.mouse.move(bx.x + 30, bx.y + 100); await keisha.mouse.down();
-  for (let i = 0; i <= 40; i++) await keisha.mouse.move(bx.x + 30 + i * 6, bx.y + 90 + Math.sin(i / 3) * 35);
-  await keisha.mouse.up();
-  await Promise.all([keisha.waitForResponse(r => /ttd_toko/.test(r.url())), keisha.click('#store-sign-modal button[type=submit]')]);
-  ok(sql(`SELECT CONCAT(status,'|',penerima) FROM email_log WHERE request_id=${sby} ORDER BY id DESC LIMIT 1`) === 'Disimpan|fajar.aw@primaderma.id', 'Surat Surabaya selesai → email ke Admin Wilayah Jawa Timur (kota tanpa email distributor)');
+  ok(sql("SELECT COUNT(*) FROM roles WHERE kode='admin_wilayah'") === '0' && sql("SELECT COUNT(*) FROM permissions WHERE kode_fitur='permohonan.approve_aw'") === '0', 'Role & izin Admin Wilayah sudah tidak ada (migrasi 045)');
+  let x;
 
   const rina = await login('rina.admin@primaderma.id');
   await rina.goto(B + '/pengguna');
   await rina.click('[data-modal-open="#user-modal"]:not([data-fill])');
-  await rina.selectOption('#u-role', 'admin_wilayah');
-  ok(await rina.isVisible('#u-provinsi') && await rina.isHidden('#u-kota') && await rina.$eval('#u-provinsi', s => s.required), 'Form pengguna: role Admin Wilayah → pilih Provinsi (wajib), kolom Kota disembunyikan');
+  ok(await rina.locator('#u-role option[value="admin_wilayah"]').count() === 0 && await rina.locator('#u-provinsi').count() === 0, 'Form pengguna: tanpa role Admin Wilayah & tanpa kolom Provinsi');
   await rina.selectOption('#u-role', 'ba');
-  ok(await rina.isHidden('#u-provinsi') && await rina.isVisible('#u-kota') && await rina.$eval('#u-kota', s => s.required), 'Role BA → kembali ke Kota (wajib)');
-  await rina.goto(B + '/pengguna');
-  ok((await rina.textContent(`tr:has-text("fajar.aw@primaderma.id")`)).includes('Prov. Jawa Timur'), 'Daftar pengguna: wilayah Admin Wilayah tampil sebagai provinsi');
+  ok(await rina.isVisible('#u-kota') && await rina.$eval('#u-kota', s => s.required), 'Role BA → Kota (wajib)');
+  x = await api(rina, 'pengguna/simpan', { nama_lengkap: 'AW Uji', email: 'aw.uji@primaderma.id', role: 'admin_wilayah', provinsi_kode: '35', password: 'Rahasia123', status_aktif: 1 });
+  ok(!x.ok && x.errors && x.errors.role, 'Membuat akun role admin_wilayah ditolak');
   x = await api(rina, 'master/simpan/kota', { nama_kota: 'Malang', kode_kota: 'MLG' });
   ok(!x.ok && x.errors && x.errors.provinsi_kode, 'Tambah kota tanpa provinsi ditolak');
   x = await api(rina, 'master/simpan/kota', { nama_kota: 'Malang', kode_kota: 'MLG', provinsi_kode: '35' });
   ok(x.ok, 'Tambah kota Malang (Jawa Timur)');
-  await fajar.goto(B + '/stok');
-  await fajar.goto(B + '/dashboard');
-  x = await api(rina, 'master/simpan/kota', { id: 3, nama_kota: 'Bandung', kode_kota: 'BDG', provinsi_kode: '35', email_distributor: 'distributor.bandung@example.com' });
-  await fajar.goto(B + '/stok');
-  ok(x.ok && (await fajar.$$eval('#pilih-toko optgroup', g => g.map(x => x.label))).includes('Bandung'), 'Provinsi kota diubah → wilayah Admin Wilayah ikut berubah tanpa mengubah akunnya');
-  await api(rina, 'master/simpan/kota', { id: 3, nama_kota: 'Bandung', kode_kota: 'BDG', provinsi_kode: '32', email_distributor: 'distributor.bandung@example.com' });
   await rina.goto(B + '/master/kota');
   ok(/Provinsi/.test(await rina.textContent('main thead')) && (await rina.textContent('main tbody')).includes('Jawa Barat'), 'Data Master Kota: kolom Provinsi');
 
@@ -178,7 +105,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const jp = (await ayuM.textContent('[data-jual-counts]')).replace(/\s+/g, ' ');
   const mj = jp.match(/Aman (\d+) Menipis (\d+) Habis (\d+)/);
   ok(mj && +mj[2] === +sql(`SELECT COUNT(*) FROM store_stocks ss JOIN products p ON p.id=ss.produk_id WHERE ss.store_id=${store} AND p.jenis='Jual' AND p.status_aktif=1 AND ss.stok > 0 AND ss.stok <= p.batas_stok_minimum`), `Stok produk jual: ringkasan ${jp.trim()}`);
-  ok(/Stok diisi Admin Wilayah/.test(await ayuM.textContent('[data-stok-group=Jual]')), 'Bagian produk jual menjelaskan siapa yang mengisi stok');
+  ok(/Stok diisi Admin\./.test(await ayuM.textContent('[data-stok-group=Jual]')), 'Bagian produk jual menjelaskan siapa yang mengisi stok');
   v = await axe(ayuM);
   ok(v.length === 0, 'axe (dashboard BA): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
 

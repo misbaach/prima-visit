@@ -17,10 +17,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   }
   const HP = { width: 390, height: 844 }, TAB = { width: 768, height: 1024 }, DESK = { width: 1280, height: 900 };
   const top = (p, s) => p.$eval(s, e => e.getBoundingClientRect().top + scrollY);
-  const tl = sql("SELECT r.id FROM stock_requests r JOIN stores s ON s.id = r.store_id WHERE r.status = 'Menunggu' AND r.tahap = 'TL' AND s.kota_id = 1 ORDER BY r.id LIMIT 1");
-  const toko = sql("SELECT id FROM stock_requests WHERE status = 'Menunggu' AND tahap = 'TOKO' ORDER BY id LIMIT 1");
-  const pemohon = sql(`SELECT u.email FROM stock_requests r JOIN users u ON u.id = r.ba_id WHERE r.id = ${toko}`);
+  const tl = sql("SELECT r.id FROM stock_requests r JOIN stores s ON s.id = r.store_id WHERE r.status = 'Menunggu' AND r.tahap = 'TL' AND s.kota_id = 1 ORDER BY (SELECT COUNT(*) FROM stock_request_items i WHERE i.request_id = r.id) DESC, r.id LIMIT 1");   // surat terpanjang: halaman cukup tinggi untuk uji bilah menempel
   const done = sql("SELECT id FROM stock_requests WHERE status = 'Disetujui' AND jalur = 'jual' ORDER BY id LIMIT 1");
+  const pemohon = sql(`SELECT u.email FROM stock_requests r JOIN users u ON u.id = r.ba_id WHERE r.id = ${done}`);
   const items = id => +sql(`SELECT COUNT(*) FROM stock_request_items WHERE request_id = ${id}`);
 
   // ---------------------------------------------------------------- HP: Team Leader memvalidasi
@@ -60,16 +59,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await p.isHidden('#confirm-modal') && await p.evaluate(() => { const r = document.querySelector('[data-decide]').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }),
     'Setujui belum bisa (mis. lampiran belum dicentang): bilah menggulir ke kartu validasi, tanpa konfirmasi');
 
-  // ---------------------------------------------------------------- HP: BA meminta tanda tangan toko
+  // ---------------------------------------------------------------- HP: BA melihat surat produk jual yang sudah selesai
   const ba = await login(pemohon, HP);
-  await ba.goto(B + '/permohonan/lihat/' + toko);
-  ok(await top(ba, '[data-store-sign]') < 844, 'BA: kartu "Tanda tangan toko" di layar pertama HP');
+  await ba.goto(B + '/permohonan/lihat/' + done);
+  ok(await ba.locator('[data-store-sign], #store-sign-modal, [data-action-bar]').count() === 0, 'BA: tanpa kartu / bilah tanda tangan toko (ditiadakan)');
   await ba.click('[data-surat-wrap] summary');
   ok(await ba.isVisible('[data-surat]'), 'Ketuk "Surat lengkap" → surat format cetak tampil');
-  await ba.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await ba.waitForSelector('[data-action-bar]:not(.hidden)', { timeout: 3000 }).catch(() => {});
-  await ba.click('[data-action-bar] [data-modal-open="#store-sign-modal"]');
-  ok(await ba.isVisible('#store-sign-modal'), 'Bilah menempel BA: "Minta tanda tangan toko" membuka kanvas tanda tangan');
 
   // ---------------------------------------------------------------- tablet & desktop
   const t = await login('bayu.tl@primaderma.id', TAB);
@@ -83,7 +78,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await d.$eval('[data-surat-aside]', e => getComputedStyle(e).position) === 'sticky' && (await d.$eval('[data-decide]', e => e.getBoundingClientRect().bottom)) <= 900,
     'Desktop: kolom kanan menempel; kartu validasi utuh di layar pertama');
   ok(!await d.isVisible('[data-timeline]') && !await d.isVisible('[data-action-bar]'), 'Desktop dengan aksi: alur dilipat agar aksi terlihat; tanpa bilah menempel');
-  const ad = await login('rina.admin@primaderma.id', DESK);
+  const ad = await login('sinta.mr@primaderma.id', DESK);   // tanpa tugas di surat selesai (Admin kini bisa mencatat barang masuk)
   await ad.goto(B + '/permohonan/lihat/' + done);
   ok(await ad.isVisible('[data-timeline]') && /Berikutnya: Barang diterima di toko/.test(await ad.textContent('[data-now]')), 'Desktop tanpa aksi (surat selesai): alur terbuka; ringkasan "Berikutnya: Barang diterima di toko"');
 

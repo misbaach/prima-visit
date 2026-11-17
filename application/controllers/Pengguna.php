@@ -4,7 +4,6 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * @property Master_model   $master_model
- * @property Area_model     $area_model
  * @property Password_model $password_model
  * @property Pin_model      $pin_model
  */
@@ -14,7 +13,7 @@ class Pengguna extends MY_Controller {
 	{
 		parent::__construct();
 		$this->require_perm('akses.users');
-		$this->load->model(array('master_model', 'area_model', 'password_model'));
+		$this->load->model(array('master_model', 'password_model'));
 	}
 
 	public function index()
@@ -25,7 +24,6 @@ class Pengguna extends MY_Controller {
 			'roles'      => $this->permission_model->roles(),
 			'role_count' => array_count_values(array_column($users, 'role')),
 			'cities'     => $this->master_model->cities(),
-			'provinsi'   => $this->area_model->provinces(),
 			'role_perms' => $this->permission_model->role_map(),
 		), array('title' => 'Pengguna & Role', 'active' => 'pengguna'));
 	}
@@ -45,7 +43,7 @@ class Pengguna extends MY_Controller {
 		$this->require_post();
 		$id = (int) $this->input->post('id');
 		if ( ! $this->validate($this->_account_rules($id))) return;
-		$input = array('id' => $id) + $this->input->post(array('nama_lengkap', 'email', 'role', 'kota_id', 'kota_ids', 'provinsi_kode', 'no_hp', 'password', 'status_aktif'));
+		$input = array('id' => $id) + $this->input->post(array('nama_lengkap', 'email', 'role', 'kota_id', 'kota_ids', 'no_hp', 'password', 'status_aktif'));
 		$this->user_model->save_account($input, $this->user);
 		$this->json_ok($id ? 'Data pengguna disimpan.' : 'Akun '.$input['email'].' dibuat.', array('reload' => TRUE));
 	}
@@ -93,7 +91,6 @@ class Pengguna extends MY_Controller {
 		);
 		if ( ! $id) $rules['password'] = array('Kata sandi awal', Password_model::RULES);
 		if ($this->input->post('role') === 'ba') $rules['kota_id'] = array('Kota', 'required|is_natural_no_zero');
-		if ($this->input->post('role') === 'admin_wilayah') $rules['provinsi_kode'] = array('Provinsi', 'required|exact_length[2]');
 		return $rules;
 	}
 

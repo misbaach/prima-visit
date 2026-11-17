@@ -194,7 +194,7 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 			<?php endforeach; ?>
 		</ul>
 		<div class="border-t border-line-200 px-5 py-3">
-			<?php if ($can['stok']): ?><a href="<?= site_url('stok') ?>" class="<?= UI_LINK ?>"><?= icon('plus', 'h-4 w-4') ?> Tambah stok</a><?php elseif ($can['stok_view']): ?><a href="<?= site_url('stok') ?>" class="inline-flex min-h-11 lg:min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat stok <?= icon('chevron-right', 'h-4 w-4') ?></a><?php else: ?><p class="text-xs text-ink-600">Detail stok per toko dikelola Admin Wilayah.</p><?php endif; ?>
+			<?php if ($can['stok']): ?><a href="<?= site_url('stok') ?>" class="<?= UI_LINK ?>"><?= icon('plus', 'h-4 w-4') ?> Tambah stok</a><?php elseif ($can['stok_view']): ?><a href="<?= site_url('stok') ?>" class="inline-flex min-h-11 lg:min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat stok <?= icon('chevron-right', 'h-4 w-4') ?></a><?php else: ?><p class="text-xs text-ink-600">Detail stok per toko dikelola Admin.</p><?php endif; ?>
 		</div>
 	</section>
 

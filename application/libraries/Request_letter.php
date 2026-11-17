@@ -30,7 +30,6 @@ class Request_letter {
 		foreach ($letter['approvals'] as $step => $approval){
 			$images[$step] = $approval['keputusan'] === 'Disetujui' ? call_user_func($source, $approval['ttd_file']) : NULL;
 		}
-		$images['TOKO'] = call_user_func($source, $letter['ttd_toko_file']);
 		$images['BA']   = call_user_func($source, $letter['ttd_pemohon_file']);
 		return $images;
 	}
@@ -51,9 +50,11 @@ class Request_letter {
 		return 'Surat-Permohonan-'.str_replace('/', '-', $letter['nomor']).'.pdf';
 	}
 
+	/** Email distributor kota bila diisi; selain itu email distributor bawaan di Pengaturan (mis. Saka Jaya untuk semua kota) */
 	public function recipients(array $letter)
 	{
-		$emails = array_merge(preg_split('/[\s,;]+/', (string) $letter['email_distributor']), array_column($letter['penanggung']['AW'], 'email'));
+		$this->CI->load->model('setting_model');
+		$emails = preg_split('/[\s,;]+/', trim((string) $letter['email_distributor']) ?: (string) $this->CI->setting_model->get(Setting_model::DISTRIBUTOR_EMAIL));
 		$valid  = array();
 		foreach ($emails as $email){
 			if (filter_var($email, FILTER_VALIDATE_EMAIL)) $valid[strtolower($email)] = $email;
@@ -75,11 +76,16 @@ class Request_letter {
 		return array('status' => $result['status'], 'pesan' => $result['pesan']);
 	}
 
+	/** Surat Produk Jual yang baru selesai disetujui → email ke distributor; selain itu NULL (tidak ada yang dikirim) */
+	public function send_if_done(array $letter, $user_id)
+	{
+		return $letter['status'] === 'Disetujui' && $letter['jalur'] === 'jual' ? $this->send_email($letter, $user_id) : NULL;
+	}
+
 	/** @return array hasil kirim: status, log, pesan */
 	protected function _no_recipient(array $letter)
 	{
-		$province = $letter['nama_provinsi'] ? 'provinsi '.$letter['nama_provinsi'] : '(provinsi kota belum diatur)';
-		$message  = 'Tidak ada penerima: email distributor kota '.$letter['nama_kota'].' belum diatur dan belum ada Admin Wilayah '.$province.'.';
+		$message = 'Tidak ada penerima: email distributor kota '.$letter['nama_kota'].' dan email distributor bawaan di Pengaturan belum diisi.';
 		return array('status' => 'Gagal', 'log' => $message, 'pesan' => $message);
 	}
 

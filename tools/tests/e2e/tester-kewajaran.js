@@ -117,7 +117,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     const js = sql(`SELECT store_id FROM stock_requests WHERE id = ${J}`);
     const jp = sql(`SELECT i.produk_id FROM stock_request_items i JOIN products p ON p.id = i.produk_id WHERE i.request_id = ${J} AND p.jenis = 'Jual' LIMIT 1`);
     sql(`INSERT INTO stock_request_items (request_id, produk_id, jumlah, alasan) VALUES (${J}, ${Q}, 1, 'Habis')`);
-    const aw = await login('fajar.aw@primaderma.id');
+    const aw = await login('rina.admin@primaderma.id');
     x = await api(aw, 'stok/simpan_massal', { store_id: js, jenis: 'Penambahan Manual', request_id: J, [`jumlah[${jp}]`]: 1 });
     const nTester = sql(`SELECT COUNT(*) FROM stock_request_items i JOIN products p ON p.id = i.produk_id WHERE i.request_id = ${J} AND p.jenis = 'Tester'`);
     ok(x.ok && sql(`SELECT CONCAT(tc.isi, '|', (SELECT COUNT(*) FROM tester_condition_logs l WHERE l.request_id = ${J} AND l.sumber = 'Tester baru')) FROM tester_conditions tc WHERE tc.store_id = ${js} AND tc.produk_id = ${Q}`) === 'Masih banyak|' + nTester,

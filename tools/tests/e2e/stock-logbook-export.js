@@ -32,7 +32,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   };
 
   const ad = await login('rina.admin@primaderma.id');
-  const aw = await login('fajar.aw@primaderma.id');
+  const aw = ad;   // Admin mengelola stok (Admin Wilayah ditiadakan, migrasi 045)
   const tl = await login('bayu.tl@primaderma.id');
   const ba = await login('ayu.ba@primaderma.id', { width: 390, height: 844 });
   const store = env.lastStore(10); // toko bawaan BA Ayu (toko terakhir tempat ia mencatat LogBook)
@@ -97,7 +97,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   const s0 = +sql(`SELECT stok FROM store_stocks WHERE store_id=${store} AND produk_id=${jual}`);
   r = await post(aw, 'stok/simpan', { store_id: store, produk_id: jual, jenis: 'Penambahan Manual', jumlah: 5 });
-  ok(r.ok && +sql(`SELECT stok FROM store_stocks WHERE store_id=${store} AND produk_id=${jual}`) === s0 + 5, 'Admin Wilayah: barang masuk Produk Jual (+5)');
+  ok(r.ok && +sql(`SELECT stok FROM store_stocks WHERE store_id=${store} AND produk_id=${jual}`) === s0 + 5, 'Admin: barang masuk Produk Jual (+5)');
   r = await post(aw, 'stok/simpan', { store_id: store, produk_id: jual, jenis: 'Stok Opname', jumlah: s0 - 3 });
   ok(r.ok && +sql(`SELECT stok FROM store_stocks WHERE store_id=${store} AND produk_id=${jual}`) === s0 - 3 && /selisih -8/.test(r.message)
     && /^Stok opname: fisik/.test(sql(`SELECT catatan FROM stock_movements WHERE store_id=${store} AND produk_id=${jual} ORDER BY id DESC LIMIT 1`)), 'Stok opname: isi jumlah fisik → stok = fisik, selisih −8 tercatat');
@@ -107,18 +107,14 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   r = await post(aw, 'stok/simpan', { store_id: store, produk_id: sample, jenis: 'Penambahan Manual', jumlah: 5 });
   const rT = await post(aw, 'stok/simpan', { store_id: store, produk_id: tester, jenis: 'Penambahan Manual', jumlah: 1 });
   ok(!r.ok && !rT.ok && /hanya dicatat untuk Produk Jual/.test(r.message), 'Stok Sample & Tester tidak bisa diubah (hanya Produk Jual)');
-  r = await post(aw, 'stok/simpan', { store_id: 5, produk_id: jual, jenis: 'Penambahan Manual', jumlah: 5 });
-  ok(!r.ok, 'Admin Wilayah Kediri tidak bisa mengubah stok toko Bandung');
-  r = await post(aw, 'stok/kondisi_tester', { store_id: store, produk_id: tester, isi: 'Habis', wadah: 'Baik', kualitas: 'Baik' });
-  ok(!r.ok && /izin/.test(r.message), 'Admin Wilayah tidak lagi mencatat kondisi tester');
-  r = await post(ad, 'stok/simpan', { store_id: 5, produk_id: jual, jenis: 'Penambahan Manual', jumlah: 1 });
-  ok(!r.ok && /izin/.test(r.message), 'Admin pusat tidak lagi mengubah stok — hanya Admin Wilayah (v14)');
+  r = await post(aw, 'stok/simpan', { store_id: 5, produk_id: jual, jenis: 'Penambahan Manual', jumlah: 1 });
+  ok(r.ok, 'Admin (nasional) bisa mengubah stok toko kota mana pun (Bandung)');
   await aw.goto(B + '/stok');
   const awStores = await aw.$$eval('#pilih-toko option', os => os.map(o => o.value));
-  ok(awStores.length === +sql("SELECT COUNT(*) FROM stores s JOIN cities c ON c.id=s.kota_id WHERE c.provinsi_kode='35' AND s.status_aktif=1") && await aw.locator('[data-modal-open="#tester-modal"]').count() === 0
-    && await aw.locator('[data-batch-link="opname"]').count() === 1 && await aw.locator('[data-batch-link="masuk"]').count() === 1, 'Admin Wilayah (provinsi Jawa Timur): semua toko Kediri, Jombang, Surabaya — tanpa Bandung; tombol Stok opname & Barang masuk (isian massal); tanpa tombol kondisi tester');
+  ok(awStores.length === +sql('SELECT COUNT(*) FROM stores WHERE status_aktif=1') && await aw.locator('[data-batch-link="opname"]').count() === 1 && await aw.locator('[data-batch-link="masuk"]').count() === 1,
+    'Admin: semua toko aktif; tombol Stok opname & Barang masuk (isian massal)');
   let v = await axe(aw);
-  ok(v.length === 0, 'axe Stok (Admin Wilayah): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
+  ok(v.length === 0, 'axe Stok (Admin): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
 
   sql(`UPDATE store_stocks SET stok=1 WHERE store_id=${store} AND produk_id=${jual}`);
   const nSampleRows = sql(`SELECT COUNT(*) FROM store_stocks WHERE store_id=${store} AND produk_id=${sample}`);
@@ -152,27 +148,22 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const note = await ba.textContent('[data-group=Purchase] [data-item-note]');
   ok(/tinggal 3/.test(note) && await ba.locator('[data-group=Purchase] .border-red-300, [data-group=Purchase] [data-item-row].border-red-300').count() === 1, 'Jumlah melebihi stok: peringatan merah "tinggal 3"');
 
-  sql(`INSERT INTO tester_conditions (store_id, produk_id, isi, wadah, kualitas, dicatat_oleh, dicatat_pada) VALUES (${store}, ${tester}, 'Habis', 'Baik', 'Baik', 6, NOW()) ON DUPLICATE KEY UPDATE isi='Habis'`);
+  sql(`INSERT INTO tester_conditions (store_id, produk_id, isi, wadah, kualitas, dicatat_oleh, dicatat_pada) VALUES (${store}, ${tester}, 'Habis', 'Baik', 'Baik', 1, NOW()) ON DUPLICATE KEY UPDATE isi='Habis'`);
   await ba.goto(B + '/logbook/tambah');
   await ba.click('[data-add-item=Tester]');
   const tOpts = await ba.$$eval('[data-group=Tester] [data-item-product] option[value]:not([value=""])', os => os.map(o => +o.value));
   ok(!tOpts.includes(tester) && tOpts.length >= 1 && await ba.locator('[data-group=Tester] option[disabled]').count() === 0, 'Form LogBook: tester berisi "Habis" tidak ditampilkan; tester lain selalu bisa dipilih (tanpa stok)');
 
-  r = await post(ad, 'pengguna/simpan', { nama_lengkap: 'AW Uji', email: 'aw.uji@primaderma.id', role: 'admin_wilayah', password: 'Rahasia123', status_aktif: 1 });
-  ok(!r.ok && r.errors && r.errors.provinsi_kode, 'Admin Wilayah wajib punya provinsi (v16: skala provinsi)');
-  r = await post(ad, 'pengguna/simpan', { nama_lengkap: 'AW Uji', email: 'aw.uji@primaderma.id', role: 'admin_wilayah', provinsi_kode: '32', password: 'Rahasia123', status_aktif: 1 });
-  ok(r.ok && sql("SELECT r.kode FROM users u JOIN roles r ON r.id=u.role_id WHERE u.email='aw.uji@primaderma.id'") === 'admin_wilayah', 'Admin membuat akun Admin Wilayah (provinsi Jawa Barat)');
+  r = await post(ad, 'pengguna/simpan', { nama_lengkap: 'MR Uji', email: 'mr.uji2@primaderma.id', role: 'manager_retail', password: 'Rahasia123', status_aktif: 1 });
+  ok(r.ok, 'Admin membuat akun Manager Retail');
   const awb = await (await browser.newContext()).newPage();
-  await awb.goto(B + '/login'); await awb.fill('#email', 'aw.uji@primaderma.id'); await awb.fill('#password', 'Rahasia123'); await awb.click('button[type=submit]'); await awb.waitForURL(/akun\/password/);
+  await awb.goto(B + '/login'); await awb.fill('#email', 'mr.uji2@primaderma.id'); await awb.fill('#password', 'Rahasia123'); await awb.click('button[type=submit]'); await awb.waitForURL(/akun\/password/);
   ok(await awb.isVisible('[data-wajib-ganti]'), 'Akun baru dari Admin: wajib ganti kata sandi saat pertama masuk (keamanan v18)');
-  sql("UPDATE users SET wajib_ganti_sandi=0 WHERE email='aw.uji@primaderma.id'");
-  await awb.goto(B + '/stok');
-  ok((await awb.$$eval('#pilih-toko option', os => os.map(o => o.textContent))).every(t => !/Anggun|Galuh|Anita|Putro|Galaxy/.test(t)), 'Admin Wilayah Jawa Barat hanya melihat toko di Jawa Barat (Bandung)');
   await awb.context().close();
-  sql("DELETE FROM users WHERE email='aw.uji@primaderma.id'");
+  sql("DELETE FROM users WHERE email='mr.uji2@primaderma.id'");
   await ad.goto(B + '/permission');
   const permText = await ad.textContent('main');
-  ok(/Catat kondisi tester/.test(permText) && !/Setujui \/ tolak LogBook/.test(permText) && /Admin Wilayah/.test(permText), 'Matriks permission: ada role Admin Wilayah & "Catat kondisi tester", tanpa permission validasi');
+  ok(/Catat kondisi tester/.test(permText) && !/Setujui \/ tolak LogBook/.test(permText) && !/Admin Wilayah/.test(permText), 'Matriks permission: "Catat kondisi tester", tanpa permission validasi LogBook & tanpa role Admin Wilayah');
 
   for (const [who, p] of [['Admin', ad], ['TL', tl]]) {
     await p.goto(B + '/dashboard');

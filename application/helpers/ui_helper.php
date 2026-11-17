@@ -105,7 +105,6 @@ if ( ! function_exists('role_badge')){
 	{
 		static $class = array(
 			'admin'          => 'border-ink-900 bg-ink-900 text-white',
-			'admin_wilayah'  => 'border-brand-mint-300 bg-brand-mint-100 text-brand-mint-800',
 			'manager_retail' => 'border-brand-peach-300 bg-brand-peach-100 text-brand-peach-800',
 			'tl'             => 'border-brand-pink-300 bg-brand-pink-100 text-brand-pink-800',
 			'ba'             => 'border-line-300 bg-white text-ink-700',

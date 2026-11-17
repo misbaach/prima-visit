@@ -52,25 +52,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const jual = sql('SELECT MAX(id) FROM stock_requests');
   ok(x.ok && req(jual) === 'Menunggu|MR|1', `Surat produk jual #${jual}: mulai di Manager Retail`);
   x = await api(sinta, 'permohonan/setujui/' + jual, { lampiran_ok: 1 });
-  ok(x.ok && req(jual) === 'Menunggu|AW|1', 'Manager Retail → lanjut Admin Wilayah');
-  const fajar = await login('fajar.aw@primaderma.id');
-  x = await api(fajar, 'permohonan/setujui/' + jual);
-  ok(x.ok && req(jual) === 'Menunggu|TOKO|1', 'Admin Wilayah Jawa Timur → lanjut tanda tangan toko');
+  ok(x.ok && req(jual).startsWith('Disetujui|-|1') && /email/i.test(x.message), 'Manager Retail menyetujui → surat produk jual selesai & langsung dikirim ke distributor');
   await deca.goto(B + '/permohonan/lihat/' + jual);
-  ok(/disetujui Manager Retail, dan Admin Wilayah/.test(await deca.textContent('[data-store-sign]')) && !/Team Leader/.test(await deca.textContent('[data-store-sign]')), 'Panel tanda tangan toko tanpa menyebut Team Leader');
-  await deca.click('[data-modal-open="#store-sign-modal"]'); await deca.waitForTimeout(300);
-  await deca.fill('#st-nama', 'Ibu Raya');
-  const box = await deca.locator('[data-sign-canvas]').boundingBox();
-  await deca.mouse.move(box.x + 30, box.y + 110); await deca.mouse.down();
-  for (let i = 0; i <= 40; i++) await deca.mouse.move(box.x + 30 + i * 6, box.y + 95 + Math.sin(i / 3) * 35);
-  await deca.mouse.up();
-  await Promise.all([deca.waitForResponse(r => /ttd_toko/.test(r.url())), deca.click('#store-sign-modal button[type=submit]')]);
-  await deca.waitForTimeout(800);
-  ok(req(jual).startsWith('Disetujui|-|1'), 'Tanda tangan toko → surat produk jual selesai');
+  ok(await deca.locator('[data-store-sign]').count() === 0 && await deca.locator('[data-surat] img[alt^="Tanda tangan"]').count() === 2, 'Tanpa panel tanda tangan toko; surat: pemohon & Manager Retail');
   const outbox = fs.readdirSync(env.OUTBOX).filter(f => !outboxBefore.includes(f));
   const eml = outbox.length ? fs.readFileSync(env.OUTBOX + '/' + outbox[0], 'latin1') : '';
   const html = Buffer.from((eml.match(/Content-Type: text\/html[^\r\n]*\r?\n(?:[^\r\n]+\r?\n)*\r?\n([A-Za-z0-9+\/=\r\n]+)/) || ['', ''])[1].replace(/\s/g, ''), 'base64').toString('utf8');
-  ok(/disetujui Manager Retail, dan Admin Wilayah/.test(html) && !/Team Leader/.test(html), 'Email distributor: "disetujui Manager Retail, dan Admin Wilayah" (tanpa Team Leader)');
+  ok(outbox.length === 1 && /disetujui Manager Retail\./.test(html) && !/Team Leader|Admin Wilayah/.test(html), 'Email distributor: "disetujui Manager Retail." (tanpa Team Leader / Admin Wilayah)');
 
   // Manager Retail memantau BA langsung — hanya di kota yang belum punya Team Leader (hak bawaan, cakupan otomatis)
   const ba = sql("SELECT id FROM users WHERE email='deca.ba@primaderma.id'");

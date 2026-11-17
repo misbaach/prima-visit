@@ -93,9 +93,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     const st = (await ba.request.get(B + '/' + url)).status();
     ok(st === 403 || st === 404, `BA (tanpa izin laporan.export) ditolak: ${url} → ${st}`);
   }
-  const awStok = await xl(await login('fajar.aw@primaderma.id'), 'stok/stok_export');
-  const awWant = n("SELECT COUNT(*) FROM stores s JOIN cities c ON c.id = s.kota_id JOIN products p ON p.jenis = 'Jual' AND p.status_aktif = 1 WHERE s.status_aktif = 1 AND c.provinsi_kode = '35'");
-  ok(awStok.rows.length === awWant, `Admin Wilayah: stok saat ini hanya toko di provinsinya (${awStok.rows.length} = ${awWant})`);
+  const tlStok = await xl(tl, 'stok/stok_export');
+  const tlWant = n("SELECT COUNT(*) FROM stores s JOIN user_cities uc ON uc.kota_id = s.kota_id AND uc.user_id = 2 JOIN products p ON p.jenis = 'Jual' AND p.status_aktif = 1 WHERE s.status_aktif = 1");
+  ok(tlStok.rows.length === tlWant, `Team Leader: stok saat ini hanya toko di kotanya (${tlStok.rows.length} = ${tlWant})`);
 
   ok(errors.length === 0, 'Tanpa error JS: ' + (errors.join(' | ') || '0'));
   await browser.close();

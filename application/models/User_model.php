@@ -83,7 +83,6 @@ class User_model extends MY_Model {
 
 	public function region_city_ids(array $user)
 	{
-		if ($user['role'] === 'admin_wilayah') return $this->_city_ids_in_province($user['provinsi_kode']);
 		if ($user['role'] === 'tl') return $user['kota_ids'];   // bisa lebih dari satu kota (migrasi 042)
 		if ($user['role'] === 'manager_retail' && $user['kota_id']) return array($user['kota_id']);
 		return NULL;
@@ -104,24 +103,11 @@ class User_model extends MY_Model {
 		return array_map('intval', array_column($this->db->order_by('c.id')->get()->result_array(), 'id'));
 	}
 
-	protected function _city_ids_in_province($provinsi_kode)
-	{
-		if ( ! $provinsi_kode) return array();
-		$this->load->model('master_model');
-		return array_column($this->master_model->cities_in_province($provinsi_kode), 'id');
-	}
-
 	public function region_info(array $user, $city_ids, $without_tl = FALSE)
 	{
 		if ($city_ids === NULL) return NULL;
-		if ($without_tl) return array('kota_id' => count($city_ids) === 1 ? $city_ids[0] : 0, 'kota_ids' => $city_ids, 'nama' => 'kota tanpa TL', 'provinsi' => TRUE, 'tanpa_tl' => TRUE);
-		$province = $user['role'] === 'admin_wilayah';
-		return array(
-			'kota_id'  => ! $province && count($city_ids) === 1 ? $city_ids[0] : 0,
-			'kota_ids' => $city_ids,
-			'nama'     => $province ? ($user['provinsi_kode'] ? $user['provinsi'] : NULL) : ($city_ids ? $user['kota'] : NULL),
-			'provinsi' => $province,
-		);
+		if ($without_tl) return array('kota_id' => count($city_ids) === 1 ? $city_ids[0] : 0, 'kota_ids' => $city_ids, 'nama' => 'kota tanpa TL', 'tanpa_tl' => TRUE);
+		return array('kota_id' => count($city_ids) === 1 ? $city_ids[0] : 0, 'kota_ids' => $city_ids, 'nama' => $city_ids ? $user['kota'] : NULL);
 	}
 
 	/**
@@ -154,13 +140,10 @@ class User_model extends MY_Model {
 	protected function _account_area(array $input)
 	{
 		if ($input['role'] === 'tl') return $this->_tl_area($input);
-		$this->load->model(array('master_model', 'area_model'));
-		$province = $input['role'] === 'admin_wilayah';
-		$kota_id  = $province ? NULL : $input['kota_id'];
-		$kode     = $province ? (string) $input['provinsi_kode'] : NULL;
+		$this->load->model('master_model');
+		$kota_id = $input['kota_id'];
 		if ($kota_id && ! $this->master_model->exists('cities', $kota_id)) throw new Domain_exception('Kota tidak ditemukan.', array('kota_id' => 'Kota tidak ditemukan.'));
-		if ($province && ! isset($this->area_model->provinces()[$kode])) throw new Domain_exception('Provinsi tidak ditemukan.', array('provinsi_kode' => 'Pilih provinsi dari daftar.'));
-		return array('kota_id' => $kota_id, 'provinsi_kode' => $kode);
+		return array('kota_id' => $kota_id, 'provinsi_kode' => NULL);
 	}
 
 	protected function _tl_area(array $input)

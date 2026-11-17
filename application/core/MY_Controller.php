@@ -501,7 +501,6 @@ class MY_Controller extends CI_Controller {
 	protected function _pending_requests()
 	{
 		$this->load->model(array('stock_request_model', 'request_approval_model'));
-		$own = $this->can('permohonan.create') ? $this->stock_request_model->count_waiting(array(), $this->user['id']) : 0;
-		return $this->stock_request_model->count_waiting(Request_approval_model::steps_for($this->perms)) + $own;
+		return $this->stock_request_model->count_waiting(Request_approval_model::steps_for($this->perms));
 	}
 }

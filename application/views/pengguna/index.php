@@ -59,7 +59,7 @@ $actions = '<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#u
 							</div>
 						</td>
 						<td class="<?= UI_TD ?> whitespace-nowrap"><?= role_badge($u['role'], $u['role_label']) ?></td>
-						<td class="<?= UI_TD ?> whitespace-nowrap text-ink-700"><?= $u['role'] === 'admin_wilayah' ? ($u['provinsi'] ? 'Prov. '.html_escape($u['provinsi']) : '<span class="text-ink-500">Belum diatur</span>') : html_escape($u['kota']) ?></td>
+						<td class="<?= UI_TD ?> whitespace-nowrap text-ink-700"><?= html_escape($u['kota']) ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap">
 							<?php if ($u['override']): ?>
 								<a href="<?= site_url('permission').'?tab=akun&user='.$u['id'] ?>" class="group -my-3 inline-flex py-3 lg:my-0 lg:py-0"><span class="inline-flex items-center gap-1 rounded-full bg-brand-peach-50 px-2 py-0.5 text-xs font-medium text-brand-peach-800 ring-1 ring-inset ring-brand-peach-700/20 group-hover:bg-brand-peach-100"><?= icon('key', 'h-3.5 w-3.5') ?><?= $u['override'] ?> khusus</span></a>
@@ -77,7 +77,7 @@ $actions = '<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#u
 						<td class="<?= UI_TD ?> whitespace-nowrap text-right">
 							<button type="button" class="<?= UI_ICON_BTN ?>" title="Ubah" aria-label="Ubah <?= html_escape($u['nama_lengkap']) ?>"
 								data-modal-open="#user-modal" data-title="Ubah Pengguna" data-submit-label="Simpan Perubahan"
-								data-fill="<?= json_attr(array('nama_lengkap' => $u['nama_lengkap'], 'email' => $u['email'], 'role' => $u['role'], 'kota_id' => $u['kota_id'], 'kota_ids[]' => $u['kota_ids'], 'provinsi_kode' => (string) $u['provinsi_kode'], 'status_aktif' => $u['status_aktif'], 'id' => $u['id'])) ?>"><?= icon('pencil', 'h-4 w-4') ?></button>
+								data-fill="<?= json_attr(array('nama_lengkap' => $u['nama_lengkap'], 'email' => $u['email'], 'role' => $u['role'], 'kota_id' => $u['kota_id'], 'kota_ids[]' => $u['kota_ids'], 'status_aktif' => $u['status_aktif'], 'id' => $u['id'])) ?>"><?= icon('pencil', 'h-4 w-4') ?></button>
 							<button type="button" class="<?= UI_ICON_BTN ?>" title="Reset kata sandi" aria-label="Reset kata sandi <?= html_escape($u['nama_lengkap']) ?>"
 								data-confirm="Kata sandi acak baru akan dibuat untuk <?= html_escape($u['nama_lengkap']) ?> dan langsung ditampilkan. Kata sandi lama tidak berlaku lagi." data-confirm-title="Reset kata sandi?" data-confirm-ok="Reset" data-confirm-url="pengguna/reset_password/<?= $u['id'] ?>"><?= icon('key', 'h-4 w-4') ?></button>
 							<?php if ($u['pin_ttd_diatur']): ?>
@@ -139,14 +139,6 @@ $actions = '<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#u
 				</div>
 				<p class="mt-1 text-xs text-ink-600">Boleh lebih dari satu. Surat permohonan dari kota-kota ini divalidasi Team Leader ini; datanya tampil di semua halamannya.</p>
 			</fieldset>
-			<div class="hidden" data-provinsi-field>
-				<label for="u-provinsi" class="<?= UI_LABEL ?>">Provinsi <span class="text-red-600">*</span></label>
-				<select id="u-provinsi" name="provinsi_kode" class="<?= UI_INPUT ?>">
-					<option value="">Pilih provinsi</option>
-					<?php foreach ($provinsi as $kode => $nama): ?><option value="<?= $kode ?>"><?= html_escape($nama) ?></option><?php endforeach; ?>
-				</select>
-				<p class="mt-1 text-xs text-ink-600">Admin Wilayah mengelola semua kota di provinsi ini (provinsi tiap kota diatur di Data Master → Kota).</p>
-			</div>
 			<div class="sm:col-span-2" data-password-field>
 				<label for="u-pass" class="<?= UI_LABEL ?>">Kata sandi awal <span class="text-red-600">*</span></label>
 				<div class="flex gap-2">

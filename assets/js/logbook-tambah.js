@@ -181,7 +181,7 @@
 
 	/* ---- Baris produk ---- */
 	// Tester: tanpa qty (hanya "dicobakan"). Sample: qty tanpa stok. Produk dibeli: qty maksimal = stok toko ini;
-	// produk jual yang stoknya 0 tidak bisa dipilih (mencegah stok minus — diisi Admin Wilayah lewat "Barang masuk").
+	// produk jual yang stoknya 0 tidak bisa dipilih (mencegah stok minus — diisi Admin lewat halaman Stok).
 	var tpl = form.querySelector('[data-row-template]');
 	var problem = '';
 	function sisa(p) { return p && p.stok > 0 ? p.stok : 0; }

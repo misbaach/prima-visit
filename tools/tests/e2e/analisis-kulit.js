@@ -55,7 +55,7 @@ function payload(over) {
     'BA: halaman impor terbuka, form hasil tersembunyi sampai PDF dibaca');
   const v = await axe(ba);
   ok(v.length === 0, 'axe halaman impor: ' + (v.join(', ') || '0 pelanggaran'));
-  for (const email of ['bayu.tl@primaderma.id', 'fajar.aw@primaderma.id', 'sinta.mr@primaderma.id']) {
+  for (const email of ['bayu.tl@primaderma.id', 'sinta.mr@primaderma.id']) {
     const p = await login(email);
     const s = [await status(p, 'analisis-kulit'), await status(p, 'analisis-kulit/tambah')];
     ok(s.every(x => x === 403) && await p.locator('#sidebar a[href$="/analisis-kulit"]').count() === 0, `${email}: ditolak (${s.join('/')}) & tanpa menu`);

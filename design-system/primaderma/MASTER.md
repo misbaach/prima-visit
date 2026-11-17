@@ -120,7 +120,7 @@ Helper: `page_header()` (judul & subjudul **selalu di-escape**), `status_badge()
 
 ## 6a. Responsif — mobile/tablet-first
 
-BA bekerja di HP, TL & Admin Wilayah sering di tablet. Rancang dari HP dulu, lalu tambah breakpoint.
+BA bekerja di HP, TL & Admin sering di tablet. Rancang dari HP dulu, lalu tambah breakpoint.
 
 | Layar | Lebar | Navigasi | Daftar data |
 |---|---|---|---|
