@@ -21,7 +21,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const ba = await login('ayu.ba@primaderma.id', 390, 844, true);
   const tabbar = 'nav[aria-label="Menu utama"].md\\:hidden';
   const labels = await ba.$$eval(tabbar + ' li', li => li.map(x => x.textContent.replace(/jumlah menunggu: \d+/, '').replace(/\s+/g, ' ').trim()));   // badge (mis. surat menunggu dicatat diterima) diabaikan
-  ok(labels.join('|') === 'Beranda|LogBook|Stok|Analisis|Menu', 'HP BA: bilah bawah = Beranda · LogBook · Stok · Analisis · Menu (Permohonan di Menu)');
+  ok(labels.join('|') === 'Beranda|LogBook|Stok|Permohonan|Menu', 'HP BA: bilah bawah = Beranda · LogBook · Stok · Permohonan · Menu (Analisis Kulit diarsipkan) — ' + labels.join('|'));
   ok(await ba.locator(tabbar + ' a[aria-current="page"]').textContent().then(t => t.includes('Beranda')), 'Menu aktif ditandai (aria-current) — Beranda');
   const hs = await ba.$$eval(tabbar + ' li > *', els => els.map(e => e.getBoundingClientRect().height));
   ok(hs.every(h => h >= 56), `Target sentuh bilah bawah ≥ 56px (${Math.min(...hs)}px)`);
@@ -52,7 +52,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await ba.locator(tabbar).count() === 0 && await ba.isVisible('header [data-sidebar-open]'), 'Form LogBook: bilah bawah disembunyikan (tombol Simpan sendiri), menu lewat tombol di header');
   const save = await ba.$eval('[data-logbook-form] button[type=submit]', e => { const r = e.getBoundingClientRect(); return r.bottom <= innerHeight && r.height >= 44; });
   ok(save, 'Tombol "Simpan LogBook" menempel di bawah layar, ≥ 44px');
-  for (const u of ['dashboard', 'stok', 'permohonan/buat', 'analisis-kulit', 'analisis-kulit/tambah', 'akun/tanda_tangan']) {
+  for (const u of ['dashboard', 'stok', 'permohonan/buat', 'akun/tanda_tangan']) {
     await ba.goto(B + '/' + u);
     if (!(await noHScroll(ba))) ok(false, 'Gulir horizontal di ' + u);
   }

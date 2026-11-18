@@ -7,7 +7,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 const MGR_PAGES = ['dashboard', 'stok', 'performa', 'logbook', 'target', 'target?tab=ba',
   'laporan/penjualan?periode=30', 'master/produk', 'logbook/export', 'laporan/export', 'performa/export'];
 const ADMIN_EXTRA = ['master/kota', 'master/retailer', 'master/toko', 'master/ba', 'pengguna', 'permission'];
-const BA_PAGES = ['dashboard', 'logbook/tambah', 'logbook', 'stok', 'permohonan/buat', 'analisis-kulit/tambah'];
+const BA_PAGES = ['dashboard', 'logbook/tambah', 'logbook', 'stok', 'permohonan/buat'];   // analisis kulit diarsipkan (fitur 8)
 // Jadwal, hari libur & absensi BA dipindah ke aplikasi lain (migrasi 030)
 const GONE = ['jadwal', 'jadwal/libur_tambah', 'kunjungan', 'kunjungan/checkin', 'riwayat/kunjungan', 'riwayat/kunjungan_export'];
 const TLS = {

@@ -114,7 +114,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     if (bad.length) multi.push(u + ': ' + bad.join(','));
   }
   const ba = await login('ayu.ba@primaderma.id', { width: 390, height: 844 });
-  for (const u of ['logbook/tambah', 'permohonan/buat', 'analisis-kulit/tambah']) {
+  for (const u of ['logbook/tambah', 'permohonan/buat']) {
     await ba.goto(B + '/' + u);
     const bad = await ba.$$eval('form', fs => fs.filter(f => f.querySelectorAll('[type=submit]').length > 1).length);
     if (bad) multi.push(u);

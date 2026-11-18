@@ -67,22 +67,13 @@ const CODE = /^[A-Z0-9]{1,10}-[A-Z0-9]{1,10}-\d{6}$/;
   ok(sql(`SELECT GROUP_CONCAT(CONCAT(store_id, ':', kunjungan, ':', total_belanja) ORDER BY store_id = ${store} DESC) FROM customer_toko WHERE customer_id = ${newId}`) === `${store}:1:${value},${other}:1:0`,
     'customer_toko: dua toko tercatat terpisah (kunjungan & belanja per toko)');
 
-  // ---------------------------------------------------------------- customer baru lewat Analisis Kulit
-  await ayu.goto(B + '/analisis-kulit/tambah');
-  const picked = await ayu.inputValue('[data-store-picker]');
-  const d = { store_id: picked, no_hp: '081300007002', nama_customer: 'Uji Customer Analisis', gender: 'Perempuan', tanggal_lahir: '1995-01-02', tipe_kulit: 'Normal', persetujuan: '1',
-    tanggal_pemeriksaan: sql('SELECT CURDATE()'), usia_kulit: '28', tipe_kulit_mesin: 'Normal', kemerahan: '1', jerawat: '1', kelembapan_total: '20', kelembapan_t: '20', kelembapan_u: '20',
-    fitzpatrick: '3', lingkar_hitam: '1', pdf_sha256: '' };
-  METRICS.forEach(k => { d[`metrik[${k}][rata_rata]`] = '40'; d[`metrik[${k}][status]`] = k === 'sebum' ? 'Kering' : 'Baik'; });
-  r = await ayu.evaluate(async ([data, metrics]) => {
-    const blob = await new Promise(res => { const c = document.createElement('canvas'); c.width = 300; c.height = 400; c.getContext('2d').fillRect(0, 0, 300, 400); c.toBlob(res, 'image/webp', 0.8); });
-    metrics.forEach(k => { data['foto[' + k + ']'] = new File([blob], k + '.webp', { type: 'image/webp' }); });
-    return api('analisis-kulit/simpan', data);
-  }, [d, METRICS]);
-  ok(r.ok && cust("no_hp = '081300007002'", "CONCAT_WS('|', bergabung_via, bergabung_store_id, kunjungan)") === `Analisis Kulit|${picked}|0` && CODE.test(cust("no_hp = '081300007002'", 'kode')),
-    'Customer pertama kali lewat Analisis Kulit: kode toko + asal "Analisis Kulit" (belum ada kunjungan LogBook)' + (r.ok ? '' : ' — ' + JSON.stringify(r)));
-  ok(sql(`SELECT CONCAT_WS('|', ct.store_id, ct.kunjungan, ct.terakhir_datang) FROM customer_toko ct JOIN customers c ON c.id = ct.customer_id WHERE c.no_hp = '081300007002'`)
-    === [picked, 0, sql('SELECT CURDATE()')].join('|'), 'Analisis kulit mencatat toko yang didatangi (tanpa menambah kunjungan LogBook)');
+  // ---------------------------------------------------------------- Analisis Kulit diarsipkan (fitur 8): impor ditutup; customer kedua lewat LogBook
+  r = await ayu.evaluate(() => api('analisis-kulit/simpan', { no_hp: '081300007002' }));
+  ok(!r.ok && /diarsipkan/.test(r.message) && (await ayu.goto(B + '/analisis-kulit/tambah')).status() === 404, 'Analisis Kulit diarsipkan: impor ditolak & halaman impor 404');
+  await ayu.goto(B + '/logbook/tambah');
+  r = await ayu.evaluate(d => api('logbook/simpan', d), entry({ no_hp: '081300007002', nama_customer: 'Uji Customer Kedua' }));
+  ok(r.ok && cust("no_hp = '081300007002'", "CONCAT_WS('|', bergabung_via, bergabung_store_id, kunjungan)") === `LogBook|${store}|1` && CODE.test(cust("no_hp = '081300007002'", 'kode')),
+    'Customer kedua lewat LogBook: kode toko + asal "LogBook"' + (r.ok ? '' : ' — ' + JSON.stringify(r)));
 
   // ---------------------------------------------------------------- migrasi 032–034 naik-turun: kode & ringkasan toko tetap sama
   const before = sql("SELECT GROUP_CONCAT(CONCAT(id, ':', kode) ORDER BY id) FROM customers WHERE no_hp NOT LIKE '0813000070%'");
@@ -117,7 +108,7 @@ const CODE = /^[A-Z0-9]{1,10}-[A-Z0-9]{1,10}-\d{6}$/;
   const outsideKota = sql(`SELECT bergabung_kota_id FROM customers WHERE id = ${outside}`);
   await ayu.goto(B + '/customer?kota=' + outsideKota + '&q=' + encodeURIComponent(outsideCode));
   const inKota = +(await ayu.textContent('[data-status-card="semua"] p:nth-child(2)')).replace(/\D/g, '');
-  const onlyKediri = cust("no_hp = '081300007002'", 'kode');   // customer uji analisis: hanya pernah datang ke satu toko Kediri
+  const onlyKediri = cust("no_hp = '081300007002'", 'kode');   // customer uji kedua: hanya pernah datang ke satu toko Kediri
   await ayu.goto(B + '/customer?kota=' + outsideKota + '&q=' + encodeURIComponent(onlyKediri));
   ok(inKota === 1 && await ayu.locator('[data-customer-row]').count() === 0, 'BA: filter kota lain menampilkan customer kota itu; customer yang tak pernah ke kota itu tidak');
   const admin = await login('rina.admin@primaderma.id');

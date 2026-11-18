@@ -60,10 +60,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     `Pilih ${name(Y)} → langsung lanjut ke LogBook dengan toko itu, tercatat di daily_stores`);
   ok((await p.textContent('[data-today-chip]')).includes(name(Y)), 'Chip header menampilkan toko hari ini');
   const seen = {};
-  for (const [u, sel] of [['dashboard', '[data-store-picker]'], ['stok', '[data-store-picker]'], ['permohonan/buat', '#rq-store'], ['analisis-kulit/tambah', '[data-store-picker]']]) {
+  for (const [u, sel] of [['dashboard', '[data-store-picker]'], ['stok', '[data-store-picker]'], ['permohonan/buat', '#rq-store']]) {
     await p.goto(B + '/' + u); seen[u] = +await p.inputValue(sel);
   }
-  ok(Object.values(seen).every(s => s === Y), 'Toko hari ini dipakai otomatis di Dashboard, Stok, Permohonan & Analisis Kulit — ' + JSON.stringify(seen));
+  ok(Object.values(seen).every(s => s === Y), 'Toko hari ini dipakai otomatis di Dashboard, Stok & Permohonan — ' + JSON.stringify(seen));
 
   // ---------------------------------------------------------------- ganti di tengah hari
   const firstPick = today(ayu).split('|')[1];

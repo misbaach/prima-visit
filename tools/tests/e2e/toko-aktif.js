@@ -31,10 +31,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     `Pilih ${name(other)} → kembali ke dashboard, ringkasan stok ikut toko itu`);
 
   const seen = {};
-  for (const [u, sel] of [['logbook/tambah', '[data-store-picker]'], ['stok', '[data-store-picker]'], ['permohonan/buat', '#rq-store'], ['analisis-kulit/tambah', '[data-store-picker]']]) {
+  for (const [u, sel] of [['logbook/tambah', '[data-store-picker]'], ['stok', '[data-store-picker]'], ['permohonan/buat', '#rq-store']]) {
     await p.goto(B + '/' + u); seen[u] = await p.inputValue(sel);
   }
-  ok(Object.values(seen).every(v => v === other), 'Toko aktif dipakai otomatis di LogBook, Stok, Permohonan & Analisis Kulit — ' + JSON.stringify(seen));
+  ok(Object.values(seen).every(v => v === other), 'Toko aktif dipakai otomatis di LogBook, Stok & Permohonan — ' + JSON.stringify(seen));
+  await p.goto(B + '/logbook/tambah');
   ok((await p.textContent('[data-store-box]')).includes('Toko hari ini') && (await p.textContent('[data-store-box] [data-store-name]')).trim() === name(other), 'Baris toko sama di semua form: nama toko + "Toko hari ini"');
 
   // ---------------------------------------------------------------- isian belum disimpan → konfirmasi dulu

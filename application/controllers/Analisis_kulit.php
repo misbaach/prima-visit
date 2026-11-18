@@ -14,7 +14,11 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Analisis_kulit extends MY_Controller {
 
-	const VIEW_PERMS = array('analisis_kulit.import', 'analisis_kulit.view_all');
+	/** Arsip (fitur 8, migrasi 052): alat LineVu belum siap → impor ditutup, data lama hanya dibaca (izin analisis_kulit.view_all — Admin).
+	    Membuka kembali: ubah ke TRUE, beri izin analisis_kulit.import lagi, lalu jalankan uji di tools/tests/arsip/. */
+	const IMPORT_OPEN = FALSE;
+	const ARCHIVE_NOTE = 'Analisis Kulit diarsipkan — impor laporan dinonaktifkan sampai alat LineVu siap. Data lama tetap bisa dibaca Admin.';
+	const VIEW_PERMS = array('analisis_kulit.view_all');
 	const PAGE = array('title' => 'Analisis Kulit', 'active' => 'analisis_kulit');
 
 	protected $read_only_session = array('foto');
@@ -33,12 +37,12 @@ class Analisis_kulit extends MY_Controller {
 		$total = $this->skin_analysis_model->count($f, $this->_scope());
 		$page  = $this->paginate($total, Skin_analysis_model::PER_PAGE);
 		$rows  = $this->skin_analysis_model->search($f, $this->_scope(), $page['offset']);
-		$this->render('analisis_kulit/index', compact('rows', 'f', 'total') + $page + array('can_import' => $this->can('analisis_kulit.import')), self::PAGE);
+		$this->render('analisis_kulit/index', compact('rows', 'f', 'total') + $page + array('can_import' => self::IMPORT_OPEN && $this->can('analisis_kulit.import'), 'arsip' => ! self::IMPORT_OPEN), self::PAGE);
 	}
 
 	public function tambah()
 	{
-		$this->require_perm('analisis_kulit.import');
+		if ( ! $this->_import_allowed()) return;
 		$choice = $this->is_role('ba') ? $this->visit_model->store_choice($this->user, $this->input->get('toko')) : array('stores' => array(), 'store' => NULL);
 		$data   = array('vendor' => base_url('assets/vendor/'), 'tipe_kulit' => Customer_model::SKIN_TYPES, 'gender' => Customer_model::GENDERS, 'produk' => $this->_product_options());
 		$this->render('analisis_kulit/tambah', $choice + $data, array('title' => 'Impor Analisis Kulit') + self::PAGE);
@@ -46,7 +50,7 @@ class Analisis_kulit extends MY_Controller {
 
 	public function simpan()
 	{
-		$this->require_perm('analisis_kulit.import');
+		if ( ! $this->_import_allowed()) return;
 		$this->require_post();
 		if ( ! $this->validate($this->_rules())) return;
 		$photos = $this->_save_photos();
@@ -106,7 +110,7 @@ class Analisis_kulit extends MY_Controller {
 
 	public function cari_customer()
 	{
-		$this->require_perm('analisis_kulit.import');
+		if ( ! $this->_import_allowed()) return;
 		$hp = normalize_hp($this->input->get('hp'));
 		$c  = strlen($hp) < 10 ? NULL : $this->customer_model->basic($hp);
 		$this->json(array('ok' => TRUE, 'customer' => $c ? $c + $this->_customer_history($hp, $c['id']) : NULL));
@@ -127,6 +131,18 @@ class Analisis_kulit extends MY_Controller {
 	}
 
 	/** NULL = semua hasil; selain itu hasil di kota user + yang diinputnya sendiri */
+	/** Impor terbuka & berizin? Arsip (IMPORT_OPEN = FALSE): halaman → 404, permintaan data → 410 dengan penjelasan */
+	protected function _import_allowed()
+	{
+		if (self::IMPORT_OPEN){
+			$this->require_perm('analisis_kulit.import');
+			return TRUE;
+		}
+		if ($this->input->method() === 'post' || $this->input->is_ajax_request()) $this->json_error(self::ARCHIVE_NOTE, array(), 410);
+		else show_404();
+		return FALSE;
+	}
+
 	protected function _scope()
 	{
 		return $this->can('analisis_kulit.view_all') ? NULL : array('user_id' => (int) $this->user['id'], 'kota_id' => (int) $this->user['kota_id']);
