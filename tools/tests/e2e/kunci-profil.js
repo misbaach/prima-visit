@@ -29,15 +29,15 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- data uji: customer baru lewat LogBook
   let x = await api(ayu, 'logbook/simpan', lb('0812-7000-1001'));
-  ok(x.ok && cust('081270001001') === 'Sari Uji|Perempuan|1995-04-12|Jl. Dhoho No. 45|35.71.01|Normal', 'Data uji: customer baru tersimpan dengan profil lengkap');
+  ok(x.ok && cust('081270001001') === 'SARI UJI|Perempuan|1995-04-12|Jl. Dhoho No. 45|35.71.01|Normal', 'Data uji: customer baru tersimpan dengan profil lengkap');
 
   // ---------------------------------------------------------------- server: profil tersimpan dipakai, kebutuhan & tipe kulit tetap diperbarui
   x = await api(ayu, 'logbook/simpan', lb('0812-7000-1001', { nama_customer: 'Nama Lain', gender: 'Laki-laki', tanggal_lahir: '2001-01-01', alamat: 'Alamat palsu',
     provinsi_kode: '32', kabupaten_kode: '32.73', kecamatan_kode: '32.73.01', tipe_kulit: 'Berminyak', 'kebutuhan[0]': 'Jerawat' }));
   const lbRow = x.ok ? sql(`SELECT CONCAT_WS('|', nama_customer, alamat, kecamatan_kode) FROM logbooks WHERE id = ${x.id}`) : '';
-  ok(x.ok && cust('081270001001') === 'Sari Uji|Perempuan|1995-04-12|Jl. Dhoho No. 45|35.71.01|Berminyak' && sql("SELECT kebutuhan_kulit FROM customers WHERE no_hp = '081270001001'") === 'Jerawat',
+  ok(x.ok && cust('081270001001') === 'SARI UJI|Perempuan|1995-04-12|Jl. Dhoho No. 45|35.71.01|Berminyak' && sql("SELECT kebutuhan_kulit FROM customers WHERE no_hp = '081270001001'") === 'Jerawat',
     'Customer lama: nama/gender/tgl lahir/alamat/wilayah dari kiriman diabaikan; tipe & kebutuhan kulit diperbarui');
-  ok(lbRow === 'Sari Uji|Jl. Dhoho No. 45|35.71.01' && /LogBook Sari Uji tersimpan/.test(x.message), 'Salinan di LogBook memakai profil tersimpan; pesan memakai nama tersimpan');
+  ok(lbRow === 'SARI UJI|Jl. Dhoho No. 45|35.71.01' && /LogBook SARI UJI tersimpan/.test(x.message), 'Salinan di LogBook memakai profil tersimpan; pesan memakai nama tersimpan');
   x = await api(ayu, 'logbook/simpan', lb('0812-7000-1002', { tanggal_lahir: '' }));
   x = x.ok && await api(ayu, 'logbook/simpan', lb('0812-7000-1002', { tanggal_lahir: '1990-07-07', gender: 'Laki-laki' }));
   ok(x && x.ok && cust('081270001002').split('|').slice(1, 3).join('|') === 'Perempuan|1990-07-07', 'Kolom yang masih kosong (tanggal lahir) boleh dilengkapi; yang sudah terisi (gender) tetap');
@@ -71,12 +71,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await rina.goto(B + '/customer/lihat/' + id);
   await rina.click('[data-customer-edit-open]');
   await rina.waitForFunction(() => document.querySelector('[data-ce-kec]').value === '35.71.01', null, { timeout: 8000 }).catch(() => {});
-  ok(await rina.inputValue('#ce-nama') === 'Sari Uji' && await rina.inputValue('[data-ce-kab]') === '35.71' && await rina.inputValue('[data-ce-kec]') === '35.71.01', 'Admin: modal "Ubah data" terisi data tersimpan (wilayah berantai)');
+  ok(await rina.inputValue('#ce-nama') === 'SARI UJI' && await rina.inputValue('[data-ce-kab]') === '35.71' && await rina.inputValue('[data-ce-kec]') === '35.71.01', 'Admin: modal "Ubah data" terisi data tersimpan (wilayah berantai)');
   await rina.fill('#ce-nama', 'Sari Utami');
   await rina.fill('#ce-alamat', 'Jl. Dhoho No. 54');
   await Promise.all([rina.waitForResponse(r => /customer\/ubah/.test(r.url())), rina.click('#customer-edit-modal [data-modal-submit]')]);
   await rina.waitForLoadState('networkidle');
-  ok(cust('081270001001').startsWith('Sari Utami|Perempuan|1995-04-12|Jl. Dhoho No. 54|35.71.01') && sql(`SELECT GROUP_CONCAT(DISTINCT nama_customer) FROM logbooks WHERE customer_id = ${id}`) === 'Sari Utami',
+  ok(cust('081270001001').startsWith('SARI UTAMI|Perempuan|1995-04-12|Jl. Dhoho No. 54|35.71.01') && sql(`SELECT GROUP_CONCAT(DISTINCT nama_customer) FROM logbooks WHERE customer_id = ${id}`) === 'SARI UTAMI',
     'Admin mengubah nama & alamat; nama ikut diperbarui di riwayat LogBook');
   x = await api(rina, 'customer/ubah/' + id, { nama_customer: 'Sari Utami', no_hp: '0812-7000-1002' });
   ok(!x.ok && x.errors && x.errors.no_hp, 'Nomor HP milik customer lain ditolak');
@@ -87,7 +87,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ayu.goto(B + '/logbook/tambah');
   await ayu.fill('#no_hp', '0812-7000-1003');
   await ayu.waitForSelector('[data-found]:not(.hidden)');
-  ok((await ayu.textContent('[data-found-name]')).trim() === 'Sari Utami', 'Form LogBook: nomor & nama hasil perbaikan Admin langsung dipakai');
+  ok((await ayu.textContent('[data-found-name]')).trim() === 'SARI UTAMI', 'Form LogBook: nomor & nama hasil perbaikan Admin langsung dipakai');
 
   ok(errors.length === 0, 'Tanpa error JS: ' + (errors.join(' | ') || '0'));
   console.log(failures ? failures + ' FAILED' : 'ALL PASSED');

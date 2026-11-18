@@ -86,7 +86,7 @@ function payload(over) {
   r = await save(ba, payload({ pdf_sha256: sha, store_id: picked }));
   const id = sql('SELECT MAX(id) FROM skin_analyses');
   ok(r.ok && /analisis-kulit\/lihat\/\d+$/.test(r.redirect), 'BA menyimpan hasil analisis → diarahkan ke detail');
-  ok(sql(`SELECT CONCAT_WS('|', c.nama_customer, c.gender, c.tanggal_lahir, c.tipe_kulit) FROM skin_analyses a JOIN customers c ON c.id = a.customer_id WHERE a.id = ${id}`) === 'Uji Analisis|Perempuan|1998-06-03|Kering',
+  ok(sql(`SELECT CONCAT_WS('|', c.nama_customer, c.gender, c.tanggal_lahir, c.tipe_kulit) FROM skin_analyses a JOIN customers c ON c.id = a.customer_id WHERE a.id = ${id}`) === 'UJI ANALISIS|Perempuan|1998-06-03|Kering',
     'Customer baru dibuat dari no HP + nama/gender/tanggal lahir/tipe kulit');
   ok(sql(`SELECT COUNT(*) FROM skin_analysis_results WHERE analysis_id = ${id} AND foto LIKE 'skin/%.webp'`) === '11' && skinFiles() === before + 11, '11 hasil analisis tersimpan, masing-masing dengan foto WebP');
   ok(sql(`SELECT CONCAT_WS('|', usia_kulit, kelembapan_u, fitzpatrick, lingkar_hitam, rata_rata, status) FROM skin_analyses a JOIN skin_analysis_results r ON r.analysis_id = a.id WHERE a.id = ${id} AND r.metrik = 'wrinkles'`) === '25|4|5|1|11|Baik',
@@ -104,7 +104,7 @@ function payload(over) {
   ok(found.customer && found.customer.nama, 'Cari customer lewat no HP mengembalikan profil dasar — ' + (found.customer && found.customer.nama));
   r = await save(ba, payload({ no_hp: old[1], nama_customer: 'Nama Diperbarui', tanggal_lahir: '', tipe_kulit: '' }));
   const linked = sql(`SELECT CONCAT_WS('|', a.customer_id, c.nama_customer, IFNULL(c.alamat, '')) FROM skin_analyses a JOIN customers c ON c.id = a.customer_id ORDER BY a.id DESC LIMIT 1`).split('|');
-  ok(r.ok && linked[0] === old[0] && linked[1] === 'Nama Diperbarui' && linked[2] === old[2], 'Customer lama: hasil terhubung ke customer yang sama, alamat dari LogBook tetap');
+  ok(r.ok && linked[0] === old[0] && linked[1] === 'NAMA DIPERBARUI' && linked[2] === old[2], 'Customer lama: hasil terhubung ke customer yang sama, alamat dari LogBook tetap');
 
   // ---------------------------------------------------------------- lihat & foto: cakupan
   ok(await status(ba, 'analisis-kulit/lihat/' + id) === 200 && await ba.locator('article img[src*="/analisis-kulit/f/"]').count() === 11

@@ -44,7 +44,7 @@ class Ba_entity extends Regional_master_entity {
 	public function fields()
 	{
 		return array(
-			array('name' => 'nama_lengkap', 'label' => 'Nama lengkap', 'type' => 'text', 'required' => TRUE, 'col' => 'full', 'rules' => 'trim|required|max_length[100]'),
+			array('name' => 'nama_lengkap', 'label' => 'Nama lengkap', 'type' => 'text', 'required' => TRUE, 'col' => 'full', 'upper' => TRUE, 'rules' => 'trim|required|max_length[100]'),
 			array('name' => 'email', 'label' => 'Email (untuk login)', 'type' => 'email', 'required' => TRUE, 'rules' => 'trim|required|valid_email|max_length[150]'),
 			array('name' => 'no_hp', 'label' => 'No. HP', 'type' => 'tel', 'rules' => 'trim|max_length[25]|regex_match[/^[0-9+\-\s]*$/]'),
 			array('name' => 'kota_id', 'label' => 'Kota tugas', 'type' => 'select', 'required' => TRUE, 'options' => array_column($this->master_model->cities(), 'nama_kota', 'id'), 'rules' => 'required|is_natural_no_zero'),

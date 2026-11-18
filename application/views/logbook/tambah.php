@@ -73,7 +73,7 @@ $groups = array(
 					</div>
 					<div>
 						<label for="nama_customer" class="<?= UI_LABEL ?>">Nama customer <span class="text-red-600">*</span></label>
-						<input id="nama_customer" name="nama_customer" type="text" required maxlength="150" class="<?= UI_INPUT ?>" placeholder="Nama lengkap">
+						<input id="nama_customer" name="nama_customer" type="text" required maxlength="150" class="<?= UI_INPUT ?> uppercase" autocapitalize="characters" placeholder="Nama lengkap">
 						<p class="mt-1 hidden text-xs text-red-600" data-error="nama_customer">Nama customer wajib diisi.</p>
 					</div>
 					<div>

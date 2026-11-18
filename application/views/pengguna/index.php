@@ -105,7 +105,7 @@ $actions = '<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#u
 		<div class="grid grid-cols-1 gap-4 px-5 py-4 sm:grid-cols-2">
 			<div class="sm:col-span-2">
 				<label for="u-nama" class="<?= UI_LABEL ?>">Nama lengkap <span class="text-red-600">*</span></label>
-				<input id="u-nama" name="nama_lengkap" type="text" required class="<?= UI_INPUT ?>">
+				<input id="u-nama" name="nama_lengkap" type="text" required class="<?= UI_INPUT ?> uppercase" autocapitalize="characters">
 			</div>
 			<div class="sm:col-span-2">
 				<label for="u-email" class="<?= UI_LABEL ?>">Email <span class="text-red-600">*</span></label>

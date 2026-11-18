@@ -41,6 +41,14 @@ if ( ! function_exists('durasi')){
 	}
 }
 
+if ( ! function_exists('nama_besar')){
+	/** Nama customer / pengguna / toko disimpan HURUF BESAR dengan spasi dirapikan (fitur 7, migrasi 051) */
+	function nama_besar($nama)
+	{
+		return mb_strtoupper(preg_replace('/\s+/u', ' ', trim((string) $nama)), 'UTF-8');
+	}
+}
+
 if ( ! function_exists('normalize_hp')){
 	function normalize_hp($hp)
 	{

@@ -179,7 +179,7 @@ class User_model extends MY_Model {
 	protected function _account_row(array $data)
 	{
 		return array(
-			'nama_lengkap'  => trim($data['nama_lengkap']),
+			'nama_lengkap'  => nama_besar($data['nama_lengkap']),
 			'email'         => strtolower(trim($data['email'])),
 			'role_id'       => (int) $data['role_id'],
 			'kota_id'       => ! empty($data['kota_id']) ? (int) $data['kota_id'] : NULL,

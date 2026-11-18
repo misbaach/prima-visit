@@ -67,7 +67,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(Object.values(pages).every(s => s === 200), 'Hak bawaan Manager Retail: Target, Performa, LogBook terbuka — ' + JSON.stringify(pages));
   await sinta.goto(B + '/logbook');
   const baOptions = await sinta.$$eval('select[name=ba] option', os => os.map(o => o.textContent.trim()));
-  ok(baOptions.includes('Deca Sari') && !baOptions.includes('Ayu Pratiwi'), 'Pantauan BA hanya kota tanpa TL: Deca (Malang) ada, Ayu (Kediri, ada TL) tidak — ' + baOptions.join(', '));
+  ok(baOptions.includes('DECA SARI') && !baOptions.includes('Ayu Pratiwi'), 'Pantauan BA hanya kota tanpa TL: Deca (Malang) ada, Ayu (Kediri, ada TL) tidak — ' + baOptions.join(', '));
   ok(/kota tanpa TL/.test(await sinta.textContent('header')), 'Header halaman pemantauan BA: "Wilayah kota tanpa TL"');
   ok((await sinta.goto(B + '/performa/ba/10')).status() === 404 && (await sinta.goto(B + '/performa/ba/' + ba)).status() === 200, 'Performa: BA kota ber-TL → 404, BA Malang terbuka');
   await sinta.goto(B + '/dashboard');

@@ -16,7 +16,7 @@ $area = $edit['area'];
 		<div class="scrollbar-thin grid grid-cols-1 gap-4 overflow-y-auto px-5 py-4 sm:grid-cols-2">
 			<div class="sm:col-span-2" data-field>
 				<label for="ce-nama" class="<?= UI_LABEL ?>">Nama customer <span class="text-red-600">*</span></label>
-				<input id="ce-nama" name="nama_customer" type="text" maxlength="150" autocomplete="off" class="<?= UI_INPUT ?>">
+				<input id="ce-nama" name="nama_customer" type="text" maxlength="150" autocomplete="off" class="<?= UI_INPUT ?> uppercase" autocapitalize="characters">
 			</div>
 			<div data-field>
 				<label for="ce-hp" class="<?= UI_LABEL ?>">Nomor HP <span class="text-red-600">*</span></label>

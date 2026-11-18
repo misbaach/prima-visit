@@ -54,7 +54,7 @@ $choice = function ($name, $label, array $options) {
 			</div>
 			<div data-field>
 				<label for="nama_customer" class="<?= UI_LABEL ?>">Nama customer <span class="text-red-600">*</span></label>
-				<input id="nama_customer" name="nama_customer" type="text" required maxlength="150" class="<?= UI_INPUT ?>" data-value="nama_customer">
+				<input id="nama_customer" name="nama_customer" type="text" required maxlength="150" class="<?= UI_INPUT ?> uppercase" autocapitalize="characters" data-value="nama_customer">
 			</div>
 			<div data-field>
 				<label for="tanggal_lahir" class="<?= UI_LABEL ?>">Tanggal lahir <span class="text-xs font-normal text-ink-600">(opsional)</span></label>
