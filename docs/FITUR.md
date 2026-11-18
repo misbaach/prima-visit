@@ -143,7 +143,7 @@ Menu **Permohonan Produk**. BA (permission `permohonan.create`) mengajukan surat
 
 ## 4. Stok per toko & kondisi tester
 
-Prinsipnya (migrasi 013): **BA fokus jualan & LogBook, tidak melakukan stock opname.**
+Prinsipnya: **BA fokus jualan & LogBook**; stok berubah otomatis dari LogBook & penerimaan surat. Sejak migrasi 049 BA juga bisa **stok opname Produk Jual** di tokonya (tanpa sample).
 
 - **Produk Jual & Sample punya stok** per toko (tabel `store_stocks`, `Stock_model::STOCKED_TYPES`). Batas minimum diatur per produk dan dicek di tiap toko.
 - **Stok sample** (fitur 4, 18 Nov 2026): bertambah dari **penerimaan surat** (Sesuai / Kurang) dan *Penyesuaian stok* Admin, berkurang saat **dibagikan di LogBook** (riwayat *Dibagikan*). Pembagian **dibatasi stok toko** seperti penjualan: di form LogBook sample stok 0 tidak bisa dipilih ("stok habis"), jumlah maksimal = sisa stok, tombol tambah nonaktif bila semua sample habis; server mengunci stok lalu menolak bila tidak cukup ("… habis — ajukan surat permohonan sample"). BA tidak melakukan opname sample; stok awal diisi Admin lewat *Penyesuaian stok*. Stok Toko punya tab **Sample** (tanpa tombol ubah untuk BA), form surat permohonan menampilkan stok sample saat ini, ekspor *Stok saat ini* memuat kolom *Jenis* (Produk Jual / Sample), dan Data Master Produk menampilkan total stok sample. *Rekap stok* dan peringatan menipis di notifikasi/dashboard masih khusus Produk Jual.
@@ -163,8 +163,9 @@ Prinsipnya (migrasi 013): **BA fokus jualan & LogBook, tidak melakukan stock opn
   | `stok.view` — lihat stok & kondisi tester | BA, TL, Admin | BA: toko kotanya; TL: wilayahnya |
   | `stok.manage` — penyesuaian stok Produk Jual & Sample | **Admin** (migrasi 045, 048) | semua toko |
   | `stok.kondisi_tester` — catat kondisi tester | BA, Admin | BA: toko aktif di kotanya (toko dipilih di halaman Stok, dicek server); Admin: semua toko |
+  | `stok.opname` — stok opname Produk Jual | BA (migrasi 049) | toko aktif di kotanya (dicek server) |
 
-  TL hanya melihat; BA tidak mengubah stok — stok produk jual berkurang otomatis dari LogBook.
+  TL hanya melihat. **Stok opname BA** (migrasi 049, `stok/opname` → `POST stok/simpan_opname`): tombol *Stok opname* di Stok Toko membuka isian banyak produk untuk toko aktifnya — **Produk Jual saja** (sample tidak di-opname BA). BA mengisi hasil hitung fisik; selisih terlihat per baris dan tercatat sumber *Penyesuaian* (label **Stok opname**, catatan *"Stok opname: fisik X, sistem Y. <catatan>"*, catatan opsional). Toko di luar kotanya, sample, atau jumlah minus ditolak server (satu transaksi). Admin membuka `stok/opname` dialihkan ke *Penyesuaian stok*. Di HP bilah *Simpan* menempel di atas menu bawah.
 - **Data Master → Produk untuk Team Leader** hanya memakai toko di wilayahnya (= kota tugas di akun TL): kolom stok, jumlah toko menipis, filter, dan ekspor Excel dihitung dari toko aktif di kota itu. Katalog produk tetap nasional, jadi produk yang belum pernah diisi di toko wilayahnya tampil "Belum ada di wilayah". TL tanpa kota tugas tidak melihat data stok toko mana pun. Admin tetap melihat semua toko.
 - Upgrade dari versi lama (migrasi 003): stok global lama tidak bisa dibagi otomatis, jadi semua toko mulai dari 0 — isi lewat halaman Stok Toko.
 

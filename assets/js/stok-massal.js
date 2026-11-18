@@ -1,5 +1,5 @@
-/* Penyesuaian stok Admin banyak produk sekaligus (views/stok/massal.php, migrasi 048):
- * selisih stok sebenarnya − sistem per baris, ringkasan di bilah bawah, pencarian produk, alasan wajib. */
+/* Isian stok banyak produk sekaligus (views/stok/massal.php): penyesuaian Admin (alasan wajib, migrasi 048) /
+ * stok opname BA (migrasi 049) — selisih isian − sistem per baris, ringkasan di bilah bawah, pencarian produk. */
 document.addEventListener("DOMContentLoaded", function () {
 	var form = document.querySelector('[data-batch-form]');
 	if (!form) return;
@@ -45,7 +45,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 	form.addEventListener('ajax:before', function (e) {
 		if (!filled().length) { e.preventDefault(); showToast('Isi stok sebenarnya minimal satu produk.', true); return; }
-		if (form.catatan.value.trim().length < 5) { e.preventDefault(); showFieldErrors(form, { catatan: 'Tulis alasan penyesuaian (minimal 5 karakter).' }); }
+		if (form.dataset.mode === 'penyesuaian' && form.catatan.value.trim().length < 5) { e.preventDefault(); showFieldErrors(form, { catatan: 'Tulis alasan penyesuaian (minimal 5 karakter).' }); }
 	});
 	form.addEventListener('ajax:done', function (e) { if (e.detail && e.detail.ok && window.markSaved) window.markSaved(); });
 	refresh();

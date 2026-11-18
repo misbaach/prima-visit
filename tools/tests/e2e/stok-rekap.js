@@ -49,7 +49,7 @@ const PREV = sql("SELECT DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m')");
   // ---------------------------------------------------------------- cakupan per role
   const ba = await login('ayu.ba@primaderma.id', { width: 390, height: 844 });
   await ba.goto(B + '/stok');
-  ok(await ba.locator('[data-recap-link]').count() === 1 && await ba.locator('[data-batch-link]').count() === 0, 'BA: tombol Rekap stok ada (tanpa Penyesuaian stok)');
+  ok(await ba.locator('[data-recap-link]').count() === 1 && await ba.locator('[data-batch-link="penyesuaian"]').count() === 0, 'BA: tombol Rekap stok ada (tanpa Penyesuaian stok)');
   let t = await table(ba, 'per=toko');
   ok(same(t, expected(MONTH, 'AND s.kota_id = 1')), `BA: rekap per toko = ${Object.keys(t).length} toko Kediri, angka sama dengan hitungan SQL`);
   ok(await ba.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'HP (390 px): tanpa geser horizontal');
