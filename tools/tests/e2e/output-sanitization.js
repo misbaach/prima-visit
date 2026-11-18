@@ -49,7 +49,7 @@ sql(`UPDATE logbooks l JOIN visits v ON v.id=l.visit_id SET l.topik_edukasi='+cm
   ok((await tl.textContent('main h1 + p')).includes('<b>Ayu</b> Pratiwi'), 'Subjudul surat menampilkan nama sebagai teks apa adanya');
 
   const ba = await login('siti.ba@primaderma.id', { width: 390, height: 844 });
-  for (const u of ['dashboard', 'logbook/tambah', 'analisis-kulit/tambah', 'stok']) {
+  for (const u of ['dashboard', 'logbook/tambah', 'stok']) {
     await ba.goto(B + '/' + u);
     ok(!(await pwned(ba)), `BA /${u}: aman`);
   }

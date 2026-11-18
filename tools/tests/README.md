@@ -34,6 +34,7 @@ bash tools/tests/run.sh e2e smoke security   # hanya suite tertentu
 | Folder | Isi |
 |---|---|
 | `e2e/` | 35 suite: alur surat permohonan (dengan & tanpa Team Leader), keamanan (login, brute force, CSRF, IDOR, header), injeksi (SQL, XSS, path traversal, open redirect), stok & filter, LogBook & ekspor, tanda tangan (gambar & unggah), kunjungan Team Leader & Manager Retail, Admin Wilayah, UI responsif & aksesibilitas (axe), sanitasi output, smoke semua halaman. |
+| `arsip/` | Uji fitur yang sedang diarsipkan — **tidak** dijalankan `run.sh e2e`: `analisis-kulit.js`, `analisis-produk.js` (impor LineVu). Jalankan manual (`node tools/tests/arsip/<file>.js` dengan server uji menyala) setelah fiturnya dibuka kembali. |
 | `perf/` | `speed.js` (ukur kecepatan), `compare.py` (bandingkan dua hasil), `hasil/` (JSON pengukuran), `BASELINE-2026-10-21.md` (baseline & cara membaca). |
 | `regression/` | `snapshot.js`, `exports.js` + `compare-xlsx.php`, `js-check.js`, `sql-audit.php`, `method-stats.php`. |
 | `lib/env.js` | Konfigurasi bersama (URL, database, path PHP/MySQL/Chrome, helper `sql()`), dipakai semua suite. |

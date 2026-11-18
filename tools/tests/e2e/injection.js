@@ -98,7 +98,7 @@ const XSS = 'Uji<img src=x data-pwn onerror=alert(1)>"\'><svg data-pwn onload=al
 
   const pages = [[admin, 'master/kota'], [admin, 'master/retailer'], [admin, 'master/toko'], [admin, 'pengguna'], [admin, 'dashboard'],
     [admin, 'kunjungan-tl/pantau'], [admin, 'permohonan'], [admin, 'permohonan/lihat/' + req], [ba, 'permohonan/lihat/' + req], [tl, 'kunjungan-tl'], [tl, 'dashboard'],
-    [ba, 'logbook/tambah'], [ba, 'analisis-kulit/tambah'], [ba, 'stok']]; // pilihan toko BA memuat toko ber-XSS di kotanya
+    [ba, 'logbook/tambah'], [ba, 'stok']]; // pilihan toko BA memuat toko ber-XSS di kotanya
   const rendered = [], shown = [];
   for (const [p, u] of pages) {
     await p.goto(B + '/' + u); await p.waitForTimeout(150);

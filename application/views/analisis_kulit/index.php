@@ -1,9 +1,17 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
-/** Satu baris per customer (pemeriksaan terakhir). Variabel: $rows, $f (q), $total (jumlah customer), $page_no, $pages, $can_import */
+/** Satu baris per customer (pemeriksaan terakhir). Variabel: $rows, $f (q), $total (jumlah customer), $page_no, $pages, $can_import,
+ *  $arsip (fitur 8: impor ditutup, data lama hanya dibaca) */
 $actions = $can_import ? '<a href="'.site_url('analisis-kulit/tambah').'" class="'.UI_BTN_PRIMARY.'">'.icon('upload', 'h-4 w-4').' Impor laporan LineVu</a>' : '';
 ?>
 
-<?= page_header('Analisis Kulit', 'Kondisi kulit terakhir tiap customer. Buka untuk detail & perbandingan.', $actions) ?>
+<?= page_header('Analisis Kulit', $arsip ? 'Arsip hasil analisis kulit sebelumnya — hanya untuk dibaca.' : 'Kondisi kulit terakhir tiap customer. Buka untuk detail & perbandingan.', $actions) ?>
+
+<?php if ($arsip): ?>
+	<div class="mb-6 flex items-start gap-2 rounded-lg bg-line-100 px-4 py-3 text-sm text-ink-700" data-arsip>
+		<?= icon('info', 'mt-0.5 h-4 w-4 shrink-0 text-ink-500') ?>
+		<span><b class="font-medium text-ink-900">Diarsipkan.</b> Impor laporan LineVu dinonaktifkan sampai alatnya siap. Hasil yang sudah tersimpan tetap bisa dibuka di bawah.</span>
+	</div>
+<?php endif; ?>
 
 <section class="<?= UI_CARD ?>">
 	<form method="get" action="<?= site_url('analisis-kulit') ?>" class="flex flex-col gap-2 border-b border-line-200 p-4 sm:flex-row">
@@ -17,7 +25,7 @@ $actions = $can_import ? '<a href="'.site_url('analisis-kulit/tambah').'" class=
 
 	<?php if ( ! $rows): ?>
 		<?= $f['q'] !== '' ? empty_state('Tidak ditemukan', 'Tidak ada hasil analisis untuk pencarian ini.', 'search')
-			: empty_state('Belum ada hasil analisis', $can_import ? 'Impor laporan PDF dari mesin LineVu untuk memulai.' : 'Hasil analisis yang diinput BA akan muncul di sini.', 'sparkles') ?>
+			: empty_state('Belum ada hasil analisis', $can_import ? 'Impor laporan PDF dari mesin LineVu untuk memulai.' : ($arsip ? 'Tidak ada hasil analisis yang tersimpan.' : 'Hasil analisis yang diinput BA akan muncul di sini.'), 'sparkles') ?>
 	<?php else: ?>
 	<div class="<?= UI_TABLE_WRAP ?>" tabindex="0" role="region" aria-label="Daftar customer analisis kulit">
 		<table data-cards class="min-w-full divide-y divide-line-100 text-sm">

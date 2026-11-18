@@ -332,6 +332,8 @@ Pengukuran kecepatan rutin (sebelum/sesudah optimasi) memakai `tools/tests/perf/
 
 ## 11. Analisis kulit (LineVu)
 
+> **Diarsipkan (fitur 8, migrasi 052, 18 Nov 2026):** alat LineVu belum siap, jadi **impor ditutup** — `Analisis_kulit::IMPORT_OPEN = FALSE`: menu & tombol impor hilang, halaman impor 404, simpan / cari customer 410 (*"Analisis Kulit diarsipkan …"*). Izin `analisis_kulit.import` dicabut dari semua role & akun (barisnya tetap, berlabel *diarsipkan*); baca & hapus hanya Admin (`analisis_kulit.view_all`, `analisis_kulit.delete`). Admin tetap membuka daftar (berlabel arsip), detail, perbandingan & foto data lama, serta tautan dari Data Customer. **Membuka kembali:** ubah `IMPORT_OPEN` ke TRUE, beri lagi izin impor (mis. BA) di halaman Permission, lalu jalankan uji di `tools/tests/arsip/` (dipindah dari `e2e/`). Uraian di bawah menjelaskan fitur saat masih aktif.
+
 Hasil pemeriksaan mesin cek kulit **LineVu** disimpan per customer (migrasi 024–027). Menu *Analisis Kulit* di grup Utama.
 
 - **Hak akses**: `analisis_kulit.import` (bawaan **BA & Admin**) — impor laporan & melihat hasil **di kotanya** + yang diinputnya sendiri (migrasi 026), sehingga customer yang datang lagi tetap bisa dibandingkan walau dilayani BA lain; `analisis_kulit.view_all` (bawaan **Admin**) — melihat semua hasil. Kota analisis (`skin_analyses.kota_id`) = kota toko kunjungan saat input, atau kota pembuat bila tanpa toko. Detail/foto/riwayat di luar cakupan → 404.
