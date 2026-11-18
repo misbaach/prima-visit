@@ -36,8 +36,48 @@ class Customer extends MY_Controller {
 	{
 		$c = $this->customer_model->find($id);
 		if ( ! $c) show_404();
-		$this->render('customer/lihat', array('c' => $c, 'can_analysis' => $this->can_any(array('analisis_kulit.import', 'analisis_kulit.view_all')))
+		$this->render('customer/lihat', array('c' => $c, 'can_analysis' => $this->can_any(array('analisis_kulit.import', 'analisis_kulit.view_all')), 'edit' => $this->_edit_data($c))
 			+ $this->customer_model->overview($c['id']), array('title' => $c['nama_customer'], 'active' => 'customer', 'breadcrumbs' => array('Data Customer' => 'customer', $c['kode'] => NULL)));
+	}
+
+	/** Perbaikan data customer oleh Admin (fitur 6): nama, no HP, gender, tanggal lahir, alamat — di form LogBook terkunci */
+	public function ubah($id = 0)
+	{
+		$this->require_perm('customer.edit');
+		$this->require_post();
+		if ( ! $this->customer_model->find($id)) show_404();
+		if ( ! $this->validate($this->_edit_rules())) return;
+		$this->customer_model->update_profile($id, $this->input->post(array('nama_customer', 'no_hp', 'gender', 'tanggal_lahir', 'alamat', 'kecamatan_kode')));
+		$this->json_ok('Data customer diperbarui.', array('reload' => TRUE));
+	}
+
+	public function _valid_district_or_empty($kode)
+	{
+		$this->load->model('area_model');
+		if ($kode === NULL || $kode === '' || $this->area_model->district($kode)) return TRUE;
+		$this->form_validation->set_message('_valid_district_or_empty', 'Pilih kecamatan dari daftar.');
+		return FALSE;
+	}
+
+	protected function _edit_rules()
+	{
+		return array(
+			'nama_customer'  => array('Nama customer', 'trim|required|max_length[150]'),
+			'no_hp'          => array('Nomor HP', 'trim|required|max_length[25]|callback__valid_phone'),
+			'gender'         => array('Gender', 'in_list['.implode(',', Customer_model::GENDERS).']'),
+			'tanggal_lahir'  => array('Tanggal lahir', 'callback__valid_birth_date'),
+			'alamat'         => array('Detail alamat', 'trim|max_length[255]'),
+			'kecamatan_kode' => array('Kecamatan', 'callback__valid_district_or_empty'),
+		);
+	}
+
+	/** Isian awal modal "Ubah data" (Admin): wilayah tersimpan + daftar provinsi */
+	protected function _edit_data(array $c)
+	{
+		if ( ! $this->can('customer.edit')) return NULL;
+		$this->load->model('area_model');
+		$area = $c['kecamatan_kode'] ? $this->area_model->district($c['kecamatan_kode']) : NULL;
+		return array('provinsi' => $this->area_model->provinces(), 'area' => $area);
 	}
 
 	public function export()

@@ -1,6 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Detail customer. Variabel: $c (Customer_model::find), $favorit, $toko (Customer_model::stores_of), $riwayat (Logbook_model::for_customer), $analisis (jumlah), $can_analysis
+ * Detail customer. Variabel: $c (Customer_model::find), $favorit, $toko (Customer_model::stores_of), $riwayat (Logbook_model::for_customer), $analisis (jumlah), $can_analysis,
+ *           $edit (Admin — izin customer.edit: data modal "Ubah data", NULL bila tidak berhak)
  */
 $num  = function ($v) { return number_format((float) $v, 0, ',', '.'); };
 $fact = function ($label, $value) {
@@ -24,7 +25,12 @@ $needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['k
 			<?php if ($c['gender']): ?><span><?= html_escape($c['gender']) ?><?= $c['umur'] !== NULL ? ' · '.$c['umur'].' tahun' : '' ?></span><?php endif; ?>
 		</p>
 	</div>
-	<div class="flex shrink-0 flex-wrap items-center gap-2"><?= status_badge($c['status']) ?><?= back_button() ?></div>
+	<div class="flex shrink-0 flex-wrap items-center gap-2"><?= status_badge($c['status']) ?>
+		<?php if ($edit): ?>
+			<button type="button" class="<?= UI_BTN ?>" data-modal-open="#customer-edit-modal" data-customer-edit-open
+				data-fill="<?= json_attr(array('nama_customer' => $c['nama_customer'], 'no_hp' => format_hp($c['no_hp']), 'gender' => (string) $c['gender'], 'tanggal_lahir' => (string) $c['tanggal_lahir'], 'alamat' => (string) $c['alamat'])) ?>"><?= icon('pencil', 'h-4 w-4') ?> Ubah data</button>
+		<?php endif; ?>
+		<?= back_button() ?></div>
 </section>
 
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">
@@ -171,3 +177,5 @@ $needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['k
 		<?php endif; ?>
 	</section>
 </div>
+
+<?php if ($edit): $this->load->view('customer/_ubah', array('c' => $c, 'edit' => $edit)); ?><?= page_script('customer-ubah') ?><?php endif; ?>

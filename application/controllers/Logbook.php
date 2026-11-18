@@ -65,6 +65,7 @@ class Logbook extends MY_Controller {
 	{
 		$this->require_perm('logbook.create');
 		$this->require_post();
+		$_POST = array_merge($_POST, $this->customer_model->locked_input((string) $this->input->post('no_hp')));   // customer lama: profil terkunci (fitur 6)
 		if ( ! $this->validate($this->_form_rules())) return;
 		$items  = $this->input->post('items');
 		$result = $this->_create_with_photo(is_array($items) ? $items : array());
