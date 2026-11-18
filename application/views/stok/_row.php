@@ -3,7 +3,7 @@
  * Satu baris produk di daftar stok toko (ringkas: ±2 baris di HP). Dirender ulang setelah simpan stok / kondisi tester.
  * Variabel: $p (Stock_model::store_items), $store (minimal id), $can_adjust (stok.manage), $can_tester (stok.kondisi_tester), $tester_options
  *
- * Produk Jual: jumlah stok + status (minus = data lama sebelum penjualan dibatasi stok → perlu stok opname); diubah lewat
+ * Produk Jual & Sample: jumlah stok + status (minus = data lama sebelum penjualan dibatasi stok → perlu stok opname); diubah lewat
  * halaman Barang masuk / Stok opname (Stok::masuk / opname), bukan per baris. Tester: tanpa stok — hanya kondisi (isi, wadah, kualitas).
  */
 $tester = $p['jenis'] === 'Tester';
@@ -33,7 +33,7 @@ $cari = mb_strtolower($p['kode_barang'].' '.$p['nama_produk']);
 					<?php endif; ?>
 				</div>
 			<?php else: ?>
-				<p class="mt-0.5 text-xs text-ink-600" data-stock-meta>Terjual 7 hari: <?= $p['terpakai'] ?> · batas min. <?= $p['batas_stok_minimum'] ?></p>
+				<p class="mt-0.5 text-xs text-ink-600" data-stock-meta><?= $p['jenis'] === 'Sample' ? 'Dibagikan' : 'Terjual' ?> 7 hari: <?= $p['terpakai'] ?> · batas min. <?= $p['batas_stok_minimum'] ?></p>
 				<?php if ($p['stok'] < 0): ?>
 					<p class="mt-1 text-xs font-medium text-brand-peach-800" data-selisih>Stok minus <?= -$p['stok'] ?> <?= html_escape($p['satuan']) ?> (data lama) — perlu stok opname.</p>
 				<?php endif; ?>

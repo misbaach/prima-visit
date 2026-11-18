@@ -19,7 +19,7 @@ class Stok extends MY_Controller {
 		'catatan'    => array('Catatan', 'trim|max_length[200]'),
 	);
 	const RECAP_FIELDS = array('Stok Awal', 'Masuk', 'Terjual', 'Penyesuaian Opname', 'Stok Akhir');
-	const STOCK_EXPORT_HEADER = array('Toko', 'Kota', 'Retailer', 'Kode Barang', 'Produk', 'Satuan', 'Stok', 'Batas Minimum', 'Status');
+	const STOCK_EXPORT_HEADER = array('Toko', 'Kota', 'Retailer', 'Jenis', 'Kode Barang', 'Produk', 'Satuan', 'Stok', 'Batas Minimum', 'Status');
 	const MOVES_EXPORT_HEADER = array('Waktu', 'Toko', 'Kota', 'Kode Barang', 'Produk', 'Jenis', 'Masuk', 'Keluar', 'Rujukan', 'Dicatat Oleh', 'Catatan');
 	const RECAP_MONTHS = 24;
 
@@ -105,7 +105,7 @@ class Stok extends MY_Controller {
 		$this->xlsx('rekap_stok_'.$f['group'].'_'.$f['bulan'], $this->_recap_header($f['group']), $rows, 'Rekap Stok');
 	}
 
-	/** Stok Produk Jual saat ini per toko & produk — mengikuti filter kota/toko/produk halaman Rekap */
+	/** Stok Produk Jual & Sample saat ini per toko & produk — mengikuti filter kota/toko/produk halaman Rekap */
 	public function stok_export()
 	{
 		$this->require_perm('stok.view');
@@ -140,14 +140,14 @@ class Stok extends MY_Controller {
 	protected function _stock_row(array $s)
 	{
 		$status = (int) $s['stok'] <= 0 ? 'Habis' : ((int) $s['stok'] <= (int) $s['minimum'] ? 'Menipis' : 'Aman');
-		return array($s['nama_toko'], $s['nama_kota'], $s['nama_retailer'], $s['kode_barang'], $s['nama_produk'], $s['satuan'], (int) $s['stok'], (int) $s['minimum'], $status);
+		return array($s['nama_toko'], $s['nama_kota'], $s['nama_retailer'], $s['jenis'] === 'Jual' ? 'Produk Jual' : $s['jenis'], $s['kode_barang'], $s['nama_produk'], $s['satuan'], (int) $s['stok'], (int) $s['minimum'], $status);
 	}
 
 	protected function _move_row(array $m)
 	{
 		$in  = $m['jenis_pergerakan'] === 'Masuk';
 		$ref = $m['sumber'] === 'LogBook' ? 'LogBook #'.$m['referensi_id'] : ($m['surat_nomor'] ? 'Surat '.$m['surat_nomor'] : '');
-		return array(substr($m['waktu'], 0, 16), $m['nama_toko'], $m['nama_kota'], $m['kode_barang'], $m['nama_produk'], Stock_model::MOVEMENT_LABELS[$m['sumber']],
+		return array(substr($m['waktu'], 0, 16), $m['nama_toko'], $m['nama_kota'], $m['kode_barang'], $m['nama_produk'], Stock_model::movement_label($m['sumber'], $m['jenis']),
 			$in ? (int) $m['jumlah'] : '', $in ? '' : (int) $m['jumlah'], $ref, $m['oleh'], (string) $m['catatan']);
 	}
 
@@ -175,7 +175,7 @@ class Stok extends MY_Controller {
 	protected function _batch_data($jenis, array $stores, $store_id)
 	{
 		return array('jenis' => $jenis, 'judul' => self::BATCH_TITLES[$jenis], 'stores' => $stores, 'store' => $stores[$store_id],
-			'items' => $this->stock_model->store_items($store_id, array(Stock_model::STOCKED_TYPE)));
+			'items' => $this->stock_model->store_items($store_id, Stock_model::STOCKED_TYPES));
 	}
 
 	protected function _batch_message(array $result, $jenis)
@@ -282,7 +282,7 @@ class Stok extends MY_Controller {
 		$jenis  = $this->input->get('jenis');
 		$status = $this->input->get('status');
 		return array(
-			'jenis'  => in_array($jenis, array('Tester', 'Jual'), TRUE) ? $jenis : $default_tab,
+			'jenis'  => in_array($jenis, array('Tester', 'Jual', 'Sample'), TRUE) ? $jenis : $default_tab,
 			'status' => in_array($status, self::FILTER_STATUSES, TRUE) ? self::LEGACY_STATUSES[$status] ?? $status : ($this->input->get('perhatian') === '1' ? 'perhatian' : ''),
 			'q'      => mb_substr(trim((string) $this->input->get('q')), 0, 60),
 		);

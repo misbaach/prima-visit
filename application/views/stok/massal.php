@@ -1,6 +1,6 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Barang masuk / stok opname banyak Produk Jual sekaligus (Stok::masuk, Stok::opname → Stok::simpan_massal). Skrip: assets/js/stok-massal.js.
+ * Barang masuk / stok opname banyak Produk Jual & Sample sekaligus (Stok::masuk, Stok::opname → Stok::simpan_massal). Skrip: assets/js/stok-massal.js.
  * Variabel: $jenis (Stock_model::INBOUND | STOCK_TAKE), $judul, $stores, $store, $items (Produk Jual toko + stok sekarang),
  * Kiriman dari surat permohonan dicatat lewat halaman surat (Catat penerimaan), bukan di sini.
  */
@@ -9,7 +9,7 @@ $other = $masuk ? array('stok/opname', 'Stok opname', 'adjust') : array('stok/ma
 ?>
 
 <?= page_header($judul, $masuk
-	? 'Isi jumlah produk yang datang saja, lalu simpan sekali.'
+	? 'Isi jumlah produk jual / sample yang datang saja, lalu simpan sekali.'
 	: 'Isi hasil hitung fisik. Produk yang dikosongkan tidak diubah.',
 	'<a href="'.site_url($other[0]).'?toko='.$store['id'].'" class="'.UI_BTN.'">'.icon($other[2], 'h-4 w-4').' '.$other[1].'</a>') ?>
 
@@ -29,7 +29,7 @@ $other = $masuk ? array('stok/opname', 'Stok opname', 'adjust') : array('stok/ma
 
 	<section class="<?= UI_CARD ?>">
 		<div class="sticky top-16 z-10 space-y-2 rounded-t-lg border-b border-line-200 bg-white px-4 py-3 sm:px-5">
-			<h2 class="text-base font-semibold text-ink-900"><?= count($items) ?> Produk Jual di <?= html_escape($store['nama_toko']) ?></h2>
+			<h2 class="text-base font-semibold text-ink-900"><?= count($items) ?> Produk Jual &amp; Sample di <?= html_escape($store['nama_toko']) ?></h2>
 			<div class="relative">
 				<label for="massal-cari" class="sr-only">Cari produk</label>
 				<span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-500" aria-hidden="true"><?= icon('search', 'h-4 w-4') ?></span>
@@ -37,10 +37,13 @@ $other = $masuk ? array('stok/opname', 'Stok opname', 'adjust') : array('stok/ma
 			</div>
 		</div>
 		<?php if ( ! $items): ?>
-			<?= empty_state('Belum ada Produk Jual aktif', 'Tambahkan produk di Data Master → Produk.', 'cube') ?>
+			<?= empty_state('Belum ada Produk Jual / Sample aktif', 'Tambahkan produk di Data Master → Produk.', 'cube') ?>
 		<?php else: ?>
 		<ul class="divide-y divide-line-100" data-batch-rows>
-			<?php foreach ($items as $p): ?>
+			<?php $head = NULL; foreach ($items as $p): ?>
+				<?php if ($p['jenis'] !== $head): $head = $p['jenis']; ?>
+					<li class="bg-paper px-4 py-2 text-xs font-semibold uppercase tracking-wide text-ink-600 sm:px-5" data-batch-head><?= $head === 'Jual' ? 'Produk Jual' : 'Sample' ?></li>
+				<?php endif; ?>
 				<li class="grid grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-3 transition-colors sm:px-5" data-batch-row data-stok="<?= $p['stok'] ?>" data-q="<?= html_escape(mb_strtolower($p['kode_barang'].' '.$p['nama_produk'])) ?>" data-field>
 					<label for="jml-<?= $p['id'] ?>" class="min-w-0 cursor-pointer">
 						<span class="block text-sm font-medium text-ink-900"><span class="mr-1 font-mono text-xs font-normal text-ink-600"><?= html_escape($p['kode_barang']) ?></span><?= html_escape(nama_ringkas($p['nama_produk'])) ?></span>

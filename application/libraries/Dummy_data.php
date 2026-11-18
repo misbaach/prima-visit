@@ -301,7 +301,7 @@ class Dummy_data {
 		$id = 1;
 		foreach ($this->logbooks as $lb){
 			foreach ($lb['items'] as $it){
-				if ($it['jenis_item'] !== 'Purchase'){
+				if ( ! in_array($it['jenis_item'], array('Purchase', 'Sample'), TRUE)){   // sample yang dibagikan juga mengurangi stok (fitur 4)
 					continue;
 				}
 				$this->stock_movements[] = array(
@@ -344,13 +344,12 @@ class Dummy_data {
 			foreach ($this->products as $p){
 				if ( ! $p['status_aktif']) continue;
 				$key = $s['id'].'-'.$p['id'];
-				if ($p['jenis'] !== 'Jual' && isset($fixed[$key])) continue;
-				if (isset($fixed[$key])){
-					$stok = $fixed[$key];
+				if ($p['jenis'] === 'Sample'){   // stok sample per toko (fitur 4): cukup banyak agar LogBook demo & uji bisa membagikan sample
+					$stok = 150 + (isset($fixed[$key]) ? $fixed[$key] : (mt_rand(0, 9) < 2 ? mt_rand(0, 5) : mt_rand(10, 45)));
 				}
-				elseif ($p['jenis'] === 'Sample'){
-					mt_rand(0, 9) < 2 ? mt_rand(0, 5) : mt_rand(10, 45);
-					continue;
+				elseif ($p['jenis'] !== 'Jual' && isset($fixed[$key])) continue;
+				elseif (isset($fixed[$key])){
+					$stok = $fixed[$key];
 				}
 				elseif ($p['jenis'] === 'Tester'){
 					mt_rand(0, 9) < 1 ? 0 : mt_rand(1, 3);

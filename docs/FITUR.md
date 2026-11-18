@@ -136,7 +136,7 @@ Menu **Permohonan Produk**. BA (permission `permohonan.create`) mengajukan surat
 - **Penerimaan & review per produk** (migrasi 046, fitur 2): persetujuan tidak menambah stok. Saat kiriman sampai, **BA pemohon** membuka surat → kartu *Kiriman sudah sampai?* → **Catat penerimaan** (modal, `POST permohonan/terima/<id>`, `Request_receipt_model`, sekali saja). Admin bisa mewakili; surat Tester & Sample juga boleh dicatat **Team Leader** (sering mengantar sendiri).
   - Tiap produk wajib dipilih kondisinya (tombol *Semua sesuai* untuk mempercepat): **Sesuai** — diterima sejumlah surat; **Kurang** — isi jumlah yang benar-benar diterima (0 … jumlah − 1, keterangan opsional); **Rusak / ditolak** — tidak diterima, alasan wajib. Disimpan di `stock_request_items.kondisi_terima / jumlah_diterima / alasan_terima`.
   - **Catatan** (opsional) dan **foto kiriman** per surat (`stock_requests.catatan_terima / foto_terima`, WebP lewat `Photo_upload`); foto **wajib bila ada produk kurang / rusak**. Semua kesalahan ditandai per produk sekaligus; tidak ada yang tersimpan bila ada yang salah (satu transaksi).
-  - **Stok**: Produk Jual yang diterima langsung menambah stok toko sebagai *Barang masuk* yang merujuk surat (`stock_movements.referensi_id`, riwayat stok menulis *Surat …*) — Sesuai = jumlah surat, Kurang = jumlah diterima, Rusak = tidak menambah. Sample belum punya stok (menyusul).
+  - **Stok**: Produk Jual & Sample yang diterima langsung menambah stok toko sebagai *Barang masuk* yang merujuk surat (`stock_movements.referensi_id`, riwayat stok menulis *Surat …*) — Sesuai = jumlah surat, Kurang = jumlah diterima, Rusak = tidak menambah.
   - Hasilnya tampil di kartu **Hasil penerimaan** (kondisi, jumlah diterima / surat, alasan, catatan, foto), linimasa (*Dicatat … · 2 sesuai, 1 kurang*), kartu Lampiran (*Foto kiriman diterima*), dan ekspor surat (kolom *Kondisi diterima*, *Jumlah diterima*, *Alasan rusak / kurang*, *Catatan penerimaan*).
   - BA diingatkan: notifikasi & badge menu *N surat sudah disetujui — catat penerimaan*, dan baris surat di daftarnya ditandai dengan tombol **Catat penerimaan**.
   - Surat lama yang sudah diterima sebelum migrasi 046 dianggap *Sesuai* (Produk Jual: jumlah barang masuk yang merujuk surat itu).
@@ -145,8 +145,8 @@ Menu **Permohonan Produk**. BA (permission `permohonan.create`) mengajukan surat
 
 Prinsipnya (migrasi 013): **BA fokus jualan & LogBook, tidak melakukan stock opname.**
 
-- **Hanya Produk Jual yang punya stok** per toko (tabel `store_stocks`). Batas minimum diatur per produk dan dicek di tiap toko.
-- **Sample tidak dicatat stoknya** — jumlah sample yang dibagikan tetap tercatat di LogBook (untuk laporan).
+- **Produk Jual & Sample punya stok** per toko (tabel `store_stocks`, `Stock_model::STOCKED_TYPES`). Batas minimum diatur per produk dan dicek di tiap toko.
+- **Stok sample** (fitur 4, 18 Nov 2026): bertambah dari **penerimaan surat** (Sesuai / Kurang) dan *Barang masuk* Admin, berkurang saat **dibagikan di LogBook** (riwayat *Dibagikan*). Pembagian **dibatasi stok toko** seperti penjualan: di form LogBook sample stok 0 tidak bisa dipilih ("stok habis"), jumlah maksimal = sisa stok, tombol tambah nonaktif bila semua sample habis; server mengunci stok lalu menolak bila tidak cukup ("… habis — ajukan surat permohonan sample"). BA tidak melakukan opname sample; stok awal diisi Admin lewat *Barang masuk* / *Stok opname*. Stok Toko punya tab **Sample** (tanpa tombol ubah untuk BA), form surat permohonan menampilkan stok sample saat ini, ekspor *Stok saat ini* memuat kolom *Jenis* (Produk Jual / Sample), dan Data Master Produk menampilkan total stok sample. *Rekap stok* dan peringatan menipis di notifikasi/dashboard masih khusus Produk Jual.
 - **Tester tidak punya stok** — yang dicatat kondisinya oleh BA. Semua tester aktif bisa dicobakan di LogBook, kecuali yang kondisi isinya tercatat **Habis** di toko itu.
 - Saat LogBook disimpan (satu transaksi), **produk dibeli** mengurangi stok toko. **Penjualan tidak boleh melebihi stok** (v15, mencegah stok minus): di form LogBook produk jual yang stoknya 0 tidak bisa dipilih ("stok habis", diletakkan di bawah), jumlah maksimal = sisa stok, dan server mengunci baris stok lalu menolak bila stok tidak cukup (mis. terjual BA lain saat form terbuka — form langsung menampilkan stok terbaru). Bila semua produk jual habis, tombol tambah produk dibeli nonaktif dengan penjelasan. Stok yang terlanjur minus dari data lama tetap ditandai **"perlu stok opname"** untuk Admin.
 - **Admin** (sejak migrasi 045; sebelumnya Admin Wilayah) cukup dua aksi, masing-masing di **halaman isian banyak produk sekaligus** (`stok/masuk`, `stok/opname` → `POST stok/simpan_massal`, satu transaksi; `Stock_model::adjust_many`):
@@ -159,7 +159,7 @@ Prinsipnya (migrasi 013): **BA fokus jualan & LogBook, tidak melakukan stock opn
   | Permission | Default | Cakupan |
   |---|---|---|
   | `stok.view` — lihat stok & kondisi tester | BA, TL, Admin | BA: toko kotanya; TL: wilayahnya |
-  | `stok.manage` — barang masuk & stok opname Produk Jual | **Admin** (migrasi 045) | semua toko |
+  | `stok.manage` — barang masuk & stok opname Produk Jual & Sample | **Admin** (migrasi 045) | semua toko |
   | `stok.kondisi_tester` — catat kondisi tester | BA, Admin | BA: toko aktif di kotanya (toko dipilih di halaman Stok, dicek server); Admin: semua toko |
 
   TL hanya melihat; BA tidak mengubah stok — stok produk jual berkurang otomatis dari LogBook.

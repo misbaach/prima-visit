@@ -66,11 +66,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(/No\s+Nama Produk/.test(itemTable) && !/Kode/.test(itemTable) && !/(SM|TS)-\d{3}/.test(itemTable), 'Surat Tester/Sample: tanpa kolom Kode');
 
   const jual = 1;
-  ok(sql("SELECT COUNT(*) FROM store_stocks ss JOIN products p ON p.id=ss.produk_id WHERE p.jenis<>'Jual'") === '0', 'Hanya Produk Jual yang punya stok (Tester & Sample tidak)');
+  ok(sql("SELECT COUNT(*) FROM store_stocks ss JOIN products p ON p.id=ss.produk_id WHERE p.jenis='Tester'") === '0' && +sql("SELECT COUNT(*) FROM store_stocks ss JOIN products p ON p.id=ss.produk_id WHERE p.jenis='Sample'") > 0,
+    'Produk Jual & Sample punya stok per toko; Tester tidak (fitur 4)');
   await ba.goto(B + '/stok');
   ok(await ba.locator('[data-modal-open="#stock-modal"]').count() === 0 && await ba.locator('[data-modal-open="#tester-modal"]').count() === 12 && /catat kondisi tester/.test(await ba.textContent('main')),
     'BA (toko terakhirnya): tanpa tombol stok, tombol "Catat kondisi" di 12 tester');
-  ok(await ba.locator('[data-filter-jenis=Sample]').count() === 0 && await ba.locator('#stock-table [data-row][data-f-jenis=Sample]').count() === 0, 'Halaman Stok tanpa Sample (tab & baris)');
+  ok(await ba.locator('[data-filter-jenis=Sample]').count() === 1 && await ba.locator('#stock-table [data-row][data-f-jenis=Sample]').count() === +sql("SELECT COUNT(*) FROM products WHERE jenis='Sample' AND status_aktif=1")
+    && /Dibagikan 7 hari/.test(await ba.textContent('#stock-table [data-row][data-f-jenis=Sample]')), 'Halaman Stok: tab Sample (stok per sample, "Dibagikan 7 hari")');
   await ba.click('[data-filter-jenis=Tester]');
   const testerRows = await ba.$$eval('#stock-table [data-row][data-f-jenis=Tester]', rs => rs.map(r => ({ qty: !!r.querySelector('.text-lg'), status: r.dataset.fStatus, bar: !!r.querySelector('[role=img]') })));
   ok(testerRows.length === 12 && testerRows.every(t => !t.qty && !t.bar && ['Baik', 'Kurang baik', 'Belum dicek'].includes(t.status)), 'Baris tester tanpa jumlah & bilah stok; status Baik / Kurang baik / Belum dicek');
@@ -104,9 +106,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const nMov = sql('SELECT COUNT(*) FROM stock_movements');
   r = await post(aw, 'stok/simpan', { store_id: store, produk_id: jual, jenis: 'Stok Opname', jumlah: s0 - 3 });
   ok(r.ok && /sudah sesuai/.test(r.message) && sql('SELECT COUNT(*) FROM stock_movements') === nMov, 'Stok opname tanpa selisih: "sudah sesuai", tidak ada riwayat baru');
+  const sm0 = +sql(`SELECT IFNULL((SELECT stok FROM store_stocks WHERE store_id=${store} AND produk_id=${sample}), 0)`);
   r = await post(aw, 'stok/simpan', { store_id: store, produk_id: sample, jenis: 'Penambahan Manual', jumlah: 5 });
   const rT = await post(aw, 'stok/simpan', { store_id: store, produk_id: tester, jenis: 'Penambahan Manual', jumlah: 1 });
-  ok(!r.ok && !rT.ok && /hanya dicatat untuk Produk Jual/.test(r.message), 'Stok Sample & Tester tidak bisa diubah (hanya Produk Jual)');
+  ok(r.ok && +sql(`SELECT stok FROM store_stocks WHERE store_id=${store} AND produk_id=${sample}`) === sm0 + 5 && !rT.ok && /Produk Jual dan Sample/.test(rT.message), 'Admin bisa menambah stok Sample (+5); Tester tidak punya stok');
   r = await post(aw, 'stok/simpan', { store_id: 5, produk_id: jual, jenis: 'Penambahan Manual', jumlah: 1 });
   ok(r.ok, 'Admin (nasional) bisa mengubah stok toko kota mana pun (Bandung)');
   await aw.goto(B + '/stok');
@@ -127,8 +130,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     'Beli 3 saat stok 1: ditolak server ("tinggal 1"), stok & LogBook tidak berubah');
   r = await post(ba, 'logbook/simpan', lbData(1));
   ok(r.ok && +sql(`SELECT stok FROM store_stocks WHERE store_id=${store} AND produk_id=${jual}`) === 0, 'Beli 1 saat stok 1: tersimpan, stok jadi 0 (tidak minus)');
-  ok(sql(`SELECT COUNT(*) FROM store_stocks WHERE store_id=${store} AND produk_id=${sample}`) === nSampleRows && sql(`SELECT COUNT(*) FROM stock_movements WHERE referensi_id=${r.id} AND produk_id=${sample}`) === '0',
-    'Sample di LogBook hanya tercatat jumlahnya (tanpa stok/riwayat stok)');
+  ok(sql(`SELECT CONCAT(jenis_pergerakan, ':', jumlah, ':', sumber) FROM stock_movements WHERE referensi_id=${r.id} AND produk_id=${sample}`) === 'Keluar:5:LogBook' && nSampleRows === '1',
+    'Sample di LogBook mengurangi stok sample toko (riwayat "LogBook" keluar 5)');
   r = await post(ba, 'logbook/simpan', lbData(1));
   ok(!r.ok && /habis/.test(r.message), 'Stok 0: produk tidak bisa dijual ("habis")');
   sql(`UPDATE store_stocks SET stok=-2 WHERE store_id=${store} AND produk_id=${jual}`);

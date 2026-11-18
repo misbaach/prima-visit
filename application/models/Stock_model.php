@@ -8,6 +8,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class Stock_model extends MY_Model {
 
 	const STOCKED_TYPE = 'Jual';
+	/** Jenis yang punya stok per toko: Produk Jual & Sample (fitur 4); Tester hanya dicatat kondisinya */
+	const STOCKED_TYPES = array('Jual', 'Sample');
 	const INBOUND    = 'Penambahan Manual';
 	const STOCK_TAKE = 'Stok Opname';
 	const MOVEMENT_LABELS = array(self::INBOUND => 'Barang masuk', 'Penyesuaian' => 'Stok opname', 'LogBook' => 'Terjual');
@@ -24,7 +26,7 @@ class Stock_model extends MY_Model {
 		$this->load->model(array('tester_condition_model', 'master_model'));
 	}
 
-	public function store_items($store_id, array $jenis = array('Jual', 'Tester'))
+	public function store_items($store_id, array $jenis = array('Jual', 'Sample', 'Tester'))
 	{
 		$rows = $this->_store_items_query((int) $store_id, $jenis)->get()->result_array();
 		return array_map(array($this, '_store_item'), $rows);
@@ -120,7 +122,7 @@ class Stock_model extends MY_Model {
 	 */
 	public function attention($store_id, $limit = 3)
 	{
-		$items  = $this->store_items($store_id);
+		$items  = $this->store_items($store_id, array('Jual', 'Tester'));
 		$groups = array('Jual' => array(), 'Tester' => array());
 		foreach ($items as $item){
 			if ($item['perhatian']) $groups[$item['jenis']][] = $item;
@@ -155,21 +157,13 @@ class Stock_model extends MY_Model {
 	 */
 	public function logbook_products($store_id)
 	{
-		$options = array('Tester' => array(), 'Sample' => $store_id ? $this->_sample_options() : array(), 'Jual' => array());
-		foreach ($store_id ? $this->store_items($store_id) : array() as $item){
+		$options = array('Tester' => array(), 'Sample' => array(), 'Jual' => array());
+		foreach ($store_id ? $this->store_items($store_id) : array() as $item){   // Produk Jual & Sample membawa stok toko (dibatasi di form & server)
 			if ($item['jenis'] === 'Tester' && ! $item['tersedia']) continue;
 			$options[$item['jenis']][] = array('id' => $item['id'], 'kode' => $item['kode_barang'], 'nama' => $item['nama_produk'], 'satuan' => $item['satuan'],
 				'stok' => $item['stok'], 'min' => $item['batas_stok_minimum'], 'harga' => $item['harga'] !== NULL ? (int) $item['harga'] : NULL);
 		}
 		return $options;
-	}
-
-	protected function _sample_options()
-	{
-		$rows = $this->db->select('id, kode_barang, nama_produk, satuan')->where(array('jenis' => 'Sample', 'status_aktif' => 1))->order_by('nama_produk')->get('products')->result_array();
-		return array_map(function ($p) {
-			return array('id' => (int) $p['id'], 'kode' => $p['kode_barang'], 'nama' => $p['nama_produk'], 'satuan' => $p['satuan']);
-		}, $rows);
 	}
 
 	/**
@@ -199,7 +193,7 @@ class Stock_model extends MY_Model {
 	{
 		$this->db->select('ss.produk_id, SUM(ss.stok) AS total, SUM(ss.stok <= p.batas_stok_minimum) AS menipis, COUNT(*) AS toko', FALSE)
 			->from('store_stocks ss')->join('stores s', 's.id = ss.store_id')->join('products p', 'p.id = ss.produk_id')
-			->where(array('s.status_aktif' => 1, 'p.jenis' => self::STOCKED_TYPE))->group_by('ss.produk_id');
+			->where('s.status_aktif', 1)->where_in('p.jenis', self::STOCKED_TYPES)->group_by('ss.produk_id');
 		$this->where_kota('s.kota_id');
 		$totals = array();
 		foreach ($this->db->get()->result_array() as $r){
@@ -211,16 +205,22 @@ class Stock_model extends MY_Model {
 	/**
 	 * @return array
 	 */
-	public function jual_stock_map(array $store_ids)
+	public function stock_map(array $store_ids)
 	{
 		$map = array_fill_keys(array_map('intval', $store_ids), array());
 		if ( ! $map) return array();
 		$rows = $this->db->select('ss.store_id, ss.produk_id, ss.stok')->from('store_stocks ss')->join('products p', 'p.id = ss.produk_id')
-			->where('p.jenis', self::STOCKED_TYPE)->where_in('ss.store_id', array_keys($map))->get()->result_array();
+			->where_in('p.jenis', self::STOCKED_TYPES)->where_in('ss.store_id', array_keys($map))->get()->result_array();
 		foreach ($rows as $r){
 			$map[(int) $r['store_id']][(int) $r['produk_id']] = (int) $r['stok'];
 		}
 		return $map;
+	}
+
+	/** Label pergerakan; keluar lewat LogBook = "Terjual" (Produk Jual) / "Dibagikan" (Sample) */
+	public static function movement_label($sumber, $jenis)
+	{
+		return $sumber === 'LogBook' && $jenis === 'Sample' ? 'Dibagikan' : self::MOVEMENT_LABELS[$sumber];
 	}
 
 	public function movements($store_id = NULL, $limit = 20, $before = 0)
@@ -234,16 +234,16 @@ class Stock_model extends MY_Model {
 		return array_map(function ($m) { return array_merge($m, array('waktu' => substr($m['waktu'], 0, 16), 'tipe' => self::MOVEMENT_TYPES[$m['sumber']])); }, $rows);
 	}
 
-	/** Ekspor stok saat ini: Produk Jual aktif × toko (stok 0 bila belum pernah ada) */
+	/** Ekspor stok saat ini: Produk Jual & Sample aktif × toko (stok 0 bila belum pernah ada) */
 	public function stock_table(array $store_ids, $produk_id = 0)
 	{
 		if ( ! $store_ids) return array();
-		$this->db->select('s.nama_toko, c.nama_kota, r.nama_retailer, p.kode_barang, p.nama_produk, p.satuan, p.batas_stok_minimum AS minimum, COALESCE(ss.stok, 0) AS stok', FALSE)
+		$this->db->select('s.nama_toko, c.nama_kota, r.nama_retailer, p.jenis, p.kode_barang, p.nama_produk, p.satuan, p.batas_stok_minimum AS minimum, COALESCE(ss.stok, 0) AS stok', FALSE)
 			->from('stores s')->join('cities c', 'c.id = s.kota_id')->join('retailers r', 'r.id = s.retailer_id')
-			->join('products p', "p.jenis = '".self::STOCKED_TYPE."' AND p.status_aktif = 1", 'inner', FALSE)->join('store_stocks ss', 'ss.store_id = s.id AND ss.produk_id = p.id', 'left')
+			->join('products p', "p.jenis IN ('Jual', 'Sample') AND p.status_aktif = 1", 'inner', FALSE)->join('store_stocks ss', 'ss.store_id = s.id AND ss.produk_id = p.id', 'left')
 			->where_in('s.id', array_map('intval', $store_ids));
 		if ($produk_id) $this->db->where('p.id', (int) $produk_id);
-		return $this->db->order_by('c.nama_kota, s.nama_toko, p.nama_produk')->get()->result_array();
+		return $this->db->order_by("c.nama_kota, s.nama_toko, FIELD(p.jenis, 'Jual', 'Sample'), p.nama_produk", '', FALSE)->get()->result_array();
 	}
 
 	/** Ekspor riwayat pergerakan: $q = stores (id[]), dari, sampai (Y-m-d), produk (0 = semua) — urut waktu naik */
@@ -255,7 +255,7 @@ class Stock_model extends MY_Model {
 	/** @param array|NULL $after [waktu, id] baris terakhir halaman sebelumnya — lanjut lewat indeks idx_sm_waktu, tanpa OFFSET */
 	public function movement_page(array $q, $limit, $after = NULL)
 	{
-		$this->_movement_export_query($q)->select('STRAIGHT_JOIN m.*, s.nama_toko, c.nama_kota, p.kode_barang, p.nama_produk, u.nama_lengkap AS oleh, r.nomor AS surat_nomor', FALSE);   // urutan dari idx_sm_waktu, tanpa filesort
+		$this->_movement_export_query($q)->select('STRAIGHT_JOIN m.*, s.nama_toko, c.nama_kota, p.jenis, p.kode_barang, p.nama_produk, u.nama_lengkap AS oleh, r.nomor AS surat_nomor', FALSE);   // urutan dari idx_sm_waktu, tanpa filesort
 		if ($after) $this->db->where('(m.waktu > '.$this->db->escape($after[0]).' OR (m.waktu = '.$this->db->escape($after[0]).' AND m.id > '.(int) $after[1].'))', NULL, FALSE);
 		return $this->db->order_by('m.waktu, m.id')->limit($limit)->get()->result_array();
 	}
@@ -338,7 +338,7 @@ class Stock_model extends MY_Model {
 
 	protected function _batch_lines(array $input, $jenis)
 	{
-		$products = $this->master_model->products(self::STOCKED_TYPE, TRUE);
+		$products = $this->master_model->products(self::STOCKED_TYPES, TRUE);
 		$lines    = array();
 		foreach ($input as $id => $qty){
 			$qty = trim((string) $qty);
@@ -379,7 +379,7 @@ class Stock_model extends MY_Model {
 	protected function _validate_stocked($product, $store)
 	{
 		if ( ! $product || ! $store) $this->_reject_change('Produk atau toko tidak ditemukan / nonaktif.');
-		if ($product['jenis'] !== self::STOCKED_TYPE) $this->_reject_change('Stok hanya dicatat untuk Produk Jual.');
+		if ( ! in_array($product['jenis'], self::STOCKED_TYPES, TRUE)) $this->_reject_change('Stok hanya dicatat untuk Produk Jual dan Sample.');
 	}
 
 	protected function _reject_change($message)

@@ -43,7 +43,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     `Admin: tab awal "Produk jual" — hanya ${nJual} produk jual tampil (tester di tab sendiri), tanpa "Hapus filter"`);
   ok(await aw.locator('[data-filter-jenis=""]').count() === 0, 'Tab "Semua" dihapus: produk jual (stok) dan tester (kondisi) tidak dicampur');
   const tabCounts = await aw.$$eval('[data-filter-jenis]', bs => bs.map(b => b.dataset.filterJenis + '=' + b.querySelector('[data-count]').textContent));
-  ok(tabCounts.join(',') === `Jual=${nJual},Tester=${nTester}`, `Jumlah per tab sesuai data (${tabCounts.join(', ')})`);
+  const nSample = +sql("SELECT COUNT(*) FROM products WHERE status_aktif=1 AND jenis='Sample'");
+  ok(tabCounts.join(',') === `Jual=${nJual},Sample=${nSample},Tester=${nTester}`, `Jumlah per tab sesuai data (${tabCounts.join(', ')})`);
   const firstNonUrgent = vs.findIndex(r => r.a === '0');
   ok(vs.slice(firstNonUrgent).every(r => r.a === '0') && vs.slice(0, firstNonUrgent).every(r => r.a === '1'), `Urutan: ${firstNonUrgent} produk yang perlu perhatian di paling atas`);
   const h = await aw.$$eval('#stock-table [data-row]:not(.hidden)', rs => rs.reduce((a, r) => a + r.getBoundingClientRect().height, 0) / rs.length);
@@ -52,7 +53,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const belumDiisi = vs.filter(r => r.s === 'Belum diisi').length;
   ok(chips.map(c => c[1]).join('|') === 'Semua|Perlu diisi|Aman' && chips[1][2] + chips[2][2] + belumDiisi === nJual && await aw.locator('[data-status-group="Tester"]:not(.hidden)').count() === 0,
     'Produk jual cukup 3 pilihan status: Semua · Perlu diisi (menipis/habis) · Aman; chip tester tersembunyi');
-  ok(await aw.locator('#stock-table [data-row] [data-modal-open="#stock-modal"], #stock-modal, [data-min-legend]').count() === 0 && await aw.locator('[data-stock-meta]').count() === nJual,
+  ok(await aw.locator('#stock-table [data-row] [data-modal-open="#stock-modal"], #stock-modal, [data-min-legend]').count() === 0 && await aw.locator('[data-row][data-f-jenis=Jual] [data-stock-meta]').count() === nJual,
     'Baris produk jual tanpa tombol ikon per baris & tanpa bilah garis minimum (teks "Terjual 7 hari · batas min.")');
 
   await aw.evaluate(() => window.scrollTo(0, 1600)); await aw.waitForTimeout(200);

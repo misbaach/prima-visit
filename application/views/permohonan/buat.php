@@ -1,8 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
-/** Variabel: $stores, $store_id, $products (Tester|Sample|Jual => [id, kode, nama, satuan] — kode hanya untuk Jual), $stok (store_id => produk_id => stok produk jual), $my_ttd (data URI tanda tangan BA | NULL), $tanpa_tl (kota BA belum punya Team Leader → langsung Manager Retail) */
+/** Variabel: $stores, $store_id, $products (Tester|Sample|Jual => [id, kode, nama, satuan] — kode hanya untuk Jual), $stok (store_id => produk_id => stok produk jual & sample), $my_ttd (data URI tanda tangan BA | NULL), $tanpa_tl (kota BA belum punya Team Leader → langsung Manager Retail) */
 $groups = array(
 	'Tester' => array('label' => 'Tester', 'hint' => 'Produk tester untuk dicobakan ke customer di toko. Tiap tester: pilih alasannya dan foto wadah tester lamanya.'),
-	'Sample' => array('label' => 'Sample', 'hint' => 'Sachet sample untuk dibagikan ke customer.'),
+	'Sample' => array('label' => 'Sample', 'hint' => 'Sachet sample untuk dibagikan ke customer — stok saat ini ikut ditampilkan.'),
 	'Jual'   => array('label' => 'Produk Jual', 'hint' => 'Stok produk jual untuk toko — stok saat ini ikut ditampilkan.'),
 );
 ?>

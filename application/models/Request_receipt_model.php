@@ -92,11 +92,11 @@ class Request_receipt_model extends MY_Model {
 		}
 	}
 
-	/** Produk Jual yang diterima → Barang masuk yang merujuk surat; @return int unit masuk */
+	/** Produk Jual & Sample yang diterima → Barang masuk yang merujuk surat; @return int unit masuk */
 	protected function _stock_in(array $request, array $lines, $user_id)
 	{
 		$this->load->model('stock_model');
-		$in = array_filter($lines, function ($l) { return $l['jenis'] === Stock_model::STOCKED_TYPE && $l['jumlah_diterima'] > 0; });
+		$in = array_filter($lines, function ($l) { return in_array($l['jenis'], Stock_model::STOCKED_TYPES, TRUE) && $l['jumlah_diterima'] > 0; });
 		foreach ($in as $l){
 			$this->stock_model->lock_stock($request['store_id'], $l['produk_id']);
 			$this->stock_model->record_movement(array('store_id' => $request['store_id'], 'produk_id' => $l['produk_id'], 'delta' => $l['jumlah_diterima'], 'sumber' => Stock_model::INBOUND,

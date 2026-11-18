@@ -26,7 +26,7 @@ foreach ($movements as $m):
 		<div class="min-w-0 flex-1">
 			<p class="truncate text-sm font-medium text-ink-900" title="<?= html_escape($m['produk']) ?>"><?= html_escape(nama_ringkas($m['produk'])) ?></p>
 			<p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-600">
-				<span class="rounded px-1.5 py-px font-medium <?= $badge ?>"><?= Stock_model::MOVEMENT_LABELS[$m['sumber']] ?></span>
+				<span class="rounded px-1.5 py-px font-medium <?= $badge ?>"><?= Stock_model::movement_label($m['sumber'], $m['jenis']) ?></span>
 				<?php if ($ref !== ''): ?><span><?= html_escape($ref) ?></span><span aria-hidden="true">·</span><?php endif; ?>
 				<span><?= html_escape($m['oleh']) ?></span><span aria-hidden="true">·</span><span class="tabular"><?= substr($m['waktu'], 11, 5) ?></span>
 			</p>
