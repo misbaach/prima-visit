@@ -50,7 +50,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(!x.ok && sql("SELECT COUNT(*) FROM users WHERE email='x@x.id'") === '0', 'BA tidak bisa membuat akun Admin (eskalasi hak ditolak)');
   x = await api('permission/simpan_role', { role: 'ba', 'perms[]': 'akses.users' });
   ok(!x.ok, 'BA tidak bisa mengubah permission');
-  x = await api('stok/simpan', { store_id: 2, produk_id: 1, jenis: 'Penambahan Manual', jumlah: 99 });
+  x = await api('stok/simpan', { store_id: 2, produk_id: 1, jumlah: 99, catatan: 'Coba ubah stok' });
   ok(!x.ok, 'BA tidak bisa mengubah stok');
   const other = sql('SELECT id FROM stock_requests WHERE ba_id <> 10 LIMIT 1');
   ok((await p.goto(A + '/permohonan/lihat/' + other)).status() === 404 && (await p.goto(A + '/permohonan/pdf/' + other)).status() === 404, 'BA tidak bisa membuka/mengunduh surat BA lain (404)');

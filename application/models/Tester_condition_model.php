@@ -62,7 +62,7 @@ class Tester_condition_model extends MY_Model {
 	 * @param array $record
 	 * @return array 
 	 */
-	public function save(array $record, $user_id)
+	public function save(array $record, $user_id, $sumber = 'Cek')
 	{
 		$this->_validate_options($record);
 		$this->load->model('master_model');
@@ -72,7 +72,7 @@ class Tester_condition_model extends MY_Model {
 			throw new Domain_exception('Produk tester atau toko tidak ditemukan / nonaktif.');
 		}
 		$verified = array('store_id' => (int) $store['id'], 'produk_id' => (int) $product['id']);
-		$this->_record($this->_condition_row($verified + $record, $user_id), array('sumber' => 'Cek'));
+		$this->_record($this->_condition_row($verified + $record, $user_id), array('sumber' => $sumber));   // 'Cek' (BA) / 'Penyesuaian Admin' (migrasi 048)
 		return array('produk' => $product['nama_produk'], 'toko' => $store['nama_toko'], 'masalah' => self::problems($record));
 	}
 

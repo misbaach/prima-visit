@@ -61,7 +61,7 @@ class Tester_audit_model extends MY_Model {
 
 	protected function _last_check($store_id, $produk_id)
 	{
-		return $this->db->select('isi, dicatat_pada')->where(array('store_id' => (int) $store_id, 'produk_id' => (int) $produk_id, 'sumber' => 'Cek'))
+		return $this->db->select('isi, dicatat_pada')->where(array('store_id' => (int) $store_id, 'produk_id' => (int) $produk_id))->where_in('sumber', array('Cek', 'Penyesuaian Admin'))
 			->order_by('dicatat_pada DESC, id DESC')->limit(1)->get('tester_condition_logs')->row_array();
 	}
 

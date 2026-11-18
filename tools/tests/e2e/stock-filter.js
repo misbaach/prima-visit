@@ -89,8 +89,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await aw.click('[data-status-group]:not(.hidden) [data-filter-status=""]');
 
   // Barang masuk & stok opname kini di halaman isian massal (diuji di stok-massal.js); riwayat & toko lain dilipat
-  ok((await aw.getAttribute('[data-batch-link="masuk"]', 'href')).endsWith('/stok/masuk?toko=' + store) && (await aw.getAttribute('[data-batch-link="opname"]', 'href')).endsWith('/stok/opname?toko=' + store),
-    'Tombol "Barang masuk" & "Stok opname" membuka halaman isian banyak produk untuk toko ini');
+  ok((await aw.getAttribute('[data-batch-link="penyesuaian"]', 'href')).endsWith('/stok/penyesuaian?toko=' + store),
+    'Tombol "Penyesuaian stok" membuka halaman isian banyak produk untuk toko ini');
   ok(await aw.$eval('[data-movements-panel]', d => !d.open) && await aw.isHidden('[data-stock-movements]'), 'Riwayat pergerakan dilipat (tertutup) secara bawaan');
   const pageH = await aw.evaluate(() => document.documentElement.scrollHeight);
   ok(pageH < 4200, `Halaman Stok di HP lebih pendek (${pageH} px; sebelumnya ±4.800 px)`);

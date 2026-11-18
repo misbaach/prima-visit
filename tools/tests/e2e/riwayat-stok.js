@@ -23,21 +23,21 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const stock = id => +sql(`SELECT stok FROM store_stocks WHERE store_id = ${STORE} AND produk_id = ${id}`);
   const aw = await login('rina.admin@primaderma.id');   // Admin mengelola stok (Admin Wilayah ditiadakan, migrasi 045)
 
-  // ---------------------------------------------------------------- data: barang masuk + stok opname hari ini
-  let r = await api(aw, 'stok/simpan_massal', { store_id: STORE, jenis: 'Penambahan Manual', catatan: 'Kiriman distributor', [`jumlah[${p1}]`]: 6 });
+  // ---------------------------------------------------------------- data: penyesuaian Admin +6 & −1 hari ini (migrasi 048)
+  let r = await api(aw, 'stok/simpan_massal', { store_id: STORE, catatan: 'Kiriman distributor', [`jumlah[${p1}]`]: stock(p1) + 6 });
   const s1 = stock(p2);
-  r = r.ok && await api(aw, 'stok/simpan_massal', { store_id: STORE, jenis: 'Stok Opname', catatan: 'Hitung ulang rak', [`jumlah[${p2}]`]: s1 - 1 });
-  ok(r && r.ok, 'Data uji: barang masuk 6 unit + stok opname −1 hari ini');
+  r = r.ok && await api(aw, 'stok/simpan_massal', { store_id: STORE, catatan: 'Hitung ulang rak', [`jumlah[${p2}]`]: s1 - 1 });
+  ok(r && r.ok, 'Data uji: penyesuaian +6 & −1 hari ini');
 
   await aw.goto(B + '/stok?toko=' + STORE);
   await aw.click('[data-movements-panel] summary');
   const rows = () => aw.$$eval('[data-mv-list] > li:not(.hidden)', ls => ls.map(l => l.hasAttribute('data-mv-day') ? '#' + l.textContent.trim() : l.dataset.mvType + '|' + l.textContent.replace(/\s+/g, ' ').trim()));
   let list = await rows();
   ok(/^#Hari ini · \d+ \w{3}$/.test(list[0]), 'Dikelompokkan per tanggal: judul pertama "Hari ini · <tgl>" — ' + list[0]);
-  const opname = list.find(t => t.startsWith('opname|')), masuk = list.find(t => t.startsWith('masuk|'));
-  ok(opname && /Stok opname/.test(opname) && /Hitung ulang rak/.test(opname) && /−1 sisa \d+/.test(opname) && !/PRIMADERMA/.test(opname),
-    'Stok opname: label, catatan, −1 & sisa stok; nama produk tanpa awalan PRIMADERMA — ' + opname);
-  ok(masuk && /Barang masuk/.test(masuk) && /\+6 sisa \d+/.test(masuk) && /Kiriman distributor/.test(masuk), 'Barang masuk: label, catatan, +6 & sisa stok');
+  const opname = list.find(t => t.startsWith('opname|') && /Hitung ulang rak/.test(t)), masuk = list.find(t => t.startsWith('opname|') && /Kiriman distributor/.test(t));
+  ok(opname && /Penyesuaian Admin/.test(opname) && /−1 sisa \d+/.test(opname) && !/PRIMADERMA/.test(opname),
+    'Penyesuaian turun: label "Penyesuaian Admin", alasan, −1 & sisa stok; nama produk tanpa awalan PRIMADERMA — ' + opname);
+  ok(masuk && /Penyesuaian Admin/.test(masuk) && /\+6 sisa \d+/.test(masuk), 'Penyesuaian naik: label, alasan, +6 & sisa stok');
   ok(new RegExp(`sisa ${stock(p2)}$`).test(opname.replace(/\./g, '')), `Sisa stok baris terbaru produk = stok sekarang (${stock(p2)})`);
   const sold = list.find(t => t.startsWith('terjual|'));
   ok(sold && /Terjual LogBook #\d+/.test(sold), 'Penjualan dari LogBook: label "Terjual" + nomor LogBook');

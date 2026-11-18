@@ -98,24 +98,24 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await tl.locator('[data-modal-open="#stock-modal"], [data-modal-open="#tester-modal"]').count() === 0 && !r1.ok && !r2.ok, 'TL: hanya lihat — server menolak ubah stok & kondisi tester');
 
   const s0 = +sql(`SELECT stok FROM store_stocks WHERE store_id=${store} AND produk_id=${jual}`);
-  r = await post(aw, 'stok/simpan', { store_id: store, produk_id: jual, jenis: 'Penambahan Manual', jumlah: 5 });
-  ok(r.ok && +sql(`SELECT stok FROM store_stocks WHERE store_id=${store} AND produk_id=${jual}`) === s0 + 5, 'Admin: barang masuk Produk Jual (+5)');
-  r = await post(aw, 'stok/simpan', { store_id: store, produk_id: jual, jenis: 'Stok Opname', jumlah: s0 - 3 });
+  r = await post(aw, 'stok/simpan', { store_id: store, produk_id: jual, jumlah: s0 + 5, catatan: 'Uji penyesuaian' });
+  ok(r.ok && +sql(`SELECT stok FROM store_stocks WHERE store_id=${store} AND produk_id=${jual}`) === s0 + 5, 'Admin: penyesuaian Produk Jual naik (+5)');
+  r = await post(aw, 'stok/simpan', { store_id: store, produk_id: jual, jumlah: s0 - 3, catatan: 'Uji penyesuaian' });
   ok(r.ok && +sql(`SELECT stok FROM store_stocks WHERE store_id=${store} AND produk_id=${jual}`) === s0 - 3 && /selisih -8/.test(r.message)
-    && /^Stok opname: fisik/.test(sql(`SELECT catatan FROM stock_movements WHERE store_id=${store} AND produk_id=${jual} ORDER BY id DESC LIMIT 1`)), 'Stok opname: isi jumlah fisik → stok = fisik, selisih −8 tercatat');
+    && /^Penyesuaian: stok sebenarnya/.test(sql(`SELECT catatan FROM stock_movements WHERE store_id=${store} AND produk_id=${jual} ORDER BY id DESC LIMIT 1`)), 'Penyesuaian: isi stok sebenarnya → stok = isian, selisih −8 tercatat');
   const nMov = sql('SELECT COUNT(*) FROM stock_movements');
-  r = await post(aw, 'stok/simpan', { store_id: store, produk_id: jual, jenis: 'Stok Opname', jumlah: s0 - 3 });
-  ok(r.ok && /sudah sesuai/.test(r.message) && sql('SELECT COUNT(*) FROM stock_movements') === nMov, 'Stok opname tanpa selisih: "sudah sesuai", tidak ada riwayat baru');
+  r = await post(aw, 'stok/simpan', { store_id: store, produk_id: jual, jumlah: s0 - 3, catatan: 'Uji penyesuaian' });
+  ok(r.ok && /sudah sesuai/.test(r.message) && sql('SELECT COUNT(*) FROM stock_movements') === nMov, 'Penyesuaian tanpa selisih: "sudah sesuai", tidak ada riwayat baru');
   const sm0 = +sql(`SELECT IFNULL((SELECT stok FROM store_stocks WHERE store_id=${store} AND produk_id=${sample}), 0)`);
-  r = await post(aw, 'stok/simpan', { store_id: store, produk_id: sample, jenis: 'Penambahan Manual', jumlah: 5 });
-  const rT = await post(aw, 'stok/simpan', { store_id: store, produk_id: tester, jenis: 'Penambahan Manual', jumlah: 1 });
+  r = await post(aw, 'stok/simpan', { store_id: store, produk_id: sample, jumlah: sm0 + 5, catatan: 'Uji penyesuaian' });
+  const rT = await post(aw, 'stok/simpan', { store_id: store, produk_id: tester, jumlah: 1, catatan: 'Uji penyesuaian' });
   ok(r.ok && +sql(`SELECT stok FROM store_stocks WHERE store_id=${store} AND produk_id=${sample}`) === sm0 + 5 && !rT.ok && /Produk Jual dan Sample/.test(rT.message), 'Admin bisa menambah stok Sample (+5); Tester tidak punya stok');
-  r = await post(aw, 'stok/simpan', { store_id: 5, produk_id: jual, jenis: 'Penambahan Manual', jumlah: 1 });
+  r = await post(aw, 'stok/simpan', { store_id: 5, produk_id: jual, jumlah: 7, catatan: 'Uji penyesuaian' });
   ok(r.ok, 'Admin (nasional) bisa mengubah stok toko kota mana pun (Bandung)');
   await aw.goto(B + '/stok');
   const awStores = await aw.$$eval('#pilih-toko option', os => os.map(o => o.value));
-  ok(awStores.length === +sql('SELECT COUNT(*) FROM stores WHERE status_aktif=1') && await aw.locator('[data-batch-link="opname"]').count() === 1 && await aw.locator('[data-batch-link="masuk"]').count() === 1,
-    'Admin: semua toko aktif; tombol Stok opname & Barang masuk (isian massal)');
+  ok(awStores.length === +sql('SELECT COUNT(*) FROM stores WHERE status_aktif=1') && await aw.locator('[data-batch-link="penyesuaian"]').count() === 1,
+    'Admin: semua toko aktif; tombol Penyesuaian stok (isian massal)');
   let v = await axe(aw);
   ok(v.length === 0, 'axe Stok (Admin): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
 
@@ -136,9 +136,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(!r.ok && /habis/.test(r.message), 'Stok 0: produk tidak bisa dijual ("habis")');
   sql(`UPDATE store_stocks SET stok=-2 WHERE store_id=${store} AND produk_id=${jual}`);
   await aw.goto(B + '/stok?toko=' + store);
-  ok((await aw.textContent(`[data-row][data-produk="${jual}"]`)).includes('perlu stok opname') && /perlu stok opname/.test(await aw.textContent('[data-stock-summary]')), 'Stok minus (data lama) ditandai "perlu stok opname"');
-  r = await post(aw, 'stok/simpan', { store_id: store, produk_id: jual, jenis: 'Stok Opname', jumlah: 0 });
-  ok(r.ok && +sql(`SELECT stok FROM store_stocks WHERE store_id=${store} AND produk_id=${jual}`) === 0, 'Stok opname fisik 0 menutup selisih (−2 → 0)');
+  ok((await aw.textContent(`[data-row][data-produk="${jual}"]`)).includes('perlu penyesuaian') && /perlu penyesuaian/.test(await aw.textContent('[data-stock-summary]')), 'Stok minus (data lama) ditandai "perlu penyesuaian"');
+  r = await post(aw, 'stok/simpan', { store_id: store, produk_id: jual, jumlah: 0, catatan: 'Uji penyesuaian' });
+  ok(r.ok && +sql(`SELECT stok FROM store_stocks WHERE store_id=${store} AND produk_id=${jual}`) === 0, 'Penyesuaian ke 0 menutup selisih (−2 → 0)');
   await ba.goto(B + '/logbook/tambah');
   await ba.click('[data-add-item=Purchase]');
   ok(await ba.locator(`[data-group=Purchase] option[value="${jual}"][disabled]`).count() === 1 && /stok habis/.test(await ba.textContent(`[data-group=Purchase] option[value="${jual}"]`)),

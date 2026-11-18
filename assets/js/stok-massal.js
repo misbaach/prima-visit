@@ -1,9 +1,8 @@
-/* Barang masuk / stok opname banyak produk sekaligus (views/stok/massal.php):
- * selisih stok opname per baris, ringkasan di bilah bawah, dan pencarian produk. */
+/* Penyesuaian stok Admin banyak produk sekaligus (views/stok/massal.php, migrasi 048):
+ * selisih stok sebenarnya − sistem per baris, ringkasan di bilah bawah, pencarian produk, alasan wajib. */
 document.addEventListener("DOMContentLoaded", function () {
 	var form = document.querySelector('[data-batch-form]');
 	if (!form) return;
-	var masuk = form.dataset.jenis === 'masuk';
 	var rows = [].slice.call(form.querySelectorAll('[data-batch-row]'));
 	var fmt = function (n) { return n.toLocaleString('id-ID'); };
 
@@ -12,7 +11,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		var v = row.querySelector('[data-batch-qty]').value.trim();
 		return v === '' ? null : parseInt(v, 10) - parseInt(row.dataset.stok, 10);
 	}
-	// Tampilan baris: tersorot bila diisi; stok opname menampilkan selisih fisik − sistem
+	// Tampilan baris: tersorot bila diisi; selisih stok sebenarnya − sistem
 	function paint(row) {
 		var on = row.querySelector('[data-batch-qty]').value.trim() !== '';
 		row.classList.toggle('bg-brand-mint-50', on);
@@ -24,14 +23,9 @@ document.addEventListener("DOMContentLoaded", function () {
 	}
 	function summary() {
 		var list = filled(), out = form.querySelector('[data-batch-summary]');
-		if (!list.length) { out.textContent = 'Belum ada jumlah yang diisi.'; return; }
-		if (masuk) {
-			var total = list.reduce(function (s, r) { return s + (parseInt(r.querySelector('[data-batch-qty]').value, 10) || 0); }, 0);
-			out.textContent = list.length + ' produk · ' + fmt(total) + ' unit masuk';
-			return;
-		}
+		if (!list.length) { out.textContent = 'Belum ada stok yang diisi.'; return; }
 		var changed = list.filter(function (r) { return diff(r) !== 0; }).length;
-		out.textContent = list.length + ' produk dihitung · ' + (changed ? changed + ' ada selisih' : 'semua sesuai');
+		out.textContent = list.length + ' produk diisi · ' + (changed ? changed + ' berubah' : 'semua sudah sesuai');
 	}
 	function refresh(row) { if (row) paint(row); else rows.forEach(paint); summary(); }
 
@@ -50,9 +44,8 @@ document.addEventListener("DOMContentLoaded", function () {
 	});
 
 	form.addEventListener('ajax:before', function (e) {
-		if (filled().length) return;
-		e.preventDefault();
-		showToast('Isi jumlah minimal satu produk.', true);
+		if (!filled().length) { e.preventDefault(); showToast('Isi stok sebenarnya minimal satu produk.', true); return; }
+		if (form.catatan.value.trim().length < 5) { e.preventDefault(); showFieldErrors(form, { catatan: 'Tulis alasan penyesuaian (minimal 5 karakter).' }); }
 	});
 	form.addEventListener('ajax:done', function (e) { if (e.detail && e.detail.ok && window.markSaved) window.markSaved(); });
 	refresh();

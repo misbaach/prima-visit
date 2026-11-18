@@ -14,7 +14,7 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'logbook.view_own',    'nama_fitur' => 'Lihat LogBook milik sendiri',         'modul' => 'LogBook'),
 	array('kode_fitur' => 'logbook.view_all',    'nama_fitur' => 'Lihat LogBook seluruh tim',           'modul' => 'LogBook'),
 	array('kode_fitur' => 'stok.view',           'nama_fitur' => 'Lihat stok toko & kondisi tester',    'modul' => 'Stok'),
-	array('kode_fitur' => 'stok.manage',         'nama_fitur' => 'Tambah stok & stok opname Produk Jual', 'modul' => 'Stok'),
+	array('kode_fitur' => 'stok.manage',         'nama_fitur' => 'Penyesuaian stok Produk Jual & Sample', 'modul' => 'Stok'),
 	array('kode_fitur' => 'stok.kondisi_tester', 'nama_fitur' => 'Catat kondisi tester (BA: toko di kotanya)', 'modul' => 'Stok'),
 	array('kode_fitur' => 'target.manage',       'nama_fitur' => 'Atur target / KPI toko & BA',         'modul' => 'Target'),
 	array('kode_fitur' => 'target.view_own',     'nama_fitur' => 'Lihat target & pencapaian sendiri',   'modul' => 'Target'),

@@ -55,7 +55,7 @@ class Stock_recap_model extends MY_Model {
 	{
 		$sign = "IF(jenis_pergerakan = 'Masuk', jumlah, -jumlah)";
 		$this->db->select("store_id, produk_id, DATE_FORMAT(waktu, '%Y-%m') AS ym, SUM(IF(sumber = 'Penambahan Manual', $sign, 0)) AS masuk,
-				SUM(IF(sumber = 'LogBook', -$sign, 0)) AS terjual, SUM(IF(sumber = 'Penyesuaian', $sign, 0)) AS opname", FALSE)
+				SUM(IF(sumber = 'LogBook', -$sign, 0)) AS terjual, SUM(IF(sumber IN ('Penyesuaian', 'Penyesuaian Admin'), $sign, 0)) AS opname", FALSE)
 			->from('stock_movements')->where('waktu >=', $first_month.'-01 00:00:00')->where_in('store_id', array_map('intval', $store_ids));
 		if ( ! empty($f['produk'])) $this->db->where('produk_id', (int) $f['produk']);
 		$out = array();

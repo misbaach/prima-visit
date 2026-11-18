@@ -39,7 +39,7 @@ const PREV = sql("SELECT DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m')");
           SUM(IF(DATE_FORMAT(waktu, '%Y-%m') > '${m}', ${net}, 0)) after_net,
           SUM(IF(DATE_FORMAT(waktu, '%Y-%m') = '${m}' AND sumber = 'Penambahan Manual', ${net}, 0)) masuk,
           SUM(IF(DATE_FORMAT(waktu, '%Y-%m') = '${m}' AND sumber = 'LogBook', -${net}, 0)) terjual,
-          SUM(IF(DATE_FORMAT(waktu, '%Y-%m') = '${m}' AND sumber = 'Penyesuaian', ${net}, 0)) opname
+          SUM(IF(DATE_FORMAT(waktu, '%Y-%m') = '${m}' AND sumber IN ('Penyesuaian', 'Penyesuaian Admin'), ${net}, 0)) opname
         FROM stock_movements GROUP BY store_id, produk_id) x ON x.store_id = ss.store_id AND x.produk_id = ss.produk_id
       WHERE s.status_aktif = 1 ${where || ''} GROUP BY ss.store_id`).split(/\r?\n/).filter(Boolean);
     return Object.fromEntries(rows.map(l => { const [id, akhir, masuk, terjual, opname] = l.split('\t').map(Number); return ['s' + id, [akhir - (masuk - terjual + opname), masuk, terjual, opname, akhir]]; }));
@@ -49,7 +49,7 @@ const PREV = sql("SELECT DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m')");
   // ---------------------------------------------------------------- cakupan per role
   const ba = await login('ayu.ba@primaderma.id', { width: 390, height: 844 });
   await ba.goto(B + '/stok');
-  ok(await ba.locator('[data-recap-link]').count() === 1 && await ba.locator('[data-batch-link]').count() === 0, 'BA: tombol Rekap stok ada (tanpa Barang masuk / Stok opname)');
+  ok(await ba.locator('[data-recap-link]').count() === 1 && await ba.locator('[data-batch-link]').count() === 0, 'BA: tombol Rekap stok ada (tanpa Penyesuaian stok)');
   let t = await table(ba, 'per=toko');
   ok(same(t, expected(MONTH, 'AND s.kota_id = 1')), `BA: rekap per toko = ${Object.keys(t).length} toko Kediri, angka sama dengan hitungan SQL`);
   ok(await ba.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'HP (390 px): tanpa geser horizontal');
@@ -67,10 +67,11 @@ const PREV = sql("SELECT DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m')");
   const STORE = 9, P = sql("SELECT id FROM products WHERE jenis = 'Jual' AND status_aktif = 1 ORDER BY id LIMIT 1");
   const q = `per=produk&toko=${STORE}&produk=${P}`;
   const before = (await table(admin, q))['p' + P], prevBefore = (await table(admin, q + '&bulan=' + PREV))['p' + P];
-  const r = await env.api(admin, 'stok/simpan_massal', { store_id: STORE, jenis: 'Penambahan Manual', [`jumlah[${P}]`]: 10 });
+  const now = +sql(`SELECT stok FROM store_stocks WHERE store_id = ${STORE} AND produk_id = ${P}`);
+  const r = await env.api(admin, 'stok/simpan_massal', { store_id: STORE, catatan: 'Uji rekap penyesuaian', [`jumlah[${P}]`]: now + 10 });
   const after = (await table(admin, q))['p' + P], prevAfter = (await table(admin, q + '&bulan=' + PREV))['p' + P];
-  ok(r.ok && after[0] === before[0] && after[1] === before[1] + 10 && after[4] === before[4] + 10, `Barang masuk 10: masuk ${before[1]}→${after[1]}, akhir ${before[4]}→${after[4]}, awal tetap ${after[0]}`);
-  ok(JSON.stringify(prevAfter) === JSON.stringify(prevBefore), 'Rekap bulan lalu tidak berubah oleh barang masuk bulan ini');
+  ok(r.ok && after[0] === before[0] && after[3] === before[3] + 10 && after[4] === before[4] + 10, `Penyesuaian +10: kolom penyesuaian ${before[3]}→${after[3]}, akhir ${before[4]}→${after[4]}, awal tetap ${after[0]}`);
+  ok(JSON.stringify(prevAfter) === JSON.stringify(prevBefore), 'Rekap bulan lalu tidak berubah oleh penyesuaian bulan ini');
 
   // ---------------------------------------------------------------- per bulan, per kota, filter
   t = await table(admin, `per=bulan&toko=${STORE}`);
@@ -97,7 +98,7 @@ const PREV = sql("SELECT DATE_FORMAT(CURDATE() - INTERVAL 1 MONTH, '%Y-%m')");
   const x = JSON.parse(execFileSync(env.PHP, [env.XLSX_DUMP, f], { maxBuffer: 64 * 1024 * 1024 }).toString());
   fs.unlinkSync(f);
   const nToko = Object.keys(await table(admin, 'per=toko')).length;
-  ok(/spreadsheetml/.test(res.headers()['content-type']) && x.header.join('|') === 'Toko|Kota|Stok Awal|Masuk|Terjual|Penyesuaian Opname|Stok Akhir'
+  ok(/spreadsheetml/.test(res.headers()['content-type']) && x.header.join('|') === 'Toko|Kota|Stok Awal|Masuk|Terjual|Penyesuaian|Stok Akhir'
     && x.rows.length === nToko + 1 && x.rows[x.rows.length - 1][0] === 'Total' && x.types.every(row => Object.values(row).slice(2).every(tp => tp === 'n')), `Ekspor Excel per toko: header, ${nToko} toko + Total, angka bertipe angka`);
 
   ok(errors.length === 0, 'Tanpa error JS: ' + (errors.join(' | ') || '0'));
