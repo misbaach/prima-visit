@@ -71,6 +71,7 @@ $states = array(
 					<span>Lampiran sudah saya periksa dan sesuai dengan isi surat ini (wajib untuk menyetujui — kota ini belum punya Team Leader).</span>
 				</label>
 			<?php endif; ?>
+			<?php if ($r['status'] === 'Menunggu' && Request_shipping_model::required($r, array('keputusan' => 'Disetujui'))) $this->load->view('permohonan/_cara_kirim', array('prefix' => 'ttd', 'input' => $input)); // Tester & Sample: wajib bila menyetujui ?>
 			<label for="ttd-pin" class="<?= UI_LABEL ?> mt-4">PIN TTD <span class="text-red-600">*</span></label>
 			<input id="ttd-pin" name="pin" type="password" inputmode="numeric" pattern="\d{4,6}" minlength="4" maxlength="6" required autocomplete="one-time-code" class="<?= UI_INPUT ?> max-w-[12rem] tracking-[0.4em]">
 			<label for="ttd-alasan" class="<?= UI_LABEL ?> mt-4">Alasan penolakan <span class="text-xs font-normal text-ink-600">(wajib bila menolak)</span></label>

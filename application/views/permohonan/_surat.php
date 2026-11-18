@@ -90,6 +90,9 @@ $with_code = ! empty($per_jenis['Jual']);
 	<p style="margin:0 0 10px;"><?= nl2br(html_escape($r['keperluan'])) ?></p>
 	<!-- Penutup + tanda tangan selalu satu halaman -->
 	<div style="page-break-inside:avoid;">
+	<?php if ($r['jalur'] === 'standar' && ! empty($r['cara_kirim'])): // dipilih Manager Retail saat menyetujui (migrasi 047) ?>
+		<p style="margin:0 0 10px;"><b>Cara kirim:</b> <?= html_escape(Request_shipping_model::CARA[$r['cara_kirim']].($r['cara_kirim'] === 'Antar' ? ' oleh '.Request_shipping_model::PENGANTAR[$r['pengantar']] : ($r['no_resi'] ? ', no. resi '.$r['no_resi'] : ''))) ?></p>
+	<?php endif; ?>
 	<p style="margin:0 0 14px;">Demikian surat permohonan ini saya sampaikan. Atas perhatian dan persetujuannya saya ucapkan terima kasih.</p>
 	<?php
 	// Blok tanda tangan: Pemohon + tiap tahap jalur (TL, MR)

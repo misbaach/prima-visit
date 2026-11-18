@@ -12,6 +12,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Photo_upload           $photo_upload
  * @property Approval_link_model    $approval_link_model
  * @property Request_receipt_model  $request_receipt_model
+ * @property Request_shipping_model $request_shipping_model
  */
 class Permohonan extends MY_Controller {
 
@@ -27,12 +28,12 @@ class Permohonan extends MY_Controller {
 	{
 		parent::__construct();
 		$this->require_perm(Permission_model::REQUEST_ACCESS);
-		$this->load->model(array('stock_request_model', 'request_approval_model'));
+		$this->load->model(array('stock_request_model', 'request_approval_model', 'request_shipping_model'));
 	}
 
 	const EXPORT_HEADER = array('Nomor', 'Tanggal', 'Beauty Advisor', 'Toko', 'Kota', 'Jalur', 'Status', 'Menunggu', 'Team Leader', 'Manager Retail',
 		'Diterima di toko', 'Alasan penolakan', 'Jenis', 'Kode barang', 'Produk', 'Jumlah', 'Satuan', 'Alasan tester', 'Catatan',
-		'Kondisi diterima', 'Jumlah diterima', 'Alasan rusak / kurang', 'Catatan penerimaan');
+		'Kondisi diterima', 'Jumlah diterima', 'Alasan rusak / kurang', 'Catatan penerimaan', 'Cara kirim');
 	const RECEIPT_RULES = array('catatan' => array('Catatan', 'trim|max_length[500]'));
 	const RECEIPT_PHOTO = 'foto_terima';
 
@@ -55,7 +56,7 @@ class Permohonan extends MY_Controller {
 			$r['status'] === 'Menunggu' ? Request_approval_model::STEP_LABELS[$r['tahap']] : '', $who('TL'), $who('MR'), $r['diterima_pada'] ? substr($r['diterima_pada'], 0, 16) : '', (string) $r['alasan_penolakan'],
 			$it['jenis'] === 'Jual' ? 'Produk Jual' : $it['jenis'], $it['kode_barang'], $it['nama_produk'], $it['jumlah'], $it['satuan'],
 			isset(Stock_request_model::TESTER_REASONS[$it['alasan']]) ? Stock_request_model::TESTER_REASONS[$it['alasan']] : '', (string) $it['catatan'],
-			(string) $it['kondisi_terima'], (string) $it['jumlah_diterima'], (string) $it['alasan_terima'], (string) $r['catatan_terima']);
+			(string) $it['kondisi_terima'], (string) $it['jumlah_diterima'], (string) $it['alasan_terima'], (string) $r['catatan_terima'], Request_shipping_model::label($r));
 	}
 
 	public function index()
@@ -140,6 +141,16 @@ class Permohonan extends MY_Controller {
 		$this->_decide($id, 'Disetujui');
 	}
 
+	/** No. resi Pandu diisi / diubah Manager Retail atau Admin selama kiriman belum dicatat diterima */
+	public function resi($id = 0)
+	{
+		$this->require_post();
+		$request = $this->_find_or_404($id);
+		if ( ! $this->_can_edit_resi($request)) return $this->json_error('No. resi hanya bisa diisi Manager Retail / Admin untuk kiriman Pandu yang belum diterima.', array(), 409);
+		$x = $this->request_shipping_model->update_resi($request['id'], $this->input->post('no_resi'));
+		$this->json_ok($x['no_resi'] ? 'No. resi '.$x['no_resi'].' tersimpan untuk surat '.$x['nomor'].'.' : 'No. resi surat '.$x['nomor'].' dikosongkan.', array('reload' => TRUE));
+	}
+
 	public function tolak($id = 0)
 	{
 		$this->require_post();
@@ -147,13 +158,13 @@ class Permohonan extends MY_Controller {
 		$this->_decide($id, 'Ditolak');
 	}
 
-	/** Kirim ulang email surat Produk Jual yang sudah selesai (mis. email distributor baru diisi) — izin permohonan.email (Admin) */
+	/** Kirim ulang email surat yang sudah selesai (mis. email distributor / gudang baru diisi) — izin permohonan.email (Admin) */
 	public function kirim_email($id = 0)
 	{
 		$this->require_perm('permohonan.email');
 		$this->require_post();
 		$request = $this->_find_or_404($id);
-		if ($request['status'] !== 'Disetujui' || $request['jalur'] !== 'jual') return $this->json_error('Hanya surat produk jual yang sudah selesai yang dikirim ke distributor.', array(), 409);
+		if ($request['status'] !== 'Disetujui') return $this->json_error('Hanya surat yang sudah selesai disetujui yang bisa dikirim ulang.', array(), 409);
 		$this->load->library('request_letter');
 		$result = $this->request_letter->send_email($request, $this->user['id']);
 		if ($result['status'] === 'Gagal') return $this->json_error($result['pesan'], array(), 422);
@@ -235,13 +246,13 @@ class Permohonan extends MY_Controller {
 	protected function _detail_data(array $request)
 	{
 		$decide = $request['status'] === 'Menunggu' && in_array($request['tahap'], Request_approval_model::steps_for($this->perms), TRUE);
-		return $this->_attachment_data($request, $decide) + $this->_tester_data($request) + array(
+		return $this->_attachment_data($request, $decide) + $this->_tester_data($request) + $this->_shipping_data($request, $decide) + array(
 			'r'           => $request,
 			'surat'       => $this->request_letter->html($request, FALSE),
 			'step_labels' => Request_approval_model::STEP_LABELS,
 			'can_decide'  => $decide,
-			'can_email'   => $request['status'] === 'Disetujui' && $request['jalur'] === 'jual' && $this->can('permohonan.email'),
-			'penerima'    => $request['jalur'] === 'jual' ? $this->request_letter->recipients($request) : array(),
+			'can_email'   => $request['status'] === 'Disetujui' && $this->can('permohonan.email'),
+			'penerima'    => $this->request_letter->recipients($request),
 			'my_ttd'      => $decide ? $this->signature->url($this->user['tanda_tangan_url']) : NULL,
 		);
 	}
@@ -252,6 +263,17 @@ class Permohonan extends MY_Controller {
 		$audit = $this->can_any(array_values(Request_approval_model::STEP_PERMS)) || $this->is_role('admin');
 		if ($audit) $this->load->model('tester_audit_model');
 		return array('audit' => $audit ? $this->tester_audit_model->for_request($request) : array());
+	}
+
+	/** Tester & Sample: MR memilih cara kirim saat menyetujui; no. resi Pandu bisa diisi belakangan */
+	protected function _shipping_data(array $request, $decide)
+	{
+		return array('can_resi' => $this->_can_edit_resi($request), 'ship_choice' => $decide && Request_shipping_model::required($request, array('keputusan' => 'Disetujui')));
+	}
+
+	protected function _can_edit_resi(array $request)
+	{
+		return $request['status'] === 'Disetujui' && $request['cara_kirim'] === 'Pandu' && ! $request['diterima_pada'] && ($this->can('permohonan.approve_mr') || $this->is_role('admin'));
 	}
 
 	/** Pencatat penerimaan: BA pemohon atau Admin (mewakili); surat Tester & Sample juga Team Leader (sering mengantar sendiri) */
@@ -316,11 +338,12 @@ class Permohonan extends MY_Controller {
 	{
 		$this->require_perm(Permission_model::REQUEST_APPROVE);
 		$this->require_post();
-		$decision = array('keputusan' => $verdict, 'alasan' => (string) $this->input->post('alasan'), 'lampiran_ok' => (bool) $this->input->post('lampiran_ok'));
+		$decision = array('keputusan' => $verdict, 'alasan' => (string) $this->input->post('alasan'), 'lampiran_ok' => (bool) $this->input->post('lampiran_ok'),
+			'kirim' => $this->input->post(array('cara_kirim', 'pengantar', 'no_resi')));
 		$result   = $this->request_approval_model->decide($id, $decision, $this->user + array('perms' => $this->perms));
 		$request  = $this->stock_request_model->find($id);
 		$this->load->library('request_letter');
-		$email    = $result['selesai'] ? $this->request_letter->send_if_done($request, $this->user['id']) : NULL;   // Produk Jual selesai → distributor
+		$email    = $result['selesai'] ? $this->request_letter->send_if_done($request, $this->user['id']) : NULL;   // selesai → distributor (Produk Jual) / gudang (Tester & Sample)
 		$this->json_ok($this->_decision_message($request, $verdict, $result).($email ? ' '.$email['pesan'] : ''), array('reload' => TRUE));
 	}
 

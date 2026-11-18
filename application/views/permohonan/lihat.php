@@ -26,11 +26,11 @@ foreach ($r['steps'] as $step){
 	$timeline[] = $t;
 }
 
-if ($r['jalur'] === 'jual'){
-	$last = $r['emails'] ? $r['emails'][0] : NULL;
-	$timeline[] = array('judul' => 'Dikirim ke distributor', 'state' => $last && $last['status'] !== 'Gagal' ? 'done' : ($last ? 'rejected' : ($r['status'] === 'Ditolak' ? 'skip' : 'todo')),
-		'ket' => $last ? $last['status'].' · '.$fmt($last['dibuat_pada']) : 'Otomatis setelah disetujui Manager Retail');
-}
+// Email otomatis setelah MR menyetujui: Produk Jual → distributor; Tester & Sample → pabrik / gudang + cara kirim (migrasi 047)
+$last = $r['emails'] ? $r['emails'][0] : NULL;
+$ship = Request_shipping_model::label($r);
+$timeline[] = array('judul' => 'Dikirim ke '.Request_letter::recipient_label($r), 'state' => $last && $last['status'] !== 'Gagal' ? 'done' : ($last ? 'rejected' : ($r['status'] === 'Ditolak' ? 'skip' : 'todo')),
+	'ket' => ($last ? $last['status'].' · '.$fmt($last['dibuat_pada']) : 'Otomatis setelah disetujui Manager Retail').($ship ? ' · '.$ship : ''));
 // Penerimaan + review per produk (migrasi 046): ringkasan kondisi, mis. "3 sesuai, 1 kurang"
 $kondisi = array_count_values(array_filter(array_column($r['items'], 'kondisi_terima')));
 $review  = implode(', ', array_filter(array_map(function ($k) use ($kondisi) { return isset($kondisi[$k]) ? $kondisi[$k].' '.strtolower($k) : ''; }, array('Sesuai', 'Kurang', 'Rusak'))));
@@ -110,7 +110,7 @@ $has_task  = $sticky || $link_mr || $can_receive;
 				<?php
 				$i_step = array_search($r['tahap'], $r['steps'], TRUE);
 				$next   = isset($r['steps'][$i_step + 1]) ? $r['steps'][$i_step + 1] : NULL;
-				$after  = $next === NULL ? ($r['jalur'] === 'jual' ? 'Surat selesai dan langsung dikirim ke email distributor.' : 'Surat selesai disetujui.') : 'Surat lanjut ke '.$step_title[$next].'.';
+				$after  = $next === NULL ? 'Surat selesai dan langsung dikirim ke email '.Request_letter::recipient_label($r).'.' : 'Surat lanjut ke '.$step_title[$next].'.';
 				?>
 				<?php if ($periksa): ?>
 					<label class="mt-4 flex cursor-pointer items-start gap-3 rounded-lg border border-line-200 bg-paper p-3 text-sm text-ink-700" data-periksa>
@@ -119,9 +119,10 @@ $has_task  = $sticky || $link_mr || $can_receive;
 					</label>
 					<p class="mt-2 text-xs text-ink-600">Lampiran tidak jelas atau tidak sesuai? Tolak surat ini — <?= html_escape($r['ba_nama']) ?> membuat surat baru dengan lampiran yang benar.</p>
 				<?php endif; ?>
+				<?php if ($ship_choice) $this->load->view('permohonan/_cara_kirim', array('prefix' => 'ship')); ?>
 				<div class="mt-4 grid grid-cols-2 gap-2" data-action-target>
 					<button type="button" class="<?= UI_BTN_DANGER_OUTLINE ?>" data-modal-open="#reject-modal"><?= icon('x-circle', 'h-4 w-4') ?> Tolak</button>
-					<button type="button" class="<?= UI_BTN_PRIMARY ?>" <?= $my_ttd && ! $periksa ? '' : 'disabled' ?> data-approve <?= $periksa ? 'data-needs-check' : '' ?>
+					<button type="button" class="<?= UI_BTN_PRIMARY ?>" <?= $my_ttd && ! $periksa && ! $ship_choice ? '' : 'disabled' ?> data-approve <?= $periksa ? 'data-needs-check' : '' ?>
 						data-confirm="Surat <?= html_escape($r['nomor']) ?> disetujui dengan tanda tangan Anda. <?= html_escape($after) ?>"
 						data-confirm-tone="primary" data-confirm-title="Setujui surat permohonan?" data-confirm-ok="Setujui &amp; Tanda Tangani" data-confirm-url="permohonan/setujui/<?= $r['id'] ?>"><?= icon('check-circle', 'h-4 w-4') ?> Setujui</button>
 				</div>
@@ -160,6 +161,25 @@ $has_task  = $sticky || $link_mr || $can_receive;
 				</div>
 				<p class="text-xs text-ink-600">Kirim lewat chat pribadi, jangan ke grup. Link baru bisa dibuat setelah link ini kedaluwarsa, dipakai, atau hangus karena PIN salah 5×.</p>
 			</div>
+		</section>
+		<?php endif; ?>
+
+		<?php if ($r['jalur'] === 'standar' && $r['cara_kirim']): ?>
+		<section class="<?= UI_CARD ?> p-5" data-shipping>
+			<h2 class="flex items-center gap-2 text-base font-semibold text-ink-900"><?= icon('send', 'h-5 w-5 text-ink-500') ?> Pengiriman</h2>
+			<p class="mt-1 text-sm text-ink-700"><b class="font-medium text-ink-900"><?= Request_shipping_model::CARA[$r['cara_kirim']] ?></b><?= $r['cara_kirim'] === 'Antar' ? ' oleh '.Request_shipping_model::PENGANTAR[$r['pengantar']] : '' ?></p>
+			<?php if ($r['cara_kirim'] === 'Pandu'): ?>
+				<p class="mt-1 text-sm text-ink-600">No. resi: <?= $r['no_resi'] ? '<b class="font-mono font-medium text-ink-900" data-resi>'.html_escape($r['no_resi']).'</b>' : '<span class="text-ink-500">belum diisi</span>' ?></p>
+			<?php endif; ?>
+			<?php if ($can_resi): ?>
+				<form class="mt-3 flex gap-2" action="<?= site_url('permohonan/resi/'.$r['id']) ?>" data-ajax-form novalidate data-resi-form>
+					<div class="min-w-0 flex-1" data-field>
+						<label for="resi-input" class="sr-only">No. resi Pandu</label>
+						<input id="resi-input" name="no_resi" type="text" maxlength="40" autocomplete="off" value="<?= html_escape((string) $r['no_resi']) ?>" class="<?= UI_INPUT ?> !mt-0 font-mono uppercase" placeholder="No. resi Pandu">
+					</div>
+					<button type="submit" class="<?= UI_BTN ?> shrink-0"><?= icon('check', 'h-4 w-4') ?> Simpan</button>
+				</form>
+			<?php endif; ?>
 		</section>
 		<?php endif; ?>
 
@@ -228,10 +248,10 @@ $has_task  = $sticky || $link_mr || $can_receive;
 
 		<?php if ($audit): ?><?php $this->load->view('permohonan/_tester_audit', array('audit' => $audit)); ?><?php endif; ?>
 
-		<?php if ($r['jalur'] === 'jual' && ($r['emails'] || $can_email)): ?>
+		<?php if ($r['emails'] || $can_email): $to_label = Request_letter::recipient_label($r); ?>
 			<section class="<?= UI_CARD ?> p-5" data-email-log>
-				<h2 class="text-base font-semibold text-ink-900">Email ke distributor</h2>
-				<p class="mt-1 text-xs text-ink-600">Tujuan: <?= $penerima ? html_escape(implode(', ', $penerima)) : '<span class="font-medium text-red-700">belum ada — isi email distributor di Data Master → Kota</span>' ?></p>
+				<h2 class="text-base font-semibold text-ink-900">Email ke <?= $to_label ?></h2>
+				<p class="mt-1 text-xs text-ink-600">Tujuan: <?= $penerima ? html_escape(implode(', ', $penerima)) : '<span class="font-medium text-red-700">belum ada — isi '.($r['jalur'] === 'jual' ? 'email distributor di Data Master → Kota atau Pengaturan' : 'email pabrik / gudang di Pengaturan').'</span>' ?></p>
 				<?php if ($r['emails']): ?>
 					<ul class="mt-3 space-y-2 text-sm">
 						<?php foreach ($r['emails'] as $e): ?>
@@ -247,7 +267,7 @@ $has_task  = $sticky || $link_mr || $can_receive;
 					</ul>
 				<?php endif; ?>
 				<?php if ($can_email): ?>
-					<button type="button" class="<?= UI_BTN ?> mt-3 w-full" data-confirm="Kirim ulang surat <?= html_escape($r['nomor']) ?> (PDF) ke email distributor?" data-confirm-tone="primary"
+					<button type="button" class="<?= UI_BTN ?> mt-3 w-full" data-confirm="Kirim ulang surat <?= html_escape($r['nomor']) ?> (PDF) ke email <?= $to_label ?>?" data-confirm-tone="primary"
 						data-confirm-title="Kirim ulang email?" data-confirm-ok="Kirim" data-confirm-url="permohonan/kirim_email/<?= $r['id'] ?>"><?= icon('send', 'h-4 w-4') ?> Kirim ulang email</button>
 				<?php endif; ?>
 			</section>

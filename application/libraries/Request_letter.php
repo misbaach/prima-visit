@@ -13,7 +13,7 @@ class Request_letter {
 	{
 		$this->CI =& get_instance();
 		$this->CI->load->library('signature');
-		$this->CI->load->model('request_approval_model');
+		$this->CI->load->model(array('request_approval_model', 'request_shipping_model'));
 	}
 
 	/** @param bool $embed TRUE = gambar ditanam (PDF/email); FALSE = URL tanda tangan ber-login (halaman web) */
@@ -50,11 +50,15 @@ class Request_letter {
 		return 'Surat-Permohonan-'.str_replace('/', '-', $letter['nomor']).'.pdf';
 	}
 
-	/** Email distributor kota bila diisi; selain itu email distributor bawaan di Pengaturan (mis. Saka Jaya untuk semua kota) */
+	/**
+	 * Produk Jual: email distributor kota bila diisi, selain itu email distributor bawaan di Pengaturan (mis. Saka Jaya untuk semua kota).
+	 * Tester & Sample: email pabrik / gudang di Pengaturan (migrasi 047).
+	 */
 	public function recipients(array $letter)
 	{
 		$this->CI->load->model('setting_model');
-		$emails = preg_split('/[\s,;]+/', trim((string) $letter['email_distributor']) ?: (string) $this->CI->setting_model->get(Setting_model::DISTRIBUTOR_EMAIL));
+		$raw = $letter['jalur'] === 'jual' ? (trim((string) $letter['email_distributor']) ?: $this->CI->setting_model->get(Setting_model::DISTRIBUTOR_EMAIL)) : $this->CI->setting_model->get(Setting_model::WAREHOUSE_EMAIL);
+		$emails = preg_split('/[\s,;]+/', (string) $raw);
 		$valid  = array();
 		foreach ($emails as $email){
 			if (filter_var($email, FILTER_VALIDATE_EMAIL)) $valid[strtolower($email)] = $email;
@@ -68,7 +72,7 @@ class Request_letter {
 	public function send_email(array $letter, $user_id)
 	{
 		$to      = $this->recipients($letter);
-		$subject = 'Surat Permohonan Produk '.$letter['nomor'].' — '.$letter['nama_toko'].', '.$letter['nama_kota'];
+		$subject = 'Surat Permohonan '.($letter['jalur'] === 'jual' ? 'Produk' : 'Tester & Sample').' '.$letter['nomor'].' — '.$letter['nama_toko'].', '.$letter['nama_kota'];
 		$result  = $to ? $this->_deliver($letter, $to, $subject) : $this->_no_recipient($letter);
 		$this->CI->load->model('stock_request_model');
 		$this->CI->stock_request_model->log_email(array('request_id' => $letter['id'], 'penerima' => $to ? implode(', ', $to) : '-', 'subjek' => $subject,
@@ -76,16 +80,24 @@ class Request_letter {
 		return array('status' => $result['status'], 'pesan' => $result['pesan']);
 	}
 
-	/** Surat Produk Jual yang baru selesai disetujui → email ke distributor; selain itu NULL (tidak ada yang dikirim) */
+	/** Surat yang baru selesai disetujui → email ke distributor (Produk Jual) / pabrik-gudang (Tester & Sample); selain itu NULL */
 	public function send_if_done(array $letter, $user_id)
 	{
-		return $letter['status'] === 'Disetujui' && $letter['jalur'] === 'jual' ? $this->send_email($letter, $user_id) : NULL;
+		return $letter['status'] === 'Disetujui' ? $this->send_email($letter, $user_id) : NULL;
+	}
+
+	/** @return string penerima menurut jalur surat, untuk teks di halaman */
+	public static function recipient_label(array $letter)
+	{
+		return $letter['jalur'] === 'jual' ? 'distributor' : 'pabrik / gudang';
 	}
 
 	/** @return array hasil kirim: status, log, pesan */
 	protected function _no_recipient(array $letter)
 	{
-		$message = 'Tidak ada penerima: email distributor kota '.$letter['nama_kota'].' dan email distributor bawaan di Pengaturan belum diisi.';
+		$message = $letter['jalur'] === 'jual'
+			? 'Tidak ada penerima: email distributor kota '.$letter['nama_kota'].' dan email distributor bawaan di Pengaturan belum diisi.'
+			: 'Tidak ada penerima: email pabrik / gudang di Pengaturan belum diisi.';
 		return array('status' => 'Gagal', 'log' => $message, 'pesan' => $message);
 	}
 

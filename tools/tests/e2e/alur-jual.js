@@ -70,8 +70,9 @@ const PIN = '4826';
   r = await api(ayu, 'permohonan/simpan', { store_id: env.lastStore(10), keperluan: 'Sample event', 'items[0][produk_id]': 36, 'items[0][jumlah]': 5, lampiran_kondisi: '@foto' });
   const std = sql('SELECT MAX(id) FROM stock_requests');
   await api(bayu, 'permohonan/setujui/' + std, { lampiran_ok: 1 });
-  r = await api(sinta, 'permohonan/setujui/' + std);
-  ok(r.ok && req(std) === 'Disetujui|-' && !lastMail(std) && !/email/i.test(r.message), 'Surat Tester & Sample disetujui MR: tidak dikirim ke distributor');
+  r = await api(sinta, 'permohonan/setujui/' + std, { cara_kirim: 'Antar', pengantar: 'TL' });
+  ok(r.ok && req(std) === 'Disetujui|-' && lastMail(std) === 'Disimpan|gudang@primaderma.example.com, pabrik@primaderma.example.com',
+    'Surat Tester & Sample disetujui MR: dikirim ke email pabrik / gudang di Pengaturan (bukan distributor)');
 
   // ---------------------------------------------------------------- email distributor bawaan kosong → tercatat gagal, Admin kirim ulang
   sql('UPDATE cities SET email_distributor = NULL WHERE id = 1');

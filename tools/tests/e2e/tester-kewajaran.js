@@ -50,7 +50,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   x = await api(bayu, 'permohonan/setujui/' + A, {});
   ok(!x.ok && /Lampiran sudah saya periksa/.test(x.message), 'TL wajib mencentang "lampiran sudah diperiksa" (foto tester termasuk lampiran)');
   await api(bayu, 'permohonan/setujui/' + A, { lampiran_ok: 1 });
-  await api(sinta, 'permohonan/setujui/' + A, {});
+  await api(sinta, 'permohonan/setujui/' + A, { cara_kirim: 'Antar', pengantar: 'TL' });
   await ayu.goto(B + '/permohonan/lihat/' + A);
   ok(sql(`SELECT status FROM stock_requests WHERE id = ${A}`) === 'Disetujui' && await ayu.isVisible('[data-receive]') && (await ayu.textContent('[data-timeline]')).includes('Tester/sample diterima di toko'),
     'Surat disetujui → BA melihat kartu "Tester/sample sudah sampai?" + langkah linimasa');

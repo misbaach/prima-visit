@@ -30,9 +30,9 @@ class Ttd extends CI_Controller {
 		$result = $this->input->method() === 'post' && $link['state'] === 'aktif' ? $this->_decide($token) : NULL;
 		if ($result) $link = $this->approval_link_model->resolve($token);
 		$request = $this->stock_request_model->find($link['request_id']);
-		if ($result && ! empty($result['selesai'])) $this->request_letter->send_if_done($request, (int) $link['user_id']);   // Produk Jual disetujui MR → distributor
+		if ($result && ! empty($result['selesai'])) $this->request_letter->send_if_done($request, (int) $link['user_id']);   // disetujui MR → distributor / gudang
 		$this->load->view('ttd/index', array('link' => $link, 'r' => $request, 'result' => $result, 'surat' => $this->request_letter->html($request, TRUE),
-			'max_pin' => Approval_link_model::MAX_WRONG_PIN, 'input' => $this->input->post(array('keputusan', 'alasan')), 'token' => $token,
+			'max_pin' => Approval_link_model::MAX_WRONG_PIN, 'input' => $this->input->post(array('keputusan', 'alasan', 'cara_kirim', 'pengantar', 'no_resi')), 'token' => $token,
 			'lampiran' => Stock_request_model::attachments($request), 'periksa' => Request_approval_model::reviews_attachments($request), 'audit' => $this->_tester_audit($link, $request)));
 	}
 
@@ -58,7 +58,8 @@ class Ttd extends CI_Controller {
 	/** @return array ok, message (+ sisa percobaan PIN) */
 	protected function _decide($token)
 	{
-		$decision = array('keputusan' => (string) $this->input->post('keputusan'), 'alasan' => trim((string) $this->input->post('alasan')), 'lampiran_ok' => (bool) $this->input->post('lampiran_ok'));
+		$decision = array('keputusan' => (string) $this->input->post('keputusan'), 'alasan' => trim((string) $this->input->post('alasan')), 'lampiran_ok' => (bool) $this->input->post('lampiran_ok'),
+			'kirim' => $this->input->post(array('cara_kirim', 'pengantar', 'no_resi')));
 		$error    = $this->_input_error($decision);
 		if ($error) return array('ok' => FALSE, 'message' => $error);
 		try{
