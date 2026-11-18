@@ -12,13 +12,13 @@ class Stok extends MY_Controller {
 
 	const FILTER_STATUSES = array('perhatian', 'Aman', 'Menipis', 'Habis', 'Belum diisi', 'Baik', 'Kurang baik', 'Belum dicek');
 	const LEGACY_STATUSES = array('Menipis' => 'perhatian', 'Habis' => 'perhatian', 'Kurang baik' => 'perhatian', 'Belum diisi' => '');
-	const BATCH_TITLES = array('Penambahan Manual' => 'Barang Masuk', 'Stok Opname' => 'Stok Opname');
+	const ADJUST_TITLE = 'Penyesuaian Stok';
+	const REASON_RULE  = 'trim|required|min_length[5]|max_length[200]';
 	const BATCH_RULES = array(
 		'store_id'   => array('Toko', 'required|is_natural_no_zero'),
-		'jenis'      => array('Jenis', 'required|in_list[Penambahan Manual,Stok Opname]'),
-		'catatan'    => array('Catatan', 'trim|max_length[200]'),
+		'catatan'    => array('Alasan penyesuaian', self::REASON_RULE),
 	);
-	const RECAP_FIELDS = array('Stok Awal', 'Masuk', 'Terjual', 'Penyesuaian Opname', 'Stok Akhir');
+	const RECAP_FIELDS = array('Stok Awal', 'Masuk', 'Terjual', 'Penyesuaian', 'Stok Akhir');
 	const STOCK_EXPORT_HEADER = array('Toko', 'Kota', 'Retailer', 'Jenis', 'Kode Barang', 'Produk', 'Satuan', 'Stok', 'Batas Minimum', 'Status');
 	const MOVES_EXPORT_HEADER = array('Waktu', 'Toko', 'Kota', 'Kode Barang', 'Produk', 'Jenis', 'Masuk', 'Keluar', 'Rujukan', 'Dicatat Oleh', 'Catatan');
 	const RECAP_MONTHS = 24;
@@ -42,9 +42,9 @@ class Stok extends MY_Controller {
 		$this->require_perm('stok.manage');
 		$this->require_post();
 		if ( ! $this->validate($this->_adjust_rules())) return;
-		$change = $this->input->post(array('store_id', 'produk_id', 'jenis', 'jumlah', 'catatan'));
+		$change = array('jenis' => Stock_model::ADJUST) + $this->input->post(array('store_id', 'produk_id', 'jumlah', 'catatan'));
 		$result = $this->stock_model->adjust($change, $this->user['id']);
-		$this->json_ok($this->_adjust_message($result, $change['jenis']), $this->_fragments($change['store_id'], $change['produk_id']));
+		$this->json_ok($this->_adjust_message($result), $this->_fragments($change['store_id'], $change['produk_id']));
 	}
 
 	public function riwayat()
@@ -63,14 +63,26 @@ class Stok extends MY_Controller {
 		return array('movements' => array_slice($rows, 0, Stock_model::MOVES_PAGE), 'more' => count($rows) > Stock_model::MOVES_PAGE, 'store_id' => (int) $store_id);
 	}
 
+	/** Penyesuaian stok Admin (migrasi 048): isi stok sebenarnya Produk Jual & Sample sekaligus, alasan wajib */
+	public function penyesuaian()
+	{
+		$this->require_perm('stok.manage');
+		$stores = $this->_allowed_stores();
+		if ( ! $stores) show_404();
+		$store_id = isset($stores[(int) $this->input->get('toko')]) ? (int) $this->input->get('toko') : (int) key($stores);
+		$this->render('stok/massal', array('stores' => $stores, 'store' => $stores[$store_id], 'items' => $this->stock_model->store_items($store_id, Stock_model::STOCKED_TYPES)),
+			array('title' => self::ADJUST_TITLE.' — '.$stores[$store_id]['nama_toko'], 'active' => 'stok', 'breadcrumbs' => array('Stok Toko' => 'stok?toko='.$store_id.'&jenis=Jual', self::ADJUST_TITLE => NULL)));
+	}
+
+	/** Alamat lama Barang masuk / Stok opname → Penyesuaian stok */
 	public function masuk()
 	{
-		$this->_batch_page(Stock_model::INBOUND);
+		redirect('stok/penyesuaian'.($this->input->get('toko') ? '?toko='.(int) $this->input->get('toko') : ''));
 	}
 
 	public function opname()
 	{
-		$this->_batch_page(Stock_model::STOCK_TAKE);
+		$this->masuk();
 	}
 
 	public function simpan_massal()
@@ -78,9 +90,9 @@ class Stok extends MY_Controller {
 		$this->require_perm('stok.manage');
 		$this->require_post();
 		if ( ! $this->validate(self::BATCH_RULES)) return;
-		$batch  = $this->input->post(array('store_id', 'jenis', 'catatan')) + array('lines' => (array) $this->input->post('jumlah'));
+		$batch  = array('jenis' => Stock_model::ADJUST) + $this->input->post(array('store_id', 'catatan')) + array('lines' => (array) $this->input->post('jumlah'));
 		$result = $this->stock_model->adjust_many($batch, $this->user['id']);
-		$this->json_ok($this->_batch_message($result, $batch['jenis']), array('redirect' => site_url('stok').'?toko='.(int) $batch['store_id'].'&jenis=Jual'));
+		$this->json_ok($this->_batch_message($result), array('redirect' => site_url('stok').'?toko='.(int) $batch['store_id'].'&jenis=Jual'));
 	}
 
 	public function rekap()
@@ -157,34 +169,14 @@ class Stok extends MY_Controller {
 		$this->require_post();
 		if ( ! $this->validate($this->_tester_rules())) return;
 		$record = array('store_id' => $this->_tester_store_id()) + $this->input->post(array('produk_id', 'isi', 'wadah', 'kualitas', 'catatan'));
-		$result = $this->tester_condition_model->save($record, $this->user['id']);
+		$result = $this->tester_condition_model->save($record, $this->user['id'], $this->is_role('ba') ? 'Cek' : Stock_model::ADJUST);
 		$this->json_ok($this->_tester_message($result), $this->_fragments($record['store_id'], $record['produk_id']));
 	}
 
-	protected function _batch_page($jenis)
+	protected function _batch_message(array $result)
 	{
-		$this->require_perm('stok.manage');
-		$stores = $this->_allowed_stores();
-		if ( ! $stores) show_404();
-		$store_id = isset($stores[(int) $this->input->get('toko')]) ? (int) $this->input->get('toko') : (int) key($stores);
-		$title    = self::BATCH_TITLES[$jenis];
-		$this->render('stok/massal', $this->_batch_data($jenis, $stores, $store_id), array('title' => $title.' — '.$stores[$store_id]['nama_toko'], 'active' => 'stok',
-			'breadcrumbs' => array('Stok Toko' => 'stok?toko='.$store_id.'&jenis=Jual', $title => NULL)));
-	}
-
-	protected function _batch_data($jenis, array $stores, $store_id)
-	{
-		return array('jenis' => $jenis, 'judul' => self::BATCH_TITLES[$jenis], 'stores' => $stores, 'store' => $stores[$store_id],
-			'items' => $this->stock_model->store_items($store_id, Stock_model::STOCKED_TYPES));
-	}
-
-	protected function _batch_message(array $result, $jenis)
-	{
-		if ($jenis === Stock_model::INBOUND){
-			return 'Barang masuk di '.$result['toko'].' tercatat: '.$result['produk'].' produk, '.number_format($result['masuk'], 0, ',', '.').' unit.';
-		}
-		$fixed = $result['disesuaikan'] ? $result['disesuaikan'].' produk disesuaikan dengan hasil hitung' : 'semua sesuai, tidak ada selisih';
-		return 'Stok opname '.$result['produk'].' produk di '.$result['toko'].' tersimpan — '.$fixed.'.';
+		$fixed = $result['disesuaikan'] ? $result['disesuaikan'].' produk disesuaikan' : 'semua sudah sesuai, tidak ada yang berubah';
+		return 'Penyesuaian stok '.$result['produk'].' produk di '.$result['toko'].' tersimpan — '.$fixed.'.';
 	}
 
 	protected function _recap_filter()
@@ -252,6 +244,7 @@ class Stok extends MY_Controller {
 		return array(
 			'can_adjust'     => $this->can('stok.manage'),
 			'can_tester'     => $this->_can_tester(),
+			'tester_adjust'  => ! $this->is_role('ba'),   // Admin: kondisi tester = penyesuaian, alasan wajib
 			'tester_options' => Tester_condition_model::OPTIONS,
 		);
 	}
@@ -301,19 +294,15 @@ class Stok extends MY_Controller {
 		return array(
 			'store_id'  => array('Toko', 'required|is_natural_no_zero'),
 			'produk_id' => array('Produk', 'required|is_natural_no_zero'),
-			'jenis'     => array('Jenis', 'required|in_list['.Stock_model::INBOUND.','.Stock_model::STOCK_TAKE.']'),
-			'jumlah'    => array('Jumlah', 'required|integer|greater_than[-1]|less_than[100000]'),
-			'catatan'   => array('Catatan', 'trim|max_length[255]'),
+			'jumlah'    => array('Stok sebenarnya', 'required|integer|greater_than[-1]|less_than[100000]'),
+			'catatan'   => array('Alasan penyesuaian', self::REASON_RULE),
 		);
 	}
 
-	protected function _adjust_message(array $result, $jenis)
+	protected function _adjust_message(array $result)
 	{
-		$message = 'Stok '.$result['produk'].' di '.$result['toko'].' sekarang '.$result['stok'].' '.$result['satuan'];
-		if ($jenis === Stock_model::STOCK_TAKE){
-			$message .= $result['selisih'] ? ' (selisih '.($result['selisih'] > 0 ? '+' : '').$result['selisih'].' disesuaikan)' : ' — sudah sesuai, tidak ada selisih';
-		}
-		return $message.'.';
+		$diff = $result['selisih'] ? ' (selisih '.($result['selisih'] > 0 ? '+' : '').$result['selisih'].' disesuaikan)' : ' — sudah sesuai, tidak ada selisih';
+		return 'Stok '.$result['produk'].' di '.$result['toko'].' sekarang '.$result['stok'].' '.$result['satuan'].$diff.'.';
 	}
 
 	protected function _tester_message(array $result)
@@ -329,7 +318,7 @@ class Stok extends MY_Controller {
 		foreach ($labels as $aspect => $label){
 			$rules[$aspect] = array($label, 'required|in_list['.implode(',', array_keys(Tester_condition_model::OPTIONS[$aspect])).']');
 		}
-		$rules['catatan']  = array('Catatan', 'trim|max_length[255]');
+		$rules['catatan']  = $this->is_role('ba') ? array('Catatan', 'trim|max_length[255]') : array('Alasan penyesuaian', 'trim|required|min_length[5]|max_length[255]');   // Admin: penyesuaian (migrasi 048)
 		$rules['store_id'] = array('Toko', 'required|is_natural_no_zero');
 		return $rules;
 	}

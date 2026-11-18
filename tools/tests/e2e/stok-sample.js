@@ -80,11 +80,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- Admin: barang masuk & stok opname sample
   const rina = await login('rina.admin@primaderma.id');
-  x = await api(rina, 'stok/simpan_massal', { store_id: STORE, jenis: 'Penambahan Manual', catatan: 'Kiriman gudang sample', [`jumlah[${S1}]`]: 20 });
-  ok(x.ok && stock(S1) === 23, 'Admin: barang masuk sample (+20)');
-  x = await api(rina, 'stok/simpan_massal', { store_id: STORE, jenis: 'Stok Opname', [`jumlah[${S1}]`]: 21 });
-  ok(x.ok && stock(S1) === 21, 'Admin: stok opname sample (fisik 21)');
-  x = await api(ayu, 'stok/simpan_massal', { store_id: STORE, jenis: 'Penambahan Manual', [`jumlah[${S1}]`]: 5 });
+  x = await api(rina, 'stok/simpan_massal', { store_id: STORE, catatan: 'Stok awal sample', [`jumlah[${S1}]`]: 23 });
+  ok(x.ok && stock(S1) === 23, 'Admin: penyesuaian stok sample naik (3 → 23)');
+  x = await api(rina, 'stok/simpan_massal', { store_id: STORE, catatan: 'Hitung ulang sample', [`jumlah[${S1}]`]: 21 });
+  ok(x.ok && stock(S1) === 21, 'Admin: penyesuaian stok sample turun (23 → 21)');
+  x = await api(ayu, 'stok/simpan_massal', { store_id: STORE, catatan: 'Coba ubah stok', [`jumlah[${S1}]`]: 5 });
   ok(!x.ok && stock(S1) === 21, 'BA tidak bisa mengubah stok sample');
 
   ok(errors.length === 0, 'Tanpa error JS: ' + (errors.join(' | ') || '0'));

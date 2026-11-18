@@ -8,7 +8,7 @@
 	<div class="<?= UI_CARD ?> p-3 sm:p-4">
 		<p class="text-sm text-ink-600">Stok produk jual</p>
 		<p class="mt-0.5 text-xl font-semibold text-ink-900 sm:mt-1 sm:text-2xl"><?= number_format($summary['jual_qty'], 0, ',', '.') ?> <span class="text-sm font-normal text-ink-500">pcs</span></p>
-		<p class="text-xs text-ink-600"><?= $summary['jual_produk'] ?> produk<?= $summary['selisih'] ? ' · <span class="font-medium text-brand-peach-800">'.$summary['selisih'].' perlu stok opname</span>' : '' ?></p>
+		<p class="text-xs text-ink-600"><?= $summary['jual_produk'] ?> produk<?= $summary['selisih'] ? ' · <span class="font-medium text-brand-peach-800">'.$summary['selisih'].' perlu penyesuaian</span>' : '' ?></p>
 	</div>
 	<div class="<?= UI_CARD ?> p-3 sm:p-4">
 		<p class="text-sm text-ink-600">Tester kondisi baik</p>

@@ -98,7 +98,7 @@ $actions = '<a href="'.site_url('stok/rekap_export').'?'.http_build_query($q).'"
 	</div>
 	<?php endif; ?>
 	<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600">
-		Stok akhir = stok awal + masuk − terjual ± penyesuaian stok opname. Dihitung dari riwayat pergerakan stok; Tester &amp; Sample tidak dicatat stoknya.
+		Stok akhir = stok awal + masuk (dari surat) − terjual ± penyesuaian (stok opname / Penyesuaian Admin). Dihitung dari riwayat pergerakan stok; rekap ini khusus Produk Jual.
 		<?= $f['group'] === 'bulan' ? 'Per bulan: total stok awal = awal bulan pertama, stok akhir = akhir bulan terakhir.' : '' ?>
 	</p>
 </section>

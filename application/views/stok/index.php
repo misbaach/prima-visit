@@ -10,8 +10,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 <?php else:
 	$actions  = '<a href="'.site_url('stok/rekap').'" class="'.UI_BTN.'" data-recap-link>'.icon('chart', 'h-4 w-4').' Rekap stok</a>'
 		.($can_adjust
-		? '<a href="'.site_url('stok/opname').'?toko='.$store['id'].'" class="'.UI_BTN.'" data-batch-link="opname">'.icon('adjust', 'h-4 w-4').' Stok opname</a>'
-		 .'<a href="'.site_url('stok/masuk').'?toko='.$store['id'].'" class="'.UI_BTN_PRIMARY.'" data-batch-link="masuk">'.icon('plus', 'h-4 w-4').' Barang masuk</a>'
+		? '<a href="'.site_url('stok/penyesuaian').'?toko='.$store['id'].'" class="'.UI_BTN_PRIMARY.'" data-batch-link="penyesuaian">'.icon('adjust', 'h-4 w-4').' Penyesuaian stok</a>'
 		: '');
 ?>
 
@@ -105,7 +104,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 			<summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
 				<span class="flex min-w-0 items-center gap-3">
 					<span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-line-100 text-ink-600"><?= icon('clock', 'h-5 w-5') ?></span>
-					<span class="min-w-0"><span class="block text-base font-semibold text-ink-900">Riwayat Pergerakan Stok</span><span class="block text-sm text-ink-600">Barang masuk, terjual, sample dibagikan &amp; stok opname di toko ini</span></span>
+					<span class="min-w-0"><span class="block text-base font-semibold text-ink-900">Riwayat Pergerakan Stok</span><span class="block text-sm text-ink-600">Barang masuk dari surat, terjual, sample dibagikan &amp; penyesuaian di toko ini</span></span>
 				</span>
 				<?= icon('chevron-down', 'h-5 w-5 shrink-0 text-ink-500 transition-transform group-open:rotate-180') ?>
 			</summary>
@@ -174,8 +173,14 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 				</fieldset>
 			<?php endforeach; ?>
 			<div data-field>
-				<label class="<?= UI_LABEL ?>" for="tc-catatan">Catatan</label>
-				<textarea id="tc-catatan" name="catatan" rows="2" maxlength="255" class="<?= UI_INPUT ?>" placeholder="Mis. pump macet, label pudar, sudah minta ganti ke TL"></textarea>
+				<?php if ($tester_adjust): // Admin: kondisi tester yang diubah = penyesuaian, tercatat "Penyesuaian Admin" (migrasi 048) ?>
+					<label class="<?= UI_LABEL ?>" for="tc-catatan">Alasan penyesuaian <span class="text-red-600">*</span></label>
+					<textarea id="tc-catatan" name="catatan" rows="2" required minlength="5" maxlength="255" class="<?= UI_INPUT ?>" placeholder="Mis. laporan TL: tester sudah diganti saat kunjungan 12 Nov"></textarea>
+					<p class="mt-1 text-xs text-ink-600">Tercatat sebagai <b class="font-medium text-ink-900">Penyesuaian Admin</b> di riwayat kondisi tester.</p>
+				<?php else: ?>
+					<label class="<?= UI_LABEL ?>" for="tc-catatan">Catatan</label>
+					<textarea id="tc-catatan" name="catatan" rows="2" maxlength="255" class="<?= UI_INPUT ?>" placeholder="Mis. pump macet, label pudar, sudah minta ganti ke TL"></textarea>
+				<?php endif; ?>
 			</div>
 		</div>
 		<div class="flex justify-end gap-2 border-t border-line-200 px-5 py-4">

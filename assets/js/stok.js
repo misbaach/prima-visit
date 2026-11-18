@@ -1,5 +1,5 @@
 /* Stok toko: filter jenis/status/cari (tersimpan di URL) & modal kondisi tester (views/stok/index.php).
-   Barang masuk / stok opname di halaman tersendiri (stok-massal.js). */
+   Penyesuaian stok Admin di halaman tersendiri (stok-massal.js). */
 /*
  * Filter daftar stok: tab jenis (Produk jual / Tester) + status (per jenis) + pencarian kode/nama.
  * - Disimpan di URL (?jenis=Tester&status=perhatian&q=…): bertahan saat ganti toko, refresh, dan tombol Back;
