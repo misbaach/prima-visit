@@ -17,10 +17,31 @@
 	var isNew = form.querySelector('[data-new]');
 	var lookupTimer = null, lastLookup = '';
 	function digits() { var d = phone.value.replace(/\D/g, ''); return d.indexOf('62') === 0 ? '0' + d.slice(2) : d; }
+	/* ---- Kunci profil customer lama (fitur 6): nama, gender, tanggal lahir, alamat & wilayah yang sudah terisi tidak bisa diubah BA.
+	   Server juga memakai data tersimpan; perbaikan lewat Admin (Data Customer). Ganti ke nomor lain → kunci dibuka & isian dikosongkan. */
+	var profileLocked = false;
+	function setLocked(c) {
+		var was = profileLocked;
+		profileLocked = !!c;
+		['nama_customer', 'tanggal_lahir', 'alamat'].forEach(function (n) {
+			var el = form[n], lock = !!c && !!el.value;
+			if (!c && was) el.value = '';
+			el.readOnly = lock;
+			el.classList.toggle('bg-paper', lock);
+			el.toggleAttribute('data-locked', lock);
+		});
+		form.querySelectorAll('[name="gender"]').forEach(function (r) { r.disabled = !!c && !!c.gender; if (!c && was) r.checked = false; });
+		var area = !!c && !!c.kecamatan_kode;
+		['provinsi_kode', 'kabupaten_kode', 'kecamatan_kode'].forEach(function (n, i) {
+			var s = form[n];
+			s.disabled = area || (i > 0 && s.options.length <= 1);
+			if (s._cb) s._cb.refresh();
+		});
+	}
 	phone.addEventListener('input', function () {
 		clearTimeout(lookupTimer);
 		var d = digits();
-		if (d.length < 10) { found.classList.add('hidden'); isNew.classList.add('hidden'); isNew.classList.remove('flex'); custHistory.hide(); lastLookup = ''; return; }
+		if (d.length < 10) { found.classList.add('hidden'); isNew.classList.add('hidden'); isNew.classList.remove('flex'); custHistory.hide(); lastLookup = ''; if (profileLocked) setLocked(null); return; }
 		lookupTimer = setTimeout(function () {
 			if (d === lastLookup) return;
 			lastLookup = d;
@@ -32,6 +53,7 @@
 					found.classList.toggle('hidden', !c);
 					isNew.classList.toggle('hidden', !!c);
 					isNew.classList.toggle('flex', !c);
+					if (!c && profileLocked) setLocked(null);
 					if (c) {
 						form.nama_customer.value = c.nama;
 						form.alamat.value = c.alamat || '';
@@ -47,7 +69,7 @@
 						needHint.classList.toggle('hidden', !lastAll.length);
 						form.kebutuhan_lain.value = '';
 						form.kebutuhan_lain.dispatchEvent(new Event('input'));
-						if (c.kecamatan_kode) wilayah.set(c.provinsi_kode, c.kabupaten_kode, c.kecamatan_kode);
+						(c.kecamatan_kode ? wilayah.set(c.provinsi_kode, c.kabupaten_kode, c.kecamatan_kode) : Promise.resolve()).then(function () { if (d === digits()) setLocked(c); });
 						showError('nama_customer', false);
 						showError('gender', false);
 						showError('wilayah', false);
@@ -497,6 +519,7 @@
 
 	page.querySelector('[data-next]').addEventListener('click', function () {
 		var keepProv = form.provinsi_kode.value, keepKab = form.kabupaten_kode.value;
+		if (profileLocked) setLocked(null);
 		form.reset();
 		form.kebutuhan_lain.dispatchEvent(new Event('input')); // penghitung karakter kembali 0
 		wilayah.set(keepProv, keepKab, '');

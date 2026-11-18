@@ -38,6 +38,7 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'analisis_kulit.view_all', 'nama_fitur' => 'Lihat semua hasil analisis kulit', 'modul' => 'Analisis Kulit'),
 	array('kode_fitur' => 'analisis_kulit.delete', 'nama_fitur' => 'Hapus hasil analisis kulit', 'modul' => 'Analisis Kulit'),
 	array('kode_fitur' => 'customer.view',       'nama_fitur' => 'Lihat data customer',                 'modul' => 'Customer'),
+	array('kode_fitur' => 'customer.edit',       'nama_fitur' => 'Ubah data customer (nama, no HP, gender, tanggal lahir, alamat)', 'modul' => 'Customer'),
 );
 
 $config['role_permissions'] = array(

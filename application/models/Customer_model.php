@@ -95,6 +95,38 @@ class Customer_model extends MY_Model {
 		return (int) $this->db->insert_id();
 	}
 
+	/**
+	 * Profil customer lama yang dikunci di form LogBook (fitur 6, migrasi 050): hanya kolom yang sudah terisi — nama, gender,
+	 * tanggal lahir, detail alamat, wilayah (provinsi / kabupaten / kecamatan). Customer baru → array kosong.
+	 * @return array nama field form => nilai tersimpan
+	 */
+	public function locked_input($hp)
+	{
+		$c = $this->db->select('nama_customer, gender, tanggal_lahir, alamat, kecamatan_kode')->get_where('customers', array('no_hp' => normalize_hp($hp)))->row_array();
+		if ( ! $c) return array();
+		$this->load->model('area_model');
+		$area = $c['kecamatan_kode'] ? $this->area_model->district($c['kecamatan_kode']) : NULL;
+		$filled = array_filter(array_diff_key($c, array('kecamatan_kode' => 1)), function ($v) { return $v !== NULL && $v !== ''; });
+		return $filled + ($area ? array_intersect_key($area, array_flip(array('provinsi_kode', 'kabupaten_kode', 'kecamatan_kode'))) : array());
+	}
+
+	/**
+	 * Perbaikan data customer oleh Admin (izin customer.edit): nama & no HP ikut diperbarui di LogBook-nya (salinan identitas);
+	 * alamat di LogBook lama tetap seperti saat dicatat.
+	 * @param array $p nama_customer, no_hp, gender, tanggal_lahir, alamat, kecamatan_kode
+	 */
+	public function update_profile($id, array $p)
+	{
+		$hp = normalize_hp($p['no_hp']);
+		if ($this->db->where('no_hp', $hp)->where('id !=', (int) $id)->count_all_results('customers')) throw new Domain_exception('Nomor HP ini sudah dipakai customer lain.', array('no_hp' => 'Nomor HP ini sudah dipakai customer lain.'));
+		$row = array('nama_customer' => trim($p['nama_customer']), 'no_hp' => $hp, 'gender' => self::_text($p, 'gender'), 'tanggal_lahir' => self::_text($p, 'tanggal_lahir'),
+			'alamat' => self::_text($p, 'alamat'), 'kecamatan_kode' => self::_text($p, 'kecamatan_kode'));
+		$this->_transaction(function () use ($id, $row) {
+			$this->db->where('id', (int) $id)->update('customers', $row);
+			$this->db->where('customer_id', (int) $id)->update('logbooks', array('nama_customer' => $row['nama_customer'], 'no_hp' => $row['no_hp']));
+		}, 'Gagal menyimpan data customer.');
+	}
+
 	/* ---------- asal bergabung & aktivitas (migrasi 032) ---------- */
 
 	/**

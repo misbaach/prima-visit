@@ -61,7 +61,8 @@ $groups = array(
 								<div class="min-w-0 flex-1 text-sm">
 									<p class="font-medium text-brand-mint-900">Customer lama: <span data-found-name></span></p>
 									<p class="text-xs text-brand-mint-900" data-found-identity><a href="#" class="font-mono font-semibold underline decoration-brand-mint-700/40 underline-offset-2" data-found-code target="_blank" rel="noopener"></a> <span data-found-join></span></p>
-									<p class="text-brand-mint-800">Nama, gender, tanggal lahir, alamat, tipe kulit &amp; skincare sebelumnya terisi otomatis (boleh diperbarui). <b class="font-medium">Kebutuhan kulit ditanyakan lagi</b> — bisa berubah tiap kunjungan. <b class="font-medium">Masuk target Data konsumen bila membeli lagi (sudah pernah membeli sebelumnya).</b></p>
+									<p class="text-brand-mint-800" data-profile-locked><?= icon('lock', 'mr-0.5 inline h-3.5 w-3.5 align-[-2px]') ?><b class="font-medium">Nama, gender, tanggal lahir &amp; alamat terkunci</b> — ada yang salah? Minta Admin memperbaikinya di Data Customer.</p>
+									<p class="text-brand-mint-800">Tipe kulit &amp; skincare sebelumnya terisi otomatis (boleh diperbarui). <b class="font-medium">Kebutuhan kulit ditanyakan lagi</b> — bisa berubah tiap kunjungan. <b class="font-medium">Masuk target Data konsumen bila membeli lagi (sudah pernah membeli sebelumnya).</b></p>
 									<button type="button" class="mt-1.5 inline-flex min-h-11 lg:min-h-9 items-center gap-1 rounded-md px-1.5 font-medium text-brand-mint-900 underline decoration-brand-mint-700/40 underline-offset-2 hover:bg-white/60" data-show-history><?= icon('clock', 'h-4 w-4') ?> Lihat riwayat <span data-found-count></span></button>
 								</div>
 							</div>
