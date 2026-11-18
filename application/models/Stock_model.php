@@ -326,21 +326,22 @@ class Stock_model extends MY_Model {
 
 	/**
 	 * Isi stok sebenarnya banyak produk sekaligus. Kiriman dari surat permohonan dicatat lewat penerimaan surat (Request_receipt_model).
-	 * @param array $batch store_id, jenis (ADJUST | STOCK_TAKE), catatan (alasan), lines (produk_id => stok sebenarnya; kosong = dilewati)
+	 * @param array $batch store_id, jenis (ADJUST | STOCK_TAKE), catatan (alasan), lines (produk_id => stok sebenarnya; kosong = dilewati),
+	 *                     types (opsional: jenis produk yang boleh, bawaan STOCKED_TYPES — opname BA hanya Produk Jual)
 	 * @return array toko, produk (jumlah baris), disesuaikan (baris dengan selisih)
 	 */
 	public function adjust_many(array $batch, $user_id)
 	{
 		$store = $this->master_model->active_store($batch['store_id']);
 		if ( ! $store) throw new Domain_exception('Toko tidak ditemukan / nonaktif.');
-		$lines  = $this->_batch_lines($batch['lines']);
+		$lines  = $this->_batch_lines($batch['lines'], isset($batch['types']) ? $batch['types'] : self::STOCKED_TYPES);
 		$result = $this->_transaction(function () use ($batch, $lines, $user_id) { return $this->_apply_batch($batch, $lines, $user_id); }, 'Gagal menyimpan perubahan stok.');
 		return array('toko' => $store['nama_toko']) + $result;
 	}
 
-	protected function _batch_lines(array $input)
+	protected function _batch_lines(array $input, array $types)
 	{
-		$products = $this->master_model->products(self::STOCKED_TYPES, TRUE);
+		$products = $this->master_model->products(array_intersect($types, self::STOCKED_TYPES), TRUE);
 		$lines    = array();
 		foreach ($input as $id => $qty){
 			$qty = trim((string) $qty);

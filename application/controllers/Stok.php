@@ -13,6 +13,15 @@ class Stok extends MY_Controller {
 	const FILTER_STATUSES = array('perhatian', 'Aman', 'Menipis', 'Habis', 'Belum diisi', 'Baik', 'Kurang baik', 'Belum dicek');
 	const LEGACY_STATUSES = array('Menipis' => 'perhatian', 'Habis' => 'perhatian', 'Kurang baik' => 'perhatian', 'Belum diisi' => '');
 	const ADJUST_TITLE = 'Penyesuaian Stok';
+	/** Halaman isian banyak produk: penyesuaian Admin (Produk Jual & Sample, migrasi 048) / stok opname BA (Produk Jual saja, migrasi 049) */
+	const BATCH_PAGES = array(
+		'penyesuaian' => array('title' => self::ADJUST_TITLE, 'perm' => 'stok.manage', 'types' => array('Jual', 'Sample')),
+		'opname'      => array('title' => 'Stok Opname', 'perm' => 'stok.opname', 'types' => array('Jual')),
+	);
+	const OPNAME_RULES = array(
+		'store_id' => array('Toko', 'required|is_natural_no_zero'),
+		'catatan'  => array('Catatan', 'trim|max_length[200]'),
+	);
 	const REASON_RULE  = 'trim|required|min_length[5]|max_length[200]';
 	const BATCH_RULES = array(
 		'store_id'   => array('Toko', 'required|is_natural_no_zero'),
@@ -66,23 +75,49 @@ class Stok extends MY_Controller {
 	/** Penyesuaian stok Admin (migrasi 048): isi stok sebenarnya Produk Jual & Sample sekaligus, alasan wajib */
 	public function penyesuaian()
 	{
-		$this->require_perm('stok.manage');
-		$stores = $this->_allowed_stores();
-		if ( ! $stores) show_404();
-		$store_id = isset($stores[(int) $this->input->get('toko')]) ? (int) $this->input->get('toko') : (int) key($stores);
-		$this->render('stok/massal', array('stores' => $stores, 'store' => $stores[$store_id], 'items' => $this->stock_model->store_items($store_id, Stock_model::STOCKED_TYPES)),
-			array('title' => self::ADJUST_TITLE.' — '.$stores[$store_id]['nama_toko'], 'active' => 'stok', 'breadcrumbs' => array('Stok Toko' => 'stok?toko='.$store_id.'&jenis=Jual', self::ADJUST_TITLE => NULL)));
+		$this->_batch_page('penyesuaian');
 	}
 
-	/** Alamat lama Barang masuk / Stok opname → Penyesuaian stok */
+	/** Alamat lama Barang masuk → Penyesuaian stok */
 	public function masuk()
 	{
 		redirect('stok/penyesuaian'.($this->input->get('toko') ? '?toko='.(int) $this->input->get('toko') : ''));
 	}
 
+	/** Stok opname Produk Jual oleh BA (migrasi 049) di toko aktif kotanya; Admin (tanpa izin opname) → Penyesuaian stok */
 	public function opname()
 	{
-		$this->masuk();
+		if ( ! $this->can('stok.opname') && $this->can('stok.manage')) return $this->masuk();
+		$this->_batch_page('opname');
+	}
+
+	/** Simpan stok opname BA: hasil hitung fisik Produk Jual → selisih tercatat "Stok opname" */
+	public function simpan_opname()
+	{
+		$this->require_perm('stok.opname');
+		$this->require_post();
+		if ( ! $this->validate(self::OPNAME_RULES)) return;
+		if ( ! isset($this->_allowed_stores()[(int) $this->input->post('store_id')])) return $this->json_error('Stok opname hanya untuk toko aktif di kotamu.', array(), 409);
+		$batch  = array('jenis' => Stock_model::STOCK_TAKE, 'types' => array('Jual')) + $this->input->post(array('store_id', 'catatan')) + array('lines' => (array) $this->input->post('jumlah'));
+		$result = $this->stock_model->adjust_many($batch, $this->user['id']);
+		$this->json_ok($this->_opname_message($result), array('redirect' => site_url('stok').'?toko='.(int) $batch['store_id'].'&jenis=Jual'));
+	}
+
+	protected function _batch_page($mode)
+	{
+		$page = self::BATCH_PAGES[$mode];
+		$this->require_perm($page['perm']);
+		$stores = $this->_allowed_stores();
+		if ( ! $stores) show_404();
+		$store_id = $this->_selected_store_id($stores);
+		$this->render('stok/massal', array('mode' => $mode, 'stores' => $stores, 'store' => $stores[$store_id], 'items' => $this->stock_model->store_items($store_id, $page['types'])),
+			array('title' => $page['title'].' — '.$stores[$store_id]['nama_toko'], 'active' => 'stok', 'breadcrumbs' => array('Stok Toko' => 'stok?toko='.$store_id.'&jenis=Jual', $page['title'] => NULL)));
+	}
+
+	protected function _opname_message(array $result)
+	{
+		$fixed = $result['disesuaikan'] ? $result['disesuaikan'].' produk ada selisih dan disesuaikan' : 'semua sesuai dengan sistem';
+		return 'Stok opname '.$result['produk'].' produk di '.$result['toko'].' tersimpan — '.$fixed.'.';
 	}
 
 	public function simpan_massal()
@@ -245,6 +280,7 @@ class Stok extends MY_Controller {
 			'can_adjust'     => $this->can('stok.manage'),
 			'can_tester'     => $this->_can_tester(),
 			'tester_adjust'  => ! $this->is_role('ba'),   // Admin: kondisi tester = penyesuaian, alasan wajib
+			'can_opname'     => $this->can('stok.opname'),
 			'tester_options' => Tester_condition_model::OPTIONS,
 		);
 	}

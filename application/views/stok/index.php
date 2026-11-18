@@ -11,13 +11,14 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 	$actions  = '<a href="'.site_url('stok/rekap').'" class="'.UI_BTN.'" data-recap-link>'.icon('chart', 'h-4 w-4').' Rekap stok</a>'
 		.($can_adjust
 		? '<a href="'.site_url('stok/penyesuaian').'?toko='.$store['id'].'" class="'.UI_BTN_PRIMARY.'" data-batch-link="penyesuaian">'.icon('adjust', 'h-4 w-4').' Penyesuaian stok</a>'
-		: '');
+		: '')
+		.($can_opname ? '<a href="'.site_url('stok/opname').'?toko='.$store['id'].'" class="'.UI_BTN_PRIMARY.'" data-batch-link="opname">'.icon('adjust', 'h-4 w-4').' Stok opname</a>' : '');   // BA (migrasi 049)
 ?>
 
 <?= page_header('Stok Toko', 'Stok Produk Jual & Sample berkurang otomatis dari LogBook. Tester cukup dicatat kondisinya.', $actions) ?>
 
 <?php if ($user['role'] === 'ba'): ?>
-	<?php $this->load->view('partials/store_picker', array('url' => 'stok', 'note' => $can_tester ? 'stok jual diurus Admin, tugasmu catat kondisi tester' : 'stok jual diurus Admin')); ?>
+	<?php $this->load->view('partials/store_picker', array('url' => 'stok', 'note' => $can_opname ? 'tugasmu: catat kondisi tester & stok opname produk jual' : ($can_tester ? 'stok jual diurus Admin, tugasmu catat kondisi tester' : 'stok jual diurus Admin'))); ?>
 <?php else: ?>
 <form method="get" action="<?= site_url('stok') ?>" class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center">
 	<label for="pilih-toko" class="text-sm font-medium text-ink-700">Toko</label>

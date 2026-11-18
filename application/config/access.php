@@ -16,6 +16,7 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'stok.view',           'nama_fitur' => 'Lihat stok toko & kondisi tester',    'modul' => 'Stok'),
 	array('kode_fitur' => 'stok.manage',         'nama_fitur' => 'Penyesuaian stok Produk Jual & Sample', 'modul' => 'Stok'),
 	array('kode_fitur' => 'stok.kondisi_tester', 'nama_fitur' => 'Catat kondisi tester (BA: toko di kotanya)', 'modul' => 'Stok'),
+	array('kode_fitur' => 'stok.opname',         'nama_fitur' => 'Stok opname Produk Jual (BA: toko di kotanya)', 'modul' => 'Stok'),
 	array('kode_fitur' => 'target.manage',       'nama_fitur' => 'Atur target / KPI toko & BA',         'modul' => 'Target'),
 	array('kode_fitur' => 'target.view_own',     'nama_fitur' => 'Lihat target & pencapaian sendiri',   'modul' => 'Target'),
 	array('kode_fitur' => 'performa.view',       'nama_fitur' => 'Lihat performa Beauty Advisor',       'modul' => 'Laporan'),
@@ -40,11 +41,11 @@ $config['permissions'] = array(
 );
 
 $config['role_permissions'] = array(
-	'ba'    => array('logbook.create', 'logbook.view_own', 'stok.view', 'stok.kondisi_tester', 'target.view_own', 'permohonan.create', 'analisis_kulit.import', 'customer.view'),
+	'ba'    => array('logbook.create', 'logbook.view_own', 'stok.view', 'stok.kondisi_tester', 'stok.opname', 'target.view_own', 'permohonan.create', 'analisis_kulit.import', 'customer.view'),
 	'tl'    => array('logbook.view_all', 'stok.view', 'target.manage',
 	                 'performa.view', 'laporan.penjualan', 'laporan.export', 'master.produk', 'permohonan.approve', 'kunjungan_tl.record', 'customer.view'),
 	'admin' => array_values(array_diff(array_column($config['permissions'], 'kode_fitur'),
-		array('logbook.create', 'logbook.view_own', 'target.view_own', 'permohonan.create', 'kunjungan_tl.record'))),
+		array('logbook.create', 'logbook.view_own', 'target.view_own', 'permohonan.create', 'kunjungan_tl.record', 'stok.opname'))),   // Admin: Penyesuaian stok
 	// Manager Retail: memantau TL; memantau BA hanya di kota tanpa TL (cakupan otomatis, MY_Controller::$ba_monitoring)
 	'manager_retail' => array('permohonan.approve_mr', 'kunjungan_tl.view', 'master.kota', 'master.toko',
 	                          'target.manage', 'performa.view', 'logbook.view_all', 'customer.view'),
