@@ -45,7 +45,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     ['customer/export', 'Kode', n('SELECT COUNT(*) FROM customers'), 'Data Customer (bertahap)'],
     ['kunjungan-tl/export?dari=2020-01-01', 'Tanggal', n('SELECT COUNT(*) FROM tl_visits'), 'Kunjungan TL (bertahap)'],
     ['permohonan/export', 'Nomor', n('SELECT SUM(GREATEST(1, (SELECT COUNT(*) FROM stock_request_items i WHERE i.request_id = r.id))) FROM stock_requests r'), 'Surat permohonan — satu baris per produk (baru)'],
-    ['stok/stok_export', 'Toko', n("SELECT COUNT(*) FROM stores s JOIN products p ON p.jenis = 'Jual' AND p.status_aktif = 1 WHERE s.status_aktif = 1"), 'Stok saat ini per toko × produk (baru)'],
+    ['stok/stok_export', 'Toko', n("SELECT COUNT(*) FROM stores s JOIN products p ON p.jenis IN ('Jual', 'Sample') AND p.status_aktif = 1 WHERE s.status_aktif = 1"), 'Stok saat ini per toko × produk jual & sample'],
     ['stok/riwayat_export?bulan=' + MONTH, 'Waktu', n(`SELECT COUNT(*) FROM stock_movements m JOIN stores s ON s.id = m.store_id WHERE s.status_aktif = 1 AND DATE_FORMAT(m.waktu, '%Y-%m') = '${MONTH}'`), 'Riwayat pergerakan stok bulan ini (baru)'],
     ['laporan/export', null, -1, 'Laporan Penjualan'],
     ['performa/export', null, -1, 'Performa BA'],
@@ -94,7 +94,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     ok(st === 403 || st === 404, `BA (tanpa izin laporan.export) ditolak: ${url} → ${st}`);
   }
   const tlStok = await xl(tl, 'stok/stok_export');
-  const tlWant = n("SELECT COUNT(*) FROM stores s JOIN user_cities uc ON uc.kota_id = s.kota_id AND uc.user_id = 2 JOIN products p ON p.jenis = 'Jual' AND p.status_aktif = 1 WHERE s.status_aktif = 1");
+  const tlWant = n("SELECT COUNT(*) FROM stores s JOIN user_cities uc ON uc.kota_id = s.kota_id AND uc.user_id = 2 JOIN products p ON p.jenis IN ('Jual', 'Sample') AND p.status_aktif = 1 WHERE s.status_aktif = 1");
   ok(tlStok.rows.length === tlWant, `Team Leader: stok saat ini hanya toko di kotanya (${tlStok.rows.length} = ${tlWant})`);
 
   ok(errors.length === 0, 'Tanpa error JS: ' + (errors.join(' | ') || '0'));

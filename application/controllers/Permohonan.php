@@ -237,7 +237,7 @@ class Permohonan extends MY_Controller {
 			'stores'   => $stores,
 			'store_id' => isset($stores[$last]) ? $last : 0,
 			'products' => $this->stock_request_model->product_options(),
-			'stok'     => $this->stock_model->jual_stock_map(array_column($stores, 'id')),
+			'stok'     => $this->stock_model->stock_map(array_column($stores, 'id')),
 			'my_ttd'   => $this->signature->url($this->user['tanda_tangan_url']),
 			'tanpa_tl' => ! $this->request_approval_model->has_team_leader($this->user['kota_id']),
 		);

@@ -5,7 +5,7 @@
  */
 $groups = array(
 	'Tester'   => array('label' => 'Produk Tester',  'hint' => 'Tester yang dicobakan ke customer — tanpa jumlah. Tester yang tercatat habis tidak ditampilkan.', 'src' => 'Tester', 'icon' => 'beaker'),
-	'Sample'   => array('label' => 'Produk Sample',  'hint' => 'Sachet yang dibawa pulang — cukup isi jumlahnya.', 'src' => 'Sample', 'icon' => 'cube'),
+	'Sample'   => array('label' => 'Produk Sample',  'hint' => 'Sachet yang dibawa pulang — hanya sample yang ada stoknya di toko ini; stok dikurangi otomatis.', 'src' => 'Sample', 'icon' => 'cube'),
 	'Purchase' => array('label' => 'Produk Dibeli',  'hint' => 'Produk yang dibeli customer — hanya produk yang ada stoknya di toko ini; stok dikurangi otomatis.', 'src' => 'Jual', 'icon' => 'bag'),
 );
 ?>
@@ -192,7 +192,9 @@ $groups = array(
 							</div>
 							<p class="mt-0.5 text-xs text-ink-600"><?= $g['hint'] ?></p>
 							<?php if ($key === 'Purchase'): ?>
-								<p class="mt-2 hidden rounded-md bg-brand-peach-50 px-3 py-2 text-xs text-brand-peach-800" data-purchase-empty>Semua produk jual di toko ini stoknya habis, jadi belum bisa dicatat penjualannya. Minta Admin menambah stok.</p>
+								<p class="mt-2 hidden rounded-md bg-brand-peach-50 px-3 py-2 text-xs text-brand-peach-800" data-purchase-empty data-stock-empty>Semua produk jual di toko ini stoknya habis, jadi belum bisa dicatat penjualannya. Minta Admin menambah stok.</p>
+							<?php elseif ($key === 'Sample'): ?>
+								<p class="mt-2 hidden rounded-md bg-brand-peach-50 px-3 py-2 text-xs text-brand-peach-800" data-sample-empty data-stock-empty>Stok semua sample di toko ini habis, jadi belum bisa dibagikan. Ajukan surat permohonan sample.</p>
 							<?php endif; ?>
 							<div class="mt-2 space-y-2" data-rows></div>
 						</div>

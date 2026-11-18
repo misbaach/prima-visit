@@ -36,7 +36,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok((await aw.locator('[data-batch-link="masuk"]').getAttribute('href')).endsWith('/stok/masuk?toko=' + STORE) && await aw.locator('[data-batch-link="opname"]').count() === 1,
     'Halaman Stok: tombol Barang masuk & Stok opname membuka halaman isian massal toko itu');
   await aw.goto(B + '/stok/masuk?toko=' + STORE);
-  ok(await aw.locator('[data-batch-row]').count() === jual.length && await aw.inputValue('[data-batch-form] [name=store_id]') === String(STORE), `Barang masuk: semua ${jual.length} Produk Jual toko tampil dalam satu daftar`);
+  const nSample = +sql("SELECT COUNT(*) FROM products WHERE jenis = 'Sample' AND status_aktif = 1");
+  ok(await aw.locator('[data-batch-row]').count() === jual.length + nSample && await aw.locator('[data-batch-head]').count() === 2 && await aw.inputValue('[data-batch-form] [name=store_id]') === String(STORE),
+    `Barang masuk: ${jual.length} Produk Jual + ${nSample} Sample dalam satu daftar (berjudul per jenis)`);
   await aw.goto(B + '/stok/masuk?toko=99999');
   ok(await aw.inputValue('[data-batch-form] [name=store_id]') !== '99999', 'Toko yang tidak ada tidak bisa dipilih (kembali ke toko yang valid)');
 

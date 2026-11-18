@@ -8,11 +8,11 @@ $last = $movements ? end($movements) : NULL;
 ?>
 <div data-stock-movements>
 	<?php if ( ! $movements): ?>
-		<?= empty_state('Belum ada pergerakan stok', 'Barang masuk, penjualan dari LogBook, dan stok opname di toko ini akan tercatat di sini.', 'clock') ?>
+		<?= empty_state('Belum ada pergerakan stok', 'Barang masuk, penjualan & sample dari LogBook, dan stok opname di toko ini akan tercatat di sini.', 'clock') ?>
 	<?php else: ?>
 		<div class="scrollbar-thin flex gap-2 overflow-x-auto border-b border-line-200 px-5 py-3" role="group" aria-label="Saring jenis pergerakan">
 			<button type="button" class="<?= $chip ?>" data-mv-filter="" aria-pressed="true">Semua</button>
-			<?php foreach (array('masuk' => 'Masuk', 'terjual' => 'Terjual', 'opname' => 'Opname') as $type => $label):   // label pendek: satu baris di HP ?>
+			<?php foreach (array('masuk' => 'Masuk', 'terjual' => 'Keluar', 'opname' => 'Opname') as $type => $label):   // label pendek: satu baris di HP ?>
 				<button type="button" class="<?= $chip ?>" data-mv-filter="<?= $type ?>" aria-pressed="false"><?= $label ?></button>
 			<?php endforeach; ?>
 		</div>

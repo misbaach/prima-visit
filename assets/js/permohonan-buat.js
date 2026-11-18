@@ -2,7 +2,8 @@
 document.addEventListener("DOMContentLoaded", function () {
 	var DATA = JSON.parse(document.getElementById('permohonan-buat-data').textContent);
 	var PRODUCTS = DATA.products;
-	var STOK = DATA.stok; // stok produk jual saat ini: { toko: { produk: stok } }
+	var STOK = DATA.stok; // stok produk jual & sample saat ini: { toko: { produk: stok } }
+	var STOCKED = ['Jual', 'Sample'];
 	var form = document.querySelector('[data-request-form]');
 	var tpl = document.querySelector('[data-row-template]');
 	var testerTpl = document.querySelector('[data-tester-template]');
@@ -52,17 +53,18 @@ document.addEventListener("DOMContentLoaded", function () {
 		});
 		return missing;
 	}
-	// Label pilihan produk; produk jual ditambah stok saat ini di toko yang dipilih
+	// Label pilihan produk; produk jual & sample ditambah stok saat ini di toko yang dipilih
 	function label(key, p) {
 		var t = (p.kode ? p.kode + ' · ' : '') + p.nama + ' (' + p.satuan + ')';
-		if (key !== 'Jual') return t;
+		if (STOCKED.indexOf(key) === -1) return t;
 		if (!form.store_id.value) return t + ' — pilih toko untuk melihat stok';
 		var s = (STOK[form.store_id.value] || {})[p.id];
 		return t + (s === undefined ? ' — belum ada stok di toko ini' : s > 0 ? ' — stok saat ini ' + s : ' — stok habis');
 	}
 	function stockNote(row) {
 		var note = row.querySelector('[data-stock-note]'), id = row.querySelector('[data-product]').value;
-		var p = PRODUCTS.Jual.filter(function (x) { return String(x.id) === id; })[0];
+		if (!note) return;
+		var p = PRODUCTS.Jual.concat(PRODUCTS.Sample || []).filter(function (x) { return String(x.id) === id; })[0];
 		note.classList.toggle('hidden', !p || !form.store_id.value);
 		if (!p || !form.store_id.value) return;
 		var s = (STOK[form.store_id.value] || {})[p.id];
@@ -70,15 +72,17 @@ document.addEventListener("DOMContentLoaded", function () {
 			: s > 0 ? 'Stok saat ini di toko: <b class="font-semibold text-ink-900">' + s + ' ' + escapeHtml(p.satuan) + '</b>'
 			: '<span class="font-medium text-red-700">Stok di toko habis</span>';
 	}
-	// Ganti toko → angka stok di semua pilihan produk jual ikut diperbarui (pilihan yang sudah dipilih tetap)
+	// Ganti toko → angka stok di semua pilihan produk jual & sample ikut diperbarui (pilihan yang sudah dipilih tetap)
 	form.store_id.addEventListener('change', function () {
-		form.querySelectorAll('[data-group="Jual"] [data-product]').forEach(function (sel) {
-			[].forEach.call(sel.options, function (o) {
-				var p = PRODUCTS.Jual.filter(function (x) { return String(x.id) === o.value; })[0];
-				if (p) o.textContent = label('Jual', p);
+		STOCKED.forEach(function (key) {
+			form.querySelectorAll('[data-group="' + key + '"] [data-product]').forEach(function (sel) {
+				[].forEach.call(sel.options, function (o) {
+					var p = (PRODUCTS[key] || []).filter(function (x) { return String(x.id) === o.value; })[0];
+					if (p) o.textContent = label(key, p);
+				});
 			});
+			form.querySelectorAll('[data-group="' + key + '"] [data-item]').forEach(stockNote);
 		});
-		form.querySelectorAll('[data-group="Jual"] [data-item]').forEach(stockNote);
 	});
 	function addRow(key) {
 		var group = form.querySelector('[data-group="' + key + '"]');
@@ -90,8 +94,8 @@ document.addEventListener("DOMContentLoaded", function () {
 		sel.innerHTML = '<option value="">Pilih produk…</option>' + PRODUCTS[key].map(function (p) {
 			return '<option value="' + p.id + '">' + escapeHtml(label(key, p)) + '</option>';
 		}).join('');
-		// Produk jual: stok saat ini juga tampil di bawah baris (teks pilihan terpotong di HP)
-		if (key === 'Jual') row.insertAdjacentHTML('beforeend', '<p class="col-span-12 -mt-1 hidden text-xs text-ink-600" data-stock-note></p>');
+		// Produk jual & sample: stok saat ini juga tampil di bawah baris (teks pilihan terpotong di HP)
+		if (STOCKED.indexOf(key) !== -1) row.insertAdjacentHTML('beforeend', '<p class="col-span-12 -mt-1 hidden text-xs text-ink-600" data-stock-note></p>');
 		// Tester: alasan + foto wadah lama per baris
 		if (key === 'Tester') {
 			row.insertAdjacentHTML('beforeend', testerTpl.innerHTML.replace(/__i__/g, i));

@@ -78,10 +78,10 @@ class Product_entity extends Master_entity {
 		return array(
 			array('name' => 'kode_barang', 'label' => 'Kode barang', 'type' => 'text', 'required' => TRUE, 'placeholder' => 'Mis. JL-001', 'help' => 'Unik per produk. Huruf, angka, dan tanda - . / _', 'pattern' => '[A-Za-z0-9._\/\-]{1,30}', 'rules' => array('trim', 'required', 'max_length[30]', 'regex_match[/^[A-Za-z0-9._\/-]+$/]')),
 			array('name' => 'nama_produk', 'label' => 'Nama produk', 'type' => 'text', 'required' => TRUE, 'rules' => 'trim|required|max_length[150]'),
-			array('name' => 'jenis', 'label' => 'Jenis', 'type' => 'select', 'required' => TRUE, 'options' => array('Jual' => 'Jual', 'Tester' => 'Tester', 'Sample' => 'Sample'), 'help' => 'Hanya Produk Jual yang dicatat stoknya. Tester dicatat kondisinya; Sample tanpa stok.', 'rules' => 'required|in_list[Jual,Tester,Sample]'),
+			array('name' => 'jenis', 'label' => 'Jenis', 'type' => 'select', 'required' => TRUE, 'options' => array('Jual' => 'Jual', 'Tester' => 'Tester', 'Sample' => 'Sample'), 'help' => 'Produk Jual & Sample dicatat stoknya per toko. Tester dicatat kondisinya.', 'rules' => 'required|in_list[Jual,Tester,Sample]'),
 			array('name' => 'satuan', 'label' => 'Satuan', 'type' => 'select', 'required' => TRUE, 'options' => array('pcs' => 'pcs', 'sachet' => 'sachet', 'botol' => 'botol', 'tube' => 'tube'), 'rules' => 'required|in_list[pcs,sachet,botol,tube]'),
 			array('name' => 'harga', 'label' => 'HNA — harga jual (Rp)', 'type' => 'text', 'inputmode' => 'numeric', 'placeholder' => 'Mis. 125.000', 'help' => 'Wajib untuk produk Jual — dipakai menghitung nilai penjualan.', 'rules' => array('trim', 'max_length[15]', 'regex_match[/^[0-9.\s]*$/]', array('valid_sale_price', array($this, 'valid_sale_price')))),
-			array('name' => 'batas_stok_minimum', 'label' => 'Batas stok minimum', 'type' => 'number', 'required' => TRUE, 'min' => 0, 'value' => 5, 'help' => 'Hanya untuk Produk Jual: peringatan muncul bila stok di suatu toko ≤ angka ini.', 'rules' => 'required|is_natural|less_than[100000]'),
+			array('name' => 'batas_stok_minimum', 'label' => 'Batas stok minimum', 'type' => 'number', 'required' => TRUE, 'min' => 0, 'value' => 5, 'help' => 'Untuk Produk Jual & Sample: stok di suatu toko ≤ angka ini ditandai menipis.', 'rules' => 'required|is_natural|less_than[100000]'),
 			array('name' => 'status_aktif', 'label' => 'Produk aktif', 'type' => 'switch'),
 		);
 	}
@@ -111,8 +111,7 @@ class Product_entity extends Master_entity {
 
 	protected function _no_stock_note($jenis)
 	{
-		if ($jenis === 'Jual') return FALSE;
-		return $jenis === 'Tester' ? 'Tanpa stok · kondisi saja' : 'Tanpa stok';
+		return in_array($jenis, Stock_model::STOCKED_TYPES, TRUE) ? FALSE : 'Tanpa stok · kondisi saja';
 	}
 
 	protected function _fill(array $p)
@@ -137,7 +136,7 @@ class Product_entity extends Master_entity {
 
 	protected function _export_row(array $p, array $total)
 	{
-		$stocked = $p['jenis'] === 'Jual';
+		$stocked = in_array($p['jenis'], Stock_model::STOCKED_TYPES, TRUE);
 		return array($p['kode_barang'], $p['nama_produk'], $p['jenis'], $p['harga'] !== NULL ? (int) $p['harga'] : '', $stocked ? $total['total'] : '', $p['satuan'],
 			$stocked ? $p['batas_stok_minimum'] : '', $stocked ? $total['menipis'] : '', $this->_status_label($p['status_aktif']));
 	}

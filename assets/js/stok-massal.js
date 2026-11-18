@@ -46,6 +46,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			if (hit) shown++;
 		});
 		form.querySelector('[data-batch-empty]').classList.toggle('hidden', shown > 0);
+		form.querySelectorAll('[data-batch-head]').forEach(function (h) { h.classList.toggle('hidden', words.length > 0); });   // judul Produk Jual / Sample saat tidak mencari
 	});
 
 	form.addEventListener('ajax:before', function (e) {

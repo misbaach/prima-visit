@@ -11,6 +11,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class Logbook_model extends MY_Model {
 
 	const ITEM_SOURCE = array('Tester' => 'Tester', 'Sample' => 'Sample', 'Purchase' => 'Jual');
+	/** Item yang mengurangi stok toko & dibatasi stoknya: produk dibeli dan sample dibagikan (fitur 4) */
+	const STOCKED_ITEMS = array('Purchase', 'Sample');
 	const MAX_ITEM_QTY = 999;
 	const TOPICS = array(
 		'Rutinitas skincare kulit berminyak', 'Penggunaan sunscreen harian', 'Perawatan kulit kering & sensitif',
@@ -65,7 +67,7 @@ class Logbook_model extends MY_Model {
 			if ( ! $line || ($line['jenis_item'] === 'Tester' && isset($lines['testers'][$line['produk_id']]))) continue; // tester sama cukup sekali
 			$lines['items'][] = $line;
 			if ($line['jenis_item'] === 'Tester') $lines['testers'][$line['produk_id']] = TRUE;
-			if ($line['jenis_item'] === 'Purchase') $lines['deduct'][$line['produk_id']] = (isset($lines['deduct'][$line['produk_id']]) ? $lines['deduct'][$line['produk_id']] : 0) + $line['jumlah'];
+			if (in_array($line['jenis_item'], self::STOCKED_ITEMS, TRUE)) $lines['deduct'][$line['produk_id']] = (isset($lines['deduct'][$line['produk_id']]) ? $lines['deduct'][$line['produk_id']] : 0) + $line['jumlah'];
 		}
 		if ( ! $lines['items']) throw new Domain_exception('Tambahkan minimal satu produk (tester, sample, atau produk dibeli).');
 		return $lines;
@@ -105,9 +107,10 @@ class Logbook_model extends MY_Model {
 
 	protected function _reject_insufficient_stock(array $product, $available)
 	{
+		$sample  = $product['jenis'] === 'Sample';
 		$message = $available <= 0
-			? 'Stok '.$product['nama_produk'].' di toko ini habis, jadi belum bisa dijual. Minta Admin menambah stok.'
-			: 'Stok '.$product['nama_produk'].' di toko ini tinggal '.$available.' '.$product['satuan'].' — kurangi jumlah yang dibeli.';
+			? 'Stok '.$product['nama_produk'].' di toko ini habis, jadi belum bisa '.($sample ? 'dibagikan. Ajukan surat permohonan sample.' : 'dijual. Minta Admin menambah stok.')
+			: 'Stok '.$product['nama_produk'].' di toko ini tinggal '.$available.' '.$product['satuan'].' — kurangi jumlah '.($sample ? 'sample yang dibagikan.' : 'yang dibeli.');
 		throw new Domain_exception($message, array(), array('stock' => array(array('id' => $product['id'], 'sisa' => max(0, $available)))));
 	}
 

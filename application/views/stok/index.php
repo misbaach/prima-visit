@@ -15,7 +15,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 		: '');
 ?>
 
-<?= page_header('Stok Toko', 'Stok Produk Jual berkurang otomatis dari LogBook. Tester cukup dicatat kondisinya.', $actions) ?>
+<?= page_header('Stok Toko', 'Stok Produk Jual & Sample berkurang otomatis dari LogBook. Tester cukup dicatat kondisinya.', $actions) ?>
 
 <?php if ($user['role'] === 'ba'): ?>
 	<?php $this->load->view('partials/store_picker', array('url' => 'stok', 'note' => $can_tester ? 'stok jual diurus Admin, tugasmu catat kondisi tester' : 'stok jual diurus Admin')); ?>
@@ -48,9 +48,10 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 	<section class="<?= UI_CARD ?>">
 		<?php
-		$jenis_opts  = array('Jual' => 'Produk jual', 'Tester' => 'Tester');
+		$jenis_opts  = array('Jual' => 'Produk jual', 'Sample' => 'Sample', 'Tester' => 'Tester');
 		$status_opts = array(
 			'Jual'   => array('' => 'Semua', 'perhatian' => 'Perlu diisi', 'Aman' => 'Aman'),   // perlu diisi = menipis / habis
+			'Sample' => array('' => 'Semua', 'perhatian' => 'Perlu diisi', 'Aman' => 'Aman'),   // stok sample per toko (fitur 4)
 			'Tester' => array('' => 'Semua', 'perhatian' => 'Perlu perhatian', 'Belum dicek' => 'Belum dicek', 'Baik' => 'Baik'),
 		);
 		$chip     = 'inline-flex min-h-11 xl:min-h-11 lg:min-h-9 items-center gap-1.5 rounded-md border px-2.5 text-sm transition-colors sm:px-3';
@@ -104,7 +105,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 			<summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
 				<span class="flex min-w-0 items-center gap-3">
 					<span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-line-100 text-ink-600"><?= icon('clock', 'h-5 w-5') ?></span>
-					<span class="min-w-0"><span class="block text-base font-semibold text-ink-900">Riwayat Pergerakan Stok</span><span class="block text-sm text-ink-600">Barang masuk, terjual &amp; stok opname di toko ini</span></span>
+					<span class="min-w-0"><span class="block text-base font-semibold text-ink-900">Riwayat Pergerakan Stok</span><span class="block text-sm text-ink-600">Barang masuk, terjual, sample dibagikan &amp; stok opname di toko ini</span></span>
 				</span>
 				<?= icon('chevron-down', 'h-5 w-5 shrink-0 text-ink-500 transition-transform group-open:rotate-180') ?>
 			</summary>

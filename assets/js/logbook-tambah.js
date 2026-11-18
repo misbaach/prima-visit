@@ -180,18 +180,19 @@
 	});
 
 	/* ---- Baris produk ---- */
-	// Tester: tanpa qty (hanya "dicobakan"). Sample: qty tanpa stok. Produk dibeli: qty maksimal = stok toko ini;
-	// produk jual yang stoknya 0 tidak bisa dipilih (mencegah stok minus — diisi Admin lewat halaman Stok).
+	// Tester: tanpa qty (hanya "dicobakan"). Produk dibeli & sample (fitur 4): qty maksimal = stok toko ini;
+	// yang stoknya 0 tidak bisa dipilih (mencegah stok minus — diisi lewat surat permohonan / Admin di halaman Stok).
 	var tpl = form.querySelector('[data-row-template]');
 	var problem = '';
+	var STOCKED = { Purchase: 'Jual', Sample: 'Sample' };
 	function sisa(p) { return p && p.stok > 0 ? p.stok : 0; }
 	function optionsFor(groupKey) {
 		var list = (PRODUCTS[form.querySelector('[data-group="' + groupKey + '"]').dataset.source] || []).slice();
-		if (groupKey === 'Purchase') list.sort(function (a, b) { return (sisa(b) > 0) - (sisa(a) > 0); }); // yang ada stoknya dulu
+		if (STOCKED[groupKey]) list.sort(function (a, b) { return (sisa(b) > 0) - (sisa(a) > 0); }); // yang ada stoknya dulu
 		return '<option value="">Pilih produk…</option>' + list.map(function (p) {
 			var label = (p.kode ? p.kode + ' · ' : '') + p.nama, extra = '', off = '';
-			if (groupKey === 'Purchase') {
-				extra = sisa(p) > 0 ? (p.harga ? ' — ' + rupiah(p.harga) : '') + ' · stok ' + sisa(p) : ' — stok habis';
+			if (STOCKED[groupKey]) {
+				extra = sisa(p) > 0 ? (groupKey === 'Purchase' && p.harga ? ' — ' + rupiah(p.harga) : '') + ' · stok ' + sisa(p) : ' — stok habis';
 				off = sisa(p) > 0 ? '' : ' disabled data-habis';
 			}
 			return '<option value="' + p.id + '"' + off + '>' + escapeHtml(label + extra) + '</option>';
@@ -211,14 +212,54 @@
 		if (!pid) sel.focus();
 		update();
 	}
-	/** Pilihan produk dibeli diperbarui setelah stok berubah (simpan berhasil / ditolak server) — pilihan yang ada dipertahankan */
+	/** Pilihan produk dibeli & sample diperbarui setelah stok berubah (simpan berhasil / ditolak server) — pilihan yang ada dipertahankan */
 	function refreshPurchaseOptions() {
-		form.querySelectorAll('[data-group="Purchase"] [data-item-product]').forEach(function (sel) {
-			var v = sel.value;
-			sel.innerHTML = optionsFor('Purchase');
-			sel.value = v;
+		Object.keys(STOCKED).forEach(function (key) {
+			form.querySelectorAll('[data-group="' + key + '"] [data-item-product]').forEach(function (sel) {
+				var v = sel.value;
+				sel.innerHTML = optionsFor(key);
+				sel.value = v;
+			});
 		});
 		update();
+	}
+	// Produk dibeli / sample: satu baris per produk (produk di baris lain dikunci), jumlah maksimal = stok toko ini
+	function checkStock(groupKey) {
+		var group = form.querySelector('[data-group="' + groupKey + '"]'), what = groupKey === 'Sample' ? 'sample' : 'produk dibeli', good = true;
+		var rows = [].slice.call(group.querySelectorAll('[data-item-row]'));
+		var chosen = rows.map(function (r) { return r.querySelector('[data-item-product]').value; });
+		rows.forEach(function (row, i) {
+			var sel  = row.querySelector('[data-item-product]');
+			var p    = findProduct(sel.value);
+			var note = row.querySelector('[data-item-note]');
+			var qtyEl = row.querySelector('[data-item-qty]');
+			[].forEach.call(sel.options, function (o) {
+				if (o.value) o.disabled = o.hasAttribute('data-habis') || (chosen.indexOf(o.value) !== -1 && chosen.indexOf(o.value) !== i);
+			});
+			row.classList.remove('border-red-300');
+			note.className = 'mt-1.5 hidden text-xs';
+			if (!p) { qtyEl.removeAttribute('max'); return; }
+			var max = sisa(p);
+			qtyEl.max = Math.max(1, max);
+			note.classList.remove('hidden');
+			if (max <= 0) {
+				row.classList.add('border-red-300'); note.classList.add('text-red-700');
+				note.textContent = '✕ Stok ' + p.nama + ' di toko ini habis — hapus baris ini.';
+				good = false; problem = problem || 'Ada ' + what + ' yang stoknya habis.';
+			} else if (rowQty(row) > max) {
+				row.classList.add('border-red-300'); note.classList.add('text-red-700');
+				note.textContent = '✕ Stok di toko ini tinggal ' + max + ' ' + p.satuan + '.';
+				good = false; problem = problem || 'Jumlah ' + what + ' melebihi stok toko.';
+			} else {
+				note.classList.add('text-ink-600');
+				note.textContent = 'Stok di toko ini ' + max + ' ' + p.satuan + (rowQty(row) === max ? ' — sudah jumlah maksimal.' : '.');
+			}
+		});
+		// Semua produk jenis ini habis → tidak bisa menambah baris
+		var anyStock = (PRODUCTS[STOCKED[groupKey]] || []).some(function (p) { return sisa(p) > 0; });
+		group.querySelector('[data-add-item]').disabled = !anyStock;
+		group.querySelector('[data-stock-empty]').classList.toggle('hidden', anyStock);
+		return good;
 	}
 	form.querySelectorAll('[data-add-item]').forEach(function (btn) {
 		btn.addEventListener('click', function () { addRow(btn.dataset.addItem); });
@@ -277,43 +318,8 @@
 			if (dup) { note.textContent = '✕ Tester ini sudah dipilih.'; ok = false; problem = problem || 'Tester yang sama dipilih dua kali.'; }
 		});
 
-		// Produk dibeli: satu baris per produk (produk di baris lain dikunci), jumlah maksimal = stok toko ini
-		var purchase = form.querySelector('[data-group="Purchase"]');
-		var rows = [].slice.call(purchase.querySelectorAll('[data-item-row]'));
-		var chosen = rows.map(function (r) { return r.querySelector('[data-item-product]').value; });
-		rows.forEach(function (row, i) {
-			var sel  = row.querySelector('[data-item-product]');
-			var pid  = sel.value, p = findProduct(pid);
-			var note = row.querySelector('[data-item-note]');
-			var qtyEl = row.querySelector('[data-item-qty]');
-			[].forEach.call(sel.options, function (o) {
-				if (o.value) o.disabled = o.hasAttribute('data-habis') || (chosen.indexOf(o.value) !== -1 && chosen.indexOf(o.value) !== i);
-			});
-			row.classList.remove('border-red-300');
-			note.className = 'mt-1.5 hidden text-xs';
-			if (!p) { qtyEl.removeAttribute('max'); return; }
-			var max = sisa(p);
-			qtyEl.max = Math.max(1, max);
-			note.classList.remove('hidden');
-			if (max <= 0) {
-				row.classList.add('border-red-300');
-				note.classList.add('text-red-700');
-				note.textContent = '✕ Stok ' + p.nama + ' di toko ini habis — hapus baris ini.';
-				ok = false; problem = problem || 'Ada produk dibeli yang stoknya habis.';
-			} else if (rowQty(row) > max) {
-				row.classList.add('border-red-300');
-				note.classList.add('text-red-700');
-				note.textContent = '✕ Stok di toko ini tinggal ' + max + ' ' + p.satuan + '.';
-				ok = false; problem = problem || 'Jumlah produk dibeli melebihi stok toko.';
-			} else {
-				note.classList.add('text-ink-600');
-				note.textContent = 'Stok di toko ini ' + max + ' ' + p.satuan + (rowQty(row) === max ? ' — sudah jumlah maksimal.' : '.');
-			}
-		});
-		// Semua produk jual habis → tidak bisa menambah baris pembelian
-		var anyStock = (PRODUCTS.Jual || []).some(function (p) { return sisa(p) > 0; });
-		purchase.querySelector('[data-add-item]').disabled = !anyStock;
-		purchase.querySelector('[data-purchase-empty]').classList.toggle('hidden', anyStock);
+		if (!checkStock('Purchase')) ok = false;
+		if (!checkStock('Sample')) ok = false;
 		return ok;
 	}
 	update(); // keadaan awal (mis. semua produk jual habis)
