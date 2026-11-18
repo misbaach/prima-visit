@@ -75,7 +75,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   r = await api(bayu, 'kunjungan-tl/check_in', { store_id: TOKO });
   ok(r.ok, 'Check-in di toko Malang diterima');
   await bayu.goto(B + '/logbook');
-  ok((await bayu.$$eval('select[name=ba] option', os => os.map(o => o.textContent))).some(t => t.includes('Deca Sari')), 'Riwayat LogBook: BA Malang ikut di filter BA');
+  ok((await bayu.$$eval('select[name=ba] option', os => os.map(o => o.textContent))).some(t => t.includes('DECA SARI')), 'Riwayat LogBook: BA Malang ikut di filter BA');
 
   // ---------------------------------------------------------------- surat dari Malang → tahap pertama TL (Bayu)
   const deca = await login('deca.ba@primaderma.id', 'AwalSandi123');
@@ -85,7 +85,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const id = sql('SELECT MAX(id) FROM stock_requests');
   ok(r.ok && req(id) === 'Menunggu|TL|0', 'Surat dari Malang: tahap pertama Team Leader');
   await bayu.goto(B + '/permohonan/lihat/' + id);
-  ok(/Bayu Santoso/.test(await bayu.textContent('[data-surat]')), 'Surat ditujukan ke Bayu (TL yang memegang Malang)');
+  ok(/Bayu Santoso/i.test(await bayu.textContent('[data-surat]')), 'Surat ditujukan ke Bayu (TL yang memegang Malang)');
   r = await api(bayu, 'permohonan/setujui/' + id, { lampiran_ok: 1 });
   ok(r.ok && req(id) === 'Menunggu|MR|0', 'Bayu menyetujui surat Malang → lanjut ke Manager Retail');
   const dewi = await login('dewi.tl@primaderma.id');
@@ -98,7 +98,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(!/belum punya Team Leader: Malang/.test(await sinta.textContent('main')), 'Manager Retail: Malang tidak lagi dihitung "kota tanpa TL"');
   r = await api(admin, 'pengguna/simpan', { id: BAYU, nama_lengkap: 'Bayu Santoso', email: 'bayu.tl@primaderma.id', role: 'tl', status_aktif: '1', 'kota_ids[0]': KEDIRI });
   await sinta.goto(B + '/kunjungan-tl/pantau');
-  ok(r.ok && cities(BAYU) === String(KEDIRI) && (await sinta.$$eval('select[name=tl] option', os => os.map(o => o.textContent))).some(t => t.includes('Bayu')), 'Malang dilepas dari Bayu; pantau TL tetap memuat Bayu');
+  ok(r.ok && cities(BAYU) === String(KEDIRI) && (await sinta.$$eval('select[name=tl] option', os => os.map(o => o.textContent))).some(t => /Bayu/i.test(t)), 'Malang dilepas dari Bayu; pantau TL tetap memuat Bayu');
 
   ok(errors.length === 0, 'Tanpa error JS: ' + (errors.join(' | ') || '0'));
   await browser.close();

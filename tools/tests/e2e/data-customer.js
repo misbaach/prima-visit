@@ -96,6 +96,8 @@ const CODE = /^[A-Z0-9]{1,10}-[A-Z0-9]{1,10}-\d{6}$/;
   ok(down === '0' && sql("SELECT GROUP_CONCAT(CONCAT(id, ':', kode) ORDER BY id) FROM customers WHERE no_hp NOT LIKE '0813000070%'") === before, 'Migrasi 032 turun-naik: kolom dihapus lalu kode customer lama terbentuk sama persis');
   ok(sql("SELECT MD5(GROUP_CONCAT(CONCAT_WS(':', customer_id, store_id, kota_id, kunjungan, total_belanja, pertama_datang, terakhir_datang) ORDER BY customer_id, store_id)) FROM customer_toko") === storesBefore,
     'Migrasi 034 turun-naik: customer_toko dari pengisian ulang = hasil pencatatan langsung (LogBook & analisis)');
+  const mixed = ['customers:nama_customer', 'logbooks:nama_customer', 'users:nama_lengkap', 'stores:nama_toko'].map(t => { const [tb, col] = t.split(':'); return +sql(`SELECT COUNT(*) FROM ${tb} WHERE BINARY ${col} <> BINARY UPPER(TRIM(${col}))`); });
+  ok(mixed.every(n => n === 0) && /^[A-Z ]+$/.test(sql('SELECT nama_lengkap FROM users WHERE id = 10')), 'Migrasi 051 (naik ulang): nama customer, LogBook, pengguna & toko lama jadi HURUF BESAR — sisa campuran ' + mixed.join('/'));
 
   // ---------------------------------------------------------------- menu & cakupan se-Indonesia
   for (const email of ['ayu.ba@primaderma.id', 'bayu.tl@primaderma.id', 'rina.admin@primaderma.id', 'sinta.mr@primaderma.id']) {
@@ -154,7 +156,7 @@ const CODE = /^[A-Z0-9]{1,10}-[A-Z0-9]{1,10}-\d{6}$/;
   // ---------------------------------------------------------------- detail
   await ayu.goto(B + '/customer/lihat/' + newId);
   const join = await ayu.textContent('[data-customer-join]'), act = await ayu.textContent('[data-customer-activity]');
-  ok((await ayu.textContent('[data-customer-head] [data-customer-code]')) === code && join.includes(sql(`SELECT nama_toko FROM stores WHERE id = ${store}`)) && join.includes('Ayu')
+  ok((await ayu.textContent('[data-customer-head] [data-customer-code]')) === code && join.includes(sql(`SELECT nama_toko FROM stores WHERE id = ${store}`)) && /AYU PRATIWI/.test(join)
     && /2×/.test(act) && await ayu.locator('[data-customer-history] li').count() === 2, 'Detail: kode, asal bergabung (toko & BA), 2 kunjungan & riwayat LogBook');
   const storeRows = await ayu.$$eval('[data-customer-stores] [data-store-row]', rs => rs.map(r => r.dataset.storeRow + ':' + (/Tempat bergabung/.test(r.textContent) ? 'B' : '')));
   ok(storeRows.length === 2 && storeRows.includes(store + ':B') && storeRows.includes(other + ':') && /2 toko/.test(act), 'Detail: daftar 2 toko yang pernah didatangi, toko bergabung ditandai');

@@ -80,7 +80,7 @@ class Master_model extends MY_Model {
 	public function save_store($id, array $data)
 	{
 		return $this->_save('stores', $id, array(
-			'nama_toko'    => trim($data['nama_toko']),
+			'nama_toko'    => nama_besar($data['nama_toko']),
 			'kode'         => trim($data['kode']),
 			'kota_id'      => (int) $data['kota_id'],
 			'retailer_id'  => (int) $data['retailer_id'],

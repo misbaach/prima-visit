@@ -69,7 +69,7 @@ class Logbook extends MY_Controller {
 		if ( ! $this->validate($this->_form_rules())) return;
 		$items  = $this->input->post('items');
 		$result = $this->_create_with_photo(is_array($items) ? $items : array());
-		$this->json_ok('LogBook '.$this->input->post('nama_customer').' tersimpan.', $result);
+		$this->json_ok('LogBook '.nama_besar($this->input->post('nama_customer')).' tersimpan.', $result);
 	}
 
 	/** Foto bersama customer (opsional). Siapa pun yang boleh melihat LogBook atau Data Customer (riwayat kunjungan) boleh melihatnya. */

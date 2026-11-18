@@ -61,7 +61,7 @@ class Customer_model extends MY_Model {
 	public function save_from_logbook(array $entry)
 	{
 		$hp  = normalize_hp($entry['no_hp']);
-		$row = array('nama_customer' => trim($entry['nama_customer'])) + $entry['profile'];
+		$row = array('nama_customer' => nama_besar($entry['nama_customer'])) + $entry['profile'];
 		$this->db->select('id')->where('no_hp', $hp);
 		$existing = $this->_get_for_update('customers');
 		if ( ! $existing)
@@ -83,7 +83,7 @@ class Customer_model extends MY_Model {
 	public function save_from_analysis(array $entry)
 	{
 		$hp  = normalize_hp($entry['no_hp']);
-		$row = array_filter(array('nama_customer' => trim($entry['nama_customer']), 'gender' => $entry['gender'],
+		$row = array_filter(array('nama_customer' => nama_besar($entry['nama_customer']), 'gender' => $entry['gender'],
 			'tanggal_lahir' => $entry['tanggal_lahir'], 'tipe_kulit' => $entry['tipe_kulit']), function ($v) { return $v !== NULL && $v !== ''; });
 		$this->db->select('id')->where('no_hp', $hp);
 		$existing = $this->_get_for_update('customers');
@@ -119,7 +119,7 @@ class Customer_model extends MY_Model {
 	{
 		$hp = normalize_hp($p['no_hp']);
 		if ($this->db->where('no_hp', $hp)->where('id !=', (int) $id)->count_all_results('customers')) throw new Domain_exception('Nomor HP ini sudah dipakai customer lain.', array('no_hp' => 'Nomor HP ini sudah dipakai customer lain.'));
-		$row = array('nama_customer' => trim($p['nama_customer']), 'no_hp' => $hp, 'gender' => self::_text($p, 'gender'), 'tanggal_lahir' => self::_text($p, 'tanggal_lahir'),
+		$row = array('nama_customer' => nama_besar($p['nama_customer']), 'no_hp' => $hp, 'gender' => self::_text($p, 'gender'), 'tanggal_lahir' => self::_text($p, 'tanggal_lahir'),
 			'alamat' => self::_text($p, 'alamat'), 'kecamatan_kode' => self::_text($p, 'kecamatan_kode'));
 		$this->_transaction(function () use ($id, $row) {
 			$this->db->where('id', (int) $id)->update('customers', $row);

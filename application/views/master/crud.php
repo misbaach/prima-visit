@@ -152,7 +152,7 @@ $render_cell = function ($col, $row) {
 							<textarea id="<?= $id ?>" name="<?= $fd['name'] ?>" rows="2" class="<?= UI_INPUT ?>" <?= $req ? 'required' : '' ?>></textarea>
 						<?php else: ?>
 							<?php if ( ! empty($fd['generate'])): ?><div class="flex gap-2"><?php endif; ?>
-							<input id="<?= $id ?>" name="<?= $fd['name'] ?>" type="<?= $fd['type'] ?>" class="<?= UI_INPUT ?><?= ! empty($fd['generate']) ? ' font-mono' : '' ?>"
+							<input id="<?= $id ?>" name="<?= $fd['name'] ?>" type="<?= $fd['type'] ?>" class="<?= UI_INPUT ?><?= ! empty($fd['generate']) ? ' font-mono' : '' ?><?= ! empty($fd['upper']) ? ' uppercase" autocapitalize="characters' : '' ?>"
 								<?= ! empty($fd['generate']) ? 'autocomplete="new-password"' : '' ?>
 								<?= $req ? 'required' : '' ?>
 								<?= isset($fd['min']) ? 'min="'.$fd['min'].'"' : '' ?>

@@ -33,7 +33,7 @@ class Store_entity extends Regional_master_entity {
 	public function fields()
 	{
 		return array(
-			array('name' => 'nama_toko', 'label' => 'Nama toko', 'type' => 'text', 'required' => TRUE, 'col' => 'full', 'rules' => 'trim|required|max_length[150]'),
+			array('name' => 'nama_toko', 'label' => 'Nama toko', 'type' => 'text', 'required' => TRUE, 'col' => 'full', 'upper' => TRUE, 'rules' => 'trim|required|max_length[150]'),
 			array('name' => 'kode', 'label' => 'Kode singkat', 'type' => 'text', 'required' => TRUE, 'help' => 'Singkatan toko untuk tampilan ringkas.', 'rules' => 'trim|required|max_length[20]'),
 			array('name' => 'retailer_id', 'label' => 'Retailer', 'type' => 'select', 'required' => TRUE, 'options' => array_column($this->master_model->retailers(TRUE), 'nama_retailer', 'id'), 'rules' => 'required|is_natural_no_zero'),
 			array('name' => 'kota_id', 'label' => 'Kota', 'type' => 'select', 'required' => TRUE, 'options' => array_column($this->master_model->cities(), 'nama_kota', 'id'), 'rules' => 'required|is_natural_no_zero'),

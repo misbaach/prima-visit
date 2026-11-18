@@ -118,7 +118,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const toko = sql("SELECT id FROM stores WHERE kode='Sinar'");
   ok(x.ok && toko, 'MR menambah toko di Malang');
   x = await api(mr, 'master/simpan/toko', { id: toko, nama_toko: 'Sinar Ijen Malang', kode: 'Sinar', retailer_id: retailer, kota_id: kota, alamat: 'Jl. Ijen 5' });
-  ok(x.ok && sql(`SELECT CONCAT(nama_toko,'|',status_aktif) FROM stores WHERE id=${toko}`) === 'Sinar Ijen Malang|0', 'MR mengubah & menonaktifkan toko');
+  ok(x.ok && sql(`SELECT CONCAT(nama_toko,'|',status_aktif) FROM stores WHERE id=${toko}`) === 'SINAR IJEN MALANG|0', 'MR mengubah & menonaktifkan toko (nama huruf besar)');
   x = await api(mr, 'master/simpan/kota', { id: kota, nama_kota: 'Kota Malang', kode_kota: 'MLG', provinsi_kode: '35' });
   ok(x.ok && sql(`SELECT nama_kota FROM cities WHERE id=${kota}`) === 'Kota Malang', 'MR mengubah kota');
   x = await api(mr, 'master/hapus/kota/' + kota);

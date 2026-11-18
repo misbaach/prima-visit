@@ -129,7 +129,7 @@ class Logbook_model extends MY_Model {
 		$profile   = $entry['profile'];
 		$follow_up = ! empty($entry['tanggal_follow_up']);
 		$this->db->insert('logbooks', $entry['ringkasan'] + array(
-			'visit_id' => $visit['id'], 'tanggal' => $visit['tanggal'], 'customer_id' => $customer_id, 'nama_customer' => trim($entry['nama_customer']), 'no_hp' => normalize_hp($entry['no_hp']),
+			'visit_id' => $visit['id'], 'tanggal' => $visit['tanggal'], 'customer_id' => $customer_id, 'nama_customer' => nama_besar($entry['nama_customer']), 'no_hp' => normalize_hp($entry['no_hp']),
 			'alamat' => $profile['alamat'], 'kecamatan_kode' => $profile['kecamatan_kode'], 'kebutuhan_kulit' => $profile['kebutuhan_kulit'], 'kebutuhan_lain' => $profile['kebutuhan_lain'],
 			'jam_kunjungan' => $entry['jam_kunjungan'], 'topik_edukasi' => trim($entry['topik_edukasi']), 'status_validasi' => 'Valid', 'dibuat_pada' => date('Y-m-d H:i:s'),
 			'pertama' => (int) $this->_is_first_logbook($customer_id), 'tanggal_follow_up' => $follow_up ? $entry['tanggal_follow_up'] : NULL,
