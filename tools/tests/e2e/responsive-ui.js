@@ -20,7 +20,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   const ba = await login('ayu.ba@primaderma.id', 390, 844, true);
   const tabbar = 'nav[aria-label="Menu utama"].md\\:hidden';
-  const labels = await ba.$$eval(tabbar + ' li', li => li.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
+  const labels = await ba.$$eval(tabbar + ' li', li => li.map(x => x.textContent.replace(/jumlah menunggu: \d+/, '').replace(/\s+/g, ' ').trim()));   // badge (mis. surat menunggu dicatat diterima) diabaikan
   ok(labels.join('|') === 'Beranda|LogBook|Stok|Analisis|Menu', 'HP BA: bilah bawah = Beranda · LogBook · Stok · Analisis · Menu (Permohonan di Menu)');
   ok(await ba.locator(tabbar + ' a[aria-current="page"]').textContent().then(t => t.includes('Beranda')), 'Menu aktif ditandai (aria-current) — Beranda');
   const hs = await ba.$$eval(tabbar + ' li > *', els => els.map(e => e.getBoundingClientRect().height));

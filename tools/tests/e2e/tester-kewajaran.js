@@ -39,6 +39,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   x = await api(ayu, 'permohonan/simpan', { ...base, 'items[0][produk_id]': P, 'items[0][jumlah]': 1, 'items[0][alasan]': 'Baru' });
   ok(!x.ok && /sudah pernah punya tester/.test(x.message), 'Klaim "Belum pernah ada" ditolak bila toko sudah punya catatan tester itu');
 
+  // Penerimaan (migrasi 046): semua produk surat ditandai "Sesuai"
+  const allOk = id => Object.fromEntries(sql(`SELECT id FROM stock_request_items WHERE request_id = ${id}`).split(/\s+/).filter(Boolean).map(i => [`items[${i}][kondisi]`, 'Sesuai']));
+
   // ---------------------------------------------------------------- surat A → disetujui → tester diterima
   x = await api(ayu, 'permohonan/simpan', { ...base, 'items[0][produk_id]': P, 'items[0][jumlah]': 1, 'items[0][alasan]': 'Habis', foto_item_0: '@foto' });
   const A = +sql('SELECT MAX(id) FROM stock_requests');
@@ -49,12 +52,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await api(bayu, 'permohonan/setujui/' + A, { lampiran_ok: 1 });
   await api(sinta, 'permohonan/setujui/' + A, {});
   await ayu.goto(B + '/permohonan/lihat/' + A);
-  ok(sql(`SELECT status FROM stock_requests WHERE id = ${A}`) === 'Disetujui' && await ayu.isVisible('[data-receive-tester]') && (await ayu.textContent('[data-timeline]')).includes('Tester/sample diterima di toko'),
+  ok(sql(`SELECT status FROM stock_requests WHERE id = ${A}`) === 'Disetujui' && await ayu.isVisible('[data-receive]') && (await ayu.textContent('[data-timeline]')).includes('Tester/sample diterima di toko'),
     'Surat disetujui → BA melihat kartu "Tester/sample sudah sampai?" + langkah linimasa');
-  x = await api(ayu, 'permohonan/terima_tester/' + A, {});
+  x = await api(ayu, 'permohonan/terima/' + A, allOk(A));
   ok(x.ok && /1 tester baru/.test(x.message) && sql(`SELECT CONCAT(isi, '|', IFNULL(diterima_oleh, 0)) FROM tester_conditions tc, stock_requests r WHERE tc.store_id = ${STORE} AND tc.produk_id = ${P} AND r.id = ${A}`) === 'Masih banyak|10'
     && sql(`SELECT COUNT(*) FROM tester_condition_logs WHERE request_id = ${A} AND sumber = 'Tester baru' AND produk_id = ${P}`) === '1', 'Tester diterima → kondisi "Masih banyak" + riwayat "Tester baru"');
-  x = await api(ayu, 'permohonan/terima_tester/' + A, {});
+  x = await api(ayu, 'permohonan/terima/' + A, allOk(A));
   ok(!x.ok, 'Tidak bisa dicatat diterima dua kali');
   const r = await api(ayu, 'stok/kondisi_tester', { toko: STORE, store_id: STORE, produk_id: P, isi: 'Hampir habis', wadah: 'Baik', kualitas: 'Baik', catatan: '' });
   ok(r.ok && sql(`SELECT GROUP_CONCAT(CONCAT(sumber, ':', isi) ORDER BY id) FROM tester_condition_logs WHERE store_id = ${STORE} AND produk_id = ${P} AND dicatat_pada >= CURDATE()`) === 'Tester baru:Masih banyak,Cek:Hampir habis',
@@ -111,17 +114,17 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const lp = await anon.request.get(B + `/ttd/${token}/lampiran/tester${itemId}`);
   ok(link.ok && await anon.locator('[data-tester-audit-item]').count() === 2 && lp.status() === 200, 'Link TTD MR: panel riwayat tester + foto wadah tester lama bisa dibuka');
 
-  // ---------------------------------------------------------------- surat Produk Jual berisi tester: diterima lewat Stok → tester baru
+  // ---------------------------------------------------------------- surat Produk Jual berisi tester: dicatat diterima → tester baru
   const J = sql("SELECT r.id FROM stock_requests r WHERE r.status = 'Disetujui' AND r.jalur = 'jual' AND r.diterima_pada IS NULL ORDER BY r.id LIMIT 1");
   if (J) {
     const js = sql(`SELECT store_id FROM stock_requests WHERE id = ${J}`);
     const jp = sql(`SELECT i.produk_id FROM stock_request_items i JOIN products p ON p.id = i.produk_id WHERE i.request_id = ${J} AND p.jenis = 'Jual' LIMIT 1`);
     sql(`INSERT INTO stock_request_items (request_id, produk_id, jumlah, alasan) VALUES (${J}, ${Q}, 1, 'Habis')`);
     const aw = await login('rina.admin@primaderma.id');
-    x = await api(aw, 'stok/simpan_massal', { store_id: js, jenis: 'Penambahan Manual', request_id: J, [`jumlah[${jp}]`]: 1 });
+    x = await api(aw, 'permohonan/terima/' + J, allOk(J));   // Admin mewakili BA pemohon
     const nTester = sql(`SELECT COUNT(*) FROM stock_request_items i JOIN products p ON p.id = i.produk_id WHERE i.request_id = ${J} AND p.jenis = 'Tester'`);
     ok(x.ok && sql(`SELECT CONCAT(tc.isi, '|', (SELECT COUNT(*) FROM tester_condition_logs l WHERE l.request_id = ${J} AND l.sumber = 'Tester baru')) FROM tester_conditions tc WHERE tc.store_id = ${js} AND tc.produk_id = ${Q}`) === 'Masih banyak|' + nTester,
-      `Surat Produk Jual berisi tester: catat barang masuk dari surat → ${nTester} tester ikut tercatat baru`);
+      `Surat Produk Jual berisi tester: dicatat diterima (sesuai) → ${nTester} tester ikut tercatat baru`);
   } else ok(true, 'Tidak ada surat Produk Jual menunggu diterima di data demo — dilewati');
 
   ok(errors.length === 0, 'Tanpa error JS: ' + (errors.join(' | ') || '0'));

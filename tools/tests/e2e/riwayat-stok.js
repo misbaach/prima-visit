@@ -74,10 +74,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const surat = sql(`SELECT r.id FROM stock_requests r WHERE r.status = 'Disetujui' AND r.jalur = 'jual' AND r.diterima_pada IS NULL AND r.store_id = ${STORE} LIMIT 1`);
   if (surat) {
     const item = sql(`SELECT i.produk_id FROM stock_request_items i JOIN products p ON p.id = i.produk_id WHERE i.request_id = ${surat} AND p.jenis = 'Jual' LIMIT 1`);
-    r = await api(aw, 'stok/simpan_massal', { store_id: STORE, jenis: 'Penambahan Manual', request_id: surat, [`jumlah[${item}]`]: 2 });
+    const lines = Object.fromEntries(sql(`SELECT id FROM stock_request_items WHERE request_id = ${surat}`).split(/\s+/).filter(Boolean).map(i => [`items[${i}][kondisi]`, 'Sesuai']));
+    r = await api(aw, 'permohonan/terima/' + surat, lines);   // penerimaan surat (migrasi 046) → barang masuk merujuk surat
     await aw.goto(B + '/stok?toko=' + STORE); await aw.click('[data-movements-panel] summary');
     const nomor = sql(`SELECT nomor FROM stock_requests WHERE id = ${surat}`);
-    ok(r.ok && (await aw.textContent('[data-mv-list]')).includes('Surat ' + nomor), `Barang masuk dari surat → rujukan "Surat ${nomor}"`);
+    ok(r.ok && (await aw.textContent('[data-mv-list]')).includes('Surat ' + nomor), `Penerimaan surat → barang masuk dengan rujukan "Surat ${nomor}"`);
   } else ok(true, 'Tidak ada surat Produk Jual yang menunggu diterima di toko uji (lewati)');
 
   // ---------------------------------------------------------------- HP

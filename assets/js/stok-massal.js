@@ -1,12 +1,10 @@
-/* Barang masuk / stok opname banyak produk sekaligus (views/stok/massal.php): isi otomatis dari surat permohonan,
+/* Barang masuk / stok opname banyak produk sekaligus (views/stok/massal.php):
  * selisih stok opname per baris, ringkasan di bilah bawah, dan pencarian produk. */
 document.addEventListener("DOMContentLoaded", function () {
 	var form = document.querySelector('[data-batch-form]');
 	if (!form) return;
-	var DATA = JSON.parse(document.getElementById('stok-massal-data').textContent);
 	var masuk = form.dataset.jenis === 'masuk';
 	var rows = [].slice.call(form.querySelectorAll('[data-batch-row]'));
-	var letter = form.querySelector('[data-letter-select]'), requestId = form.querySelector('[data-request-id]');
 	var fmt = function (n) { return n.toLocaleString('id-ID'); };
 
 	function filled() { return rows.filter(function (r) { return r.querySelector('[data-batch-qty]').value.trim() !== ''; }); }
@@ -38,20 +36,6 @@ document.addEventListener("DOMContentLoaded", function () {
 	function refresh(row) { if (row) paint(row); else rows.forEach(paint); summary(); }
 
 	form.addEventListener('input', function (e) { if (e.target.matches('[data-batch-qty]')) refresh(e.target.closest('[data-batch-row]')); });
-
-	// Surat dipilih → jumlah diisi sesuai Produk Jual di surat (baris lain dikosongkan); "Tanpa surat" mengosongkan semua
-	function applyLetter() {
-		var items = (letter && DATA.surat[letter.value]) || null;
-		requestId.value = items ? letter.value : '';
-		rows.forEach(function (r) {
-			var input = r.querySelector('[data-batch-qty]'), id = input.name.match(/\d+/)[0];
-			input.value = items && items[id] ? items[id] : '';
-		});
-		refresh();
-		var first = filled()[0];
-		if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
-	}
-	if (letter) { letter.addEventListener('change', applyLetter); if (letter.value) applyLetter(); }
 
 	var search = form.querySelector('[data-batch-search]');
 	if (search) search.addEventListener('input', function () {

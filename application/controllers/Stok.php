@@ -17,7 +17,6 @@ class Stok extends MY_Controller {
 		'store_id'   => array('Toko', 'required|is_natural_no_zero'),
 		'jenis'      => array('Jenis', 'required|in_list[Penambahan Manual,Stok Opname]'),
 		'catatan'    => array('Catatan', 'trim|max_length[200]'),
-		'request_id' => array('Surat permohonan', 'is_natural'),
 	);
 	const RECAP_FIELDS = array('Stok Awal', 'Masuk', 'Terjual', 'Penyesuaian Opname', 'Stok Akhir');
 	const STOCK_EXPORT_HEADER = array('Toko', 'Kota', 'Retailer', 'Kode Barang', 'Produk', 'Satuan', 'Stok', 'Batas Minimum', 'Status');
@@ -79,7 +78,7 @@ class Stok extends MY_Controller {
 		$this->require_perm('stok.manage');
 		$this->require_post();
 		if ( ! $this->validate(self::BATCH_RULES)) return;
-		$batch  = $this->input->post(array('store_id', 'jenis', 'catatan', 'request_id')) + array('lines' => (array) $this->input->post('jumlah'));
+		$batch  = $this->input->post(array('store_id', 'jenis', 'catatan')) + array('lines' => (array) $this->input->post('jumlah'));
 		$result = $this->stock_model->adjust_many($batch, $this->user['id']);
 		$this->json_ok($this->_batch_message($result, $batch['jenis']), array('redirect' => site_url('stok').'?toko='.(int) $batch['store_id'].'&jenis=Jual'));
 	}
@@ -175,18 +174,14 @@ class Stok extends MY_Controller {
 
 	protected function _batch_data($jenis, array $stores, $store_id)
 	{
-		$this->load->model('stock_request_model');
-		$letters = $jenis === Stock_model::INBOUND ? $this->stock_request_model->receivable($store_id) : array();
-		$pick    = (int) $this->input->get('surat');
 		return array('jenis' => $jenis, 'judul' => self::BATCH_TITLES[$jenis], 'stores' => $stores, 'store' => $stores[$store_id],
-			'items' => $this->stock_model->store_items($store_id, array(Stock_model::STOCKED_TYPE)), 'surat' => $letters,
-			'pilih_surat' => in_array($pick, array_column($letters, 'id'), TRUE) ? $pick : 0);
+			'items' => $this->stock_model->store_items($store_id, array(Stock_model::STOCKED_TYPE)));
 	}
 
 	protected function _batch_message(array $result, $jenis)
 	{
 		if ($jenis === Stock_model::INBOUND){
-			return 'Barang masuk di '.$result['toko'].' tercatat: '.$result['produk'].' produk, '.number_format($result['masuk'], 0, ',', '.').' unit.'.($result['surat'] ? ' Surat '.$result['surat'].' ditandai sudah diterima.' : '');
+			return 'Barang masuk di '.$result['toko'].' tercatat: '.$result['produk'].' produk, '.number_format($result['masuk'], 0, ',', '.').' unit.';
 		}
 		$fixed = $result['disesuaikan'] ? $result['disesuaikan'].' produk disesuaikan dengan hasil hitung' : 'semua sesuai, tidak ada selisih';
 		return 'Stok opname '.$result['produk'].' produk di '.$result['toko'].' tersimpan — '.$fixed.'.';

@@ -30,14 +30,12 @@ if ($r['jalur'] === 'jual'){
 	$last = $r['emails'] ? $r['emails'][0] : NULL;
 	$timeline[] = array('judul' => 'Dikirim ke distributor', 'state' => $last && $last['status'] !== 'Gagal' ? 'done' : ($last ? 'rejected' : ($r['status'] === 'Ditolak' ? 'skip' : 'todo')),
 		'ket' => $last ? $last['status'].' · '.$fmt($last['dibuat_pada']) : 'Otomatis setelah disetujui Manager Retail');
-	$timeline[] = array('judul' => 'Barang diterima di toko', 'state' => $r['diterima_pada'] ? 'done' : ($r['status'] === 'Ditolak' ? 'skip' : 'todo'),
-		'ket' => $r['diterima_pada'] ? 'Dicatat '.$r['penerima_barang'].' · '.$fmt($r['diterima_pada']) : ($r['status'] === 'Disetujui' ? 'Menunggu barang dicatat masuk' : ''));
 }
-
-else{
-	$timeline[] = array('judul' => 'Tester/sample diterima di toko', 'state' => $r['diterima_pada'] ? 'done' : ($r['status'] === 'Ditolak' ? 'skip' : 'todo'),
-		'ket' => $r['diterima_pada'] ? 'Dicatat '.$r['penerima_barang'].' · '.$fmt($r['diterima_pada']) : ($r['status'] === 'Disetujui' ? 'Menunggu dicatat diterima oleh BA / Team Leader' : ''));
-}
+// Penerimaan + review per produk (migrasi 046): ringkasan kondisi, mis. "3 sesuai, 1 kurang"
+$kondisi = array_count_values(array_filter(array_column($r['items'], 'kondisi_terima')));
+$review  = implode(', ', array_filter(array_map(function ($k) use ($kondisi) { return isset($kondisi[$k]) ? $kondisi[$k].' '.strtolower($k) : ''; }, array('Sesuai', 'Kurang', 'Rusak'))));
+$timeline[] = array('judul' => $r['jalur'] === 'jual' ? 'Barang diterima di toko' : 'Tester/sample diterima di toko', 'state' => $r['diterima_pada'] ? 'done' : ($r['status'] === 'Ditolak' ? 'skip' : 'todo'),
+	'ket' => $r['diterima_pada'] ? 'Dicatat '.$r['penerima_barang'].' · '.$fmt($r['diterima_pada']).($review ? ' · '.$review : '') : ($r['status'] === 'Disetujui' ? 'Menunggu '.$r['ba_nama'].' mencatat penerimaan' : ''));
 
 $dot = array(
 	'done'     => array('bg-brand-mint-100 text-brand-mint-800 ring-brand-mint-300', 'check'),
@@ -58,7 +56,7 @@ foreach ($r['items'] as $it) $per_jenis[$it['jenis']][] = $it;
 $photo_of  = array_column(array_filter($lampiran, function ($l) { return strpos($l['jenis'], 'tester') === 0; }), 'url', 'jenis');
 $reasons   = Stock_request_model::TESTER_REASONS;
 $sticky    = $can_decide;
-$has_task  = $sticky || $link_mr || $can_receive || $can_receive_tester;
+$has_task  = $sticky || $link_mr || $can_receive;
 ?>
 
 <?= page_header('Surat '.$r['nomor'], 'Dari '.$r['ba_nama'].' · '.$r['nama_toko'].', '.$r['nama_kota'], $actions) ?>
@@ -167,18 +165,10 @@ $has_task  = $sticky || $link_mr || $can_receive || $can_receive_tester;
 
 		<?php if ($can_receive): ?>
 		<section class="<?= UI_CARD ?> p-5" data-receive>
-			<h2 class="text-base font-semibold text-ink-900">Barang sudah datang?</h2>
-			<p class="mt-1 text-sm text-ink-600">Catat barang masuk ke stok <?= html_escape($r['nama_toko']) ?> — jumlah terisi sesuai surat ini dan bisa diubah bila kiriman tidak lengkap.</p>
-			<a href="<?= site_url('stok/masuk').'?toko='.(int) $r['store_id'].'&surat='.(int) $r['id'] ?>" class="<?= UI_BTN_PRIMARY ?> mt-4 w-full"><?= icon('plus', 'h-4 w-4') ?> Catat barang masuk</a>
-		</section>
-		<?php endif; ?>
-
-		<?php if ($can_receive_tester): ?>
-		<section class="<?= UI_CARD ?> p-5" data-receive-tester>
-			<h2 class="text-base font-semibold text-ink-900">Tester/sample sudah sampai?</h2>
-			<p class="mt-1 text-sm text-ink-600">Catat saat barangnya diterima di <?= html_escape($r['nama_toko']) ?>. Tester di surat ini otomatis tercatat baru (kondisi "Masih banyak"). Serahkan wadah tester lama ke Team Leader.</p>
-			<button type="button" class="<?= UI_BTN_PRIMARY ?> mt-4 w-full" data-confirm-url="permohonan/terima_tester/<?= (int) $r['id'] ?>" data-confirm-title="Tester/sample sudah diterima?"
-				data-confirm-ok="Ya, sudah diterima" data-confirm="Tester/sample surat <?= html_escape($r['nomor']) ?> dicatat sudah sampai di <?= html_escape($r['nama_toko']) ?>. Pastikan wadah tester lama sudah diserahkan ke Team Leader."><?= icon('check', 'h-4 w-4') ?> Tester/sample sudah diterima</button>
+			<h2 class="text-base font-semibold text-ink-900"><?= $r['jalur'] === 'jual' ? 'Kiriman sudah sampai?' : 'Tester/sample sudah sampai?' ?></h2>
+			<p class="mt-1 text-sm text-ink-600">Periksa tiap produk lalu tandai <b class="font-medium text-ink-900">Sesuai</b>, <b class="font-medium text-ink-900">Kurang</b>, atau <b class="font-medium text-ink-900">Rusak</b>.
+				<?= $r['jalur'] === 'jual' ? 'Produk Jual yang diterima langsung menambah stok '.html_escape($r['nama_toko']).'.' : 'Tester yang diterima tercatat baru; serahkan wadah tester lama ke Team Leader.' ?></p>
+			<button type="button" class="<?= UI_BTN_PRIMARY ?> mt-4 w-full" data-modal-open="#receive-modal"><?= icon('bag', 'h-4 w-4') ?> Catat penerimaan</button>
 		</section>
 		<?php endif; ?>
 	</aside>
@@ -208,6 +198,8 @@ $has_task  = $sticky || $link_mr || $can_receive || $can_receive_tester;
 				</ul>
 			<?php endforeach; ?>
 		</section>
+
+		<?php if ($r['diterima_pada']) $this->load->view('permohonan/_hasil_terima', array('r' => $r, 'foto' => $r['foto_terima'] ? site_url('permohonan/lampiran/'.$r['id'].'/terima') : NULL)); ?>
 
 		<details class="<?= UI_CARD ?> group" data-open-xl data-surat-wrap>
 			<summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 text-base font-semibold text-ink-900 [&::-webkit-details-marker]:hidden">
@@ -292,4 +284,6 @@ $has_task  = $sticky || $link_mr || $can_receive || $can_receive_tester;
 	</div>
 </div>
 <?php endif; ?>
+<?php if ($can_receive): $this->load->view('permohonan/_terima', array('r' => $r)); endif; ?>
+<?php if ($can_receive): ?><?= page_script('photo-input') ?><?= page_script('permohonan-terima') ?><?php endif; ?>
 <?= page_script('permohonan-lihat') ?>
