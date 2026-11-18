@@ -42,7 +42,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(!x.ok && req(std) === 'Menunggu|MR|1', 'Team Leader kota lain tidak bisa memutuskan surat Malang');
   const sinta = await login('sinta.mr@primaderma.id');
   ok(await sinta.locator(`[data-mr-queue] a[href$="/permohonan/lihat/${std}"]`).count() === 1, 'Dashboard Manager Retail: surat Malang langsung masuk antrean');
-  x = await api(sinta, 'permohonan/setujui/' + std, { lampiran_ok: 1 });
+  x = await api(sinta, 'permohonan/setujui/' + std, { lampiran_ok: 1, cara_kirim: 'Pandu' });
   ok(x.ok && req(std).startsWith('Disetujui|-|'), 'Manager Retail menyetujui → surat tester/sample selesai');
   await deca.goto(B + '/permohonan/lihat/' + std);
   ok(await deca.locator('[data-surat] img[alt^="Tanda tangan"]').count() === 2, 'Surat selesai: 2 tanda tangan (pemohon & Manager Retail)');

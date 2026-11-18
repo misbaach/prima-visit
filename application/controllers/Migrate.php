@@ -392,7 +392,7 @@ class Migrate extends CI_Controller {
 					if ($tolak || $last){
 						$this->db->where('id', $id)->update('stock_requests', array('status' => $tolak ? 'Ditolak' : 'Disetujui', 'tahap' => NULL,
 							'diputuskan_oleh' => $signer[$step], 'diputuskan_pada' => $when, 'alasan_penolakan' => $tolak ? $reasons[$step] : NULL));
-						if ( ! $tolak && $jual) $this->_demo_email(array('id' => $id, 'kota' => $dd->cities[$ba['kota_id']], 'oleh' => $signer[$step], 'waktu' => $when));   // Produk Jual disetujui MR → distributor
+						if ( ! $tolak) $this->_demo_email(array('id' => $id, 'kota' => $dd->cities[$ba['kota_id']], 'oleh' => $signer[$step], 'waktu' => $when, 'jual' => $jual, 'n' => $n));   // disetujui MR → distributor / gudang
 						break;
 					}
 					$this->db->where('id', $id)->update('stock_requests', array('tahap' => $steps[$k + 1]));
@@ -409,10 +409,13 @@ class Migrate extends CI_Controller {
 	}
 
 	/** Email surat Produk Jual demo: email distributor kota, atau email distributor bawaan di Pengaturan */
+	/** Tester & Sample: cara kirim bergantian (Pandu ber-resi / diantar Team Leader, migrasi 047) & email ke gudang */
 	protected function _demo_email(array $letter)
 	{
-		$to = $letter['kota']['email_distributor'] ?: self::DEMO_DISTRIBUTOR_EMAIL;
-		$this->db->insert('email_log', array('request_id' => $letter['id'], 'penerima' => $to, 'subjek' => 'Surat Permohonan Produk (demo)', 'status' => 'Disimpan',
+		$to = $letter['jual'] ? ($letter['kota']['email_distributor'] ?: self::DEMO_DISTRIBUTOR_EMAIL) : self::DEMO_WAREHOUSE_EMAIL;
+		$ship = $letter['n'] % 2 ? array('cara_kirim' => 'Pandu', 'no_resi' => 'PND'.(880000 + $letter['id'])) : array('cara_kirim' => 'Antar', 'pengantar' => 'TL');
+		if ( ! $letter['jual']) $this->db->where('id', $letter['id'])->update('stock_requests', $ship);
+		$this->db->insert('email_log', array('request_id' => $letter['id'], 'penerima' => $to, 'subjek' => 'Surat Permohonan (demo)', 'status' => 'Disimpan',
 			'keterangan' => 'Data demo — SMTP belum diatur, email disimpan di outbox.', 'dikirim_oleh' => $letter['oleh'], 'dibuat_pada' => $letter['waktu']));
 	}
 

@@ -160,7 +160,7 @@ const D = env.FIXTURES + '/';
   ok(!x.ok && !y.ok && !z.ok, 'BA, TL & MR tidak bisa mengirim ulang email');
   x = await api(ad, 'permohonan/kirim_email/' + newId);
   ok(x.ok && sql(`SELECT COUNT(*) FROM email_log WHERE request_id=${newId}`) === '2', 'Admin bisa mengirim ulang email (izin permohonan.email)');
-  ok(sql("SELECT GROUP_CONCAT(DISTINCT CONCAT(e.status,'|',e.penerima)) FROM email_log e JOIN stock_requests r ON r.id=e.request_id JOIN stores s ON s.id=r.store_id WHERE s.kota_id=4") === 'Disimpan|order@sakajaya.example.com',
+  ok(sql("SELECT GROUP_CONCAT(DISTINCT CONCAT(e.status,'|',e.penerima)) FROM email_log e JOIN stock_requests r ON r.id=e.request_id JOIN stores s ON s.id=r.store_id WHERE s.kota_id=4 AND r.jalur='jual'") === 'Disimpan|order@sakajaya.example.com',
     'Surabaya (tanpa email distributor kota): surat terkirim ke email distributor bawaan di Pengaturan');
 
   const pdfRes = await bayu.request.get(B + '/permohonan/pdf/' + newId);
@@ -173,8 +173,8 @@ const D = env.FIXTURES + '/';
   const std = sql('SELECT MAX(id) FROM stock_requests');
   ok(x.ok && sql(`SELECT CONCAT(jalur,'|',(SELECT CONCAT(COUNT(*),':',SUM(jumlah)) FROM stock_request_items WHERE request_id=${std})) FROM stock_requests WHERE id=${std}`) === 'standar|1:15', 'Surat hanya sample → jalur standar; produk sama digabung (10 + 5)');
   await api(bayu, 'permohonan/setujui/' + std, { lampiran_ok: 1 });
-  y = await api(sinta, 'permohonan/setujui/' + std);
-  ok(req(std) === 'Disetujui|-' && /semua tahap selesai/.test(y.message) && sql(`SELECT COUNT(*) FROM email_log WHERE request_id=${std}`) === '0', 'Jalur standar selesai setelah MR (tanpa email distributor)');
+  y = await api(sinta, 'permohonan/setujui/' + std, { cara_kirim: 'Antar', pengantar: 'TL' });
+  ok(req(std) === 'Disetujui|-' && /semua tahap selesai/.test(y.message) && sql(`SELECT penerima FROM email_log WHERE request_id=${std}`) === 'gudang@primaderma.example.com', 'Jalur standar selesai setelah MR → email ke pabrik / gudang (bukan distributor)');
 
   await api(ayu, 'permohonan/simpan', { store_id: todayStore, keperluan: 'Tester rusak, perlu pengganti segera', 'items[0][produk_id]': 23, 'items[0][jumlah]': 2, 'items[0][alasan]': 'Rusak', foto_item_0: '@foto' });
   const rj = sql('SELECT MAX(id) FROM stock_requests');

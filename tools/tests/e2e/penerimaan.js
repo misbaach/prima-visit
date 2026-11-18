@@ -107,7 +107,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   x = await api(ayu, 'permohonan/simpan', { store_id: STORE, keperluan: 'Sample untuk event akhir pekan', 'items[0][produk_id]': 36, 'items[0][jumlah]': 10, lampiran_kondisi: '@foto' });
   const std = sql('SELECT MAX(id) FROM stock_requests');
   await api(bayu, 'permohonan/setujui/' + std, { lampiran_ok: 1 });
-  await api(sinta, 'permohonan/setujui/' + std);
+  await api(sinta, 'permohonan/setujui/' + std, { cara_kirim: 'Antar', pengantar: 'TL' });
   x = await api(bayu, 'permohonan/terima/' + std, { [`items[${sql(`SELECT id FROM stock_request_items WHERE request_id = ${std}`)}][kondisi]`]: 'Sesuai' });
   ok(x.ok && sql(`SELECT diterima_oleh FROM stock_requests WHERE id = ${std}`) === '2', 'Surat Tester & Sample: Team Leader bisa mencatat penerimaan');
 

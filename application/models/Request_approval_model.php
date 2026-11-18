@@ -67,6 +67,7 @@ class Request_approval_model extends MY_Model {
 		return $this->_transaction(function () use ($id, $decision, $approver) {
 			$request = $this->_lock_pending($id, $approver['perms']);
 			$this->_check_attachments_reviewed($request, $decision);
+			$decision['kirim'] = $this->_shipping($request, $decision);   // Tester & Sample disetujui MR: cara kirim wajib (migrasi 047)
 			$this->_record_decision($request, $decision, $approver);
 			return $this->_advance($request, $decision, $approver['id']);
 		}, 'Gagal menyimpan keputusan.');
@@ -84,6 +85,14 @@ class Request_approval_model extends MY_Model {
 	{
 		if ($decision['keputusan'] !== 'Disetujui' || ! empty($decision['lampiran_ok']) || ! self::reviews_attachments($request)) return;
 		$this->_conflict('Periksa lampiran surat '.$request['nomor'].' lalu centang "Lampiran sudah saya periksa" sebelum menyetujui. Lampiran tidak sesuai? Tolak surat ini.');
+	}
+
+	/** @return array kolom cara kirim (kosong bila tahap ini tidak memerlukannya) */
+	protected function _shipping(array $request, array $decision)
+	{
+		$this->load->model('request_shipping_model');
+		if ( ! Request_shipping_model::required($request, $decision)) return array();
+		return $this->request_shipping_model->clean(isset($decision['kirim']) ? (array) $decision['kirim'] : array());
 	}
 
 	protected function _lock_pending($id, array $perms)
@@ -119,7 +128,7 @@ class Request_approval_model extends MY_Model {
 	protected function _closing_fields(array $decision, $user_id)
 	{
 		return array('status' => $decision['keputusan'], 'tahap' => NULL, 'diputuskan_oleh' => (int) $user_id, 'diputuskan_pada' => date('Y-m-d H:i:s'),
-			'alasan_penolakan' => $decision['keputusan'] === 'Ditolak' ? trim($decision['alasan']) : NULL);
+			'alasan_penolakan' => $decision['keputusan'] === 'Ditolak' ? trim($decision['alasan']) : NULL) + (empty($decision['kirim']) ? array() : $decision['kirim']);
 	}
 
 	protected function _conflict($message)

@@ -38,6 +38,9 @@ const PIN = '4826';
   pub.on('pageerror', e => errors.push('publik ' + pub.url() + ': ' + e.message));
   const submit = async (pin, keputusan, alasan) => {
     await pub.fill('#ttd-pin', pin);
+    if (keputusan === 'Disetujui' && await pub.locator('[name=cara_kirim]').count()) {   // Tester & Sample: cara kirim wajib (migrasi 047)
+      await pub.click('input[name=cara_kirim][value=Antar] + span'); await pub.selectOption('[name=pengantar]', 'TL');
+    }
     if (alasan !== undefined) await pub.fill('#ttd-alasan', alasan);
     await Promise.all([pub.waitForNavigation(), pub.click(`[data-ttd-form] button[value="${keputusan}"]`)]);
   };
@@ -137,7 +140,7 @@ const PIN = '4826';
   ok(await ayu.isVisible('[data-link-legacy]') && await ayu.isVisible('[data-link-form]'), 'Link lama (tidak bisa disalin ulang) → keterangan + form buat link tetap ada');
   const l6 = (await newLink(ayu, id3)).link;
   ok(/^http/.test(l6 || '') && sql(`SELECT dibatalkan_pada IS NOT NULL FROM approval_links WHERE id = ${legacy}`) === '1', 'Membuat link baru membatalkan link lama itu');
-  await api(sinta, 'permohonan/setujui/' + id3);
+  await api(sinta, 'permohonan/setujui/' + id3, { cara_kirim: 'Antar', pengantar: 'TL' });
   await pub.goto(l6);
   ok(await pub.locator('[data-ttd-state="selesai"]').count() === 1, 'Surat sudah diputuskan MR lewat login → link menampilkan "sudah diproses"');
   ok((await pub.goto(B + '/ttd/bukan-token')).status() === 404 && (await pub.goto(B + '/ttd/' + 'A'.repeat(43))).status() === 404, 'Token tidak dikenal → 404');
