@@ -1,5 +1,5 @@
-// Stok — barang masuk & stok opname banyak produk sekaligus (Stok::masuk / opname / simpan_massal) dan
-// "Terima dari surat permohonan" (migrasi 037: surat Produk Jual disetujui → barang diterima, sekali saja).
+// Stok — barang masuk & stok opname banyak produk sekaligus (Stok::masuk / opname / simpan_massal).
+// Kiriman dari surat permohonan dicatat lewat penerimaan di halaman surat (migrasi 046, uji penerimaan.js), bukan di Barang masuk.
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
 const sql = env.sql;
@@ -79,32 +79,15 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await Promise.all([aw.waitForURL(/\/stok\?toko=/), aw.click('[data-batch-form] button[type=submit]')]);
   ok(stock(STORE, p1) === s1 + 4 && aw.url().includes('toko=' + STORE), 'Simpan stok opname dari form → kembali ke Stok Toko');
 
-  // ---------------------------------------------------------------- terima dari surat permohonan
-  const letter = sql(`SELECT id FROM stock_requests WHERE store_id = ${STORE} AND status = 'Disetujui' AND jalur = 'jual' AND diterima_pada IS NULL LIMIT 1`);
-  const items = sql(`SELECT GROUP_CONCAT(CONCAT(i.produk_id, ':', i.jumlah)) FROM stock_request_items i JOIN products p ON p.id = i.produk_id WHERE i.request_id = ${letter} AND p.jenis = 'Jual'`).split(',').map(x => x.split(':'));
-  sql(`DELETE FROM email_log WHERE request_id = ${letter}`);   // kartu "Barang sudah datang?" tidak bergantung pada riwayat email
-  await aw.goto(B + '/permohonan/lihat/' + letter);
-  ok(await aw.locator('[data-receive] a').count() === 1 && /Menunggu barang dicatat masuk/.test(await aw.textContent('[data-timeline]')), 'Surat Produk Jual selesai: tombol "Catat barang masuk" + linimasa menunggu barang');
-  await Promise.all([aw.waitForURL(/stok\/masuk/), aw.click('[data-receive] a')]);
-  ok(await aw.inputValue('[data-letter-select]') === letter && await aw.inputValue('[data-request-id]') === letter
-    && (await Promise.all(items.map(([id, q]) => aw.inputValue(`[name="jumlah[${id}]"]`).then(v => v === q)))).every(Boolean), `Dari surat: ${items.length} jumlah produk terisi sesuai surat`);
+  // ---------------------------------------------------------------- barang masuk tanpa "terima dari surat" (migrasi 046)
+  await aw.goto(B + '/stok/masuk?toko=' + STORE);
+  ok(await aw.locator('[data-letter-select], [data-from-letter], [name=request_id]').count() === 0, 'Barang masuk: tanpa pilihan "Terima dari surat permohonan" (diganti penerimaan di halaman surat)');
   const v2 = await axe(aw);
   ok(v2.length === 0, 'axe barang masuk: ' + (v2.join(', ') || '0 pelanggaran'));
-  const want = items.map(([id, q]) => [id, stock(STORE, id) + +q]);
-  m0 = moves();
-  await Promise.all([aw.waitForURL(/\/stok\?toko=/), aw.click('[data-batch-form] button[type=submit]')]);
-  ok(want.every(([id, s]) => stock(STORE, id) === s) && moves() === m0 + items.length
-    && sql(`SELECT COUNT(*) FROM stock_movements WHERE referensi_id = ${letter} AND sumber = 'Penambahan Manual'`) === String(items.length)
-    && sql(`SELECT CONCAT(diterima_oleh IS NOT NULL, diterima_pada IS NOT NULL) FROM stock_requests WHERE id = ${letter}`) === '11', 'Simpan: stok bertambah sesuai surat, riwayat merujuk surat, surat ditandai diterima');
+  const letter = sql(`SELECT id FROM stock_requests WHERE store_id = ${STORE} AND status = 'Disetujui' AND jalur = 'jual' AND diterima_pada IS NULL LIMIT 1`);
   r = await api(aw, 'stok/simpan_massal', { store_id: STORE, jenis: 'Penambahan Manual', request_id: letter, [`jumlah[${p1}]`]: 1 });
-  ok(!r.ok && /sudah dicatat diterima/.test(r.message), 'Surat yang sama tidak bisa diterima dua kali');
-  const otherStore = sql("SELECT id FROM stock_requests WHERE store_id <> 9 AND status = 'Disetujui' AND jalur = 'jual' AND store_id IN (SELECT id FROM stores WHERE kota_id IN (1,2,4)) LIMIT 1");
-  r = await api(aw, 'stok/simpan_massal', { store_id: STORE, jenis: 'Penambahan Manual', request_id: otherStore, [`jumlah[${p1}]`]: 1 });
-  ok(!r.ok && /tidak bisa diterima di toko ini/.test(r.message), 'Surat toko lain tidak bisa diterima di toko ini');
-  await aw.goto(B + '/stok/masuk?toko=' + STORE);
-  ok(await aw.locator(`[data-letter-select] option[value="${letter}"]`).count() === 0, 'Surat yang sudah diterima tidak muncul lagi di pilihan');
-  await aw.goto(B + '/permohonan/lihat/' + letter);
-  ok(await aw.locator('[data-receive]').count() === 0 && /Barang diterima di toko[\s\S]*Dicatat Rina Kartika/.test(await aw.textContent('[data-timeline]')), 'Linimasa surat: "Barang diterima di toko" oleh Admin');
+  ok(r.ok && sql(`SELECT IFNULL(diterima_pada, 'NULL') FROM stock_requests WHERE id = ${letter}`) === 'NULL'
+    && sql(`SELECT IFNULL(referensi_id, 'NULL') FROM stock_movements ORDER BY id DESC LIMIT 1`) === 'NULL', 'request_id di Barang masuk diabaikan: surat tidak ditandai diterima');
 
   ok(errors.length === 0, 'Tanpa error JS: ' + (errors.join(' | ') || '0'));
   await browser.close();

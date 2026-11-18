@@ -11,6 +11,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Request_letter         $request_letter
  * @property Photo_upload           $photo_upload
  * @property Approval_link_model    $approval_link_model
+ * @property Request_receipt_model  $request_receipt_model
  */
 class Permohonan extends MY_Controller {
 
@@ -30,7 +31,10 @@ class Permohonan extends MY_Controller {
 	}
 
 	const EXPORT_HEADER = array('Nomor', 'Tanggal', 'Beauty Advisor', 'Toko', 'Kota', 'Jalur', 'Status', 'Menunggu', 'Team Leader', 'Manager Retail',
-		'Diterima di toko', 'Alasan penolakan', 'Jenis', 'Kode barang', 'Produk', 'Jumlah', 'Satuan', 'Alasan tester', 'Catatan');
+		'Diterima di toko', 'Alasan penolakan', 'Jenis', 'Kode barang', 'Produk', 'Jumlah', 'Satuan', 'Alasan tester', 'Catatan',
+		'Kondisi diterima', 'Jumlah diterima', 'Alasan rusak / kurang', 'Catatan penerimaan');
+	const RECEIPT_RULES = array('catatan' => array('Catatan', 'trim|max_length[500]'));
+	const RECEIPT_PHOTO = 'foto_terima';
 
 	/** Ekspor daftar surat (filter tab & pencarian yang sama) — satu baris per produk; batas jumlah = jumlah surat */
 	public function export()
@@ -45,12 +49,13 @@ class Permohonan extends MY_Controller {
 	protected function _export_row(array $x)
 	{
 		$r   = $x['surat'];
-		$it  = $x['item'] ?: array_fill_keys(array('jenis', 'kode_barang', 'nama_produk', 'jumlah', 'satuan', 'alasan', 'catatan'), '');
+		$it  = $x['item'] ?: array_fill_keys(array('jenis', 'kode_barang', 'nama_produk', 'jumlah', 'satuan', 'alasan', 'catatan', 'kondisi_terima', 'jumlah_diterima', 'alasan_terima'), '');
 		$who = function ($step) use ($r) { $a = isset($r['keputusan'][$step]) ? $r['keputusan'][$step] : NULL; return $a ? $a['keputusan'].' · '.$a['nama_lengkap'].' · '.substr($a['waktu'], 0, 16) : ''; };
 		return array($r['nomor'], substr($r['dibuat_pada'], 0, 10), $r['ba_nama'], $r['nama_toko'], $r['nama_kota'], $r['jalur'] === 'jual' ? 'Produk Jual' : 'Tester & Sample', $r['label'],
 			$r['status'] === 'Menunggu' ? Request_approval_model::STEP_LABELS[$r['tahap']] : '', $who('TL'), $who('MR'), $r['diterima_pada'] ? substr($r['diterima_pada'], 0, 16) : '', (string) $r['alasan_penolakan'],
 			$it['jenis'] === 'Jual' ? 'Produk Jual' : $it['jenis'], $it['kode_barang'], $it['nama_produk'], $it['jumlah'], $it['satuan'],
-			isset(Stock_request_model::TESTER_REASONS[$it['alasan']]) ? Stock_request_model::TESTER_REASONS[$it['alasan']] : '', (string) $it['catatan']);
+			isset(Stock_request_model::TESTER_REASONS[$it['alasan']]) ? Stock_request_model::TESTER_REASONS[$it['alasan']] : '', (string) $it['catatan'],
+			(string) $it['kondisi_terima'], (string) $it['jumlah_diterima'], (string) $it['alasan_terima'], (string) $r['catatan_terima']);
 	}
 
 	public function index()
@@ -85,14 +90,18 @@ class Permohonan extends MY_Controller {
 		$this->json_ok('Surat permohonan '.$request['nomor'].' terkirim ke '.$request['kepada'][0].'.', array('redirect' => site_url('permohonan/lihat/'.$id)));
 	}
 
-	/** Tester/Sample dari surat (jalur standar) yang disetujui sudah sampai di toko → tester di surat tercatat baru (riwayat kondisi) */
-	public function terima_tester($id = 0)
+	/**
+	 * Kiriman surat yang sudah disetujui sampai di toko: review per produk (Sesuai / Kurang / Rusak) + catatan + foto kiriman
+	 * (wajib bila ada kurang / rusak). Produk Jual yang diterima menambah stok; tester yang diterima tercatat baru.
+	 */
+	public function terima($id = 0)
 	{
 		$this->require_post();
 		$request = $this->_find_or_404($id);
-		if ( ! $this->_can_receive_tester($request)) return $this->json_error('Surat ini tidak sedang menunggu dicatat diterima oleh Anda.', array(), 409);
-		$n = $this->stock_request_model->mark_tester_received($request['id'], $this->user['id']);
-		$this->json_ok('Surat '.$request['nomor'].' tercatat diterima'.($n ? ' — '.$n.' tester baru berkondisi "Masih banyak".' : '.'), array('reload' => TRUE));
+		if ( ! $this->_can_receive($request)) return $this->json_error('Surat ini tidak sedang menunggu dicatat diterima oleh Anda.', array(), 409);
+		if ( ! $this->validate(self::RECEIPT_RULES)) return;
+		$this->load->model('request_receipt_model');
+		$this->json_ok($this->_receipt_message($this->_receive($request)), array('reload' => TRUE));
 	}
 
 	/** Link persetujuan tanpa login untuk Manager Retail (disalin & dikirim sendiri); ditolak bila surat ini masih punya link aktif */
@@ -237,27 +246,57 @@ class Permohonan extends MY_Controller {
 		);
 	}
 
-	/** Catat tester diterima; angka kewajaran tester (Tester_audit_model) hanya untuk penyetuju & Admin, tidak untuk BA */
+	/** Angka kewajaran tester (Tester_audit_model) hanya untuk penyetuju & Admin, tidak untuk BA */
 	protected function _tester_data(array $request)
 	{
 		$audit = $this->can_any(array_values(Request_approval_model::STEP_PERMS)) || $this->is_role('admin');
 		if ($audit) $this->load->model('tester_audit_model');
-		return array('can_receive_tester' => $this->_can_receive_tester($request), 'audit' => $audit ? $this->tester_audit_model->for_request($request) : array());
+		return array('audit' => $audit ? $this->tester_audit_model->for_request($request) : array());
 	}
 
-	/** Penerima tester/sample: BA pemohon, Team Leader, atau Admin (pencatat kondisi tester) */
-	protected function _can_receive_tester(array $request)
+	/** Pencatat penerimaan: BA pemohon atau Admin (mewakili); surat Tester & Sample juga Team Leader (sering mengantar sendiri) */
+	protected function _can_receive(array $request)
 	{
-		if ($request['status'] !== 'Disetujui' || $request['jalur'] !== 'standar' || $request['diterima_pada']) return FALSE;
-		return $request['ba_id'] === (int) $this->user['id'] || $this->can('permohonan.approve') || ($this->can('stok.kondisi_tester') && ! $this->is_role('ba'));
+		if ($request['status'] !== 'Disetujui' || $request['diterima_pada']) return FALSE;
+		return $request['ba_id'] === (int) $this->user['id'] || $this->is_role('admin') || ($request['jalur'] === 'standar' && $this->can('permohonan.approve'));
 	}
 
-	/** Lampiran surat (tahap pertama wajib mencentang "sudah diperiksa"); surat Produk Jual selesai → tombol catat barang masuk; link TTD MR */
+	/** Review dicek dulu (tahu apakah foto wajib), lalu foto disimpan; foto dihapus lagi bila penerimaan gagal */
+	protected function _receive(array $request)
+	{
+		$lines = $this->request_receipt_model->lines($request, (array) $this->input->post('items'));
+		$photo = $this->_receipt_photo(Request_receipt_model::needs_photo($lines));
+		try{
+			return $this->request_receipt_model->receive($request['id'], array('lines' => $lines, 'catatan' => $this->input->post('catatan'), 'foto' => $photo), $this->user['id']);
+		}
+		catch (Exception $e){
+			if ($photo) $this->photo_upload->delete($photo);
+			throw $e;
+		}
+	}
+
+	/** @return string|NULL path foto kiriman */
+	protected function _receipt_photo($required)
+	{
+		$this->load->library('photo_upload');
+		$file = $this->photo_upload->posted(self::RECEIPT_PHOTO);
+		if ( ! $file && $required) throw new Domain_exception('Foto kiriman wajib bila ada produk yang kurang / rusak.', array(self::RECEIPT_PHOTO => 'Foto kiriman wajib bila ada produk yang kurang / rusak.'));
+		if ( ! $file) return NULL;
+		return $this->_for_field(self::RECEIPT_PHOTO, function () use ($file) { return $this->photo_upload->save($file, 'permohonan', 'Foto kiriman'); });
+	}
+
+	protected function _receipt_message(array $x)
+	{
+		$parts = array_filter(array($x['Sesuai'] ? $x['Sesuai'].' sesuai' : '', $x['Kurang'] ? $x['Kurang'].' kurang' : '', $x['Rusak'] ? $x['Rusak'].' rusak / ditolak' : ''));
+		$stock = $x['masuk'] ? ' Stok bertambah '.number_format($x['masuk'], 0, ',', '.').' unit.' : '';
+		return 'Penerimaan surat '.$x['nomor'].' tercatat: '.implode(', ', $parts).'.'.$stock.($x['tester'] ? ' '.$x['tester'].' tester baru tercatat.' : '');
+	}
+
+	/** Lampiran surat (tahap pertama wajib mencentang "sudah diperiksa"); surat selesai → catat penerimaan; link TTD MR */
 	protected function _attachment_data(array $request, $decide)
 	{
-		$receive = $request['status'] === 'Disetujui' && $request['jalur'] === 'jual' && ! $request['diterima_pada'] && $this->can('stok.manage');
-		return array('lampiran' => Stock_request_model::attachments($request), 'periksa' => $decide && Request_approval_model::reviews_attachments($request), 'can_receive' => $receive,
-			'link_mr' => $this->_can_link($request) ? $this->_link_data($request) : NULL);
+		return array('lampiran' => Stock_request_model::attachments($request), 'periksa' => $decide && Request_approval_model::reviews_attachments($request),
+			'can_receive' => $this->_can_receive($request), 'link_mr' => $this->_can_link($request) ? $this->_link_data($request) : NULL);
 	}
 
 	/** Saat surat menunggu Manager Retail: BA pemohon, Team Leader, atau Admin boleh mengirim link TTD ke MR */

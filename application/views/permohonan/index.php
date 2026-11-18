@@ -52,8 +52,8 @@ $tabs += array('' => 'Semua', 'Menunggu' => 'Diproses', 'Disetujui' => 'Disetuju
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-line-100">
-					<?php foreach ($rows as $r): ?>
-						<tr class="hover:bg-paper <?= $r['perlu_aksi'] ? 'bg-brand-peach-50/40' : '' ?>" data-row data-aksi="<?= $r['perlu_aksi'] ? '1' : '0' ?>">
+					<?php foreach ($rows as $r): $terima = $own && $r['status'] === 'Disetujui' && ! $r['diterima_pada']; // BA: kiriman belum dicatat diterima ?>
+						<tr class="hover:bg-paper <?= $r['perlu_aksi'] || $terima ? 'bg-brand-peach-50/40' : '' ?>" data-row data-aksi="<?= $r['perlu_aksi'] ? '1' : '0' ?>"<?= $terima ? ' data-terima' : '' ?>>
 							<td class="<?= UI_TD ?> whitespace-nowrap">
 								<a href="<?= site_url('permohonan/lihat/'.$r['id']) ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($r['nomor']) ?></a>
 								<p class="text-xs text-ink-600"><?= $r['jalur'] === 'jual' ? 'Produk jual' : 'Tester & sample' ?></p>
@@ -65,6 +65,7 @@ $tabs += array('' => 'Semua', 'Menunggu' => 'Diproses', 'Disetujui' => 'Disetuju
 							<td class="<?= UI_TD ?>">
 								<?= status_badge($r['label']) ?>
 								<?php if ($r['status'] === 'Ditolak' && $r['pemutus']): ?><p class="mt-1 text-xs text-ink-600">oleh <?= html_escape($r['pemutus']) ?></p><?php endif; ?>
+								<?php if ($terima): ?><p class="mt-1 text-xs font-medium text-brand-peach-800">Kiriman belum dicatat diterima</p><?php endif; ?>
 							</td>
 							<td class="<?= UI_TD ?> whitespace-nowrap text-right">
 								<div class="flex items-center justify-end gap-1">
@@ -72,7 +73,7 @@ $tabs += array('' => 'Semua', 'Menunggu' => 'Diproses', 'Disetujui' => 'Disetuju
 										<button type="button" class="<?= UI_ICON_BTN ?>" title="Lihat lampiran" aria-label="Lihat lampiran surat <?= html_escape($r['nomor']) ?>"
 											data-lampiran="<?= html_escape(json_encode(array('nomor' => $r['nomor'], 'items' => $lampiran))) ?>"><?= icon('eye', 'h-5 w-5') ?></button>
 									<?php endif; ?>
-									<a href="<?= site_url('permohonan/lihat/'.$r['id']) ?>" class="<?= $r['perlu_aksi'] ? UI_BTN_PRIMARY : UI_BTN ?> w-full sm:w-auto"><?= $r['perlu_aksi'] ? 'Tinjau' : 'Lihat' ?></a>
+									<a href="<?= site_url('permohonan/lihat/'.$r['id']) ?>" class="<?= $r['perlu_aksi'] || $terima ? UI_BTN_PRIMARY : UI_BTN ?> w-full sm:w-auto"><?= $r['perlu_aksi'] ? 'Tinjau' : ($terima ? 'Catat penerimaan' : 'Lihat') ?></a>
 								</div>
 							</td>
 						</tr>

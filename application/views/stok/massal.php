@@ -2,7 +2,7 @@
 /**
  * Barang masuk / stok opname banyak Produk Jual sekaligus (Stok::masuk, Stok::opname → Stok::simpan_massal). Skrip: assets/js/stok-massal.js.
  * Variabel: $jenis (Stock_model::INBOUND | STOCK_TAKE), $judul, $stores, $store, $items (Produk Jual toko + stok sekarang),
- *           $surat (Stock_request_model::receivable — hanya Barang masuk), $pilih_surat (id surat dari ?surat=, 0 = tanpa)
+ * Kiriman dari surat permohonan dicatat lewat halaman surat (Catat penerimaan), bukan di sini.
  */
 $masuk = $jenis === Stock_model::INBOUND;
 $other = $masuk ? array('stok/opname', 'Stok opname', 'adjust') : array('stok/masuk', 'Barang masuk', 'plus');
@@ -26,25 +26,6 @@ $other = $masuk ? array('stok/opname', 'Stok opname', 'adjust') : array('stok/ma
 <form action="<?= site_url('stok/simpan_massal') ?>" data-ajax-form data-reset="false" data-batch-form data-jenis="<?= $masuk ? 'masuk' : 'opname' ?>" data-guard-unsaved novalidate class="space-y-4 pb-28">
 	<input type="hidden" name="store_id" value="<?= $store['id'] ?>">
 	<input type="hidden" name="jenis" value="<?= html_escape($jenis) ?>">
-	<input type="hidden" name="request_id" value="" data-keep data-request-id>
-
-	<?php if ($masuk): ?>
-		<!-- Isi otomatis dari surat permohonan Produk Jual yang sudah disetujui -->
-		<section class="<?= UI_CARD ?> p-4 sm:p-5" data-from-letter>
-			<label for="massal-surat" class="<?= UI_LABEL ?>">Terima dari surat permohonan</label>
-			<?php if ($surat): ?>
-				<select id="massal-surat" class="<?= UI_INPUT ?> sm:max-w-xl" data-letter-select>
-					<option value="">— Tanpa surat (kiriman lain) —</option>
-					<?php foreach ($surat as $l): ?>
-						<option value="<?= $l['id'] ?>" <?= $l['id'] === $pilih_surat ? 'selected' : '' ?>><?= html_escape($l['nomor']) ?> · disetujui <?= tanggal_indo($l['tanggal'], 'short') ?> · <?= count($l['items']) ?> produk</option>
-					<?php endforeach; ?>
-				</select>
-				<p class="<?= UI_HELP ?>">Jumlah terisi sesuai surat — ubah bila kiriman tidak lengkap. Surat ditandai "barang diterima" setelah disimpan.</p>
-			<?php else: ?>
-				<p class="mt-1 text-sm text-ink-600">Tidak ada surat Produk Jual yang sudah disetujui dan menunggu barang di toko ini. Isi jumlah langsung di daftar di bawah.</p>
-			<?php endif; ?>
-		</section>
-	<?php endif; ?>
 
 	<section class="<?= UI_CARD ?>">
 		<div class="sticky top-16 z-10 space-y-2 rounded-t-lg border-b border-line-200 bg-white px-4 py-3 sm:px-5">
@@ -89,5 +70,4 @@ $other = $masuk ? array('stok/opname', 'Stok opname', 'adjust') : array('stok/ma
 	</div>
 </form>
 
-<?= page_data('stok-massal-data', array('surat' => array_column($surat, 'items', 'id'))) ?>
 <?= page_script('stok-massal') ?>

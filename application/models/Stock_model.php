@@ -323,9 +323,9 @@ class Stock_model extends MY_Model {
 	}
 
 	/**
-	 * @param array $batch store_id, jenis (INBOUND | STOCK_TAKE), catatan, lines (produk_id => jumlah; kosong = dilewati),
-	 *                     request_id (opsional: surat Produk Jual disetujui yang barangnya diterima)
-	 * @return array toko, produk (jumlah baris), masuk (total unit), disesuaikan (baris dengan selisih), surat (nomor | NULL)
+	 * Kiriman dari surat permohonan dicatat lewat penerimaan surat (Request_receipt_model), bukan di sini.
+	 * @param array $batch store_id, jenis (INBOUND | STOCK_TAKE), catatan, lines (produk_id => jumlah; kosong = dilewati)
+	 * @return array toko, produk (jumlah baris), masuk (total unit), disesuaikan (baris dengan selisih)
 	 */
 	public function adjust_many(array $batch, $user_id)
 	{
@@ -360,16 +360,12 @@ class Stock_model extends MY_Model {
 
 	protected function _apply_batch(array $batch, array $lines, $user_id)
 	{
-		$this->load->model('stock_request_model');
-		$request = empty($batch['request_id']) ? NULL : $this->stock_request_model->mark_received($batch['request_id'], $batch['store_id'], $user_id);
-		$note    = trim(($request ? 'Surat '.$request['nomor'].'. ' : '').(string) $batch['catatan']);
-		$deltas  = array();
+		$deltas = array();
 		foreach ($lines as $id => $qty){
-			$change = array('store_id' => (int) $batch['store_id'], 'produk_id' => $id, 'jenis' => $batch['jenis'], 'jumlah' => $qty, 'catatan' => $note, 'referensi_id' => $request ? $request['id'] : NULL);
+			$change = array('store_id' => (int) $batch['store_id'], 'produk_id' => $id, 'jenis' => $batch['jenis'], 'jumlah' => $qty, 'catatan' => trim((string) $batch['catatan']));
 			$deltas[] = $this->_apply_change($change, $user_id)['selisih'];
 		}
-		return array('produk' => count($lines), 'masuk' => array_sum(array_filter($deltas, function ($d) { return $d > 0; })),
-			'disesuaikan' => count(array_filter($deltas)), 'surat' => $request ? $request['nomor'] : NULL);
+		return array('produk' => count($lines), 'masuk' => array_sum(array_filter($deltas, function ($d) { return $d > 0; })), 'disesuaikan' => count(array_filter($deltas)));
 	}
 
 	protected function _validate_change(array $change)

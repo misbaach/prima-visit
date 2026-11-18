@@ -44,7 +44,16 @@ class Notification_model extends MY_Model {
 		$steps = Request_approval_model::steps_for($perms);
 		$items = $steps ? $this->_awaiting_approval_items($steps) : array();
 		if ( ! in_array('permohonan.create', $perms, TRUE)) return $items;
-		return array_merge($items, array_map(array($this, '_decision_item'), $this->stock_request_model->recent_decisions($user['id'])));
+		return array_merge($items, $this->_awaiting_receipt_items($user['id']), array_map(array($this, '_decision_item'), $this->stock_request_model->recent_decisions($user['id'])));
+	}
+
+	/** BA: surat yang sudah disetujui & kirimannya belum dicatat diterima */
+	protected function _awaiting_receipt_items($ba_id)
+	{
+		$count = $this->stock_request_model->count_unreceived($ba_id);
+		if ( ! $count) return array();
+		return array(array('key' => 'permohonan-terima:'.$this->stock_request_model->max_unreceived_id($ba_id), 'icon' => 'bag', 'color' => 'text-accent',
+			'url' => 'permohonan?status=Disetujui', 'html' => '<b class="font-medium text-ink-900">'.(int) $count.' surat</b> sudah disetujui — <b class="font-medium text-ink-900">catat penerimaan</b> saat kirimannya sampai.'));
 	}
 
 	protected function _awaiting_approval_items(array $steps)

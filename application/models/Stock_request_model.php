@@ -13,8 +13,8 @@ class Stock_request_model extends MY_Model {
 	const MAX_QTY   = 9999;
 	const STATUSES = array('Menunggu', 'Disetujui', 'Ditolak');
 	/** Lampiran wajib: field → judul. Surat manual bila ada Produk Jual; satu foto kondisi bila ada Sample (surat lama: juga Tester) */
-	const ATTACHMENTS = array('lampiran_surat' => 'Foto surat permohonan manual', 'lampiran_kondisi' => 'Foto kondisi sample');
-	const ATTACHMENT_KINDS = array('surat' => 'lampiran_surat', 'kondisi' => 'lampiran_kondisi');
+	const ATTACHMENTS = array('lampiran_surat' => 'Foto surat permohonan manual', 'lampiran_kondisi' => 'Foto kondisi sample', 'foto_terima' => 'Foto kiriman diterima');
+	const ATTACHMENT_KINDS = array('surat' => 'lampiran_surat', 'kondisi' => 'lampiran_kondisi', 'terima' => 'foto_terima');
 	/** Alasan per item Tester (migrasi 041); selain "Baru" wajib foto wadah tester lamanya (field foto_item_<indeks baris>) */
 	const TESTER_REASONS = array('Habis' => 'Tester lama habis', 'Rusak' => 'Tester lama rusak', 'Baru' => 'Belum pernah ada di toko');
 	const ITEM_PHOTO = 'foto_item_';
@@ -244,7 +244,7 @@ class Stock_request_model extends MY_Model {
 	/** @return array [request_id => item[]], [request_id => tahap => keputusan] */
 	protected function _export_details(array $ids)
 	{
-		$items = $this->_where_ids('i.request_id', $ids)->select('i.request_id, i.jumlah, i.alasan, i.catatan, p.kode_barang, p.nama_produk, p.jenis, p.satuan')
+		$items = $this->_where_ids('i.request_id', $ids)->select('i.request_id, i.jumlah, i.alasan, i.catatan, i.kondisi_terima, i.jumlah_diterima, i.alasan_terima, p.kode_barang, p.nama_produk, p.jenis, p.satuan')
 			->from('stock_request_items i')->join('products p', 'p.id = i.produk_id')->order_by("i.request_id, FIELD(p.jenis, 'Tester', 'Sample', 'Jual'), p.nama_produk", '', FALSE)->get()->result_array();
 		$steps = $this->_where_ids('a.request_id', $ids)->select('a.request_id, a.tahap, a.keputusan, a.waktu, u.nama_lengkap')->from('stock_request_approvals a')
 			->join('users u', 'u.id = a.user_id')->get()->result_array();
@@ -378,59 +378,15 @@ class Stock_request_model extends MY_Model {
 		));
 	}
 
-	/** Surat Produk Jual yang sudah disetujui & barangnya belum diterima di toko ini + jumlah Produk Jual-nya (isi otomatis Barang masuk) */
-	public function receivable($store_id)
+	/** Surat milik BA yang sudah disetujui & kirimannya belum dicatat diterima (notifikasi & badge BA) */
+	public function count_unreceived($ba_id)
 	{
-		$rows = $this->db->select('id, nomor, diputuskan_pada')->where(array('store_id' => (int) $store_id, 'status' => 'Disetujui', 'jalur' => 'jual'))
-			->where('diterima_pada IS NULL', NULL, FALSE)->order_by('diputuskan_pada DESC, id DESC')->limit(20)->get('stock_requests')->result_array();
-		if ( ! $rows) return array();
-		$items = $this->db->select('i.request_id, i.produk_id, i.jumlah')->from('stock_request_items i')->join('products p', 'p.id = i.produk_id')
-			->where('p.jenis', 'Jual')->where_in('i.request_id', array_column($rows, 'id'))->get()->result_array();
-		return array_map(function ($r) use ($items) {
-			$own = array_filter($items, function ($i) use ($r) { return $i['request_id'] === $r['id']; });
-			return array('id' => (int) $r['id'], 'nomor' => $r['nomor'], 'tanggal' => substr((string) $r['diputuskan_pada'], 0, 10), 'items' => array_map('intval', array_column($own, 'jumlah', 'produk_id')));
-		}, $rows);
+		return $this->db->where(array('ba_id' => (int) $ba_id, 'status' => 'Disetujui'))->where('diterima_pada IS NULL', NULL, FALSE)->count_all_results('stock_requests');
 	}
 
-	/** Tandai barang surat sudah diterima di toko (sekali). Dipanggil di dalam transaksi Stock_model::adjust_many. */
-	public function mark_received($id, $store_id, $user_id)
+	public function max_unreceived_id($ba_id)
 	{
-		$this->db->select('id, nomor, store_id, status, jalur, diterima_pada')->where('id', (int) $id);
-		$r = $this->_get_for_update('stock_requests');
-		if ( ! $r || (int) $r['store_id'] !== (int) $store_id || $r['status'] !== 'Disetujui' || $r['jalur'] !== 'jual'){
-			throw new Domain_exception('Surat ini tidak bisa diterima di toko ini — hanya surat Produk Jual yang sudah selesai disetujui.', array(), array(), 409);
-		}
-		if ($r['diterima_pada']) throw new Domain_exception('Barang surat '.$r['nomor'].' sudah dicatat diterima sebelumnya.', array(), array(), 409);
-		$this->_received($r, $user_id);
-		return $r;
-	}
-
-	/**
-	 * Tester/Sample dari surat jalur standar yang sudah disetujui sudah sampai di toko (BA pemohon / pencatat kondisi tester);
-	 * tester di surat ini tercatat baru (Tester_condition_model::install). Hak pengguna atas surat dicek controller.
-	 */
-	public function mark_tester_received($id, $user_id)
-	{
-		return $this->_transaction(function () use ($id, $user_id) {
-			$this->db->select('id, nomor, store_id, status, jalur, diterima_pada')->where('id', (int) $id);
-			$r = $this->_get_for_update('stock_requests');
-			if ( ! $r || $r['status'] !== 'Disetujui' || $r['jalur'] !== 'standar'){
-				throw new Domain_exception('Surat ini tidak bisa dicatat diterima — hanya surat Tester/Sample yang sudah disetujui.', array(), array(), 409);
-			}
-			if ($r['diterima_pada']) throw new Domain_exception('Tester/sample surat '.$r['nomor'].' sudah dicatat diterima sebelumnya.', array(), array(), 409);
-			return $this->_received($r, $user_id);
-		}, 'Gagal mencatat penerimaan.');
-	}
-
-	/** Catat diterima + tester di surat menjadi tester baru di toko; @return int jumlah tester */
-	protected function _received(array $r, $user_id)
-	{
-		$this->db->where('id', (int) $r['id'])->update('stock_requests', array('diterima_pada' => date('Y-m-d H:i:s'), 'diterima_oleh' => (int) $user_id));
-		$testers = array_column($this->db->select('i.produk_id')->from('stock_request_items i')->join('products p', 'p.id = i.produk_id')
-			->where(array('i.request_id' => (int) $r['id'], 'p.jenis' => 'Tester'))->get()->result_array(), 'produk_id');
-		$this->load->model('tester_condition_model');
-		$this->tester_condition_model->install($r, $testers, $user_id);
-		return count($testers);
+		return (int) $this->db->select_max('id', 'm')->where(array('ba_id' => (int) $ba_id, 'status' => 'Disetujui'))->where('diterima_pada IS NULL', NULL, FALSE)->get('stock_requests')->row('m');
 	}
 
 	public function count_waiting(array $actions)
