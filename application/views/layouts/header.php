@@ -79,7 +79,7 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 		</button>
 	</div>
 
-	<nav class="scrollbar-thin flex-1 overflow-y-auto px-3 py-4" aria-label="Menu utama">
+	<nav class="scrollbar-thin flex-1 overflow-y-auto px-3 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]" aria-label="Menu utama">
 		<ul class="space-y-0.5">
 			<?php foreach ($menu as $i => $item): ?>
 				<?php if (isset($item['heading'])): ?>
@@ -90,13 +90,6 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 			<?php endforeach; ?>
 		</ul>
 	</nav>
-
-	<div class="space-y-0.5 border-t border-line-200 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
-		<?= $nav_link('akun/password', 'Ganti Password', 'key', $page['active'] === 'password') ?>
-		<?php if ($can_sign): ?><?= $nav_link('akun/tanda_tangan', 'Tanda Tangan', 'pencil', $page['active'] === 'ttd') ?><?php endif; ?>
-		<?php if ($can_pin): ?><?= $nav_link('akun/pin', 'PIN TTD', 'lock', $page['active'] === 'pin') ?><?php endif; ?>
-		<?= $nav_link('logout', 'Keluar', 'logout', FALSE) ?>
-	</div>
 </aside>
 
 <!-- Rel ikon (tablet 768–1279px): semua menu, label lengkap maks. 2 baris -->

@@ -409,11 +409,11 @@ class Migrate extends CI_Controller {
 	}
 
 	/** Email surat Produk Jual demo: email distributor kota, atau email distributor bawaan di Pengaturan */
-	/** Tester & Sample: cara kirim bergantian (Pandu ber-resi / diantar Team Leader, migrasi 047) & email ke gudang */
+	/** Tester & Sample: cara kirim bergantian (jasa ekspedisi ber-resi / diantar Team Leader, migrasi 047 & 053) & email ke gudang */
 	protected function _demo_email(array $letter)
 	{
 		$to = $letter['jual'] ? ($letter['kota']['email_distributor'] ?: self::DEMO_DISTRIBUTOR_EMAIL) : self::DEMO_WAREHOUSE_EMAIL;
-		$ship = $letter['n'] % 2 ? array('cara_kirim' => 'Pandu', 'no_resi' => 'PND'.(880000 + $letter['id'])) : array('cara_kirim' => 'Antar', 'pengantar' => 'TL');
+		$ship = $letter['n'] % 2 ? array('cara_kirim' => 'Ekspedisi', 'ekspedisi' => $letter['n'] % 4 === 1 ? 'Pandu' : 'JNE', 'no_resi' => 'PND'.(880000 + $letter['id'])) : array('cara_kirim' => 'Antar', 'pengantar' => 'TL');
 		if ( ! $letter['jual']) $this->db->where('id', $letter['id'])->update('stock_requests', $ship);
 		$this->db->insert('email_log', array('request_id' => $letter['id'], 'penerima' => $to, 'subjek' => 'Surat Permohonan (demo)', 'status' => 'Disimpan',
 			'keterangan' => 'Data demo — SMTP belum diatur, email disimpan di outbox.', 'dikirim_oleh' => $letter['oleh'], 'dibuat_pada' => $letter['waktu']));

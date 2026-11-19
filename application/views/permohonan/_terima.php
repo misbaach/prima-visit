@@ -57,7 +57,7 @@ $choices = array('Sesuai' => array('Sesuai', 'check-circle'), 'Kurang' => array(
 
 			<div data-field>
 				<label for="rc-catatan" class="<?= UI_LABEL ?>">Catatan <span class="text-xs font-normal text-ink-600">(opsional)</span></label>
-				<textarea id="rc-catatan" name="catatan" rows="2" maxlength="500" class="<?= UI_INPUT ?>" placeholder="Mis. diterima dari kurir Pandu, kardus basah di satu sisi"></textarea>
+				<textarea id="rc-catatan" name="catatan" rows="2" maxlength="500" class="<?= UI_INPUT ?>" placeholder="Mis. diterima dari kurir, kardus basah di satu sisi"></textarea>
 			</div>
 			<?php $this->load->view('partials/photo_input', array('name' => 'foto_terima', 'label' => 'Foto kiriman', 'optional' => TRUE, 'id' => 'rc-foto',
 				'hint' => 'Wajib bila ada produk yang kurang atau rusak: foto barang & kardusnya. Bila semua sesuai, boleh dilewati.', 'attrs' => 'data-receive-photo')); ?>
