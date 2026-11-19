@@ -127,7 +127,7 @@ Konfigurasi aplikasi lain di `application/config/`:
 | `menu.php` | Menu (kelompok, ikon, label pendek untuk HP, permission yang dibutuhkan) |
 | `routes.php` | Rute khusus (`login`, `logout`, `tanda-tangan/<file>`, `kunjungan-tl/…`) |
 | `signature.php` | Aturan unggah tanda tangan (tipe, ukuran maks.) |
-| `email.php` | SMTP & pengirim (dari environment variable) |
+| `email.php` | SMTP & pengirim (environment variable, lalu `email.local.php` — tidak masuk git; contoh `email.local.example.php`) |
 | `icons.php` | Path ikon SVG (dipakai helper `icon()`) |
 | `hooks.php` | Hook `pre_system`: header keamanan & halaman error produksi |
 | `migration.php` | Versi migrasi terbaru |

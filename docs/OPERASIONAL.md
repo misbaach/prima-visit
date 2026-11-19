@@ -193,4 +193,5 @@ Di belakang tunnel, `base_url` dan cookie otomatis memakai HTTPS (`X-Forwarded-P
 | Backup cPanel berukuran ±20 byte | `mysqldump` gagal login | Periksa user/kata sandi di `~/.my.cnf` dan email error cron |
 | Login terkunci 15 menit | 5× salah kata sandi per email (atau 30× per IP) | Tunggu 15 menit; Admin bisa mereset kata sandi akun |
 | Uji otomatis gagal *"Can't connect to MySQL"* | MySQL Laragon mati | *Start All* di Laragon |
-| Email surat tidak terkirim di laptop | SMTP belum diatur — email disimpan sebagai `.eml` | Buka `application/cache/outbox/`; atur `SMTP_*` di server |
+| Email surat tidak terkirim (status *Disimpan*) | SMTP belum diatur — email disimpan sebagai `.eml` | Buka `application/cache/outbox/`; di server unggah `application/config/email.local.php` (contoh `email.local.example.php`), lalu Pengaturan → *Kirim email uji* |
+| Email uji / surat berstatus *Gagal* | Akun SMTP salah, port diblokir, atau pengirim beda dengan akun | Baca pesan galat di riwayat email; cek akun di cPanel → Email Accounts → Connect Devices (port 465 SSL / 587 TLS) |
