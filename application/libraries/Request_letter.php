@@ -101,10 +101,32 @@ class Request_letter {
 		return array('status' => 'Gagal', 'log' => $message, 'pesan' => $message);
 	}
 
-	protected function _deliver(array $letter, array $to, $subject)
+	/** Email uji dari halaman Pengaturan (tanpa lampiran) — jalur kirim sama dengan surat; @return array status, log, pesan */
+	public function send_test(array $to)
+	{
+		$config = $this->_email_config();
+		$mail   = array('to' => $to, 'subject' => 'Email uji Prima Field', 'pdf' => NULL, 'pdf_name' => NULL,
+			'body' => $this->CI->load->view('pengaturan/email_uji', array('pengirim' => $config['mail_from']), TRUE));
+		return $config['protocol'] === 'smtp' ? $this->_send_smtp($config, $mail) : $this->_save_outbox($config, $mail, 'email-uji');
+	}
+
+	/** Ringkasan pengaturan SMTP untuk halaman Pengaturan — tanpa kata sandi */
+	public function smtp_info()
+	{
+		$c = $this->_email_config();
+		return array('aktif' => $c['protocol'] === 'smtp', 'host' => $c['smtp_host'], 'port' => $c['smtp_port'], 'crypto' => $c['smtp_crypto'],
+			'user' => $c['smtp_user'], 'pengirim' => $c['mail_from'], 'nama' => $c['mail_from_name'], 'sandi' => $c['smtp_pass'] !== '');
+	}
+
+	protected function _email_config()
 	{
 		$this->CI->config->load('email', TRUE);
-		$config = $this->CI->config->item('email');
+		return $this->CI->config->item('email');
+	}
+
+	protected function _deliver(array $letter, array $to, $subject)
+	{
+		$config = $this->_email_config();
 		$mail   = array(
 			'to'       => $to,
 			'subject'  => $subject,
@@ -121,7 +143,8 @@ class Request_letter {
 		$email = $this->CI->email;
 		$email->initialize($config);
 		$email->from($config['mail_from'], $config['mail_from_name']);
-		$email->to($mail['to'])->subject($mail['subject'])->message($mail['body'])->attach($mail['pdf'], 'attachment', $mail['pdf_name'], 'application/pdf');
+		$email->to($mail['to'])->subject($mail['subject'])->message($mail['body']);
+		if ($mail['pdf'] !== NULL) $email->attach($mail['pdf'], 'attachment', $mail['pdf_name'], 'application/pdf');
 		$sent  = $email->send(FALSE);
 		$error = $sent ? NULL : trim(strip_tags($email->print_debugger(array('headers'))));
 		$email->clear(TRUE);
@@ -151,7 +174,7 @@ class Request_letter {
 		$pdf_type = 'Content-Type: application/pdf; name="'.$mail['pdf_name']."\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"".$mail['pdf_name'].'"';
 		return $this->_eml_headers($config, $mail, $boundary)
 			.$this->_eml_part($boundary, "Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64", $mail['body'])
-			.$this->_eml_part($boundary, $pdf_type, $mail['pdf'])
+			.($mail['pdf'] !== NULL ? $this->_eml_part($boundary, $pdf_type, $mail['pdf']) : '')
 			.'--'.$boundary."--\r\n";
 	}
 

@@ -4,6 +4,8 @@
 
 # Kredensial database lokal (akun prima_app) — buat ulang di tiap mesin
 application/config/database.local.php
+# Kredensial SMTP (akun email cPanel) — contoh: application/config/email.local.example.php
+application/config/email.local.php
 
 # Data yang ditulis aplikasi saat dipakai (berisi data pribadi):
 # unggahan (tanda tangan di uploads/signatures/), outbox email, sesi, log

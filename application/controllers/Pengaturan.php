@@ -16,8 +16,21 @@ class Pengaturan extends MY_Controller {
 	{
 		$this->require_perm(self::PERM);
 		$this->load->model('setting_model');
-		$this->render('pengaturan/index', array('nilai' => $this->setting_model->all(), 'perubahan' => $this->setting_model->changes()),
+		$this->load->library('request_letter');
+		$this->render('pengaturan/index', array('nilai' => $this->setting_model->all(), 'perubahan' => $this->setting_model->changes(), 'smtp' => $this->request_letter->smtp_info()),
 			array('title' => 'Pengaturan', 'active' => 'pengaturan'));
+	}
+
+	/** Kirim email uji ke satu alamat — memastikan pengaturan SMTP (email.local.php) benar tanpa Terminal */
+	public function tes_email()
+	{
+		$this->require_perm(self::PERM);
+		$this->require_post();
+		if ( ! $this->validate(array('email_uji' => array('Alamat tujuan', 'trim|required|valid_email|max_length[150]')))) return;
+		$this->load->library('request_letter');
+		$result = $this->request_letter->send_test(array(strtolower($this->input->post('email_uji'))));
+		if ($result['status'] === 'Gagal') return $this->json_error($result['pesan'], array(), 502);
+		$this->json_ok($result['status'] === 'Terkirim' ? $result['pesan'].' Cek kotak masuk (dan folder spam).' : $result['pesan']);
 	}
 
 	public function simpan()
