@@ -1,4 +1,4 @@
-// Pengiriman email lewat SMTP (akun email cPanel): pengaturan dari application/config/email.local.php (tidak masuk git),
+// Pengiriman email lewat SMTP (akun email cPanel): pengaturan dari email.local.php (tidak masuk git; di uji: PF_EMAIL_LOCAL di folder uji),
 // halaman Pengaturan menampilkan status SMTP + "Kirim email uji". Uji memakai server SMTP palsu lokal (127.0.0.1:2525, tanpa TLS)
 // untuk menangkap email yang benar-benar dikirim aplikasi (uji, surat Produk Jual + PDF), lalu memastikan kegagalan tercatat jelas.
 const env = require('../lib/env');
@@ -9,7 +9,7 @@ const B = env.BASE + '/index.php';
 const sql = env.sql;
 let failures = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failures++; };
-const LOCAL = path.join(env.ROOT, 'application/config/email.local.php');
+const LOCAL = process.env.PF_EMAIL_LOCAL;   // run.sh: tools/tests/.storage/email.local.php — bukan file milik laptop
 const PORT = 2525;
 
 /** Server SMTP minimal: menyimpan tiap pesan (from, to[], data) */
@@ -46,10 +46,12 @@ $email_local = array('smtp_host' => '127.0.0.1', 'smtp_port' => ${PORT}, 'smtp_c
   'mail_from' => 'produk@ufienterprise.com', 'mail_from_name' => 'Primaderma · Produk');
 `);
 const removeLocal = () => { try { fs.unlinkSync(LOCAL); } catch (e) {} };
-process.on('exit', removeLocal);   // jangan tinggalkan pengaturan SMTP uji di folder aplikasi
+process.on('exit', removeLocal);   // jangan tinggalkan pengaturan SMTP uji
 
 (async () => {
-  if (fs.existsSync(LOCAL)) { console.log('FAIL email.local.php sudah ada — uji dibatalkan agar tidak menimpanya'); process.exit(1); }
+  if (!LOCAL || path.resolve(LOCAL) === path.resolve(env.ROOT, 'application/config/email.local.php')) { console.log('FAIL PF_EMAIL_LOCAL harus menunjuk file di folder uji (jalankan lewat run.sh)'); process.exit(1); }
+  fs.mkdirSync(path.dirname(LOCAL), { recursive: true });
+  removeLocal();   // sisa uji sebelumnya (folder uji, aman dihapus)
   const browser = await env.launch();
   const errors = [];
   async function login(email, vp) {

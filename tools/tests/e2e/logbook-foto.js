@@ -27,7 +27,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   const ayu = await login('ayu.ba@primaderma.id', { width: 390, height: 844 });
   const store = env.lastStore('ayu.ba@primaderma.id');
-  const c = sql(`SELECT c.no_hp, c.nama_customer, c.id FROM customers c JOIN logbooks l ON l.customer_id = c.id JOIN visits v ON v.id = l.visit_id WHERE v.ba_id = 10 GROUP BY c.id ORDER BY COUNT(*) DESC LIMIT 1`).split('\t');
+  const c = sql(`SELECT c.no_hp, c.nama_customer, c.id FROM customers c JOIN logbooks l ON l.customer_id = c.id JOIN visits v ON v.id = l.visit_id WHERE v.ba_id = 10 AND LENGTH(c.no_hp) BETWEEN 10 AND 15 GROUP BY c.id ORDER BY COUNT(*) DESC LIMIT 1`)   /* demo sengaja punya no HP lama yang tidak sah */.split('\t');
   const w = sql(`SELECT CONCAT(k.provinsi_kode, '|', k.kode, '|', cu.kecamatan_kode) FROM customers cu JOIN wil_kecamatan kc ON kc.kode = cu.kecamatan_kode JOIN wil_kabupaten k ON k.kode = kc.kabupaten_kode WHERE cu.id = ${c[2]}`).split('|');
   const sample = sql("SELECT id FROM products WHERE jenis = 'Sample' AND status_aktif = 1 LIMIT 1");
   const base = { store_id: store, no_hp: c[0], nama_customer: c[1], gender: 'Perempuan', provinsi_kode: w[0], kabupaten_kode: w[1], kecamatan_kode: w[2], jam_kunjungan: '10:00',
@@ -36,7 +36,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- server
   let r = await api(ayu, 'logbook/simpan', base);
-  ok(r.ok && sql(`SELECT IFNULL(foto, 'NULL') FROM logbooks WHERE id = ${r.id}`) === 'NULL', 'Tanpa foto: LogBook tetap tersimpan (opsional)');
+  ok(r.ok && sql(`SELECT IFNULL(foto, 'NULL') FROM logbooks WHERE id = ${r.id}`) === 'NULL', 'Tanpa foto: LogBook tetap tersimpan (opsional)' + (r.ok ? '' : ' — ' + JSON.stringify(r)));
   const before = files();
   r = await api(ayu, 'logbook/simpan', Object.assign({}, base, { foto: '@foto' }));
   const withPhoto = r.id, path = sql(`SELECT foto FROM logbooks WHERE id = ${r.id}`);

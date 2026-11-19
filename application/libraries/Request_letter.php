@@ -155,7 +155,15 @@ class Request_letter {
 	{
 		return $sent
 			? array('status' => 'Terkirim', 'log' => NULL, 'pesan' => 'Email terkirim ke '.implode(', ', $to).'.')
-			: array('status' => 'Gagal', 'log' => $error, 'pesan' => 'Email gagal dikirim: '.mb_substr((string) $error, 0, 200));
+			: array('status' => 'Gagal', 'log' => $error, 'pesan' => 'Email gagal dikirim: '.$this->_smtp_reason((string) $error));
+	}
+
+	/** Baris penyebab dari log SMTP (balasan 4xx/5xx, "Error: …"), bukan sapaan awal server; @return string maks. 300 karakter */
+	protected function _smtp_reason($log)
+	{
+		$lines = preg_split('/\R/', $log);
+		$cause = array_values(array_filter(array_map('trim', $lines), function ($l) { return preg_match('/(^|[\s:])[45]\d\d[\s-]|Error:|Unable to|Failed to/i', $l) && ! preg_match('/^(220|250)/', $l); }));
+		return mb_substr(implode(' · ', array_slice($cause ?: $lines, 0, 3)), 0, 300);
 	}
 
 	protected function _save_outbox(array $config, array $mail, $nomor)
