@@ -86,5 +86,6 @@ $states = array(
 	<section class="<?= UI_CARD ?> mt-6 overflow-x-auto p-4 sm:p-8" aria-label="Isi surat" data-surat><?= $surat ?></section>
 	<p class="mt-6 text-center text-xs text-ink-500">© <?= date('Y') ?> Primaderma · Prima Field. Jangan teruskan link ini ke orang lain.</p>
 </main>
+<?= page_script('ttd-kirim') ?>
 </body>
 </html>

@@ -141,14 +141,14 @@ class Permohonan extends MY_Controller {
 		$this->_decide($id, 'Disetujui');
 	}
 
-	/** No. resi Pandu diisi / diubah Manager Retail atau Admin selama kiriman belum dicatat diterima */
+	/** Nama ekspedisi & no. resi diisi / diubah Manager Retail atau Admin selama kiriman ekspedisi belum dicatat diterima */
 	public function resi($id = 0)
 	{
 		$this->require_post();
 		$request = $this->_find_or_404($id);
-		if ( ! $this->_can_edit_resi($request)) return $this->json_error('No. resi hanya bisa diisi Manager Retail / Admin untuk kiriman Pandu yang belum diterima.', array(), 409);
-		$x = $this->request_shipping_model->update_resi($request['id'], $this->input->post('no_resi'));
-		$this->json_ok($x['no_resi'] ? 'No. resi '.$x['no_resi'].' tersimpan untuk surat '.$x['nomor'].'.' : 'No. resi surat '.$x['nomor'].' dikosongkan.', array('reload' => TRUE));
+		if ( ! $this->_can_edit_resi($request)) return $this->json_error('Ekspedisi & no. resi hanya bisa diisi Manager Retail / Admin untuk kiriman ekspedisi yang belum diterima.', array(), 409);
+		$x = $this->request_shipping_model->update_courier($request['id'], $this->input->post(array('ekspedisi', 'no_resi')));
+		$this->json_ok('Pengiriman surat '.$x['nomor'].' diperbarui: '.($x['ekspedisi'] ?: 'ekspedisi belum diisi').' · '.($x['no_resi'] ? 'resi '.$x['no_resi'] : 'resi belum diisi').'.', array('reload' => TRUE));
 	}
 
 	public function tolak($id = 0)
@@ -265,7 +265,7 @@ class Permohonan extends MY_Controller {
 		return array('audit' => $audit ? $this->tester_audit_model->for_request($request) : array());
 	}
 
-	/** Tester & Sample: MR memilih cara kirim saat menyetujui; no. resi Pandu bisa diisi belakangan */
+	/** Tester & Sample: MR memilih cara kirim saat menyetujui; nama ekspedisi & no. resi bisa diisi belakangan */
 	protected function _shipping_data(array $request, $decide)
 	{
 		return array('can_resi' => $this->_can_edit_resi($request), 'ship_choice' => $decide && Request_shipping_model::required($request, array('keputusan' => 'Disetujui')));
@@ -273,7 +273,7 @@ class Permohonan extends MY_Controller {
 
 	protected function _can_edit_resi(array $request)
 	{
-		return $request['status'] === 'Disetujui' && $request['cara_kirim'] === 'Pandu' && ! $request['diterima_pada'] && ($this->can('permohonan.approve_mr') || $this->is_role('admin'));
+		return $request['status'] === 'Disetujui' && $request['cara_kirim'] === 'Ekspedisi' && ! $request['diterima_pada'] && ($this->can('permohonan.approve_mr') || $this->is_role('admin'));
 	}
 
 	/** Pencatat penerimaan: BA pemohon atau Admin (mewakili); surat Tester & Sample juga Team Leader (sering mengantar sendiri) */
@@ -339,7 +339,7 @@ class Permohonan extends MY_Controller {
 		$this->require_perm(Permission_model::REQUEST_APPROVE);
 		$this->require_post();
 		$decision = array('keputusan' => $verdict, 'alasan' => (string) $this->input->post('alasan'), 'lampiran_ok' => (bool) $this->input->post('lampiran_ok'),
-			'kirim' => $this->input->post(array('cara_kirim', 'pengantar', 'no_resi')));
+			'kirim' => $this->input->post(array('cara_kirim', 'pengantar', 'ekspedisi', 'no_resi')));
 		$result   = $this->request_approval_model->decide($id, $decision, $this->user + array('perms' => $this->perms));
 		$request  = $this->stock_request_model->find($id);
 		$this->load->library('request_letter');

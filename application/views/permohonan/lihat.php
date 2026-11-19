@@ -168,14 +168,20 @@ $has_task  = $sticky || $link_mr || $can_receive;
 		<section class="<?= UI_CARD ?> p-5" data-shipping>
 			<h2 class="flex items-center gap-2 text-base font-semibold text-ink-900"><?= icon('send', 'h-5 w-5 text-ink-500') ?> Pengiriman</h2>
 			<p class="mt-1 text-sm text-ink-700"><b class="font-medium text-ink-900"><?= Request_shipping_model::CARA[$r['cara_kirim']] ?></b><?= $r['cara_kirim'] === 'Antar' ? ' oleh '.Request_shipping_model::PENGANTAR[$r['pengantar']] : '' ?></p>
-			<?php if ($r['cara_kirim'] === 'Pandu'): ?>
-				<p class="mt-1 text-sm text-ink-600">No. resi: <?= $r['no_resi'] ? '<b class="font-mono font-medium text-ink-900" data-resi>'.html_escape($r['no_resi']).'</b>' : '<span class="text-ink-500">belum diisi</span>' ?></p>
+			<?php if ($r['cara_kirim'] === 'Ekspedisi'): ?>
+				<p class="mt-1 text-sm text-ink-600">Ekspedisi: <?= $r['ekspedisi'] ? '<b class="font-medium text-ink-900" data-ekspedisi>'.html_escape($r['ekspedisi']).'</b>' : '<span class="text-ink-500">belum diisi</span>' ?></p>
+				<p class="mt-0.5 text-sm text-ink-600">No. resi: <?= $r['no_resi'] ? '<b class="font-mono font-medium text-ink-900" data-resi>'.html_escape($r['no_resi']).'</b>' : '<span class="text-ink-500">belum diisi</span>' ?></p>
 			<?php endif; ?>
 			<?php if ($can_resi): ?>
-				<form class="mt-3 flex gap-2" action="<?= site_url('permohonan/resi/'.$r['id']) ?>" data-ajax-form novalidate data-resi-form>
-					<div class="min-w-0 flex-1" data-field>
-						<label for="resi-input" class="sr-only">No. resi Pandu</label>
-						<input id="resi-input" name="no_resi" type="text" maxlength="40" autocomplete="off" value="<?= html_escape((string) $r['no_resi']) ?>" class="<?= UI_INPUT ?> !mt-0 font-mono uppercase" placeholder="No. resi Pandu">
+				<form class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end" action="<?= site_url('permohonan/resi/'.$r['id']) ?>" data-ajax-form novalidate data-resi-form>
+					<div class="min-w-0" data-field>
+						<label for="ekspedisi-input" class="<?= UI_LABEL ?>">Nama ekspedisi</label>
+						<input id="ekspedisi-input" name="ekspedisi" type="text" maxlength="<?= Request_shipping_model::NAME_MAX ?>" autocomplete="off" list="ekspedisi-input-list" value="<?= html_escape((string) $r['ekspedisi']) ?>" class="<?= UI_INPUT ?>" placeholder="Mis. JNE">
+						<datalist id="ekspedisi-input-list"><?php foreach (Request_shipping_model::EKSPEDISI as $e): ?><option value="<?= html_escape($e) ?>"><?php endforeach; ?></datalist>
+					</div>
+					<div class="min-w-0" data-field>
+						<label for="resi-input" class="<?= UI_LABEL ?>">No. resi</label>
+						<input id="resi-input" name="no_resi" type="text" maxlength="40" autocomplete="off" value="<?= html_escape((string) $r['no_resi']) ?>" class="<?= UI_INPUT ?> font-mono uppercase" placeholder="No. resi">
 					</div>
 					<button type="submit" class="<?= UI_BTN ?> shrink-0"><?= icon('check', 'h-4 w-4') ?> Simpan</button>
 				</form>
