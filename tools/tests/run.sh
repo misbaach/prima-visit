@@ -29,7 +29,8 @@ PORT_PLAIN="${PF_TEST_PORT_PLAIN:-8098}" # server tanpa router, seperti Laragon
 STORAGE="$TESTS/.storage"
 OUT="$TESTS/.out"
 SUITE_TIMEOUT="${PF_TEST_TIMEOUT:-300}"
-export PF_TEST_DB="$DB" PF_TEST_DB_USER="$DB_USER" PF_TEST_DB_PASS="$DB_PASS" PF_STORAGE_DIR="$STORAGE"
+# PF_EMAIL_LOCAL: pengaturan SMTP uji di folder uji — server uji tidak pernah membaca application/config/email.local.php (akun sungguhan)
+export PF_TEST_DB="$DB" PF_TEST_DB_USER="$DB_USER" PF_TEST_DB_PASS="$DB_PASS" PF_STORAGE_DIR="$STORAGE" PF_EMAIL_LOCAL="$STORAGE/email.local.php"
 export PF_TEST_URL="http://127.0.0.1:$PORT" PF_TEST_URL_PLAIN="http://127.0.0.1:$PORT_PLAIN"
 
 die() { echo "GAGAL: $*" >&2; exit 2; }
