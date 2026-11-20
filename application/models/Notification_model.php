@@ -3,76 +3,179 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * @property Stock_model         $stock_model
- * @property Visit_model         $visit_model
- * @property Stock_request_model $stock_request_model
+ * Notifikasi v2 di lonceng header: satu item per kejadian, langsung menuju halamannya, dikelompokkan
+ * "Perlu tindakan" (aksi) & "Informasi" (info), terbaru di atas. Item ditandai dibaca saat dibuka
+ * (Notifikasi::buka) atau lewat "Tandai semua dibaca" (Notifikasi::baca).
+ *
+ * Item: key (unik; ganti kunci = muncul lagi sebagai belum dibaca), group, waktu (DATETIME|NULL), icon, color, url, html.
+ *
+ * @property Stock_model               $stock_model
+ * @property Visit_model               $visit_model
+ * @property Stock_request_model       $stock_request_model
+ * @property Notification_feed_model   $notification_feed_model
  */
 class Notification_model extends MY_Model {
 
 	const READ_RETENTION_DAYS = 60;
+	const GROUPS = array('aksi' => 'Perlu tindakan', 'info' => 'Informasi');
 
-	/** @return array */
+	/** @return array item + read, urut: Perlu tindakan dulu, lalu terbaru di atas */
 	public function for_user(array $user, array $perms)
 	{
 		$items = $this->items($user, $perms);
 		$read  = $this->read_keys($user['id'], array_column($items, 'key'));
-		return array_map(function ($item) use ($read) { return $item + array('read' => isset($read[$item['key']])); }, $items);
+		$items = array_map(function ($item) use ($read) { return $item + array('read' => isset($read[$item['key']])); }, $items);
+		usort($items, array(__CLASS__, 'compare'));
+		return $items;
+	}
+
+	public static function compare(array $a, array $b)
+	{
+		if ($a['group'] !== $b['group']) return $a['group'] === 'aksi' ? -1 : 1;
+		return strcmp((string) $b['waktu'], (string) $a['waktu']) ?: strcmp($a['key'], $b['key']);   // tanpa waktu (ringkasan) paling bawah
 	}
 
 	public function items(array $user, array $perms)
 	{
+		$this->load->model(array('stock_request_model', 'request_approval_model', 'notification_feed_model'));
 		$can = function ($perm) use ($perms) { return in_array($perm, $perms, TRUE); };
-		return array_merge($can('stok.view') ? $this->_stock_items($user) : array(), $this->_request_items($user, $perms));
+		return array_merge($can('stok.view') ? $this->_stock_items($user) : array(), $this->_approver_items($perms),
+			$can('permohonan.email') ? array_map(array($this, '_email_item'), $this->notification_feed_model->email_failures()) : array(),
+			$can('permohonan.create') ? $this->_ba_items($user['id']) : array());
 	}
+
+	/** @return array|NULL item milik pemakai dengan kunci ini (masih berlaku) */
+	public function find(array $user, array $perms, $key)
+	{
+		foreach ($this->items($user, $perms) as $item){
+			if ($item['key'] === $key) return $item;
+		}
+		return NULL;
+	}
+
+	/* ------------------------------------------------------------------ sumber per peran */
 
 	protected function _stock_items(array $user)
 	{
 		$this->load->model(array('stock_model', 'visit_model'));
 		$last  = $user['role'] === 'ba' ? $this->visit_model->active_store_id($user['id']) : 0; // BA: toko aktifnya
 		$scope = $user['role'] === 'ba' ? ($last ? array($last) : array()) : NULL;
-		return array_map(function ($s) {
-			$empty = $s['stok'] <= 0;
-			return array('key' => 'stock:'.$s['store_id'].':'.$s['produk_id'].':'.($empty ? 'habis' : 'menipis'), 'icon' => 'warning', 'color' => $empty ? 'text-red-500' : 'text-brand-peach-600',
-				'url' => 'stok?jenis=Jual&toko='.$s['store_id'],
-				'html' => '<b class="font-medium text-ink-900">'.html_escape($s['produk']).'</b> di '.html_escape($s['toko']).' '.($empty ? 'habis.' : 'tinggal '.(int) $s['stok'].' '.html_escape($s['satuan']).'.'));
-		}, $this->stock_model->low_stock($scope, 3));
+		return array_map(array($this, '_stock_item'), $this->stock_model->low_stock($scope, 3));
 	}
 
-	protected function _request_items(array $user, array $perms)
+	/** TL / MR / Admin: surat menunggu validasi, kiriman terlambat, masalah penerimaan */
+	protected function _approver_items(array $perms)
 	{
-		$this->load->model(array('stock_request_model', 'request_approval_model'));
 		$steps = Request_approval_model::steps_for($perms);
-		$items = $steps ? $this->_awaiting_approval_items($steps) : array();
-		if ( ! in_array('permohonan.create', $perms, TRUE)) return $items;
-		return array_merge($items, $this->_awaiting_receipt_items($user['id']), array_map(array($this, '_decision_item'), $this->stock_request_model->recent_decisions($user['id'])));
+		if ( ! $steps) return array();
+		$feed = $this->notification_feed_model;
+		return array_merge($this->_approval_items($steps), array_map(array($this, '_stale_item'), $feed->stale()), array_map(array($this, '_problem_item'), $feed->receipt_problems()));
 	}
 
-	/** BA: surat yang sudah disetujui & kirimannya belum dicatat diterima */
-	protected function _awaiting_receipt_items($ba_id)
+	/** BA: catat penerimaan, keputusan surat, surat susulan, no. resi */
+	protected function _ba_items($ba_id)
 	{
-		$count = $this->stock_request_model->count_unreceived($ba_id);
-		if ( ! $count) return array();
-		return array(array('key' => 'permohonan-terima:'.$this->stock_request_model->max_unreceived_id($ba_id), 'icon' => 'bag', 'color' => 'text-accent',
-			'url' => 'permohonan?status=Disetujui', 'html' => '<b class="font-medium text-ink-900">'.(int) $count.' surat</b> sudah disetujui — <b class="font-medium text-ink-900">catat penerimaan</b> saat kirimannya sampai.'));
+		$feed = $this->notification_feed_model;
+		return array_merge(array_map(array($this, '_receipt_item'), $feed->unreceived($ba_id)), array_map(array($this, '_decision_item'), $this->stock_request_model->recent_decisions($ba_id, Notification_feed_model::RECENT_DAYS, 5)),
+			array_map(array($this, '_followup_item'), $feed->followups($ba_id)), array_map(array($this, '_resi_item'), $feed->resi($ba_id)));
 	}
 
-	protected function _awaiting_approval_items(array $steps)
+	protected function _approval_items(array $steps)
 	{
-		$count = $this->stock_request_model->count_waiting($steps);
-		if ( ! $count) return array();
-		return array(array('key' => 'permohonan:'.$this->stock_request_model->max_waiting_id($steps), 'icon' => 'document', 'color' => 'text-accent',
-			'url' => 'permohonan?status=aksi', 'html' => '<b class="font-medium text-ink-900">'.(int) $count.' surat permohonan</b> produk menunggu validasi Anda.'));
+		$rows  = $this->notification_feed_model->waiting($steps);
+		$items = array_map(array($this, '_approval_item'), $rows);
+		$more  = $rows ? $this->stock_request_model->count_waiting($steps) - count($rows) : 0;
+		return $more > 0 ? array_merge($items, array($this->_more_item($more, max(array_column($rows, 'id'))))) : $items;
+	}
+
+	/* ------------------------------------------------------------------ bentuk item */
+
+	protected function _stock_item(array $s)
+	{
+		$empty = $s['stok'] <= 0;
+		return array('key' => 'stock:'.$s['store_id'].':'.$s['produk_id'].':'.($empty ? 'habis' : 'menipis'), 'group' => 'info', 'waktu' => $s['diperbarui_pada'],
+			'icon' => 'warning', 'color' => $empty ? 'text-red-500' : 'text-brand-peach-600', 'url' => 'stok?jenis=Jual&toko='.$s['store_id'],
+			'html' => self::b($s['produk']).' di '.html_escape($s['toko']).' '.($empty ? 'habis.' : 'tinggal '.(int) $s['stok'].' '.html_escape($s['satuan']).'.'));
+	}
+
+	protected function _approval_item(array $r)
+	{
+		return array('key' => 'setuju:'.$r['id'].':'.$r['tahap'], 'group' => 'aksi', 'waktu' => $r['waktu'], 'icon' => 'document', 'color' => 'text-accent', 'url' => 'permohonan/lihat/'.$r['id'],
+			'html' => ($r['surat_asal_id'] ? 'Surat susulan ' : 'Surat ').self::b($r['nomor']).' dari '.html_escape($r['ba']).' · '.html_escape($r['nama_toko']).' menunggu validasi Anda.');
+	}
+
+	protected function _more_item($count, $max_id)
+	{
+		return array('key' => 'setuju-lagi:'.$count.':'.$max_id, 'group' => 'aksi', 'waktu' => NULL, 'icon' => 'document', 'color' => 'text-accent', 'url' => 'permohonan?status=aksi',
+			'html' => self::b('+'.$count.' surat lain').' menunggu validasi Anda — buka daftar surat.');
+	}
+
+	/** BA: kiriman belum dicatat diterima; setelah 7 hari muncul lagi sebagai peringatan (kunci berganti) */
+	protected function _receipt_item(array $r)
+	{
+		$days = self::days_since($r['diputuskan_pada']);
+		if ($days >= Notification_feed_model::STALE_DAYS) return array('key' => 'terima-lama:'.$r['id'], 'icon' => 'warning', 'color' => 'text-brand-peach-600') + $this->_late($r, $days, 'catat penerimaan bila sudah sampai');
+		return array('key' => 'terima:'.$r['id'], 'group' => 'aksi', 'waktu' => $r['diputuskan_pada'], 'icon' => 'bag', 'color' => 'text-accent', 'url' => 'permohonan/lihat/'.$r['id'],
+			'html' => 'Surat '.self::b($r['nomor']).' disetujui — '.self::b('catat penerimaan').' saat kirimannya sampai di '.html_escape($r['nama_toko']).'.');
+	}
+
+	/** TL / MR / Admin: kiriman di wilayahnya belum diterima ≥ 7 hari */
+	protected function _stale_item(array $r)
+	{
+		return array('key' => 'kirim-lama:'.$r['id'], 'icon' => 'warning', 'color' => 'text-brand-peach-600') + $this->_late($r, self::days_since($r['diputuskan_pada']), 'tindak lanjuti pengirimannya ('.html_escape($r['ba']).')');
+	}
+
+	protected function _late(array $r, $days, $todo)
+	{
+		return array('group' => 'aksi', 'waktu' => date('Y-m-d H:i:s', strtotime($r['diputuskan_pada'].' +'.Notification_feed_model::STALE_DAYS.' days')), 'url' => 'permohonan/lihat/'.$r['id'],
+			'html' => 'Kiriman surat '.self::b($r['nomor']).' ke '.html_escape($r['nama_toko']).' '.self::b('belum diterima '.$days.' hari').' sejak disetujui — '.$todo.'.');
+	}
+
+	protected function _problem_item(array $r)
+	{
+		return array('key' => 'terima-masalah:'.$r['id'], 'group' => 'info', 'waktu' => $r['waktu'], 'icon' => 'warning', 'color' => 'text-red-500', 'url' => 'permohonan/lihat/'.$r['id'],
+			'html' => 'Penerimaan surat '.self::b($r['nomor']).' di '.html_escape($r['nama_toko']).': '.self::b((int) $r['masalah'].' produk kurang / rusak').'.'
+				.($r['susulan'] ? ' Surat susulan '.self::b($r['susulan']).' dibuat otomatis.' : ''));
 	}
 
 	protected function _decision_item(array $r)
 	{
 		$approved = $r['status'] === 'Disetujui';
 		$verdict  = $approved ? '<b class="font-medium text-brand-mint-800">disetujui</b>' : '<b class="font-medium text-red-700">ditolak</b>';
-		return array('key' => 'permohonan:'.$r['id'].':'.$r['status'], 'icon' => $approved ? 'check-circle' : 'x-circle', 'color' => $approved ? 'text-brand-mint-600' : 'text-red-500',
+		return array('key' => 'permohonan:'.$r['id'].':'.$r['status'], 'group' => 'info', 'waktu' => $r['waktu'], 'icon' => $approved ? 'check-circle' : 'x-circle', 'color' => $approved ? 'text-brand-mint-600' : 'text-red-500',
 			'url' => 'permohonan/lihat/'.$r['id'],
-			'html' => 'Surat permohonan <b class="font-medium text-ink-900">'.html_escape($r['nomor']).'</b> '.$verdict
-				.($r['pemutus'] ? ' oleh '.html_escape($r['pemutus']) : '').($approved ? '.' : ': '.html_escape($r['alasan_penolakan'])));
+			'html' => 'Surat permohonan '.self::b($r['nomor']).' '.$verdict.($r['pemutus'] ? ' oleh '.html_escape($r['pemutus']) : '').($approved ? '.' : ': '.html_escape($r['alasan_penolakan'])));
 	}
+
+	protected function _followup_item(array $r)
+	{
+		return array('key' => 'susulan:'.$r['id'], 'group' => 'info', 'waktu' => $r['waktu'], 'icon' => 'refresh', 'color' => 'text-accent', 'url' => 'permohonan/lihat/'.$r['id'],
+			'html' => 'Surat susulan '.self::b($r['nomor']).' dibuat otomatis untuk produk yang kurang / rusak dari surat '.self::b($r['asal']).'.');
+	}
+
+	protected function _resi_item(array $r)
+	{
+		return array('key' => 'resi:'.$r['id'].':'.$r['no_resi'], 'group' => 'info', 'waktu' => $r['resi_diisi_pada'], 'icon' => 'map-pin', 'color' => 'text-accent', 'url' => 'permohonan/lihat/'.$r['id'],
+			'html' => 'No. resi '.self::b($r['no_resi']).($r['ekspedisi'] ? ' ('.html_escape($r['ekspedisi']).')' : '').' untuk surat '.self::b($r['nomor']).' sudah diisi — lacak kirimannya.');
+	}
+
+	protected function _email_item(array $e)
+	{
+		return array('key' => 'email-gagal:'.$e['id'], 'group' => 'aksi', 'waktu' => $e['waktu'], 'icon' => 'send', 'color' => 'text-red-500', 'url' => 'permohonan/lihat/'.$e['request_id'],
+			'html' => 'Email surat '.self::b($e['nomor']).' ke '.($e['jalur'] === 'jual' ? 'distributor' : 'pabrik / gudang').' '.self::b('gagal terkirim').' — kirim ulang dari halaman surat.');
+	}
+
+	public static function b($text)
+	{
+		return '<b class="font-medium text-ink-900">'.html_escape($text).'</b>';
+	}
+
+	public static function days_since($datetime)
+	{
+		return (int) floor((time() - strtotime($datetime)) / 86400);
+	}
+
+	/* ------------------------------------------------------------------ status dibaca */
 
 	/** @return array */
 	public function read_keys($user_id, array $keys)

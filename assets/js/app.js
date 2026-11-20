@@ -162,36 +162,33 @@
 		});
 	});
 
-	/* ---------- Notifikasi: tandai sudah dibaca saat dibuka ---------- */
+	/* ---------- Notifikasi: tiap item dibuka lewat notifikasi/buka (tandai dibaca di server); tombol "Tandai semua dibaca" ---------- */
 	(function () {
-		var toggle = $('[data-notif-toggle]');
 		var menu = $('#notif-menu');
-		if (!toggle || !menu) return;
-		var marked = false;
-		toggle.addEventListener('click', function () {
-			if (marked || !$('[data-notif-badge]')) return;
-			marked = true;
+		var btn = menu && $('[data-notif-read-all]', menu);
+		if (!btn) return;
+		var markRead = function (a) {
+			a.dataset.notifItem = 'read';
+			a.classList.remove('bg-brand-pink-50');
+			var dot = $('[data-notif-dot]', a);
+			if (dot) dot.remove();
+			var ic = a.querySelector('svg');
+			if (ic) ic.setAttribute('class', 'mt-0.5 h-5 w-5 shrink-0 text-ink-500');
+		};
+		btn.addEventListener('click', function () {
+			btn.disabled = true;
 			api('notifikasi/baca', {}).then(function (json) {
-				if (!json.ok) { marked = false; return; }
+				if (!json.ok) { btn.disabled = false; return; }
 				var badge = $('[data-notif-badge]');
 				if (badge) badge.remove();
-				toggle.setAttribute('aria-label', 'Notifikasi');
-				var status = $('[data-notif-status]', menu);
-				if (status) status.textContent = 'Semua sudah dibaca';
-			});
+				$('[data-notif-toggle]').setAttribute('aria-label', 'Notifikasi');
+				$('[data-notif-status]', menu).textContent = 'Semua sudah dibaca';
+				$$('[data-notif-item="unread"]', menu).forEach(markRead);
+				var first = $('[data-notif-item]', menu);
+				btn.remove();
+				if (first) first.focus();
+			}).catch(function () { btn.disabled = false; });
 		});
-		// Selama dropdown terbuka item baru tetap disorot; setelah ditutup tampil sebagai "sudah dibaca"
-		new MutationObserver(function () {
-			if (!marked || !menu.classList.contains('hidden')) return;
-			$$('[data-notif-item="unread"]', menu).forEach(function (a) {
-				a.dataset.notifItem = 'read';
-				a.classList.remove('bg-brand-pink-50');
-				var dot = $('[data-notif-dot]', a);
-				if (dot) dot.remove();
-				var ic = a.querySelector('svg');
-				if (ic) ic.setAttribute('class', 'h-5 w-5 shrink-0 text-ink-500');
-			});
-		}).observe(menu, { attributes: true, attributeFilter: ['class'] });
 	})();
 
 	/* ---------- Modal & drawer ---------- */

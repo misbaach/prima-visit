@@ -184,35 +184,7 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 			</a>
 			<?php endif; ?>
 
-			<?php $unread = count(array_filter($notif, function ($n) { return ! $n['read']; })); ?>
-			<div class="relative" data-notif>
-				<button type="button" class="<?= UI_ICON_BTN ?> relative" aria-label="Notifikasi<?= $unread ? ' ('.$unread.' belum dibaca)' : '' ?>" data-dropdown-toggle="#notif-menu" data-notif-toggle>
-					<?= icon('bell', 'h-5 w-5') ?>
-					<?php if ($unread): ?><span class="absolute right-0.5 top-0.5 grid h-4 min-w-[1rem] place-items-center rounded-full bg-accent px-1 text-xs font-semibold leading-none text-white ring-2 ring-white tabular" data-notif-badge><?= $unread ?></span><?php endif; ?>
-				</button>
-				<div id="notif-menu" class="absolute -right-16 top-12 z-30 hidden w-80 max-w-[calc(100vw-2rem)] rounded-lg border border-line-300 bg-white shadow-lg sm:right-0" data-dropdown>
-					<div class="flex items-center justify-between border-b border-line-200 px-4 py-3">
-						<p class="text-sm font-semibold text-ink-900">Notifikasi</p>
-						<?php if ($notif): ?><span class="text-xs text-ink-600" data-notif-status><?= $unread ? $unread.' belum dibaca' : 'Semua sudah dibaca' ?></span><?php endif; ?>
-					</div>
-					<?php if ( ! $notif): ?>
-						<p class="px-4 py-6 text-center text-sm text-ink-600">Tidak ada notifikasi.</p>
-					<?php else: ?>
-					<ul class="max-h-96 divide-y divide-line-200 overflow-y-auto text-sm">
-						<?php foreach ($notif as $n): ?>
-							<li>
-								<a href="<?= site_url($n['url']) ?>" class="flex gap-3 px-4 py-3 transition-colors hover:bg-paper <?= $n['read'] ? '' : 'bg-brand-pink-50' ?>" data-notif-item="<?= $n['read'] ? 'read' : 'unread' ?>">
-									<?= icon($n['icon'], 'h-5 w-5 shrink-0 '.($n['read'] ? 'text-ink-500' : $n['color'])) ?>
-									<span class="min-w-0 flex-1 text-ink-700"><?= $n['html'] ?></span>
-									<?php if ( ! $n['read']): ?><span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent" data-notif-dot aria-label="Belum dibaca"></span><?php endif; ?>
-								</a>
-							</li>
-						<?php endforeach; ?>
-					</ul>
-					<p class="border-t border-line-200 px-4 py-2 text-xs text-ink-600">Notifikasi ditandai sudah dibaca saat dibuka.</p>
-					<?php endif; ?>
-				</div>
-			</div>
+			<?php $this->load->view('layouts/_notifikasi', array('notif' => $notif)); ?>
 
 			<div class="relative border-l border-line-200 pl-2 sm:pl-3">
 				<button type="button" class="flex min-h-11 items-center gap-3 rounded-md px-1 text-left transition-colors hover:bg-paper lg:min-h-10" data-dropdown-toggle="#user-menu" aria-label="Menu akun <?= html_escape($user['nama_lengkap']) ?>">

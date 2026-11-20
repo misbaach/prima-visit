@@ -19,6 +19,21 @@ if ( ! function_exists('tanggal_indo')){
 	}
 }
 
+if ( ! function_exists('waktu_lalu')){
+	/** Waktu relatif ringkas untuk notifikasi: "baru saja", "5 menit lalu", "3 jam lalu", "kemarin 14.20", "12 Nov 09.15" (beda tahun: "12 Nov 2025 09.15") */
+	function waktu_lalu($datetime, $now = NULL)
+	{
+		$ts  = strtotime($datetime);
+		$now = $now ?: time();
+		$m   = (int) floor(($now - $ts) / 60);
+		if ($m < 1) return 'baru saja';
+		if ($m < 60) return $m.' menit lalu';
+		if (date('Y-m-d', $ts) === date('Y-m-d', $now)) return floor($m / 60).' jam lalu';
+		if (date('Y-m-d', $ts) === date('Y-m-d', strtotime('-1 day', $now))) return 'kemarin '.date('H.i', $ts);
+		return tanggal_indo($ts, 'short').(date('Y', $ts) !== date('Y', $now) ? ' '.date('Y', $ts) : '').' '.date('H.i', $ts);
+	}
+}
+
 if ( ! function_exists('date_range')){
 	function date_range($from, $to)
 	{
