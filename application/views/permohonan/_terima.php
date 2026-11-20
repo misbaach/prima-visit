@@ -55,6 +55,9 @@ $choices = array('Sesuai' => array('Sesuai', 'check-circle'), 'Kurang' => array(
 				<?php endforeach; ?>
 			</ul>
 
+			<p class="hidden rounded-lg bg-brand-peach-50 p-3 text-sm text-brand-peach-800" data-receive-followup>
+				<?= icon('refresh', 'mr-1 inline h-4 w-4 align-[-3px]') ?> Produk yang kurang / rusak otomatis diajukan ulang lewat <b class="font-semibold">surat susulan</b> — mengikuti persetujuan Team Leader &amp; Manager Retail seperti surat biasa.
+			</p>
 			<div data-field>
 				<label for="rc-catatan" class="<?= UI_LABEL ?>">Catatan <span class="text-xs font-normal text-ink-600">(opsional)</span></label>
 				<textarea id="rc-catatan" name="catatan" rows="2" maxlength="500" class="<?= UI_INPUT ?>" placeholder="Mis. diterima dari kurir, kardus basah di satu sisi"></textarea>

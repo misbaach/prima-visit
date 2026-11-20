@@ -6,8 +6,10 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Penerimaan kiriman surat permohonan yang sudah disetujui + review per produk (migrasi 046):
  * Sesuai (jumlah surat) / Kurang (jumlah diterima 0 … jumlah − 1) / Rusak (ditolak, alasan wajib, tidak menambah stok).
  * Produk Jual yang diterima menambah stok toko (Barang masuk merujuk surat); tester yang diterima tercatat tester baru.
+ * Ada produk Kurang / Rusak → surat susulan berisi kekurangannya dibuat otomatis dalam transaksi yang sama (Request_followup_model, migrasi 054).
  * Hak pengguna atas surat dicek controller (Permohonan::_can_receive).
  * @property Stock_model            $stock_model
+ * @property Request_followup_model $request_followup_model
  * @property Tester_condition_model $tester_condition_model
  */
 class Request_receipt_model extends MY_Model {
@@ -40,7 +42,7 @@ class Request_receipt_model extends MY_Model {
 
 	/**
 	 * @param array $receipt lines (dari lines()), catatan, foto (path | NULL)
-	 * @return array nomor, sesuai, kurang, rusak, masuk (unit Produk Jual masuk stok), tester (jumlah tester baru)
+	 * @return array nomor, sesuai, kurang, rusak, masuk (unit Produk Jual masuk stok), tester (jumlah tester baru), susulan (Request_followup_model::create_for | NULL)
 	 */
 	public function receive($id, array $receipt, $user_id)
 	{
@@ -49,8 +51,9 @@ class Request_receipt_model extends MY_Model {
 			$this->_save_lines($receipt['lines']);
 			$this->db->where('id', $request['id'])->update('stock_requests', array('diterima_pada' => date('Y-m-d H:i:s'), 'diterima_oleh' => (int) $user_id,
 				'catatan_terima' => $this->_note($receipt['catatan']), 'foto_terima' => $receipt['foto']));
-			return array('nomor' => $request['nomor'], 'masuk' => $this->_stock_in($request, $receipt['lines'], $user_id), 'tester' => $this->_install_testers($request, $receipt['lines'], $user_id))
-				+ array_count_values(array_column($receipt['lines'], 'kondisi_terima')) + array_fill_keys(self::KONDISI, 0);
+			$this->load->model('request_followup_model');
+			return array('nomor' => $request['nomor'], 'masuk' => $this->_stock_in($request, $receipt['lines'], $user_id), 'tester' => $this->_install_testers($request, $receipt['lines'], $user_id),
+				'susulan' => $this->request_followup_model->create_for($request, $receipt['lines'])) + array_count_values(array_column($receipt['lines'], 'kondisi_terima')) + array_fill_keys(self::KONDISI, 0);
 		}, 'Gagal mencatat penerimaan.');
 	}
 
@@ -63,8 +66,8 @@ class Request_receipt_model extends MY_Model {
 		if ( ! in_array($kondisi, self::KONDISI, TRUE)) throw new Domain_exception('Pilih kondisi '.$name.'.', array($key.'[kondisi]' => 'Pilih kondisi '.$name.'.'));
 		if ($kondisi === 'Rusak' && mb_strlen($alasan) < 3) throw new Domain_exception('Tulis alasan '.$name.' rusak / ditolak.', array($key.'[alasan]' => 'Tulis alasan rusak / ditolak.'));
 		$qty = $kondisi === 'Sesuai' ? (int) $item['jumlah'] : ($kondisi === 'Rusak' ? 0 : $this->_short_qty($item, isset($in['jumlah']) ? (string) $in['jumlah'] : '', $key));
-		return array('kondisi_terima' => $kondisi, 'jumlah_diterima' => $qty, 'alasan_terima' => $alasan !== '' ? mb_substr($alasan, 0, 255) : NULL,
-			'produk_id' => (int) $item['produk_id'], 'jenis' => $item['jenis'], 'nama' => $item['nama_produk']);
+		return array('kondisi_terima' => $kondisi, 'jumlah_diterima' => $qty, 'alasan_terima' => $alasan !== '' ? mb_substr($alasan, 0, 255) : NULL, 'produk_id' => (int) $item['produk_id'],
+			'jenis' => $item['jenis'], 'nama' => $item['nama_produk'], 'jumlah_surat' => (int) $item['jumlah'], 'alasan_tester' => $item['alasan'], 'foto_tester' => $item['foto']);
 	}
 
 	/** Kurang: jumlah yang benar-benar diterima, 0 … jumlah surat − 1 */
