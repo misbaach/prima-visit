@@ -18,7 +18,7 @@ class Performance_model extends MY_Model {
 	public function board(array $period, $kota_id = NULL)
 	{
 		$this->load->model('target_model');
-		$targets = $this->target_model->for_period($period['periode'], 'ba');
+		$targets = $this->target_model->for_period($period['periode']);
 		$rows    = $this->overview($period, $kota_id);
 		foreach ($rows as $id => $row){
 			$rows[$id] = $this->evaluate($row, isset($targets[$id]) ? $targets[$id] : NULL, $period['progress']);
@@ -172,7 +172,7 @@ class Performance_model extends MY_Model {
 	protected function _consumers(array $period, array $ids)
 	{
 		$this->load->model('target_model');
-		return $this->target_model->consumers('ba', $period, $ids);
+		return $this->target_model->consumers($period, $ids);
 	}
 
 	protected function _sales(array $period, array $ids)

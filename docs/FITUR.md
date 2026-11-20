@@ -43,7 +43,7 @@ Setiap Team Leader hanya melihat dan mengelola data **wilayahnya** = *kota-kota 
 - Provinsi tiap kota tetap diisi di **Data Master → Kota** (wajib) sebagai data alamat.
 - Implementasi: batas wilayah = **daftar kota** (`MY_Model::set_wilayah(array)`); TL = semua kota di tabel `user_cities`, Manager Retail berkota = satu kota, NULL = semua.
 - Role **Manager Retail**: kota tugas kosong = nasional; bila diisi, dibatasi ke kota itu.
-- Kepemilikan data: LogBook, stok, dan target toko mengikuti **kota toko**; daftar BA dan target BA mengikuti **kota tugas BA**.
+- Kepemilikan data: LogBook dan stok mengikuti **kota toko**; daftar BA dan target BA mengikuti **kota tugas BA**.
 - Penegakan di server, bukan hanya tampilan: data di luar wilayah dianggap tidak ada, sehingga TL tidak bisa mengisi/menyalin target di kota lain (ditolak / 404).
 - Filter kota (Performa BA, Target & KPI, Laporan Penjualan) disembunyikan bila wilayah hanya satu kota; TL beberapa kota bisa menyaring per kota. Header menampilkan "Wilayah <kota, kota>".
 - TL tanpa kota tugas tidak melihat data apa pun sampai Admin mengisinya.
@@ -247,7 +247,9 @@ Prinsipnya: **BA fokus jualan & LogBook**; stok berubah otomatis dari LogBook & 
 
 ## 6. Target & KPI
 
-Menu **Target & KPI** (permission `target.manage`, default TL & Admin) untuk mengisi target **bulanan** per toko atau per BA — setiap toko/BA boleh punya target berbeda. Tabel: `kpi_targets`.
+Menu **Target & KPI** (permission `target.manage`, default TL & Admin) untuk mengisi target **bulanan per BA** — setiap BA boleh punya target berbeda. Tabel: `kpi_targets` (satu baris per periode × BA).
+
+- **Target per toko ditiadakan** (migrasi 057, 20 Nov 2026): selama ini hanya bisa diisi di halaman ini dan tidak dipakai dashboard, Performa BA, maupun "Perlu perhatian". Tab *Per Toko* dihapus, baris target toko yang sudah ada **dihapus**, kolom `store_id` / `scope_key` dibuang (`ba_id` wajib, unik per periode). Tautan lama `target?tab=toko` menampilkan daftar BA.
 
 | KPI | Realisasi dihitung dari |
 |---|---|
@@ -263,8 +265,8 @@ Menu **Target & KPI** (permission `target.manage`, default TL & Admin) untuk men
   - Dashboard BA, Target & KPI, dan Performa BA menampilkan rincian *x baru · y loyal*; form LogBook menjelaskan aturannya saat nomor HP dikenali. "Perlu perhatian" ikut memantau target data konsumen yang tertinggal.
   - Migrasi 028 memindahkan target "Customer dilayani" bulan berjalan & seterusnya ke "Data konsumen"; **migrasi 043** menghapus KPI "Customer dilayani" dari Target & KPI dan memindahkan sisa target lamanya (bulan sebelumnya) ke "Data konsumen" bila masih kosong (kolom `kpi_targets.logbook` tidak dipakai lagi).
   - Kecepatan (migrasi 029): saat LogBook disimpan, `logbooks.pertama` (LogBook pertama customer) & `logbooks.membeli` (ada produk Jual) ikut dicatat, dibaca lewat indeks covering — hitungan ±15× lebih cepat. Aman karena LogBook tidak pernah diubah/dihapus; data yang dimasukkan langsung ke database (mis. data demo) harus memanggil `Logbook_model::refresh_summaries()` (migrasi 031 menambah ringkasan item & tanggal).
-- Kolom kosong = tidak ada target untuk KPI itu; mengosongkan semua kolom menghapus target toko/BA tersebut.
-- Fitur bantu: **Isi semua** (terapkan satu nilai ke semua baris yang tampil, bisa dikombinasikan dengan filter kota/pencarian) dan **Salin dari bulan lalu** (hanya untuk toko/BA yang belum punya target).
+- Kolom kosong = tidak ada target untuk KPI itu; mengosongkan semua kolom menghapus target BA tersebut.
+- Fitur bantu: **Isi semua** (terapkan satu nilai ke semua baris yang tampil, bisa dikombinasikan dengan filter kota/pencarian) dan **Salin dari bulan lalu** (hanya untuk BA yang belum punya target).
 - Setiap baris mencatat siapa yang terakhir mengubah dan kapan.
 - Target nilai penjualan diisi dalam Rupiah; titik ribuan boleh dipakai (`12.500.000`).
 
