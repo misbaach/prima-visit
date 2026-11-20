@@ -21,7 +21,7 @@ class MY_Controller extends CI_Controller {
 	const PASSWORD_CHANGE_PAGES = array('akun/password', 'akun/simpan_password');
 
 	/** Controller yang tetap bisa dibuka BA/TL sebelum memilih toko hari ini */
-	const BEFORE_TODAY_STORE = array('toko_hari_ini', 'akun', 'notifikasi');
+	const BEFORE_TODAY_STORE = array('toko_hari_ini', 'akun', 'notifikasi', 'foto_produk');
 	const EXPORT_CHUNK = 2000;     // baris per pengambilan data saat ekspor bertahap
 
 	/** @var array */

@@ -37,7 +37,7 @@ class Stock_model extends MY_Model {
 	protected function _store_items_query($store_id, array $jenis)
 	{
 		$sold = $this->_sold_last_week_sql($store_id);
-		return $this->db->select('p.id, p.kode_barang, p.nama_produk, p.jenis, p.satuan, p.harga, p.batas_stok_minimum,
+		return $this->db->select('p.id, p.kode_barang, p.nama_produk, p.jenis, p.satuan, p.harga, p.batas_stok_minimum, p.foto,
 				COALESCE(ss.stok, 0) AS stok, ss.id IS NOT NULL AS terdistribusi, ('.$sold.') AS terpakai,
 				tc.isi, tc.wadah, tc.kualitas, tc.catatan AS kondisi_catatan, tc.dicatat_pada AS kondisi_pada, cu.nama_lengkap AS kondisi_oleh', FALSE)
 			->from('products p')
@@ -163,7 +163,7 @@ class Stock_model extends MY_Model {
 		foreach ($store_id ? $this->store_items($store_id) : array() as $item){   // Produk Jual & Sample membawa stok toko (dibatasi di form & server)
 			if ($item['jenis'] === 'Tester' && ! $item['tersedia']) continue;
 			$options[$item['jenis']][] = array('id' => $item['id'], 'kode' => $item['kode_barang'], 'nama' => $item['nama_produk'], 'satuan' => $item['satuan'],
-				'stok' => $item['stok'], 'min' => $item['batas_stok_minimum'], 'harga' => $item['harga'] !== NULL ? (int) $item['harga'] : NULL);
+				'stok' => $item['stok'], 'min' => $item['batas_stok_minimum'], 'harga' => $item['harga'] !== NULL ? (int) $item['harga'] : NULL, 'foto' => product_photo_url($item));
 		}
 		return $options;
 	}

@@ -45,7 +45,8 @@ $m = $adjust
 				<?php if ($p['jenis'] !== $head): $head = $p['jenis']; ?>
 					<li class="bg-paper px-4 py-2 text-xs font-semibold uppercase tracking-wide text-ink-600 sm:px-5" data-batch-head><?= $head === 'Jual' ? 'Produk Jual' : 'Sample' ?></li>
 				<?php endif; ?>
-				<li class="grid grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-3 transition-colors sm:px-5" data-batch-row data-stok="<?= $p['stok'] ?>" data-q="<?= html_escape(mb_strtolower($p['kode_barang'].' '.$p['nama_produk'])) ?>" data-field>
+				<li class="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 px-4 py-3 transition-colors sm:px-5" data-batch-row data-stok="<?= $p['stok'] ?>" data-q="<?= html_escape(mb_strtolower($p['kode_barang'].' '.$p['nama_produk'])) ?>" data-field>
+					<?= product_thumb(product_photo_url($p), 'h-10 w-10') ?>
 					<label for="jml-<?= $p['id'] ?>" class="min-w-0 cursor-pointer">
 						<span class="block text-sm font-medium text-ink-900"><span class="mr-1 font-mono text-xs font-normal text-ink-600"><?= html_escape($p['kode_barang']) ?></span><?= html_escape(nama_ringkas($p['nama_produk'])) ?></span>
 						<span class="block text-xs text-ink-600">Stok sekarang <b class="font-semibold tabular text-ink-900"><?= $p['stok'] ?></b> <?= html_escape($p['satuan']) ?><?= $p['status'] === 'Aman' ? '' : ' · '.html_escape($p['status']) ?></span>

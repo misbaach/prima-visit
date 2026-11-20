@@ -206,7 +206,10 @@ $groups = array(
 					<div class="rounded-lg border border-line-200 p-2.5" data-item-row>
 						<!-- HP: produk selebar baris, jumlah & hapus di bawahnya; layar lebar: satu baris -->
 						<div class="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-							<select class="<?= UI_CONTROL ?> w-full min-w-0 px-2.5 py-2 sm:w-auto sm:flex-1" data-item-product aria-label="Produk"></select>
+							<div class="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-1">
+								<span class="contents" data-item-thumb><?= product_thumb(NULL, 'h-11 w-11') ?></span>   <!-- foto produk terpilih (migrasi 056) -->
+								<select class="<?= UI_CONTROL ?> w-full min-w-0 flex-1 px-2.5 py-2" data-item-product aria-label="Produk"></select>
+							</div>
 							<div class="flex items-center rounded-lg border border-line-300" data-qty-box>
 								<button type="button" class="min-h-11 min-w-11 px-2.5 text-lg text-ink-600 hover:text-ink-900 active:bg-line-100 lg:min-h-0 lg:min-w-0 lg:py-2 lg:text-base" data-qty="-1" aria-label="Kurangi">−</button>
 								<input type="number" min="1" value="1" class="w-10 border-0 p-0 text-center text-sm tabular focus:ring-0" data-item-qty aria-label="Jumlah">

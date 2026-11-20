@@ -220,6 +220,14 @@
 			return '<option value="' + p.id + '"' + off + '>' + escapeHtml(label + extra) + '</option>';
 		}).join('');
 	}
+	// Foto produk terpilih di samping pilihan (migrasi 056) — tanpa foto: kotak ikon bawaan dari template
+	var NO_PHOTO = tpl.content.querySelector('[data-item-thumb]').innerHTML;
+	function setThumb(row) {
+		var p = findProduct(row.querySelector('[data-item-product]').value), box = row.querySelector('[data-item-thumb]');
+		if (!p || !p.foto) { box.innerHTML = NO_PHOTO; return; }
+		box.innerHTML = '<img src="' + escapeHtml(p.foto) + '" alt="" decoding="async" class="h-11 w-11 shrink-0 rounded-md bg-line-100 object-cover ring-1 ring-inset ring-line-200" data-product-thumb="foto">';
+	}
+	form.addEventListener('change', function (e) { if (e.target.matches('[data-item-product]')) setThumb(e.target.closest('[data-item-row]')); });
 	function addRow(groupKey, pid) {
 		var group = form.querySelector('[data-group="' + groupKey + '"]');
 		var row   = tpl.content.firstElementChild.cloneNode(true);
@@ -231,6 +239,7 @@
 		}
 		group.querySelector('[data-rows]').appendChild(row);
 		if (pid) sel.value = String(pid);
+		setThumb(row);
 		if (!pid) sel.focus();
 		update();
 	}

@@ -5,7 +5,9 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 require_once __DIR__.'/Master_entity.php';
 
 /**
- * @property Stock_model $stock_model
+ * @property Stock_model         $stock_model
+ * @property Product_photo_model $product_photo_model
+ * @property Photo_upload        $photo_upload
  */
 class Product_entity extends Master_entity {
 
@@ -21,7 +23,7 @@ class Product_entity extends Master_entity {
 	public function __construct()
 	{
 		parent::__construct();
-		$this->load->model('stock_model');
+		$this->load->model(array('stock_model', 'product_photo_model'));   // Product_photo_model::MAX_SIDE dipakai modal foto
 	}
 
 	protected function _page($region)
@@ -57,7 +59,7 @@ class Product_entity extends Master_entity {
 	{
 		return array(
 			array('key' => 'kode',   'label' => 'Kode', 'type' => 'code'),
-			array('key' => 'nama',   'label' => 'Produk', 'type' => 'title'),
+			array('key' => 'nama',   'label' => 'Produk', 'type' => 'product'),
 			array('key' => 'jenis',  'label' => 'Jenis', 'type' => 'jenis'),
 			array('key' => 'harga',  'label' => 'HNA (harga jual)', 'type' => 'price'),
 			array('key' => 'stok',   'label' => $region ? 'Stok (wilayah '.$region['nama'].')' : 'Stok (semua toko)', 'type' => 'stock_total'),
@@ -101,11 +103,11 @@ class Product_entity extends Master_entity {
 		$missing  = ! $no_stock && $region && ! $total['toko'];
 		return array(
 			'id'      => $p['id'],
-			'cells'   => array('kode' => $p['kode_barang'], 'nama' => $p['nama_produk'], 'jenis' => $p['jenis'], 'harga' => array($p['harga'], $p['jenis']),
+			'cells'   => array('kode' => $p['kode_barang'], 'nama' => array($p['nama_produk'], product_photo_url($p)), 'jenis' => $p['jenis'], 'harga' => array($p['harga'], $p['jenis']),
 				'stok' => array($total['total'], $p['satuan'], $total['menipis'], $missing, $no_stock), 'min' => $no_stock ? '—' : $p['batas_stok_minimum'], 'status' => $status),
 			'filters' => array('jenis' => $p['jenis'], 'status' => $status, 'stok' => $no_stock ? self::STOCK_NONE : ($missing ? self::STOCK_MISSING : ($total['menipis'] ? self::STOCK_LOW : self::STOCK_OK))),
 			'fill'    => $this->_fill($p),
-			'name'    => $p['kode_barang'].' · '.$p['nama_produk'],
+			'name'    => $p['kode_barang'].' · '.$p['nama_produk'], 'photo' => array('id' => (int) $p['id'], 'url' => product_photo_url($p)),   // photo: tombol foto (Admin)
 		);
 	}
 
@@ -118,6 +120,16 @@ class Product_entity extends Master_entity {
 	{
 		return array('id' => $p['id'], 'kode_barang' => $p['kode_barang'], 'nama_produk' => $p['nama_produk'], 'jenis' => $p['jenis'], 'satuan' => $p['satuan'],
 			'harga' => $p['harga'] !== NULL ? number_format((float) $p['harga'], 0, ',', '.') : '', 'batas_stok_minimum' => $p['batas_stok_minimum'], 'status_aktif' => $p['status_aktif']);
+	}
+
+	/** Produk yang belum pernah dipakai boleh dihapus; fotonya ikut dihapus dari disk */
+	public function delete($id)
+	{
+		$photo = $this->product_photo_model->path_of($id);
+		$message = parent::delete($id);
+		$this->load->library('photo_upload');
+		if ($photo) $this->photo_upload->delete($photo);
+		return $message;
 	}
 
 	public function save($id, array $input)
