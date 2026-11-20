@@ -121,10 +121,11 @@ class Stock_request_model extends MY_Model {
 			->where(array('r.store_id' => (int) $store_id, 'i.produk_id' => (int) $produk_id, 'r.status' => 'Disetujui'))->count_all_results() > 0;
 	}
 
-	/** Lampiran yang ada pada surat → [jenis, judul, url] (+ foto wadah tester lama per item); surat lama tanpa lampiran → array kosong */
+	/** Lampiran yang ada pada surat → [jenis, judul, url] (+ foto wadah tester lama per item, + foto kiriman surat asal untuk surat susulan); surat lama tanpa lampiran → array kosong */
 	public static function attachments(array $request)
 	{
-		$list = array();
+		$asal = isset($request['asal']) ? $request['asal'] : NULL;
+		$list = $asal && $asal['foto_terima'] ? array(array('jenis' => 'asal', 'judul' => 'Foto kiriman surat asal', 'url' => site_url('permohonan/lampiran/'.$request['id'].'/asal'))) : array();
 		foreach (self::ATTACHMENT_KINDS as $kind => $field){
 			if ( ! empty($request[$field])) $list[] = array('jenis' => $kind, 'judul' => self::ATTACHMENTS[$field], 'url' => site_url('permohonan/lampiran/'.$request['id'].'/'.$kind));
 		}
@@ -134,9 +135,10 @@ class Stock_request_model extends MY_Model {
 		return $list;
 	}
 
-	/** Path file lampiran: surat / kondisi, atau tester<id item> (foto wadah tester lama) */
+	/** Path file lampiran: surat / kondisi / terima, asal (foto kiriman surat asal — surat susulan), atau tester<id item> (foto wadah tester lama) */
 	public function attachment_path($request_id, $kind)
 	{
+		if ($kind === 'asal') return $this->db->select('a.foto_terima AS f')->from('stock_requests r')->join('stock_requests a', 'a.id = r.surat_asal_id')->where('r.id', (int) $request_id)->get()->row('f');
 		if (isset(self::ATTACHMENT_KINDS[$kind])) return $this->db->select(self::ATTACHMENT_KINDS[$kind].' AS f')->where('id', (int) $request_id)->get('stock_requests')->row('f');
 		if ( ! preg_match('/^tester(\d+)$/', (string) $kind, $m)) return NULL;
 		return $this->db->select('foto')->where(array('id' => (int) $m[1], 'request_id' => (int) $request_id))->get('stock_request_items')->row('foto');
@@ -215,9 +217,9 @@ class Stock_request_model extends MY_Model {
 	 */
 	public function search(array $query)
 	{
-		$query = $this->_query($query);
-		$this->_base($query);
-		$this->db->select('r.*, u.nama_lengkap AS ba_nama, s.nama_toko, c.nama_kota, d.nama_lengkap AS pemutus')->join('users d', 'd.id = r.diputuskan_oleh', 'left');
+		$this->_base($query = $this->_query($query));
+		$this->db->select('r.*, u.nama_lengkap AS ba_nama, s.nama_toko, c.nama_kota, d.nama_lengkap AS pemutus')->join('users d', 'd.id = r.diputuskan_oleh', 'left')
+			->select('(SELECT a.nomor FROM stock_requests a WHERE a.id = r.surat_asal_id) AS nomor_asal, (SELECT b.nomor FROM stock_requests b WHERE b.surat_asal_id = r.id) AS nomor_susulan', FALSE);
 		if ($query['actions']) $this->db->select("(r.status = 'Menunggu' AND r.tahap IN (".$this->_sql_list($query['actions']).')) AS perlu_aksi', FALSE);
 		$rows   = $this->db->order_by("FIELD(r.status, 'Menunggu', 'Disetujui', 'Ditolak'), r.dibuat_pada DESC, r.id DESC", '', FALSE)->limit($query['limit'], $query['offset'])->get()->result_array();
 		list($totals, $photos) = array($this->_item_totals($ids = array_column($rows, 'id')), $this->_item_photos($ids));   // foto wadah tester lama → modal lampiran
@@ -333,9 +335,19 @@ class Stock_request_model extends MY_Model {
 			'lokasi' => self::store_location($request['toko_alamat'], $request['nama_kota']),
 			'items' => $this->_items($request['id']), 'approvals' => $this->_approvals($request['id']),
 			'penanggung' => $this->request_approval_model->approvers($request['kota_id']),
-		));
+		)) + $this->_related($request);
 		// foto_item: foto wadah tester lama (ikut diperiksa tahap pertama)
 		return $request + array('kepada' => $this->request_approval_model->addressees($request), 'emails' => $this->_email_log($request['id']), 'foto_item' => count(array_filter(array_column($request['items'], 'foto'))));
+	}
+
+	/** Surat susulan (migrasi 054): asal = surat yang kirimannya kurang / rusak, susulan = surat kekurangannya — [id, nomor, status, tahap, label, foto_terima] | NULL */
+	protected function _related(array $request)
+	{
+		$rows = $this->db->select('id, nomor, status, tahap, foto_terima, surat_asal_id')->group_start()->where('id', (int) $request['surat_asal_id'])->or_where('surat_asal_id', $request['id'])->group_end()
+			->get('stock_requests')->result_array();
+		$related = array('asal' => NULL, 'susulan' => NULL);
+		foreach ($rows as $row) $related[(int) $row['surat_asal_id'] === (int) $request['id'] ? 'susulan' : 'asal'] = array('id' => (int) $row['id'], 'label' => Request_approval_model::status_label($row)) + $row;
+		return $related;
 	}
 
 	protected function _find_row($id, $scope_ba)

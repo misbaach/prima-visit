@@ -1,5 +1,6 @@
 /* Catat penerimaan kiriman + review per produk (views/permohonan/_terima.php → Permohonan::terima):
- * Kurang → isi jumlah diterima; Rusak → alasan wajib; foto kiriman wajib bila ada yang kurang / rusak (server tetap memeriksa). */
+ * Kurang → isi jumlah diterima; Rusak → alasan wajib; foto kiriman wajib bila ada yang kurang / rusak (server tetap memeriksa).
+ * Ada yang kurang / rusak → info surat susulan otomatis (migrasi 054). */
 document.addEventListener("DOMContentLoaded", function () {
 	var form = document.querySelector('[data-receive-form]');
 	if (!form) return;
@@ -32,6 +33,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		if (n['']) parts.push(n[''] + ' belum dipilih');
 		form.querySelector('[data-receive-summary]').textContent = parts.join(' · ');
 		photoLabel.textContent = needsPhoto() ? 'Foto kiriman (wajib)' : 'Foto kiriman (opsional)';
+		form.querySelector('[data-receive-followup]').classList.toggle('hidden', !needsPhoto());
 	}
 	function refresh() { items.forEach(paint); summary(); }
 

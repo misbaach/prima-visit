@@ -33,7 +33,7 @@ class Permohonan extends MY_Controller {
 
 	const EXPORT_HEADER = array('Nomor', 'Tanggal', 'Beauty Advisor', 'Toko', 'Kota', 'Jalur', 'Status', 'Menunggu', 'Team Leader', 'Manager Retail',
 		'Diterima di toko', 'Alasan penolakan', 'Jenis', 'Kode barang', 'Produk', 'Jumlah', 'Satuan', 'Alasan tester', 'Catatan',
-		'Kondisi diterima', 'Jumlah diterima', 'Alasan rusak / kurang', 'Catatan penerimaan', 'Cara kirim');
+		'Kondisi diterima', 'Jumlah diterima', 'Alasan rusak / kurang', 'Catatan penerimaan', 'Cara kirim', 'Surat asal', 'Surat susulan');
 	const RECEIPT_RULES = array('catatan' => array('Catatan', 'trim|max_length[500]'));
 	const RECEIPT_PHOTO = 'foto_terima';
 
@@ -56,7 +56,8 @@ class Permohonan extends MY_Controller {
 			$r['status'] === 'Menunggu' ? Request_approval_model::STEP_LABELS[$r['tahap']] : '', $who('TL'), $who('MR'), $r['diterima_pada'] ? substr($r['diterima_pada'], 0, 16) : '', (string) $r['alasan_penolakan'],
 			$it['jenis'] === 'Jual' ? 'Produk Jual' : $it['jenis'], $it['kode_barang'], $it['nama_produk'], $it['jumlah'], $it['satuan'],
 			isset(Stock_request_model::TESTER_REASONS[$it['alasan']]) ? Stock_request_model::TESTER_REASONS[$it['alasan']] : '', (string) $it['catatan'],
-			(string) $it['kondisi_terima'], (string) $it['jumlah_diterima'], (string) $it['alasan_terima'], (string) $r['catatan_terima'], Request_shipping_model::label($r));
+			(string) $it['kondisi_terima'], (string) $it['jumlah_diterima'], (string) $it['alasan_terima'], (string) $r['catatan_terima'], Request_shipping_model::label($r),
+			(string) $r['nomor_asal'], (string) $r['nomor_susulan']);
 	}
 
 	public function index()
@@ -311,7 +312,14 @@ class Permohonan extends MY_Controller {
 	{
 		$parts = array_filter(array($x['Sesuai'] ? $x['Sesuai'].' sesuai' : '', $x['Kurang'] ? $x['Kurang'].' kurang' : '', $x['Rusak'] ? $x['Rusak'].' rusak / ditolak' : ''));
 		$stock = $x['masuk'] ? ' Stok bertambah '.number_format($x['masuk'], 0, ',', '.').' unit.' : '';
-		return 'Penerimaan surat '.$x['nomor'].' tercatat: '.implode(', ', $parts).'.'.$stock.($x['tester'] ? ' '.$x['tester'].' tester baru tercatat.' : '');
+		return 'Penerimaan surat '.$x['nomor'].' tercatat: '.implode(', ', $parts).'.'.$stock.($x['tester'] ? ' '.$x['tester'].' tester baru tercatat.' : '').$this->_followup_message($x['susulan']);
+	}
+
+	/** Surat susulan otomatis (migrasi 054) untuk produk yang kurang / rusak */
+	protected function _followup_message($susulan)
+	{
+		if ( ! $susulan) return '';
+		return ' Surat susulan '.$susulan['nomor'].' dibuat otomatis untuk '.$susulan['produk'].' produk yang kurang / rusak — menunggu '.Request_approval_model::STEP_LABELS[$susulan['tahap']].'.';
 	}
 
 	/** Lampiran surat (tahap pertama wajib mencentang "sudah diperiksa"); surat selesai → catat penerimaan; link TTD MR */

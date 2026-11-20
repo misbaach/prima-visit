@@ -95,6 +95,8 @@ $has_task  = $sticky || $link_mr || $can_receive;
 			</details>
 		</section>
 
+		<?php $this->load->view('permohonan/_susulan', array('r' => $r)); // surat asal ↔ surat susulan otomatis (migrasi 054) ?>
+
 		<?php if ($can_decide): ?>
 			<section class="<?= UI_CARD ?> p-5" data-decide>
 				<h2 class="text-base font-semibold text-ink-900">Validasi sebagai <?= $step_title[$r['tahap']] ?></h2>

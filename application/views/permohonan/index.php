@@ -56,7 +56,7 @@ $tabs += array('' => 'Semua', 'Menunggu' => 'Diproses', 'Disetujui' => 'Disetuju
 						<tr class="hover:bg-paper <?= $r['perlu_aksi'] || $terima ? 'bg-brand-peach-50/40' : '' ?>" data-row data-aksi="<?= $r['perlu_aksi'] ? '1' : '0' ?>"<?= $terima ? ' data-terima' : '' ?>>
 							<td class="<?= UI_TD ?> whitespace-nowrap">
 								<a href="<?= site_url('permohonan/lihat/'.$r['id']) ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($r['nomor']) ?></a>
-								<p class="text-xs text-ink-600"><?= $r['jalur'] === 'jual' ? 'Produk jual' : 'Tester & sample' ?></p>
+								<p class="text-xs text-ink-600"><?= $r['jalur'] === 'jual' ? 'Produk jual' : 'Tester & sample' ?><?php if ($r['nomor_asal']): ?> · <span class="font-medium text-brand-peach-800" data-susulan-dari="<?= html_escape($r['nomor_asal']) ?>">Susulan</span><?php endif; ?></p>
 							</td>
 							<td class="<?= UI_TD ?> whitespace-nowrap text-ink-600"><?= tanggal_indo(substr($r['dibuat_pada'], 0, 10), 'short') ?> <span class="text-xs text-ink-500"><?= substr($r['dibuat_pada'], 11, 5) ?></span></td>
 							<?php if ( ! $own): ?><td class="<?= UI_TD ?> whitespace-nowrap"><div class="flex items-center gap-2"><?= avatar($r['ba_nama'], 'h-7 w-7 text-xs') ?><span class="text-ink-700"><?= html_escape($r['ba_nama']) ?></span></div></td><?php endif; ?>
