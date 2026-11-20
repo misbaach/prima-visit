@@ -1,16 +1,23 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * View CRUD generik untuk data master.
- * $cfg: title, subtitle, entity, columns[], fields[], rows[], filters[], stats[], wide, note
+ * $cfg: title, subtitle, entity, columns[], fields[], rows[], filters[], stats[], wide, note, photo (produk: thumbnail = tombol foto untuk Admin)
  */
 $entity  = $cfg['entity'];
 $actions = '<a href="'.site_url('master/export/'.$cfg['key']).'" class="'.UI_BTN.'">'.icon('download', 'h-4 w-4').' Ekspor Excel</a>'
           .'<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#crud-modal" data-title="Tambah '.html_escape($entity).'" data-submit-label="Simpan">'.icon('plus', 'h-4 w-4').' Tambah '.html_escape($entity).'</button>';
 
-$render_cell = function ($col, $row) {
+$render_cell = function ($col, $row) use ($cfg) {
 	$v = $row['cells'][$col['key']];
 	switch ($col['type'])
 	{
+		case 'product':
+			// array(nama, URL foto | NULL) — thumbnail foto produk (migrasi 056); Admin: thumbnail membuka modal foto (lencana kamera)
+			$thumb = product_thumb($v[1], 'h-11 w-11');
+			if ($cfg['photo']) $thumb = '<button type="button" class="relative shrink-0 rounded-md transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2" title="Atur foto produk" aria-label="Foto '.html_escape($row['name']).'"'
+				.' data-modal-open="#photo-modal" data-title="Foto produk" data-product-photo="'.json_attr($row['photo'] + array('name' => $row['name'])).'">'.$thumb
+				.'<span class="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-white text-ink-700 shadow-sm ring-1 ring-line-300">'.icon('camera', 'h-3 w-3').'</span></button>';
+			return '<div class="flex items-center gap-3">'.$thumb.'<p class="font-medium text-ink-900">'.html_escape($v[0]).'</p></div>';
 		case 'title':
 			return '<p class="font-medium text-ink-900">'.html_escape($v).'</p>'
 				.( ! empty($col['sub']) ? '<p class="mt-0.5 line-clamp-1 text-xs text-ink-600">'.html_escape($row['cells'][$col['sub']]).'</p>' : '');
@@ -85,7 +92,7 @@ $render_cell = function ($col, $row) {
 			<thead class="bg-paper">
 				<tr>
 					<?php foreach ($cfg['columns'] as $col): ?>
-						<th scope="col" <?= $col['type'] === 'title' ? 'data-card="title"' : '' ?> class="<?= UI_TH ?> <?= $col['type'] === 'number' ? 'text-right' : '' ?>"><?= html_escape($col['label']) ?></th>
+						<th scope="col" <?= in_array($col['type'], array('title', 'product'), TRUE) ? 'data-card="title"' : '' ?> class="<?= UI_TH ?> <?= $col['type'] === 'number' ? 'text-right' : '' ?>"><?= html_escape($col['label']) ?></th>
 					<?php endforeach; ?>
 					<th scope="col" data-card="actions" class="<?= UI_TH ?>"><span class="sr-only">Aksi</span></th>
 				</tr>
@@ -94,7 +101,7 @@ $render_cell = function ($col, $row) {
 				<?php foreach ($cfg['rows'] as $row): ?>
 					<tr class="hover:bg-paper" data-row <?php foreach ($row['filters'] as $k => $v): ?>data-f-<?= $k ?>="<?= html_escape($v) ?>" <?php endforeach; ?>>
 						<?php foreach ($cfg['columns'] as $i => $col): ?>
-							<td class="<?= UI_TD ?> <?= $col['type'] === 'number' ? 'text-right' : '' ?> <?= $i === 0 && $cfg['wide'] ? 'min-w-[16rem]' : 'whitespace-nowrap' ?>"><?= $render_cell($col, $row) ?></td>
+							<td class="<?= UI_TD ?> <?= $col['type'] === 'number' ? 'text-right' : '' ?> <?= ($i === 0 && $cfg['wide']) || $col['type'] === 'product' ? 'min-w-[16rem]' : 'whitespace-nowrap' ?>"><?= $render_cell($col, $row) ?></td>
 						<?php endforeach; ?>
 						<td class="<?= UI_TD ?> whitespace-nowrap text-right">
 							<button type="button" class="<?= UI_ICON_BTN ?>" title="Ubah" aria-label="Ubah <?= html_escape($row['name']) ?>"
@@ -179,5 +186,7 @@ $render_cell = function ($col, $row) {
 		</div>
 	</form>
 </div>
+
+<?php if ($cfg['photo']) $this->load->view('master/_foto_produk'); ?>
 
 <?= page_script('master') ?>

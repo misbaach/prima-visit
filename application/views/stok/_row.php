@@ -11,6 +11,7 @@ $cari = mb_strtolower($p['kode_barang'].' '.$p['nama_produk']);
 ?>
 <li class="px-4 py-3 transition-colors duration-700 sm:px-5" data-row data-produk="<?= $p['id'] ?>" data-f-jenis="<?= $p['jenis'] ?>" data-f-status="<?= html_escape($p['status']) ?>" data-f-perhatian="<?= $p['perhatian'] ? '1' : '0' ?>" data-f-q="<?= html_escape($cari) ?>">
 	<div class="flex items-start gap-3">
+		<?= product_thumb(product_photo_url($p), 'h-11 w-11') ?>
 		<div class="min-w-0 flex-1">
 			<p class="line-clamp-2 text-sm font-medium text-ink-900" title="<?= html_escape($p['nama_produk']) ?>">
 				<span class="mr-1 font-mono text-xs font-normal text-ink-600"><?= html_escape($p['kode_barang']) ?></span>

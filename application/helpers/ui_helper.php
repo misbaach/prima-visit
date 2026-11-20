@@ -90,6 +90,30 @@ if ( ! function_exists('status_badge_family')){
 	}
 }
 
+if ( ! function_exists('product_photo_url')){
+	/**
+	 * URL foto produk (migrasi 056) atau NULL bila belum ada. ?v= berganti saat foto diganti, karena foto di-cache browser 30 hari.
+	 * @param array $p minimal id & foto
+	 */
+	function product_photo_url(array $p)
+	{
+		return empty($p['foto']) ? NULL : site_url('foto-produk/lihat/'.(int) $p['id']).'?v='.substr(sha1($p['foto']), 0, 10);
+	}
+}
+
+if ( ! function_exists('product_thumb')){
+	/**
+	 * Thumbnail foto produk; tanpa foto → kotak ikon. Dekoratif (alt kosong) karena nama produk selalu tertulis di sebelahnya.
+	 * @param string|NULL $url   product_photo_url()
+	 * @param string      $size  kelas ukuran Tailwind, mis. 'h-10 w-10'
+	 */
+	function product_thumb($url, $size = 'h-10 w-10')
+	{
+		if ( ! $url) return '<span class="grid '.$size.' shrink-0 place-items-center rounded-md bg-line-100 text-ink-400" data-product-thumb="kosong">'.icon('cube', 'h-1/2 w-1/2').'</span>';
+		return '<img src="'.html_escape($url).'" alt="" loading="lazy" decoding="async" class="'.$size.' shrink-0 rounded-md bg-line-100 object-cover ring-1 ring-inset ring-line-200" data-product-thumb="foto">';
+	}
+}
+
 if ( ! function_exists('type_badge')){
 	function type_badge($jenis)
 	{

@@ -29,6 +29,7 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'master.kota',         'nama_fitur' => 'Kelola kota & retailer',              'modul' => 'Data Master'),
 	array('kode_fitur' => 'master.toko',         'nama_fitur' => 'Kelola toko',                         'modul' => 'Data Master'),
 	array('kode_fitur' => 'master.produk',       'nama_fitur' => 'Kelola produk & stok',                'modul' => 'Data Master'),
+	array('kode_fitur' => 'produk.foto',         'nama_fitur' => 'Unggah / ganti foto produk',          'modul' => 'Data Master'),   // Admin saja (migrasi 056)
 	array('kode_fitur' => 'master.ba',           'nama_fitur' => 'Kelola Beauty Advisor',               'modul' => 'Data Master'),
 	array('kode_fitur' => 'akses.users',         'nama_fitur' => 'Kelola pengguna & role',              'modul' => 'Akun & Akses'),
 	array('kode_fitur' => 'akses.permission',    'nama_fitur' => 'Atur permission',                     'modul' => 'Akun & Akses'),
