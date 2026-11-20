@@ -132,14 +132,14 @@ Menu **Permohonan Produk**. BA (permission `permohonan.create`) mengajukan surat
   - **Pengaturan SMTP** (akun email cPanel, mis. `produk@ufienterprise.com`): file `application/config/email.local.php` (contoh: `email.local.example.php`; **tidak** masuk git & paket update — unggah sendiri lewat File Manager) berisi `smtp_host`, `smtp_port` (465 SSL / 587 TLS), `smtp_crypto`, `smtp_user`, `smtp_pass`, `mail_from` (harus sama dengan akun SMTP), `mail_from_name`. Environment variable `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_CRYPTO`, `MAIL_FROM`, `MAIL_FROM_NAME` (bila ada) didahulukan. Halaman **Pengaturan** menampilkan status SMTP (*Aktif* — server, akun, pengirim, tanpa kata sandi / *Belum diatur* — peringatan email belum terkirim) dan tombol **Kirim email uji** ke alamat pilihan (`POST pengaturan/tes_email`): *Terkirim*, *Disimpan* (outbox), atau pesan galat SMTP. Domain pengirim perlu lolos SPF & DKIM (cPanel → Email Deliverability).
   - Bila SMTP belum diatur (mis. di laptop), email **disimpan** sebagai file `.eml` (lengkap dengan PDF) di `application/cache/outbox/` dan dicatat berstatus *Disimpan* — bisa dibuka dengan Outlook/Thunderbird. Bila email kota dan email bawaan sama-sama kosong, dicatat *Gagal* dengan alasannya.
 - Nomor surat otomatis: `PMH/<kode kota>/<tahun>/<bulan>/<id>`. Produk yang sama dalam satu surat digabung; maksimal 50 produk.
-- **Notifikasi & badge menu**: penyetuju — jumlah surat yang menunggu validasinya (tab *Perlu tindakan*); BA — surat disetujui / ditolak beserta alasannya (14 hari terakhir).
+- **Notifikasi & badge menu**: penyetuju — tiap surat yang menunggu validasinya (badge = jumlahnya, tab *Perlu tindakan*); BA — surat disetujui / ditolak beserta alasannya (14 hari terakhir). Rincian semua jenis notifikasi: §8.
 - **Ekspor PDF** (dompdf, A4) bisa dilakukan BA pemilik surat dan semua penyetuju yang berhak melihatnya.
 - **Penerimaan & review per produk** (migrasi 046, fitur 2): persetujuan tidak menambah stok. Saat kiriman sampai, **BA pemohon** membuka surat → kartu *Kiriman sudah sampai?* → **Catat penerimaan** (modal, `POST permohonan/terima/<id>`, `Request_receipt_model`, sekali saja). Admin bisa mewakili; surat Tester & Sample juga boleh dicatat **Team Leader** (sering mengantar sendiri).
   - Tiap produk wajib dipilih kondisinya (tombol *Semua sesuai* untuk mempercepat): **Sesuai** — diterima sejumlah surat; **Kurang** — isi jumlah yang benar-benar diterima (0 … jumlah − 1, keterangan opsional); **Rusak / ditolak** — tidak diterima, alasan wajib. Disimpan di `stock_request_items.kondisi_terima / jumlah_diterima / alasan_terima`.
   - **Catatan** (opsional) dan **foto kiriman** per surat (`stock_requests.catatan_terima / foto_terima`, WebP lewat `Photo_upload`); foto **wajib bila ada produk kurang / rusak**. Semua kesalahan ditandai per produk sekaligus; tidak ada yang tersimpan bila ada yang salah (satu transaksi).
   - **Stok**: Produk Jual & Sample yang diterima langsung menambah stok toko sebagai *Barang masuk* yang merujuk surat (`stock_movements.referensi_id`, riwayat stok menulis *Surat …*) — Sesuai = jumlah surat, Kurang = jumlah diterima, Rusak = tidak menambah.
   - Hasilnya tampil di kartu **Hasil penerimaan** (kondisi, jumlah diterima / surat, alasan, catatan, foto), linimasa (*Dicatat … · 2 sesuai, 1 kurang*), kartu Lampiran (*Foto kiriman diterima*), dan ekspor surat (kolom *Kondisi diterima*, *Jumlah diterima*, *Alasan rusak / kurang*, *Catatan penerimaan*).
-  - BA diingatkan: notifikasi & badge menu *N surat sudah disetujui — catat penerimaan*, dan baris surat di daftarnya ditandai dengan tombol **Catat penerimaan**.
+  - BA diingatkan: notifikasi per surat *… disetujui — catat penerimaan* (setelah 7 hari menjadi peringatan *belum diterima N hari*, juga ke TL / MR / Admin), badge menu, dan baris surat di daftarnya ditandai dengan tombol **Catat penerimaan**.
   - Surat lama yang sudah diterima sebelum migrasi 046 dianggap *Sesuai* (Produk Jual: jumlah barang masuk yang merujuk surat itu).
 - **Surat susulan otomatis** (migrasi 054, `Request_followup_model`, 20 Nov 2026): bila saat penerimaan ada produk **Kurang** atau **Rusak / ditolak**, sistem langsung membuat surat baru berisi kekurangannya dalam transaksi yang sama — tanpa keputusan Admin/MR terlebih dahulu.
   - Isi: produk yang kurang (jumlah surat − jumlah diterima) dan yang rusak (seluruh jumlah surat), catatan per produk *Kurang: diterima 7 dari 10 (surat …)* / *Rusak / ditolak: alasan (surat …)*; pemohon, toko, jalur (Produk Jual / Tester & Sample) dan tanda tangan pemohon sama dengan surat asal; alasan & foto wadah tester lama ikut disalin. Keperluan: *Surat susulan otomatis: produk yang kurang / rusak saat kiriman surat … diterima pada …*.
@@ -295,7 +295,25 @@ Menu **Performa BA** (permission `performa.view`, default TL & Admin) untuk memo
 
 - Jadwal tim, hari libur, dan absensi BA dikelola di aplikasi lain sejak migrasi 030 (lihat §1 dan §5).
 - Notifikasi stok untuk BA memakai toko terakhir tempat ia mencatat LogBook.
-- **Notifikasi** di topbar ditandai sudah dibaca saat dropdown dibuka (tersimpan per akun di `notification_reads`). Notifikasi muncul lagi sebagai belum dibaca hanya bila kondisinya berubah — mis. status stok berubah dari Menipis ke Habis atau ada surat permohonan baru.
+- **Notifikasi v2** (lonceng di topbar, 20 Nov 2026 — `Notification_model`, kueri di `Notification_feed_model`):
+  - **Satu item per kejadian** yang langsung menuju halamannya (biasanya halaman surat). Tautan lewat `notifikasi/buka?k=KUNCI`: item itu ditandai dibaca lalu dialihkan ke tujuannya — tujuan diambil dari daftar notifikasi milik pemakai, jadi kunci yang sudah tidak berlaku / milik peran lain hanya kembali ke dasbor dengan pesan *Notifikasi itu sudah tidak berlaku*.
+  - **Dibaca per item** saat dibuka, atau sekaligus lewat tombol **Tandai semua dibaca**. Membuka lonceng saja tidak lagi menandai dibaca. Status dibaca tersimpan per akun di `notification_reads` (60 hari); item muncul lagi sebagai belum dibaca bila kuncinya berganti (mis. stok Menipis → Habis, resi diubah, kiriman jadi terlambat).
+  - **Dikelompokkan** *Perlu tindakan* (di atas) dan *Informasi*; dalam tiap grup terbaru di atas, dengan waktu relatif (*baru saja*, *5 menit lalu*, *kemarin 14.20*, *12 Nov 09.15*).
+  - Isi per peran:
+
+    | Jenis | Untuk | Grup |
+    |---|---|---|
+    | Surat menunggu validasi (per surat, maks. 8 + ringkasan "+N surat lain"; surat susulan ditandai) | TL / MR / Admin sesuai tahap | Perlu tindakan |
+    | Kiriman belum diterima ≥ 7 hari sejak disetujui (berhenti diingatkan setelah 30 hari) | TL / MR / Admin di wilayahnya | Perlu tindakan |
+    | Email surat gagal terkirim & belum berhasil dikirim ulang | Pemegang izin `permohonan.email` (Admin) | Perlu tindakan |
+    | Catat penerimaan surat yang disetujui; setelah 7 hari berganti menjadi peringatan *belum diterima N hari* | BA pemohon | Perlu tindakan |
+    | Masalah penerimaan: N produk kurang / rusak (+ nomor surat susulannya) | TL / MR / Admin di wilayahnya | Informasi |
+    | Surat susulan dibuat otomatis | BA pemohon | Informasi |
+    | No. resi diisi / diubah setelah disetujui (`stock_requests.resi_diisi_pada`, migrasi 055) | BA pemohon | Informasi |
+    | Surat disetujui / ditolak (+ alasan) | BA pemohon | Informasi |
+    | Stok Produk Jual menipis / habis | pemegang `stok.view` (BA: toko aktifnya) | Informasi |
+
+  - Notifikasi informasi tampil 14 hari. Notifikasi tetap dihitung dari data saat halaman dibuka (tanpa tabel event), jadi yang sudah ditindaklanjuti — surat diputuskan, kiriman diterima, email terkirim ulang — otomatis hilang.
 
 ## 9. Kode barang & ekspor Excel
 

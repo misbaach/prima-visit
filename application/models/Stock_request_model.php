@@ -396,11 +396,6 @@ class Stock_request_model extends MY_Model {
 		return $this->db->where(array('ba_id' => (int) $ba_id, 'status' => 'Disetujui'))->where('diterima_pada IS NULL', NULL, FALSE)->count_all_results('stock_requests');
 	}
 
-	public function max_unreceived_id($ba_id)
-	{
-		return (int) $this->db->select_max('id', 'm')->where(array('ba_id' => (int) $ba_id, 'status' => 'Disetujui'))->where('diterima_pada IS NULL', NULL, FALSE)->get('stock_requests')->row('m');
-	}
-
 	public function count_waiting(array $actions)
 	{
 		if ( ! $actions) return 0;
@@ -408,16 +403,9 @@ class Stock_request_model extends MY_Model {
 		return $this->db->count_all_results();
 	}
 
-	public function max_waiting_id(array $actions)
-	{
-		if ( ! $actions) return 0;
-		$this->_waiting($actions);
-		return (int) $this->db->select_max('r.id', 'm')->get()->row()->m;
-	}
-
 	public function recent_decisions($ba_id, $days = 14, $limit = 3)
 	{
-		return $this->db->select('r.id, r.nomor, r.status, r.alasan_penolakan, d.nama_lengkap AS pemutus')
+		return $this->db->select('r.id, r.nomor, r.status, r.alasan_penolakan, r.diputuskan_pada AS waktu, d.nama_lengkap AS pemutus')
 			->from('stock_requests r')->join('users d', 'd.id = r.diputuskan_oleh', 'left')
 			->where('r.ba_id', (int) $ba_id)->where('r.status !=', 'Menunggu')
 			->where('r.diputuskan_pada >=', date('Y-m-d H:i:s', strtotime('-'.(int) $days.' days')))
