@@ -3,6 +3,8 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
+ * Target & KPI bulanan per BA (target per toko ditiadakan — migrasi 057; tautan lama ?tab=toko / ?tab=ba diabaikan).
+ *
  * @property Target_model $target_model
  * @property Master_model $master_model
  */
@@ -20,17 +22,16 @@ class Target extends MY_Controller {
 	public function index()
 	{
 		$periode  = Target_model::periode_date((string) $this->input->get('periode')) ?: date('Y-m-01');
-		$type     = $this->_tab($this->input->get('tab'));
 		$kota     = (int) $this->input->get('kota');
-		$entities = $this->target_model->entities($type, $kota);
-		$this->render('target/index', array_merge(array('periode' => $periode, 'type' => $type, 'kota' => $kota, 'cities' => $this->master_model->cities()),
-			$this->_target_data($periode, $type, $entities), $this->_period_data($periode, $type)), array('title' => 'Target & KPI', 'active' => 'target'));
+		$entities = $this->target_model->entities($kota);
+		$this->render('target/index', array_merge(array('periode' => $periode, 'kota' => $kota, 'cities' => $this->master_model->cities()),
+			$this->_target_data($periode, $entities), $this->_period_data($periode)), array('title' => 'Target & KPI', 'active' => 'target'));
 	}
 
 	public function simpan()
 	{
 		$this->require_post();
-		$batch  = array('periode' => Target_model::periode_date($this->input->post('periode')), 'type' => $this->_tab($this->input->post('tab')), 'rows' => $this->input->post('rows'));
+		$batch  = array('periode' => Target_model::periode_date($this->input->post('periode')), 'rows' => $this->input->post('rows'));
 		$result = $this->target_model->save_bulk($batch, $this->user['id']);
 		$cleared = $result['deleted'] ? ', '.$result['deleted'].' dikosongkan' : '';
 		$this->json_ok(sprintf('Target %s disimpan: %d diperbarui%s.', tanggal_indo($batch['periode'], 'bulan'), $result['saved'], $cleared), array('reload' => TRUE));
@@ -41,29 +42,23 @@ class Target extends MY_Controller {
 		$this->require_post();
 		$periode = Target_model::periode_date($this->input->post('periode'));
 		if ( ! $periode) return $this->json_error('Periode tidak valid.');
-		$copied = $this->target_model->copy_previous($periode, $this->_tab($this->input->post('tab')), $this->user['id']);
+		$copied = $this->target_model->copy_previous($periode, $this->user['id']);
 		$message = $copied ? $copied.' target disalin dari '.tanggal_indo(Target_model::previous_month($periode), 'bulan').'.' : 'Tidak ada target yang perlu disalin (semua sudah terisi atau bulan lalu kosong).';
 		$this->json_ok($message, array('reload' => (bool) $copied));
 	}
 
-	protected function _tab($tab)
+	protected function _target_data($periode, array $entities)
 	{
-		return $tab === 'ba' ? 'ba' : 'toko';
-	}
-
-	protected function _target_data($periode, $type, array $entities)
-	{
-		$targets = $this->target_model->for_period($periode, $type);
-		$real    = $this->target_model->realization($periode, $type, array_keys($entities));
+		$targets = $this->target_model->for_period($periode);
+		$real    = $this->target_model->realization($periode, array_keys($entities));
 		return array('entities' => $entities, 'targets' => $targets, 'real' => $real, 'metrics' => Target_model::METRICS,
 			'summary' => $this->target_model->summary($entities, $targets, $real));
 	}
 
-	protected function _period_data($periode, $type)
+	protected function _period_data($periode)
 	{
 		$progress = Target_model::progress($periode);
 		$previous = Target_model::previous_month($periode);
-		return array('elapsed' => $progress['elapsed'], 'days_in' => $progress['days'], 'prev' => $previous, 'prev_count' => $this->target_model->count_in($previous, $type),
-			'counts' => array('toko' => $this->target_model->count_in($periode, 'toko'), 'ba' => $this->target_model->count_in($periode, 'ba')));
+		return array('elapsed' => $progress['elapsed'], 'days_in' => $progress['days'], 'prev' => $previous, 'prev_count' => $this->target_model->count_in($previous));
 	}
 }

@@ -51,7 +51,7 @@
 	// Simpan: kirim hanya baris yang berubah (semua KPI di baris itu)
 	form.addEventListener('submit', function (e) {
 		e.preventDefault();
-		var payload = { periode: form.periode.value, tab: form.tab.value };
+		var payload = { periode: form.periode.value };
 		changedRows().forEach(function (id) {
 			form.querySelectorAll('[data-entity="' + id + '"] input[data-m]').forEach(function (i) {
 				payload['rows[' + id + '][' + i.dataset.m + ']'] = i.value.trim();
@@ -80,7 +80,7 @@
 	var copyBtn = document.querySelector('[data-copy-prev]');
 	if (copyBtn) {
 		copyBtn.addEventListener('confirm:ok', function () {
-			api('target/salin', { periode: form.periode.value, tab: form.tab.value }).then(function (json) { handleResponse(json); });
+			api('target/salin', { periode: form.periode.value }).then(function (json) { handleResponse(json); });
 		});
 	}
 })();

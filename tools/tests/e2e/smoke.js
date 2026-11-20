@@ -59,10 +59,9 @@ const TLS = {
     await p.goto(B + '/performa');
     const names = (await p.$$eval('#perf-table tr[data-row]', rs => rs.map(r => r.dataset.vNama))).sort();
     ok(names.join(',') === bas.slice().sort().join(','), `${email}: Performa hanya BA ${kota} (${names.join(', ')})`);
-    const stores = await p.$$eval('#target-table [data-row]', rs => rs.length).catch(() => 0);
     await p.goto(B + '/target');
-    const nStores = await p.locator('#target-table [data-row]').count();
-    ok(String(nStores) === sql(`SELECT COUNT(*) FROM stores WHERE kota_id=${kid}`), `${email}: Target per toko = ${nStores} toko ${kota}`);
+    const nBa = await p.locator('#target-table [data-row]').count();
+    ok(nBa === bas.length, `${email}: Target per BA = ${nBa} BA ${kota} (tanpa target toko)`);
     const noVal = (await p.locator('#sidebar a[href*="validasi"]').count()) === 0 && (await p.request.get(B + '/validasi')).status() === 404;
     ok(noVal, `${email}: menu & halaman Validasi LogBook sudah tidak ada (LogBook langsung valid)`);
   }

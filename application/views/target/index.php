@@ -1,12 +1,11 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Input target / KPI bulanan per toko atau per BA + realisasi.
- * Variabel: $periode (Y-m-01), $type (toko|ba), $kota, $entities, $targets, $real, $metrics, $summary,
- *           $elapsed, $days_in, $prev, $prev_count, $counts, $cities
+ * Input target / KPI bulanan per BA + realisasi (target per toko ditiadakan — migrasi 057).
+ * Variabel: $periode (Y-m-01), $kota, $entities, $targets, $real, $metrics, $summary,
+ *           $elapsed, $days_in, $prev, $prev_count, $cities
  */
 $ym       = substr($periode, 0, 7);
-$is_toko  = $type === 'toko';
-$noun     = $is_toko ? 'toko' : 'BA';
+$noun     = 'BA';
 $time_pct = $days_in ? round($elapsed / $days_in * 100) : 0;
 // Nilai input: Rupiah pakai titik ribuan, persen tanpa nol berlebih, lainnya bilangan bulat
 $input_value = function ($m, $def, $v) {
@@ -14,8 +13,8 @@ $input_value = function ($m, $def, $v) {
 	if ( ! empty($def['currency'])) return number_format((float) $v, 0, ',', '.');
 	return $def['decimal'] ? rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.') : (string) $v;
 };
-$link     = function ($params) use ($ym, $type, $kota) {
-	return site_url('target').'?'.http_build_query(array_merge(array('periode' => $ym, 'tab' => $type, 'kota' => $kota ?: NULL), $params));
+$link     = function ($params) use ($ym, $kota) {
+	return site_url('target').'?'.http_build_query(array_merge(array('periode' => $ym, 'kota' => $kota ?: NULL), $params));
 };
 
 $actions = $prev_count
@@ -23,30 +22,22 @@ $actions = $prev_count
 	: '';
 ?>
 
-<?= page_header('Target & KPI', 'Target bulanan per toko & per BA. Kolom kosong = tanpa target untuk KPI itu.', $actions) ?>
+<?= page_header('Target & KPI', 'Target bulanan per Beauty Advisor. Kolom kosong = tanpa target untuk KPI itu.', $actions) ?>
 
-<!-- Periode, tab, filter -->
+<!-- Periode & filter -->
 <div class="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
 	<div class="flex flex-wrap items-center gap-2">
 		<form method="get" action="<?= site_url('target') ?>" class="flex items-center gap-1">
-			<input type="hidden" name="tab" value="<?= $type ?>">
 			<?php if ($kota): ?><input type="hidden" name="kota" value="<?= $kota ?>"><?php endif; ?>
 			<a href="<?= $link(array('periode' => date('Y-m', strtotime($periode.' -1 month')))) ?>" class="<?= UI_ICON_BTN ?> border border-line-200 bg-white" aria-label="Bulan sebelumnya"><?= icon('chevron-left', 'h-4 w-4') ?></a>
 			<label for="periode" class="sr-only">Periode</label>
 			<input id="periode" type="month" name="periode" value="<?= $ym ?>" class="<?= UI_FILTER ?> !w-44" data-autosubmit>
 			<a href="<?= $link(array('periode' => date('Y-m', strtotime($periode.' +1 month')))) ?>" class="<?= UI_ICON_BTN ?> border border-line-200 bg-white" aria-label="Bulan berikutnya"><?= icon('chevron-right', 'h-4 w-4') ?></a>
 		</form>
-		<div class="<?= UI_TABS ?>">
-			<?php foreach (array('toko' => 'Per Toko', 'ba' => 'Per BA') as $t => $label): ?>
-				<a href="<?= $link(array('tab' => $t)) ?>" class="<?= $type === $t ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $type === $t ? 'aria-current="page"' : '' ?>>
-					<?= $label ?> <span class="rounded-full px-1.5 text-xs tabular <?= $type === $t ? 'bg-brand-pink-50 text-accent-strong' : 'bg-line-200/70' ?>"><?= $counts[$t] ?></span>
-				</a>
-			<?php endforeach; ?>
-		</div>
 	</div>
 	<div class="flex flex-col gap-2 sm:flex-row">
 		<form method="get" action="<?= site_url('target') ?>">
-			<input type="hidden" name="periode" value="<?= $ym ?>"><input type="hidden" name="tab" value="<?= $type ?>">
+			<input type="hidden" name="periode" value="<?= $ym ?>">
 			<?php if ( ! $wilayah || count($wilayah['kota_ids']) > 1): // wilayah satu kota: filter kota tidak perlu ?>
 			<select name="kota" class="<?= UI_FILTER ?> sm:!w-44" data-autosubmit aria-label="Filter kota">
 				<option value="">Semua kota</option>
@@ -85,12 +76,11 @@ $actions = $prev_count
 
 <form class="<?= UI_CARD ?>" data-target-form data-noun="<?= html_escape($noun) ?>" action="<?= site_url('target/simpan') ?>" novalidate>
 	<input type="hidden" name="periode" value="<?= $ym ?>" data-keep>
-	<input type="hidden" name="tab" value="<?= $type ?>" data-keep>
 	<div class="<?= UI_TABLE_WRAP ?>">
 		<table data-matrix class="min-w-full text-sm" id="target-table">
 			<thead class="bg-paper">
 				<tr class="border-b border-line-200">
-					<th scope="col" class="<?= UI_TH ?> min-w-[14rem]"><?= $is_toko ? 'Toko' : 'Beauty Advisor' ?></th>
+					<th scope="col" class="<?= UI_TH ?> min-w-[14rem]">Beauty Advisor</th>
 					<?php foreach ($metrics as $m => $def): ?>
 						<th scope="col" class="<?= UI_TH ?> min-w-[9.5rem]"><?= $def['label'] ?><?= $def['unit'] === '%' ? ' (%)' : (! empty($def['currency']) ? ' (Rp)' : '') ?></th>
 					<?php endforeach; ?>
@@ -119,7 +109,7 @@ $actions = $prev_count
 					<tr class="hover:bg-paper/60" data-row data-entity="<?= $id ?>">
 						<td class="px-4 py-3 align-top">
 							<div class="flex items-center gap-3">
-								<?= $is_toko ? '<span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-line-100 text-ink-600">'.icon('store', 'h-4 w-4').'</span>' : avatar($e['nama']) ?>
+								<?= avatar($e['nama']) ?>
 								<div class="min-w-0">
 									<p class="truncate font-medium text-ink-900"><?= html_escape($e['nama']) ?></p>
 									<p class="truncate text-xs text-ink-600"><?= html_escape($e['sub']) ?></p>

@@ -130,7 +130,6 @@ class Master_model extends MY_Model {
 
 	public function delete($table, $id)
 	{
-		if ($table === 'stores') $this->db->where('store_id', (int) $id)->delete('kpi_targets');
 		return $this->db->where('id', (int) $id)->delete($table);
 	}
 
