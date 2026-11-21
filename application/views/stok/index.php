@@ -115,16 +115,16 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 		<?php if ($others): ?>
 		<details class="<?= UI_CARD ?> group" data-others-panel>
 			<summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
-				<span><span class="block text-base font-semibold text-ink-900">Perlu Diisi di Toko Lain <span class="ml-1 rounded-full bg-brand-peach-100 px-2 text-xs font-medium text-brand-peach-800"><?= count($others) ?></span></span><span class="block text-sm text-ink-600">Produk jual menipis / habis</span></span>
+				<span><span class="block text-base font-semibold text-ink-900">Perlu Diisi di Toko Lain <span class="ml-1 rounded-full bg-brand-peach-100 px-2 text-xs font-medium text-brand-peach-800"><?= count($others) ?></span></span><span class="block text-sm text-ink-600">Produk jual &amp; sample menipis / habis</span></span>
 				<?= icon('chevron-down', 'h-5 w-5 shrink-0 text-ink-500 transition-transform group-open:rotate-180') ?>
 			</summary>
 			<ul class="divide-y divide-line-100 border-t border-line-200">
 				<?php foreach ($others as $o): ?>
 					<li>
-						<a href="<?= site_url('stok').'?toko='.$o['store_id'] ?>" class="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-paper">
+						<a href="<?= site_url('stok').'?toko='.$o['store_id'].'&jenis='.$o['jenis'] ?>" class="flex items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-paper">
 							<span class="min-w-0">
 								<span class="block truncate font-medium text-ink-900"><?= html_escape($o['produk']) ?></span>
-								<span class="block truncate text-xs text-ink-600"><?= html_escape($o['toko']) ?></span>
+								<span class="block truncate text-xs text-ink-600"><?= $o['jenis'] === 'Sample' ? 'Sample · ' : '' ?><?= html_escape($o['toko']) ?></span>
 							</span>
 							<span class="flex shrink-0 items-center gap-2"><?= status_badge($o['stok'] <= 0 ? 'Habis' : 'Menipis') ?><span class="font-semibold tabular text-ink-900"><?= $o['stok'] ?></span></span>
 						</a>

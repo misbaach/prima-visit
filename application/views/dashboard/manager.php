@@ -90,7 +90,7 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 	<a href="#stok" class="group block p-4 transition-colors hover:bg-paper sm:p-5">
 		<p class="flex items-center justify-between text-sm font-medium text-ink-600">Stok menipis <?= icon('chevron-right', 'h-4 w-4 text-ink-500 group-hover:text-ink-900') ?></p>
 		<p class="mt-1.5 text-2xl font-semibold sm:mt-2 sm:text-3xl text-ink-900 tabular"><?= $kpi['low_stock_count'] ?> <span class="text-lg font-normal text-ink-600">item</span></p>
-		<p class="mt-1 text-sm text-ink-600">Produk jual di <?= $wilayah ? "toko wilayah Anda" : "semua toko" ?><?php if ($kpi['out_of_stock']): ?>, <span class="font-semibold text-red-700"><?= $kpi['out_of_stock'] ?> habis</span><?php endif; ?></p>
+		<p class="mt-1 text-sm text-ink-600">Produk jual &amp; sample di <?= $wilayah ? "toko wilayah Anda" : "semua toko" ?><?php if ($kpi['out_of_stock']): ?>, <span class="font-semibold text-red-700"><?= $kpi['out_of_stock'] ?> habis</span><?php endif; ?></p>
 	</a>
 </section>
 
@@ -176,18 +176,18 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 		<div class="flex items-center justify-between border-b border-line-200 px-5 py-4">
 			<div>
 				<h2 class="text-base font-semibold text-ink-900">Stok Menipis per Toko</h2>
-				<p class="text-sm text-ink-600">Produk jual ≤ batas minimum</p>
+				<p class="text-sm text-ink-600">Produk jual &amp; sample ≤ batas minimum</p>
 			</div>
 		</div>
 		<?php if ( ! $low_stock): ?>
-			<p class="px-5 py-6 text-center text-sm text-ink-600">Semua stok produk jual aman.</p>
+			<p class="px-5 py-6 text-center text-sm text-ink-600">Semua stok produk jual &amp; sample aman.</p>
 		<?php endif; ?>
 		<ul class="divide-y divide-line-100">
 			<?php foreach ($low_stock as $s): ?>
 				<li class="flex items-center gap-3 px-5 py-3">
 					<div class="min-w-0 flex-1">
 						<p class="truncate text-sm font-medium text-ink-900" title="<?= html_escape($s['produk']) ?>"><?= html_escape($s['produk']) ?></p>
-						<p class="truncate text-xs text-ink-600"><?= html_escape($s['toko']) ?> · sisa <span class="font-semibold tabular text-ink-700"><?= $s['stok'] ?></span> <?= html_escape($s['satuan']) ?></p>
+						<p class="truncate text-xs text-ink-600"><?= $s['jenis'] === 'Sample' ? 'Sample · ' : '' ?><?= html_escape($s['toko']) ?> · sisa <span class="font-semibold tabular text-ink-700"><?= $s['stok'] ?></span> <?= html_escape($s['satuan']) ?></p>
 					</div>
 					<?= status_badge($s['stok'] === 0 ? 'Habis' : 'Menipis') ?>
 				</li>

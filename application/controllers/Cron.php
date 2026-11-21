@@ -33,10 +33,10 @@ class Cron extends CI_Controller {
 	{
 		$low = $this->stock_model->low_stock();
 		if ( ! $low){
-			return $this->_out('Stok produk jual di semua toko aman.');
+			return $this->_out('Stok produk jual & sample di semua toko aman.');
 		}
 		foreach ($low as $s){
-			$msg = 'Stok menipis: '.$s['produk'].' di '.$s['toko'].' tersisa '.$s['stok'].' '.$s['satuan'].' (batas '.$s['min'].').';
+			$msg = 'Stok menipis ('.($s['jenis'] === 'Sample' ? 'sample' : 'produk jual').'): '.$s['produk'].' di '.$s['toko'].' tersisa '.$s['stok'].' '.$s['satuan'].' (batas '.$s['min'].').';
 			log_message('error', '[cek_stok] '.$msg);
 			$this->_out($msg);
 		}
