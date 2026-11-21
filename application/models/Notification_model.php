@@ -90,12 +90,15 @@ class Notification_model extends MY_Model {
 
 	/* ------------------------------------------------------------------ bentuk item */
 
+	/** Stok Produk Jual / Sample menipis atau habis; sample habis = tidak bisa dibagikan di LogBook */
 	protected function _stock_item(array $s)
 	{
-		$empty = $s['stok'] <= 0;
+		$empty  = $s['stok'] <= 0;
+		$sample = $s['jenis'] === 'Sample';
 		return array('key' => 'stock:'.$s['store_id'].':'.$s['produk_id'].':'.($empty ? 'habis' : 'menipis'), 'group' => 'info', 'waktu' => $s['diperbarui_pada'],
-			'icon' => 'warning', 'color' => $empty ? 'text-red-500' : 'text-brand-peach-600', 'url' => 'stok?jenis=Jual&toko='.$s['store_id'],
-			'html' => self::b($s['produk']).' di '.html_escape($s['toko']).' '.($empty ? 'habis.' : 'tinggal '.(int) $s['stok'].' '.html_escape($s['satuan']).'.'));
+			'icon' => 'warning', 'color' => $empty ? 'text-red-500' : 'text-brand-peach-600', 'url' => 'stok?jenis='.$s['jenis'].'&toko='.$s['store_id'],
+			'html' => ($sample ? 'Sample ' : '').self::b($s['produk']).' di '.html_escape($s['toko']).' '.($empty ? 'habis' : 'tinggal '.(int) $s['stok'].' '.html_escape($s['satuan']))
+				.($sample && $empty ? ' — belum bisa dibagikan, ajukan surat permohonan sample.' : '.'));
 	}
 
 	protected function _approval_item(array $r)

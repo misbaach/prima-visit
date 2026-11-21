@@ -69,8 +69,7 @@ const PIN = '4826';
   // ---------------------------------------------------------------- ekspedisi & no. resi diubah belakangan
   await sinta.fill('#ekspedisi-input', 'JNE');
   await sinta.fill('#resi-input', 'jne-998877');
-  await Promise.all([sinta.waitForResponse(r => /permohonan\/resi/.test(r.url())), sinta.click('[data-resi-form] button[type=submit]')]);
-  await sinta.waitForLoadState('networkidle'); await sinta.waitForTimeout(500);   // halaman dimuat ulang
+  await Promise.all([sinta.waitForNavigation({ waitUntil: 'load' }), sinta.click('[data-resi-form] button[type=submit]')]);   // sukses → halaman dimuat ulang; tunggu sampai selesai
   ok(req(a).endsWith('|JNE|JNE-998877'), 'MR mengubah nama ekspedisi & no. resi dari kartu Pengiriman');
   const x0 = await api(sinta, 'permohonan/resi/' + a, { ekspedisi: 'x'.repeat(61), no_resi: 'JNE-998877' });
   ok(!x0.ok && x0.errors && x0.errors.ekspedisi && req(a).endsWith('|JNE|JNE-998877'), 'Nama ekspedisi > 60 karakter ditolak');

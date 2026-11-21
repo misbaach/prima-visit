@@ -86,7 +86,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const ayuM = await login('ayu.ba@primaderma.id', { width: 390, height: 844 });
   await ayuM.goto(B + '/dashboard');
   const order = await ayuM.$$eval('[data-stok-group]', g => g.map(x => x.dataset.stokGroup).join(','));
-  ok(order === 'Tester,Jual', 'Urutan: "Kondisi tester" (tugas BA) dulu, lalu "Stok produk jual" (informasi)');
+  ok(order === 'Tester,Jual,Sample', 'Urutan: "Kondisi tester" (tugas BA) dulu, lalu "Stok produk jual" & "Stok sample" (informasi)');
   const total = +sql("SELECT COUNT(*) FROM products WHERE jenis='Tester' AND status_aktif=1");
   const checked = +sql(`SELECT COUNT(*) FROM tester_conditions tc JOIN products p ON p.id=tc.produk_id WHERE tc.store_id=${store} AND p.status_aktif=1 AND p.jenis='Tester'`);
   ok((await ayuM.textContent('[data-tester-progress]')).replace(/\s+/g, ' ').trim() === `Sudah dicek ${checked} dari ${total}`, `Progres jelas: "Sudah dicek ${checked} dari ${total}"`);

@@ -142,7 +142,7 @@
 		</section>
 		<?php endif; ?>
 
-		<!-- Stok toko aktif BA: (1) kondisi tester = tugas BA, (2) stok produk jual = informasi (diurus Admin) -->
+		<!-- Stok toko aktif BA: (1) kondisi tester = tugas BA, (2) stok produk jual & (3) sample = informasi -->
 		<section class="<?= UI_CARD ?>" data-stok-perhatian>
 			<div class="border-b border-line-200 px-5 py-4">
 				<h2 class="text-base font-semibold text-ink-900">Stok Toko</h2>
@@ -152,11 +152,9 @@
 				<p class="px-5 py-6 text-center text-sm text-ink-600">Belum ada data stok untuk toko ini.</p>
 			<?php else:
 				$tc = $stok['counts']['Tester'];
-				$jc = $stok['counts']['Jual'];
 				$t_total  = array_sum($tc);
 				$t_dicek  = $t_total - $tc['Belum dicek'];
 				$tg = $stok['groups']['Tester'];
-				$jg = $stok['groups']['Jual'];
 				$pill = 'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium tabular';
 			?>
 			<div class="divide-y divide-line-200">
@@ -199,35 +197,8 @@
 					<?php endif; ?>
 				</div>
 
-				<!-- 2. Stok produk jual (informasi; stok diurus Admin) -->
-				<div class="px-5 py-4" data-stok-group="Jual">
-					<div class="flex items-center justify-between gap-3">
-						<h3 class="flex items-center gap-2 text-sm font-semibold text-ink-900"><?= type_badge('Jual') ?> Stok produk jual</h3>
-						<span class="text-xs text-ink-600">info</span>
-					</div>
-					<p class="mt-2 flex flex-wrap gap-1.5" data-jual-counts>
-						<span class="<?= $pill ?> bg-brand-mint-50 text-brand-mint-800">Aman <?= $jc['Aman'] ?></span>
-						<span class="<?= $pill ?> <?= $jc['Menipis'] ? 'bg-brand-peach-100 text-brand-peach-800' : 'bg-line-100 text-ink-600' ?>">Menipis <?= $jc['Menipis'] ?></span>
-						<span class="<?= $pill ?> <?= $jc['Habis'] ? 'bg-red-50 text-red-700' : 'bg-line-100 text-ink-600' ?>">Habis <?= $jc['Habis'] ?></span>
-						<?php if ($jc['Belum diisi']): ?><span class="<?= $pill ?> bg-line-100 text-ink-600">Belum diisi <?= $jc['Belum diisi'] ?></span><?php endif; ?>
-					</p>
-					<?php if ( ! $jg['total']): ?>
-						<p class="mt-3 flex items-center gap-1.5 text-sm text-ink-700"><?= icon('check-circle', 'h-4 w-4 shrink-0 text-brand-mint-700') ?> Tidak ada produk jual yang menipis atau habis.</p>
-					<?php else: ?>
-						<ul class="mt-3 space-y-2">
-							<?php foreach ($jg['items'] as $s): ?>
-								<li class="flex items-center justify-between gap-3" data-stok-item>
-									<p class="min-w-0 truncate text-sm text-ink-900" title="<?= html_escape($s['nama_produk']) ?>"><?= html_escape(nama_ringkas($s['nama_produk'])) ?></p>
-									<span class="flex shrink-0 items-center gap-2"><?= status_badge($s['status']) ?><span class="w-8 text-right text-sm font-semibold tabular text-ink-900"><?= max(0, $s['stok']) ?></span></span>
-								</li>
-							<?php endforeach; ?>
-						</ul>
-						<?php if ($jg['total'] > count($jg['items'])): ?>
-							<a href="<?= site_url('stok').'?jenis=Jual&status=perhatian' ?>" class="mt-1 inline-flex min-h-11 lg:min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat semua (<?= $jg['total'] ?>) <?= icon('chevron-right', 'h-4 w-4') ?></a>
-						<?php endif; ?>
-					<?php endif; ?>
-					<p class="mt-3 rounded-md bg-paper px-3 py-2 text-xs text-ink-600">Stok diisi Admin. Produk yang habis tidak bisa dicatat sebagai pembelian di LogBook<?= $jg['total'] ? ' — butuh tambahan? <a href="'.site_url('permohonan/buat').'" class="font-medium text-accent-strong underline-offset-2 hover:underline">Ajukan permohonan</a>' : '' ?>.</p>
-				</div>
+				<!-- 2–3. Stok produk jual & sample (informasi; menipis = stok ≤ batas minimum) -->
+				<?php foreach (array('Jual', 'Sample') as $jenis) $this->load->view('dashboard/_stok_jenis', array('jenis' => $jenis, 'c' => $stok['counts'][$jenis], 'g' => $stok['groups'][$jenis], 'pill' => $pill)); ?>
 			</div>
 			<?php endif; ?>
 			<div class="border-t border-line-200 px-5 py-3">

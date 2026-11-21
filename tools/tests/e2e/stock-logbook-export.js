@@ -265,8 +265,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ba.goto(B + '/dashboard');
   const groups = await ba.$$eval('[data-stok-group]', gs => gs.map(g => ({ j: g.dataset.stokGroup, n: g.querySelectorAll('[data-stok-item]').length })));
   const dashQty = await ba.$$eval('[data-stok-group=Tester] [data-stok-item]', li => li.filter(x => /pcs/.test(x.textContent)).length);
-  ok(groups.map(g => g.j).join() === 'Tester,Jual' && groups.every(g => g.n <= 3) && dashQty === 0,
-    'Dashboard BA: 2 bagian (Kondisi tester dulu, lalu Stok produk jual; maks. 3), tester tanpa angka stok');
+  ok(groups.map(g => g.j).join() === 'Tester,Jual,Sample' && groups.every(g => g.n <= 3) && dashQty === 0,
+    'Dashboard BA: 3 bagian (Kondisi tester dulu, lalu Stok produk jual & sample; maks. 3), tester tanpa angka stok');
 
   const approved = sql("SELECT id FROM stock_requests WHERE ba_id=10 AND status='Disetujui' LIMIT 1");
   await ba.goto(B + '/permohonan/lihat/' + approved);

@@ -119,13 +119,13 @@ class Stock_model extends MY_Model {
 	}
 
 	/**
-	 * @return array('groups' => array('Jual'|'Tester' => array('items' => [...], 'total' => n)), 'tester_belum_dicek' => n, 'ada_produk' => bool,
-	 *               'counts' => array('Tester' => array(Baik, Kurang baik, Belum dicek => n), 'Jual' => array(Aman, Menipis, Habis, Belum diisi => n)))
+	 * @return array('groups' => array('Jual'|'Sample'|'Tester' => array('items' => [...], 'total' => n)), 'tester_belum_dicek' => n, 'ada_produk' => bool,
+	 *               'counts' => array('Tester' => array(Baik, Kurang baik, Belum dicek => n), 'Jual'|'Sample' => array(Aman, Menipis, Habis, Belum diisi => n)))
 	 */
 	public function attention($store_id, $limit = 3)
 	{
-		$items  = $this->store_items($store_id, array('Jual', 'Tester'));
-		$groups = array('Jual' => array(), 'Tester' => array());
+		$items  = $this->store_items($store_id);
+		$groups = array('Jual' => array(), 'Sample' => array(), 'Tester' => array());
 		foreach ($items as $item){
 			if ($item['perhatian']) $groups[$item['jenis']][] = $item;
 		}
@@ -147,7 +147,8 @@ class Stock_model extends MY_Model {
 
 	protected function _status_counts(array $items)
 	{
-		$counts = array('Tester' => array('Baik' => 0, 'Kurang baik' => 0, 'Belum dicek' => 0), 'Jual' => array('Aman' => 0, 'Menipis' => 0, 'Habis' => 0, 'Belum diisi' => 0));
+		$stock  = array('Aman' => 0, 'Menipis' => 0, 'Habis' => 0, 'Belum diisi' => 0);
+		$counts = array('Tester' => array('Baik' => 0, 'Kurang baik' => 0, 'Belum dicek' => 0), 'Jual' => $stock, 'Sample' => $stock);
 		foreach ($items as $item){
 			if (isset($counts[$item['jenis']][$item['status']])) $counts[$item['jenis']][$item['status']]++;
 		}
@@ -169,6 +170,8 @@ class Stock_model extends MY_Model {
 	}
 
 	/**
+	 * Produk Jual & Sample yang stoknya ≤ batas minimum di toko aktif (cakupan wilayah pemakai); toko yang belum pernah
+	 * punya catatan stok produk itu ("Belum diisi") tidak ikut.
 	 * @param int[]|NULL $store_ids
 	 */
 	public function low_stock($store_ids = NULL, $limit = NULL)
@@ -185,7 +188,7 @@ class Stock_model extends MY_Model {
 	{
 		$this->db->select('STRAIGHT_JOIN p.id AS produk_id, p.nama_produk AS produk, p.jenis, p.satuan, p.batas_stok_minimum AS min, s.id AS store_id, s.nama_toko AS toko, ss.stok, ss.diperbarui_pada', FALSE)
 			->from('store_stocks ss')->join('stores s', 's.id = ss.store_id')->join('products p', 'p.id = ss.produk_id')
-			->where(array('s.status_aktif' => 1, 'p.status_aktif' => 1, 'p.jenis' => self::STOCKED_TYPE))
+			->where(array('s.status_aktif' => 1, 'p.status_aktif' => 1))->where_in('p.jenis', self::STOCKED_TYPES)
 			->where('ss.stok <= p.batas_stok_minimum', NULL, FALSE);
 		$this->where_kota('s.kota_id');
 	}
