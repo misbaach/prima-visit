@@ -1,5 +1,5 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
-/** Variabel: $stores, $store_id, $products (Tester|Sample|Jual => [id, kode, nama, satuan] — kode hanya untuk Jual), $stok (store_id => produk_id => stok produk jual & sample), $my_ttd (data URI tanda tangan BA | NULL), $tanpa_tl (kota BA belum punya Team Leader → langsung Manager Retail) */
+/** Variabel: $stores, $store_id, $prefill (isi otomatis dari stok menipis: produk_id, jumlah, stok, min), $isi (Jual|Sample|NULL), $keperluan, $products (Tester|Sample|Jual => [id, kode, nama, satuan] — kode hanya untuk Jual), $stok (store_id => produk_id => stok produk jual & sample), $my_ttd (data URI tanda tangan BA | NULL), $tanpa_tl (kota BA belum punya Team Leader → langsung Manager Retail) */
 $groups = array(
 	'Tester' => array('label' => 'Tester', 'hint' => 'Produk tester untuk dicobakan ke customer di toko. Tiap tester: pilih alasannya dan foto wadah tester lamanya.'),
 	'Sample' => array('label' => 'Sample', 'hint' => 'Sachet sample untuk dibagikan ke customer — stok saat ini ikut ditampilkan.'),
@@ -14,6 +14,12 @@ $groups = array(
 	<section class="<?= UI_CARD ?>"><?= empty_state('Belum ada toko di kota tugas Anda', 'Hubungi Admin untuk mengatur kota tugas dan toko.', 'store') ?></section>
 <?php else: ?>
 <form action="<?= site_url('permohonan/simpan') ?>" data-ajax-form data-reset="false" data-request-form data-guard-unsaved novalidate class="space-y-6">
+	<?php if ($prefill): $what = $isi === 'Sample' ? 'sample' : 'produk jual'; ?>
+		<div class="flex gap-3 rounded-lg border border-brand-peach-200 bg-brand-peach-50 p-4 text-sm text-brand-peach-900" role="status" data-prefill-info>
+			<?= icon('info', 'h-5 w-5 shrink-0') ?>
+			<p><b class="font-semibold"><?= count($prefill) ?> <?= $what ?> yang menipis / habis sudah diisikan.</b> Jumlah usulan mengisi kembali sampai <?= Stock_model::RESTOCK_FACTOR ?>× batas minimum — periksa, ubah, atau hapus bila perlu, lalu lengkapi lampirannya.</p>
+		</div>
+	<?php endif; ?>
 	<section class="<?= UI_CARD ?> p-5">
 		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 			<div data-field>
@@ -22,11 +28,11 @@ $groups = array(
 					<option value="">Pilih toko</option>
 					<?php foreach ($stores as $s): ?><option value="<?= $s['id'] ?>" <?= $store_id === $s['id'] ? 'selected' : '' ?>><?= html_escape($s['nama_toko'].' — '.$s['nama_retailer']) ?></option><?php endforeach; ?>
 				</select>
-				<?php if ($store_id): ?><p class="mt-1 text-xs text-ink-600">Otomatis terisi toko aktif Anda.</p><?php endif; ?>
+				<?php if ($store_id): ?><p class="mt-1 text-xs text-ink-600"><?= $prefill ? 'Toko yang stoknya menipis / habis.' : 'Otomatis terisi toko aktif Anda.' ?></p><?php endif; ?>
 			</div>
 			<div data-field class="sm:col-span-2">
 				<label for="rq-need" class="<?= UI_LABEL ?>">Keperluan <span class="text-red-600">*</span></label>
-				<textarea id="rq-need" name="keperluan" rows="3" required minlength="10" maxlength="1000" class="<?= UI_INPUT ?>" placeholder="Mis. Stok sample sunscreen habis, banyak customer meminta untuk dicoba sebelum membeli."></textarea>
+				<textarea id="rq-need" name="keperluan" rows="3" required minlength="10" maxlength="1000" class="<?= UI_INPUT ?>" placeholder="Mis. Stok sample sunscreen habis, banyak customer meminta untuk dicoba sebelum membeli."><?= html_escape($keperluan) ?></textarea>
 			</div>
 		</div>
 	</section>
@@ -154,7 +160,8 @@ $groups = array(
 	</div>
 </template>
 
-<?= page_data('permohonan-buat-data', array('products' => $products, 'stok' => $stok, 'hasSign' => (bool) $my_ttd, 'signedButtonClass' => UI_BTN.' shrink-0')) ?>
+<?= page_data('permohonan-buat-data', array('products' => $products, 'stok' => $stok, 'hasSign' => (bool) $my_ttd, 'signedButtonClass' => UI_BTN.' shrink-0',
+	'prefill' => array('jenis' => $isi, 'items' => array_map(function ($l) { return array('id' => (int) $l['produk_id'], 'qty' => (int) $l['jumlah']); }, $prefill)))) ?>
 <?= page_script('photo-input') ?>
 <?= page_script('permohonan-buat') ?>
 <?php endif; ?>

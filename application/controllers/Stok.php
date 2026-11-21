@@ -266,6 +266,7 @@ class Stok extends MY_Controller {
 			'summary'   => $this->stock_model->summarize($items),
 			'moves'     => $this->_moves($store_id),
 			'others'    => $this->stock_model->low_stock(array_diff(array_keys($stores), array($store_id)), 8),
+			'restock'   => $this->can('permohonan.create') ? array('Jual' => count(Stock_model::restock($items, 'Jual')), 'Sample' => count(Stock_model::restock($items, 'Sample'))) : array(),   // tombol "Ajukan surat" (BA)
 		);
 	}
 

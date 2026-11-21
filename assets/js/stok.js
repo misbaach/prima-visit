@@ -49,6 +49,8 @@
 			b.setAttribute('aria-pressed', on ? 'true' : 'false');
 			b.querySelector('[data-count]').textContent = all.filter(function (r) { return matches(r, v, '', state.q); }).length;
 		});
+		// Ajukan surat dari stok menipis (BA): hanya untuk jenis aktif
+		chipsBox.querySelectorAll('[data-restock]').forEach(function (r) { r.classList.toggle('hidden', r.dataset.restock !== state.jenis); });
 		// Status: hanya grup milik jenis aktif
 		chipsBox.querySelectorAll('[data-status-group]').forEach(function (g) {
 			var mine = g.dataset.statusGroup === state.jenis;

@@ -84,7 +84,8 @@ document.addEventListener("DOMContentLoaded", function () {
 			form.querySelectorAll('[data-group="' + key + '"] [data-item]').forEach(stockNote);
 		});
 	});
-	function addRow(key) {
+	/** @param {string} key  @param {number} [pid] produk terisi otomatis  @param {number} [qty] */
+	function addRow(key, pid, qty) {
 		var group = form.querySelector('[data-group="' + key + '"]');
 		var row = tpl.content.firstElementChild.cloneNode(true);
 		var i = seq++;
@@ -104,8 +105,9 @@ document.addEventListener("DOMContentLoaded", function () {
 		row.querySelector('[data-qty]').name = 'items[' + i + '][jumlah]';
 		row.querySelector('[data-note]').name = 'items[' + i + '][catatan]';
 		group.querySelector('[data-rows]').appendChild(row);
+		if (pid) { sel.value = String(pid); row.querySelector('[data-qty]').value = qty || 1; stockNote(row); }
 		refresh();
-		sel.focus();
+		if (!pid) sel.focus();
 	}
 
 	form.addEventListener('click', function (e) {
@@ -116,10 +118,12 @@ document.addEventListener("DOMContentLoaded", function () {
 	});
 	form.addEventListener('change', function (e) {
 		refresh();
-		var row = e.target.closest && e.target.closest('[data-group="Jual"] [data-item]');
+		var row = e.target.closest && e.target.closest('[data-group="Jual"] [data-item], [data-group="Sample"] [data-item]');
 		if (row && e.target.matches('[data-product]')) stockNote(row);
 	});
 	form.addEventListener('input', function (e) { if (e.target.matches('[data-qty]')) refresh(); });
+	// Isi otomatis dari Stok Toko / dashboard (?isi=Jual|Sample): produk menipis / habis + jumlah usulan
+	if (DATA.prefill.jenis) DATA.prefill.items.forEach(function (it) { addRow(DATA.prefill.jenis, it.id, it.qty); });
 	form.addEventListener('ajax:before', function (e) {
 		if (!form.querySelector('[data-item]')) { e.preventDefault(); showToast('Tambahkan minimal satu produk yang diminta.', true); return; }
 		if (photoBusy(form)) { e.preventDefault(); showToast('Tunggu sebentar, foto lampiran masih diproses.', true); return; }

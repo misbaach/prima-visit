@@ -45,7 +45,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(grp === 'Tester,Jual,Sample' && m && m[2] === cnt('ss.stok > 0 AND ss.stok <= p.batas_stok_minimum') && m[3] === cnt('ss.stok <= 0'), `Dashboard BA: bagian "Stok sample" (${sc.trim()})`);
   const items = await ayu.$$eval('[data-stok-group=Sample] [data-stok-item]', li => li.map(x => x.textContent.replace(/\s+/g, ' ')));
   ok(items.length <= 3 && items.some(t => t.includes(short(S1)) && /Habis/.test(t)), 'Dashboard BA: sample habis tampil paling atas (maks. 3)');
-  ok(/Sample yang habis tidak bisa dibagikan di LogBook/.test(await ayu.textContent('[data-stok-group=Sample]')) && await ayu.locator('[data-stok-group=Sample] a[href$="permohonan/buat"]').count() === 1, 'Dashboard BA: penjelasan + tautan "Ajukan permohonan sample"');
+  ok(/Sample yang habis tidak bisa dibagikan di LogBook/.test(await ayu.textContent('[data-stok-group=Sample]')) && await ayu.locator('[data-stok-group=Sample] a[href*="permohonan/buat?toko="][href$="isi=Sample"]').count() === 1, 'Dashboard BA: penjelasan + tautan "Ajukan permohonan sample"');
   await ayu.evaluate(AXE);
   const v = await ayu.evaluate(async () => (await axe.run('[data-stok-perhatian]', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(x => x.id));
   ok(v.length === 0, 'axe kartu Stok Toko dashboard BA: ' + (v.join(', ') || '0 pelanggaran'));

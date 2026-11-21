@@ -84,6 +84,12 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 					<?php endforeach; ?>
 				</div>
 			<?php endforeach; ?>
+			<?php foreach (array('Jual' => 'produk jual', 'Sample' => 'sample') as $j => $what): if (empty($restock[$j])) continue; ?>
+				<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-brand-peach-50 px-3 py-2 text-sm text-brand-peach-900 <?= $filter['jenis'] === $j ? '' : 'hidden' ?>" data-restock="<?= $j ?>">
+					<p class="flex items-center gap-2"><?= icon('warning', 'h-4 w-4 shrink-0') ?> <span><b class="font-semibold tabular"><?= $restock[$j] ?></b> <?= $what ?> menipis / habis di toko ini.</span></p>
+					<a href="<?= site_url('permohonan/buat').'?toko='.$store['id'].'&isi='.$j ?>" class="<?= UI_BTN_PRIMARY ?> !min-h-10" data-restock-link><?= icon('document', 'h-4 w-4') ?> Ajukan surat</a>
+				</div>
+			<?php endforeach; ?>
 			<div class="flex min-h-[32px] flex-wrap items-center justify-between gap-2 text-sm">
 				<p class="text-ink-600" data-result role="status"></p>
 				<button type="button" class="hidden min-h-11 lg:min-h-9 items-center gap-1 rounded-md px-2 font-medium text-accent-strong hover:bg-brand-pink-50 hover:text-brand-pink-800" data-filter-clear><?= icon('x', 'h-4 w-4') ?> Hapus filter</button>
