@@ -198,7 +198,7 @@
 				</div>
 
 				<!-- 2–3. Stok produk jual & sample (informasi; menipis = stok ≤ batas minimum) -->
-				<?php foreach (array('Jual', 'Sample') as $jenis) $this->load->view('dashboard/_stok_jenis', array('jenis' => $jenis, 'c' => $stok['counts'][$jenis], 'g' => $stok['groups'][$jenis], 'pill' => $pill)); ?>
+				<?php foreach (array('Jual', 'Sample') as $jenis) $this->load->view('dashboard/_stok_jenis', array('jenis' => $jenis, 'c' => $stok['counts'][$jenis], 'g' => $stok['groups'][$jenis], 'pill' => $pill, 'store_id' => $store['id'])); ?>
 			</div>
 			<?php endif; ?>
 			<div class="border-t border-line-200 px-5 py-3">

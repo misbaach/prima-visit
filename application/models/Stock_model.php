@@ -10,6 +10,8 @@ class Stock_model extends MY_Model {
 	const STOCKED_TYPE = 'Jual';
 	/** Jenis yang punya stok per toko: Produk Jual & Sample (fitur 4); Tester hanya dicatat kondisinya */
 	const STOCKED_TYPES = array('Jual', 'Sample');
+	/** Usulan jumlah surat dari stok menipis: isi kembali sampai sekian × batas minimum (Permohonan::buat?isi=) */
+	const RESTOCK_FACTOR = 2;
 	const INBOUND    = 'Penambahan Manual';
 	const STOCK_TAKE = 'Stok Opname';
 	/** Penyesuaian Admin (migrasi 048): isi stok sebenarnya + alasan wajib — pengganti Barang masuk manual & Stok opname Admin */
@@ -167,6 +169,20 @@ class Stock_model extends MY_Model {
 				'stok' => $item['stok'], 'min' => $item['batas_stok_minimum'], 'harga' => $item['harga'] !== NULL ? (int) $item['harga'] : NULL, 'foto' => product_photo_url($item));
 		}
 		return $options;
+	}
+
+	/**
+	 * Produk Jual / Sample yang menipis / habis di toko ini + jumlah usulan untuk surat permohonan ("Belum diisi" tidak ikut)
+	 * @param array  $items store_items()
+	 * @param string $jenis Jual | Sample
+	 * @return array list produk_id, jumlah, stok, min
+	 */
+	public static function restock(array $items, $jenis)
+	{
+		$low = array_filter($items, function ($i) use ($jenis) { return $i['jenis'] === $jenis && in_array($i['status'], array('Menipis', 'Habis'), TRUE); });
+		return array_values(array_map(function ($i) {
+			return array('produk_id' => $i['id'], 'jumlah' => max(1, self::RESTOCK_FACTOR * $i['batas_stok_minimum'] - max(0, $i['stok'])), 'stok' => $i['stok'], 'min' => $i['batas_stok_minimum']);
+		}, $low));
 	}
 
 	/**

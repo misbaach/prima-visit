@@ -233,15 +233,30 @@ class Permohonan extends MY_Controller {
 	protected function _form_data()
 	{
 		$stores = $this->user['kota_id'] ? $this->master_model->stores(TRUE, $this->user['kota_id']) : array();
-		$last   = $this->visit_model->active_store_id($this->user['id']); // bawaan: toko aktif BA
 		return array(
 			'stores'   => $stores,
-			'store_id' => isset($stores[$last]) ? $last : 0,
 			'products' => $this->stock_request_model->product_options(),
 			'stok'     => $this->stock_model->stock_map(array_column($stores, 'id')),
 			'my_ttd'   => $this->signature->url($this->user['tanda_tangan_url']),
 			'tanpa_tl' => ! $this->request_approval_model->has_team_leader($this->user['kota_id']),
-		);
+		) + $this->_prefill($stores);
+	}
+
+	/**
+	 * Toko bawaan (?toko= di kota tugas, selain itu toko aktif BA) + isi otomatis dari Stok Toko / dashboard (?isi=Jual|Sample):
+	 * produk yang menipis / habis di toko itu dengan jumlah usulan, dan teks keperluan
+	 * @return array store_id, prefill (list produk_id, jumlah, stok, min), isi (Jual|Sample|NULL), keperluan
+	 */
+	protected function _prefill(array $stores)
+	{
+		$asked = (int) $this->input->get('toko');
+		$store = isset($stores[$asked]) ? $asked : (int) $this->visit_model->active_store_id($this->user['id']);
+		$store = isset($stores[$store]) ? $store : 0;
+		$isi   = in_array($this->input->get('isi'), Stock_model::STOCKED_TYPES, TRUE) && $store ? $this->input->get('isi') : NULL;
+		$lines = $isi ? Stock_model::restock($this->stock_model->store_items($store, array($isi)), $isi) : array();
+		$what  = $isi === 'Sample' ? 'sample' : 'produk jual';
+		return array('store_id' => $store, 'prefill' => $lines, 'isi' => $lines ? $isi : NULL,
+			'keperluan' => $lines ? 'Isi ulang stok '.$what.' yang menipis / habis di '.$stores[$store]['nama_toko'].' ('.count($lines).' produk).' : '');
 	}
 
 	protected function _detail_data(array $request)

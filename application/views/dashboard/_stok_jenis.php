@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Dashboard BA → Stok Toko: ringkasan stok Produk Jual atau Sample di toko aktif (informasi; menipis = stok ≤ batas minimum).
- * Variabel: $jenis ('Jual' | 'Sample'), $c (Stock_model::attention counts[jenis]), $g (groups[jenis]: items, total), $pill (kelas label)
+ * Variabel: $jenis ('Jual' | 'Sample'), $c (Stock_model::attention counts[jenis]), $g (groups[jenis]: items, total), $pill (kelas label), $store_id (toko aktif)
  */
 $info = $jenis === 'Sample'
 	? array('title' => 'Stok sample', 'empty' => 'Tidak ada sample yang menipis atau habis.',
@@ -35,5 +35,5 @@ $info = $jenis === 'Sample'
 			<a href="<?= site_url('stok').'?jenis='.$jenis.'&status=perhatian' ?>" class="mt-1 inline-flex min-h-11 lg:min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat semua (<?= $g['total'] ?>) <?= icon('chevron-right', 'h-4 w-4') ?></a>
 		<?php endif; ?>
 	<?php endif; ?>
-	<p class="mt-3 rounded-md bg-paper px-3 py-2 text-xs text-ink-600"><?= $info['note'] ?><?= $g['total'] ? ' — butuh tambahan? <a href="'.site_url('permohonan/buat').'" class="font-medium text-accent-strong underline-offset-2 hover:underline">'.$info['ask'].'</a>' : '' ?>.</p>
+	<p class="mt-3 rounded-md bg-paper px-3 py-2 text-xs text-ink-600"><?= $info['note'] ?><?= $g['total'] ? ' — butuh tambahan? <a href="'.site_url('permohonan/buat').'?toko='.(int) $store_id.'&amp;isi='.$jenis.'" class="font-medium text-accent-strong underline-offset-2 hover:underline">'.$info['ask'].'</a>' : '' ?>.</p>
 </div>
