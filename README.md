@@ -187,8 +187,10 @@ docs/            FITUR.md (aturan bisnis), OPERASIONAL.md (deploy, backup, troub
 
 | Role | Wilayah |
 |---|---|
-| TL, MR berkota | Kota tugasnya |
-| MR tanpa kota, Admin | Semua (`NULL`) |
+| Pemegang permission `wilayah.nasional` (bawaan: Admin & Manager Retail, migrasi 059) | Semua (`NULL`) — satu sumber keputusan: `User_model::is_nationwide()` |
+| TL | Kota-kota tugasnya (`user_cities`) |
+| MR / role lain tanpa `wilayah.nasional` | Kota tugasnya; **tanpa kota = tidak ada data** (fail-closed, bukan "semua kota") |
+| BA | Tidak dibatasi wilayah — data dibatasi per akun (`scope_ba`) |
 | MR di halaman pemantauan BA | Hanya kota yang belum punya TL aktif (`protected $ba_monitoring = TRUE` di controller) |
 
 ---

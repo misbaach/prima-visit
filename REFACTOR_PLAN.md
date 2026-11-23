@@ -97,24 +97,31 @@ Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja
 
 > **Disesuaikan dengan D1 (MR memegang semua kota).** Akses nasional tidak lagi disimpulkan dari "kota kosong", tetapi dari permission eksplisit `wilayah.nasional` yang dimiliki role Admin & Manager Retail. Admin tetap bisa mencabutnya per akun lewat halaman Permission (mis. MR khusus satu kota → wilayahnya kota itu). Akun demo `sinta.mr` & `rina.admin` (keduanya tanpa kota) tetap nasional, jadi `compare` seharusnya bersih.
 
-- [ ] 1.1 **Tulis test dulu, dan pastikan test itu GAGAL di kode lama.** Buat suite E2E baru `tools/tests/e2e/wilayah-fail-closed.js` dengan pola yang sama seperti `tools/tests/e2e/smoke.js`:
+- [x] 1.1 **Tulis test dulu, dan pastikan test itu GAGAL di kode lama.** Buat suite E2E baru `tools/tests/e2e/wilayah-fail-closed.js` dengan pola yang sama seperti `tools/tests/e2e/smoke.js`:
   - Lewat SQL (`env.sql()`), buat akun `manager_retail` dengan `kota_id = NULL` **dan cabut `wilayah.nasional`-nya** (pengecualian di `user_permissions`).
   - Login dengan akun itu, lalu pastikan daftar customer, daftar LogBook, dan stok **kosong**, serta detail customer dari kota mana pun menghasilkan 404.
   - Pastikan juga `sinta.mr` (dengan `wilayah.nasional`) tetap melihat data semua kota, dan MR berkota tanpa `wilayah.nasional` hanya melihat kotanya.
   - Jalankan suite ini dan catat bahwa bagian fail-closed FAIL di kode lama. Commit test-nya.
-- [ ] 1.2 Permission baru `wilayah.nasional` ("Melihat data semua kota") di `config/access.php` untuk role `admin` (otomatis) dan `manager_retail`, plus migrasi baru (nomor kosong berikutnya) yang menambah baris `permissions` & `role_permissions` untuk kedua role itu.
-- [ ] 1.3 Tambahkan method publik `User_model::is_nationwide(array $user, array $perms)` yang mengembalikan `TRUE` **hanya** bila `wilayah.nasional` ada di permission efektif akun itu. Satu tempat ini menjadi satu-satunya keputusan "boleh melihat semua kota". Sesuaikan pemanggil `region_city_ids()` agar mengoper permission efektif.
-- [ ] 1.4 Ubah `region_city_ids()`:
+- [x] 1.2 Permission baru `wilayah.nasional` ("Melihat data semua kota") di `config/access.php` untuk role `admin` (otomatis) dan `manager_retail`, plus migrasi baru (nomor kosong berikutnya) yang menambah baris `permissions` & `role_permissions` untuk kedua role itu.
+- [x] 1.3 Tambahkan method publik `User_model::is_nationwide(array $user, array $perms)` yang mengembalikan `TRUE` **hanya** bila `wilayah.nasional` ada di permission efektif akun itu. Satu tempat ini menjadi satu-satunya keputusan "boleh melihat semua kota". Sesuaikan pemanggil `region_city_ids()` agar mengoper permission efektif.
+- [x] 1.4 Ubah `region_city_ids()`:
   - `is_nationwide` → `NULL` (semua kota).
   - `tl` → `$user['kota_ids']` (tidak berubah; array kosong sudah fail-closed).
   - `manager_retail` tanpa `wilayah.nasional` → `$user['kota_id'] ? array($user['kota_id']) : array()`. **Array kosong, bukan `NULL`.**
   - **`ba` → tetap `NULL`.** Data BA dibatasi lewat `scope_ba` (user id) di setiap query, bukan lewat wilayah. Jangan ubah perilaku BA di langkah ini.
   - Role lain tanpa `wilayah.nasional` → `array()`.
-- [ ] 1.5 Periksa `ba_city_ids()` → `cities_without_team_leader(...)`: MR nasional = semua kota tanpa TL (seperti sekarang); `array()` → `where_in(..., array(0))`, hasilnya kosong. **Jangan** ubah method itu.
-- [ ] 1.6 Perbarui tabel "Batas wilayah" di `README.md`: akses nasional = permission `wilayah.nasional`; "kota kosong" tidak lagi berarti semua kota.
-- [ ] 1.7 Jalankan suite 1.1 dan pastikan sekarang PASS. Lalu jalankan gerbang lengkap.
+- [x] 1.5 Periksa `ba_city_ids()` → `cities_without_team_leader(...)`: MR nasional = semua kota tanpa TL (seperti sekarang); `array()` → `where_in(..., array(0))`, hasilnya kosong. **Jangan** ubah method itu.
+- [x] 1.6 Perbarui tabel "Batas wilayah" di `README.md`: akses nasional = permission `wilayah.nasional`; "kota kosong" tidak lagi berarti semua kota.
+- [x] 1.7 Jalankan suite 1.1 dan pastikan sekarang PASS. Lalu jalankan gerbang lengkap.
 
 **Perubahan perilaku yang disengaja:** hanya untuk akun tanpa `wilayah.nasional` dan tanpa kota (sekarang tidak melihat data apa pun), serta MR berkota yang memegang `wilayah.nasional` (sekarang nasional, sesuai D1). Akun demo seharusnya tidak terpengaruh. Kalau `compare` menunjukkan perbedaan pada akun demo, STOP dan laporkan.
+
+**Catatan pelaksanaan (23 Nov 2026):**
+- `is_nationwide()` dibuat `static` dan hanya menerima permission efektif (`array $perms`), karena data akun tidak dipakai.
+- Uji 1.1 memakai halaman yang memang berwilayah (surat permohonan, Riwayat LogBook, Data Master Toko, detail surat). Data Customer tidak dipakai karena memang nasional untuk semua peran (keputusan pengguna).
+- Role selain TL & BA tanpa `wilayah.nasional` memakai kota tugasnya (kosong → `array()`), sama seperti MR.
+- Belum diubah (di luar akses data): `Request_approval_model::_covers()` masih menganggap MR tanpa kota sebagai penerima surat semua kota untuk baris "Kepada:". Tinjau bersama Langkah 2.
+- Migrasi: `059_wilayah_nasional.php`; database laptop sudah versi 59.
 
 **Commit:** `test: akun tanpa wilayah.nasional & tanpa kota tidak melihat data` → `feat(wilayah): permission wilayah.nasional untuk Admin & MR` → `fix(wilayah): kota kosong tidak lagi berarti semua kota (F1)`
 

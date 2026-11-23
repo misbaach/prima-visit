@@ -82,16 +82,28 @@ class User_model extends MY_Model {
 		return array_map(function ($row) { unset($row['kata_sandi']); return $this->_cast($row); }, $rows);
 	}
 
-	public function region_city_ids(array $user)
+	/** Satu-satunya keputusan "boleh melihat semua kota": permission wilayah.nasional (Admin & MR bawaan, migrasi 059) */
+	public static function is_nationwide(array $perms)
 	{
-		if ($user['role'] === 'tl') return $user['kota_ids'];   // bisa lebih dari satu kota (migrasi 042)
-		if ($user['role'] === 'manager_retail' && $user['kota_id']) return array($user['kota_id']);
-		return NULL;
+		return in_array('wilayah.nasional', $perms, TRUE);
 	}
 
-	public function ba_city_ids(array $user)
+	/**
+	 * Kota yang boleh diakses (NULL = semua). Fail-closed (F1): kota tugas kosong tidak lagi berarti semua kota —
+	 * tanpa wilayah.nasional & tanpa kota → array() (tidak ada data). BA dibatasi per akun (scope_ba), bukan per wilayah.
+	 * @param array $perms permission efektif (Permission_model::effective)
+	 */
+	public function region_city_ids(array $user, array $perms)
 	{
-		$region = $this->region_city_ids($user);
+		if (self::is_nationwide($perms)) return NULL;
+		if ($user['role'] === 'tl') return $user['kota_ids'];   // bisa lebih dari satu kota (migrasi 042)
+		if ($user['role'] === 'ba') return NULL;
+		return $user['kota_id'] ? array((int) $user['kota_id']) : array();
+	}
+
+	public function ba_city_ids(array $user, array $perms)
+	{
+		$region = $this->region_city_ids($user, $perms);
 		return $user['role'] === 'manager_retail' ? $this->cities_without_team_leader($region) : $region;
 	}
 

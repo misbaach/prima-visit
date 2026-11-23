@@ -144,15 +144,15 @@ class MY_Controller extends CI_Controller {
 
 	protected function _apply_region_scope()
 	{
-		$this->region_ids = $this->user_model->region_city_ids($this->user);
+		$this->region_ids = $this->user_model->region_city_ids($this->user, $this->perms);
 		$without_tl = $this->ba_monitoring && $this->is_role('manager_retail');
-		MY_Model::set_wilayah($without_tl ? $this->user_model->ba_city_ids($this->user) : $this->region_ids);
+		MY_Model::set_wilayah($without_tl ? $this->user_model->ba_city_ids($this->user, $this->perms) : $this->region_ids);
 		$this->region = $this->user_model->region_info($this->user, MY_Model::wilayah(), $without_tl);
 	}
 
 	protected function _within_ba_scope(callable $work)
 	{
-		return MY_Model::within($this->user_model->ba_city_ids($this->user), $work);
+		return MY_Model::within($this->user_model->ba_city_ids($this->user, $this->perms), $work);
 	}
 
 	/** BA & TL wajib memilih toko hari ini dulu (sekali per hari); tanpa toko di kotanya → tidak ditahan */
