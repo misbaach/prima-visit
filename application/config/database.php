@@ -108,10 +108,12 @@ if (is_file(__DIR__.'/database.local.php'))
 /*
  * Pemisahan hak akses database: akun di database.local.php dipakai aplikasi web dan cukup diberi hak
  * SELECT, INSERT, UPDATE, DELETE — kalaupun ada celah di aplikasi, struktur tabel tidak bisa diubah / dihapus.
- * Perintah CLI (migrasi lewat Cron / terminal, Cron harian) memakai akun di database.migrate.local.php (hak penuh atas
- * database aplikasi) bila file itu ada. Contoh isi: database.migrate.local.example.php. Tidak masuk git & paket update.
+ * Hanya perintah migrasi (`php index.php migrate …`, dari terminal atau Cron sekali jalan) yang memakai akun di
+ * database.migrate.local.php (hak penuh atas database aplikasi) bila file itu ada; Cron harian & CLI lain tetap memakai
+ * akun web (N3). Contoh isi: database.migrate.local.example.php. Tidak masuk git & paket update.
  */
-if (PHP_SAPI === 'cli' && getenv('DB_USER') === FALSE && is_file(__DIR__.'/database.migrate.local.php'))
+if (PHP_SAPI === 'cli' && isset($_SERVER['argv'][1]) && $_SERVER['argv'][1] === 'migrate'
+	&& getenv('DB_USER') === FALSE && is_file(__DIR__.'/database.migrate.local.php'))
 {
 	include __DIR__.'/database.migrate.local.php';
 	foreach (array('username', 'password') as $k)
