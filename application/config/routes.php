@@ -65,6 +65,8 @@ $route['ttd/([A-Za-z0-9_-]+)'] = 'ttd/index/$1';
 $route['kunjungan-tl']          = 'kunjungan_tl/index';
 $route['kunjungan-tl/(.+)']    = 'kunjungan_tl/$1';   // (.+): juga lihat/<id> & foto/<id>/<bagian>
 $route['foto-produk/(.+)']     = 'foto_produk/$1';    // lihat/<id>, simpan/<id>, hapus/<id> (migrasi 056)
+$route['laporan/kiriman']        = 'kiriman/index';     // Laporan Kiriman (MR & Admin)
+$route['laporan/kiriman/export'] = 'kiriman/export';
 $route['analisis-kulit']        = 'analisis_kulit/index';
 $route['analisis-kulit/(.+)']   = 'analisis_kulit/$1';
 // Toko hari ini BA (wajib dipilih sekali per hari, MY_Controller::_require_today_store)

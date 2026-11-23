@@ -34,6 +34,17 @@ if ( ! function_exists('waktu_lalu')){
 	}
 }
 
+if ( ! function_exists('lama_proses')){
+	/** Lama proses ringkas dari jam: "< 1 jam", "5 jam", "2,5 hari" (Laporan Kiriman) */
+	function lama_proses($hours)
+	{
+		if ($hours === NULL) return '—';
+		if ($hours < 1) return '< 1 jam';
+		if ($hours < 24) return round($hours).' jam';
+		return str_replace('.', ',', (string) round($hours / 24, 1)).' hari';
+	}
+}
+
 if ( ! function_exists('date_range')){
 	function date_range($from, $to)
 	{

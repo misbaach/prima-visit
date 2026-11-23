@@ -18,6 +18,7 @@ $config['groups'] = array(
 		array('key' => 'logbook',     'label' => 'Riwayat LogBook',    'short' => 'Riwayat',    'icon' => 'book',     'url' => 'logbook',           'perm' => array('logbook.view_own', 'logbook.view_all')),
 		array('key' => 'target',      'label' => 'Target & KPI',       'short' => 'Target',     'icon' => 'trend-up', 'url' => 'target',            'perm' => 'target.manage'),
 		array('key' => 'penjualan',   'label' => 'Laporan Penjualan',  'short' => 'Penjualan',  'icon' => 'chart',    'url' => 'laporan/penjualan', 'perm' => 'laporan.penjualan'),
+		array('key' => 'kiriman',     'label' => 'Laporan Kiriman',    'short' => 'Kiriman',    'icon' => 'send',     'url' => 'laporan/kiriman',   'perm' => 'permohonan.approve_mr'),   // MR & Admin
 	),
 	'Data Master' => array(
 		array('key' => 'm_kota',      'label' => 'Kota',               'short' => 'Kota',       'icon' => 'map-pin',  'url' => 'master/kota',     'perm' => 'master.kota'),
