@@ -80,6 +80,8 @@ Server tidak memakai Git; update dikirim sebagai **zip berisi file yang berubah 
 4. Cek di jendela Incognito: login, halaman yang berubah, unduh PDF/Excel. CSS/JS memakai `?v=<waktu ubah file>`, jadi browser otomatis mengambil versi baru.
 5. **Batal:** unggah & ekstrak zip cadangan ke `/public_html`.
 
+> **Update pertama yang membawa versi sesi wajib (migrasi 058 + `MY_Controller::_same_session_version`):** semua pengguna **keluar sekali** setelah update dan harus login ulang, karena sesi lama belum punya versi. Beri tahu tim sebelumnya. "Ingat saya" tetap berlaku (versi ditulis saat token dipakai).
+
 ---
 
 ## 4. Migrasi database di server

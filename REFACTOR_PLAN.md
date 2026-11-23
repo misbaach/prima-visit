@@ -1,0 +1,274 @@
+# Rencana Refactoring prima-visit
+
+> Dokumen kerja untuk Claude Code. Sumber: audit 23 Nov 2026 di commit `78896b0`.
+> Kerjakan **satu langkah per sesi**. Contoh perintah: `Kerjakan Langkah 1 dari docs/REFACTOR_PLAN.md`.
+
+---
+
+## 0. Baca dulu sebelum menyentuh kode
+
+### 0.1 Konteks proyek
+
+- CodeIgniter 3.1.13, PHP 8.3, MySQL, Tailwind, JavaScript tanpa framework. Server dijalankan dengan Laragon di Windows dan Git Bash.
+- Wajib dibaca sebelum mulai: bagian **Arsitektur** dan **Konvensi kode** di `README.md`, serta `tools/tests/README.md`.
+- Pengaman regresi sudah tersedia: `bash tools/tests/run.sh baseline | compare | e2e | methods | js`.
+
+### 0.2 Aturan wajib (berlaku untuk semua langkah)
+
+1. **Satu langkah = satu branch = satu PR.** Nama branch: `refactor/<nomor>-<slug>`, contoh `refactor/1-wilayah-fail-closed`. Jangan menggabungkan dua langkah dalam satu PR.
+2. **Gerbang setiap langkah**, dikerjakan berurutan:
+   1. `git switch main && git pull`, lalu buat branch baru.
+   2. `bash tools/tests/run.sh baseline` (sebelum ada perubahan kode).
+   3. Ubah kode dengan commit kecil. Satu teknik refactoring = satu commit.
+   4. `bash tools/tests/run.sh methods` harus lolos (kecuali setelah Langkah 6 mengubah aturannya).
+   5. `bash tools/tests/run.sh compare`: **tidak boleh ada perbedaan** kecuali yang disebut di bagian "Perubahan perilaku yang disengaja" pada langkah itu.
+   6. `bash tools/tests/run.sh e2e` penuh harus lolos sebelum PR dibuka.
+   7. Baseline dan compare harus dijalankan **di hari yang sama**, karena data demo bergantung pada tanggal.
+3. **Refactor tidak boleh mengubah perilaku**, kecuali langkah itu menyatakan sebaliknya. Kalau `compare` menunjukkan perbedaan yang tidak direncanakan, batalkan commit terakhir. Jangan "memperbaiki" test atau baseline supaya lolos.
+4. **Jangan sentuh:** `system/`, file migrasi yang sudah ada (migrasi **baru** boleh), `Dummy_data.php` dan `Migrate.php` (kecuali langkah itu memintanya), serta `vendor/`.
+5. **Gaya kode** mengikuti kode yang sudah ada: `array()` (bukan `[]`), indentasi tab, nama class/method/variabel dalam bahasa Inggris, pesan untuk user dalam bahasa Indonesia, dan kesalahan bisnis dilempar sebagai `Domain_exception`.
+6. **Titik STOP:** Langkah yang ditandai 🛑 butuh keputusan pemilik repo. Tanyakan dulu, tunggu jawabannya, dan jangan menebak.
+7. Setiap PR harus menyebut ID temuan yang diselesaikan (mis. `Menyelesaikan F1`) dan hasil `compare` serta `e2e`.
+
+### 0.3 Keputusan yang harus dijawab pemilik repo
+
+| ID | Pertanyaan | Dipakai di | Rekomendasi |
+| --- | --- | --- | --- |
+| D1 | Manager Retail **tanpa kota** sekarang bisa melihat data seluruh Indonesia. Apakah ini memang kebutuhan bisnis? | Langkah 1 | **Tidak.** Akses nasional hanya untuk Admin. MR tanpa kota tidak melihat data apa pun. |
+| D2 | Apakah Admin boleh mencatat penerimaan kiriman **untuk surat jalur Produk Jual** milik BA mana pun? Saat ini boleh karena ada `is_role('admin')`. | Langkah 2 | Boleh, tapi lewat permission baru `permohonan.receive_any`, bukan hardcode role. |
+| D3 | Apakah `php index.php cron harian` benar-benar terpasang di server produksi (cPanel)? | Langkah 3 | Kalau terpasang, hapus `_close_stale_visits_daily()` dari `MY_Controller`. Kalau tidak, pertahankan di controller dan hapus `tutup_kunjungan` dari Cron. |
+| D4 | Jalur impor Analisis Kulit (diarsipkan, `IMPORT_OPEN = FALSE`) dihapus sekarang dan dikembalikan dari git kalau LineVu sudah siap? | Langkah 9 | Hapus jalur tulisnya; pertahankan jalur baca. |
+
+**Fakta tambahan untuk keputusan (dicek 23 Nov 2026 di kode & database laptop):**
+
+- **D1:** di database nyata laptop, **satu-satunya Manager Retail aktif tidak punya kota** (`kota_id` kosong), begitu juga akun Admin. Kalau D1 dijawab "Tidak", MR yang sekarang langsung **tidak melihat data apa pun** sampai Admin mengisi kotanya. Putuskan dulu: (a) MR memang memegang semua kota → perlu cara eksplisit, mis. permission `wilayah.nasional`, bukan "kota kosong = semua"; atau (b) MR per kota → isi kota MR **sebelum** Langkah 1 di-deploy. Cek juga data di server cPanel.
+- **D3:** menurut catatan deploy, server cPanel **belum punya** cron `harian` (yang terpasang hanya backup DB 02:00 dan backup foto 02:30). Penutupan kunjungan saat ini hanya terjadi lewat `MY_Controller`.
+- **N1–N5** berasal dari PR #48 (pengamanan 23 Nov), yang **belum** terpasang di server. Paling murah dibereskan sebelum paket cPanel dibuat, supaya server langsung menerima versi yang benar.
+- **N5:** di cPanel, environment variable (`PF_APP_HOSTS`) sulit diatur tanpa Terminal. Pertimbangkan file konfigurasi lokal, mis. `application/config/app.local.php` (tidak di git, seperti `database.local.php`), sebagai sumber utama dan env sebagai cadangan.
+- Path dokumen di baris 4 tertulis `docs/REFACTOR_PLAN.md`, sedangkan file ini ada di root repo.
+
+### 0.4 Urutan pengerjaan berdasarkan prioritas
+
+Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja yang disarankan, dari risiko keamanan terbesar ke kerapian. Langkah yang terblokir keputusan dikerjakan setelah keputusannya ada, dan langkah lain yang tidak terblokir boleh didahulukan.
+
+| Urutan | Pekerjaan | Temuan | Prioritas | Terblokir | Alasan urutan |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Jawab D1–D4 | — | — | — | Empat langkah bergantung padanya. D1 perlu data MR (lihat fakta di atas). |
+| **Fase A — keamanan & kebenaran (sebelum paket cPanel)** | | | | | |
+| A1 | Langkah 3.1–3.3: versi sesi fail-closed, password satu tempat, password demo hanya di development | N1, N2, F20 | P2 (keamanan) | — | Kecil, tidak butuh keputusan, dan N1 menutup celah fail-open dari PR #48 sebelum PR itu sampai di server. |
+| A2 | Langkah 9.5–9.7 (dimajukan): Cron memakai akun web, host lokal hanya di development, tanpa domain hardcode, `encryption_key` dari konfigurasi | N3, N4, N5, F21 | P3 → dimajukan | — | Mengubah cara konfigurasi produksi. Harus selesai **sebelum** paket cPanel, supaya panduan deploy hanya ditulis sekali. |
+| A3 | Langkah 1: batas wilayah fail-closed | F1 | **P1** | D1 | Risiko terbesar (akses nasional karena satu isian kosong). Data MR harus dibereskan dulu, lihat fakta D1. |
+| A4 | Langkah 2: `Request_policy`, admin lewat permission | F8, F2 | **P1** | D2 | Commit A (pindah tanpa ubah perilaku) boleh dikerjakan sebelum D2 dijawab; commit B menunggu D2. |
+| A5 | Langkah 3.4: tutup kunjungan di satu tempat | F3 | P2 | D3 | Bila memilih cron, cron `harian` harus ikut dipasang di paket cPanel. |
+| ★ | **Paket cPanel** (migrasi 044–059 + panduan) | — | — | A1–A5 | Server tertinggal sejak 9 Nov. Fase A membuat panduan deploy final. |
+| **Fase B — refactor bernilai tinggi** | | | | | |
+| B1 | Langkah 4: DRY mekanis (rollback foto, konstanta status, `per_page`, `$_POST`) | F9, F13, F15, N6 | P2 | — | Risiko rendah dan mengecilkan kode yang dipindah di B3/B4. |
+| B2 | Langkah 7: presenter timeline surat + unit test | F14 | P2 | — | Mandiri; sekaligus menambah perintah `run.sh unit` yang berguna untuk langkah berikutnya. |
+| B3 | Langkah 5: pecah `MY_Controller` (Exporter, Layout) | F5, F4 | P2 | — | Prasyarat B4 (8.1 memakai `Exporter`). |
+| B4 | Langkah 8: satu penulis XLSX, `Image_store` | F11, F12 | P2/P3 | B3 | 8.1 bergantung pada `Exporter` dari Langkah 5.1. |
+| **Fase C — aturan & kerapian** | | | | | |
+| C1 | Langkah 6: aturan 15 baris / 140 karakter, rapikan baris panjang, inline method | F18, F6, F7 | P2/P3 | B3 | Dikerjakan **setelah** B3 dan B4, karena keduanya memindah banyak kode. Kalau lebih dulu, baseline baris panjang harus dibuat ulang. |
+| C2 | Langkah 9.1–9.4: definisi kolom ekspor, hapus impor Analisis Kulit, `STEPS`, README | F10, F16, F17, F19 | P3 | D4 (9.2) | Paling ringan dampaknya. 9.1 lebih mudah setelah B4 (satu penulis XLSX). |
+
+**Catatan:**
+
+- Setiap baris = satu branch dan satu PR (aturan 0.2). Langkah 3 dan 9 dipecah: Langkah 3 → A1 dan A5, Langkah 9 → A2 dan C2.
+- Migrasi baru di Langkah 2 (059) bergeser bila ada migrasi lain lebih dulu. Selalu pakai nomor berikutnya yang kosong.
+- Semua langkah tetap memakai gerbang di 0.2 (baseline dan compare di hari yang sama, `methods`, E2E penuh).
+
+---
+
+## Langkah 1: Batas wilayah jadi fail-closed (F1) 🛑 D1
+
+**Masalah.** `User_model::region_city_ids()` mengembalikan `NULL` (berarti semua kota) untuk Manager Retail yang `kota_id`-nya kosong. Akibatnya, satu kesalahan input admin langsung membuka akses data nasional.
+
+**File:** `application/models/User_model.php`, `application/core/MY_Controller.php`, dan test baru `tools/tests/e2e/wilayah-fail-closed.js`.
+
+**Langkah:**
+
+- [ ] 1.1 **Tulis test dulu, dan pastikan test itu GAGAL di kode lama.** Buat suite E2E baru `tools/tests/e2e/wilayah-fail-closed.js` dengan pola yang sama seperti `tools/tests/e2e/smoke.js`:
+  - Lewat SQL (`env.sql()`), buat akun `manager_retail` dengan `kota_id = NULL`.
+  - Login dengan akun itu, lalu pastikan daftar customer, daftar LogBook, dan stok **kosong**, serta detail customer dari kota mana pun menghasilkan 404.
+  - Jalankan suite ini dan catat bahwa hasilnya FAIL. Commit test-nya.
+- [ ] 1.2 Tambahkan method publik `User_model::is_nationwide(array $user)` yang mengembalikan `TRUE` **hanya** untuk role `admin`. Satu tempat ini menjadi satu-satunya keputusan "boleh melihat semua kota".
+- [ ] 1.3 Ubah `region_city_ids()`:
+  - `tl` → `$user['kota_ids']` (tidak berubah; array kosong sudah fail-closed).
+  - `manager_retail` → `$user['kota_id'] ? array($user['kota_id']) : array()`. **Array kosong, bukan `NULL`.**
+  - `admin` (lewat `is_nationwide`) → `NULL`.
+  - **`ba` → tetap `NULL`.** Data BA dibatasi lewat `scope_ba` (user id) di setiap query, bukan lewat wilayah. Jangan ubah perilaku BA di langkah ini.
+- [ ] 1.4 Periksa `ba_city_ids()` → `cities_without_team_leader(array())`. Dengan `$within = array()`, method itu memakai `where_in(..., array(0))`, jadi hasilnya kosong. Pastikan memang begitu, dan **jangan** ubah method itu.
+- [ ] 1.5 Perbarui tabel "Batas wilayah" di `README.md`: baris "MR tanpa kota" sekarang berarti tidak ada akses.
+- [ ] 1.6 Jalankan suite 1.1 dan pastikan sekarang PASS. Lalu jalankan gerbang lengkap.
+
+**Perubahan perilaku yang disengaja:** hanya untuk MR tanpa kota. Akun demo di baseline seharusnya tidak terpengaruh. Kalau `compare` menunjukkan perbedaan pada akun demo, STOP dan laporkan.
+
+**Commit:** `test: MR tanpa kota tidak melihat data` → `fix(wilayah): MR tanpa kota fail-closed (F1)`
+
+---
+
+## Langkah 2: `Request_policy` dan hapus bypass role Admin (F8, F2) 🛑 D2
+
+**Masalah.** Aturan "siapa boleh apa terhadap satu surat" ada di dalam `Permohonan.php` (`_can_receive`, `_can_link`, `_can_edit_resi`, `_tester_data`) dan memakai `is_role('admin')` di 4 tempat (baris ±279, 292, 299, 351). Akibatnya, mencabut permission dari akun Admin tidak berpengaruh di tempat-tempat itu.
+
+**Fakta penting:** di `config/access.php`, role `admin` secara default sudah memiliki `permohonan.approve`, `permohonan.approve_mr`, dan `permohonan.email`. Jadi untuk 3 dari 4 pengecekan, `is_role('admin')` hanya **mubazir** selama permission-nya tidak dicabut.
+
+**File:** baru `application/libraries/Request_policy.php`; ubah `application/controllers/Permohonan.php`, `application/config/access.php`; migrasi baru `059_izin_terima_semua.php`.
+
+**Langkah (dua commit terpisah; commit pertama tidak boleh mengubah perilaku):**
+
+- [ ] 2.1 **Commit A: pindahkan saja.** Buat `Request_policy` sebagai class PHP murni, tanpa `get_instance()` dan tanpa memuat model. Semua input diberikan lewat parameter:
+  ```php
+  class Request_policy {
+  	public function can_receive(array $request, array $user, array $perms) { ... }
+  	public function can_link(array $request, array $user, array $perms) { ... }
+  	public function can_edit_resi(array $request, array $user, array $perms) { ... }
+  	public function can_audit(array $user, array $perms) { ... }
+  }
+  ```
+  Salin logikanya **persis**, termasuk `$user['role'] === 'admin'`. Controller memuat library ini lalu memanggilnya; method `_can_*` di controller dihapus. `compare` dan `e2e` harus bersih.
+- [ ] 2.2 **Commit B: ganti role dengan permission.**
+  - `can_link`, `can_edit_resi`, `can_audit`: hapus cabang admin, karena admin sudah punya permission-nya secara default.
+  - `can_receive`: ganti `admin` dengan permission baru `permohonan.receive_any` (sesuai jawaban D2).
+  - Tambahkan `permohonan.receive_any` ke `$config['permissions']` di `access.php`. Role `admin` otomatis mendapatkannya, karena admin = semua permission kecuali yang dikecualikan.
+  - Buat migrasi `059_izin_terima_semua.php` yang menambah baris `permissions` dan `role_permissions` untuk admin. Ikuti pola di `014_permohonan_bertingkat.php` baris ±90–110, dan naikkan `migration_version` ke 59.
+- [ ] 2.3 Tambahkan cek di suite E2E keamanan yang sudah ada: Admin yang `permohonan.approve_mr`-nya dicabut **tidak** bisa mengubah resi.
+
+**Perubahan perilaku yang disengaja (commit B):** permission yang dicabut dari Admin sekarang benar-benar berlaku.
+
+**Commit:** `refactor(permohonan): Extract Class Request_policy (F8)` → `fix(permohonan): admin lewat permission, bukan role (F2)`
+
+---
+
+## Langkah 3: Sesi, password, dan tugas harian (N1, N2, F20, F3) 🛑 D3
+
+**File:** `core/MY_Controller.php`, `controllers/Auth.php`, `controllers/Akun.php`, `models/User_model.php`, `models/Password_model.php`, `models/Login_model.php`, `controllers/Cron.php`.
+
+- [ ] 3.1 **N1: versi sesi wajib ada (fail-closed).**
+  - `Auth::login`: tepat setelah `set_userdata('user_id', ...)`, set juga `sesi_versi` = `(int) $user['sesi_versi']`.
+  - `MY_Controller::_resume_remembered_login`: setelah `set_userdata('user_id', ...)`, ambil user lalu set `sesi_versi`. Hindari query ganda; boleh mengembalikan user dari method ini kalau lebih rapi.
+  - `Akun` (ganti password sendiri): setelah `change_own`, set `sesi_versi` ke nilai **baru** dari DB. Jangan sekadar `unset`.
+  - `_same_session_version()`: kembalikan `$version !== NULL && (int) $version === (int) $user['sesi_versi']`. Hapus cabang yang otomatis mengadopsi versi.
+  - **Perubahan perilaku yang disengaja:** sesi yang dibuat sebelum deploy akan keluar sekali. Catat ini di `docs/OPERASIONAL.md` bagian update.
+- [ ] 3.2 **N2: password hanya ditulis di satu tempat.**
+  - Hapus penanganan `kata_sandi` dari `User_model::save()`.
+  - Di `save_account()`, untuk akun **baru**: setelah `_save_with_cities()` (masih di dalam transaksi yang sama), panggil `$this->password_model->set($id, $data['password'], TRUE)`.
+  - Hapus `array_diff_key(... 'password')` di baris ±126 kalau sudah tidak dibutuhkan, tapi pastikan form edit tetap mengabaikan field password.
+  - `Migrate.php` **tidak** diubah, karena itu alat seed.
+- [ ] 3.3 **F20: password demo.** Di `Login_model::_flag_default_password`, pengecualian `PF_IZINKAN_SANDI_DEMO` hanya berlaku bila `ENVIRONMENT === 'development'`.
+- [ ] 3.4 **F3: tutup kunjungan otomatis di satu tempat saja** (sesuai jawaban D3). Kalau cron terpasang: hapus `_close_stale_visits_daily()` dan pemanggilannya dari constructor, lalu perbarui README bagian "Alur sebuah request". Kalau tidak terpasang: hapus `tutup_kunjungan` dari `Cron::harian`.
+
+**Commit:** satu commit per butir (3.1–3.4).
+
+---
+
+## Langkah 4: DRY mekanis berisiko rendah (F9, F13, F15, N6)
+
+- [ ] 4.1 **F9: rollback foto (Execute Around).** Tambahkan ke `libraries/Photo_upload.php`:
+  ```php
+  /** Jalankan $work; bila melempar exception, semua file di $paths dihapus lalu exception dilempar ulang */
+  public function rollback_on_failure(array $paths, callable $work)
+  ```
+  Ganti 6 kemunculan pola ini: `Permohonan::_create_with_attachments`, `Permohonan::_save_attachments`, `Permohonan::_receive`, `Kunjungan_tl::_save_section`, `Logbook::_create_with_photo`, dan `models/master/Product_entity.php` ±baris 131. `delete()` sudah mengabaikan `NULL`, jadi `array_filter` cukup. Di `Kunjungan_tl`, penghapusan **foto lama setelah berhasil** tetap berada di luar helper.
+- [ ] 4.2 **F13: konstanta status.** Di `Stock_request_model` tambahkan `const PENDING = 'Menunggu'; const APPROVED = 'Disetujui'; const REJECTED = 'Ditolak';` dan susun `STATUSES` dari ketiganya. Ganti literal di `controllers/`, `models/`, dan `libraries/` (sekitar 56 kemunculan; cek dengan `grep -rn "'Menunggu'\|'Disetujui'\|'Ditolak'"`). Literal di dalam string SQL mentah juga diganti lewat konkatenasi. `Request_approval_model::DECISIONS` memakai konstanta yang sama. View boleh menyusul.
+- [ ] 4.3 **F15:** `views/permohonan/index.php:84` dan `views/logbook/index.php:97` menulis `'per_page' => 15` langsung. Kirim `per_page` dari controller (`self::PER_PAGE`) lewat data view.
+- [ ] 4.4 **N6:** `Logbook.php:68` menimpa `$_POST`. Ubah `MY_Controller::validate(array $rules, array $data = NULL)`, dengan `$data ?: $this->input->post()`. Logbook memberikan hasil `array_merge` ke `validate()` dan ke pembacaan input berikutnya, tanpa mengubah superglobal.
+
+**Commit:** satu commit per butir.
+
+---
+
+## Langkah 5: Pecah `MY_Controller` (F5)
+
+**Masalah.** 518 baris dan 49 method, mencakup auth, sesi, permission, wilayah, validasi, JSON, export, foto, layout, menu, dan badge.
+
+**Target:** `MY_Controller.php` ≤ 250 baris. Controller turunan **tidak perlu diubah**: method `render()` dan `stream_xlsx()`/`xlsx()` tetap ada di `MY_Controller` sebagai pintu tipis.
+
+- [ ] 5.1 **Exporter.** Buat `libraries/Exporter.php` lalu pindahkan `xlsx`, `stream_xlsx`, `_stream_rows`, `_start_download`, `_export_too_big`, `_back_path`, dan `_log_export` ke sana. Dependensinya (user id, router, input GET) diberikan lewat parameter atau constructor. `MY_Controller::stream_xlsx()` dan `xlsx()` cukup mendelegasikan. Verifikasi dengan `compare` dan `tools/tests/regression/exports.js`.
+- [ ] 5.2 **Layout.** Buat `libraries/Layout.php` lalu pindahkan `render` (isinya), `_breadcrumbs`, `_menu_entry`, `_back_of`, `_layout_user`, `_layout_page`, `_quick_login_allowed`, `_menu`, `_visible_menu_items`, `_menu_badge`, dan `_pending_requests`. Muat `daily_store_model` **di dalam** Layout, sekaligus menyelesaikan F4 (temporal coupling).
+- [ ] 5.3 **Biarkan tetap di `MY_Controller`:** siklus constructor/`_remap`, `can`/`can_any`/`require_perm`/`require_post`, `json*`, `validate`, `paginate`, dan `date_param`. Bagian ini kecil dan dipakai semua controller, jadi memindahkannya hanya menambah lapisan (KISS).
+- [ ] 5.4 Perbarui README bagian "Struktur folder" (libraries baru).
+
+**Commit:** satu commit per class yang diekstrak. `compare` harus bersih setelah setiap commit.
+
+---
+
+## Langkah 6: Revisi aturan method dan rapikan baris panjang (F18, F6, F7)
+
+- [ ] 6.1 **F18 dulu:** bersihkan `composer.json`. Ubah `"php"` menjadi `">=7.4"` (minimum realistis untuk dompdf 3), lalu hapus script `test:coverage`, `post-install-cmd`, `post-update-cmd`, dan `mikey179/vfsstream`. Hapus juga `readme.rst` dan `license.txt` bawaan framework (pertahankan lisensi CodeIgniter di `system/`). Jalankan `composer validate`.
+- [ ] 6.2 **Ubah `tools/tests/regression/method-stats.php`:**
+  - maks. **15 baris** per method (dari sebelumnya 10);
+  - maks. **140 karakter per baris** untuk file PHP di `application/` (di luar `views/`, `migrations/`, `config/`);
+  - pelanggaran yang sudah ada dicatat di `tools/tests/regression/line-length-baseline.txt` (daftar `file:baris`). Pelanggaran **baru** membuat test gagal, sedangkan yang sudah tercatat cukup dilaporkan. Daftar ini hanya boleh berkurang.
+- [ ] 6.3 Rapikan baris panjang **per file, satu commit per file**. Mulai dari yang terburuk: `Kunjungan_tl.php:104`, `models/master/Product_entity.php` baris 81–86, `models/master/Ba_entity.php:51`, `Notification_feed_model.php:48`, `Master_model.php:10`. Teknik yang dipakai: Extract Variable dan pemecahan argumen array per baris. **Jangan** membuat method baru hanya untuk memendekkan baris. Setelah tiap file selesai, hapus entrinya dari baseline.
+- [ ] 6.4 **F7: inline method yang tidak menambah makna.** Kriterianya: non-publik, dipanggil tepat satu kali, isi 1–2 baris, dan namanya hanya mengulang apa yang dipanggil. Contoh: `Permohonan::_actions()` (hanya `steps_for($this->perms)`). Jangan inline method yang namanya menjelaskan aturan bisnis.
+- [ ] 6.5 Perbarui README bagian "Konvensi kode" sesuai aturan baru.
+
+---
+
+## Langkah 7: Presenter timeline surat (F14)
+
+**Masalah.** `views/permohonan/lihat.php` baris 5–40 menyusun timeline persetujuan dengan cabang `if`/`elseif`. Logika ini tidak terkena aturan method dan tidak bisa diuji.
+
+- [ ] 7.1 Buat `libraries/Request_timeline.php` (PHP murni) dengan `build(array $request, array $step_labels)` yang mengembalikan array baris `judul`, `state`, `ket`. Pindahkan logikanya **persis**, termasuk format tanggal `$fmt`.
+- [ ] 7.2 Controller `Permohonan::_detail_data` menambahkan `'timeline' => ...`, dan view cukup melakukan `foreach`.
+- [ ] 7.3 Buat test PHP sederhana `tools/tests/unit/request_timeline.php` dengan gaya yang sama seperti `method-stats.php` (tanpa PHPUnit). Isinya kasus Menunggu TL, Menunggu MR, Disetujui + email terkirim, Ditolak di TL, dan surat lama tanpa approval. Tambahkan perintah `unit` di `run.sh`.
+- [ ] 7.4 `compare` harus bersih: HTML halaman detail surat tidak boleh berubah.
+
+---
+
+## Langkah 8: Konsolidasi penulis file (F11, F12)
+
+- [ ] 8.1 **F11.** Buat `Xlsx_stream` bisa menulis ke buffer (callable `$out` yang menampung string), lalu ubah `MY_Controller::xlsx()` atau `Exporter` agar memakainya. Setelah semua pemanggil `xlsx_writer` beralih, hapus `libraries/Xlsx_writer.php`. Verifikasi dengan `tools/tests/regression/exports.js` dan `compare-xlsx.php`: isi sel dan lebar kolom harus sama.
+- [ ] 8.2 **F12.** Pindahkan `uuid()` dari `Signature` ke `helpers/format_helper.php` (atau helper baru `file_helper.php`), sehingga `Skin_photo` tidak perlu memuat `Signature`. Buat superclass `libraries/Image_store.php` berisi `dir()`, `path()`, dan `delete()` yang selama ini identik di `Signature`, `Skin_photo`, dan `Photo_upload`, masing-masing dengan konstanta `DIR`/`PATH_PATTERN` sendiri.
+
+---
+
+## Langkah 9: Bersih-bersih (F10, F16, F17, F19, F21, N3, N4, N5) 🛑 D4
+
+- [ ] 9.1 **F10:** gabungkan `EXPORT_HEADER` dan `_export_row` menjadi satu definisi kolom `array('Label' => function ($row) { ... })` di 9 file (`Customer`, `Kiriman`, `Kunjungan_tl`, `Laporan`, `Permohonan`, `Logbook`, `Performa`, `Stok`, `models/master/Product_entity`). Kerjakan satu file per commit dan verifikasi dengan `exports.js`.
+- [ ] 9.2 **F16 (sesuai D4):** hapus `tambah`, `simpan`, dan jalur impor di `Analisis_kulit`, beserta method model, view, dan JS yang hanya dipakai di sana. Pertahankan `index`, `lihat`, `foto`, `customer`, dan `hapus`. Tulis hash commit penghapusan di `docs/FITUR.md` supaya mudah dikembalikan.
+- [ ] 9.3 **F17:** `Request_approval_model::STEPS` jadi satu daftar `array('TL', 'MR')`, dan perbarui `steps_of()`/`next_step()`.
+- [ ] 9.4 **F19:** README "migrations 001–039" → hapus rentang angkanya.
+- [ ] 9.5 **N3:** di `config/database.php`, akun migrasi hanya dipakai saat `$_SERVER['argv']` memanggil `migrate`, jadi `Cron` memakai akun web (DML).
+- [ ] 9.6 **N4 + N5:** di `config/config.php`, host lokal/LAN hanya diterima bila `ENVIRONMENT === 'development'`. Default `ufienterprise.com` dihapus dari kode. Kalau `PF_APP_HOSTS` kosong di production, `base_url` memakai `localhost` dan aplikasi menulis `log_message('error', 'PF_APP_HOSTS belum diisi')`. Perbarui `docs/OPERASIONAL.md` bahwa `PF_APP_HOSTS` wajib diisi.
+- [ ] 9.7 **F21:** isi `encryption_key` dari env `PF_ENCRYPTION_KEY` (boleh kosong selama library Encryption tidak dipakai), lalu dokumentasikan di `OPERASIONAL.md`.
+
+---
+
+## Lampiran A: Indeks temuan
+
+| ID | Ringkasan | Langkah | Prioritas |
+| --- | --- | --- | --- |
+| F1 | Batas wilayah fail-open (MR tanpa kota = nasional) | 1 | P1 |
+| F2 | `is_role('admin')` melewati permission | 2 | P1 |
+| F3 | Tutup kunjungan otomatis di constructor dan di Cron | 3 | P2 |
+| F4 | Temporal coupling `daily_store_model` di layout | 5 | P3 |
+| F5 | `MY_Controller` god class | 5 | P2 |
+| F6 | 578 baris lebih dari 150 karakter (aturan 10 baris dicurangi) | 6 | P2 |
+| F7 | 311 method non-publik dipanggil sekali | 6 | P3 |
+| F8 | Aturan otorisasi surat ada di controller | 2 | P2 |
+| F9 | Pola rollback foto diulang 6× | 4 | P2 |
+| F10 | `EXPORT_HEADER` dan `_export_row` sebagai array paralel | 9 | P3 |
+| F11 | Dua penulis XLSX dengan ZIP buatan sendiri | 8 | P2 |
+| F12 | Kode penyimpanan gambar terduplikasi | 8 | P3 |
+| F13 | 56 literal string status | 4 | P2 |
+| F14 | Logika timeline di view | 7 | P2 |
+| F15 | `per_page` 15 di-hardcode di view | 4 | P3 |
+| F16 | Jalur impor Analisis Kulit yang diarsipkan | 9 | P3 |
+| F17 | `STEPS` dengan dua jalur identik | 9 | P3 |
+| F18 | `composer.json` dan sisa framework | 6 | P3 |
+| F19 | README basi (migrasi 001–039) | 9 | P3 |
+| F20 | Bypass password demo lewat env | 3 | P2 |
+| F21 | `encryption_key` kosong | 9 | P3 |
+| N1 | Versi sesi kosong diterima (fail-open) | 3 | P2 |
+| N2 | Password di-hash di dua tempat | 3 | P2 |
+| N3 | Cron memakai akun DB ber-hak penuh | 9 | P3 |
+| N4 | Host lokal/LAN diterima di production | 9 | P3 |
+| N5 | Domain production di-hardcode sebagai default | 9 | P3 |
+| N6 | `$_POST` ditimpa di `Logbook.php:68` | 4 | P3 |
+
+## Lampiran B: Yang sengaja TIDAK dikerjakan
+
+- **Tidak** menerapkan design pattern yang tidak dibutuhkan smell mana pun: State (alur persetujuan hanya 2 tahap), Observer (notifikasi), Singleton, Abstract Factory, Visitor, dan sejenisnya.
+- **Tidak** mengejar duplikasi 0%. Duplikasi saat ini 0,69%, dan kemiripan kebetulan tidak dianggap duplikasi.
+- **Tidak** memigrasikan framework (CI3 → CI4/Laravel) di rencana ini. Kalau migrasi itu diputuskan nanti, Langkah 2, 5, dan 7 (class PHP murni) sudah mengurangi biayanya.
