@@ -66,7 +66,8 @@ start_server() { # $1 port, $2 = router | plain
 	port_busy "$1" && die "port $1 sudah dipakai program lain — hentikan dulu atau atur PF_TEST_PORT"
 	local extra=() demo=""
 	[[ "$2" == router ]] && extra=(tools/router.php) && demo=1
-	(cd "$ROOT" && DB_NAME="$DB" DB_USER="$DB_USER" DB_PASS="$DB_PASS" DB_HOST=127.0.0.1 PF_IZINKAN_SANDI_DEMO="$demo" \
+	# PF_APP_HOSTS: server uji berjalan sebagai production, jadi host-nya harus terdaftar seperti domain di server sungguhan
+	(cd "$ROOT" && DB_NAME="$DB" DB_USER="$DB_USER" DB_PASS="$DB_PASS" DB_HOST=127.0.0.1 PF_IZINKAN_SANDI_DEMO="$demo" PF_APP_HOSTS=127.0.0.1 \
 		exec "$PHP" -S "127.0.0.1:$1" -t . "${extra[@]}" > "$OUT/server-$1.log" 2>&1) &
 	for _ in $(seq 50); do curl -s -o /dev/null "http://127.0.0.1:$1/login" && return 0; sleep 0.2; done
 	die "server uji port $1 tidak menyala — lihat $OUT/server-$1.log"

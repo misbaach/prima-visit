@@ -48,6 +48,8 @@ Mode ditentukan di `index.php`: tanpa `CI_ENV`, aplikasi berjalan `development` 
    );
    ```
    File ini dibaca `application/config/database.php`; environment variable `DB_HOST`/`DB_NAME`/`DB_USER`/`DB_PASS` (bila ada) didahulukan.
+
+   **Wajib juga:** salin `application/config/app.local.example.php` menjadi `app.local.php` dan isi `hosts` dengan domain situs (mis. `array('ufienterprise.com', 'www.ufienterprise.com')`). Mode production hanya memakai host terdaftar untuk tautan (pengaman *Host header injection*). **Tanpa file ini semua tautan mengarah ke `localhost`** dan log mencatat `PF_APP_HOSTS belum diisi`. Kunci `encryption_key` boleh kosong (library Encryption belum dipakai). Env `PF_APP_HOSTS` / `PF_ENCRYPTION_KEY` hanya cadangan bila file tidak mengisinya.
 5. **Folder bisa ditulis web server:** `application/cache/`, `application/cache/sessions/`, `application/logs/`, `uploads/`.
 6. **HTTPS:** *SSL/TLS Status* → AutoSSL harus hijau **sebelum** `.htaccess` memaksa HTTPS.
 7. **Login pertama:** akun Admin dari `migrate seed` (kata sandi acak, wajib diganti saat login).
@@ -79,6 +81,8 @@ Server tidak memakai Git; update dikirim sebagai **zip berisi file yang berubah 
 3. Bila ada migrasi: lihat [§4](#4-migrasi-database-di-server).
 4. Cek di jendela Incognito: login, halaman yang berubah, unduh PDF/Excel. CSS/JS memakai `?v=<waktu ubah file>`, jadi browser otomatis mengambil versi baru.
 5. **Batal:** unggah & ekstrak zip cadangan ke `/public_html`.
+
+> **Update pertama yang membawa `app.local.php` (domain situs dihapus dari kode):** buat `application/config/app.local.php` (lihat §2 langkah 4) **sebelum / bersamaan** dengan mengekstrak paket. Tanpa file itu login mengarah ke `localhost`.
 
 > **Update pertama yang membawa versi sesi wajib (migrasi 058 + `MY_Controller::_same_session_version`):** semua pengguna **keluar sekali** setelah update dan harus login ulang, karena sesi lama belum punya versi. Beri tahu tim sebelumnya. "Ingat saya" tetap berlaku (versi ditulis saat token dipakai).
 
@@ -166,7 +170,7 @@ Ringkasan lapisan yang aktif (detail aplikasi di [README → Keamanan](../README
   ```
 - **Dua akun database (sejak 23 Nov 2026):**
   - **Akun web** di `application/config/database.local.php` — hak **SELECT, INSERT, UPDATE, DELETE** saja. Laptop: `prima_app`.
-  - **Akun migrasi** di `application/config/database.migrate.local.php` (contoh: `database.migrate.local.example.php`) — hak penuh atas database aplikasi, **hanya dipakai perintah CLI** (`php index.php migrate`, Cron). Laptop: `prima_migrate`. Tanpa file ini, CLI memakai akun web (migrasi yang mengubah tabel akan ditolak).
+  - **Akun migrasi** di `application/config/database.migrate.local.php` (contoh: `database.migrate.local.example.php`) — hak penuh atas database aplikasi, **hanya dipakai perintah migrasi** (`php index.php migrate …`). Cron harian & perintah CLI lain memakai akun web. Laptop: `prima_migrate`. Tanpa file ini, migrasi memakai akun web (migrasi yang mengubah tabel akan ditolak).
   - cPanel → *Manage My Databases*: buat user baru, *Add User To Database* dengan centang hanya SELECT, INSERT, UPDATE, DELETE → isi ke `database.local.php`; user lama (ALL PRIVILEGES) pindah ke `database.migrate.local.php`. Kedua file: izin 600 di File Manager (*Permissions*).
 - **Akun cPanel & dashboard hosting:** aktifkan 2FA — akses cPanel = akses penuh ke kode & database. *Remote MySQL* dibiarkan kosong (database hanya bisa dihubungi dari server sendiri); aktifkan *ModSecurity* bila tersedia.
 - **Jangan simpan dump database di folder web.**
@@ -180,10 +184,12 @@ Untuk mencoba dari beberapa perangkat. Laptop harus menyala dan MySQL Laragon be
 1. Jalankan `tools\bagikan.bat` (dobel-klik). Aplikasi berjalan di port 8080 dalam **mode production** lewat `tools/router.php`: tombol masuk cepat mati, error tidak ditampilkan, dan hanya `assets/` yang disajikan langsung (server bawaan PHP tidak membaca `.htaccess`, jadi router memblokir `application/`, `system/`, `vendor/`, file tanda tangan, dll.).
 2. Pilih salah satu:
    - **Wi-Fi yang sama:** `tools\bagikan-wifi.bat` (= `bagikan.bat lan`), lalu buka `http://IP-LAPTOP:8080`. Profil Wi-Fi laptop harus **Private** dan PHP diizinkan di Windows Firewall (*Private networks*).
-   - **Dari mana saja:** jalankan `C:\laragon\bin\ngrok\ngrok.exe http 8080` di jendela lain, lalu bagikan alamat `https://….ngrok-free.app`.
+   - **Dari mana saja:** `tools\bagikan.bat ngrok nama-anda.ngrok-free.app`, lalu di jendela lain `C:\laragon\bin\ngrok\ngrok.exe http --url=nama-anda.ngrok-free.app 8080` dan bagikan alamat `https://nama-anda.ngrok-free.app`.
 3. Tutup jendelanya untuk berhenti berbagi.
 
 Di belakang tunnel, `base_url` dan cookie otomatis memakai HTTPS (`X-Forwarded-Proto`). Pastikan semua akun sudah mengganti kata sandi awal sebelum alamat dibagikan.
+
+Mode production hanya menerima host terdaftar, jadi `bagikan.bat` mengisi `PF_APP_HOSTS` sendiri: `localhost` & `127.0.0.1`, ditambah IP laptop (`lan`) atau domain ngrok (`bagikan.bat ngrok nama-anda.ngrok-free.app` — pakai domain statis gratis dari dashboard ngrok supaya alamatnya tetap).
 
 ---
 
