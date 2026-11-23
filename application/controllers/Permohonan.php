@@ -13,6 +13,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Approval_link_model    $approval_link_model
  * @property Request_receipt_model  $request_receipt_model
  * @property Request_shipping_model $request_shipping_model
+ * @property Request_policy         $request_policy
  */
 class Permohonan extends MY_Controller {
 
@@ -29,6 +30,7 @@ class Permohonan extends MY_Controller {
 		parent::__construct();
 		$this->require_perm(Permission_model::REQUEST_ACCESS);
 		$this->load->model(array('stock_request_model', 'request_approval_model', 'request_shipping_model'));
+		$this->load->library('request_policy');   // siapa boleh apa terhadap satu surat (F8)
 	}
 
 	const EXPORT_HEADER = array('Nomor', 'Tanggal', 'Beauty Advisor', 'Toko', 'Kota', 'Jalur', 'Status', 'Menunggu', 'Team Leader', 'Manager Retail',
@@ -100,7 +102,7 @@ class Permohonan extends MY_Controller {
 	{
 		$this->require_post();
 		$request = $this->_find_or_404($id);
-		if ( ! $this->_can_receive($request)) return $this->json_error('Surat ini tidak sedang menunggu dicatat diterima oleh Anda.', array(), 409);
+		if ( ! $this->request_policy->can_receive($request, $this->user, $this->perms)) return $this->json_error('Surat ini tidak sedang menunggu dicatat diterima oleh Anda.', array(), 409);
 		if ( ! $this->validate(self::RECEIPT_RULES)) return;
 		$this->load->model('request_receipt_model');
 		$this->json_ok($this->_receipt_message($this->_receive($request)), array('reload' => TRUE));
@@ -111,7 +113,7 @@ class Permohonan extends MY_Controller {
 	{
 		$this->require_post();
 		$request = $this->_find_or_404($id);
-		if ( ! $this->_can_link($request)) return $this->json_error('Anda tidak bisa membuat link untuk surat ini.', array(), 403);
+		if ( ! $this->request_policy->can_link($request, $this->user, $this->perms)) return $this->json_error('Anda tidak bisa membuat link untuk surat ini.', array(), 403);
 		$this->load->model('approval_link_model');
 		$link = $this->approval_link_model->create($request, (int) $this->input->post('mr_id'), $this->user['id']);
 		$until = tanggal_indo($link['berlaku_sampai'], 'short').' '.substr($link['berlaku_sampai'], 11, 5);
@@ -147,7 +149,7 @@ class Permohonan extends MY_Controller {
 	{
 		$this->require_post();
 		$request = $this->_find_or_404($id);
-		if ( ! $this->_can_edit_resi($request)) return $this->json_error('Ekspedisi & no. resi hanya bisa diisi Manager Retail / Admin untuk kiriman ekspedisi yang belum diterima.', array(), 409);
+		if ( ! $this->request_policy->can_edit_resi($request, $this->user, $this->perms)) return $this->json_error('Ekspedisi & no. resi hanya bisa diisi Manager Retail / Admin untuk kiriman ekspedisi yang belum diterima.', array(), 409);
 		$x = $this->request_shipping_model->update_courier($request['id'], $this->input->post(array('ekspedisi', 'no_resi')));
 		$this->json_ok('Pengiriman surat '.$x['nomor'].' diperbarui: '.($x['ekspedisi'] ?: 'ekspedisi belum diisi').' · '.($x['no_resi'] ? 'resi '.$x['no_resi'] : 'resi belum diisi').'.', array('reload' => TRUE));
 	}
@@ -276,7 +278,7 @@ class Permohonan extends MY_Controller {
 	/** Angka kewajaran tester (Tester_audit_model) hanya untuk penyetuju & Admin, tidak untuk BA */
 	protected function _tester_data(array $request)
 	{
-		$audit = $this->can_any(array_values(Request_approval_model::STEP_PERMS)) || $this->is_role('admin');
+		$audit = $this->request_policy->can_audit($this->user, $this->perms);
 		if ($audit) $this->load->model('tester_audit_model');
 		return array('audit' => $audit ? $this->tester_audit_model->for_request($request) : array());
 	}
@@ -284,19 +286,7 @@ class Permohonan extends MY_Controller {
 	/** Tester & Sample: MR memilih cara kirim saat menyetujui; nama ekspedisi & no. resi bisa diisi belakangan */
 	protected function _shipping_data(array $request, $decide)
 	{
-		return array('can_resi' => $this->_can_edit_resi($request), 'ship_choice' => $decide && Request_shipping_model::required($request, array('keputusan' => 'Disetujui')));
-	}
-
-	protected function _can_edit_resi(array $request)
-	{
-		return $request['status'] === 'Disetujui' && $request['cara_kirim'] === 'Ekspedisi' && ! $request['diterima_pada'] && ($this->can('permohonan.approve_mr') || $this->is_role('admin'));
-	}
-
-	/** Pencatat penerimaan: BA pemohon atau Admin (mewakili); surat Tester & Sample juga Team Leader (sering mengantar sendiri) */
-	protected function _can_receive(array $request)
-	{
-		if ($request['status'] !== 'Disetujui' || $request['diterima_pada']) return FALSE;
-		return $request['ba_id'] === (int) $this->user['id'] || $this->is_role('admin') || ($request['jalur'] === 'standar' && $this->can('permohonan.approve'));
+		return array('can_resi' => $this->request_policy->can_edit_resi($request, $this->user, $this->perms), 'ship_choice' => $decide && Request_shipping_model::required($request, array('keputusan' => 'Disetujui')));
 	}
 
 	/** Review dicek dulu (tahu apakah foto wajib), lalu foto disimpan; foto dihapus lagi bila penerimaan gagal */
@@ -341,14 +331,8 @@ class Permohonan extends MY_Controller {
 	protected function _attachment_data(array $request, $decide)
 	{
 		return array('lampiran' => Stock_request_model::attachments($request), 'periksa' => $decide && Request_approval_model::reviews_attachments($request),
-			'can_receive' => $this->_can_receive($request), 'link_mr' => $this->_can_link($request) ? $this->_link_data($request) : NULL);
-	}
-
-	/** Saat surat menunggu Manager Retail: BA pemohon, Team Leader, atau Admin boleh mengirim link TTD ke MR */
-	protected function _can_link(array $request)
-	{
-		$step = $request['status'] === 'Menunggu' && $request['tahap'] === 'MR';   // = Approval_link_model::STEP (model belum dimuat)
-		return $step && ($request['ba_id'] === (int) $this->user['id'] || $this->can('permohonan.approve') || $this->is_role('admin'));
+			'can_receive' => $this->request_policy->can_receive($request, $this->user, $this->perms),
+			'link_mr'     => $this->request_policy->can_link($request, $this->user, $this->perms) ? $this->_link_data($request) : NULL);
 	}
 
 	protected function _link_data(array $request)
