@@ -91,11 +91,22 @@ class MY_Controller extends CI_Controller {
 	{
 		$user_id = (int) $this->session->userdata('user_id') ?: $this->_resume_remembered_login();
 		$user    = $user_id ? $this->user_model->find($user_id) : NULL;
-		if ( ! $user || ! $user['status_aktif']){
+		if ( ! $user || ! $user['status_aktif'] || ! $this->_same_session_version($user)){
 			$this->_reject_guest();
 		}
 		unset($user['kata_sandi']);
 		return $user;
+	}
+
+	/**
+	 * Sesi dibuat sebelum kata sandi terakhir diganti / direset → tidak berlaku lagi (migrasi 058).
+	 * Sesi baru (login, "ingat saya", ganti sandi sendiri) belum punya versi → memakai versi saat ini.
+	 */
+	protected function _same_session_version(array $user)
+	{
+		$version = $this->session->userdata('sesi_versi');
+		if ($version === NULL) $this->session->set_userdata('sesi_versi', (int) $user['sesi_versi']);
+		return $version === NULL || (int) $version === (int) $user['sesi_versi'];
 	}
 
 	protected function _resume_remembered_login()
@@ -111,7 +122,7 @@ class MY_Controller extends CI_Controller {
 
 	protected function _reject_guest()
 	{
-		$this->session->unset_userdata('user_id');
+		$this->session->unset_userdata(array('user_id', 'sesi_versi'));
 		$this->_exit_if_ajax(array('ok' => FALSE, 'message' => 'Sesi berakhir. Silakan masuk kembali.'), 401);
 		if ($this->input->method() === 'get'){
 			$query = (string) $this->input->server('QUERY_STRING');
@@ -265,7 +276,7 @@ class MY_Controller extends CI_Controller {
 
 	protected function date_param($name, $default)
 	{
-		$value = (string) $this->input->get($name);
+		$value = input_str($this->input->get($name));
 		return preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) && strtotime($value) ? $value : $default;
 	}
 

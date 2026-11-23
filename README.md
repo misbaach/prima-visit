@@ -275,14 +275,17 @@ Langkah lengkap — pemasangan pertama, update, migrasi tanpa Terminal, cron, ba
 | Login | `password_hash()`; dikunci 15 menit setelah 5× gagal per email / 30× per IP (`login_attempts`, tahan hapus-cookie); waktu respons sama untuk email tak terdaftar |
 | Kata sandi | Wajib ganti untuk akun baru/hasil reset/kata sandi bawaan; min. 8 karakter, huruf besar+kecil+angka, tidak memuat nama/email |
 | "Ingat saya" | Selector + token acak, database hanya menyimpan hash, token sekali pakai & dicabut saat logout/ganti sandi/akun nonaktif |
+| Sesi | ID sesi diganti saat login; **sesi di perangkat lain otomatis keluar saat kata sandi diganti / direset Admin** (`users.sesi_versi`, migrasi 058); habis setelah 2 jam tanpa aktivitas |
+| Host | Base URL hanya memakai host yang dikenal (domain produksi `PF_APP_HOSTS` atau host lokal/LAN) — header `Host` palsu tidak bisa membelokkan tautan (*Host header injection*) |
+| Database | Akun web hanya `SELECT, INSERT, UPDATE, DELETE`; migrasi & Cron (CLI) memakai akun terpisah ber-hak penuh dari `database.migrate.local.php` — celah di web tidak bisa menghapus / mengubah struktur tabel |
 | Otorisasi | Setiap aksi memeriksa permission di server; data di luar wilayah dianggap tidak ada |
-| Input & output | CSRF di semua POST; Query Builder (tanpa SQL mentah dari input); `html_escape()`; CSP `script-src 'self'` tanpa inline; ekspor Excel menulis teks (anti formula injection) |
+| Input & output | CSRF di semua POST; Query Builder (tanpa SQL mentah dari input — potongan SQL manual hanya berisi angka `(int)` / nilai `escape()`); input array tak terduga diabaikan (`input_str()`); `html_escape()`; CSP `script-src 'self'` tanpa inline; ekspor Excel menulis teks (anti formula injection) |
 | Unggahan | Tanda tangan divalidasi (ekstensi, ukuran, isi gambar asli), dibuat ulang oleh GD, disimpan dengan nama UUID, hanya bisa dibaca setelah login |
 | PDF | Dompdf dikunci: tanpa unduhan remote, tanpa PHP/JS tertanam |
 | Mode | `development` (error lengkap, login cepat) hanya dari laptop sendiri; selain itu `production` — error disembunyikan, halaman "gangguan sementara", `X-Robots-Tag: noindex` |
 | Header | CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store` |
 
-Uji keamanan otomatis: `tools/tests/e2e/security.js` dan `tools/tests/e2e/injection.js`. Laporkan temuan keamanan langsung ke pemilik repo, bukan lewat issue publik.
+Uji keamanan otomatis: `tools/tests/e2e/security.js`, `injection.js`, `output-sanitization.js`, dan `keamanan-lanjut.js` (Host header, sesi setelah ganti sandi, IDOR lintas wilayah, mass assignment, unggahan SVG, XSS lewat URL, file sensitif, TRACE, CORS, input array). Laporkan temuan keamanan langsung ke pemilik repo, bukan lewat issue publik.
 
 ---
 

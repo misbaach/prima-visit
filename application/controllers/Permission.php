@@ -18,7 +18,7 @@ class Permission extends MY_Controller {
 		$this->render('permission/index', array(
 			'modules' => $this->permission_model->modules(), 'roles' => $this->permission_model->roles(), 'role_perms' => $this->permission_model->role_map(),
 			'user_perms' => array($selected => $this->permission_model->user_overrides($selected)), 'users' => $users, 'selected' => $selected,
-			'locked' => Permission_model::LOCKED, 'tab' => $this->input->get('tab') === 'akun' ? 'akun' : 'role', 'focus_role' => (string) $this->input->get('role'),
+			'locked' => Permission_model::LOCKED, 'tab' => $this->input->get('tab') === 'akun' ? 'akun' : 'role', 'focus_role' => input_str($this->input->get('role')),
 		), array('title' => 'Permission', 'active' => 'permission'));
 	}
 

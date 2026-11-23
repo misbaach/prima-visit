@@ -13,7 +13,7 @@ class Toko_hari_ini extends MY_Controller {
 	public function index()
 	{
 		if ( ! Daily_store_model::applies_to($this->user)) redirect('dashboard');
-		$this->_remember_return((string) $this->input->get('kembali'));
+		$this->_remember_return(input_str($this->input->get('kembali')));
 		$stores = $this->daily_store_model->stores_for($this->user);
 		$today  = $this->daily_store_model->today($this->user['id']);
 		$this->render('toko_hari_ini/index', array(

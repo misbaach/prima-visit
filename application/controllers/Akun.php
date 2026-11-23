@@ -25,6 +25,7 @@ class Akun extends MY_Controller {
 		if ( ! $this->validate($this->_password_rules())) return;
 		$was_forced = $this->password_model->change_own($this->user['id'], $this->input->post(array('old', 'new')));
 		$this->session->sess_regenerate(TRUE);
+		$this->session->unset_userdata('sesi_versi');   // perangkat ini memakai versi baru; perangkat lain keluar
 		if ($was_forced) return $this->json_ok('Kata sandi berhasil diganti. Selamat bekerja!', array('redirect' => site_url('dashboard')));
 		$this->json_ok('Kata sandi berhasil diganti.');
 	}
@@ -90,7 +91,7 @@ class Akun extends MY_Controller {
 
 	protected function _saved_signature_file()
 	{
-		$canvas = (string) $this->input->post('ttd_kanvas');
+		$canvas = input_str($this->input->post('ttd_kanvas'));
 		if ($canvas !== '')
 		{
 			return $this->_for_field('ttd_kanvas', function () use ($canvas) { return $this->signature->save_canvas($canvas); });

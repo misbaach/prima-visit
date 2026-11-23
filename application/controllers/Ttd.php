@@ -58,12 +58,12 @@ class Ttd extends CI_Controller {
 	/** @return array ok, message (+ sisa percobaan PIN) */
 	protected function _decide($token)
 	{
-		$decision = array('keputusan' => (string) $this->input->post('keputusan'), 'alasan' => trim((string) $this->input->post('alasan')), 'lampiran_ok' => (bool) $this->input->post('lampiran_ok'),
+		$decision = array('keputusan' => input_str($this->input->post('keputusan')), 'alasan' => trim(input_str($this->input->post('alasan'))), 'lampiran_ok' => (bool) $this->input->post('lampiran_ok'),
 			'kirim' => $this->input->post(array('cara_kirim', 'pengantar', 'ekspedisi', 'no_resi')));
 		$error    = $this->_input_error($decision);
 		if ($error) return array('ok' => FALSE, 'message' => $error);
 		try{
-			$result = $this->approval_link_model->decide($token, (string) $this->input->post('pin'), $decision);
+			$result = $this->approval_link_model->decide($token, input_str($this->input->post('pin')), $decision);
 		}
 		catch (Domain_exception $e){
 			return array('ok' => FALSE, 'message' => $e->getMessage());
@@ -73,7 +73,7 @@ class Ttd extends CI_Controller {
 
 	protected function _input_error(array $decision)
 	{
-		if ( ! preg_match('/^\d{4,6}$/', (string) $this->input->post('pin'))) return 'Masukkan PIN TTD Anda (4–6 angka).';
+		if ( ! preg_match('/^\d{4,6}$/', input_str($this->input->post('pin')))) return 'Masukkan PIN TTD Anda (4–6 angka).';
 		if ( ! in_array($decision['keputusan'], Request_approval_model::DECISIONS, TRUE)) return 'Pilih Setujui atau Tolak.';
 		return $decision['keputusan'] === 'Ditolak' && mb_strlen($decision['alasan']) < 5 ? 'Tulis alasan penolakan (minimal 5 karakter).' : NULL;
 	}

@@ -46,8 +46,8 @@ class Kiriman extends MY_Controller {
 
 	protected function _filters()
 	{
-		$bulan = (string) $this->input->get('bulan');
-		$jalur = (string) $this->input->get('jalur');
+		$bulan = input_str($this->input->get('bulan'));
+		$jalur = input_str($this->input->get('jalur'));
 		return array('bulan' => in_array($bulan, Shipment_report_model::months(), TRUE) ? $bulan : date('Y-m'),
 			'jalur' => isset(self::JALUR[$jalur]) ? $jalur : '', 'kota' => (int) $this->input->get('kota'));
 	}

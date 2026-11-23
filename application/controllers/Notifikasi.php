@@ -14,7 +14,7 @@ class Notifikasi extends MY_Controller {
 	public function buka()
 	{
 		$this->load->model('notification_model');
-		$item = $this->notification_model->find($this->user, $this->perms, (string) $this->input->get('k'));
+		$item = $this->notification_model->find($this->user, $this->perms, input_str($this->input->get('k')));
 		if ( ! $item){
 			$this->session->set_flashdata('toast', 'Notifikasi itu sudah tidak berlaku — mungkin sudah ditindaklanjuti.');
 			redirect('dashboard');

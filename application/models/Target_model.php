@@ -17,7 +17,7 @@ class Target_model extends MY_Model {
 
 	public static function periode_date($ym)
 	{
-		return preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', (string) $ym) ? $ym.'-01' : NULL;
+		return is_string($ym) && preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $ym) ? $ym.'-01' : NULL;
 	}
 
 	public static function progress($periode)

@@ -217,8 +217,8 @@ class Stok extends MY_Controller {
 	protected function _recap_filter()
 	{
 		$this->load->model('stock_recap_model');   // GROUPS — juga dipakai ekspor stok/riwayat
-		$bulan = (string) $this->input->get('bulan');
-		$group = (string) $this->input->get('per');
+		$bulan = input_str($this->input->get('bulan'));
+		$group = input_str($this->input->get('per'));
 		$valid = preg_match('/^\d{4}-\d{2}$/', $bulan) && $bulan <= date('Y-m') && $bulan >= date('Y-m', strtotime('first day of -'.(self::RECAP_MONTHS - 1).' months'));
 		return array('bulan' => $valid ? $bulan : date('Y-m'), 'group' => isset(Stock_recap_model::GROUPS[$group]) ? $group : 'toko',
 			'kota' => (int) $this->input->get('kota'), 'toko' => (int) $this->input->get('toko'), 'produk' => (int) $this->input->get('produk'));
@@ -314,7 +314,7 @@ class Stok extends MY_Controller {
 		return array(
 			'jenis'  => in_array($jenis, array('Tester', 'Jual', 'Sample'), TRUE) ? $jenis : $default_tab,
 			'status' => in_array($status, self::FILTER_STATUSES, TRUE) ? self::LEGACY_STATUSES[$status] ?? $status : ($this->input->get('perhatian') === '1' ? 'perhatian' : ''),
-			'q'      => mb_substr(trim((string) $this->input->get('q')), 0, 60),
+			'q'      => mb_substr(trim(input_str($this->input->get('q'))), 0, 60),
 		);
 	}
 

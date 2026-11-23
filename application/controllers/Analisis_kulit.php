@@ -33,7 +33,7 @@ class Analisis_kulit extends MY_Controller {
 	public function index()
 	{
 		$this->require_perm(self::VIEW_PERMS);
-		$f     = array('q' => trim((string) $this->input->get('q')));
+		$f     = array('q' => trim(input_str($this->input->get('q'))));
 		$total = $this->skin_analysis_model->count($f, $this->_scope());
 		$page  = $this->paginate($total, Skin_analysis_model::PER_PAGE);
 		$rows  = $this->skin_analysis_model->search($f, $this->_scope(), $page['offset']);
@@ -151,7 +151,7 @@ class Analisis_kulit extends MY_Controller {
 	/** Pembanding pilihan BA (?banding=<id>, salah satu pemeriksaan lain customer ini); tanpa pilihan = tidak dibandingkan */
 	protected function _baseline(array $others)
 	{
-		$pick = (string) $this->input->get('banding');
+		$pick = input_str($this->input->get('banding'));
 		return in_array($pick, array_column($others, 'id'), TRUE) ? $this->skin_analysis_model->find($pick, $this->_scope()) : NULL;
 	}
 
@@ -216,7 +216,7 @@ class Analisis_kulit extends MY_Controller {
 	protected function _summary()
 	{
 		$row = array('tanggal_pemeriksaan' => $this->input->post('tanggal_pemeriksaan'), 'tipe_kulit' => $this->input->post('tipe_kulit_mesin') ?: NULL, 'pdf_sha256' => $this->input->post('pdf_sha256') ?: NULL);
-		foreach (array_keys(Skin_analysis_model::SUMMARY) as $col) $row[$col] = (string) $this->input->post($col) !== '' ? (int) $this->input->post($col) : NULL;
+		foreach (array_keys(Skin_analysis_model::SUMMARY) as $col) $row[$col] = input_str($this->input->post($col)) !== '' ? (int) $this->input->post($col) : NULL;
 		return $row;
 	}
 
