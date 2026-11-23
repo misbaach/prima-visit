@@ -33,6 +33,7 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'master.ba',           'nama_fitur' => 'Kelola Beauty Advisor',               'modul' => 'Data Master'),
 	array('kode_fitur' => 'akses.users',         'nama_fitur' => 'Kelola pengguna & role',              'modul' => 'Akun & Akses'),
 	array('kode_fitur' => 'akses.permission',    'nama_fitur' => 'Atur permission',                     'modul' => 'Akun & Akses'),
+	array('kode_fitur' => 'wilayah.nasional',    'nama_fitur' => 'Melihat data semua kota (nasional)',  'modul' => 'Akun & Akses'),   // Admin & MR (migrasi 059); tanpa ini & tanpa kota = tidak ada data
 	array('kode_fitur' => 'kunjungan_tl.record', 'nama_fitur' => 'Catat kunjungan Team Leader ke toko', 'modul' => 'Kunjungan'),
 	array('kode_fitur' => 'kunjungan_tl.view',   'nama_fitur' => 'Pantau kunjungan Team Leader',       'modul' => 'Laporan'),
 	array('kode_fitur' => 'analisis_kulit.import', 'nama_fitur' => 'Impor laporan analisis kulit (LineVu) — diarsipkan', 'modul' => 'Analisis Kulit'),
@@ -49,6 +50,6 @@ $config['role_permissions'] = array(
 	'admin' => array_values(array_diff(array_column($config['permissions'], 'kode_fitur'),
 		array('logbook.create', 'logbook.view_own', 'target.view_own', 'permohonan.create', 'kunjungan_tl.record', 'stok.opname', 'analisis_kulit.import'))),   // Admin: Penyesuaian stok; analisis kulit diarsipkan (migrasi 052)
 	// Manager Retail: memantau TL; memantau BA hanya di kota tanpa TL (cakupan otomatis, MY_Controller::$ba_monitoring)
-	'manager_retail' => array('permohonan.approve_mr', 'kunjungan_tl.view', 'master.kota', 'master.toko',
+	'manager_retail' => array('permohonan.approve_mr', 'kunjungan_tl.view', 'master.kota', 'master.toko', 'wilayah.nasional',
 	                          'target.manage', 'performa.view', 'logbook.view_all', 'customer.view'),
 );
