@@ -62,7 +62,7 @@ const PIN = '4826';
   ok(v.length === 0, 'axe modal penerimaan + info susulan (HP): ' + (v.join(', ') || '0 pelanggaran'));
   let msg = '';   // halaman dimuat ulang setelah sukses → tangkap isi respons lewat route
   await ayu.route('**/permohonan/terima/**', async route => { const r = await route.fetch(); msg = (JSON.parse(await r.text()).message || ''); await route.fulfill({ response: r }); });
-  await Promise.all([ayu.waitForResponse(r => /permohonan\/terima/.test(r.url())), ayu.click('#receive-modal button[type=submit]')]);
+  await Promise.all([ayu.waitForResponse(r => /permohonan\/terima/.test(r.url())), ayu.waitForNavigation({ waitUntil: 'load' }), ayu.click('#receive-modal button[type=submit]')]);   // sukses → halaman dimuat ulang
   await ayu.unroute('**/permohonan/terima/**');
   const f = followup(a);
   const nomorF = sql(`SELECT IFNULL((SELECT nomor FROM stock_requests WHERE id = ${+f || 0}), '-')`);
