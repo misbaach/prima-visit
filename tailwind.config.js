@@ -61,5 +61,7 @@ module.exports = {
 			},
 		},
 	},
-	plugins: [],
+	// mouse: berlaku hanya untuk perangkat ber-mouse/trackpad. Ukuran ringkas desktop (lg:/xl:) ditulis mouse:lg:… supaya
+	// tablet layar sentuh (BA & TL, tablet-first) tetap mendapat target sentuh 44 px walau lebarnya ≥ 1024 px.
+	plugins: [function ({ addVariant }) { addVariant('mouse', '@media (hover: hover) and (pointer: fine)'); }],
 };

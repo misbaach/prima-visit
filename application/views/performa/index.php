@@ -141,7 +141,7 @@ $actions = $can_export
 						data-v-target="<?= $r['target_score'] === NULL ? -1 : $r['target_score'] ?>">
 						<td class="<?= UI_TD ?> text-xs text-ink-500 tabular" data-rank><?= $rank ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap">
-							<a href="<?= site_url('performa/ba/'.$id).'?periode='.$ym ?>" class="flex min-h-11 items-center gap-3 lg:min-h-0">
+							<a href="<?= site_url('performa/ba/'.$id).'?periode='.$ym ?>" class="flex min-h-11 items-center gap-3 mouse:lg:min-h-0">
 								<?= avatar($r['ba']['nama_lengkap']) ?>
 								<span>
 									<span class="block font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($r['ba']['nama_lengkap']) ?><?= $r['issues'] ? ' '.icon('warning', 'inline h-4 w-4 text-brand-peach-600') : '' ?></span>

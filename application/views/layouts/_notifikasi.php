@@ -20,7 +20,7 @@ foreach ($notif as $n) $groups[$n['group']][] = $n;
 				<?php if ($notif): ?><p class="text-xs text-ink-600" data-notif-status aria-live="polite"><?= $unread ? $unread.' belum dibaca' : 'Semua sudah dibaca' ?></p><?php endif; ?>
 			</div>
 			<?php if ($unread): ?>
-				<button type="button" class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-accent-strong transition-colors hover:bg-paper lg:min-h-9" data-notif-read-all><?= icon('check', 'h-4 w-4') ?> Tandai semua dibaca</button>
+				<button type="button" class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-accent-strong transition-colors hover:bg-paper mouse:lg:min-h-9" data-notif-read-all><?= icon('check', 'h-4 w-4') ?> Tandai semua dibaca</button>
 			<?php endif; ?>
 		</div>
 		<?php if ( ! $notif): ?>

@@ -24,7 +24,7 @@
 				<label for="pw-new" class="<?= UI_LABEL ?>">Kata sandi baru <span class="text-red-600">*</span></label>
 				<div class="relative mt-1.5">
 					<input id="pw-new" name="new" type="password" required autocomplete="new-password" class="<?= UI_INPUT ?> !mt-0 pr-12">
-					<button type="button" class="absolute inset-y-px right-px grid w-11 place-items-center rounded-r-[5px] text-ink-600 transition-colors hover:bg-paper hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+					<button type="button" class="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-[5px] text-ink-600 transition-colors hover:bg-paper hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
 						aria-controls="pw-new" aria-pressed="false" aria-label="Tampilkan kata sandi baru" title="Tampilkan kata sandi baru" data-show="pw-new"><?= icon('eye', 'h-5 w-5') ?><span class="hidden" data-icon-hide><?= icon('eye-slash', 'h-5 w-5') ?></span></button>
 				</div>
 				<!-- Kekuatan -->

@@ -6,8 +6,8 @@ $sel_user = $users[$selected];
 <?= page_header('Permission', 'Menu & tombol mengikuti permission ini, bukan nama role — pengecualian per akun tetap bisa dibuat.') ?>
 
 <div class="mb-4 inline-flex gap-1 rounded-lg bg-line-100 p-1 text-sm font-medium" data-tabs role="tablist">
-	<button type="button" role="tab" data-tab="tab-role" aria-selected="<?= $tab === 'role' ? 'true' : 'false' ?>" class="flex min-h-11 items-center rounded-md px-3 py-1.5 text-ink-600 hover:text-ink-700 aria-selected:bg-white aria-selected:text-ink-900 aria-selected:ring-1 aria-selected:ring-line-300 lg:min-h-0">Per role</button>
-	<button type="button" role="tab" data-tab="tab-akun" aria-selected="<?= $tab === 'akun' ? 'true' : 'false' ?>" class="flex min-h-11 items-center rounded-md px-3 py-1.5 text-ink-600 hover:text-ink-700 aria-selected:bg-white aria-selected:text-ink-900 aria-selected:ring-1 aria-selected:ring-line-300 lg:min-h-0">Pengecualian per akun</button>
+	<button type="button" role="tab" data-tab="tab-role" aria-selected="<?= $tab === 'role' ? 'true' : 'false' ?>" class="flex min-h-11 items-center rounded-md px-3 py-1.5 text-ink-600 hover:text-ink-700 aria-selected:bg-white aria-selected:text-ink-900 aria-selected:ring-1 aria-selected:ring-line-300 mouse:lg:min-h-0">Per role</button>
+	<button type="button" role="tab" data-tab="tab-akun" aria-selected="<?= $tab === 'akun' ? 'true' : 'false' ?>" class="flex min-h-11 items-center rounded-md px-3 py-1.5 text-ink-600 hover:text-ink-700 aria-selected:bg-white aria-selected:text-ink-900 aria-selected:ring-1 aria-selected:ring-line-300 mouse:lg:min-h-0">Pengecualian per akun</button>
 </div>
 
 <!-- ================= Per role ================= -->

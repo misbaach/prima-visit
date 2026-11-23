@@ -77,7 +77,7 @@ $has_task  = $sticky || $link_mr || $can_receive;
 				<p class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800" data-alasan><span class="font-medium">Alasan penolakan:</span> <?= nl2br(html_escape($r['alasan_penolakan'])) ?></p>
 			<?php endif; ?>
 			<details class="group mt-3 border-t border-line-200 pt-1"<?= $has_task ? '' : ' data-open-xl' ?> data-alur>
-				<summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-ink-900 lg:min-h-10 [&::-webkit-details-marker]:hidden">
+				<summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-ink-900 mouse:lg:min-h-10 [&::-webkit-details-marker]:hidden">
 					Alur surat <?= icon('chevron-down', 'h-4 w-4 text-ink-500 transition-transform group-open:rotate-180') ?>
 				</summary>
 				<ol class="mt-2 space-y-3" data-timeline>
@@ -105,7 +105,7 @@ $has_task  = $sticky || $link_mr || $can_receive;
 					<div class="mt-3 grid h-24 place-items-center rounded-lg border border-dashed border-line-300 bg-paper p-2">
 						<img src="<?= $my_ttd ?>" alt="Tanda tangan Anda" class="max-h-20 max-w-full object-contain" data-my-ttd>
 					</div>
-					<p class="mt-1 text-right text-xs"><a href="<?= site_url('akun/tanda_tangan') ?>" class="font-medium text-accent-strong hover:text-brand-pink-800">Ganti tanda tangan</a></p>
+					<p class="mt-1 text-right text-xs"><a href="<?= site_url('akun/tanda_tangan') ?>" class="inline-flex min-h-11 items-center font-medium text-accent-strong hover:text-brand-pink-800 mouse:lg:min-h-0">Ganti tanda tangan</a></p>
 				<?php else: ?>
 					<p class="mt-2 rounded-lg bg-brand-peach-50 p-3 text-sm text-brand-peach-800" data-no-ttd>Anda belum mengunggah tanda tangan. <a href="<?= site_url('akun/tanda_tangan') ?>" class="font-medium underline">Unggah tanda tangan</a> terlebih dahulu untuk menyetujui surat.</p>
 				<?php endif; ?>

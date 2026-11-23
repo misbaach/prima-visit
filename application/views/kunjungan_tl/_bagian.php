@@ -5,7 +5,7 @@
  */
 $ans   = $saved ? $saved['jawaban'] : array();
 $val   = function ($k) use ($ans) { return isset($ans[$k]) ? (string) $ans[$k] : ''; };
-$pill  = 'flex min-h-11 lg:min-h-10 cursor-pointer items-center justify-center rounded-md border border-line-300 px-2 text-center text-sm text-ink-800 hover:border-line-500 has-[:checked]:border-accent has-[:checked]:bg-brand-pink-50 has-[:checked]:font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent';
+$pill  = 'flex min-h-11 mouse:lg:min-h-10 cursor-pointer items-center justify-center rounded-md border border-line-300 px-2 text-center text-sm text-ink-800 hover:border-line-500 has-[:checked]:border-accent has-[:checked]:bg-brand-pink-50 has-[:checked]:font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent';
 $radio = function ($name, $value, $current) { return '<input type="radio" name="'.$name.'" value="'.html_escape($value).'" class="sr-only" '.($current === $value ? 'checked' : '').'>'; };
 $tag   = $def['wajib'] ? '<span class="text-xs font-normal text-ink-600">wajib</span>' : '<span class="text-xs font-normal text-ink-600">opsional</span>';
 ?>

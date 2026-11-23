@@ -54,8 +54,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 			'Sample' => array('' => 'Semua', 'perhatian' => 'Perlu diisi', 'Aman' => 'Aman'),   // stok sample per toko (fitur 4)
 			'Tester' => array('' => 'Semua', 'perhatian' => 'Perlu perhatian', 'Belum dicek' => 'Belum dicek', 'Baik' => 'Baik'),
 		);
-		$chip     = 'inline-flex min-h-11 xl:min-h-11 lg:min-h-9 items-center gap-1.5 rounded-md border px-2.5 text-sm transition-colors sm:px-3';
-		$tab      = 'flex min-h-11 lg:min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded px-3 transition-colors sm:flex-none';
+		$chip     = 'inline-flex min-h-11 xl:min-h-11 mouse:lg:min-h-9 items-center gap-1.5 rounded-md border px-2.5 text-sm transition-colors sm:px-3';
+		$tab      = 'flex min-h-11 mouse:lg:min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded px-3 transition-colors sm:flex-none';
 		$tab_off  = $tab.' text-ink-600 hover:text-ink-900';
 		$tab_on   = $tab.' bg-white font-semibold text-ink-900 ring-1 ring-line-300';
 		$chip_off = $chip.' border-line-300 bg-white text-ink-700 hover:border-line-500 hover:text-ink-900';
@@ -87,12 +87,12 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 			<?php foreach (array('Jual' => 'produk jual', 'Sample' => 'sample') as $j => $what): if (empty($restock[$j])) continue; ?>
 				<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-brand-peach-50 px-3 py-2 text-sm text-brand-peach-900 <?= $filter['jenis'] === $j ? '' : 'hidden' ?>" data-restock="<?= $j ?>">
 					<p class="flex items-center gap-2"><?= icon('warning', 'h-4 w-4 shrink-0') ?> <span><b class="font-semibold tabular"><?= $restock[$j] ?></b> <?= $what ?> menipis / habis di toko ini.</span></p>
-					<a href="<?= site_url('permohonan/buat').'?toko='.$store['id'].'&isi='.$j ?>" class="<?= UI_BTN_PRIMARY ?> !min-h-10" data-restock-link><?= icon('document', 'h-4 w-4') ?> Ajukan surat</a>
+					<a href="<?= site_url('permohonan/buat').'?toko='.$store['id'].'&isi='.$j ?>" class="<?= UI_BTN_PRIMARY ?>" data-restock-link><?= icon('document', 'h-4 w-4') ?> Ajukan surat</a>
 				</div>
 			<?php endforeach; ?>
 			<div class="flex min-h-[32px] flex-wrap items-center justify-between gap-2 text-sm">
 				<p class="text-ink-600" data-result role="status"></p>
-				<button type="button" class="hidden min-h-11 lg:min-h-9 items-center gap-1 rounded-md px-2 font-medium text-accent-strong hover:bg-brand-pink-50 hover:text-brand-pink-800" data-filter-clear><?= icon('x', 'h-4 w-4') ?> Hapus filter</button>
+				<button type="button" class="hidden min-h-11 mouse:lg:min-h-9 items-center gap-1 rounded-md px-2 font-medium text-accent-strong hover:bg-brand-pink-50 hover:text-brand-pink-800" data-filter-clear><?= icon('x', 'h-4 w-4') ?> Hapus filter</button>
 			</div>
 		</div>
 		<ul class="divide-y divide-line-100" id="stock-table">
@@ -171,7 +171,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 					<p class="-mt-0.5 mb-2 text-xs text-ink-600"><?= $g[1] ?></p>
 					<div class="grid grid-cols-2 gap-2">
 						<?php foreach ($tester_options[$name] as $opt => $bobot): ?>
-							<label class="flex min-h-11 lg:min-h-10 cursor-pointer items-center gap-2 rounded-md border border-line-300 px-3 py-2 text-sm text-ink-900 hover:border-line-500 has-[:checked]:border-accent has-[:checked]:bg-brand-pink-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
+							<label class="flex min-h-11 mouse:lg:min-h-10 cursor-pointer items-center gap-2 rounded-md border border-line-300 px-3 py-2 text-sm text-ink-900 hover:border-line-500 has-[:checked]:border-accent has-[:checked]:bg-brand-pink-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
 								<input type="radio" name="<?= $name ?>" value="<?= html_escape($opt) ?>" required class="h-4 w-4 shrink-0">
 								<span><?= html_escape($opt) ?></span>
 							</label>

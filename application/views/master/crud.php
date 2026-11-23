@@ -55,7 +55,7 @@ $render_cell = function ($col, $row) use ($cfg) {
 				return '<span class="whitespace-nowrap text-xs text-ink-500">Belum ada di wilayah</span>';
 			}
 			return '<div class="flex items-center gap-2 whitespace-nowrap"><span class="font-medium tabular text-ink-900">'.number_format($qty, 0, ',', '.').'</span><span class="text-xs text-ink-500">'.html_escape($unit).'</span>'
-				.($low ? '<a href="'.site_url('stok').'" class="inline-flex items-center gap-1 rounded-full bg-brand-peach-50 px-2 py-0.5 text-xs font-medium text-brand-peach-800 ring-1 ring-inset ring-brand-peach-700/20 hover:bg-brand-peach-100">'.icon('warning', 'h-3.5 w-3.5').$low.' toko menipis</a>' : '').'</div>';
+				.($low ? '<a href="'.site_url('stok').'" class="inline-flex min-h-11 items-center mouse:lg:min-h-0"><span class="inline-flex items-center gap-1 rounded-full bg-brand-peach-50 px-2 py-0.5 text-xs font-medium text-brand-peach-800 ring-1 ring-inset ring-brand-peach-700/20 hover:bg-brand-peach-100">'.icon('warning', 'h-3.5 w-3.5').$low.' toko menipis</span></a>' : '').'</div>';
 		default:
 			return '<span class="text-ink-700">'.html_escape($v).'</span>';
 	}

@@ -3,7 +3,7 @@
 // Latar kotak-kotak: memperlihatkan bagian transparan tanda tangan (fungsional, bukan dekorasi)
 $checker = 'bg-[linear-gradient(45deg,#F1EFF0_25%,transparent_25%,transparent_75%,#F1EFF0_75%),linear-gradient(45deg,#F1EFF0_25%,transparent_25%,transparent_75%,#F1EFF0_75%)] bg-[length:18px_18px] bg-[position:0_0,9px_9px]';
 $guna    = $pemohon ? 'mengirim' : 'menyetujui';
-$tab     = 'flex min-h-11 lg:min-h-10 flex-1 items-center justify-center gap-1.5 rounded px-3 text-ink-600 hover:text-ink-900 aria-selected:bg-white aria-selected:font-semibold aria-selected:text-ink-900 aria-selected:ring-1 aria-selected:ring-line-300 sm:flex-none';
+$tab     = 'flex min-h-11 mouse:lg:min-h-10 flex-1 items-center justify-center gap-1.5 rounded px-3 text-ink-600 hover:text-ink-900 aria-selected:bg-white aria-selected:font-semibold aria-selected:text-ink-900 aria-selected:ring-1 aria-selected:ring-line-300 sm:flex-none';
 ?>
 
 <?= page_header('Tanda Tangan', $pemohon
@@ -51,7 +51,7 @@ $tab     = 'flex min-h-11 lg:min-h-10 flex-1 items-center justify-center gap-1.5
 				<div data-field data-sign-root>
 					<div class="flex items-center justify-between">
 						<span class="<?= UI_LABEL ?> mb-0" id="ttd-canvas-label">Tanda tangan Anda <span class="text-red-700" aria-hidden="true">*</span></span>
-						<button type="button" class="inline-flex min-h-11 items-center gap-1 rounded-md px-3 text-sm font-medium text-accent-strong hover:bg-brand-pink-50 lg:min-h-9" data-sign-clear><?= icon('refresh', 'h-4 w-4') ?> Ulangi</button>
+						<button type="button" class="inline-flex min-h-11 items-center gap-1 rounded-md px-3 text-sm font-medium text-accent-strong hover:bg-brand-pink-50 mouse:lg:min-h-9" data-sign-clear><?= icon('refresh', 'h-4 w-4') ?> Ulangi</button>
 					</div>
 					<div class="relative mt-1 rounded-lg border-2 border-dashed border-line-500 bg-white">
 						<canvas class="block h-52 w-full touch-none rounded-lg sm:h-56" role="img" aria-labelledby="ttd-canvas-label" aria-describedby="ttd-canvas-help" data-sign-canvas></canvas>
