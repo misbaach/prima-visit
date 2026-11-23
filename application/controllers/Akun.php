@@ -25,7 +25,7 @@ class Akun extends MY_Controller {
 		if ( ! $this->validate($this->_password_rules())) return;
 		$was_forced = $this->password_model->change_own($this->user['id'], $this->input->post(array('old', 'new')));
 		$this->session->sess_regenerate(TRUE);
-		$this->session->unset_userdata('sesi_versi');   // perangkat ini memakai versi baru; perangkat lain keluar
+		$this->session->set_userdata('sesi_versi', (int) $this->user_model->find($this->user['id'])['sesi_versi']);   // versi baru: perangkat ini tetap masuk, yang lain keluar
 		if ($was_forced) return $this->json_ok('Kata sandi berhasil diganti. Selamat bekerja!', array('redirect' => site_url('dashboard')));
 		$this->json_ok('Kata sandi berhasil diganti.');
 	}

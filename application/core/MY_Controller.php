@@ -89,8 +89,8 @@ class MY_Controller extends CI_Controller {
 
 	protected function _authenticated_user()
 	{
-		$user_id = (int) $this->session->userdata('user_id') ?: $this->_resume_remembered_login();
-		$user    = $user_id ? $this->user_model->find($user_id) : NULL;
+		$user_id = (int) $this->session->userdata('user_id');
+		$user    = $user_id ? $this->user_model->find($user_id) : $this->_resume_remembered_login();
 		if ( ! $user || ! $user['status_aktif'] || ! $this->_same_session_version($user)){
 			$this->_reject_guest();
 		}
@@ -99,25 +99,26 @@ class MY_Controller extends CI_Controller {
 	}
 
 	/**
-	 * Sesi dibuat sebelum kata sandi terakhir diganti / direset → tidak berlaku lagi (migrasi 058).
-	 * Sesi baru (login, "ingat saya", ganti sandi sendiri) belum punya versi → memakai versi saat ini.
+	 * Sesi berlaku hanya bila versinya sama dengan users.sesi_versi (migrasi 058) — naik setiap kata sandi diganti / direset,
+	 * sehingga sesi di perangkat lain keluar. Versi ditulis saat login, saat "ingat saya" dipakai, dan saat ganti sandi sendiri;
+	 * sesi tanpa versi (dibuat sebelum aturan ini) tidak diterima (fail-closed).
 	 */
 	protected function _same_session_version(array $user)
 	{
 		$version = $this->session->userdata('sesi_versi');
-		if ($version === NULL) $this->session->set_userdata('sesi_versi', (int) $user['sesi_versi']);
-		return $version === NULL || (int) $version === (int) $user['sesi_versi'];
+		return $version !== NULL && (int) $version === (int) $user['sesi_versi'];
 	}
 
 	protected function _resume_remembered_login()
 	{
 		$this->load->library('remember');
 		$user_id = (int) $this->remember->user_from_cookie();
-		if ($user_id){
+		$user    = $user_id ? $this->user_model->find($user_id) : NULL;
+		if ($user){
 			$this->session->sess_regenerate(TRUE);
-			$this->session->set_userdata('user_id', $user_id);
+			$this->session->set_userdata(array('user_id' => $user['id'], 'sesi_versi' => (int) $user['sesi_versi']));
 		}
-		return $user_id;
+		return $user;
 	}
 
 	protected function _reject_guest()
