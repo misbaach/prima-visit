@@ -221,10 +221,10 @@ class Permohonan extends MY_Controller {
 
 	protected function _list_query()
 	{
-		$status = (string) $this->input->get('status');
+		$status = input_str($this->input->get('status'));
 		return array(
 			'status'   => in_array($status, array_merge(Stock_request_model::STATUSES, array('aksi')), TRUE) ? $status : '',
-			'q'        => trim((string) $this->input->get('q')),
+			'q'        => trim(input_str($this->input->get('q'))),
 			'scope_ba' => $this->_scope_ba(),
 			'actions'  => $this->_actions(),
 		);
@@ -361,7 +361,7 @@ class Permohonan extends MY_Controller {
 	{
 		$this->require_perm(Permission_model::REQUEST_APPROVE);
 		$this->require_post();
-		$decision = array('keputusan' => $verdict, 'alasan' => (string) $this->input->post('alasan'), 'lampiran_ok' => (bool) $this->input->post('lampiran_ok'),
+		$decision = array('keputusan' => $verdict, 'alasan' => input_str($this->input->post('alasan')), 'lampiran_ok' => (bool) $this->input->post('lampiran_ok'),
 			'kirim' => $this->input->post(array('cara_kirim', 'pengantar', 'ekspedisi', 'no_resi')));
 		$result   = $this->request_approval_model->decide($id, $decision, $this->user + array('perms' => $this->perms));
 		$request  = $this->stock_request_model->find($id);

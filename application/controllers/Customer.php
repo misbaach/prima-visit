@@ -93,9 +93,9 @@ class Customer extends MY_Controller {
 
 	protected function _filters()
 	{
-		$status = (string) $this->input->get('status');
+		$status = input_str($this->input->get('status'));
 		return array(
-			'q'      => mb_substr(trim((string) $this->input->get('q')), 0, 60),
+			'q'      => mb_substr(trim(input_str($this->input->get('q'))), 0, 60),
 			'kota'   => (int) $this->input->get('kota'),
 			'toko'   => (int) $this->input->get('toko'),
 			'status' => isset(Customer_model::STATUSES[$status]) ? $status : '',

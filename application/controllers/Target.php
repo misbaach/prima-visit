@@ -21,7 +21,7 @@ class Target extends MY_Controller {
 
 	public function index()
 	{
-		$periode  = Target_model::periode_date((string) $this->input->get('periode')) ?: date('Y-m-01');
+		$periode  = Target_model::periode_date(input_str($this->input->get('periode'))) ?: date('Y-m-01');
 		$kota     = (int) $this->input->get('kota');
 		$entities = $this->target_model->entities($kota);
 		$this->render('target/index', array_merge(array('periode' => $periode, 'kota' => $kota, 'cities' => $this->master_model->cities()),

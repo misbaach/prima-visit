@@ -48,7 +48,7 @@ class Kunjungan_tl extends MY_Controller {
 		$this->require_perm('kunjungan_tl.record');
 		$this->require_post();
 		$this->load->model('tl_checklist_model');
-		$bagian = (string) $this->input->post('bagian');
+		$bagian = input_str($this->input->post('bagian'));
 		if ( ! isset(Tl_checklist_model::SECTIONS[$bagian])) return $this->json_error('Bagian checklist tidak dikenal.');
 		$saved = $this->_save_section($bagian);
 		$this->json_ok('Bagian '.Tl_checklist_model::SECTIONS[$bagian]['judul'].' tersimpan.', $this->_progress($saved['visit_id'], $bagian));
@@ -145,7 +145,7 @@ class Kunjungan_tl extends MY_Controller {
 
 	protected function _filters()
 	{
-		$status = (string) $this->input->get('status');
+		$status = input_str($this->input->get('status'));
 		return array(
 			'dari'   => $this->date_param('dari', date('Y-m-d', strtotime('-13 days'))),
 			'sampai' => $this->date_param('sampai', date('Y-m-d')),

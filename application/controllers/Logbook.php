@@ -65,7 +65,7 @@ class Logbook extends MY_Controller {
 	{
 		$this->require_perm('logbook.create');
 		$this->require_post();
-		$_POST = array_merge($_POST, $this->customer_model->locked_input((string) $this->input->post('no_hp')));   // customer lama: profil terkunci (fitur 6)
+		$_POST = array_merge($_POST, $this->customer_model->locked_input(input_str($this->input->post('no_hp'))));   // customer lama: profil terkunci (fitur 6)
 		if ( ! $this->validate($this->_form_rules())) return;
 		$items  = $this->input->post('items');
 		$result = $this->_create_with_photo(is_array($items) ? $items : array());
@@ -112,7 +112,7 @@ class Logbook extends MY_Controller {
 	protected function _filters()
 	{
 		return array(
-			'q'      => trim((string) $this->input->get('q')),
+			'q'      => trim(input_str($this->input->get('q'))),
 			'dari'   => $this->date_param('dari', date('Y-m-d', strtotime('-13 days'))),
 			'sampai' => $this->date_param('sampai', date('Y-m-d')),
 			'toko'   => $this->_store_filter(),

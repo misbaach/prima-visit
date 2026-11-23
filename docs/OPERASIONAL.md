@@ -155,14 +155,18 @@ Di server: buat database `…_restoretest` (beri akses user aplikasi) → phpMyA
 Ringkasan lapisan yang aktif (detail aplikasi di [README → Keamanan](../README.md#keamanan)):
 
 - **Hanya `index.php` & `assets/` yang disajikan.** `.htaccess` root: semua path lain diteruskan ke `index.php` (isi file sensitif tidak pernah terkirim), HTTPS + domain tanpa `www` dipaksa, cache aset (CSS/JS 1 tahun, font/gambar 30 hari), file sensitif (`.sql`, `.zip`, `.env`, `.log`, `.md`, dotfile) ditolak, dan **hanya `index.php` yang boleh dijalankan sebagai PHP** (lapis kedua bila mod_rewrite tidak aktif). `application/`, `system/`, `uploads/` juga punya `.htaccess` penolak sendiri.
-- **Laptop (nginx Laragon):** `C:\laragon\etc\nginx\sites-enabled\offline_primaderma.test.conf` hanya mendengar 127.0.0.1, tanpa autoindex, dan hanya menyajikan `index.php` & `assets/` (nginx tidak membaca `.htaccess`). MySQL Laragon `bind-address=127.0.0.1,::1`. Aplikasi memakai akun MySQL khusus `prima_app` (hanya database aplikasi); `root` belum berkata sandi karena dipakai proyek Laragon lain.
+- **Laptop (nginx Laragon):** `C:\laragon\etc\nginx\sites-enabled\offline_primaderma.test.conf` hanya mendengar 127.0.0.1, tanpa autoindex, dan hanya menyajikan `index.php` & `assets/` (nginx tidak membaca `.htaccess`). MySQL Laragon `bind-address=127.0.0.1,::1`. Aplikasi web memakai akun MySQL `prima_app` (hanya SELECT/INSERT/UPDATE/DELETE di database aplikasi), migrasi memakai `prima_migrate`; `root` belum berkata sandi karena dipakai proyek Laragon lain (hanya bisa dihubungi dari laptop itu sendiri).
 - **Apache dengan `AllowOverride None`** mengabaikan `.htaccess` — blokir `application/`, `system/`, `vendor/` di virtual host:
   ```apache
   <DirectoryMatch "/(application|system|vendor)/">
       Require all denied
   </DirectoryMatch>
   ```
-- **Akun cPanel & dashboard hosting:** aktifkan 2FA — akses cPanel = akses penuh ke kode & database.
+- **Dua akun database (sejak 23 Nov 2026):**
+  - **Akun web** di `application/config/database.local.php` — hak **SELECT, INSERT, UPDATE, DELETE** saja. Laptop: `prima_app`.
+  - **Akun migrasi** di `application/config/database.migrate.local.php` (contoh: `database.migrate.local.example.php`) — hak penuh atas database aplikasi, **hanya dipakai perintah CLI** (`php index.php migrate`, Cron). Laptop: `prima_migrate`. Tanpa file ini, CLI memakai akun web (migrasi yang mengubah tabel akan ditolak).
+  - cPanel → *Manage My Databases*: buat user baru, *Add User To Database* dengan centang hanya SELECT, INSERT, UPDATE, DELETE → isi ke `database.local.php`; user lama (ALL PRIVILEGES) pindah ke `database.migrate.local.php`. Kedua file: izin 600 di File Manager (*Permissions*).
+- **Akun cPanel & dashboard hosting:** aktifkan 2FA — akses cPanel = akses penuh ke kode & database. *Remote MySQL* dibiarkan kosong (database hanya bisa dihubungi dari server sendiri); aktifkan *ModSecurity* bila tersedia.
 - **Jangan simpan dump database di folder web.**
 
 ---

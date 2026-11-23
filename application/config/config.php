@@ -25,7 +25,19 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 */
 $_https = ( ! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
 	|| (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
-$config['base_url'] = ($_https ? 'https' : 'http').'://'.(isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost').rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/').'/';
+/*
+ * Host header injection: header Host dikirim browser / penyerang, jadi base URL hanya memakai host yang dikenal —
+ * domain produksi (PF_APP_HOSTS, pisahkan koma), atau host lokal / LAN (localhost, *.test, IP privat) untuk pengembangan.
+ * Host lain (mis. "evil.example") diganti host produksi pertama, sehingga tautan di halaman / link persetujuan tidak bisa dibelokkan.
+ */
+$_pf_hosts = array_values(array_filter(array_map('trim', explode(',', getenv('PF_APP_HOSTS') ?: 'ufienterprise.com,www.ufienterprise.com'))));
+$_pf_host  = strtolower(isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost');
+if ( ! in_array(preg_replace('/:\d+$/', '', $_pf_host), $_pf_hosts, TRUE)
+	&& ! preg_match('/^(localhost|127\.0\.0\.1|\[::1\]|[a-z0-9_.-]+\.test|10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2})(:\d{1,5})?$/', $_pf_host)){
+	$_pf_host = $_pf_hosts ? $_pf_hosts[0] : 'localhost';
+}
+$config['base_url'] = ($_https ? 'https' : 'http').'://'.$_pf_host.rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/').'/';
+unset($_pf_hosts, $_pf_host);
 
 /*
 |--------------------------------------------------------------------------

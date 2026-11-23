@@ -2,6 +2,17 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+if ( ! function_exists('input_str')){
+	/**
+	 * Nilai input GET/POST sebagai teks: parameter berbentuk array (mis. ?bulan[]=x, dikirim orang iseng / pemindai)
+	 * menjadi '' — bukan "Array" + peringatan PHP.
+	 */
+	function input_str($value)
+	{
+		return is_scalar($value) ? (string) $value : '';
+	}
+}
+
 if ( ! function_exists('tanggal_indo')){
 	/**
 	 * @param string|int $date
