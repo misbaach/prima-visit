@@ -88,7 +88,8 @@ class Ba_entity extends Regional_master_entity {
 		if ($id) $this->_existing_ba($id);
 		if ($this->user_model->email_taken($input['email'], $id)) throw new Domain_exception('Email sudah dipakai akun lain.', array('email' => 'Email sudah dipakai akun lain.'));
 		if ( ! $this->master_model->exists('cities', $input['kota_id'])) throw new Domain_exception('Kota tidak ditemukan.', array('kota_id' => 'Kota tidak ditemukan.'));
-		$this->user_model->save($id, array('role_id' => $this->permission_model->roles()['ba']['id']) + $input);
+		$data = array('role_id' => $this->permission_model->roles()['ba']['id']) + $input;
+		$this->_transaction(function () use ($id, $data) { return $this->user_model->save_with_password($id, $data); });
 	}
 
 	public function delete($id)

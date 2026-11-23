@@ -54,6 +54,28 @@ function raw(method, path, headers) {
   await ayu2.goto(B + '/dashboard');
   ok(/\/login/.test(ayu2.url()), 'Admin mereset sandi → sesi pengguna itu keluar');
 
+  // "Ingat saya": sesi hilang (cookie sesi dihapus) → masuk lagi lewat token, versi sesi ikut ditulis (tidak ditolak fail-closed)
+  const rem = await (await browser.newContext()).newPage();
+  await rem.goto(B + '/login'); await rem.fill('#email', 'aurora.ba@primaderma.id'); await rem.fill('#password', 'Primaderma123');
+  if (await rem.locator('input[name=remember]').count()) await rem.check('input[name=remember]');
+  await rem.click('button[type=submit]'); await rem.waitForLoadState('load');
+  await rem.context().clearCookies({ name: 'ci_session' });
+  await rem.goto(B + '/dashboard'); await rem.goto(B + '/logbook');
+  ok(/\/logbook/.test(rem.url()), '"Ingat saya" setelah sesi hilang: tetap masuk & bisa berpindah halaman (versi sesi ditulis saat token dipakai)');
+
+  // ---------------------------------------------------------------- kata sandi hanya ditulis Password_model::set (N2)
+  const INIT = 'Awal-Kuat-2026';
+  const kota1 = sql('SELECT id FROM cities ORDER BY id LIMIT 1');
+  x = await api(rina, 'pengguna/simpan', { nama_lengkap: 'Uji Sandi Pengguna', email: 'uji.sandi1@primaderma.id', role: 'manager_retail', kota_id: kota1, password: INIT, status_aktif: 1 });
+  const y = await api(rina, 'master/simpan/ba', { nama_lengkap: 'Uji Sandi BA', email: 'uji.sandi2@primaderma.id', kota_id: kota1, no_hp: '0812-5555-0101', password: INIT, status_aktif: 1 });
+  const flags = sql("SELECT GROUP_CONCAT(CONCAT(wajib_ganti_sandi, LEFT(kata_sandi, 4)) ORDER BY email) FROM users WHERE email IN ('uji.sandi1@primaderma.id', 'uji.sandi2@primaderma.id')");
+  ok(x.ok && y.ok && flags === '1$2y$,1$2y$', 'Akun baru (Pengguna & Data Master BA): kata sandi awal di-hash & wajib diganti — ' + flags);
+  const n1 = await login('uji.sandi2@primaderma.id', INIT);
+  ok(/akun\/password/.test(n1.url()), 'Akun BA baru bisa masuk dengan kata sandi awal → diarahkan ke Ganti Password');
+  const baId = sql("SELECT id FROM users WHERE email = 'uji.sandi2@primaderma.id'"), hashBefore = sql(`SELECT kata_sandi FROM users WHERE id = ${baId}`);
+  await api(rina, 'master/simpan/ba', { id: baId, nama_lengkap: 'Uji Sandi BA', email: 'uji.sandi2@primaderma.id', kota_id: kota1, no_hp: '0812-5555-0101', password: 'Diganti-Lewat-Edit1', status_aktif: 1 });
+  ok(sql(`SELECT kata_sandi FROM users WHERE id = ${baId}`) === hashBefore, 'Ubah data BA dengan field password tambahan tidak mengganti kata sandi');
+
   // ---------------------------------------------------------------- TL: data kota lain (IDOR)
   const bayu = await login('bayu.tl@primaderma.id');   // Kediri
   const farLetter = sql("SELECT r.id FROM stock_requests r JOIN stores s ON s.id = r.store_id WHERE s.kota_id NOT IN (SELECT kota_id FROM user_cities WHERE user_id = 2) ORDER BY r.id LIMIT 1");

@@ -7,6 +7,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Area_model           $area_model
  * @property Permission_model     $permission_model
  * @property Remember_token_model $remember_token_model
+ * @property Password_model       $password_model
  */
 class User_model extends MY_Model {
 
@@ -123,13 +124,13 @@ class User_model extends MY_Model {
 		if ($this->email_taken($input['email'], $id)) throw new Domain_exception('Email sudah dipakai akun lain.', array('email' => 'Email sudah dipakai akun lain.'));
 		$data = array_merge($input, $this->_account_area($input), array('role_id' => $this->_role_id($input['role'])));
 		if ($id === $admin['id']) $data = array_merge($data, array('role_id' => $admin['role_id'], 'status_aktif' => 1));
-		if ($existing) $data = array_merge(array_diff_key($data, array('password' => 1)), array('no_hp' => $existing['no_hp'])); // kata sandi diganti lewat reset
+		if ($existing) $data = array_merge($data, array('no_hp' => $existing['no_hp'])); // kata sandi akun lama diganti lewat reset (save_with_password mengabaikannya)
 		return $this->_transaction(function () use ($id, $data) { return $this->_save_with_cities($id, $data); });
 	}
 
 	protected function _save_with_cities($id, array $data)
 	{
-		$id  = $this->save($id, $data);
+		$id  = $this->save_with_password($id, $data);
 		$ids = isset($data['kota_ids']) && (int) $data['role_id'] === (int) $this->_role_id('tl') ? $data['kota_ids'] : array();
 		$this->db->delete('user_cities', array('user_id' => $id));
 		if ($ids) $this->db->insert_batch('user_cities', array_map(function ($k) use ($id) { return array('user_id' => $id, 'kota_id' => $k); }, $ids));
@@ -161,18 +162,34 @@ class User_model extends MY_Model {
 	}
 
 	/**
+	 * Simpan akun; akun **baru** langsung diberi kata sandi awal lewat Password_model::set (satu-satunya penulis kata sandi,
+	 * wajib diganti saat masuk). Akun lama: field password diabaikan — kata sandi diganti lewat reset / ganti sandi sendiri.
+	 * Panggil di dalam transaksi supaya akun tidak pernah tersimpan tanpa kata sandi.
+	 * @return int
+	 */
+	public function save_with_password($id, array $data)
+	{
+		$saved = $this->save($id, $data);
+		if ($id) return $saved;
+		$this->load->model('password_model');
+		$this->password_model->set($saved, (string) $data['password'], TRUE);
+		return $saved;
+	}
+
+	/**
+	 * Data akun tanpa kata sandi (lihat save_with_password). Akun baru disimpan dengan penanda '!' — bukan hash, jadi tidak
+	 * pernah cocok saat login — sampai Password_model::set menulis hash aslinya.
 	 * @return int
 	 */
 	public function save($id, array $data)
 	{
 		$row = $this->_account_row($data);
-		if ( ! empty($data['password'])) $row += array('kata_sandi' => password_hash($data['password'], PASSWORD_DEFAULT), 'wajib_ganti_sandi' => 1);
 		if ($id)
 		{
 			$this->db->where('id', (int) $id)->update('users', $row);
 			return (int) $id;
 		}
-		$this->db->insert('users', $row + array('dibuat_pada' => date('Y-m-d H:i:s')));
+		$this->db->insert('users', $row + array('kata_sandi' => '!', 'dibuat_pada' => date('Y-m-d H:i:s')));
 		return (int) $this->db->insert_id();
 	}
 
