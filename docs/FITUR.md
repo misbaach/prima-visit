@@ -28,7 +28,7 @@ Nomor migrasi `(migrasi 0NN)` menunjukkan kapan sebuah aturan diperkenalkan. Ber
 |---|---|---|
 | Beauty Advisor (`ba`) | LogBook customer di toko tempatnya bertugas (dipilih di form), kondisi tester, mengajukan surat permohonan | Datanya sendiri, toko di kota tugasnya |
 | Team Leader (`tl`) | Target, memantau BA, validasi surat tahap TL, kunjungan toko | Kota tugasnya (`users.kota_id`) |
-| Manager Retail (`manager_retail`) | Validasi surat tahap MR, memantau TL, memantau BA di kota tanpa TL, Data Master kota/retailer/toko | Nasional bila tanpa kota tugas; satu kota bila diisi |
+| Manager Retail (`manager_retail`) | Validasi surat tahap MR, memantau TL, memantau BA di kota tanpa TL, Data Master kota/retailer/toko | Nasional (permission `wilayah.nasional`); bila dicabut per akun → kota tugasnya saja |
 | Admin (`admin`) | Data master, akun, permission, **Pengaturan** (email tujuan surat), barang masuk & stok opname, kirim ulang email surat; bisa mewakili tahap persetujuan mana pun | Semua |
 
 Role **Admin Wilayah ditiadakan** (migrasi 045, 16 Nov 2026): akun, role, dan izin `permohonan.approve_aw` dihapus; riwayat yang dicatat akun AW (stok, target, analisis kulit) dialihkan ke Admin pertama; surat yang sedang menunggu AW / TTD toko diselesaikan (Disetujui).
@@ -42,7 +42,7 @@ Setiap Team Leader hanya melihat dan mengelola data **wilayahnya** = *kota-kota 
 - Berlaku di semua menu TL: dashboard, notifikasi & badge, Stok Toko, Performa BA, Riwayat LogBook, Target & KPI, Laporan Penjualan, Data Master Produk, pencarian, dan semua ekspor Excel.
 - Provinsi tiap kota tetap diisi di **Data Master → Kota** (wajib) sebagai data alamat.
 - Implementasi: batas wilayah = **daftar kota** (`MY_Model::set_wilayah(array)`); TL = semua kota di tabel `user_cities`, Manager Retail berkota = satu kota, NULL = semua.
-- Role **Manager Retail**: kota tugas kosong = nasional; bila diisi, dibatasi ke kota itu.
+- Role **Manager Retail** memegang semua kota lewat permission **`wilayah.nasional`** (migrasi 059, juga dimiliki Admin). Admin bisa mencabutnya per akun di halaman Permission → MR itu dibatasi ke kota tugasnya. **Kota kosong tidak lagi berarti nasional:** akun tanpa `wilayah.nasional` dan tanpa kota tidak melihat data berwilayah apa pun (fail-closed).
 - Kepemilikan data: LogBook dan stok mengikuti **kota toko**; daftar BA dan target BA mengikuti **kota tugas BA**.
 - Penegakan di server, bukan hanya tampilan: data di luar wilayah dianggap tidak ada, sehingga TL tidak bisa mengisi/menyalin target di kota lain (ditolak / 404).
 - Filter kota (Performa BA, Target & KPI, Laporan Penjualan) disembunyikan bila wilayah hanya satu kota; TL beberapa kota bisa menyaring per kota. Header menampilkan "Wilayah <kota, kota>".
@@ -56,7 +56,7 @@ Setiap Team Leader hanya melihat dan mengelola data **wilayahnya** = *kota-kota 
 
 ### Role Manager Retail
 
-Akun demo: `sinta.mr@primaderma.id` (nasional). MR tanpa kota = semua wilayah; MR berkota = kota itu. Hak bawaan (migrasi 023):
+Akun demo: `sinta.mr@primaderma.id` (nasional lewat `wilayah.nasional`). Hak bawaan (migrasi 023):
 
 - **Validasi surat permohonan** (tahap setelah Team Leader, atau tahap pertama di kota tanpa TL) — `permohonan.approve_mr`, cakupan penuh wilayahnya.
 - **Memantau Team Leader** — menu *Kunjungan TL* (`kunjungan_tl.view`, juga dimiliki Admin): posisi tiap TL hari ini, rekap per TL (jumlah kunjungan, toko berbeda, rata-rata durasi, lupa check-out, kunjungan terakhir), dan detail kunjungan beserta catatannya; filter tanggal/TL/toko/status. Dashboard MR & Admin menampilkan kartu *Kunjungan Team Leader hari ini*.
@@ -89,7 +89,7 @@ Menu **Permohonan Produk**. BA (permission `permohonan.create`) mengajukan surat
 | Tahap | Permission | Default | Cakupan |
 |---|---|---|---|
 | Team Leader | `permohonan.approve` | TL, Admin | TL: kota tugasnya |
-| Manager Retail | `permohonan.approve_mr` | Manager Retail, Admin | MR tanpa kota = **nasional**; MR berkota = kota itu |
+| Manager Retail | `permohonan.approve_mr` | Manager Retail, Admin | Nasional lewat `wilayah.nasional`; bila dicabut = kota tugas MR |
 
 **Halaman surat** (`permohonan/lihat/<id>`, responsif): kartu **status** (langkah sekarang, mis. *Validasi Team Leader — Menunggu Bayu Santoso*, "x dari y langkah selesai", bilah progres, alur lengkap bisa dibuka) → **kartu aksi** pengguna (validasi, link TTD MR, catat barang/tester diterima, kirim ulang email) → **Rincian produk** per jenis (nama, jumlah, alasan & foto tester lama) → lampiran → riwayat tester → **surat lengkap format cetak** (dilipat di HP/tablet, terbuka di desktop) → email distributor. Di HP/tablet, bila tombol aksi tidak terlihat, muncul **bilah menempel** *Tolak | Setujui* di atas menu bawah; *Setujui* yang belum bisa (lampiran belum dicentang) menggulir ke kartu validasi. Di desktop status & aksi menempel di kolom kanan.
 
