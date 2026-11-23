@@ -109,6 +109,7 @@ Rahasia tidak pernah ditulis di kode. Nilainya dibaca dari **environment variabl
 | `PF_UPLOAD_DIR` | Lokasi folder unggahan (tanda tangan) | `uploads/` |
 | `PF_STORAGE_DIR` | Lokasi data tulis (unggahan, outbox) — dipakai uji otomatis | `application/` |
 | `CI_ENV` | Paksa mode `production`/`development` | otomatis (lihat [Keamanan](#keamanan)) |
+| `PF_IZINKAN_SANDI_DEMO` | Akun demo boleh memakai kata sandi bawaan tanpa wajib ganti — **hanya** berlaku di mode development atau di database `*_test` (uji otomatis); tidak berpengaruh di server produksi | kosong |
 | `PF_ADMIN_EMAIL`, `PF_ADMIN_NAME` | Akun Admin pertama saat `migrate seed` | `admin@primaderma.id` |
 
 Isi `database.local.php` (env var tetap didahulukan):

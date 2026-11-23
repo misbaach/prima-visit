@@ -68,8 +68,18 @@ class Login_model extends MY_Model {
 
 	protected function _flag_default_password(array $user, $password)
 	{
-		if (hash_equals(self::DEFAULT_PASSWORD, $password) && empty($user['wajib_ganti_sandi']) && ! getenv('PF_IZINKAN_SANDI_DEMO')){
+		if (hash_equals(self::DEFAULT_PASSWORD, $password) && empty($user['wajib_ganti_sandi']) && ! $this->_demo_password_allowed()){
 			$this->password_model->require_change($user['id']);
 		}
+	}
+
+	/**
+	 * Kata sandi bawaan tanpa wajib ganti (akun demo di uji otomatis): hanya bila PF_IZINKAN_SANDI_DEMO di-set DAN aplikasi berjalan
+	 * di mode development atau di database uji (*_test, sama dengan pengaman migrate fresh). Env yang tidak sengaja ter-set di
+	 * server produksi tidak berpengaruh (F20). Server uji sengaja berjalan di mode production, karena itu syarat database uji.
+	 */
+	protected function _demo_password_allowed()
+	{
+		return getenv('PF_IZINKAN_SANDI_DEMO') && (ENVIRONMENT === 'development' || substr($this->db->database, -5) === '_test');
 	}
 }
