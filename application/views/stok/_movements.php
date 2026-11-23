@@ -2,7 +2,7 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-$chip = 'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-line-300 bg-white px-2.5 text-sm sm:px-3 text-ink-700 transition-colors hover:border-line-500 hover:text-ink-900 lg:min-h-9'
+$chip = 'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md border border-line-300 bg-white px-2.5 text-sm sm:px-3 text-ink-700 transition-colors hover:border-line-500 hover:text-ink-900 mouse:lg:min-h-9'
 	.' aria-pressed:border-accent aria-pressed:bg-brand-pink-50 aria-pressed:font-semibold aria-pressed:text-accent-strong';
 $last = $movements ? end($movements) : NULL;
 ?>

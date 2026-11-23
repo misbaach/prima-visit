@@ -87,7 +87,7 @@
 					<h2 class="text-base font-semibold text-ink-900">LogBook Hari Ini</h2>
 					<p class="text-sm text-ink-600"><?= count($logbooks) ?> customer tercatat</p>
 				</div>
-				<a href="<?= site_url('logbook/tambah') ?>" class="inline-flex min-h-11 items-center gap-1 rounded-lg bg-brand-pink-50 px-3 py-2 text-sm font-medium text-accent-strong lg:min-h-9 hover:bg-brand-pink-100">
+				<a href="<?= site_url('logbook/tambah') ?>" class="inline-flex min-h-11 items-center gap-1 rounded-lg bg-brand-pink-50 px-3 py-2 text-sm font-medium text-accent-strong mouse:lg:min-h-9 hover:bg-brand-pink-100">
 					<?= icon('plus', 'h-4 w-4') ?> Tambah
 				</a>
 			</div>
@@ -191,7 +191,7 @@
 								</li>
 							<?php endforeach; ?>
 						</ul>
-						<a href="<?= site_url('stok').'?jenis=Tester&status=perhatian' ?>" class="mt-2 inline-flex min-h-11 lg:min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">
+						<a href="<?= site_url('stok').'?jenis=Tester&status=perhatian' ?>" class="mt-2 inline-flex min-h-11 mouse:lg:min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">
 							Lihat semua tester kurang baik<?= $tg['total'] > count($tg['items']) ? ' ('.$tg['total'].')' : '' ?> <?= icon('chevron-right', 'h-4 w-4') ?>
 						</a>
 					<?php endif; ?>

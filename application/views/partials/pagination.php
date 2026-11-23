@@ -14,7 +14,7 @@ $to   = min($total, $page_no * $per_page);
 	<nav class="flex items-center gap-1" aria-label="Halaman">
 		<a href="<?= $page_no > 1 ? $link($page_no - 1) : '#' ?>" class="<?= UI_ICON_BTN ?> <?= $page_no > 1 ? '' : 'pointer-events-none opacity-40' ?>" aria-label="Sebelumnya"><?= icon('chevron-left', 'h-4 w-4') ?></a>
 		<?php for ($p = max(1, $page_no - 2); $p <= min($pages, $page_no + 2); $p++): ?>
-			<a href="<?= $link($p) ?>" class="grid h-11 min-w-[2.75rem] place-items-center rounded-lg px-2 tabular xl:h-8 xl:min-w-[2rem] <?= $p === $page_no ? 'bg-accent font-medium text-white' : 'text-ink-600 hover:bg-line-100' ?>" <?= $p === $page_no ? 'aria-current="page"' : '' ?>><?= $p ?></a>
+			<a href="<?= $link($p) ?>" class="grid h-11 min-w-[2.75rem] place-items-center rounded-lg px-2 tabular mouse:xl:h-8 mouse:xl:min-w-[2rem] <?= $p === $page_no ? 'bg-accent font-medium text-white' : 'text-ink-600 hover:bg-line-100' ?>" <?= $p === $page_no ? 'aria-current="page"' : '' ?>><?= $p ?></a>
 		<?php endfor; ?>
 		<a href="<?= $page_no < $pages ? $link($page_no + 1) : '#' ?>" class="<?= UI_ICON_BTN ?> <?= $page_no < $pages ? '' : 'pointer-events-none opacity-40' ?>" aria-label="Berikutnya"><?= icon('chevron-right', 'h-4 w-4') ?></a>
 	</nav>

@@ -16,11 +16,16 @@ class Request_letter {
 		$this->CI->load->model(array('request_approval_model', 'request_shipping_model'));
 	}
 
-	/** @param bool $embed TRUE = gambar ditanam (PDF/email); FALSE = URL tanda tangan ber-login (halaman web) */
-	public function html(array $letter, $embed = TRUE)
+	/**
+	 * @param bool      $embed  TRUE = gambar ditanam (PDF/email, link TTD); FALSE = URL tanda tangan ber-login (halaman web)
+	 * @param bool|NULL $screen ditampilkan di layar (bawaan: bila tidak ditanam) → teks 9–11 px dinaikkan ke 12 px agar terbaca;
+	 *                          PDF & email tetap ukuran cetak
+	 */
+	public function html(array $letter, $embed = TRUE, $screen = NULL)
 	{
 		$data = array('r' => $letter, 'ttd' => $this->_signature_images($letter, $embed), 'step_labels' => Request_approval_model::STEP_LABELS);
-		return $this->CI->load->view('permohonan/_surat', $data, TRUE);
+		$html = $this->CI->load->view('permohonan/_surat', $data, TRUE);
+		return ($screen === NULL ? ! $embed : $screen) ? preg_replace('/font-size:\s*(9|10|11)px/', 'font-size:12px', $html) : $html;
 	}
 
 	protected function _signature_images(array $letter, $embed)

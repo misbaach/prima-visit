@@ -62,7 +62,7 @@ $actions = '<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#u
 						<td class="<?= UI_TD ?> whitespace-nowrap text-ink-700"><?= html_escape($u['kota']) ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap">
 							<?php if ($u['override']): ?>
-								<a href="<?= site_url('permission').'?tab=akun&user='.$u['id'] ?>" class="group -my-3 inline-flex py-3 lg:my-0 lg:py-0"><span class="inline-flex items-center gap-1 rounded-full bg-brand-peach-50 px-2 py-0.5 text-xs font-medium text-brand-peach-800 ring-1 ring-inset ring-brand-peach-700/20 group-hover:bg-brand-peach-100"><?= icon('key', 'h-3.5 w-3.5') ?><?= $u['override'] ?> khusus</span></a>
+								<a href="<?= site_url('permission').'?tab=akun&user='.$u['id'] ?>" class="group -my-3 inline-flex py-3 mouse:lg:my-0 mouse:lg:py-0"><span class="inline-flex items-center gap-1 rounded-full bg-brand-peach-50 px-2 py-0.5 text-xs font-medium text-brand-peach-800 ring-1 ring-inset ring-brand-peach-700/20 group-hover:bg-brand-peach-100"><?= icon('key', 'h-3.5 w-3.5') ?><?= $u['override'] ?> khusus</span></a>
 							<?php else: ?><span class="text-xs text-ink-500">Ikuti role</span><?php endif; ?>
 						</td>
 						<td class="<?= UI_TD ?> whitespace-nowrap text-ink-600"><?= tanggal_indo($u['dibuat_pada'], 'short') ?> <?= date('Y', strtotime($u['dibuat_pada'])) ?></td>
@@ -132,7 +132,7 @@ $actions = '<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#u
 				<input type="search" class="<?= UI_INPUT ?> mb-2" placeholder="Cari kota…" aria-label="Cari kota" data-kota-search>
 				<div class="grid max-h-56 grid-cols-1 gap-1 overflow-y-auto rounded-md border border-line-300 p-2 sm:grid-cols-2">
 					<?php foreach ($cities as $c): ?>
-						<label class="flex min-h-11 items-center gap-2 rounded px-2 text-sm hover:bg-paper lg:min-h-9" data-kota-option="<?= html_escape(strtolower($c['nama_kota'])) ?>">
+						<label class="flex min-h-11 items-center gap-2 rounded px-2 text-sm hover:bg-paper mouse:lg:min-h-9" data-kota-option="<?= html_escape(strtolower($c['nama_kota'])) ?>">
 							<input type="checkbox" name="kota_ids[]" value="<?= $c['id'] ?>" class="h-4 w-4 rounded border-line-500 text-accent focus:ring-accent"> <?= html_escape($c['nama_kota']) ?>
 						</label>
 					<?php endforeach; ?>

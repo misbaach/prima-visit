@@ -207,7 +207,7 @@ docs/            FITUR.md (aturan bisnis), OPERASIONAL.md (deploy, backup, troub
   - data PHP untuk JS lewat `page_data('id', $data)` atau atribut `data-*`;
   - perilaku umum lewat atribut: `data-ajax-form` (form AJAX + error per kolom), `data-confirm` (dialog konfirmasi), `data-autosubmit`, `data-combobox` (select yang bisa dicari).
 - **Sanitasi output:** teks dari data selalu `html_escape()` di view; data untuk JS memakai `page_data()`/`js_json()`; HTML yang dirakit JS memakai `escapeHtml()`.
-- **Tampilan:** pakai konstanta & helper di `ui_helper.php` (`UI_CARD`, `UI_BTN`, `UI_BTN_PRIMARY`, `UI_INPUT`, `UI_TABLE_WRAP`, `page_header()`, `empty_state()`, `status_badge()`, `icon()`), warna dari token Tailwind (bukan hex mentah), area sentuh ≥ 44 px di HP. Panduan lengkap: [design-system/primaderma/MASTER.md](design-system/primaderma/MASTER.md).
+- **Tampilan:** pakai konstanta & helper di `ui_helper.php` (`UI_CARD`, `UI_BTN`, `UI_BTN_PRIMARY`, `UI_INPUT`, `UI_TABLE_WRAP`, `page_header()`, `empty_state()`, `status_badge()`, `icon()`), warna dari token Tailwind (bukan hex mentah), area sentuh ≥ 44 px di semua perangkat sentuh (ukuran ringkas desktop ditulis `mouse:lg:…`, bukan `lg:…`). Panduan lengkap: [design-system/primaderma/MASTER.md](design-system/primaderma/MASTER.md).
 - **Autoload seperlunya:** hanya `database`, `session`, helper `url`/`ui`/`format` yang global; model lain dimuat di constructor yang memakainya.
 
 ---

@@ -31,7 +31,7 @@ class Ttd extends CI_Controller {
 		if ($result) $link = $this->approval_link_model->resolve($token);
 		$request = $this->stock_request_model->find($link['request_id']);
 		if ($result && ! empty($result['selesai'])) $this->request_letter->send_if_done($request, (int) $link['user_id']);   // disetujui MR → distributor / gudang
-		$this->load->view('ttd/index', array('link' => $link, 'r' => $request, 'result' => $result, 'surat' => $this->request_letter->html($request, TRUE),
+		$this->load->view('ttd/index', array('link' => $link, 'r' => $request, 'result' => $result, 'surat' => $this->request_letter->html($request, TRUE, TRUE),
 			'max_pin' => Approval_link_model::MAX_WRONG_PIN, 'input' => $this->input->post(array('keputusan', 'alasan', 'cara_kirim', 'pengantar', 'ekspedisi', 'no_resi')), 'token' => $token,
 			'lampiran' => Stock_request_model::attachments($request), 'periksa' => Request_approval_model::reviews_attachments($request), 'audit' => $this->_tester_audit($link, $request)));
 	}

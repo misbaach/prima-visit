@@ -32,7 +32,7 @@ $info = $jenis === 'Sample'
 			<?php endforeach; ?>
 		</ul>
 		<?php if ($g['total'] > count($g['items'])): ?>
-			<a href="<?= site_url('stok').'?jenis='.$jenis.'&status=perhatian' ?>" class="mt-1 inline-flex min-h-11 lg:min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat semua (<?= $g['total'] ?>) <?= icon('chevron-right', 'h-4 w-4') ?></a>
+			<a href="<?= site_url('stok').'?jenis='.$jenis.'&status=perhatian' ?>" class="mt-1 inline-flex min-h-11 mouse:lg:min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat semua (<?= $g['total'] ?>) <?= icon('chevron-right', 'h-4 w-4') ?></a>
 		<?php endif; ?>
 	<?php endif; ?>
 	<p class="mt-3 rounded-md bg-paper px-3 py-2 text-xs text-ink-600"><?= $info['note'] ?><?= $g['total'] ? ' — butuh tambahan? <a href="'.site_url('permohonan/buat').'?toko='.(int) $store_id.'&amp;isi='.$jenis.'" class="font-medium text-accent-strong underline-offset-2 hover:underline">'.$info['ask'].'</a>' : '' ?>.</p>

@@ -106,7 +106,7 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 			</div>
 			<div class="flex rounded-lg bg-line-100 p-0.5 text-xs font-medium" role="group" aria-label="Periode">
 				<?php foreach (array(7, 30, 90) as $pd): ?>
-					<a href="<?= site_url('dashboard').'?periode='.$pd.'#grafik' ?>" class="inline-flex min-h-11 items-center rounded-md px-3 py-1 xl:min-h-0 xl:px-2.5 <?= $periode === $pd ? 'bg-white text-ink-900 ring-1 ring-line-300' : 'text-ink-600 hover:text-ink-700' ?>" <?= $periode === $pd ? 'aria-current="true"' : '' ?>><?= $pd ?> hari</a>
+					<a href="<?= site_url('dashboard').'?periode='.$pd.'#grafik' ?>" class="inline-flex min-h-11 items-center rounded-md px-3 py-1 mouse:xl:min-h-0 xl:px-2.5 <?= $periode === $pd ? 'bg-white text-ink-900 ring-1 ring-line-300' : 'text-ink-600 hover:text-ink-700' ?>" <?= $periode === $pd ? 'aria-current="true"' : '' ?>><?= $pd ?> hari</a>
 				<?php endforeach; ?>
 			</div>
 		</div>
@@ -194,7 +194,7 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 			<?php endforeach; ?>
 		</ul>
 		<div class="border-t border-line-200 px-5 py-3">
-			<?php if ($can['stok']): ?><a href="<?= site_url('stok') ?>" class="<?= UI_LINK ?>"><?= icon('plus', 'h-4 w-4') ?> Tambah stok</a><?php elseif ($can['stok_view']): ?><a href="<?= site_url('stok') ?>" class="inline-flex min-h-11 lg:min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat stok <?= icon('chevron-right', 'h-4 w-4') ?></a><?php else: ?><p class="text-xs text-ink-600">Detail stok per toko dikelola Admin.</p><?php endif; ?>
+			<?php if ($can['stok']): ?><a href="<?= site_url('stok') ?>" class="<?= UI_LINK ?>"><?= icon('plus', 'h-4 w-4') ?> Tambah stok</a><?php elseif ($can['stok_view']): ?><a href="<?= site_url('stok') ?>" class="inline-flex min-h-11 mouse:lg:min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat stok <?= icon('chevron-right', 'h-4 w-4') ?></a><?php else: ?><p class="text-xs text-ink-600">Detail stok per toko dikelola Admin.</p><?php endif; ?>
 		</div>
 	</section>
 
