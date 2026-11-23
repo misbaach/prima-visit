@@ -39,6 +39,15 @@
 | D3 | Apakah `php index.php cron harian` benar-benar terpasang di server produksi (cPanel)? | Langkah 3 | Kalau terpasang, hapus `_close_stale_visits_daily()` dari `MY_Controller`. Kalau tidak, pertahankan di controller dan hapus `tutup_kunjungan` dari Cron. |
 | D4 | Jalur impor Analisis Kulit (diarsipkan, `IMPORT_OPEN = FALSE`) dihapus sekarang dan dikembalikan dari git kalau LineVu sudah siap? | Langkah 9 | Hapus jalur tulisnya; pertahankan jalur baca. |
 
+**Jawaban pemilik repo (23 Nov 2026):**
+
+| ID | Jawaban | Dampak ke rencana |
+| --- | --- | --- |
+| D1 | **MR memang memegang semua kota.** | Langkah 1 diubah: akses nasional lewat permission eksplisit `wilayah.nasional` (Admin & Manager Retail), bukan "kota kosong = semua". Celah F1 tetap ditutup. |
+| D2 | **Admin boleh mencatat penerimaan kiriman.** | Langkah 2 sesuai rekomendasi: permission `permohonan.receive_any`. |
+| D3 | **Saat ini hanya lewat aplikasi.** Ke depan ada API yang mengintegrasikan waktu absen & jadwal toko (permintaan API Request). | Langkah 3.4: pertahankan `_close_stale_visits_daily()` di `MY_Controller`, hapus `tutup_kunjungan` dari `Cron::harian`. Ditinjau ulang saat API absen tersedia. |
+| D4 | **Tetap diarsipkan** sampai alat LineVu benar-benar siap. | Langkah 9.2 (F16) **ditunda** — jalur impor tidak dihapus. |
+
 **Fakta tambahan untuk keputusan (dicek 23 Nov 2026 di kode & database laptop):**
 
 - **D1:** di database nyata laptop, **satu-satunya Manager Retail aktif tidak punya kota** (`kota_id` kosong), begitu juga akun Admin. Kalau D1 dijawab "Tidak", MR yang sekarang langsung **tidak melihat data apa pun** sampai Admin mengisi kotanya. Putuskan dulu: (a) MR memang memegang semua kota → perlu cara eksplisit, mis. permission `wilayah.nasional`, bukan "kota kosong = semua"; atau (b) MR per kota → isi kota MR **sebelum** Langkah 1 di-deploy. Cek juga data di server cPanel.
@@ -53,13 +62,13 @@ Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja
 
 | Urutan | Pekerjaan | Temuan | Prioritas | Terblokir | Alasan urutan |
 | --- | --- | --- | --- | --- | --- |
-| 0 | Jawab D1–D4 | — | — | — | Empat langkah bergantung padanya. D1 perlu data MR (lihat fakta di atas). |
+| 0 | ~~Jawab D1–D4~~ **Dijawab 23 Nov 2026** (lihat tabel jawaban) | — | — | — | — |
 | **Fase A — keamanan & kebenaran (sebelum paket cPanel)** | | | | | |
 | A1 | Langkah 3.1–3.3: versi sesi fail-closed, password satu tempat, password demo hanya di development | N1, N2, F20 | P2 (keamanan) | — | Kecil, tidak butuh keputusan, dan N1 menutup celah fail-open dari PR #48 sebelum PR itu sampai di server. |
 | A2 | Langkah 9.5–9.7 (dimajukan): Cron memakai akun web, host lokal hanya di development, tanpa domain hardcode, `encryption_key` dari konfigurasi | N3, N4, N5, F21 | P3 → dimajukan | — | Mengubah cara konfigurasi produksi. Harus selesai **sebelum** paket cPanel, supaya panduan deploy hanya ditulis sekali. |
-| A3 | Langkah 1: batas wilayah fail-closed | F1 | **P1** | D1 | Risiko terbesar (akses nasional karena satu isian kosong). Data MR harus dibereskan dulu, lihat fakta D1. |
-| A4 | Langkah 2: `Request_policy`, admin lewat permission | F8, F2 | **P1** | D2 | Commit A (pindah tanpa ubah perilaku) boleh dikerjakan sebelum D2 dijawab; commit B menunggu D2. |
-| A5 | Langkah 3.4: tutup kunjungan di satu tempat | F3 | P2 | D3 | Bila memilih cron, cron `harian` harus ikut dipasang di paket cPanel. |
+| A3 | Langkah 1: batas wilayah fail-closed + permission `wilayah.nasional` | F1 | **P1** | ~~D1~~ | Risiko terbesar (akses nasional karena satu isian kosong). Data MR harus dibereskan dulu, lihat fakta D1. |
+| A4 | Langkah 2: `Request_policy`, admin lewat permission | F8, F2 | **P1** | ~~D2~~ | Commit A (pindah tanpa ubah perilaku) boleh dikerjakan sebelum D2 dijawab; commit B menunggu D2. |
+| A5 | Langkah 3.4: tutup kunjungan di satu tempat (tetap di aplikasi, hapus dari Cron) | F3 | P2 | ~~D3~~ | Bila memilih cron, cron `harian` harus ikut dipasang di paket cPanel. |
 | ★ | **Paket cPanel** (migrasi 044–059 + panduan) | — | — | A1–A5 | Server tertinggal sejak 9 Nov. Fase A membuat panduan deploy final. |
 | **Fase B — refactor bernilai tinggi** | | | | | |
 | B1 | Langkah 4: DRY mekanis (rollback foto, konstanta status, `per_page`, `$_POST`) | F9, F13, F15, N6 | P2 | — | Risiko rendah dan mengecilkan kode yang dipindah di B3/B4. |
@@ -68,7 +77,7 @@ Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja
 | B4 | Langkah 8: satu penulis XLSX, `Image_store` | F11, F12 | P2/P3 | B3 | 8.1 bergantung pada `Exporter` dari Langkah 5.1. |
 | **Fase C — aturan & kerapian** | | | | | |
 | C1 | Langkah 6: aturan 15 baris / 140 karakter, rapikan baris panjang, inline method | F18, F6, F7 | P2/P3 | B3 | Dikerjakan **setelah** B3 dan B4, karena keduanya memindah banyak kode. Kalau lebih dulu, baseline baris panjang harus dibuat ulang. |
-| C2 | Langkah 9.1–9.4: definisi kolom ekspor, hapus impor Analisis Kulit, `STEPS`, README | F10, F16, F17, F19 | P3 | D4 (9.2) | Paling ringan dampaknya. 9.1 lebih mudah setelah B4 (satu penulis XLSX). |
+| C2 | Langkah 9.1, 9.3, 9.4: definisi kolom ekspor, `STEPS`, README (9.2 ditunda — D4) | F10, F17, F19 | P3 | D4 (9.2) | Paling ringan dampaknya. 9.1 lebih mudah setelah B4 (satu penulis XLSX). |
 
 **Catatan:**
 
@@ -78,7 +87,7 @@ Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja
 
 ---
 
-## Langkah 1: Batas wilayah jadi fail-closed (F1) 🛑 D1
+## Langkah 1: Batas wilayah jadi fail-closed (F1) — D1 dijawab: MR nasional lewat permission
 
 **Masalah.** `User_model::region_city_ids()` mengembalikan `NULL` (berarti semua kota) untuk Manager Retail yang `kota_id`-nya kosong. Akibatnya, satu kesalahan input admin langsung membuka akses data nasional.
 
@@ -86,23 +95,28 @@ Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja
 
 **Langkah:**
 
+> **Disesuaikan dengan D1 (MR memegang semua kota).** Akses nasional tidak lagi disimpulkan dari "kota kosong", tetapi dari permission eksplisit `wilayah.nasional` yang dimiliki role Admin & Manager Retail. Admin tetap bisa mencabutnya per akun lewat halaman Permission (mis. MR khusus satu kota → wilayahnya kota itu). Akun demo `sinta.mr` & `rina.admin` (keduanya tanpa kota) tetap nasional, jadi `compare` seharusnya bersih.
+
 - [ ] 1.1 **Tulis test dulu, dan pastikan test itu GAGAL di kode lama.** Buat suite E2E baru `tools/tests/e2e/wilayah-fail-closed.js` dengan pola yang sama seperti `tools/tests/e2e/smoke.js`:
-  - Lewat SQL (`env.sql()`), buat akun `manager_retail` dengan `kota_id = NULL`.
+  - Lewat SQL (`env.sql()`), buat akun `manager_retail` dengan `kota_id = NULL` **dan cabut `wilayah.nasional`-nya** (pengecualian di `user_permissions`).
   - Login dengan akun itu, lalu pastikan daftar customer, daftar LogBook, dan stok **kosong**, serta detail customer dari kota mana pun menghasilkan 404.
-  - Jalankan suite ini dan catat bahwa hasilnya FAIL. Commit test-nya.
-- [ ] 1.2 Tambahkan method publik `User_model::is_nationwide(array $user)` yang mengembalikan `TRUE` **hanya** untuk role `admin`. Satu tempat ini menjadi satu-satunya keputusan "boleh melihat semua kota".
-- [ ] 1.3 Ubah `region_city_ids()`:
+  - Pastikan juga `sinta.mr` (dengan `wilayah.nasional`) tetap melihat data semua kota, dan MR berkota tanpa `wilayah.nasional` hanya melihat kotanya.
+  - Jalankan suite ini dan catat bahwa bagian fail-closed FAIL di kode lama. Commit test-nya.
+- [ ] 1.2 Permission baru `wilayah.nasional` ("Melihat data semua kota") di `config/access.php` untuk role `admin` (otomatis) dan `manager_retail`, plus migrasi baru (nomor kosong berikutnya) yang menambah baris `permissions` & `role_permissions` untuk kedua role itu.
+- [ ] 1.3 Tambahkan method publik `User_model::is_nationwide(array $user, array $perms)` yang mengembalikan `TRUE` **hanya** bila `wilayah.nasional` ada di permission efektif akun itu. Satu tempat ini menjadi satu-satunya keputusan "boleh melihat semua kota". Sesuaikan pemanggil `region_city_ids()` agar mengoper permission efektif.
+- [ ] 1.4 Ubah `region_city_ids()`:
+  - `is_nationwide` → `NULL` (semua kota).
   - `tl` → `$user['kota_ids']` (tidak berubah; array kosong sudah fail-closed).
-  - `manager_retail` → `$user['kota_id'] ? array($user['kota_id']) : array()`. **Array kosong, bukan `NULL`.**
-  - `admin` (lewat `is_nationwide`) → `NULL`.
+  - `manager_retail` tanpa `wilayah.nasional` → `$user['kota_id'] ? array($user['kota_id']) : array()`. **Array kosong, bukan `NULL`.**
   - **`ba` → tetap `NULL`.** Data BA dibatasi lewat `scope_ba` (user id) di setiap query, bukan lewat wilayah. Jangan ubah perilaku BA di langkah ini.
-- [ ] 1.4 Periksa `ba_city_ids()` → `cities_without_team_leader(array())`. Dengan `$within = array()`, method itu memakai `where_in(..., array(0))`, jadi hasilnya kosong. Pastikan memang begitu, dan **jangan** ubah method itu.
-- [ ] 1.5 Perbarui tabel "Batas wilayah" di `README.md`: baris "MR tanpa kota" sekarang berarti tidak ada akses.
-- [ ] 1.6 Jalankan suite 1.1 dan pastikan sekarang PASS. Lalu jalankan gerbang lengkap.
+  - Role lain tanpa `wilayah.nasional` → `array()`.
+- [ ] 1.5 Periksa `ba_city_ids()` → `cities_without_team_leader(...)`: MR nasional = semua kota tanpa TL (seperti sekarang); `array()` → `where_in(..., array(0))`, hasilnya kosong. **Jangan** ubah method itu.
+- [ ] 1.6 Perbarui tabel "Batas wilayah" di `README.md`: akses nasional = permission `wilayah.nasional`; "kota kosong" tidak lagi berarti semua kota.
+- [ ] 1.7 Jalankan suite 1.1 dan pastikan sekarang PASS. Lalu jalankan gerbang lengkap.
 
-**Perubahan perilaku yang disengaja:** hanya untuk MR tanpa kota. Akun demo di baseline seharusnya tidak terpengaruh. Kalau `compare` menunjukkan perbedaan pada akun demo, STOP dan laporkan.
+**Perubahan perilaku yang disengaja:** hanya untuk akun tanpa `wilayah.nasional` dan tanpa kota (sekarang tidak melihat data apa pun), serta MR berkota yang memegang `wilayah.nasional` (sekarang nasional, sesuai D1). Akun demo seharusnya tidak terpengaruh. Kalau `compare` menunjukkan perbedaan pada akun demo, STOP dan laporkan.
 
-**Commit:** `test: MR tanpa kota tidak melihat data` → `fix(wilayah): MR tanpa kota fail-closed (F1)`
+**Commit:** `test: akun tanpa wilayah.nasional & tanpa kota tidak melihat data` → `feat(wilayah): permission wilayah.nasional untuk Admin & MR` → `fix(wilayah): kota kosong tidak lagi berarti semua kota (F1)`
 
 ---
 
@@ -143,19 +157,19 @@ Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja
 
 **File:** `core/MY_Controller.php`, `controllers/Auth.php`, `controllers/Akun.php`, `models/User_model.php`, `models/Password_model.php`, `models/Login_model.php`, `controllers/Cron.php`.
 
-- [ ] 3.1 **N1: versi sesi wajib ada (fail-closed).**
+- [x] 3.1 **N1: versi sesi wajib ada (fail-closed).**
   - `Auth::login`: tepat setelah `set_userdata('user_id', ...)`, set juga `sesi_versi` = `(int) $user['sesi_versi']`.
   - `MY_Controller::_resume_remembered_login`: setelah `set_userdata('user_id', ...)`, ambil user lalu set `sesi_versi`. Hindari query ganda; boleh mengembalikan user dari method ini kalau lebih rapi.
   - `Akun` (ganti password sendiri): setelah `change_own`, set `sesi_versi` ke nilai **baru** dari DB. Jangan sekadar `unset`.
   - `_same_session_version()`: kembalikan `$version !== NULL && (int) $version === (int) $user['sesi_versi']`. Hapus cabang yang otomatis mengadopsi versi.
   - **Perubahan perilaku yang disengaja:** sesi yang dibuat sebelum deploy akan keluar sekali. Catat ini di `docs/OPERASIONAL.md` bagian update.
-- [ ] 3.2 **N2: password hanya ditulis di satu tempat.**
+- [x] 3.2 **N2: password hanya ditulis di satu tempat.**
   - Hapus penanganan `kata_sandi` dari `User_model::save()`.
   - Di `save_account()`, untuk akun **baru**: setelah `_save_with_cities()` (masih di dalam transaksi yang sama), panggil `$this->password_model->set($id, $data['password'], TRUE)`.
   - Hapus `array_diff_key(... 'password')` di baris ±126 kalau sudah tidak dibutuhkan, tapi pastikan form edit tetap mengabaikan field password.
   - `Migrate.php` **tidak** diubah, karena itu alat seed.
-- [ ] 3.3 **F20: password demo.** Di `Login_model::_flag_default_password`, pengecualian `PF_IZINKAN_SANDI_DEMO` hanya berlaku bila `ENVIRONMENT === 'development'`.
-- [ ] 3.4 **F3: tutup kunjungan otomatis di satu tempat saja** (sesuai jawaban D3). Kalau cron terpasang: hapus `_close_stale_visits_daily()` dan pemanggilannya dari constructor, lalu perbarui README bagian "Alur sebuah request". Kalau tidak terpasang: hapus `tutup_kunjungan` dari `Cron::harian`.
+- [x] 3.3 **F20: password demo.** Di `Login_model::_flag_default_password`, pengecualian `PF_IZINKAN_SANDI_DEMO` hanya berlaku bila `ENVIRONMENT === 'development'`.
+- [ ] 3.4 **F3: tutup kunjungan otomatis di satu tempat saja** (sesuai jawaban D3: **tetap di aplikasi** — hapus `tutup_kunjungan` dari `Cron::harian`; ditinjau ulang saat API absen & jadwal toko tersedia). Kalau cron terpasang: hapus `_close_stale_visits_daily()` dan pemanggilannya dari constructor, lalu perbarui README bagian "Alur sebuah request". Kalau tidak terpasang: hapus `tutup_kunjungan` dari `Cron::harian`.
 
 **Commit:** satu commit per butir (3.1–3.4).
 
@@ -226,7 +240,7 @@ Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja
 ## Langkah 9: Bersih-bersih (F10, F16, F17, F19, F21, N3, N4, N5) 🛑 D4
 
 - [ ] 9.1 **F10:** gabungkan `EXPORT_HEADER` dan `_export_row` menjadi satu definisi kolom `array('Label' => function ($row) { ... })` di 9 file (`Customer`, `Kiriman`, `Kunjungan_tl`, `Laporan`, `Permohonan`, `Logbook`, `Performa`, `Stok`, `models/master/Product_entity`). Kerjakan satu file per commit dan verifikasi dengan `exports.js`.
-- [ ] 9.2 **F16 (sesuai D4):** hapus `tambah`, `simpan`, dan jalur impor di `Analisis_kulit`, beserta method model, view, dan JS yang hanya dipakai di sana. Pertahankan `index`, `lihat`, `foto`, `customer`, dan `hapus`. Tulis hash commit penghapusan di `docs/FITUR.md` supaya mudah dikembalikan.
+- [ ] ~~9.2~~ **Ditunda (D4: tetap diarsipkan sampai LineVu siap).** **F16 (sesuai D4):** hapus `tambah`, `simpan`, dan jalur impor di `Analisis_kulit`, beserta method model, view, dan JS yang hanya dipakai di sana. Pertahankan `index`, `lihat`, `foto`, `customer`, dan `hapus`. Tulis hash commit penghapusan di `docs/FITUR.md` supaya mudah dikembalikan.
 - [ ] 9.3 **F17:** `Request_approval_model::STEPS` jadi satu daftar `array('TL', 'MR')`, dan perbarui `steps_of()`/`next_step()`.
 - [ ] 9.4 **F19:** README "migrations 001–039" → hapus rentang angkanya.
 - [ ] 9.5 **N3:** di `config/database.php`, akun migrasi hanya dipakai saat `$_SERVER['argv']` memanggil `migrate`, jadi `Cron` memakai akun web (DML).
