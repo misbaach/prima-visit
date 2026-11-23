@@ -26,18 +26,30 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 $_https = ( ! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
 	|| (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
 /*
- * Host header injection: header Host dikirim browser / penyerang, jadi base URL hanya memakai host yang dikenal —
- * domain produksi (PF_APP_HOSTS, pisahkan koma), atau host lokal / LAN (localhost, *.test, IP privat) untuk pengembangan.
- * Host lain (mis. "evil.example") diganti host produksi pertama, sehingga tautan di halaman / link persetujuan tidak bisa dibelokkan.
+ * Konfigurasi lokal per server: application/config/app.local.php (TIDAK masuk git & paket update; contoh: app.local.example.php)
+ * mengisi $app_local['hosts'] & $app_local['encryption_key']. Env PF_APP_HOSTS (pisahkan koma) / PF_ENCRYPTION_KEY dipakai
+ * bila file tidak mengisinya — cPanel tanpa Terminal lebih mudah lewat file.
+ *
+ * Host header injection: header Host dikirim browser / penyerang, jadi base URL hanya memakai host yang dikenal (N4, N5):
+ * - production: hanya daftar hosts (domain asli). Host lain diganti host pertama. Daftar kosong → "localhost" + error di log
+ *   (Security_headers hook), supaya salah konfigurasi langsung terlihat, bukan diam-diam memakai domain tebakan.
+ * - development (hanya dari laptop sendiri, lihat index.php): host lokal localhost / *.test / IP privat juga diterima.
  */
-$_pf_hosts = array_values(array_filter(array_map('trim', explode(',', getenv('PF_APP_HOSTS') ?: 'ufienterprise.com,www.ufienterprise.com'))));
+$app_local = array();
+if (is_file(__DIR__.'/app.local.php')) include __DIR__.'/app.local.php';
+$_pf_hosts = isset($app_local['hosts']) ? (array) $app_local['hosts'] : explode(',', (string) getenv('PF_APP_HOSTS'));
+$_pf_hosts = array_values(array_filter(array_map('strtolower', array_map('trim', $_pf_hosts))));
 $_pf_host  = strtolower(isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'localhost');
-if ( ! in_array(preg_replace('/:\d+$/', '', $_pf_host), $_pf_hosts, TRUE)
-	&& ! preg_match('/^(localhost|127\.0\.0\.1|\[::1\]|[a-z0-9_.-]+\.test|10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2})(:\d{1,5})?$/', $_pf_host)){
+$_pf_lokal = ENVIRONMENT === 'development'
+	&& preg_match('/^(localhost|127\.0\.0\.1|\[::1\]|[a-z0-9_.-]+\.test|10(\.\d{1,3}){3}|192\.168(\.\d{1,3}){2}|172\.(1[6-9]|2\d|3[01])(\.\d{1,3}){2})(:\d{1,5})?$/', $_pf_host);
+if ( ! in_array(preg_replace('/:\d+$/', '', $_pf_host), $_pf_hosts, TRUE) && ! $_pf_lokal){
 	$_pf_host = $_pf_hosts ? $_pf_hosts[0] : 'localhost';
 }
 $config['base_url'] = ($_https ? 'https' : 'http').'://'.$_pf_host.rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/').'/';
-unset($_pf_hosts, $_pf_host);
+$config['pf_app_hosts_missing'] = ENVIRONMENT === 'production' && ! $_pf_hosts;   // dicatat Security_headers hook
+// F21: kunci library Encryption (belum dipakai aplikasi; boleh kosong) — dipakai di $config['encryption_key'] di bawah
+$_pf_encryption_key = isset($app_local['encryption_key']) ? (string) $app_local['encryption_key'] : (string) getenv('PF_ENCRYPTION_KEY');
+unset($_pf_hosts, $_pf_host, $_pf_lokal, $app_local);
 
 /*
 |--------------------------------------------------------------------------
@@ -340,7 +352,8 @@ $config['cache_query_string'] = FALSE;
 | https://codeigniter.com/userguide3/libraries/encryption.html
 |
 */
-$config['encryption_key'] = '';
+$config['encryption_key'] = $_pf_encryption_key;   // app.local.php / PF_ENCRYPTION_KEY (lihat atas)
+unset($_pf_encryption_key);
 
 /*
 |--------------------------------------------------------------------------

@@ -5,6 +5,7 @@
 # Kredensial database lokal (akun prima_app) — buat ulang di tiap mesin
 application/config/database.local.php
 application/config/database.migrate.local.php
+application/config/app.local.php
 # Kredensial SMTP (akun email cPanel) — contoh: application/config/email.local.example.php
 application/config/email.local.php
 

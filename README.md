@@ -109,6 +109,8 @@ Rahasia tidak pernah ditulis di kode. Nilainya dibaca dari **environment variabl
 | `PF_UPLOAD_DIR` | Lokasi folder unggahan (tanda tangan) | `uploads/` |
 | `PF_STORAGE_DIR` | Lokasi data tulis (unggahan, outbox) — dipakai uji otomatis | `application/` |
 | `CI_ENV` | Paksa mode `production`/`development` | otomatis (lihat [Keamanan](#keamanan)) |
+| `PF_APP_HOSTS` | Domain situs yang sah, pisahkan koma — **wajib di server** (lebih mudah lewat `app.local.php` → `hosts`). Mode development juga menerima localhost / `*.test` / IP privat | kosong → production memakai `localhost` + error di log |
+| `PF_ENCRYPTION_KEY` | Kunci library Encryption (belum dipakai) — atau `app.local.php` → `encryption_key` | kosong |
 | `PF_IZINKAN_SANDI_DEMO` | Akun demo boleh memakai kata sandi bawaan tanpa wajib ganti — **hanya** berlaku di mode development atau di database `*_test` (uji otomatis); tidak berpengaruh di server produksi | kosong |
 | `PF_ADMIN_EMAIL`, `PF_ADMIN_NAME` | Akun Admin pertama saat `migrate seed` | `admin@primaderma.id` |
 
@@ -277,8 +279,8 @@ Langkah lengkap — pemasangan pertama, update, migrasi tanpa Terminal, cron, ba
 | Kata sandi | Wajib ganti untuk akun baru/hasil reset/kata sandi bawaan; min. 8 karakter, huruf besar+kecil+angka, tidak memuat nama/email |
 | "Ingat saya" | Selector + token acak, database hanya menyimpan hash, token sekali pakai & dicabut saat logout/ganti sandi/akun nonaktif |
 | Sesi | ID sesi diganti saat login; **sesi di perangkat lain otomatis keluar saat kata sandi diganti / direset Admin** (`users.sesi_versi`, migrasi 058); habis setelah 2 jam tanpa aktivitas |
-| Host | Base URL hanya memakai host yang dikenal (domain produksi `PF_APP_HOSTS` atau host lokal/LAN) — header `Host` palsu tidak bisa membelokkan tautan (*Host header injection*) |
-| Database | Akun web hanya `SELECT, INSERT, UPDATE, DELETE`; migrasi & Cron (CLI) memakai akun terpisah ber-hak penuh dari `database.migrate.local.php` — celah di web tidak bisa menghapus / mengubah struktur tabel |
+| Host | Base URL hanya memakai host terdaftar (`app.local.php` → `hosts` / `PF_APP_HOSTS`; host lokal/LAN hanya di mode development; domain tidak ditulis di kode) — header `Host` palsu tidak bisa membelokkan tautan (*Host header injection*) |
+| Database | Akun web hanya `SELECT, INSERT, UPDATE, DELETE`; hanya perintah migrasi (`php index.php migrate`) memakai akun terpisah ber-hak penuh dari `database.migrate.local.php` — Cron harian tetap akun web — celah di web tidak bisa menghapus / mengubah struktur tabel |
 | Otorisasi | Setiap aksi memeriksa permission di server; data di luar wilayah dianggap tidak ada |
 | Input & output | CSRF di semua POST; Query Builder (tanpa SQL mentah dari input — potongan SQL manual hanya berisi angka `(int)` / nilai `escape()`); input array tak terduga diabaikan (`input_str()`); `html_escape()`; CSP `script-src 'self'` tanpa inline; ekspor Excel menulis teks (anti formula injection) |
 | Unggahan | Tanda tangan divalidasi (ekstensi, ukuran, isi gambar asli), dibuat ulang oleh GD, disimpan dengan nama UUID, hanya bisa dibaca setelah login |

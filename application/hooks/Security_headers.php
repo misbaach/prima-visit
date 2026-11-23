@@ -25,4 +25,7 @@ function pf_security_headers()
 		header('Strict-Transport-Security: max-age=31536000');
 	}
 	header_remove('X-Powered-By');
+	if (config_item('pf_app_hosts_missing')){
+		log_message('error', 'PF_APP_HOSTS belum diisi: isi $app_local[\'hosts\'] di application/config/app.local.php (domain situs) — tautan sementara memakai localhost.');
+	}
 }

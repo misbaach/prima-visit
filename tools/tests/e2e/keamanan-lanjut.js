@@ -37,6 +37,8 @@ function raw(method, path, headers) {
   ok(!/evil\.example/.test(evil.body), 'Header Host palsu tidak dipakai untuk tautan / base URL (Host header injection) — status ' + evil.status);
   const evil2 = await raw('GET', '/index.php/login', { Host: env.BASE.replace(/^https?:\/\//, ''), 'X-Forwarded-Host': 'evil.example' });
   ok(!/evil\.example/.test(evil2.body), 'X-Forwarded-Host palsu diabaikan');
+  const lokal = await raw('GET', '/index.php/login', { Host: 'localhost:' + new URL(env.BASE).port });
+  ok(!/localhost/.test(lokal.body) && /127\.0\.0\.1/.test(lokal.body), 'Mode production: host lokal yang tidak terdaftar (localhost) tidak dipakai — hanya daftar hosts (N4)');
 
   // ---------------------------------------------------------------- sesi lama berakhir setelah sandi diganti
   const NEWPASS = 'Kebun-Mawar-2026!';
