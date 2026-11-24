@@ -30,12 +30,12 @@ class Exporter {
 	 */
 	public function xlsx(array $x, array $rows)
 	{
-		$this->CI->load->library('xlsx_writer');
+		$this->CI->load->library('xlsx_stream');
 		$this->_log($x['title'], count($rows));
 		$this->CI->output->set_content_type(self::MIME)
 			->set_header('Content-Disposition: attachment; filename="'.self::file_name($x['file']).'"')
 			->set_header('Cache-Control: no-store')
-			->set_output($this->CI->xlsx_writer->build($x['header'], $rows, $x['title']));
+			->set_output($this->CI->xlsx_stream->build($x['header'], $rows, $x['title']));
 	}
 
 	/**
