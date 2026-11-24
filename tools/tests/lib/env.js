@@ -94,6 +94,10 @@ env.afterLogin = async p => {
 /** Path berkas contoh di tools/tests/fixtures */
 env.fixture = name => env.FIXTURES + '/' + name;
 
+/** `php index.php cron <tugas>` ke database uji (sama dengan server uji); hasil = keluaran teks */
+env.cron = (task = 'harian') => require('child_process').execSync(JSON.stringify(env.PHP) + ' index.php cron ' + task, { cwd: ROOT,
+  env: Object.assign({}, process.env, { DB_NAME: process.env.PF_TEST_DB, DB_USER: process.env.PF_TEST_DB_USER || 'root', DB_PASS: process.env.PF_TEST_DB_PASS || '', DB_HOST: '127.0.0.1' }) }).toString();
+
 /** Path berkas hasil uji di tools/tests/.out (folder dibuat bila belum ada) */
 env.out = name => { fs.mkdirSync(OUT, { recursive: true }); return OUT + '/' + name; };
 

@@ -80,7 +80,7 @@ class Auth extends CI_Controller {
 		if ($remember) $this->remember->issue($user['id']);
 		$return_to = $this->session->userdata('redirect_after_login');
 		$this->session->sess_regenerate(TRUE);
-		$this->session->unset_userdata(array('redirect_after_login', 'autoclose_day'));
+		$this->session->unset_userdata('redirect_after_login');
 		$this->session->set_userdata(array('user_id' => $user['id'], 'sesi_versi' => (int) $user['sesi_versi']));   // MY_Controller::_same_session_version
 		$this->session->set_flashdata('toast', 'Selamat datang, '.$user['nama_lengkap'].' ('.$user['role_label'].').');
 		$this->user_model->touch_login($user['id']);

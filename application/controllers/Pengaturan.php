@@ -17,7 +17,8 @@ class Pengaturan extends MY_Controller {
 		$this->require_perm(self::PERM);
 		$this->load->model('setting_model');
 		$this->load->library('request_letter');
-		$this->render('pengaturan/index', array('nilai' => $this->setting_model->all(), 'perubahan' => $this->setting_model->changes(), 'smtp' => $this->request_letter->smtp_info()),
+		$this->render('pengaturan/index', array('nilai' => $this->setting_model->all(), 'perubahan' => $this->setting_model->changes(), 'smtp' => $this->request_letter->smtp_info(),
+			'harian' => array('terakhir' => $this->setting_model->last_daily_run(), 'telat' => $this->setting_model->daily_run_late())),
 			array('title' => 'Pengaturan', 'active' => 'pengaturan'));
 	}
 

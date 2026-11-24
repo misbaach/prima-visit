@@ -2,7 +2,6 @@
 // dashboard TL/Admin (kartu & daftar Stok menipis), panel "Perlu diisi di toko lain" di Stok Toko, dan cron cek_stok.
 // Sample yang belum pernah punya catatan stok di toko itu ("Belum diisi") tidak ikut diperingatkan.
 const env = require('../lib/env');
-const { execSync } = require('child_process');
 const B = env.BASE + '/index.php';
 const sql = env.sql;
 const AXE = env.axe();
@@ -66,8 +65,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await bayu.locator(`[data-others-panel] a[href$="toko=${STORE}&jenis=Sample"]`).count() >= 1 && /Produk jual & sample menipis/.test(await bayu.textContent('[data-others-panel]')), 'Stok Toko (TL): panel "Perlu diisi di toko lain" memuat sample, tautan ke tab Sample toko itu');
 
   // ---------------------------------------------------------------- cron cek_stok
-  const out = execSync(JSON.stringify(env.PHP) + ' index.php cron cek_stok', { cwd: env.ROOT || process.cwd(),
-    env: Object.assign({}, process.env, { DB_NAME: process.env.PF_TEST_DB, DB_USER: process.env.PF_TEST_DB_USER || 'root', DB_PASS: process.env.PF_TEST_DB_PASS || '', DB_HOST: '127.0.0.1' }) }).toString();
+  const out = env.cron('cek_stok');
   ok(out.includes(`Stok menipis (sample): ${name(S1)} di ${toko} tersisa 0`), 'Cron cek_stok mencatat sample menipis / habis');
 
   ok(errors.length === 0, 'Tanpa error JS: ' + (errors.join(' | ') || '0'));

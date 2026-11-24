@@ -45,7 +45,7 @@
 | --- | --- | --- |
 | D1 | **MR memang memegang semua kota.** | Langkah 1 diubah: akses nasional lewat permission eksplisit `wilayah.nasional` (Admin & Manager Retail), bukan "kota kosong = semua". Celah F1 tetap ditutup. |
 | D2 | **Admin boleh mencatat penerimaan kiriman.** | Langkah 2 sesuai rekomendasi: permission `permohonan.receive_any`. |
-| D3 | **Saat ini hanya lewat aplikasi.** Ke depan ada API yang mengintegrasikan waktu absen & jadwal toko (permintaan API Request). | Langkah 3.4: pertahankan `_close_stale_visits_daily()` di `MY_Controller`, hapus `tutup_kunjungan` dari `Cron::harian`. Ditinjau ulang saat API absen tersedia. |
+| D3 | **Saat ini hanya lewat aplikasi.** Ke depan ada API yang mengintegrasikan waktu absen & jadwal toko (permintaan API Request). **24 Nov 2026: pemilik repo memilih opsi B (cron harian)** dan minta persiapan untuk API. | Langkah 3.4 (dikerjakan): hapus `_close_stale_visits_daily()` dari `MY_Controller`; `Cron::harian` jadi satu-satunya penutup + daftar `TASKS`, isolasi kegagalan per tugas, catatan waktu berjalan & notifikasi Admin; Task Scheduler laptop; titik integrasi API didokumentasikan di `docs/OPERASIONAL.md` §5. |
 | D4 | **Tetap diarsipkan** sampai alat LineVu benar-benar siap. | Langkah 9.2 (F16) **ditunda** — jalur impor tidak dihapus. |
 
 **Fakta tambahan untuk keputusan (dicek 23 Nov 2026 di kode & database laptop):**
@@ -68,7 +68,7 @@ Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja
 | A2 | Langkah 9.5–9.7 (dimajukan): Cron memakai akun web, host lokal hanya di development, tanpa domain hardcode, `encryption_key` dari konfigurasi | N3, N4, N5, F21 | P3 → dimajukan | — | Mengubah cara konfigurasi produksi. Harus selesai **sebelum** paket cPanel, supaya panduan deploy hanya ditulis sekali. |
 | A3 | Langkah 1: batas wilayah fail-closed + permission `wilayah.nasional` | F1 | **P1** | ~~D1~~ | Risiko terbesar (akses nasional karena satu isian kosong). Data MR harus dibereskan dulu, lihat fakta D1. |
 | A4 | Langkah 2: `Request_policy`, admin lewat permission | F8, F2 | **P1** | ~~D2~~ | Commit A (pindah tanpa ubah perilaku) boleh dikerjakan sebelum D2 dijawab; commit B menunggu D2. |
-| A5 | Langkah 3.4: tutup kunjungan di satu tempat (tetap di aplikasi, hapus dari Cron) | F3 | P2 | ~~D3~~ | Bila memilih cron, cron `harian` harus ikut dipasang di paket cPanel. |
+| A5 | Langkah 3.4: tutup kunjungan di satu tempat (**cron harian**, hapus dari `MY_Controller`) | F3 | P2 | ~~D3~~ | Bila memilih cron, cron `harian` harus ikut dipasang di paket cPanel. |
 | ★ | **Paket cPanel** (migrasi 044–059 + panduan) | — | — | A1–A5 | Server tertinggal sejak 9 Nov. Fase A membuat panduan deploy final. |
 | **Fase B — refactor bernilai tinggi** | | | | | |
 | B1 | Langkah 4: DRY mekanis (rollback foto, konstanta status, `per_page`, `$_POST`) | F9, F13, F15, N6 | P2 | — | Risiko rendah dan mengecilkan kode yang dipindah di B3/B4. |
@@ -181,7 +181,7 @@ Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja
   - Hapus `array_diff_key(... 'password')` di baris ±126 kalau sudah tidak dibutuhkan, tapi pastikan form edit tetap mengabaikan field password.
   - `Migrate.php` **tidak** diubah, karena itu alat seed.
 - [x] 3.3 **F20: password demo.** Di `Login_model::_flag_default_password`, pengecualian `PF_IZINKAN_SANDI_DEMO` hanya berlaku bila `ENVIRONMENT === 'development'`.
-- [ ] 3.4 **F3: tutup kunjungan otomatis di satu tempat saja** (sesuai jawaban D3: **tetap di aplikasi** — hapus `tutup_kunjungan` dari `Cron::harian`; ditinjau ulang saat API absen & jadwal toko tersedia). Kalau cron terpasang: hapus `_close_stale_visits_daily()` dan pemanggilannya dari constructor, lalu perbarui README bagian "Alur sebuah request". Kalau tidak terpasang: hapus `tutup_kunjungan` dari `Cron::harian`.
+- [x] 3.4 **F3: tutup kunjungan otomatis di satu tempat saja** (sesuai jawaban D3: **tetap di aplikasi** — hapus `tutup_kunjungan` dari `Cron::harian`; ditinjau ulang saat API absen & jadwal toko tersedia). Kalau cron terpasang: hapus `_close_stale_visits_daily()` dan pemanggilannya dari constructor, lalu perbarui README bagian "Alur sebuah request". Kalau tidak terpasang: hapus `tutup_kunjungan` dari `Cron::harian`.
 
 **Commit:** satu commit per butir (3.1–3.4).
 

@@ -175,7 +175,9 @@ docs/            FITUR.md (aturan bisnis), OPERASIONAL.md (deploy, backup, troub
    - wajib ganti kata sandi → hanya halaman ganti kata sandi yang terbuka;
    - hitung permission efektif (role + pengecualian per akun);
    - pasang **batas wilayah** untuk semua query (`MY_Model::set_wilayah()`);
-   - sekali sehari: tutup otomatis kunjungan Team Leader kemarin yang lupa di-check-out.
+   - BA wajib memilih toko hari ini.
+
+   Tidak ada tugas latar di jalur permintaan: penutupan kunjungan TL yang lupa check-out berjalan di **`php index.php cron harian`** (Cron cPanel / Task Scheduler laptop, lihat [OPERASIONAL §5](docs/OPERASIONAL.md#5-tugas-terjadwal-cron)).
 5. `MY_Controller::_remap()` memanggil method controller. Method hanya bisa dipanggil lewat URL bila `public` dan tidak diawali `_`.
 6. Controller memeriksa permission (`require_perm()`), memvalidasi input, lalu memanggil model.
 7. Model melempar **`Domain_exception`** bila aturan bisnis dilanggar. `_remap()` mengubahnya menjadi JSON `{ok:false, message, errors}` dengan status HTTP yang sesuai.
