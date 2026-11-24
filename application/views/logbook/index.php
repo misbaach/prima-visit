@@ -1,5 +1,5 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
-/** Variabel: $rows, $f (filter), $total, $page_no, $pages, $all, $stores, $bas, $can_export */
+/** Variabel: $rows, $f (filter), $total, $page_no, $pages, $per_page, $all, $stores, $bas, $can_export */
 $q = $_GET;
 unset($q['page']);
 
@@ -94,7 +94,7 @@ if ( ! $all)
 	</div>
 	<?php endif; ?>
 
-	<?php $this->load->view('partials/pagination', array('page_no' => $page_no, 'pages' => $pages, 'total' => $total, 'per_page' => 15, 'base' => 'logbook')); ?>
+	<?php $this->load->view('partials/pagination', array('page_no' => $page_no, 'pages' => $pages, 'total' => $total, 'per_page' => $per_page, 'base' => 'logbook')); ?>
 </section>
 
 <?php $this->load->view('partials/logbook_drawer'); ?>
