@@ -106,13 +106,30 @@ Aturan menulis migrasi ada di [README → Menambah fitur](../README.md#menambah-
 
 ## 5. Tugas terjadwal (cron)
 
-`Cron` (CLI) menutup otomatis kunjungan Team Leader yang lupa di-check-out (status *Ditutup Otomatis*, jam 23:59:59 hari itu) dan mencatat stok sample menipis ke log. Sebagai pengaman, aplikasi juga menjalankan penutupan otomatis sekali sehari saat ada pengguna membuka aplikasi — jadi cron membuatnya tepat waktu, bukan wajib.
+`php index.php cron harian` (`Cron::harian`, CLI saja) menjalankan daftar tugas `Cron::TASKS`: **menutup kunjungan Team Leader yang lupa check-out** (status *Ditutup Otomatis*, jam 23:59:59 hari kunjungan) dan mencatat stok produk jual & sample menipis ke log. **Wajib dipasang** (sejak 24 Nov 2026, keputusan D3 → opsi B): aplikasi web tidak lagi menutup kunjungan saat halaman dibuka.
+
+- Tiap tugas berjalan terpisah: bila satu gagal, tugas lain tetap jalan dan kegagalannya tercatat di `application/logs/` (`[cron <tugas>]`).
+- Waktu selesai dicatat di `app_settings` (`cron_harian_terakhir`). Admin mendapat notifikasi bila tugas harian **belum pernah** berjalan atau **≥ 2 hari** tidak berjalan; statusnya tampil di **Pengaturan → Tugas harian (Cron)**.
+- Memakai akun database web (hak data saja, lihat §7); hanya `migrate` yang memakai akun migrasi.
+
+**Server (cPanel → Cron Jobs):**
 
 ```
 5 0 * * *  cd $HOME/public_html && /opt/alt/php83/usr/bin/php index.php cron harian >> application/logs/cron.log 2>&1
 ```
 
+**Laptop (Task Scheduler):** `powershell -NoProfile -ExecutionPolicy Bypass -File tools\cron\install-tugas-harian.ps1` — tugas "Prima Field - Tugas Harian" pukul 00:05 & 12:00 (berjalan saat laptop menyala bila jadwal terlewat).
+
 Perintah terpisah: `php index.php cron tutup_kunjungan`, `php index.php cron cek_stok`. Di cPanel CloudLinux, path PHP 8.3 CLI adalah `/opt/alt/php83/usr/bin/php`.
+
+### Rencana integrasi API absen & jadwal toko
+
+Integrasi waktu absen & jadwal toko (permintaan API Request, masih dikerjakan vendor pabrik) disambungkan di titik-titik ini saat spesifikasinya tersedia — belum ada kode tebakan:
+
+1. **Tugas sinkron** — method publik baru di `Cron` (mis. `sinkron_absen`) yang didaftarkan di `Cron::TASKS` **sebelum** `tutup_kunjungan`, supaya jam pulang dari absen sudah ada saat kunjungan ditutup. Kegagalan API tidak menghentikan tugas lain.
+2. **Jam tutup kunjungan** — `Tl_visit_model::auto_close_stale()`: ganti `AUTO_CLOSE_TIME` (23:59:59) dengan jam pulang TL dari sistem absen bila tersedia.
+3. **Kredensial API** — tambahkan kunci baru di `application/config/app.local.php` (mis. `$app_local['absen_api'] = array('url' => …, 'token' => …)`); file ini tidak masuk git & paket update.
+4. **Jadwal toko** — kandidat sumber "toko hari ini" BA / rencana kunjungan TL; kebutuhan dan alurnya diputuskan bersama spesifikasi API.
 
 ---
 

@@ -3,10 +3,21 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
+ * Tugas terjadwal (CLI saja): `php index.php cron harian`, dijalankan Cron cPanel / Task Scheduler laptop tiap hari
+ * (docs/OPERASIONAL.md §5). Satu-satunya tempat kunjungan TL yang lupa check-out ditutup (keputusan D3 → opsi B, 24 Nov 2026).
+ *
+ * Menambah tugas (mis. sinkron absen & jadwal toko dari API — rencana): buat method publik di sini lalu daftarkan di TASKS.
+ * Tiap tugas berjalan terpisah: bila satu gagal (mis. API tidak bisa dihubungi), tugas lain tetap jalan & kegagalan
+ * tercatat di log. Waktu selesai dicatat (Setting_model::mark_daily_run) dan dipantau notifikasi Admin.
+ *
  * @property Tl_visit_model $tl_visit_model
  * @property Stock_model    $stock_model
+ * @property Setting_model  $setting_model
  */
 class Cron extends CI_Controller {
+
+	/** Urutan tugas harian */
+	const TASKS = array('tutup_kunjungan', 'cek_stok');
 
 	public function __construct()
 	{
@@ -14,13 +25,14 @@ class Cron extends CI_Controller {
 		if ( ! is_cli()){
 			show_404();
 		}
-		$this->load->model(array('tl_visit_model', 'stock_model'));
+		$this->load->model(array('tl_visit_model', 'stock_model', 'setting_model'));
 	}
 
 	public function harian()
 	{
-		$this->tutup_kunjungan();
-		$this->cek_stok();
+		$failed = array_filter(array_map(array($this, '_run'), self::TASKS));
+		$this->setting_model->mark_daily_run();
+		$this->_out('Tugas harian selesai'.($failed ? ' — gagal: '.implode(', ', $failed) : '').'.');
 	}
 
 	public function tutup_kunjungan()
@@ -39,6 +51,20 @@ class Cron extends CI_Controller {
 			$msg = 'Stok menipis ('.($s['jenis'] === 'Sample' ? 'sample' : 'produk jual').'): '.$s['produk'].' di '.$s['toko'].' tersisa '.$s['stok'].' '.$s['satuan'].' (batas '.$s['min'].').';
 			log_message('error', '[cek_stok] '.$msg);
 			$this->_out($msg);
+		}
+	}
+
+	/** @return string|NULL nama tugas bila gagal */
+	protected function _run($task)
+	{
+		try{
+			$this->$task();
+			return NULL;
+		}
+		catch (Throwable $e){
+			log_message('error', '[cron '.$task.'] '.$e->getMessage());
+			$this->_out('GAGAL '.$task.': '.$e->getMessage());
+			return $task;
 		}
 	}
 

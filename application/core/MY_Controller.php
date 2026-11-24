@@ -56,7 +56,6 @@ class MY_Controller extends CI_Controller {
 		$this->_enforce_password_change();
 		$this->perms = $this->permission_model->effective($this->user);
 		$this->_apply_region_scope();
-		$this->_close_stale_visits_daily();
 		$this->_require_today_store();
 	}
 
@@ -172,16 +171,6 @@ class MY_Controller extends CI_Controller {
 		if ( ! Daily_store_model::applies_to($this->user) || in_array($this->router->fetch_class(), self::BEFORE_TODAY_STORE, TRUE)) return FALSE;
 		if (in_array($this->router->fetch_method(), $this->read_only_session, TRUE)) return FALSE;   // foto dsb.
 		return ! $this->daily_store_model->today_id($this->user['id']) && $this->daily_store_model->stores_for($this->user);
-	}
-
-	protected function _close_stale_visits_daily()
-	{
-		if ($this->session->userdata('autoclose_day') === date('Y-m-d')){
-			return;
-		}
-		$this->load->model('tl_visit_model');
-		$this->tl_visit_model->auto_close_stale();
-		$this->session->set_userdata('autoclose_day', date('Y-m-d'));
 	}
 
 	protected function can($perm)

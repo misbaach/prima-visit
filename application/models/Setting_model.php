@@ -12,6 +12,10 @@ class Setting_model extends MY_Model {
 	const DISTRIBUTOR_EMAIL = 'email_distributor_bawaan';
 	const WAREHOUSE_EMAIL   = 'email_gudang';
 	const KEYS = array(self::DISTRIBUTOR_EMAIL, self::WAREHOUSE_EMAIL);
+	/** Waktu Cron::harian terakhir selesai (diisi sistem, bukan diubah Admin) */
+	const DAILY_RUN = 'cron_harian_terakhir';
+	/** Tugas harian dianggap terlambat setelah sekian hari tidak berjalan (notifikasi Admin) */
+	const DAILY_LATE_DAYS = 2;
 
 	/** @var array kunci => nilai (dibaca sekali per permintaan) */
 	protected $cache = NULL;
@@ -37,6 +41,25 @@ class Setting_model extends MY_Model {
 	{
 		return array_column($this->db->select('s.kunci, s.diperbarui_pada, u.nama_lengkap')->from('app_settings s')->join('users u', 'u.id = s.diperbarui_oleh', 'left')
 			->get()->result_array(), NULL, 'kunci');
+	}
+
+	public function mark_daily_run()
+	{
+		$this->db->replace('app_settings', array('kunci' => self::DAILY_RUN, 'nilai' => date('Y-m-d H:i:s'), 'diperbarui_oleh' => NULL, 'diperbarui_pada' => date('Y-m-d H:i:s')));
+	}
+
+	/** @return string|NULL waktu tugas harian terakhir selesai */
+	public function last_daily_run()
+	{
+		$value = $this->db->select('nilai')->where('kunci', self::DAILY_RUN)->get('app_settings')->row('nilai');
+		return $value ?: NULL;
+	}
+
+	/** Belum pernah berjalan, atau terakhir berjalan ≥ DAILY_LATE_DAYS hari lalu */
+	public function daily_run_late()
+	{
+		$last = $this->last_daily_run();
+		return ! $last || strtotime($last) < strtotime('-'.self::DAILY_LATE_DAYS.' days');
 	}
 
 	/** Simpan daftar email (dipisah koma); alamat tidak sah → Domain_exception per kolom */

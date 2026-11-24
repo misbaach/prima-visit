@@ -9,11 +9,19 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class Tl_visit_model extends MY_Model {
 
 	const STATUSES = array('Berjalan', 'Selesai', 'Ditutup Otomatis');
+	/** Jam check-out untuk kunjungan yang ditutup otomatis (akhir hari kunjungan) */
+	const AUTO_CLOSE_TIME = '23:59:59';
 
 	/** @return int */
+	/**
+	 * Kunjungan hari-hari sebelumnya yang belum check-out → "Ditutup Otomatis" dengan jam tutup = akhir hari kunjungan.
+	 * Dijalankan Cron::harian saja (bukan lagi saat halaman dibuka). Titik integrasi API absen & jadwal toko (rencana):
+	 * bila jam pulang TL dari sistem absen tersedia, pakai jam itu di sini sebagai pengganti AUTO_CLOSE_TIME.
+	 * @return int jumlah kunjungan yang ditutup
+	 */
 	public function auto_close_stale()
 	{
-		$this->db->set('status', 'Ditutup Otomatis')->set('waktu_check_out', "CONCAT(tanggal, ' 23:59:59')", FALSE)
+		$this->db->set('status', 'Ditutup Otomatis')->set('waktu_check_out', "CONCAT(tanggal, ' ".self::AUTO_CLOSE_TIME."')", FALSE)
 			->where('status', 'Berjalan')->where('tanggal <', date('Y-m-d'))->update('tl_visits');
 		return $this->db->affected_rows();
 	}

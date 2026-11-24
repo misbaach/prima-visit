@@ -41,7 +41,7 @@ class Notification_model extends MY_Model {
 		$can = function ($perm) use ($perms) { return in_array($perm, $perms, TRUE); };
 		return array_merge($can('stok.view') ? $this->_stock_items($user) : array(), $this->_approver_items($perms),
 			$can('permohonan.email') ? array_map(array($this, '_email_item'), $this->notification_feed_model->email_failures()) : array(),
-			$can('permohonan.create') ? $this->_ba_items($user['id']) : array());
+			$can('permohonan.create') ? $this->_ba_items($user['id']) : array(), $can('akses.users') ? $this->_daily_run_items() : array());
 	}
 
 	/** @return array|NULL item milik pemakai dengan kunci ini (masih berlaku) */
@@ -166,6 +166,17 @@ class Notification_model extends MY_Model {
 	{
 		return array('key' => 'email-gagal:'.$e['id'], 'group' => 'aksi', 'waktu' => $e['waktu'], 'icon' => 'send', 'color' => 'text-red-500', 'url' => 'permohonan/lihat/'.$e['request_id'],
 			'html' => 'Email surat '.self::b($e['nomor']).' ke '.($e['jalur'] === 'jual' ? 'distributor' : 'pabrik / gudang').' '.self::b('gagal terkirim').' — kirim ulang dari halaman surat.');
+	}
+
+	/** Admin: Cron harian (tutup kunjungan TL, cek stok; kelak sinkron API absen) belum pernah / lama tidak berjalan */
+	protected function _daily_run_items()
+	{
+		$this->load->model('setting_model');
+		if ( ! $this->setting_model->daily_run_late()) return array();
+		$last = $this->setting_model->last_daily_run();
+		$html = $last ? 'Tugas harian '.self::b('terakhir berjalan '.waktu_lalu($last)).' — cek Cron harian di server.'
+			: 'Tugas harian '.self::b('belum pernah berjalan').' — pasang Cron harian (tutup kunjungan TL yang lupa check-out & cek stok).';
+		return array(array('key' => 'cron:'.($last ?: 'belum'), 'group' => 'aksi', 'waktu' => $last, 'icon' => 'clock', 'color' => 'text-red-500', 'url' => 'pengaturan', 'html' => $html));
 	}
 
 	public static function b($text)
