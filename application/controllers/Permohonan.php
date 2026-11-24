@@ -55,7 +55,7 @@ class Permohonan extends MY_Controller {
 		$it  = $x['item'] ?: array_fill_keys(array('jenis', 'kode_barang', 'nama_produk', 'jumlah', 'satuan', 'alasan', 'catatan', 'kondisi_terima', 'jumlah_diterima', 'alasan_terima'), '');
 		$who = function ($step) use ($r) { $a = isset($r['keputusan'][$step]) ? $r['keputusan'][$step] : NULL; return $a ? $a['keputusan'].' · '.$a['nama_lengkap'].' · '.substr($a['waktu'], 0, 16) : ''; };
 		return array($r['nomor'], substr($r['dibuat_pada'], 0, 10), $r['ba_nama'], $r['nama_toko'], $r['nama_kota'], $r['jalur'] === 'jual' ? 'Produk Jual' : 'Tester & Sample', $r['label'],
-			$r['status'] === 'Menunggu' ? Request_approval_model::STEP_LABELS[$r['tahap']] : '', $who('TL'), $who('MR'), $r['diterima_pada'] ? substr($r['diterima_pada'], 0, 16) : '', (string) $r['alasan_penolakan'],
+			$r['status'] === Stock_request_model::PENDING ? Request_approval_model::STEP_LABELS[$r['tahap']] : '', $who('TL'), $who('MR'), $r['diterima_pada'] ? substr($r['diterima_pada'], 0, 16) : '', (string) $r['alasan_penolakan'],
 			$it['jenis'] === 'Jual' ? 'Produk Jual' : $it['jenis'], $it['kode_barang'], $it['nama_produk'], $it['jumlah'], $it['satuan'],
 			isset(Stock_request_model::TESTER_REASONS[$it['alasan']]) ? Stock_request_model::TESTER_REASONS[$it['alasan']] : '', (string) $it['catatan'],
 			(string) $it['kondisi_terima'], (string) $it['jumlah_diterima'], (string) $it['alasan_terima'], (string) $r['catatan_terima'], Request_shipping_model::label($r),
@@ -141,7 +141,7 @@ class Permohonan extends MY_Controller {
 
 	public function setujui($id = 0)
 	{
-		$this->_decide($id, 'Disetujui');
+		$this->_decide($id, Stock_request_model::APPROVED);
 	}
 
 	/** Nama ekspedisi & no. resi diisi / diubah Manager Retail atau Admin selama kiriman ekspedisi belum dicatat diterima */
@@ -158,7 +158,7 @@ class Permohonan extends MY_Controller {
 	{
 		$this->require_post();
 		if ( ! $this->validate(array('alasan' => array('Alasan penolakan', 'trim|required|min_length[5]|max_length[1000]')))) return;
-		$this->_decide($id, 'Ditolak');
+		$this->_decide($id, Stock_request_model::REJECTED);
 	}
 
 	/** Kirim ulang email surat yang sudah selesai (mis. email distributor / gudang baru diisi) — izin permohonan.email (Admin) */
@@ -167,7 +167,7 @@ class Permohonan extends MY_Controller {
 		$this->require_perm('permohonan.email');
 		$this->require_post();
 		$request = $this->_find_or_404($id);
-		if ($request['status'] !== 'Disetujui') return $this->json_error('Hanya surat yang sudah selesai disetujui yang bisa dikirim ulang.', array(), 409);
+		if ($request['status'] !== Stock_request_model::APPROVED) return $this->json_error('Hanya surat yang sudah selesai disetujui yang bisa dikirim ulang.', array(), 409);
 		$this->load->library('request_letter');
 		$result = $this->request_letter->send_email($request, $this->user['id']);
 		if ($result['status'] === 'Gagal') return $this->json_error($result['pesan'], array(), 422);
@@ -188,13 +188,9 @@ class Permohonan extends MY_Controller {
 	protected function _create_with_attachments(array $items)
 	{
 		$files = $this->_save_attachments($this->stock_request_model->attachment_needs($items));
-		try{
+		return $this->photo_upload->rollback_on_failure($files, function () use ($files, $items) {
 			return $this->stock_request_model->create($this->user, $this->input->post(array('store_id', 'keperluan')) + $files, $items);
-		}
-		catch (Exception $e){
-			array_map(array($this->photo_upload, 'delete'), $files);
-			throw $e;
-		}
+		});
 	}
 
 	/** @param array $needs field => judul lampiran yang wajib */
@@ -203,13 +199,9 @@ class Permohonan extends MY_Controller {
 		$this->load->library('photo_upload');
 		$this->_require_files($needs);
 		$saved = array();
-		try{
-			foreach ($needs as $field => $label) $saved[$field] = $this->_for_field($field, function () use ($field, $label) { return $this->photo_upload->save($this->photo_upload->posted($field), 'permohonan', $label); });
-		}
-		catch (Domain_exception $e){
-			array_map(array($this->photo_upload, 'delete'), $saved);
-			throw $e;
-		}
+		foreach ($needs as $field => $label) $saved += $this->photo_upload->rollback_on_failure($saved, function () use ($field, $label) {
+			return array($field => $this->_for_field($field, function () use ($field, $label) { return $this->photo_upload->save($this->photo_upload->posted($field), 'permohonan', $label); }));
+		});
 		return $saved;
 	}
 
@@ -263,13 +255,13 @@ class Permohonan extends MY_Controller {
 
 	protected function _detail_data(array $request)
 	{
-		$decide = $request['status'] === 'Menunggu' && in_array($request['tahap'], Request_approval_model::steps_for($this->perms), TRUE);
+		$decide = $request['status'] === Stock_request_model::PENDING && in_array($request['tahap'], Request_approval_model::steps_for($this->perms), TRUE);
 		return $this->_attachment_data($request, $decide) + $this->_tester_data($request) + $this->_shipping_data($request, $decide) + array(
 			'r'           => $request,
 			'surat'       => $this->request_letter->html($request, FALSE),
 			'step_labels' => Request_approval_model::STEP_LABELS,
 			'can_decide'  => $decide,
-			'can_email'   => $request['status'] === 'Disetujui' && $this->can('permohonan.email'),
+			'can_email'   => $request['status'] === Stock_request_model::APPROVED && $this->can('permohonan.email'),
 			'penerima'    => $this->request_letter->recipients($request),
 			'my_ttd'      => $decide ? $this->signature->url($this->user['tanda_tangan_url']) : NULL,
 		);
@@ -286,7 +278,7 @@ class Permohonan extends MY_Controller {
 	/** Tester & Sample: MR memilih cara kirim saat menyetujui; nama ekspedisi & no. resi bisa diisi belakangan */
 	protected function _shipping_data(array $request, $decide)
 	{
-		return array('can_resi' => $this->request_policy->can_edit_resi($request, $this->perms), 'ship_choice' => $decide && Request_shipping_model::required($request, array('keputusan' => 'Disetujui')));
+		return array('can_resi' => $this->request_policy->can_edit_resi($request, $this->perms), 'ship_choice' => $decide && Request_shipping_model::required($request, array('keputusan' => Stock_request_model::APPROVED)));
 	}
 
 	/** Review dicek dulu (tahu apakah foto wajib), lalu foto disimpan; foto dihapus lagi bila penerimaan gagal */
@@ -294,13 +286,9 @@ class Permohonan extends MY_Controller {
 	{
 		$lines = $this->request_receipt_model->lines($request, (array) $this->input->post('items'));
 		$photo = $this->_receipt_photo(Request_receipt_model::needs_photo($lines));
-		try{
+		return $this->photo_upload->rollback_on_failure(array($photo), function () use ($request, $lines, $photo) {
 			return $this->request_receipt_model->receive($request['id'], array('lines' => $lines, 'catatan' => $this->input->post('catatan'), 'foto' => $photo), $this->user['id']);
-		}
-		catch (Exception $e){
-			if ($photo) $this->photo_upload->delete($photo);
-			throw $e;
-		}
+		});
 	}
 
 	/** @return string|NULL path foto kiriman */
@@ -357,7 +345,7 @@ class Permohonan extends MY_Controller {
 	protected function _decision_message(array $request, $verdict, array $result)
 	{
 		$letter = 'Surat '.$request['nomor'];
-		if ($verdict === 'Ditolak') return $letter.' ditolak. '.$request['ba_nama'].' mendapat notifikasi.';
+		if ($verdict === Stock_request_model::REJECTED) return $letter.' ditolak. '.$request['ba_nama'].' mendapat notifikasi.';
 		if ($result['selesai']) return $letter.' disetujui — semua tahap selesai. '.$request['ba_nama'].' mendapat notifikasi.';
 		return $letter.' disetujui — lanjut ke '.Request_approval_model::STEP_LABELS[$result['tahap_berikut']].'.';
 	}

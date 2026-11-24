@@ -65,11 +65,11 @@ class Logbook extends MY_Controller {
 	{
 		$this->require_perm('logbook.create');
 		$this->require_post();
-		$_POST = array_merge($_POST, $this->customer_model->locked_input(input_str($this->input->post('no_hp'))));   // customer lama: profil terkunci (fitur 6)
-		if ( ! $this->validate($this->_form_rules())) return;
+		$input  = array_merge($this->input->post(), $this->customer_model->locked_input(input_str($this->input->post('no_hp'))));   // customer lama: profil terkunci (fitur 6)
+		if ( ! $this->validate($this->_form_rules(), $input)) return;
 		$items  = $this->input->post('items');
-		$result = $this->_create_with_photo(is_array($items) ? $items : array());
-		$this->json_ok('LogBook '.nama_besar($this->input->post('nama_customer')).' tersimpan.', $result);
+		$result = $this->_create_with_photo($input, is_array($items) ? $items : array());
+		$this->json_ok('LogBook '.nama_besar($input['nama_customer']).' tersimpan.', $result);
 	}
 
 	/** Foto bersama customer (opsional). Siapa pun yang boleh melihat LogBook atau Data Customer (riwayat kunjungan) boleh melihatnya. */
@@ -83,18 +83,14 @@ class Logbook extends MY_Controller {
 	}
 
 	/** Foto disimpan dulu (bila ada), lalu LogBook; foto dihapus lagi bila LogBook gagal disimpan (mis. stok berubah) */
-	protected function _create_with_photo(array $items)
+	protected function _create_with_photo(array $input, array $items)
 	{
 		$this->load->library('photo_upload');
 		$file = $this->photo_upload->posted('foto');
 		$foto = $file ? $this->_for_field('foto', function () use ($file) { return $this->photo_upload->save($file, 'logbook', 'Foto bersama customer'); }) : NULL;
-		try{
-			return $this->logbook_model->create($this->user, $this->_entry() + array('foto' => $foto), $items);
-		}
-		catch (Throwable $e){
-			$this->photo_upload->delete($foto);
-			throw $e;
-		}
+		return $this->photo_upload->rollback_on_failure(array($foto), function () use ($input, $foto, $items) {
+			return $this->logbook_model->create($this->user, $this->_entry($input) + array('foto' => $foto), $items);
+		});
 	}
 
 	public function cari_customer()
@@ -146,10 +142,11 @@ class Logbook extends MY_Controller {
 		);
 	}
 
-	protected function _entry()
+	/** @param array $input POST + profil terkunci customer lama (simpan()) */
+	protected function _entry(array $input)
 	{
-		return $this->input->post(array('store_id', 'no_hp', 'nama_customer', 'jam_kunjungan', 'topik_edukasi', 'tanggal_follow_up', 'catatan_follow_up'))
-			+ array('profile' => Customer_model::profile($this->input->post()));
+		$keys = array('store_id', 'no_hp', 'nama_customer', 'jam_kunjungan', 'topik_edukasi', 'tanggal_follow_up', 'catatan_follow_up');
+		return array_merge(array_fill_keys($keys, NULL), array_intersect_key($input, array_flip($keys))) + array('profile' => Customer_model::profile($input));
 	}
 
 	protected function _form_rules()
@@ -197,7 +194,8 @@ class Logbook extends MY_Controller {
 	public function _valid_district($kode)
 	{
 		$area = $this->area_model->district($kode);
-		if ($area && $area['kabupaten_kode'] === $this->input->post('kabupaten_kode') && $area['provinsi_kode'] === $this->input->post('provinsi_kode')) return TRUE;
+		$in   = $this->form_validation->validation_data;   // isian yang divalidasi: POST + profil terkunci customer lama
+		if ($area && $area['kabupaten_kode'] === ($in['kabupaten_kode'] ?? NULL) && $area['provinsi_kode'] === ($in['provinsi_kode'] ?? NULL)) return TRUE;
 		$this->form_validation->set_message('_valid_district', 'Pilih kecamatan yang sesuai dengan kabupaten/kota dan provinsinya.');
 		return FALSE;
 	}
