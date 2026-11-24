@@ -39,8 +39,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     'Penyesuaian turun: label "Penyesuaian Admin", alasan, −1 & sisa stok; nama produk tanpa awalan PRIMADERMA — ' + opname);
   ok(masuk && /Penyesuaian Admin/.test(masuk) && /\+6 sisa \d+/.test(masuk), 'Penyesuaian naik: label, alasan, +6 & sisa stok');
   ok(new RegExp(`sisa ${stock(p2)}$`).test(opname.replace(/\./g, '')), `Sisa stok baris terbaru produk = stok sekarang (${stock(p2)})`);
-  const sold = list.find(t => t.startsWith('terjual|'));
-  ok(sold && /Terjual LogBook #\d+/.test(sold), 'Penjualan dari LogBook: label "Terjual" + nomor LogBook');
+  // Keluar lewat LogBook: Produk Jual = "Terjual", Sample = "Dibagikan" — urutan baris bergantung data demo hari itu,
+  // jadi semua baris keluar di halaman pertama diperiksa (bukan hanya baris pertama, yang bisa saja sample)
+  const keluar = list.filter(t => t.startsWith('terjual|'));
+  ok(keluar.length > 0 && keluar.every(t => /(Terjual|Dibagikan) LogBook #\d+/.test(t)),
+    `Keluar lewat LogBook: label "Terjual" (produk jual) / "Dibagikan" (sample) + nomor LogBook (${keluar.length} baris)`);
 
   // Sisa stok berurutan: untuk satu produk, sisa baris lebih lama = sisa baris sesudahnya − perubahan baris sesudahnya
   const chain = await aw.$$eval('[data-mv]', ls => ls.map(l => ({ id: l.querySelector('p').title, d: +l.querySelector('.text-right p').textContent.replace(/[^\d−+]/g, '').replace('−', '-'), s: +(l.querySelector('.text-right p + p') || { textContent: 'NaN' }).textContent.replace(/\D/g, '') })));
