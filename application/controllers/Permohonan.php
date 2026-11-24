@@ -149,7 +149,7 @@ class Permohonan extends MY_Controller {
 	{
 		$this->require_post();
 		$request = $this->_find_or_404($id);
-		if ( ! $this->request_policy->can_edit_resi($request, $this->user, $this->perms)) return $this->json_error('Ekspedisi & no. resi hanya bisa diisi Manager Retail / Admin untuk kiriman ekspedisi yang belum diterima.', array(), 409);
+		if ( ! $this->request_policy->can_edit_resi($request, $this->perms)) return $this->json_error('Ekspedisi & no. resi hanya bisa diisi Manager Retail / Admin untuk kiriman ekspedisi yang belum diterima.', array(), 409);
 		$x = $this->request_shipping_model->update_courier($request['id'], $this->input->post(array('ekspedisi', 'no_resi')));
 		$this->json_ok('Pengiriman surat '.$x['nomor'].' diperbarui: '.($x['ekspedisi'] ?: 'ekspedisi belum diisi').' · '.($x['no_resi'] ? 'resi '.$x['no_resi'] : 'resi belum diisi').'.', array('reload' => TRUE));
 	}
@@ -278,7 +278,7 @@ class Permohonan extends MY_Controller {
 	/** Angka kewajaran tester (Tester_audit_model) hanya untuk penyetuju & Admin, tidak untuk BA */
 	protected function _tester_data(array $request)
 	{
-		$audit = $this->request_policy->can_audit($this->user, $this->perms);
+		$audit = $this->request_policy->can_audit($this->perms);
 		if ($audit) $this->load->model('tester_audit_model');
 		return array('audit' => $audit ? $this->tester_audit_model->for_request($request) : array());
 	}
@@ -286,7 +286,7 @@ class Permohonan extends MY_Controller {
 	/** Tester & Sample: MR memilih cara kirim saat menyetujui; nama ekspedisi & no. resi bisa diisi belakangan */
 	protected function _shipping_data(array $request, $decide)
 	{
-		return array('can_resi' => $this->request_policy->can_edit_resi($request, $this->user, $this->perms), 'ship_choice' => $decide && Request_shipping_model::required($request, array('keputusan' => 'Disetujui')));
+		return array('can_resi' => $this->request_policy->can_edit_resi($request, $this->perms), 'ship_choice' => $decide && Request_shipping_model::required($request, array('keputusan' => 'Disetujui')));
 	}
 
 	/** Review dicek dulu (tahu apakah foto wajib), lalu foto disimpan; foto dihapus lagi bila penerimaan gagal */

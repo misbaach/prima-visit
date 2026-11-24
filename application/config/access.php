@@ -26,6 +26,7 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'permohonan.approve',  'nama_fitur' => 'Validasi surat permohonan — tahap Team Leader', 'modul' => 'Permohonan'),
 	array('kode_fitur' => 'permohonan.approve_mr', 'nama_fitur' => 'Validasi surat permohonan — tahap Manager Retail', 'modul' => 'Permohonan'),
 	array('kode_fitur' => 'permohonan.email',    'nama_fitur' => 'Kirim ulang email surat permohonan',  'modul' => 'Permohonan'),
+	array('kode_fitur' => 'permohonan.receive_any', 'nama_fitur' => 'Catat penerimaan kiriman surat BA mana pun', 'modul' => 'Permohonan'),   // Admin (migrasi 060, keputusan D2)
 	array('kode_fitur' => 'master.kota',         'nama_fitur' => 'Kelola kota & retailer',              'modul' => 'Data Master'),
 	array('kode_fitur' => 'master.toko',         'nama_fitur' => 'Kelola toko',                         'modul' => 'Data Master'),
 	array('kode_fitur' => 'master.produk',       'nama_fitur' => 'Kelola produk & stok',                'modul' => 'Data Master'),
