@@ -146,8 +146,15 @@ function expected() {
   const served = (id, until) => sql(`SELECT CONCAT(COUNT(DISTINCT l.customer_id), '|', COUNT(DISTINCT IF(l.membeli = 1, l.customer_id, NULL))) FROM logbooks l JOIN visits v ON v.id = l.visit_id WHERE v.ba_id = ${id}${until ? ` AND v.tanggal <= ${until}` : ''}`).split('|').map(Number);
   const [sd, sp] = served(silvy);
   const rowSel = `tr[data-row]:has(a[href*="/performa/ba/${silvy}"])`;
-  ok(+await admin.getAttribute(rowSel, 'data-v-dilayani') === sd && (await admin.textContent(rowSel)).includes(sp + ' membeli') && sd > s4.total,
-    `Performa BA: Customer dilayani = ${sd} orang sepanjang waktu (${sp} pernah membeli), bukan entri LogBook bulan ini`);
+  ok(+await admin.getAttribute(rowSel, 'data-v-dilayani') === sd && (await admin.textContent(rowSel)).includes(sp + ' membeli') && sd >= s4.total,
+    `Performa BA: Customer dilayani = ${sd} orang sepanjang waktu (${sp} pernah membeli) ≥ data konsumen bulan ini (${s4.total})`);
+  // Kumulatif s.d. akhir bulan yang dipilih — dibuktikan di bulan lalu (tidak bergantung tanggal hari ini; dulu "sd > data konsumen
+  // bulan ini" gagal menjelang akhir bulan karena hampir semua customer demo sudah dilayani bulan itu)
+  const prevEnd = sql('SELECT LAST_DAY(CURDATE() - INTERVAL 1 MONTH)');
+  const [pd] = served(silvy, `'${prevEnd}'`);
+  await admin.goto(B + '/performa?periode=' + prevEnd.slice(0, 7));
+  ok(+await admin.getAttribute(rowSel, 'data-v-dilayani') === pd, `Performa BA bulan lalu: Customer dilayani = ${pd} orang s.d. ${prevEnd} (kumulatif, bukan entri LogBook bulan itu)`);
+  await admin.goto(B + '/performa');
   const ids2 = await admin.$$eval('tr[data-row]', rs => rs.map(r => r.querySelector('a[href*="/performa/ba/"]').href.match(/ba\/(\d+)/)[1]));
   const teamServed = +sql(`SELECT COUNT(DISTINCT l.customer_id) FROM logbooks l JOIN visits v ON v.id = l.visit_id WHERE v.ba_id IN (${ids2.join(',')})`);
   ok(+(await admin.textContent('[data-team-dilayani]')).replace(/\D/g, '') === teamServed, `Ringkasan tim: ${teamServed} customer berbeda (dilayani 2 BA dihitung sekali)`);
