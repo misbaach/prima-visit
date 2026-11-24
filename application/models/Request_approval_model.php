@@ -6,6 +6,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Alur persetujuan surat permohonan (migrasi 045): kedua jalur BA → Team Leader → Manager Retail (kota tanpa TL: langsung MR).
  * Surat Produk Jual yang disetujui MR langsung dikirim ke email distributor (Request_letter::send_if_done) — tahap Admin Wilayah
  * dan tanda tangan toko ditiadakan.
+ *
+ * @property Permission_model $permission_model
  */
 class Request_approval_model extends MY_Model {
 
@@ -149,15 +151,23 @@ class Request_approval_model extends MY_Model {
 
 	protected function _approver_accounts()
 	{
-		return $this->db->select('u.nama_lengkap, u.email, u.kota_id, ro.kode, (SELECT GROUP_CONCAT(uc.kota_id) FROM user_cities uc WHERE uc.user_id = u.id) AS kota_tl', FALSE)
+		return $this->db->select('u.id, u.nama_lengkap, u.email, u.kota_id, ro.kode, (SELECT GROUP_CONCAT(uc.kota_id) FROM user_cities uc WHERE uc.user_id = u.id) AS kota_tl', FALSE)
 			->from('users u')->join('roles ro', 'ro.id = u.role_id')
 			->where('u.status_aktif', 1)->where_in('ro.kode', array_values(self::STEP_ROLES))->order_by('u.id')->get()->result_array();
 	}
 
+	/** Penanggung surat di kota itu: TL kota tersebut; MR pemegang wilayah.nasional (D1) atau MR berkota itu — sama dengan batas wilayah datanya */
 	protected function _covers($step, array $user, array $area)
 	{
 		if ($step === 'TL') return in_array((string) $area['kota_id'], explode(',', (string) $user['kota_tl']), TRUE);   // TL bisa memegang beberapa kota
-		return (int) $user['kota_id'] === $area['kota_id'] || ($step === 'MR' && $user['kota_id'] === NULL);
+		return (int) $user['kota_id'] === $area['kota_id'] || $this->_nationwide($user);
+	}
+
+	/** Permission efektif akun (role + pengecualian per akun) memuat wilayah.nasional — User_model::is_nationwide */
+	protected function _nationwide(array $user)
+	{
+		$this->load->model(array('permission_model', 'user_model'));
+		return User_model::is_nationwide($this->permission_model->effective(array('id' => $user['id'], 'role' => $user['kode'])));
 	}
 
 	public function addressees(array $request)

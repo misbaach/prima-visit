@@ -135,6 +135,25 @@ function raw(method, path, headers) {
   for (const [u, d] of probes) { const j = await api(rina, u, d); if (LEAK.test(JSON.stringify(j))) leaky.push(u); }
   ok(leaky.length === 0, 'Input berbentuk array / ID bukan angka tidak membocorkan error PHP' + (leaky.length ? ' — ' + leaky.join(', ') : ''));
 
+  // ---------------------------------------------------------------- Admin lewat permission, bukan role (Langkah 2, F2)
+  const shipId = sql("SELECT IFNULL((SELECT id FROM stock_requests WHERE status = 'Disetujui' AND cara_kirim = 'Ekspedisi' AND diterima_pada IS NULL ORDER BY id LIMIT 1), 0)");
+  const jualId = sql("SELECT IFNULL((SELECT id FROM stock_requests WHERE status = 'Disetujui' AND jalur = 'jual' AND diterima_pada IS NULL ORDER BY id LIMIT 1), 0)");
+  const rinaId = sql("SELECT id FROM users WHERE email = 'rina.admin@primaderma.id'");
+  const revoke = code => sql(`INSERT INTO user_permissions (user_id, permission_id, boleh_akses) SELECT ${rinaId}, id, 0 FROM permissions WHERE kode_fitur = '${code}'`);
+  ok(+shipId > 0 && +jualId > 0, 'Data uji: surat ekspedisi & surat Produk Jual yang belum diterima tersedia');
+  ok(sql("SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id WHERE r.kode = 'admin' AND p.kode_fitur = 'permohonan.receive_any'") === '1',
+    'Admin memegang permohonan.receive_any secara bawaan (keputusan D2)');
+  const adm = rina;
+  x = await api(adm, 'permohonan/resi/' + shipId, { ekspedisi: 'JNE', no_resi: 'BAWAAN-123' });
+  ok(x.ok && sql(`SELECT no_resi FROM stock_requests WHERE id = ${shipId}`) === 'BAWAAN-123', 'Admin dengan permission bawaan tetap bisa mengubah resi');
+  revoke('permohonan.approve_mr');
+  x = await api(adm, 'permohonan/resi/' + shipId, { ekspedisi: 'JNE', no_resi: 'CABUT-123' });
+  ok(!x.ok && sql(`SELECT IFNULL(no_resi, '-') FROM stock_requests WHERE id = ${shipId}`) !== 'CABUT-123', 'Admin yang permohonan.approve_mr-nya dicabut tidak bisa mengubah resi (permission berlaku, bukan role)');
+  revoke('permohonan.receive_any');
+  const itemId = sql(`SELECT id FROM stock_request_items WHERE request_id = ${jualId} ORDER BY id LIMIT 1`);
+  x = await api(adm, 'permohonan/terima/' + jualId, { [`items[${itemId}][kondisi]`]: 'Sesuai' });
+  ok(!x.ok && sql(`SELECT IFNULL(diterima_pada, '-') FROM stock_requests WHERE id = ${jualId}`) === '-', 'Admin yang permohonan.receive_any-nya dicabut tidak bisa mencatat penerimaan surat BA lain');
+
   ok(errors.length === 0, 'Tanpa error JS: ' + (errors.join(' | ') || '0'));
   console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
   await browser.close();
