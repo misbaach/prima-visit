@@ -147,8 +147,8 @@ application/
   controllers/   satu controller per menu — tipis: input, permission, panggil model, render/JSON
   core/          MY_Controller (login, permission, wilayah, render), MY_Model (batas wilayah, transaksi), Domain_exception
   models/        aturan bisnis & query; models/master/ = entitas Data Master (kota, retailer, toko, produk, BA)
-  libraries/     Signature (tanda tangan), Request_letter (HTML/PDF/email surat), Xlsx_writer (ekspor Excel),
-                 Remember ("Ingat saya"), Dummy_data (data demo untuk database uji)
+  libraries/     Signature (tanda tangan), Request_letter (HTML/PDF/email surat), Request_timeline (timeline detail surat),
+                 Xlsx_writer (ekspor Excel), Remember ("Ingat saya"), Dummy_data (data demo untuk database uji)
   helpers/       ui_helper (komponen UI_*, icon(), status_badge(), page_header(), …), format_helper (tanggal, rupiah, HP)
   hooks/         Security_headers (CSP & header), Error_page (halaman 500 ramah di produksi)
   migrations/    001–039, berurutan; versi aktif di config/migration.php
@@ -247,6 +247,7 @@ Semua uji lewat satu skrip (Git Bash, folder proyek). Uji **hanya** memakai data
 bash tools/tests/run.sh e2e                          # 17 suite, ±580 cek, ±15 menit
 bash tools/tests/run.sh e2e smoke security           # suite tertentu
 bash tools/tests/run.sh methods                      # konvensi panjang method
+bash tools/tests/run.sh unit                         # unit test PHP murni (tanpa database, beberapa detik)
 PF_BROWSER=firefox bash tools/tests/run.sh e2e       # browser lain: chrome | edge | firefox | webkit
 PHP_BIN=/c/laragon/bin/php/php-8.3.36-Win32-vs16-x64/php.exe bash tools/tests/run.sh e2e   # versi PHP lain
 bash tools/tests/run.sh baseline                     # sebelum mengubah kode …
@@ -256,7 +257,7 @@ bash tools/tests/run.sh perf                         # ukur kecepatan semua hala
 
 Cakupan suite: alur surat permohonan (semua jalur), keamanan (login, brute force, CSRF, IDOR, header), serangan injeksi (SQL, XSS, path traversal, open redirect), stok & filter, LogBook & ekspor, tanda tangan, kunjungan TL, Admin Wilayah, Manager Retail, UI responsif & aksesibilitas (axe). Rincian: [tools/tests/README.md](tools/tests/README.md).
 
-**Sebelum membuat Pull Request:** `run.sh methods` dan `run.sh e2e` harus lulus semua.
+**Sebelum membuat Pull Request:** `run.sh methods`, `run.sh unit`, dan `run.sh e2e` harus lulus semua.
 
 ---
 

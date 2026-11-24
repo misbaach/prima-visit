@@ -17,7 +17,8 @@ bash tools/tests/run.sh e2e smoke security   # hanya suite tertentu
 | `js` | Jelajahi halaman tiap role di browser: error JS, pelanggaran CSP, aset gagal dimuat. |
 | `audit` | E2E sambil merekam log MySQL, lalu cari `UPDATE`/`DELETE` tanpa `WHERE` (perangkap Query Builder). Perlu akun MySQL dengan hak `SUPER`. |
 | `methods` | Konvensi panjang method: maks. 10 baris (kecuali alat seed `Migrate` & `Dummy_data`). |
-| `all` | `methods` + `e2e` + `js` (+ `compare` bila baseline ada). Kode keluar ≠ 0 bila ada yang gagal. |
+| `unit` | Unit test PHP murni di `unit/*.php`, tanpa database & server (beberapa detik). |
+| `all` | `methods` + `unit` + `e2e` + `js` (+ `compare` bila baseline ada). Kode keluar ≠ 0 bila ada yang gagal. |
 | `serve` | Nyalakan server uji (data demo baru) untuk dicoba manual di browser; Ctrl+C untuk berhenti. |
 | `clean` | Hapus database uji, hasil uji, dan berkas tanda tangan uji. |
 
@@ -36,6 +37,7 @@ bash tools/tests/run.sh e2e smoke security   # hanya suite tertentu
 | `e2e/` | 35 suite: alur surat permohonan (dengan & tanpa Team Leader), keamanan (login, brute force, CSRF, IDOR, header), injeksi (SQL, XSS, path traversal, open redirect), stok & filter, LogBook & ekspor, tanda tangan (gambar & unggah), kunjungan Team Leader & Manager Retail, Admin Wilayah, UI responsif & aksesibilitas (axe), sanitasi output, smoke semua halaman. |
 | `arsip/` | Uji fitur yang sedang diarsipkan — **tidak** dijalankan `run.sh e2e`: `analisis-kulit.js`, `analisis-produk.js` (impor LineVu). Jalankan manual (`node tools/tests/arsip/<file>.js` dengan server uji menyala) setelah fiturnya dibuka kembali. |
 | `perf/` | `speed.js` (ukur kecepatan), `compare.py` (bandingkan dua hasil), `hasil/` (JSON pengukuran), `BASELINE-2026-10-21.md` (baseline & cara membaca). |
+| `unit/` | Unit test PHP tanpa PHPUnit: satu berkas per class, cetak `PASS …` / `FAIL …`, keluar 1 bila gagal. Kelas model hanya dideklarasikan (tanpa objek) bila konstantanya dibutuhkan. Sekarang: `request_timeline.php`. |
 | `regression/` | `snapshot.js`, `exports.js` + `compare-xlsx.php`, `js-check.js`, `sql-audit.php`, `method-stats.php`. |
 | `lib/env.js` | Konfigurasi bersama (URL, database, path PHP/MySQL/Chrome, helper `sql()`), dipakai semua suite. |
 | `fixtures/` | Gambar contoh untuk uji unggah tanda tangan. |

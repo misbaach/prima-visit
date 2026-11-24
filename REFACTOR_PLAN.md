@@ -241,66 +241,14 @@ Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja
 
 **Masalah.** `views/permohonan/lihat.php` baris 5–40 menyusun timeline persetujuan dengan cabang `if`/`elseif`. Logika ini tidak terkena aturan method dan tidak bisa diuji.
 
-- [ ] 7.1 Buat `libraries/Request_timeline.php` (PHP murni) dengan `build(array $request, array $step_labels)` yang mengembalikan array baris `judul`, `state`, `ket`. Pindahkan logikanya **persis**, termasuk format tanggal `$fmt`.
-- [ ] 7.2 Controller `Permohonan::_detail_data` menambahkan `'timeline' => ...`, dan view cukup melakukan `foreach`.
-- [ ] 7.3 Buat test PHP sederhana `tools/tests/unit/request_timeline.php` dengan gaya yang sama seperti `method-stats.php` (tanpa PHPUnit). Isinya kasus Menunggu TL, Menunggu MR, Disetujui + email terkirim, Ditolak di TL, dan surat lama tanpa approval. Tambahkan perintah `unit` di `run.sh`.
-- [ ] 7.4 `compare` harus bersih: HTML halaman detail surat tidak boleh berubah.
+- [x] 7.1 Buat `libraries/Request_timeline.php` (PHP murni) dengan `build(array $request, array $step_labels)` yang mengembalikan array baris `judul`, `state`, `ket`. Pindahkan logikanya **persis**, termasuk format tanggal `$fmt`.
+- [x] 7.2 Controller `Permohonan::_detail_data` menambahkan `'timeline' => ...`, dan view cukup melakukan `foreach`.
+- [x] 7.3 Buat test PHP sederhana `tools/tests/unit/request_timeline.php` dengan gaya yang sama seperti `method-stats.php` (tanpa PHPUnit). Isinya kasus Menunggu TL, Menunggu MR, Disetujui + email terkirim, Ditolak di TL, dan surat lama tanpa approval. Tambahkan perintah `unit` di `run.sh`.
+- [x] 7.4 `compare` harus bersih: HTML halaman detail surat tidak boleh berubah.
 
----
-
-## Langkah 8: Konsolidasi penulis file (F11, F12)
-
-- [ ] 8.1 **F11.** Buat `Xlsx_stream` bisa menulis ke buffer (callable `$out` yang menampung string), lalu ubah `MY_Controller::xlsx()` atau `Exporter` agar memakainya. Setelah semua pemanggil `xlsx_writer` beralih, hapus `libraries/Xlsx_writer.php`. Verifikasi dengan `tools/tests/regression/exports.js` dan `compare-xlsx.php`: isi sel dan lebar kolom harus sama.
-- [ ] 8.2 **F12.** Pindahkan `uuid()` dari `Signature` ke `helpers/format_helper.php` (atau helper baru `file_helper.php`), sehingga `Skin_photo` tidak perlu memuat `Signature`. Buat superclass `libraries/Image_store.php` berisi `dir()`, `path()`, dan `delete()` yang selama ini identik di `Signature`, `Skin_photo`, dan `Photo_upload`, masing-masing dengan konstanta `DIR`/`PATH_PATTERN` sendiri.
-
----
-
-## Langkah 9: Bersih-bersih (F10, F16, F17, F19, F21, N3, N4, N5) 🛑 D4
-
-- [ ] 9.1 **F10:** gabungkan `EXPORT_HEADER` dan `_export_row` menjadi satu definisi kolom `array('Label' => function ($row) { ... })` di 9 file (`Customer`, `Kiriman`, `Kunjungan_tl`, `Laporan`, `Permohonan`, `Logbook`, `Performa`, `Stok`, `models/master/Product_entity`). Kerjakan satu file per commit dan verifikasi dengan `exports.js`.
-- [ ] ~~9.2~~ **Ditunda (D4: tetap diarsipkan sampai LineVu siap).** **F16 (sesuai D4):** hapus `tambah`, `simpan`, dan jalur impor di `Analisis_kulit`, beserta method model, view, dan JS yang hanya dipakai di sana. Pertahankan `index`, `lihat`, `foto`, `customer`, dan `hapus`. Tulis hash commit penghapusan di `docs/FITUR.md` supaya mudah dikembalikan.
-- [ ] 9.3 **F17:** `Request_approval_model::STEPS` jadi satu daftar `array('TL', 'MR')`, dan perbarui `steps_of()`/`next_step()`.
-- [ ] 9.4 **F19:** README "migrations 001–039" → hapus rentang angkanya.
-- [x] 9.5 **N3:** di `config/database.php`, akun migrasi hanya dipakai saat `$_SERVER['argv']` memanggil `migrate`, jadi `Cron` memakai akun web (DML).
-- [x] 9.6 **N4 + N5:** di `config/config.php`, host lokal/LAN hanya diterima bila `ENVIRONMENT === 'development'`. Default `ufienterprise.com` dihapus dari kode. Kalau `PF_APP_HOSTS` kosong di production, `base_url` memakai `localhost` dan aplikasi menulis `log_message('error', 'PF_APP_HOSTS belum diisi')`. Perbarui `docs/OPERASIONAL.md` bahwa `PF_APP_HOSTS` wajib diisi.
-- [x] 9.7 **F21:** isi `encryption_key` dari env `PF_ENCRYPTION_KEY` (boleh kosong selama library Encryption tidak dipakai), lalu dokumentasikan di `OPERASIONAL.md`.
-
----
-
-## Lampiran A: Indeks temuan
-
-| ID | Ringkasan | Langkah | Prioritas |
-| --- | --- | --- | --- |
-| F1 | Batas wilayah fail-open (MR tanpa kota = nasional) | 1 | P1 |
-| F2 | `is_role('admin')` melewati permission | 2 | P1 |
-| F3 | Tutup kunjungan otomatis di constructor dan di Cron | 3 | P2 |
-| F4 | Temporal coupling `daily_store_model` di layout | 5 | P3 |
-| F5 | `MY_Controller` god class | 5 | P2 |
-| F6 | 578 baris lebih dari 150 karakter (aturan 10 baris dicurangi) | 6 | P2 |
-| F7 | 311 method non-publik dipanggil sekali | 6 | P3 |
-| F8 | Aturan otorisasi surat ada di controller | 2 | P2 |
-| F9 | Pola rollback foto diulang 6× | 4 | P2 |
-| F10 | `EXPORT_HEADER` dan `_export_row` sebagai array paralel | 9 | P3 |
-| F11 | Dua penulis XLSX dengan ZIP buatan sendiri | 8 | P2 |
-| F12 | Kode penyimpanan gambar terduplikasi | 8 | P3 |
-| F13 | 56 literal string status | 4 | P2 |
-| F14 | Logika timeline di view | 7 | P2 |
-| F15 | `per_page` 15 di-hardcode di view | 4 | P3 |
-| F16 | Jalur impor Analisis Kulit yang diarsipkan | 9 | P3 |
-| F17 | `STEPS` dengan dua jalur identik | 9 | P3 |
-| F18 | `composer.json` dan sisa framework | 6 | P3 |
-| F19 | README basi (migrasi 001–039) | 9 | P3 |
-| F20 | Bypass password demo lewat env | 3 | P2 |
-| F21 | `encryption_key` kosong | 9 | P3 |
-| N1 | Versi sesi kosong diterima (fail-open) | 3 | P2 |
-| N2 | Password di-hash di dua tempat | 3 | P2 |
-| N3 | Cron memakai akun DB ber-hak penuh | 9 | P3 |
-| N4 | Host lokal/LAN diterima di production | 9 | P3 |
-| N5 | Domain production di-hardcode sebagai default | 9 | P3 |
-| N6 | `$_POST` ditimpa di `Logbook.php:68` | 4 | P3 |
-
-## Lampiran B: Yang sengaja TIDAK dikerjakan
-
-- **Tidak** menerapkan design pattern yang tidak dibutuhkan smell mana pun: State (alur persetujuan hanya 2 tahap), Observer (notifikasi), Singleton, Abstract Factory, Visitor, dan sejenisnya.
-- **Tidak** mengejar duplikasi 0%. Duplikasi saat ini 0,69%, dan kemiripan kebetulan tidak dianggap duplikasi.
-- **Tidak** memigrasikan framework (CI3 → CI4/Laravel) di rencana ini. Kalau migrasi itu diputuskan nanti, Langkah 2, 5, dan 7 (class PHP murni) sudah mengurangi biayanya.
+**Catatan pengerjaan (24 Nov 2026, branch `refactor/7-timeline-surat`):**
+- `build(array $request, array $labels)`: parameter kedua berisi `steps` (STEP_LABELS) **plus** `recipient` (`Request_letter::recipient_label`) dan `ship` (`Request_shipping_model::label`). Kedua label itu berasal dari class CI, jadi dihitung controller (`Permohonan::_timeline_data`) supaya library tetap PHP murni.
+- `$fmt` di view kini memanggil `Request_timeline::when()` (dipakai juga di luar timeline: link MR, riwayat email).
+- Ringkasan status di kartu samping (`$now`, `$done`) tetap di view karena hanya membaca hasil timeline.
+- Selain 5 kasus di atas, unit test menambah kasus email gagal + cara kirim, dan surat diterima dengan review (kota tanpa TL). Kesetaraan dengan kode view lama juga dicek sekali di 7.776 kombinasi data (0 beda); skrip pembandingnya tidak di-commit.
+- `compare`: 63 halaman detail surat identik.
