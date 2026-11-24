@@ -2,10 +2,12 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-class Signature {
+require_once APPPATH.'libraries/Image_store.php';
+
+class Signature extends Image_store {
 
 	const DIR          = 'signatures/';
-	const PATH_PATTERN = '#^signatures/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.png$#';
+	const PATH_PATTERN = '#^signatures/'.parent::UUID.'\.png$#';
 	const IMAGE_TYPES  = array(IMAGETYPE_PNG => 'image/png', IMAGETYPE_JPEG => 'image/jpeg');
 	const MAX_W = 600;
 	const MAX_H = 220;
@@ -18,16 +20,6 @@ class Signature {
 		$CI =& get_instance();
 		$CI->config->load('signature', TRUE);
 		$this->config = $CI->config->item('signature');
-	}
-
-	public function dir()
-	{
-		$dir = PF_UPLOAD_DIR.self::DIR;
-		if ( ! is_dir($dir)){
-			mkdir($dir, 0775, TRUE);
-			file_put_contents($dir.'index.html', '<!DOCTYPE html><title>403</title>');
-		}
-		return $dir;
 	}
 
 	/**
@@ -64,23 +56,9 @@ class Signature {
 	/** @return string */
 	public function store($img)
 	{
-		$path = self::DIR.self::uuid().'.png';
+		$path = self::DIR.uuid().'.png';
 		imagepng($img, $this->dir().basename($path), 9);
 		return $path;
-	}
-
-	public function delete($path)
-	{
-		$file = $this->path($path);
-		if ($file){
-			@unlink($file);
-		}
-	}
-
-	public function path($path)
-	{
-		$file = is_string($path) && preg_match(self::PATH_PATTERN, $path) ? PF_UPLOAD_DIR.$path : NULL;
-		return $file && is_file($file) ? $file : NULL;
 	}
 
 	public function url($path)
@@ -96,14 +74,6 @@ class Signature {
 	{
 		$file = $this->path($path);
 		return $file ? 'data:image/png;base64,'.base64_encode(file_get_contents($file)) : NULL;
-	}
-
-	public static function uuid()
-	{
-		$bytes    = random_bytes(16);
-		$bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
-		$bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80);
-		return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
 	}
 
 	/** @return string|NULL */

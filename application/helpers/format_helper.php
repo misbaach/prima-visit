@@ -2,6 +2,17 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+if ( ! function_exists('uuid')){
+	/** UUID v4 acak, mis. nama berkas unggahan (Image_store) */
+	function uuid()
+	{
+		$bytes    = random_bytes(16);
+		$bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
+		$bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80);
+		return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
+	}
+}
+
 if ( ! function_exists('input_str')){
 	/**
 	 * Nilai input GET/POST sebagai teks: parameter berbentuk array (mis. ?bulan[]=x, dikirim orang iseng / pemindai)
