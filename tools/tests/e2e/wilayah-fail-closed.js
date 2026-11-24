@@ -58,6 +58,14 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(sql("SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id WHERE p.kode_fitur = 'wilayah.nasional' AND r.kode IN ('admin', 'manager_retail')") === '2',
     'Permission wilayah.nasional dimiliki role Admin & Manager Retail');
 
+  // ---------------------------------------------------------------- "Kepada:" surat mengikuti batas wilayah yang sama (Langkah 2, commit C)
+  const kdrLetter = sql("SELECT r.id FROM stock_requests r JOIN stores s ON s.id = r.store_id WHERE s.kota_id = 1 ORDER BY r.id LIMIT 1");
+  const bdgKepada = (await sinta.request.get(B + '/permohonan/lihat/' + anyLetter).then(r => r.text())).match(/Kepada Yth\.(.*?)di tempat/s)[1];
+  const kdrKepada = (await sinta.request.get(B + '/permohonan/lihat/' + kdrLetter).then(r => r.text())).match(/Kepada Yth\.(.*?)di tempat/s)[1];
+  ok(/SINTA|Sinta/.test(bdgKepada) && !/tanpakota/i.test(bdgKepada) && !/mr\.kediri/i.test(bdgKepada),
+    'Kepada (surat Bandung): MR nasional tercantum; MR tanpa wilayah.nasional (tanpa kota / berkota Kediri) tidak');
+  ok(/mr\.kediri/i.test(kdrKepada) && !/tanpakota/i.test(kdrKepada), 'Kepada (surat Kediri): MR berkota Kediri tercantum; MR tanpa kota & tanpa wilayah.nasional tidak');
+
   ok(errors.length === 0, 'Tanpa error JS: ' + (errors.join(' | ') || '0'));
   console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
   await browser.close();

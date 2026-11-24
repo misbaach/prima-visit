@@ -137,7 +137,7 @@ Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja
 
 **Langkah (dua commit terpisah; commit pertama tidak boleh mengubah perilaku):**
 
-- [ ] 2.1 **Commit A: pindahkan saja.** Buat `Request_policy` sebagai class PHP murni, tanpa `get_instance()` dan tanpa memuat model. Semua input diberikan lewat parameter:
+- [x] 2.1 **Commit A: pindahkan saja.** Buat `Request_policy` sebagai class PHP murni, tanpa `get_instance()` dan tanpa memuat model. Semua input diberikan lewat parameter:
   ```php
   class Request_policy {
   	public function can_receive(array $request, array $user, array $perms) { ... }
@@ -147,14 +147,19 @@ Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja
   }
   ```
   Salin logikanya **persis**, termasuk `$user['role'] === 'admin'`. Controller memuat library ini lalu memanggilnya; method `_can_*` di controller dihapus. `compare` dan `e2e` harus bersih.
-- [ ] 2.2 **Commit B: ganti role dengan permission.**
+- [x] 2.2 **Commit B: ganti role dengan permission.**
   - `can_link`, `can_edit_resi`, `can_audit`: hapus cabang admin, karena admin sudah punya permission-nya secara default.
   - `can_receive`: ganti `admin` dengan permission baru `permohonan.receive_any` (sesuai jawaban D2).
   - Tambahkan `permohonan.receive_any` ke `$config['permissions']` di `access.php`. Role `admin` otomatis mendapatkannya, karena admin = semua permission kecuali yang dikecualikan.
   - Buat migrasi `059_izin_terima_semua.php` yang menambah baris `permissions` dan `role_permissions` untuk admin. Ikuti pola di `014_permohonan_bertingkat.php` baris ±90–110, dan naikkan `migration_version` ke 59.
-- [ ] 2.3 Tambahkan cek di suite E2E keamanan yang sudah ada: Admin yang `permohonan.approve_mr`-nya dicabut **tidak** bisa mengubah resi.
+- [x] 2.3 Tambahkan cek di suite E2E keamanan yang sudah ada: Admin yang `permohonan.approve_mr`-nya dicabut **tidak** bisa mengubah resi.
 
 **Perubahan perilaku yang disengaja (commit B):** permission yang dicabut dari Admin sekarang benar-benar berlaku.
+
+**Catatan pelaksanaan (24 Nov 2026):**
+- Commit A (`318cdc6`) memindahkan aturan apa adanya; `compare` bersih, 8 suite surat lulus.
+- Commit B: `can_audit(array $perms)` dan `can_edit_resi(array $request, array $perms)` tidak lagi menerima `$user` karena tidak dipakai setelah cabang admin dihapus. Migrasi `060_izin_terima_semua.php`.
+- Commit C (tambahan, dari catatan Langkah 1): baris "Kepada:" surat (`Request_approval_model::_covers`) kini memakai `wilayah.nasional`, bukan "MR tanpa kota". Uji ada di `wilayah-fail-closed.js`.
 
 **Commit:** `refactor(permohonan): Extract Class Request_policy (F8)` → `fix(permohonan): admin lewat permission, bukan role (F2)`
 
