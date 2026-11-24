@@ -143,7 +143,7 @@ class Notification_model extends MY_Model {
 
 	protected function _decision_item(array $r)
 	{
-		$approved = $r['status'] === 'Disetujui';
+		$approved = $r['status'] === Stock_request_model::APPROVED;
 		$verdict  = $approved ? '<b class="font-medium text-brand-mint-800">disetujui</b>' : '<b class="font-medium text-red-700">ditolak</b>';
 		return array('key' => 'permohonan:'.$r['id'].':'.$r['status'], 'group' => 'info', 'waktu' => $r['waktu'], 'icon' => $approved ? 'check-circle' : 'x-circle', 'color' => $approved ? 'text-brand-mint-600' : 'text-red-500',
 			'url' => 'permohonan/lihat/'.$r['id'],

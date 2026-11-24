@@ -116,13 +116,9 @@ class Kunjungan_tl extends MY_Controller {
 		$this->load->library('photo_upload');
 		$file = $this->photo_upload->posted('foto');
 		$foto = $file ? $this->_for_field('foto', function () use ($file, $bagian) { return $this->photo_upload->save($file, 'kunjungan', 'Foto '.strtolower(Tl_checklist_model::SECTIONS[$bagian]['judul'])); }) : NULL;
-		try{
-			$saved = $this->tl_visit_model->save_section($this->user['id'], $bagian, array('jawaban' => (array) $this->input->post('jawaban'), 'catatan' => $this->input->post('catatan'), 'foto' => $foto));
-		}
-		catch (Throwable $e){
-			$this->photo_upload->delete($foto);
-			throw $e;
-		}
+		$saved = $this->photo_upload->rollback_on_failure(array($foto), function () use ($bagian, $foto) {
+			return $this->tl_visit_model->save_section($this->user['id'], $bagian, array('jawaban' => (array) $this->input->post('jawaban'), 'catatan' => $this->input->post('catatan'), 'foto' => $foto));
+		});
 		$this->photo_upload->delete($saved['foto_lama']);
 		return $saved;
 	}

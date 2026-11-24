@@ -181,7 +181,7 @@ Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja
   - Hapus `array_diff_key(... 'password')` di baris ±126 kalau sudah tidak dibutuhkan, tapi pastikan form edit tetap mengabaikan field password.
   - `Migrate.php` **tidak** diubah, karena itu alat seed.
 - [x] 3.3 **F20: password demo.** Di `Login_model::_flag_default_password`, pengecualian `PF_IZINKAN_SANDI_DEMO` hanya berlaku bila `ENVIRONMENT === 'development'`.
-- [x] 3.4 **F3: tutup kunjungan otomatis di satu tempat saja** (sesuai jawaban D3: **tetap di aplikasi** — hapus `tutup_kunjungan` dari `Cron::harian`; ditinjau ulang saat API absen & jadwal toko tersedia). Kalau cron terpasang: hapus `_close_stale_visits_daily()` dan pemanggilannya dari constructor, lalu perbarui README bagian "Alur sebuah request". Kalau tidak terpasang: hapus `tutup_kunjungan` dari `Cron::harian`.
+- [x] 3.4 **F3: tutup kunjungan otomatis di satu tempat saja** (D3 → **opsi B, 24 Nov 2026**: hanya lewat `Cron::harian`; `_close_stale_visits_daily()` dihapus, ada notifikasi Admin bila cron terlambat; titik integrasi API absen di `docs/OPERASIONAL.md` §5). Kalau cron terpasang: hapus `_close_stale_visits_daily()` dan pemanggilannya dari constructor, lalu perbarui README bagian "Alur sebuah request". Kalau tidak terpasang: hapus `tutup_kunjungan` dari `Cron::harian`.
 
 **Commit:** satu commit per butir (3.1–3.4).
 
@@ -189,15 +189,21 @@ Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja
 
 ## Langkah 4: DRY mekanis berisiko rendah (F9, F13, F15, N6)
 
-- [ ] 4.1 **F9: rollback foto (Execute Around).** Tambahkan ke `libraries/Photo_upload.php`:
+- [x] 4.1 **F9: rollback foto (Execute Around).** Tambahkan ke `libraries/Photo_upload.php`:
   ```php
   /** Jalankan $work; bila melempar exception, semua file di $paths dihapus lalu exception dilempar ulang */
   public function rollback_on_failure(array $paths, callable $work)
   ```
   Ganti 6 kemunculan pola ini: `Permohonan::_create_with_attachments`, `Permohonan::_save_attachments`, `Permohonan::_receive`, `Kunjungan_tl::_save_section`, `Logbook::_create_with_photo`, dan `models/master/Product_entity.php` ±baris 131. `delete()` sudah mengabaikan `NULL`, jadi `array_filter` cukup. Di `Kunjungan_tl`, penghapusan **foto lama setelah berhasil** tetap berada di luar helper.
-- [ ] 4.2 **F13: konstanta status.** Di `Stock_request_model` tambahkan `const PENDING = 'Menunggu'; const APPROVED = 'Disetujui'; const REJECTED = 'Ditolak';` dan susun `STATUSES` dari ketiganya. Ganti literal di `controllers/`, `models/`, dan `libraries/` (sekitar 56 kemunculan; cek dengan `grep -rn "'Menunggu'\|'Disetujui'\|'Ditolak'"`). Literal di dalam string SQL mentah juga diganti lewat konkatenasi. `Request_approval_model::DECISIONS` memakai konstanta yang sama. View boleh menyusul.
-- [ ] 4.3 **F15:** `views/permohonan/index.php:84` dan `views/logbook/index.php:97` menulis `'per_page' => 15` langsung. Kirim `per_page` dari controller (`self::PER_PAGE`) lewat data view.
-- [ ] 4.4 **N6:** `Logbook.php:68` menimpa `$_POST`. Ubah `MY_Controller::validate(array $rules, array $data = NULL)`, dengan `$data ?: $this->input->post()`. Logbook memberikan hasil `array_merge` ke `validate()` dan ke pembacaan input berikutnya, tanpa mengubah superglobal.
+- [x] 4.2 **F13: konstanta status.** Di `Stock_request_model` tambahkan `const PENDING = 'Menunggu'; const APPROVED = 'Disetujui'; const REJECTED = 'Ditolak';` dan susun `STATUSES` dari ketiganya. Ganti literal di `controllers/`, `models/`, dan `libraries/` (sekitar 56 kemunculan; cek dengan `grep -rn "'Menunggu'\|'Disetujui'\|'Ditolak'"`). Literal di dalam string SQL mentah juga diganti lewat konkatenasi. `Request_approval_model::DECISIONS` memakai konstanta yang sama. View boleh menyusul.
+- [x] 4.3 **F15:** `views/permohonan/index.php:84` dan `views/logbook/index.php:97` menulis `'per_page' => 15` langsung. Kirim `per_page` dari controller (`self::PER_PAGE`) lewat data view.
+- [x] 4.4 **N6:** `Logbook.php:68` menimpa `$_POST`. Ubah `MY_Controller::validate(array $rules, array $data = NULL)`, dengan `$data ?: $this->input->post()`. Logbook memberikan hasil `array_merge` ke `validate()` dan ke pembacaan input berikutnya, tanpa mengubah superglobal.
+
+**Catatan pengerjaan (24 Nov 2026, branch `refactor/4-dry-mekanis`):**
+- 4.1: pola rollback yang nyata ada **5**, bukan 6. `Product_entity::delete` menghapus foto *setelah* produk terhapus (bukan rollback), jadi dibiarkan. `rollback_on_failure` menangkap `Throwable` (sebelumnya sebagian hanya `Exception`/`Domain_exception`): foto selalu dibersihkan bila gagal. `_save_attachments` memanggilnya per lampiran dengan daftar foto yang sudah tersimpan.
+- 4.2: model CI3 tidak punya autoloader. `Request_approval_model.php` memuat `Stock_request_model.php` dengan `require_once`, karena PHP menghitung konstanta kelas (`DECISIONS`) saat objek pertama dibuat, sebelum constructor sempat memuat model lain. `Shipment_report_model` memuat `stock_request_model` di constructor (Laporan Kiriman tidak memuat model surat lain). Yang sengaja tidak diganti: `Migrate.php` & `Dummy_data.php` (aturan 0.2 no. 4), label kolom ekspor `'Menunggu'` di `Permohonan::EXPORT_HEADER`, dan peta warna status umum di `ui_helper`.
+- 4.3: `MY_Controller::paginate()` ikut mengembalikan `per_page`, sehingga nilai `self::PER_PAGE` sampai ke view lewat `+ $paging`. Selain dua view di atas, `kunjungan_tl/pantau.php` (angka 20) ikut diperbaiki.
+- 4.4: callback `Logbook::_valid_district` membaca `form_validation->validation_data` (POST + profil terkunci), bukan `$this->input->post()`.
 
 **Commit:** satu commit per butir.
 
@@ -255,9 +261,9 @@ Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja
 - [ ] ~~9.2~~ **Ditunda (D4: tetap diarsipkan sampai LineVu siap).** **F16 (sesuai D4):** hapus `tambah`, `simpan`, dan jalur impor di `Analisis_kulit`, beserta method model, view, dan JS yang hanya dipakai di sana. Pertahankan `index`, `lihat`, `foto`, `customer`, dan `hapus`. Tulis hash commit penghapusan di `docs/FITUR.md` supaya mudah dikembalikan.
 - [ ] 9.3 **F17:** `Request_approval_model::STEPS` jadi satu daftar `array('TL', 'MR')`, dan perbarui `steps_of()`/`next_step()`.
 - [ ] 9.4 **F19:** README "migrations 001–039" → hapus rentang angkanya.
-- [ ] 9.5 **N3:** di `config/database.php`, akun migrasi hanya dipakai saat `$_SERVER['argv']` memanggil `migrate`, jadi `Cron` memakai akun web (DML).
-- [ ] 9.6 **N4 + N5:** di `config/config.php`, host lokal/LAN hanya diterima bila `ENVIRONMENT === 'development'`. Default `ufienterprise.com` dihapus dari kode. Kalau `PF_APP_HOSTS` kosong di production, `base_url` memakai `localhost` dan aplikasi menulis `log_message('error', 'PF_APP_HOSTS belum diisi')`. Perbarui `docs/OPERASIONAL.md` bahwa `PF_APP_HOSTS` wajib diisi.
-- [ ] 9.7 **F21:** isi `encryption_key` dari env `PF_ENCRYPTION_KEY` (boleh kosong selama library Encryption tidak dipakai), lalu dokumentasikan di `OPERASIONAL.md`.
+- [x] 9.5 **N3:** di `config/database.php`, akun migrasi hanya dipakai saat `$_SERVER['argv']` memanggil `migrate`, jadi `Cron` memakai akun web (DML).
+- [x] 9.6 **N4 + N5:** di `config/config.php`, host lokal/LAN hanya diterima bila `ENVIRONMENT === 'development'`. Default `ufienterprise.com` dihapus dari kode. Kalau `PF_APP_HOSTS` kosong di production, `base_url` memakai `localhost` dan aplikasi menulis `log_message('error', 'PF_APP_HOSTS belum diisi')`. Perbarui `docs/OPERASIONAL.md` bahwa `PF_APP_HOSTS` wajib diisi.
+- [x] 9.7 **F21:** isi `encryption_key` dari env `PF_ENCRYPTION_KEY` (boleh kosong selama library Encryption tidak dipakai), lalu dokumentasikan di `OPERASIONAL.md`.
 
 ---
 

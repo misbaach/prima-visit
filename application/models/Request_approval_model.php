@@ -2,6 +2,8 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+require_once __DIR__.'/Stock_request_model.php';   // konstanta status surat (DECISIONS dihitung saat objek pertama dibuat)
+
 /**
  * Alur persetujuan surat permohonan (migrasi 045): kedua jalur BA → Team Leader → Manager Retail (kota tanpa TL: langsung MR).
  * Surat Produk Jual yang disetujui MR langsung dikirim ke email distributor (Request_letter::send_if_done) — tahap Admin Wilayah
@@ -15,7 +17,7 @@ class Request_approval_model extends MY_Model {
 	const STEP_LABELS = array('TL' => 'Team Leader', 'MR' => 'Manager Retail');
 	const STEP_PERMS = array('TL' => 'permohonan.approve', 'MR' => 'permohonan.approve_mr');
 	const STEP_ROLES = array('TL' => 'tl', 'MR' => 'manager_retail');
-	const DECISIONS = array('Disetujui', 'Ditolak');
+	const DECISIONS = array(Stock_request_model::APPROVED, Stock_request_model::REJECTED);
 
 	public static function steps_for(array $perms)
 	{
@@ -24,7 +26,7 @@ class Request_approval_model extends MY_Model {
 
 	public static function status_label(array $request)
 	{
-		if ($request['status'] !== 'Menunggu' || empty($request['tahap'])) return $request['status'];
+		if ($request['status'] !== Stock_request_model::PENDING || empty($request['tahap'])) return $request['status'];
 		return 'Menunggu '.self::STEP_LABELS[$request['tahap']];
 	}
 
@@ -37,7 +39,7 @@ class Request_approval_model extends MY_Model {
 	public static function reviews_attachments(array $request)
 	{
 		$has_files = ! empty($request['lampiran_surat']) || ! empty($request['lampiran_kondisi']) || ! empty($request['foto_item']) || ! empty($request['surat_asal_id']);   // + foto wadah tester lama, foto kiriman surat asal (surat susulan, migrasi 054)
-		return $has_files && $request['status'] === 'Menunggu' && $request['tahap'] === self::steps_of($request)[0];
+		return $has_files && $request['status'] === Stock_request_model::PENDING && $request['tahap'] === self::steps_of($request)[0];
 	}
 
 	public function first_step($kota_id)
@@ -79,13 +81,13 @@ class Request_approval_model extends MY_Model {
 	{
 		$verdict = $decision['keputusan'];
 		if ( ! in_array($verdict, self::DECISIONS, TRUE)) $this->_conflict('Keputusan tidak dikenal.');
-		if ($verdict === 'Ditolak' && mb_strlen(trim((string) $decision['alasan'])) < 5) $this->_conflict('Alasan penolakan wajib diisi (minimal 5 karakter).');
-		if ($verdict === 'Disetujui' && empty($approver['tanda_tangan_url'])) $this->_conflict('Unggah tanda tangan Anda terlebih dahulu sebelum menyetujui surat.');
+		if ($verdict === Stock_request_model::REJECTED && mb_strlen(trim((string) $decision['alasan'])) < 5) $this->_conflict('Alasan penolakan wajib diisi (minimal 5 karakter).');
+		if ($verdict === Stock_request_model::APPROVED && empty($approver['tanda_tangan_url'])) $this->_conflict('Unggah tanda tangan Anda terlebih dahulu sebelum menyetujui surat.');
 	}
 
 	protected function _check_attachments_reviewed(array $request, array $decision)
 	{
-		if ($decision['keputusan'] !== 'Disetujui' || ! empty($decision['lampiran_ok']) || ! self::reviews_attachments($request)) return;
+		if ($decision['keputusan'] !== Stock_request_model::APPROVED || ! empty($decision['lampiran_ok']) || ! self::reviews_attachments($request)) return;
 		$this->_conflict('Periksa lampiran surat '.$request['nomor'].' lalu centang "Lampiran sudah saya periksa" sebelum menyetujui. Lampiran tidak sesuai? Tolak surat ini.');
 	}
 
@@ -103,7 +105,7 @@ class Request_approval_model extends MY_Model {
 		$this->where_store('store_id');
 		$request = $this->_get_for_update('stock_requests');
 		if ( ! $request) $this->_conflict('Surat permohonan tidak ditemukan.');
-		if ($request['status'] !== 'Menunggu') $this->_conflict('Surat '.$request['nomor'].' sudah '.strtolower($request['status']).' sebelumnya.');
+		if ($request['status'] !== Stock_request_model::PENDING) $this->_conflict('Surat '.$request['nomor'].' sudah '.strtolower($request['status']).' sebelumnya.');
 		$perm = isset(self::STEP_PERMS[$request['tahap']]) ? self::STEP_PERMS[$request['tahap']] : NULL;
 		if ( ! $perm || ! in_array($perm, $perms, TRUE)) $this->_conflict('Surat '.$request['nomor'].' sedang '.strtolower(self::status_label($request)).' — bukan tahap Anda.');
 		return $request;
@@ -111,7 +113,7 @@ class Request_approval_model extends MY_Model {
 
 	protected function _record_decision(array $request, array $decision, array $approver)
 	{
-		$approved = $decision['keputusan'] === 'Disetujui';
+		$approved = $decision['keputusan'] === Stock_request_model::APPROVED;
 		$this->db->insert('stock_request_approvals', array(
 			'request_id' => (int) $request['id'], 'tahap' => $request['tahap'], 'user_id' => (int) $approver['id'], 'keputusan' => $decision['keputusan'],
 			'alasan' => $approved ? NULL : trim($decision['alasan']), 'ttd_file' => $approved ? $approver['tanda_tangan_url'] : NULL, 'waktu' => date('Y-m-d H:i:s'),
@@ -121,7 +123,7 @@ class Request_approval_model extends MY_Model {
 
 	protected function _advance(array $request, array $decision, $user_id)
 	{
-		$next = $decision['keputusan'] === 'Disetujui' ? self::next_step($request['jalur'], $request['tahap']) : NULL;
+		$next = $decision['keputusan'] === Stock_request_model::APPROVED ? self::next_step($request['jalur'], $request['tahap']) : NULL;
 		$fields = $next === NULL ? $this->_closing_fields($decision, $user_id) : array('tahap' => $next);
 		$this->db->where('id', (int) $request['id'])->update('stock_requests', $fields);
 		return array('selesai' => $next === NULL, 'tahap_berikut' => $next);
@@ -130,7 +132,7 @@ class Request_approval_model extends MY_Model {
 	protected function _closing_fields(array $decision, $user_id)
 	{
 		return array('status' => $decision['keputusan'], 'tahap' => NULL, 'diputuskan_oleh' => (int) $user_id, 'diputuskan_pada' => date('Y-m-d H:i:s'),
-			'alasan_penolakan' => $decision['keputusan'] === 'Ditolak' ? trim($decision['alasan']) : NULL) + (empty($decision['kirim']) ? array() : $decision['kirim']);
+			'alasan_penolakan' => $decision['keputusan'] === Stock_request_model::REJECTED ? trim($decision['alasan']) : NULL) + (empty($decision['kirim']) ? array() : $decision['kirim']);
 	}
 
 	protected function _conflict($message)

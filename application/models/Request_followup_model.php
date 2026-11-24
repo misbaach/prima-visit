@@ -52,7 +52,7 @@ class Request_followup_model extends MY_Model {
 	{
 		$this->db->insert('stock_requests', array('ba_id' => $o['ba_id'], 'store_id' => $o['store_id'], 'ttd_pemohon_file' => $o['ttd_pemohon_file'], 'jalur' => $o['jalur'], 'surat_asal_id' => $o['id'],
 			'keperluan' => 'Surat susulan otomatis: produk yang kurang / rusak saat kiriman surat '.$o['nomor'].' diterima pada '.tanggal_indo(date('Y-m-d')).'.',
-			'tanpa_tl' => (int) ($o['tahap'] !== 'TL'), 'status' => 'Menunggu', 'tahap' => $o['tahap'], 'dibuat_pada' => date('Y-m-d H:i:s')));
+			'tanpa_tl' => (int) ($o['tahap'] !== 'TL'), 'status' => Stock_request_model::PENDING, 'tahap' => $o['tahap'], 'dibuat_pada' => date('Y-m-d H:i:s')));
 		$id = (int) $this->db->insert_id();
 		$this->db->where('id', $id)->update('stock_requests', array('nomor' => sprintf('PMH/%s/%s/%04d', $o['kode_kota'], date('Y/m'), $id)));
 		return $id;

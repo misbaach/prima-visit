@@ -75,7 +75,7 @@ class Ttd extends CI_Controller {
 	{
 		if ( ! preg_match('/^\d{4,6}$/', input_str($this->input->post('pin')))) return 'Masukkan PIN TTD Anda (4–6 angka).';
 		if ( ! in_array($decision['keputusan'], Request_approval_model::DECISIONS, TRUE)) return 'Pilih Setujui atau Tolak.';
-		return $decision['keputusan'] === 'Ditolak' && mb_strlen($decision['alasan']) < 5 ? 'Tulis alasan penolakan (minimal 5 karakter).' : NULL;
+		return $decision['keputusan'] === Stock_request_model::REJECTED && mb_strlen($decision['alasan']) < 5 ? 'Tulis alasan penolakan (minimal 5 karakter).' : NULL;
 	}
 
 	protected function _wrong_pin_message($left)

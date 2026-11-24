@@ -105,7 +105,7 @@ class Dashboard_model extends MY_Model {
 		return array(
 			'antrean' => $this->request_queue($actions),
 			'counts'  => $this->stock_request_model->status_counts(array('actions' => $actions)),
-			'recent'  => $this->stock_request_model->search(array('status' => 'Disetujui', 'actions' => $actions, 'limit' => 5)),
+			'recent'  => $this->stock_request_model->search(array('status' => Stock_request_model::APPROVED, 'actions' => $actions, 'limit' => 5)),
 		);
 	}
 

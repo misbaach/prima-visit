@@ -42,7 +42,7 @@ class Tester_audit_model extends MY_Model {
 
 	protected function _approved_query($produk_id)
 	{
-		return $this->db->from('stock_requests r')->join('stock_request_items i', 'i.request_id = r.id')->where(array('i.produk_id' => (int) $produk_id, 'r.status' => 'Disetujui'));
+		return $this->db->from('stock_requests r')->join('stock_request_items i', 'i.request_id = r.id')->where(array('i.produk_id' => (int) $produk_id, 'r.status' => Stock_request_model::APPROVED));
 	}
 
 	protected function _tries($store_id, $produk_id, array $range)
@@ -55,7 +55,7 @@ class Tester_audit_model extends MY_Model {
 	protected function _recent_requests($store_id, $produk_id, $until)
 	{
 		return $this->db->select('COUNT(DISTINCT r.id) AS n', FALSE)->from('stock_requests r')->join('stock_request_items i', 'i.request_id = r.id')
-			->where(array('r.store_id' => (int) $store_id, 'i.produk_id' => (int) $produk_id, 'r.status <>' => 'Ditolak'))
+			->where(array('r.store_id' => (int) $store_id, 'i.produk_id' => (int) $produk_id, 'r.status <>' => Stock_request_model::REJECTED))
 			->where('r.dibuat_pada >', date('Y-m-d H:i:s', strtotime($until) - self::RECENT_DAYS * 86400))->where('r.dibuat_pada <=', $until)->get()->row('n');
 	}
 

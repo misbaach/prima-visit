@@ -1,5 +1,5 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
-/** Variabel: $rows, $stats, $rekap, $today_tl, $tls, $stores, $f, $total, $page_no, $pages, $can_export */
+/** Variabel: $rows, $stats, $rekap, $today_tl, $tls, $stores, $f, $total, $page_no, $pages, $per_page, $can_export */
 $q = $_GET;
 unset($q['page']);
 $actions = $can_export ? '<a href="'.site_url('kunjungan-tl/export').'?'.http_build_query($q).'" class="'.UI_BTN.'">'.icon('download', 'h-4 w-4').' Ekspor Excel</a>' : '';
@@ -136,5 +136,5 @@ $filter_link = function (array $extra) use ($f) { return site_url('kunjungan-tl/
 		</table>
 	</div>
 	<?php endif; ?>
-	<?php $this->load->view('partials/pagination', array('page_no' => $page_no, 'pages' => $pages, 'total' => $total, 'per_page' => 20, 'base' => 'kunjungan-tl/pantau')); ?>
+	<?php $this->load->view('partials/pagination', array('page_no' => $page_no, 'pages' => $pages, 'total' => $total, 'per_page' => $per_page, 'base' => 'kunjungan-tl/pantau')); ?>
 </section>

@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Daftar surat permohonan.
- * Variabel: $rows, $counts (status + 'aksi'), $f, $total, $page_no, $pages, $own (BA), $aksi (tahap yang bisa ditindak), $can_create, $can_export, $wilayah
+ * Variabel: $rows, $counts (status + 'aksi'), $f, $total, $page_no, $pages, $per_page, $own (BA), $aksi (tahap yang bisa ditindak), $can_create, $can_export, $wilayah
  */
 $actions = ($can_export ? '<a href="'.site_url('permohonan/export').'?'.http_build_query(array_filter(array('status' => $f['status'], 'q' => $f['q']), 'strlen')).'" class="'.UI_BTN.'" data-export>'.icon('download', 'h-4 w-4').' Ekspor Excel</a>' : '')
 	.($can_create ? '<a href="'.site_url('permohonan/buat').'" class="'.UI_BTN_PRIMARY.'">'.icon('plus', 'h-4 w-4').' Buat Surat Permohonan</a>' : '');
@@ -81,7 +81,7 @@ $tabs += array('' => 'Semua', 'Menunggu' => 'Diproses', 'Disetujui' => 'Disetuju
 				</tbody>
 			</table>
 		</div>
-		<?php $this->load->view('partials/pagination', array('page_no' => $page_no, 'pages' => $pages, 'total' => $total, 'per_page' => 15, 'base' => 'permohonan')); ?>
+		<?php $this->load->view('partials/pagination', array('page_no' => $page_no, 'pages' => $pages, 'total' => $total, 'per_page' => $per_page, 'base' => 'permohonan')); ?>
 	<?php endif; ?>
 </section>
 

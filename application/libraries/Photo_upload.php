@@ -58,6 +58,21 @@ class Photo_upload {
 		if ($file) @unlink($file);
 	}
 
+	/**
+	 * Jalankan $work; bila melempar, semua foto di $paths (NULL diabaikan) dihapus lalu galatnya dilempar ulang.
+	 * @return mixed hasil $work()
+	 */
+	public function rollback_on_failure(array $paths, callable $work)
+	{
+		try{
+			return $work();
+		}
+		catch (Throwable $e){
+			array_map(array($this, 'delete'), array_filter($paths));
+			throw $e;
+		}
+	}
+
 	protected function _dir($folder)
 	{
 		if ( ! in_array($folder, self::FOLDERS, TRUE)) throw new InvalidArgumentException('Folder foto tidak dikenal: '.$folder);

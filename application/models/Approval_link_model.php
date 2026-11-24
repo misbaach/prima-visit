@@ -91,7 +91,7 @@ class Approval_link_model extends MY_Model {
 
 	protected function _eligible_mr(array $request, $mr_id)
 	{
-		if ($request['status'] !== 'Menunggu' || $request['tahap'] !== self::STEP) throw new Domain_exception('Link hanya bisa dibuat saat surat menunggu persetujuan Manager Retail.', array(), array(), 409);
+		if ($request['status'] !== Stock_request_model::PENDING || $request['tahap'] !== self::STEP) throw new Domain_exception('Link hanya bisa dibuat saat surat menunggu persetujuan Manager Retail.', array(), array(), 409);
 		$mr = current(array_filter($this->candidates($request), function ($c) use ($mr_id) { return (int) $c['id'] === (int) $mr_id; }));
 		if ( ! $mr) throw new Domain_exception('Pilih Manager Retail penanggung jawab surat ini.', array('mr_id' => 'Pilih Manager Retail penanggung jawab surat ini.'));
 		if ( ! $mr['punya_pin']) throw new Domain_exception($mr['nama_lengkap'].' belum membuat PIN TTD. Minta ia login sekali dan membuat PIN di menu Akun → PIN TTD.', array(), array(), 409);
@@ -129,7 +129,7 @@ class Approval_link_model extends MY_Model {
 		if ($link['dipakai_pada']) return 'dipakai';
 		if ($link['dibatalkan_pada']) return 'batal';
 		if ($link['berlaku_sampai'] <= date('Y-m-d H:i:s')) return 'kedaluwarsa';
-		return $link['status'] === 'Menunggu' && $link['tahap'] === self::STEP ? 'aktif' : 'selesai';
+		return $link['status'] === Stock_request_model::PENDING && $link['tahap'] === self::STEP ? 'aktif' : 'selesai';
 	}
 
 	/**

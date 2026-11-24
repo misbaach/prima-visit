@@ -40,7 +40,7 @@ class Kiriman extends MY_Controller {
 	{
 		$h = function ($v) { return $v === NULL ? '' : round($v, 1); };
 		return array($r['nomor'], self::JALUR[$r['jalur']], $r['status'], $r['nama_toko'], $r['nama_kota'], $r['ba'], $r['dibuat_pada'], (string) $r['tl_at'], (string) $r['mr_at'], (string) $r['diterima_pada'],
-			$h($r['ke_tl']), $h($r['ke_mr']), $h($r['kirim']), $r['status'] === 'Disetujui' ? $r['pengirim'] : '', (string) $r['no_resi'], (int) $r['item'], (int) $r['unit'],
+			$h($r['ke_tl']), $h($r['ke_mr']), $h($r['kirim']), $r['status'] === Stock_request_model::APPROVED ? $r['pengirim'] : '', (string) $r['no_resi'], (int) $r['item'], (int) $r['unit'],
 			(int) $r['sesuai'], (int) $r['kurang'], (int) $r['rusak'], (string) $r['susulan']);
 	}
 

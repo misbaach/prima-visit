@@ -19,7 +19,7 @@ class Shipment_report_model extends MY_Model {
 	public function __construct()
 	{
 		parent::__construct();
-		$this->load->model('request_shipping_model');   // PENGANTAR (label pengirim)
+		$this->load->model(array('stock_request_model', 'request_shipping_model'));   // status surat; PENGANTAR (label pengirim)
 	}
 
 	/**
@@ -35,7 +35,7 @@ class Shipment_report_model extends MY_Model {
 	/** Surat disetujui yang kirimannya belum dicatat diterima (tanpa batas periode), terlama dulu */
 	public function outstanding(array $f)
 	{
-		$this->_base($f)->where('r.status', 'Disetujui')->where('r.diterima_pada IS NULL', NULL, FALSE);
+		$this->_base($f)->where('r.status', Stock_request_model::APPROVED)->where('r.diterima_pada IS NULL', NULL, FALSE);
 		$rows = $this->db->order_by('r.diputuskan_pada ASC, r.id ASC')->limit(self::OUTSTANDING_LIMIT)->get()->result_array();
 		return array_map(function ($r) { return $r + array('hari' => (int) floor((time() - strtotime($r['diputuskan_pada'])) / 86400), 'pengirim' => self::sender($r)); }, $rows);
 	}
@@ -59,8 +59,8 @@ class Shipment_report_model extends MY_Model {
 
 	protected function _letters(array $f)
 	{
-		$this->_base($f)->select("(SELECT MAX(a.waktu) FROM stock_request_approvals a WHERE a.request_id = r.id AND a.tahap = 'TL' AND a.keputusan = 'Disetujui') AS tl_at,
-				(SELECT MAX(a.waktu) FROM stock_request_approvals a WHERE a.request_id = r.id AND a.tahap = 'MR' AND a.keputusan = 'Disetujui') AS mr_at,
+		$this->_base($f)->select("(SELECT MAX(a.waktu) FROM stock_request_approvals a WHERE a.request_id = r.id AND a.tahap = 'TL' AND a.keputusan = '".Stock_request_model::APPROVED."') AS tl_at,
+				(SELECT MAX(a.waktu) FROM stock_request_approvals a WHERE a.request_id = r.id AND a.tahap = 'MR' AND a.keputusan = '".Stock_request_model::APPROVED."') AS mr_at,
 				(SELECT COUNT(*) FROM stock_request_items i WHERE i.request_id = r.id) AS item, (SELECT COALESCE(SUM(i.jumlah), 0) FROM stock_request_items i WHERE i.request_id = r.id) AS unit,
 				(SELECT COUNT(*) FROM stock_request_items i WHERE i.request_id = r.id AND i.kondisi_terima = 'Sesuai') AS sesuai,
 				(SELECT COUNT(*) FROM stock_request_items i WHERE i.request_id = r.id AND i.kondisi_terima = 'Kurang') AS kurang,
@@ -85,7 +85,7 @@ class Shipment_report_model extends MY_Model {
 	protected function _with_durations(array $r)
 	{
 		$hours = function ($from, $to) { return $from && $to ? max(0, (strtotime($to) - strtotime($from)) / 3600) : NULL; };
-		$received = $r['status'] === 'Disetujui' ? $hours($r['diputuskan_pada'], $r['diterima_pada']) : NULL;
+		$received = $r['status'] === Stock_request_model::APPROVED ? $hours($r['diputuskan_pada'], $r['diterima_pada']) : NULL;
 		return $r + array('pengirim' => self::sender($r), 'ke_tl' => $hours($r['dibuat_pada'], $r['tl_at']),
 			'ke_mr' => $hours($r['tl_at'] ?: $r['dibuat_pada'], $r['mr_at']), 'kirim' => $received);
 	}
@@ -95,8 +95,8 @@ class Shipment_report_model extends MY_Model {
 		$count = function ($test) use ($rows) { return count(array_filter($rows, $test)); };
 		$avg = array();
 		foreach (array_keys(self::STAGES) as $stage) $avg[$stage] = self::average(array_column($rows, $stage));
-		return array('dibuat' => count($rows), 'menunggu' => $count(function ($r) { return $r['status'] === 'Menunggu'; }), 'ditolak' => $count(function ($r) { return $r['status'] === 'Ditolak'; }),
-			'disetujui' => $count(function ($r) { return $r['status'] === 'Disetujui'; }), 'diterima' => $count(function ($r) { return (bool) $r['diterima_pada']; }), 'rata' => $avg);
+		return array('dibuat' => count($rows), 'menunggu' => $count(function ($r) { return $r['status'] === Stock_request_model::PENDING; }), 'ditolak' => $count(function ($r) { return $r['status'] === Stock_request_model::REJECTED; }),
+			'disetujui' => $count(function ($r) { return $r['status'] === Stock_request_model::APPROVED; }), 'diterima' => $count(function ($r) { return (bool) $r['diterima_pada']; }), 'rata' => $avg);
 	}
 
 	/** @return array|NULL rata-rata jam & jumlah surat yang dihitung (NULL = belum ada) */
