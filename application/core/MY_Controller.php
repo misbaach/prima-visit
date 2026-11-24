@@ -7,13 +7,13 @@ require_once APPPATH.'core/Domain_exception.php';
 /**
  * @property User_model         $user_model
  * @property Permission_model   $permission_model
- * @property Stock_request_model 
  * @property Tl_visit_model     $tl_visit_model
  * @property Logbook_model      $logbook_model
  * @property Stock_model        $stock_model
- * @property Notification_model $notification_model
  * @property Daily_store_model  $daily_store_model
  * @property Remember           $remember
+ * @property Exporter           $exporter
+ * @property Layout             $layout
  * @property CI_Form_validation $form_validation
  */
 class MY_Controller extends CI_Controller {
@@ -22,7 +22,6 @@ class MY_Controller extends CI_Controller {
 
 	/** Controller yang tetap bisa dibuka BA/TL sebelum memilih toko hari ini */
 	const BEFORE_TODAY_STORE = array('toko_hari_ini', 'akun', 'notifikasi', 'foto_produk');
-	const EXPORT_CHUNK = 2000;     // baris per pengambilan data saat ekspor bertahap
 
 	/** @var array */
 	protected $user;
@@ -302,81 +301,28 @@ class MY_Controller extends CI_Controller {
 	}
 
 	/**
-	 * @param string $filename
-	 * @param array  $header
-	 * @param array  $rows
-	 * @param string $title
+	 * Ekspor Excel satu file sekaligus (data kecil); isi di Exporter::xlsx.
+	 * @param string $filename nama tanpa .xlsx
 	 */
 	protected function xlsx($filename, array $header, array $rows, $title = 'Data')
 	{
-		$this->load->library('xlsx_writer');
-		$this->_log_export($title, count($rows));
-		$this->output->set_content_type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-			->set_header('Content-Disposition: attachment; filename="'.preg_replace('/[^A-Za-z0-9._-]/', '_', $filename).'.xlsx"')
-			->set_header('Cache-Control: no-store')
-			->set_output($this->xlsx_writer->build($header, $rows, $title));
+		$this->_exporter()->xlsx(array('file' => $filename, 'header' => $header, 'title' => $title), $rows);
 	}
 
 	/**
-	 * Ekspor Excel BERTAHAP untuk data yang bisa besar (LogBook, customer, kunjungan, surat, pergerakan stok): memori tetap kecil
-	 * (Xlsx_stream) dan data diambil per EXPORT_CHUNK lewat $fetch($limit, $offset) → baris yang sudah dipetakan.
-	 * Lebih dari EXPORT_MAX baris → kembali ke halaman asal dengan pesan (tidak pernah terpotong diam-diam).
-	 * @param array $x file (nama tanpa .xlsx), header, title, total (jumlah baris/entri untuk dicek terhadap batas)
+	 * Ekspor Excel BERTAHAP untuk data yang bisa besar (LogBook, customer, kunjungan, surat, pergerakan stok); isi di Exporter::stream.
+	 * @param array $x file (nama tanpa .xlsx), header, title, total (jumlah baris/entri untuk dicek terhadap batas PF_EXPORT_MAX)
 	 */
 	protected function stream_xlsx(array $x, callable $fetch)
 	{
-		if ($x['total'] > PF_EXPORT_MAX) return $this->_export_too_big($x['title'], $x['total']);
-		$this->_log_export($x['title'], $x['total']);
-		$this->_start_download($x['file']);
-		$this->load->library('xlsx_stream');
-		$this->xlsx_stream->start($x['header'], $x['title'], function ($bytes) { echo $bytes; flush(); });
-		$this->_stream_rows($fetch);
-		$this->xlsx_stream->finish();
-		exit;   // file sudah terkirim utuh; jangan ada keluaran CodeIgniter sesudahnya
+		return $this->_exporter()->stream($x, $fetch);
 	}
 
-	protected function _stream_rows(callable $fetch)
+	/** Exporter dengan konteks permintaan ini: pengguna, controller/method, filter GET (jejak ekspor) */
+	protected function _exporter()
 	{
-		for ($offset = 0; ($rows = $fetch(self::EXPORT_CHUNK, $offset)); $offset += self::EXPORT_CHUNK){
-			foreach ($rows as $row) $this->xlsx_stream->add($row);
-			if (count($rows) < self::EXPORT_CHUNK) break;
-		}
-	}
-
-	/** Header unduhan dikirim langsung (bukan lewat Output CI) karena isi file dialirkan; sesi dilepas agar halaman lain tidak menunggu */
-	protected function _start_download($filename)
-	{
-		session_write_close();
-		@set_time_limit(300);
-		while (ob_get_level() > 0) ob_end_clean();
-		header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-		header('Content-Disposition: attachment; filename="'.preg_replace('/[^A-Za-z0-9._-]/', '_', $filename).'.xlsx"');
-		header('Cache-Control: no-store');
-		header('X-Content-Type-Options: nosniff');
-	}
-
-	protected function _export_too_big($title, $total)
-	{
-		$this->_log_export($title, $total, TRUE);
-		$fmt = function ($n) { return number_format($n, 0, ',', '.'); };
-		$this->session->set_flashdata('toast', 'Data terlalu banyak untuk satu file ('.$fmt($total).' baris, maks. '.$fmt(PF_EXPORT_MAX).'). Persempit filter, mis. rentang tanggal, lalu ekspor lagi.');
-		redirect($this->_back_path());
-	}
-
-	/** Halaman asal (referrer dari host yang sama saja, mencegah open redirect) — selain itu Dashboard */
-	protected function _back_path()
-	{
-		$ref = (string) $this->input->server('HTTP_REFERER');
-		$ok  = $ref !== '' && preg_match('#^https?://#i', $ref) && parse_url($ref, PHP_URL_HOST) === parse_url(site_url(''), PHP_URL_HOST);
-		return $ok ? $ref : 'dashboard';
-	}
-
-	/** Jejak ekspor (migrasi 044): siapa, data apa (controller/method + judul), filter GET, jumlah baris */
-	protected function _log_export($title, $rows, $refused = FALSE)
-	{
-		$this->load->model('export_log_model');
-		$this->export_log_model->record(array('user_id' => $this->user['id'], 'jenis' => $this->router->fetch_class().'/'.$this->router->fetch_method(),
-			'judul' => $title, 'filter' => (array) $this->input->get(), 'baris' => $rows, 'ditolak' => $refused));
+		$this->load->library('exporter', array('user_id' => $this->user['id'], 'jenis' => $this->router->fetch_class().'/'.$this->router->fetch_method(), 'filter' => (array) $this->input->get()));
+		return $this->exporter;
 	}
 
 	/** Foto WebP yang sudah lolos cek izin; isinya tidak pernah berubah → boleh disimpan lama di browser pengguna (private) */
@@ -390,119 +336,12 @@ class MY_Controller extends CI_Controller {
 	}
 
 	/**
-	 * @param string $view
-	 * @param array  $data
-	 * @param array  $page
+	 * Halaman lengkap (header + view + footer); isi di Layout::render.
+	 * @param array $page title, active (kunci menu), breadcrumbs
 	 */
 	protected function render($view, array $data = array(), array $page = array())
 	{
-		$page   = array_merge(array('title' => 'Prima Field', 'active' => NULL, 'breadcrumbs' => array()), $page);
-		$page['breadcrumbs'] = $this->_breadcrumbs($page);
-		$this->load->vars('page_back', self::_back_of($page['breadcrumbs']));   // tombol "Kembali" (back_button / page_header)
-		$layout = array_merge($this->_layout_user(), MY_Model::within($this->region_ids, function () use ($page) { return $this->_layout_page($page); }));
-		$this->load->view('layouts/header', $layout);
-		$this->load->view($view, array_merge($layout, $data));
-		$this->load->view('layouts/footer', $layout);
-	}
-
-	/**
-	 * Jejak navigasi: Beranda › grup menu › halaman menu › halaman ini. $page['breadcrumbs'] (opsional) = jejak setelah grup menu,
-	 * mis. array('Permohonan Produk' => 'permohonan', 'Surat X' => NULL); FALSE = tanpa jejak. Dashboard tidak punya jejak.
-	 */
-	protected function _breadcrumbs(array $page)
-	{
-		if ($page['breadcrumbs'] === FALSE || $page['active'] === 'dashboard') return array();
-		list($heading, $item) = $this->_menu_entry($page['active']);
-		$child = $item && uri_string() !== $item['url'] ? array($item['label'] => $item['url']) : array();
-		$trail = $page['breadcrumbs'] ?: $child + array($page['title'] => NULL);
-		return array('Beranda' => 'dashboard') + ($heading && $heading !== 'Utama' ? array($heading => NULL) : array()) + $trail;
-	}
-
-	/** @return array [judul grup, item menu] untuk kunci menu aktif — [NULL, NULL] bila tidak ada di menu */
-	protected function _menu_entry($key)
-	{
-		$this->config->load('menu', TRUE);
-		foreach ($this->config->item('groups', 'menu') as $heading => $items){
-			foreach ($items as $item) if ($item['key'] === $key) return array($heading, $item);
-		}
-		return array(NULL, NULL);
-	}
-
-	/** Halaman induk = tautan terakhir di jejak selain Beranda; NULL untuk halaman menu (tanpa tombol Kembali) */
-	protected static function _back_of(array $trail)
-	{
-		$urls = array_values(array_filter(array_slice($trail, 1)));
-		return $urls ? end($urls) : NULL;
-	}
-
-	protected function _layout_user()
-	{
-		return array(
-			'user'       => $this->user,
-			'role'       => $this->user['role'],
-			'role_label' => $this->user['role_label'],
-			'roles'      => array_column($this->permission_model->roles(), 'nama_role', 'kode'),
-			'wilayah'    => $this->region,
-			'can_sign'   => $this->can_any(Permission_model::REQUEST_ACCESS),
-			'can_pin'    => $this->can('permohonan.approve_mr'),   // PIN TTD untuk link persetujuan WhatsApp
-			'can_search' => $this->can('logbook.view_all'),
-			'today_store' => Daily_store_model::applies_to($this->user) ? $this->daily_store_model->today($this->user['id']) : FALSE,   // chip "Toko hari ini" di header
-		);
-	}
-
-	protected function _layout_page(array $page)
-	{
-		$this->load->model('notification_model');
-		return array(
-			'page'    => $page,
-			'title'   => $page['title'],
-			'menu'    => $this->_menu($page['active']),
-			'notif'   => $this->notification_model->for_user($this->user, $this->perms),
-			'today'   => date('Y-m-d'),
-			'flash'   => $this->session->flashdata('toast'),
-			'preview' => $this->_quick_login_allowed(),
-		);
-	}
-
-	protected function _quick_login_allowed()
-	{
-		if (ENVIRONMENT !== 'development' || ! PF_LOCAL_REQUEST) return FALSE;
-		$this->load->model('login_model');
-		return Login_model::quick_login_allowed();
-	}
-
-	protected function _menu($active)
-	{
-		$this->config->load('menu', TRUE);
-		$menu = array();
-		foreach ($this->config->item('groups', 'menu') as $heading => $items){
-			$visible = $this->_visible_menu_items($items, $active);
-			if ($visible) array_push($menu, array('heading' => $heading), ...$visible);
-		}
-		return $menu;
-	}
-
-	protected function _visible_menu_items(array $items, $active)
-	{
-		$visible = array();
-		foreach ($items as $item){
-			if (isset($item['perm']) && ! $this->can_any((array) $item['perm'])) continue;
-			$item['active'] = $item['key'] === $active;
-			if (isset($item['badge'])) $item['badge'] = $this->_menu_badge($item['badge']);
-			$visible[] = $item;
-		}
-		return $visible;
-	}
-
-	protected function _menu_badge($source)
-	{
-		return $source === 'pending_requests' ? $this->_pending_requests() : 0;
-	}
-
-	protected function _pending_requests()
-	{
-		$this->load->model(array('stock_request_model', 'request_approval_model'));
-		$own = $this->can('permohonan.create') ? $this->stock_request_model->count_unreceived($this->user['id']) : 0;   // BA: kiriman belum dicatat diterima
-		return $this->stock_request_model->count_waiting(Request_approval_model::steps_for($this->perms)) + $own;
+		$this->load->library('layout', array('user' => $this->user, 'perms' => $this->perms, 'region' => $this->region, 'region_ids' => $this->region_ids));
+		$this->layout->render($view, $data, $page);
 	}
 }

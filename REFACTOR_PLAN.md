@@ -215,40 +215,15 @@ Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja
 
 **Target:** `MY_Controller.php` ≤ 250 baris. Controller turunan **tidak perlu diubah**: method `render()` dan `stream_xlsx()`/`xlsx()` tetap ada di `MY_Controller` sebagai pintu tipis.
 
-- [ ] 5.1 **Exporter.** Buat `libraries/Exporter.php` lalu pindahkan `xlsx`, `stream_xlsx`, `_stream_rows`, `_start_download`, `_export_too_big`, `_back_path`, dan `_log_export` ke sana. Dependensinya (user id, router, input GET) diberikan lewat parameter atau constructor. `MY_Controller::stream_xlsx()` dan `xlsx()` cukup mendelegasikan. Verifikasi dengan `compare` dan `tools/tests/regression/exports.js`.
-- [ ] 5.2 **Layout.** Buat `libraries/Layout.php` lalu pindahkan `render` (isinya), `_breadcrumbs`, `_menu_entry`, `_back_of`, `_layout_user`, `_layout_page`, `_quick_login_allowed`, `_menu`, `_visible_menu_items`, `_menu_badge`, dan `_pending_requests`. Muat `daily_store_model` **di dalam** Layout, sekaligus menyelesaikan F4 (temporal coupling).
-- [ ] 5.3 **Biarkan tetap di `MY_Controller`:** siklus constructor/`_remap`, `can`/`can_any`/`require_perm`/`require_post`, `json*`, `validate`, `paginate`, dan `date_param`. Bagian ini kecil dan dipakai semua controller, jadi memindahkannya hanya menambah lapisan (KISS).
-- [ ] 5.4 Perbarui README bagian "Struktur folder" (libraries baru).
+- [x] 5.1 **Exporter.** Buat `libraries/Exporter.php` lalu pindahkan `xlsx`, `stream_xlsx`, `_stream_rows`, `_start_download`, `_export_too_big`, `_back_path`, dan `_log_export` ke sana. Dependensinya (user id, router, input GET) diberikan lewat parameter atau constructor. `MY_Controller::stream_xlsx()` dan `xlsx()` cukup mendelegasikan. Verifikasi dengan `compare` dan `tools/tests/regression/exports.js`.
+- [x] 5.2 **Layout.** Buat `libraries/Layout.php` lalu pindahkan `render` (isinya), `_breadcrumbs`, `_menu_entry`, `_back_of`, `_layout_user`, `_layout_page`, `_quick_login_allowed`, `_menu`, `_visible_menu_items`, `_menu_badge`, dan `_pending_requests`. Muat `daily_store_model` **di dalam** Layout, sekaligus menyelesaikan F4 (temporal coupling).
+- [x] 5.3 **Biarkan tetap di `MY_Controller`:** siklus constructor/`_remap`, `can`/`can_any`/`require_perm`/`require_post`, `json*`, `validate`, `paginate`, dan `date_param`. Bagian ini kecil dan dipakai semua controller, jadi memindahkannya hanya menambah lapisan (KISS).
+- [x] 5.4 Perbarui README bagian "Struktur folder" (libraries baru).
 
-**Commit:** satu commit per class yang diekstrak. `compare` harus bersih setelah setiap commit.
-
----
-
-## Langkah 6: Revisi aturan method dan rapikan baris panjang (F18, F6, F7)
-
-- [ ] 6.1 **F18 dulu:** bersihkan `composer.json`. Ubah `"php"` menjadi `">=7.4"` (minimum realistis untuk dompdf 3), lalu hapus script `test:coverage`, `post-install-cmd`, `post-update-cmd`, dan `mikey179/vfsstream`. Hapus juga `readme.rst` dan `license.txt` bawaan framework (pertahankan lisensi CodeIgniter di `system/`). Jalankan `composer validate`.
-- [ ] 6.2 **Ubah `tools/tests/regression/method-stats.php`:**
-  - maks. **15 baris** per method (dari sebelumnya 10);
-  - maks. **140 karakter per baris** untuk file PHP di `application/` (di luar `views/`, `migrations/`, `config/`);
-  - pelanggaran yang sudah ada dicatat di `tools/tests/regression/line-length-baseline.txt` (daftar `file:baris`). Pelanggaran **baru** membuat test gagal, sedangkan yang sudah tercatat cukup dilaporkan. Daftar ini hanya boleh berkurang.
-- [ ] 6.3 Rapikan baris panjang **per file, satu commit per file**. Mulai dari yang terburuk: `Kunjungan_tl.php:104`, `models/master/Product_entity.php` baris 81–86, `models/master/Ba_entity.php:51`, `Notification_feed_model.php:48`, `Master_model.php:10`. Teknik yang dipakai: Extract Variable dan pemecahan argumen array per baris. **Jangan** membuat method baru hanya untuk memendekkan baris. Setelah tiap file selesai, hapus entrinya dari baseline.
-- [ ] 6.4 **F7: inline method yang tidak menambah makna.** Kriterianya: non-publik, dipanggil tepat satu kali, isi 1–2 baris, dan namanya hanya mengulang apa yang dipanggil. Contoh: `Permohonan::_actions()` (hanya `steps_for($this->perms)`). Jangan inline method yang namanya menjelaskan aturan bisnis.
-- [ ] 6.5 Perbarui README bagian "Konvensi kode" sesuai aturan baru.
-
----
-
-## Langkah 7: Presenter timeline surat (F14)
-
-**Masalah.** `views/permohonan/lihat.php` baris 5–40 menyusun timeline persetujuan dengan cabang `if`/`elseif`. Logika ini tidak terkena aturan method dan tidak bisa diuji.
-
-- [x] 7.1 Buat `libraries/Request_timeline.php` (PHP murni) dengan `build(array $request, array $step_labels)` yang mengembalikan array baris `judul`, `state`, `ket`. Pindahkan logikanya **persis**, termasuk format tanggal `$fmt`.
-- [x] 7.2 Controller `Permohonan::_detail_data` menambahkan `'timeline' => ...`, dan view cukup melakukan `foreach`.
-- [x] 7.3 Buat test PHP sederhana `tools/tests/unit/request_timeline.php` dengan gaya yang sama seperti `method-stats.php` (tanpa PHPUnit). Isinya kasus Menunggu TL, Menunggu MR, Disetujui + email terkirim, Ditolak di TL, dan surat lama tanpa approval. Tambahkan perintah `unit` di `run.sh`.
-- [x] 7.4 `compare` harus bersih: HTML halaman detail surat tidak boleh berubah.
-
-**Catatan pengerjaan (24 Nov 2026, branch `refactor/7-timeline-surat`):**
-- `build(array $request, array $labels)`: parameter kedua berisi `steps` (STEP_LABELS) **plus** `recipient` (`Request_letter::recipient_label`) dan `ship` (`Request_shipping_model::label`). Kedua label itu berasal dari class CI, jadi dihitung controller (`Permohonan::_timeline_data`) supaya library tetap PHP murni.
-- `$fmt` di view kini memanggil `Request_timeline::when()` (dipakai juga di luar timeline: link MR, riwayat email).
-- Ringkasan status di kartu samping (`$now`, `$done`) tetap di view karena hanya membaca hasil timeline.
-- Selain 5 kasus di atas, unit test menambah kasus email gagal + cara kirim, dan surat diterima dengan review (kota tanpa TL). Kesetaraan dengan kode view lama juga dicek sekali di 7.776 kombinasi data (0 beda); skrip pembandingnya tidak di-commit.
-- `compare`: 63 halaman detail surat identik.
+**Catatan pengerjaan (24 Nov 2026, branch `refactor/5-pecah-my-controller`):**
+- Konteks permintaan diberikan saat library dimuat: `Exporter` menerima `user_id`, `jenis` (controller/method), `filter` (GET); `Layout` menerima `user`, `perms`, `region`, `region_ids`. Library dimuat sekali per permintaan, di `MY_Controller::_exporter()` dan `render()`.
+- `Exporter::xlsx(array $x, array $rows)` memakai array `file`/`header`/`title` (≤ 3 parameter); `MY_Controller::xlsx()` tetap dengan 4 parameter lama supaya controller tidak berubah. `EXPORT_CHUNK` → `Exporter::CHUNK`.
+- F4: `daily_store_model` dimuat di `Layout::_today_store()`, tidak lagi bergantung pada `_needs_today_store()` di constructor.
+- Jalur "Data terlalu banyak" (belum dicakup E2E) diuji sekali dengan `PF_EXPORT_MAX=1`: kembali ke halaman asal dengan pesan, jejak ekspor `ditolak = 1`.
+- `MY_Controller`: 508 → 347 baris. Target ≤ 250 **belum tercapai**: sisanya adalah bagian yang menurut 5.3 tetap di sini (auth/sesi, wilayah, toko hari ini, izin, validasi + callback, JSON, `send_photo`). Pemangkasan lebih lanjut butuh keputusan baru, bukan bagian langkah ini.
+- Commit: Exporter (`5a9d559`) lalu Layout, `compare` bersih setelah masing-masing.
