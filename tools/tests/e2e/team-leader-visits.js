@@ -66,7 +66,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- tutup otomatis kunjungan yang lupa check-out
   sql(`INSERT INTO tl_visits (tl_id, store_id, tanggal, waktu_check_in, status) VALUES (${tlId}, ${own}, CURDATE() - INTERVAL 1 DAY, CONCAT(CURDATE() - INTERVAL 1 DAY, ' 10:00:00'), 'Berjalan')`);
   const admin = await login('rina.admin@primaderma.id');
-  ok(sql(`SELECT CONCAT(status,'|',TIME(waktu_check_out)) FROM tl_visits WHERE tanggal = CURDATE() - INTERVAL 1 DAY`) === 'Ditutup Otomatis|23:59:59', 'Kunjungan kemarin yang lupa check-out ditutup otomatis');
+  ok(sql(`SELECT status FROM tl_visits WHERE tanggal = CURDATE() - INTERVAL 1 DAY AND tl_id = ${tlId}`) === 'Berjalan', 'Membuka aplikasi tidak lagi menutup kunjungan (tugas latar pindah ke Cron harian)');
+  env.cron('harian');
+  ok(sql(`SELECT CONCAT(status,'|',TIME(waktu_check_out)) FROM tl_visits WHERE tanggal = CURDATE() - INTERVAL 1 DAY`) === 'Ditutup Otomatis|23:59:59', 'Cron harian: kunjungan kemarin yang lupa check-out ditutup otomatis (jam 23:59:59)');
 
   // ---------------------------------------------------------------- Manager Retail & Admin memantau
   const mr = await login('sinta.mr@primaderma.id');
