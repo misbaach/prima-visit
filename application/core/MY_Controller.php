@@ -212,10 +212,10 @@ class MY_Controller extends CI_Controller {
 	/**
 	 * @param array $rules
 	 */
-	protected function validate(array $rules)
+	protected function validate(array $rules, array $data = NULL)
 	{
 		$this->load->library('form_validation');
-		$this->form_validation->reset_validation()->set_data($this->input->post());
+		$this->form_validation->reset_validation()->set_data($data ?: $this->input->post());
 		foreach ($rules as $field => $rule){
 			$this->form_validation->set_rules($field, $rule[0], $rule[1]);
 		}
@@ -245,13 +245,13 @@ class MY_Controller extends CI_Controller {
 	}
 
 	/**
-	 * @return array
+	 * @return array page_no, pages, offset, per_page (untuk partials/pagination)
 	 */
 	protected function paginate($total, $per_page)
 	{
 		$pages = max(1, (int) ceil($total / $per_page));
 		$page  = min($pages, max(1, (int) $this->input->get('page')));
-		return array('page_no' => $page, 'pages' => $pages, 'offset' => ($page - 1) * $per_page);
+		return array('page_no' => $page, 'pages' => $pages, 'offset' => ($page - 1) * $per_page, 'per_page' => $per_page);
 	}
 
 	protected function _for_field($field, callable $action)
