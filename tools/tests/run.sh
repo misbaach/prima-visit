@@ -8,9 +8,10 @@
 #   bash tools/tests/run.sh js                 cek error JS & pelanggaran CSP di browser
 #   bash tools/tests/run.sh audit              E2E sambil merekam log MySQL → cari UPDATE/DELETE tanpa WHERE
 #   bash tools/tests/run.sh methods            cek konvensi panjang method (≤ 10 baris)
+#   bash tools/tests/run.sh unit               unit test PHP murni tanpa database (tools/tests/unit/*.php)
 #   bash tools/tests/run.sh ui-audit           audit UI semua halaman × peran × ukuran layar (±8 menit) → tools/tests/.out/ui-audit.json
 #   bash tools/tests/run.sh perf               ukur kecepatan semua halaman per role (server uji) → tools/tests/perf/hasil/
-#   bash tools/tests/run.sh all                methods + e2e + js (+ compare bila baseline ada)
+#   bash tools/tests/run.sh all                methods + unit + e2e + js (+ compare bila baseline ada)
 #   bash tools/tests/run.sh serve              nyalakan server uji + data demo baru untuk dicoba manual (Ctrl+C)
 #   bash tools/tests/run.sh clean              hapus database uji, hasil uji, dan berkas tanda tangan uji
 #
@@ -141,6 +142,15 @@ run_audit() {
 	return $code
 }
 
+run_unit() {
+	local code=0 f
+	for f in "$TESTS"/unit/*.php; do
+		echo "== $(basename "$f")"
+		"$PHP" "$f" || code=1
+	done
+	return $code
+}
+
 run_clean() {
 	stop_servers
 	sql "DROP DATABASE IF EXISTS \`$DB\`" && echo "  database $DB dihapus"
@@ -155,11 +165,13 @@ case "$cmd" in
 	js)       setup; node "$TESTS/regression/js-check.js" ;;
 	audit)    setup; run_audit "$@" ;;
 	methods)  "$PHP" "$TESTS/regression/method-stats.php" --check "$ROOT/application" ;;
+	unit)     run_unit ;;
 	ui-audit) setup; node "$TESTS/audit/ui-audit.js" ;;
 	perf)     export PF_TEST_COMPRESS=1; setup; node "$TESTS/perf/speed.js" app ;;
 	all)
 		code=0
 		"$PHP" "$TESTS/regression/method-stats.php" --check "$ROOT/application" > /dev/null && echo "  ok    panjang method" || { echo "  GAGAL panjang method (run.sh methods)"; code=1; }
+		run_unit > /dev/null && echo "  ok    unit test" || { echo "  GAGAL unit test (run.sh unit)"; code=1; }
 		setup
 		run_e2e || code=1
 		migrate_fresh; node "$TESTS/regression/js-check.js" || code=1
@@ -167,5 +179,5 @@ case "$cmd" in
 		exit $code ;;
 	serve)    setup; echo "Server uji: $PF_TEST_URL (mode production) & $PF_TEST_URL_PLAIN — Ctrl+C untuk berhenti"; wait ;;
 	clean)    run_clean ;;
-	*)        sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+	*)        sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

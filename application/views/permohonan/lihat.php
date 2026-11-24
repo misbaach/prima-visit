@@ -3,39 +3,8 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 $actions = '<a href="'.site_url('permohonan/pdf/'.$r['id']).'" class="'.UI_BTN.'" data-pdf>'.icon('download', 'h-4 w-4').' Ekspor PDF</a>';
-$fmt = function ($dt) { return $dt ? tanggal_indo(substr($dt, 0, 10), 'short').' '.substr($dt, 11, 5) : ''; };
+$fmt = function ($dt) { return Request_timeline::when($dt); };
 $step_title = $step_labels;
-$timeline = array(array('judul' => 'Diajukan', 'state' => 'done', 'ket' => $r['ba_nama'].' (Beauty Advisor) · '.$fmt($r['dibuat_pada'])));
-
-foreach ($r['steps'] as $step){
-	$t = array('judul' => 'Validasi '.$step_title[$step], 'state' => 'todo', 'ket' => '');
-	$a = isset($r['approvals'][$step]) ? $r['approvals'][$step] : NULL;
-	if ($a){
-		$t['state'] = $a['keputusan'] === 'Disetujui' ? 'done' : 'rejected';
-		$t['ket']   = ($a['keputusan'] === 'Disetujui' ? 'Disetujui' : 'Ditolak').' oleh '.$a['nama_lengkap'].' · '.$fmt($a['waktu']).( ! empty($a['lewat_link']) ? ' · lewat link WhatsApp' : '');
-	}
-	elseif ($r['status'] === 'Menunggu' && $r['tahap'] === $step){
-		$t['state'] = 'current';
-		$names = array_column($r['penanggung'][$step], 'nama');
-		$t['ket']   = 'Menunggu '.($names ? implode(', ', $names) : 'Admin Primaderma');
-	}
-	elseif ($r['status'] !== 'Menunggu'){
-		$t['state'] = 'skip';
-		$t['ket']   = $r['status'] === 'Ditolak' ? 'Tidak dilanjutkan' : 'Tidak tercatat (surat lama)';
-	}
-	$timeline[] = $t;
-}
-
-// Email otomatis setelah MR menyetujui: Produk Jual → distributor; Tester & Sample → pabrik / gudang + cara kirim (migrasi 047)
-$last = $r['emails'] ? $r['emails'][0] : NULL;
-$ship = Request_shipping_model::label($r);
-$timeline[] = array('judul' => 'Dikirim ke '.Request_letter::recipient_label($r), 'state' => $last && $last['status'] !== 'Gagal' ? 'done' : ($last ? 'rejected' : ($r['status'] === 'Ditolak' ? 'skip' : 'todo')),
-	'ket' => ($last ? $last['status'].' · '.$fmt($last['dibuat_pada']) : 'Otomatis setelah disetujui Manager Retail').($ship ? ' · '.$ship : ''));
-// Penerimaan + review per produk (migrasi 046): ringkasan kondisi, mis. "3 sesuai, 1 kurang"
-$kondisi = array_count_values(array_filter(array_column($r['items'], 'kondisi_terima')));
-$review  = implode(', ', array_filter(array_map(function ($k) use ($kondisi) { return isset($kondisi[$k]) ? $kondisi[$k].' '.strtolower($k) : ''; }, array('Sesuai', 'Kurang', 'Rusak'))));
-$timeline[] = array('judul' => $r['jalur'] === 'jual' ? 'Barang diterima di toko' : 'Tester/sample diterima di toko', 'state' => $r['diterima_pada'] ? 'done' : ($r['status'] === 'Ditolak' ? 'skip' : 'todo'),
-	'ket' => $r['diterima_pada'] ? 'Dicatat '.$r['penerima_barang'].' · '.$fmt($r['diterima_pada']).($review ? ' · '.$review : '') : ($r['status'] === 'Disetujui' ? 'Menunggu '.$r['ba_nama'].' mencatat penerimaan' : ''));
 
 $dot = array(
 	'done'     => array('bg-brand-mint-100 text-brand-mint-800 ring-brand-mint-300', 'check'),

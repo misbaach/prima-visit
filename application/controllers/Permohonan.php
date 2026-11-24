@@ -256,7 +256,7 @@ class Permohonan extends MY_Controller {
 	protected function _detail_data(array $request)
 	{
 		$decide = $request['status'] === Stock_request_model::PENDING && in_array($request['tahap'], Request_approval_model::steps_for($this->perms), TRUE);
-		return $this->_attachment_data($request, $decide) + $this->_tester_data($request) + $this->_shipping_data($request, $decide) + array(
+		return $this->_attachment_data($request, $decide) + $this->_tester_data($request) + $this->_shipping_data($request, $decide) + $this->_timeline_data($request) + array(
 			'r'           => $request,
 			'surat'       => $this->request_letter->html($request, FALSE),
 			'step_labels' => Request_approval_model::STEP_LABELS,
@@ -265,6 +265,14 @@ class Permohonan extends MY_Controller {
 			'penerima'    => $this->request_letter->recipients($request),
 			'my_ttd'      => $decide ? $this->signature->url($this->user['tanda_tangan_url']) : NULL,
 		);
+	}
+
+	/** Timeline Diajukan → validasi → dikirim → diterima (Request_timeline, F14); Request_letter sudah dimuat lihat() */
+	protected function _timeline_data(array $request)
+	{
+		$this->load->library('request_timeline');
+		$labels = array('steps' => Request_approval_model::STEP_LABELS, 'recipient' => Request_letter::recipient_label($request), 'ship' => Request_shipping_model::label($request));
+		return array('timeline' => $this->request_timeline->build($request, $labels));
 	}
 
 	/** Angka kewajaran tester (Tester_audit_model) hanya untuk penyetuju & Admin, tidak untuk BA */
