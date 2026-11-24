@@ -14,6 +14,7 @@ require_once APPPATH.'core/Domain_exception.php';
  * @property Notification_model $notification_model
  * @property Daily_store_model  $daily_store_model
  * @property Remember           $remember
+ * @property Exporter           $exporter
  * @property CI_Form_validation $form_validation
  */
 class MY_Controller extends CI_Controller {
@@ -22,7 +23,6 @@ class MY_Controller extends CI_Controller {
 
 	/** Controller yang tetap bisa dibuka BA/TL sebelum memilih toko hari ini */
 	const BEFORE_TODAY_STORE = array('toko_hari_ini', 'akun', 'notifikasi', 'foto_produk');
-	const EXPORT_CHUNK = 2000;     // baris per pengambilan data saat ekspor bertahap
 
 	/** @var array */
 	protected $user;
@@ -302,81 +302,28 @@ class MY_Controller extends CI_Controller {
 	}
 
 	/**
-	 * @param string $filename
-	 * @param array  $header
-	 * @param array  $rows
-	 * @param string $title
+	 * Ekspor Excel satu file sekaligus (data kecil); isi di Exporter::xlsx.
+	 * @param string $filename nama tanpa .xlsx
 	 */
 	protected function xlsx($filename, array $header, array $rows, $title = 'Data')
 	{
-		$this->load->library('xlsx_writer');
-		$this->_log_export($title, count($rows));
-		$this->output->set_content_type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-			->set_header('Content-Disposition: attachment; filename="'.preg_replace('/[^A-Za-z0-9._-]/', '_', $filename).'.xlsx"')
-			->set_header('Cache-Control: no-store')
-			->set_output($this->xlsx_writer->build($header, $rows, $title));
+		$this->_exporter()->xlsx(array('file' => $filename, 'header' => $header, 'title' => $title), $rows);
 	}
 
 	/**
-	 * Ekspor Excel BERTAHAP untuk data yang bisa besar (LogBook, customer, kunjungan, surat, pergerakan stok): memori tetap kecil
-	 * (Xlsx_stream) dan data diambil per EXPORT_CHUNK lewat $fetch($limit, $offset) → baris yang sudah dipetakan.
-	 * Lebih dari EXPORT_MAX baris → kembali ke halaman asal dengan pesan (tidak pernah terpotong diam-diam).
-	 * @param array $x file (nama tanpa .xlsx), header, title, total (jumlah baris/entri untuk dicek terhadap batas)
+	 * Ekspor Excel BERTAHAP untuk data yang bisa besar (LogBook, customer, kunjungan, surat, pergerakan stok); isi di Exporter::stream.
+	 * @param array $x file (nama tanpa .xlsx), header, title, total (jumlah baris/entri untuk dicek terhadap batas PF_EXPORT_MAX)
 	 */
 	protected function stream_xlsx(array $x, callable $fetch)
 	{
-		if ($x['total'] > PF_EXPORT_MAX) return $this->_export_too_big($x['title'], $x['total']);
-		$this->_log_export($x['title'], $x['total']);
-		$this->_start_download($x['file']);
-		$this->load->library('xlsx_stream');
-		$this->xlsx_stream->start($x['header'], $x['title'], function ($bytes) { echo $bytes; flush(); });
-		$this->_stream_rows($fetch);
-		$this->xlsx_stream->finish();
-		exit;   // file sudah terkirim utuh; jangan ada keluaran CodeIgniter sesudahnya
+		return $this->_exporter()->stream($x, $fetch);
 	}
 
-	protected function _stream_rows(callable $fetch)
+	/** Exporter dengan konteks permintaan ini: pengguna, controller/method, filter GET (jejak ekspor) */
+	protected function _exporter()
 	{
-		for ($offset = 0; ($rows = $fetch(self::EXPORT_CHUNK, $offset)); $offset += self::EXPORT_CHUNK){
-			foreach ($rows as $row) $this->xlsx_stream->add($row);
-			if (count($rows) < self::EXPORT_CHUNK) break;
-		}
-	}
-
-	/** Header unduhan dikirim langsung (bukan lewat Output CI) karena isi file dialirkan; sesi dilepas agar halaman lain tidak menunggu */
-	protected function _start_download($filename)
-	{
-		session_write_close();
-		@set_time_limit(300);
-		while (ob_get_level() > 0) ob_end_clean();
-		header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-		header('Content-Disposition: attachment; filename="'.preg_replace('/[^A-Za-z0-9._-]/', '_', $filename).'.xlsx"');
-		header('Cache-Control: no-store');
-		header('X-Content-Type-Options: nosniff');
-	}
-
-	protected function _export_too_big($title, $total)
-	{
-		$this->_log_export($title, $total, TRUE);
-		$fmt = function ($n) { return number_format($n, 0, ',', '.'); };
-		$this->session->set_flashdata('toast', 'Data terlalu banyak untuk satu file ('.$fmt($total).' baris, maks. '.$fmt(PF_EXPORT_MAX).'). Persempit filter, mis. rentang tanggal, lalu ekspor lagi.');
-		redirect($this->_back_path());
-	}
-
-	/** Halaman asal (referrer dari host yang sama saja, mencegah open redirect) — selain itu Dashboard */
-	protected function _back_path()
-	{
-		$ref = (string) $this->input->server('HTTP_REFERER');
-		$ok  = $ref !== '' && preg_match('#^https?://#i', $ref) && parse_url($ref, PHP_URL_HOST) === parse_url(site_url(''), PHP_URL_HOST);
-		return $ok ? $ref : 'dashboard';
-	}
-
-	/** Jejak ekspor (migrasi 044): siapa, data apa (controller/method + judul), filter GET, jumlah baris */
-	protected function _log_export($title, $rows, $refused = FALSE)
-	{
-		$this->load->model('export_log_model');
-		$this->export_log_model->record(array('user_id' => $this->user['id'], 'jenis' => $this->router->fetch_class().'/'.$this->router->fetch_method(),
-			'judul' => $title, 'filter' => (array) $this->input->get(), 'baris' => $rows, 'ditolak' => $refused));
+		$this->load->library('exporter', array('user_id' => $this->user['id'], 'jenis' => $this->router->fetch_class().'/'.$this->router->fetch_method(), 'filter' => (array) $this->input->get()));
+		return $this->exporter;
 	}
 
 	/** Foto WebP yang sudah lolos cek izin; isinya tidak pernah berubah → boleh disimpan lama di browser pengguna (private) */
