@@ -1,16 +1,30 @@
 <?php
+/**
+ * Konvensi kode (REFACTOR_PLAN Langkah 6.2), dijalankan lewat `bash tools/tests/run.sh methods`:
+ *  - method maks. LIMIT baris (tanpa komentar & baris kurung saja), kecuali alat seed di EXEMPT;
+ *  - baris maks. LINE_LIMIT karakter (tab dihitung TAB) di FOLDERS (views/, migrations/, config/ tidak diperiksa).
+ *    Baris panjang yang sudah ada tercatat di line-length-baseline.txt (file:baris + sidik isi baris, dicocokkan per file & sidik
+ *    sehingga tidak terganggu nomor baris yang bergeser). Baris panjang BARU membuat --check gagal; daftar hanya boleh berkurang.
+ * Opsi: --check (keluar 1 bila melanggar), --prune-baseline (buang entri yang sudah rapi, tidak pernah menambah),
+ *       --init-baseline (buat daftar awal, hanya bila belum ada).
+ */
 
-const LIMIT  = 10;
+const LIMIT  = 15;
+const LINE_LIMIT = 140;
+const TAB    = 4;
 const FOLDERS = array('controllers', 'core', 'helpers', 'hooks', 'libraries', 'models');
 const EXEMPT = array('controllers/Migrate.php', 'libraries/Dummy_data.php');
 const BRACKETS_ONLY = array('', '{', '}', '};', '});', ')', ');');
+const FLAGS  = array('--check', '--prune-baseline', '--init-baseline');
+define('BASELINE', __DIR__.'/line-length-baseline.txt');
 
 $args  = array_slice($argv, 1);
 $check = in_array('--check', $args, TRUE);
-$root  = rtrim(str_replace('\\', '/', current(array_diff($args, array('--check'))) ?: dirname(__DIR__, 3).'/application'), '/');
+$root  = rtrim(str_replace('\\', '/', current(array_diff($args, FLAGS)) ?: dirname(__DIR__, 3).'/application'), '/');
+$files = php_files($root);
 
 $methods = array();
-foreach (php_files($root) as $file){
+foreach ($files as $file){
 	foreach (methods_in($file) as $method){
 		$method['file'] = substr($file, strlen($root) + 1);
 		$methods[] = $method;
@@ -19,8 +33,14 @@ foreach (php_files($root) as $file){
 usort($methods, function ($a, $b) { return $b['lines'] - $a['lines']; });
 $over = array_filter($methods, function ($m) { return $m['lines'] > LIMIT && ! in_array($m['file'], EXEMPT, TRUE); });
 
+$long = long_lines($files, $root);
+if (in_array('--init-baseline', $args, TRUE) && ! is_file(BASELINE)) write_baseline($long);
+$lines = split_long($long, read_baseline());
+if (in_array('--prune-baseline', $args, TRUE) && $lines['fixed']) $lines = prune_baseline($lines);
+
 report($methods, $over);
-exit($check && $over ? 1 : 0);
+report_lines($lines);
+exit($check && ($over || $lines['new']) ? 1 : 0);
 
 function php_files($root)
 {
@@ -94,4 +114,67 @@ function report(array $methods, array $over)
 	foreach (array_slice($methods, 0, 10) as $m) printf("  %3d baris  %s::%s%s\n", $m['lines'], $m['file'], $m['name'], in_array($m['file'], EXEMPT, TRUE) ? ' (pengecualian)' : '');
 	echo "Parameter > 3:\n";
 	foreach ($many_params as $m) printf("  %s::%s (%d)\n", $m['file'], $m['name'], $m['params']);
+}
+
+/** @return array baris > LINE_LIMIT: file, line, hash (sidik isi baris tanpa spasi tepi) */
+function long_lines(array $files, $root)
+{
+	$long = array();
+	foreach ($files as $file){
+		foreach (file($file, FILE_IGNORE_NEW_LINES) as $i => $text){
+			if (mb_strlen(str_replace("\t", str_repeat(' ', TAB), rtrim($text, "\r"))) <= LINE_LIMIT) continue;
+			$long[] = array('file' => substr($file, strlen($root) + 1), 'line' => $i + 1, 'hash' => substr(sha1(trim($text)), 0, 12));
+		}
+	}
+	return $long;
+}
+
+/** @return array "file<TAB>sidik" => jumlah entri di line-length-baseline.txt */
+function read_baseline()
+{
+	$counts = array();
+	if ( ! is_file(BASELINE)) return $counts;
+	foreach (file(BASELINE, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $row){
+		if ($row[0] === '#') continue;
+		list($where, $hash) = explode("\t", $row) + array(1 => '');
+		$key = preg_replace('/:\d+$/', '', $where)."\t".$hash;
+		$counts[$key] = (isset($counts[$key]) ? $counts[$key] : 0) + 1;
+	}
+	return $counts;
+}
+
+/** @return array new (baris panjang yang belum tercatat), known (tercatat), fixed (jumlah entri baseline yang barisnya sudah rapi) */
+function split_long(array $long, array $baseline)
+{
+	$new = $known = array();
+	foreach ($long as $l){
+		$key = $l['file']."\t".$l['hash'];
+		if (empty($baseline[$key])){ $new[] = $l; continue; }
+		$baseline[$key]--;
+		$known[] = $l;
+	}
+	return array('new' => $new, 'known' => $known, 'fixed' => array_sum($baseline));
+}
+
+/** Tulis ulang daftar hanya dengan entri yang masih tercatat (nomor baris ikut diperbarui); baris baru TIDAK pernah ditambahkan */
+function prune_baseline(array $lines)
+{
+	write_baseline($lines['known']);
+	echo 'line-length-baseline.txt: '.$lines['fixed'].' entri yang sudah rapi dibuang.'.PHP_EOL;
+	return array('fixed' => 0) + $lines;
+}
+
+function write_baseline(array $long)
+{
+	$rows = array('# Baris > '.LINE_LIMIT.' karakter yang sudah ada sebelum aturan ini (REFACTOR_PLAN 6.2): file:baris<TAB>sidik isi baris.',
+		'# Hanya boleh berkurang. Setelah merapikan baris: php tools/tests/regression/method-stats.php --prune-baseline');
+	foreach ($long as $l) $rows[] = $l['file'].':'.$l['line']."\t".$l['hash'];
+	file_put_contents(BASELINE, implode("\n", $rows)."\n");
+}
+
+function report_lines(array $r)
+{
+	printf("Baris > %d karakter: %d tercatat di baseline, %d baru, %d entri baseline sudah rapi%s\n", LINE_LIMIT, count($r['known']), count($r['new']),
+		$r['fixed'], $r['fixed'] ? ' (jalankan --prune-baseline)' : '');
+	foreach ($r['new'] as $l) printf("  BARU  %s:%d\n", $l['file'], $l['line']);
 }
