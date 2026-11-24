@@ -33,7 +33,7 @@ class Request_letter {
 		$source = array($this->CI->signature, $embed ? 'data_uri' : 'url');
 		$images = array();
 		foreach ($letter['approvals'] as $step => $approval){
-			$images[$step] = $approval['keputusan'] === 'Disetujui' ? call_user_func($source, $approval['ttd_file']) : NULL;
+			$images[$step] = $approval['keputusan'] === Stock_request_model::APPROVED ? call_user_func($source, $approval['ttd_file']) : NULL;
 		}
 		$images['BA']   = call_user_func($source, $letter['ttd_pemohon_file']);
 		return $images;
@@ -88,7 +88,7 @@ class Request_letter {
 	/** Surat yang baru selesai disetujui → email ke distributor (Produk Jual) / pabrik-gudang (Tester & Sample); selain itu NULL */
 	public function send_if_done(array $letter, $user_id)
 	{
-		return $letter['status'] === 'Disetujui' ? $this->send_email($letter, $user_id) : NULL;
+		return $letter['status'] === Stock_request_model::APPROVED ? $this->send_email($letter, $user_id) : NULL;
 	}
 
 	/** @return string penerima menurut jalur surat, untuk teks di halaman */

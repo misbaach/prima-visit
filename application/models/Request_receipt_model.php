@@ -83,7 +83,7 @@ class Request_receipt_model extends MY_Model {
 	{
 		$this->db->select('id, nomor, store_id, status, diterima_pada')->where('id', (int) $id);
 		$request = $this->_get_for_update('stock_requests');
-		if ( ! $request || $request['status'] !== 'Disetujui') throw new Domain_exception('Hanya surat yang sudah disetujui yang bisa dicatat diterima.', array(), array(), 409);
+		if ( ! $request || $request['status'] !== Stock_request_model::APPROVED) throw new Domain_exception('Hanya surat yang sudah disetujui yang bisa dicatat diterima.', array(), array(), 409);
 		if ($request['diterima_pada']) throw new Domain_exception('Kiriman surat '.$request['nomor'].' sudah dicatat diterima sebelumnya.', array(), array(), 409);
 		return array('id' => (int) $request['id'], 'nomor' => $request['nomor'], 'store_id' => (int) $request['store_id']);
 	}

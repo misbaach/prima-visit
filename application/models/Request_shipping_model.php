@@ -19,7 +19,7 @@ class Request_shipping_model extends MY_Model {
 	/** Surat ini wajib memilih cara kirim bila disetujui di tahap ini (Tester & Sample, tahap terakhir) */
 	public static function required(array $request, array $decision)
 	{
-		return $decision['keputusan'] === 'Disetujui' && $request['jalur'] === 'standar' && Request_approval_model::next_step($request['jalur'], $request['tahap']) === NULL;
+		return $decision['keputusan'] === Stock_request_model::APPROVED && $request['jalur'] === 'standar' && Request_approval_model::next_step($request['jalur'], $request['tahap']) === NULL;
 	}
 
 	/**
@@ -59,7 +59,7 @@ class Request_shipping_model extends MY_Model {
 		$data = $this->courier($input);
 		$this->db->select('id, nomor, status, cara_kirim, no_resi, diterima_pada')->where('id', (int) $id);
 		$r = $this->db->get('stock_requests')->row_array();
-		if ( ! $r || $r['status'] !== 'Disetujui' || $r['cara_kirim'] !== 'Ekspedisi' || $r['diterima_pada']) throw new Domain_exception('Ekspedisi & no. resi hanya bisa diisi untuk kiriman ekspedisi yang belum diterima.', array(), array(), 409);
+		if ( ! $r || $r['status'] !== Stock_request_model::APPROVED || $r['cara_kirim'] !== 'Ekspedisi' || $r['diterima_pada']) throw new Domain_exception('Ekspedisi & no. resi hanya bisa diisi untuk kiriman ekspedisi yang belum diterima.', array(), array(), 409);
 		$resi_baru = $data['no_resi'] && $data['no_resi'] !== $r['no_resi'];   // notifikasi BA "no. resi diisi" (migrasi 055)
 		$this->db->where('id', (int) $id)->update('stock_requests', $data + ($resi_baru ? array('resi_diisi_pada' => date('Y-m-d H:i:s')) : array()));
 		return array('nomor' => $r['nomor']) + $data;

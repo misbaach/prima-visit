@@ -21,7 +21,7 @@ class Request_policy {
 	/** Nama ekspedisi & no. resi diisi / diubah selama kiriman ekspedisi belum diterima */
 	public function can_edit_resi(array $request, array $perms)
 	{
-		$open = $request['status'] === 'Disetujui' && $request['cara_kirim'] === 'Ekspedisi' && ! $request['diterima_pada'];
+		$open = $request['status'] === Stock_request_model::APPROVED && $request['cara_kirim'] === 'Ekspedisi' && ! $request['diterima_pada'];
 		return $open && in_array('permohonan.approve_mr', $perms, TRUE);
 	}
 
@@ -31,7 +31,7 @@ class Request_policy {
 	 */
 	public function can_receive(array $request, array $user, array $perms)
 	{
-		if ($request['status'] !== 'Disetujui' || $request['diterima_pada']) return FALSE;
+		if ($request['status'] !== Stock_request_model::APPROVED || $request['diterima_pada']) return FALSE;
 		$tl = $request['jalur'] === 'standar' && in_array('permohonan.approve', $perms, TRUE);
 		return $request['ba_id'] === (int) $user['id'] || in_array('permohonan.receive_any', $perms, TRUE) || $tl;
 	}
@@ -39,7 +39,7 @@ class Request_policy {
 	/** Saat surat menunggu Manager Retail: BA pemohon, Team Leader, atau Admin boleh mengirim link TTD ke MR */
 	public function can_link(array $request, array $user, array $perms)
 	{
-		$step = $request['status'] === 'Menunggu' && $request['tahap'] === 'MR';   // = Approval_link_model::STEP (model belum dimuat)
+		$step = $request['status'] === Stock_request_model::PENDING && $request['tahap'] === 'MR';   // = Approval_link_model::STEP (model belum dimuat)
 		return $step && ($request['ba_id'] === (int) $user['id'] || in_array('permohonan.approve', $perms, TRUE));
 	}
 }

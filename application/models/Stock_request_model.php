@@ -11,7 +11,10 @@ class Stock_request_model extends MY_Model {
 
 	const MAX_ITEMS = 50;
 	const MAX_QTY   = 9999;
-	const STATUSES = array('Menunggu', 'Disetujui', 'Ditolak');
+	const PENDING  = 'Menunggu';
+	const APPROVED = 'Disetujui';
+	const REJECTED = 'Ditolak';
+	const STATUSES = array(self::PENDING, self::APPROVED, self::REJECTED);
 	/** Lampiran wajib: field → judul. Surat manual bila ada Produk Jual; satu foto kondisi bila ada Sample (surat lama: juga Tester) */
 	const ATTACHMENTS = array('lampiran_surat' => 'Foto surat permohonan manual', 'lampiran_kondisi' => 'Foto kondisi sample', 'foto_terima' => 'Foto kiriman diterima');
 	const ATTACHMENT_KINDS = array('surat' => 'lampiran_surat', 'kondisi' => 'lampiran_kondisi', 'terima' => 'foto_terima');
@@ -118,7 +121,7 @@ class Stock_request_model extends MY_Model {
 		$where = array('store_id' => (int) $store_id, 'produk_id' => (int) $produk_id);
 		if ($this->db->where($where)->count_all_results('tester_conditions')) return TRUE;
 		return $this->db->from('stock_requests r')->join('stock_request_items i', 'i.request_id = r.id')
-			->where(array('r.store_id' => (int) $store_id, 'i.produk_id' => (int) $produk_id, 'r.status' => 'Disetujui'))->count_all_results() > 0;
+			->where(array('r.store_id' => (int) $store_id, 'i.produk_id' => (int) $produk_id, 'r.status' => self::APPROVED))->count_all_results() > 0;
 	}
 
 	/** Lampiran yang ada pada surat → [jenis, judul, url] (+ foto wadah tester lama per item, + foto kiriman surat asal untuk surat susulan); surat lama tanpa lampiran → array kosong */
@@ -204,7 +207,7 @@ class Stock_request_model extends MY_Model {
 		$this->db->insert('stock_requests', array(
 			'ba_id' => (int) $ba['id'], 'store_id' => (int) $store['id'], 'keperluan' => trim($letter['keperluan']), 'ttd_pemohon_file' => $ba['tanda_tangan_url'],
 			'lampiran_surat' => isset($letter['lampiran_surat']) ? $letter['lampiran_surat'] : NULL, 'lampiran_kondisi' => isset($letter['lampiran_kondisi']) ? $letter['lampiran_kondisi'] : NULL,
-			'jalur' => $letter['jalur'], 'tanpa_tl' => (int) ($letter['tahap'] !== 'TL'), 'status' => 'Menunggu', 'tahap' => $letter['tahap'],
+			'jalur' => $letter['jalur'], 'tanpa_tl' => (int) ($letter['tahap'] !== 'TL'), 'status' => self::PENDING, 'tahap' => $letter['tahap'],
 			'dibuat_pada' => date('Y-m-d H:i:s'),
 		));
 		$id = (int) $this->db->insert_id();
@@ -220,8 +223,8 @@ class Stock_request_model extends MY_Model {
 		$this->_base($query = $this->_query($query));
 		$this->db->select('r.*, u.nama_lengkap AS ba_nama, s.nama_toko, c.nama_kota, d.nama_lengkap AS pemutus')->join('users d', 'd.id = r.diputuskan_oleh', 'left')
 			->select('(SELECT a.nomor FROM stock_requests a WHERE a.id = r.surat_asal_id) AS nomor_asal, (SELECT b.nomor FROM stock_requests b WHERE b.surat_asal_id = r.id) AS nomor_susulan', FALSE);
-		if ($query['actions']) $this->db->select("(r.status = 'Menunggu' AND r.tahap IN (".$this->_sql_list($query['actions']).')) AS perlu_aksi', FALSE);
-		$rows   = $this->db->order_by("FIELD(r.status, 'Menunggu', 'Disetujui', 'Ditolak'), r.dibuat_pada DESC, r.id DESC", '', FALSE)->limit($query['limit'], $query['offset'])->get()->result_array();
+		if ($query['actions']) $this->db->select("(r.status = '".self::PENDING."' AND r.tahap IN (".$this->_sql_list($query['actions']).')) AS perlu_aksi', FALSE);
+		$rows   = $this->db->order_by("FIELD(r.status, '".implode("', '", self::STATUSES)."'), r.dibuat_pada DESC, r.id DESC", '', FALSE)->limit($query['limit'], $query['offset'])->get()->result_array();
 		list($totals, $photos) = array($this->_item_totals($ids = array_column($rows, 'id')), $this->_item_photos($ids));   // foto wadah tester lama → modal lampiran
 		return array_map(function ($r) use ($totals, $photos) {
 			return array_merge($r, isset($totals[$r['id']]) ? $totals[$r['id']] : array('n_item' => 0, 'total_qty' => 0), array('label' => Request_approval_model::status_label($r), 'perlu_aksi' => ! empty($r['perlu_aksi']),
@@ -317,7 +320,7 @@ class Stock_request_model extends MY_Model {
 			$this->db->where('r.status', $status);
 			return;
 		}
-		$this->db->where('r.status', 'Menunggu')->where_in('r.tahap', $actions ?: array('-'));
+		$this->db->where('r.status', self::PENDING)->where_in('r.tahap', $actions ?: array('-'));
 	}
 
 	protected function _sql_list(array $values)
@@ -393,7 +396,7 @@ class Stock_request_model extends MY_Model {
 	/** Surat milik BA yang sudah disetujui & kirimannya belum dicatat diterima (notifikasi & badge BA) */
 	public function count_unreceived($ba_id)
 	{
-		return $this->db->where(array('ba_id' => (int) $ba_id, 'status' => 'Disetujui'))->where('diterima_pada IS NULL', NULL, FALSE)->count_all_results('stock_requests');
+		return $this->db->where(array('ba_id' => (int) $ba_id, 'status' => self::APPROVED))->where('diterima_pada IS NULL', NULL, FALSE)->count_all_results('stock_requests');
 	}
 
 	public function count_waiting(array $actions)
@@ -407,14 +410,14 @@ class Stock_request_model extends MY_Model {
 	{
 		return $this->db->select('r.id, r.nomor, r.status, r.alasan_penolakan, r.diputuskan_pada AS waktu, d.nama_lengkap AS pemutus')
 			->from('stock_requests r')->join('users d', 'd.id = r.diputuskan_oleh', 'left')
-			->where('r.ba_id', (int) $ba_id)->where('r.status !=', 'Menunggu')
+			->where('r.ba_id', (int) $ba_id)->where('r.status !=', self::PENDING)
 			->where('r.diputuskan_pada >=', date('Y-m-d H:i:s', strtotime('-'.(int) $days.' days')))
 			->order_by('r.diputuskan_pada DESC, r.id DESC')->limit($limit)->get()->result_array();
 	}
 
 	protected function _waiting(array $actions)
 	{
-		$this->db->from('stock_requests r')->join('stores s', 's.id = r.store_id')->where('r.status', 'Menunggu');
+		$this->db->from('stock_requests r')->join('stores s', 's.id = r.store_id')->where('r.status', self::PENDING);
 		$this->db->where_in('r.tahap', $actions);
 		$this->where_kota('s.kota_id');
 	}
