@@ -7,8 +7,19 @@ class Master_model extends MY_Model {
 	const DELETE_BLOCKERS = array(
 		'cities'    => array(array('stores', 'kota_id', 'toko'), array('users', 'kota_id', 'pengguna')),
 		'retailers' => array(array('stores', 'retailer_id', 'toko')),
-		'stores'    => array(array('visits', 'store_id', 'LogBook'), array('customers', 'bergabung_store_id', 'customer'), array('stock_movements', 'store_id', 'riwayat stok'), array('stock_requests', 'store_id', 'surat permohonan'), array('tl_visits', 'store_id', 'kunjungan Team Leader')),
-		'products'  => array(array('logbook_items', 'produk_id', 'item LogBook'), array('stock_movements', 'produk_id', 'riwayat stok'), array('stock_request_items', 'produk_id', 'surat permohonan'), array('skin_analysis_products', 'produk_id', 'analisis kulit')),
+		'stores'    => array(
+			array('visits', 'store_id', 'LogBook'),
+			array('customers', 'bergabung_store_id', 'customer'),
+			array('stock_movements', 'store_id', 'riwayat stok'),
+			array('stock_requests', 'store_id', 'surat permohonan'),
+			array('tl_visits', 'store_id', 'kunjungan Team Leader'),
+		),
+		'products'  => array(
+			array('logbook_items', 'produk_id', 'item LogBook'),
+			array('stock_movements', 'produk_id', 'riwayat stok'),
+			array('stock_request_items', 'produk_id', 'surat permohonan'),
+			array('skin_analysis_products', 'produk_id', 'analisis kulit'),
+		),
 	);
 
 	public function cities()
@@ -27,8 +38,10 @@ class Master_model extends MY_Model {
 
 	public function save_city($id, array $data)
 	{
-		$emails = preg_split('/[\s,;]+/', isset($data['email_distributor']) ? (string) $data['email_distributor'] : '', -1, PREG_SPLIT_NO_EMPTY);
-		return $this->_save('cities', $id, array('nama_kota' => trim($data['nama_kota']), 'kode_kota' => strtoupper(trim($data['kode_kota'])),
+		$raw    = isset($data['email_distributor']) ? (string) $data['email_distributor'] : '';
+		$emails = preg_split('/[\s,;]+/', $raw, -1, PREG_SPLIT_NO_EMPTY);
+		return $this->_save('cities', $id, array(
+			'nama_kota' => trim($data['nama_kota']), 'kode_kota' => strtoupper(trim($data['kode_kota'])),
 			'provinsi_kode' => ! empty($data['provinsi_kode']) ? (string) $data['provinsi_kode'] : NULL,
 			'email_distributor' => $emails ? implode(', ', array_unique($emails)) : NULL));
 	}
@@ -47,7 +60,8 @@ class Master_model extends MY_Model {
 
 	public function save_retailer($id, array $data)
 	{
-		return $this->_save('retailers', $id, array('nama_retailer' => trim($data['nama_retailer']), 'status_aktif' => empty($data['status_aktif']) ? 0 : 1));
+		return $this->_save('retailers', $id,
+			array('nama_retailer' => trim($data['nama_retailer']), 'status_aktif' => empty($data['status_aktif']) ? 0 : 1));
 	}
 
 	public function stores($active_only = FALSE, $kota_id = NULL)
@@ -65,7 +79,8 @@ class Master_model extends MY_Model {
 
 	protected function _stores_query($active_only, $kota_id)
 	{
-		$this->db->select('s.*, c.nama_kota, r.nama_retailer')->from('stores s')->join('cities c', 'c.id = s.kota_id')->join('retailers r', 'r.id = s.retailer_id');
+		$this->db->select('s.*, c.nama_kota, r.nama_retailer')->from('stores s')
+			->join('cities c', 'c.id = s.kota_id')->join('retailers r', 'r.id = s.retailer_id');
 		if ($active_only) $this->db->where('s.status_aktif', 1);
 		if ($kota_id) $this->db->where('s.kota_id', (int) $kota_id);
 		return $this->where_kota('s.kota_id');
@@ -123,7 +138,8 @@ class Master_model extends MY_Model {
 	{
 		foreach (self::DELETE_BLOCKERS[$table] as list($user_table, $column, $label)){
 			$count = $this->db->where($column, (int) $id)->count_all_results($user_table);
-			if ($count > 0) return 'Masih dipakai '.$count.' '.$label.'. '.($table === 'cities' ? 'Pindahkan datanya terlebih dahulu.' : 'Nonaktifkan saja agar riwayat tetap utuh.');
+			$advice = $table === 'cities' ? 'Pindahkan datanya terlebih dahulu.' : 'Nonaktifkan saja agar riwayat tetap utuh.';
+			if ($count > 0) return 'Masih dipakai '.$count.' '.$label.'. '.$advice;
 		}
 		return NULL;
 	}

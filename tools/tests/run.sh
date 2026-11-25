@@ -7,7 +7,7 @@
 #                                              bandingkan kondisi sekarang dengan baseline (hari yang sama)
 #   bash tools/tests/run.sh js                 cek error JS & pelanggaran CSP di browser
 #   bash tools/tests/run.sh audit              E2E sambil merekam log MySQL → cari UPDATE/DELETE tanpa WHERE
-#   bash tools/tests/run.sh methods            cek konvensi panjang method (≤ 10 baris)
+#   bash tools/tests/run.sh methods            cek konvensi: method ≤ 15 baris, baris ≤ 140 karakter (lihat regression/method-stats.php)
 #   bash tools/tests/run.sh unit               unit test PHP murni tanpa database (tools/tests/unit/*.php)
 #   bash tools/tests/run.sh ui-audit           audit UI semua halaman × peran × ukuran layar (±8 menit) → tools/tests/.out/ui-audit.json
 #   bash tools/tests/run.sh perf               ukur kecepatan semua halaman per role (server uji) → tools/tests/perf/hasil/

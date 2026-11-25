@@ -66,7 +66,7 @@ class Logbook extends MY_Controller {
 		$this->require_perm('logbook.create');
 		$this->require_post();
 		$input  = array_merge($this->input->post(), $this->customer_model->locked_input(input_str($this->input->post('no_hp'))));   // customer lama: profil terkunci (fitur 6)
-		if ( ! $this->validate($this->_form_rules(), $input)) return;
+		if ( ! $this->validate(array_merge($this->_customer_rules(), $this->_address_rules(), $this->_visit_rules()), $input)) return;
 		$items  = $this->input->post('items');
 		$result = $this->_create_with_photo($input, is_array($items) ? $items : array());
 		$this->json_ok('LogBook '.nama_besar($input['nama_customer']).' tersimpan.', $result);
@@ -147,11 +147,6 @@ class Logbook extends MY_Controller {
 	{
 		$keys = array('store_id', 'no_hp', 'nama_customer', 'jam_kunjungan', 'topik_edukasi', 'tanggal_follow_up', 'catatan_follow_up');
 		return array_merge(array_fill_keys($keys, NULL), array_intersect_key($input, array_flip($keys))) + array('profile' => Customer_model::profile($input));
-	}
-
-	protected function _form_rules()
-	{
-		return array_merge($this->_customer_rules(), $this->_address_rules(), $this->_visit_rules());
 	}
 
 	protected function _customer_rules()
