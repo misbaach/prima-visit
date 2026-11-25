@@ -227,6 +227,11 @@ Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja
 - Jalur "Data terlalu banyak" (belum dicakup E2E) diuji sekali dengan `PF_EXPORT_MAX=1`: kembali ke halaman asal dengan pesan, jejak ekspor `ditolak = 1`.
 - `MY_Controller`: 508 → 347 baris. Target ≤ 250 **belum tercapai**: sisanya adalah bagian yang menurut 5.3 tetap di sini (auth/sesi, wilayah, toko hari ini, izin, validasi + callback, JSON, `send_photo`). Pemangkasan lebih lanjut butuh keputusan baru, bukan bagian langkah ini.
 - Commit: Exporter (`5a9d559`) lalu Layout, `compare` bersih setelah masing-masing.
+- **Lanjutan 25 Nov 2026 (branch `refactor/5b-session-guard`, pemilik repo memilih "pangkas lagi"):** `MY_Controller` 347 → **252** baris.
+  - `Session_guard` (baru): `user()` (sesi + versi sesi fail-closed + "ingat saya"), `enforce_password_change()`, `require_today_store()`, `current_path()`. Penolakan tamu **tetap** di `MY_Controller::_reject_guest()` karena `Tanda_tangan` menimpanya (401 teks); `_json_exit()` & `_exit_if_ajax()` jadi publik (awalan `_` = bukan URL) supaya dipakai Session_guard.
+  - `Field_rules` (baru): `valid_phone` & `valid_birth_date` sebagai *named callable* form_validation (dulu callback `_valid_*` di controller); pesan galat dicek sama persis di LogBook & Data Customer.
+  - `send_photo` → `Image_store::send()`.
+  - Target ≤ 250 meleset 2 baris; sisanya inti yang menurut 5.3 tetap di sini.
 
 **Commit:** satu commit per class yang diekstrak. `compare` harus bersih setelah setiap commit.
 

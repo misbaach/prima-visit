@@ -145,9 +145,10 @@ Konfigurasi aplikasi lain di `application/config/`:
 application/
   config/        konfigurasi (lihat tabel di atas)
   controllers/   satu controller per menu — tipis: input, permission, panggil model, render/JSON
-  core/          MY_Controller (login, permission, wilayah, JSON, validasi; render & ekspor didelegasikan), MY_Model (batas wilayah, transaksi), Domain_exception
+  core/          MY_Controller (permission, wilayah, JSON, validasi; login, render & ekspor didelegasikan), MY_Model (batas wilayah, transaksi), Domain_exception
   models/        aturan bisnis & query; models/master/ = entitas Data Master (kota, retailer, toko, produk, BA)
-  libraries/     Layout (kerangka halaman, menu, jejak navigasi), Exporter (ekspor Excel + jejak ekspor), Xlsx_stream (penulis .xlsx),
+  libraries/     Session_guard (login, versi sesi, wajib ganti sandi, toko hari ini), Field_rules (aturan validasi bersama),
+                 Layout (kerangka halaman, menu, jejak navigasi), Exporter (ekspor Excel + jejak ekspor), Xlsx_stream (penulis .xlsx),
                  Image_store (induk Signature / Skin_photo / Photo_upload), Request_letter (HTML/PDF/email surat),
                  Request_timeline (timeline detail surat), Remember ("Ingat saya"), Dummy_data (data demo untuk database uji)
   helpers/       ui_helper (komponen UI_*, icon(), status_badge(), page_header(), …), format_helper (tanggal, rupiah, HP)
