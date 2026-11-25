@@ -152,7 +152,7 @@ application/
                  Request_timeline (timeline detail surat), Remember ("Ingat saya"), Dummy_data (data demo untuk database uji)
   helpers/       ui_helper (komponen UI_*, icon(), status_badge(), page_header(), …), format_helper (tanggal, rupiah, HP)
   hooks/         Security_headers (CSP & header), Error_page (halaman 500 ramah di produksi)
-  migrations/    001–039, berurutan; versi aktif di config/migration.php
+  migrations/    berkas bernomor urut (001_…, 002_…); versi aktif di config/migration.php
   views/         HTML + PHP (tanpa JavaScript inline)
 assets/
   css/app.css    hasil build Tailwind (di-commit; server tidak menjalankan Node)
