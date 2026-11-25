@@ -4,7 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * Toko hari ini BA (tabel daily_stores, migrasi 040): dipilih saat pertama membuka aplikasi tiap hari
- * (MY_Controller::_require_today_store → halaman toko-hari-ini), lalu dipakai otomatis di LogBook, Stok, Permohonan &
+ * (Session_guard::require_today_store → halaman toko-hari-ini), lalu dipakai otomatis di LogBook, Stok, Permohonan &
  * Analisis Kulit. Berganti hari = harus memilih lagi; boleh ganti toko di tengah hari. Team Leader tidak memilih toko:
  * posisinya dari Kunjungan TL (Tl_visit_model::today_store_id / today_overview).
  * @property Master_model $master_model

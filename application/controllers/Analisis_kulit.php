@@ -105,7 +105,7 @@ class Analisis_kulit extends MY_Controller {
 		$this->load->library('skin_photo');
 		$path = $this->skin_photo->path($this->skin_analysis_model->photo_of($id, $metrik, $this->_scope()));
 		if ( ! $path) return $this->_not_found();
-		$this->send_photo($path);
+		$this->skin_photo->send($path);
 	}
 
 	public function cari_customer()
@@ -260,11 +260,12 @@ class Analisis_kulit extends MY_Controller {
 
 	protected function _customer_rules()
 	{
+		$this->load->library('field_rules');
 		return array(
-			'no_hp'         => array('Nomor HP', 'trim|required|max_length[25]|callback__valid_phone'),
+			'no_hp'         => array('Nomor HP', array('trim', 'required', 'max_length[25]', $this->field_rules->rule('valid_phone'))),
 			'nama_customer' => array('Nama customer', 'trim|required|max_length[150]'),
 			'gender'        => array('Gender', 'required|in_list['.implode(',', Customer_model::GENDERS).']'),
-			'tanggal_lahir' => array('Tanggal lahir', 'callback__valid_birth_date'),
+			'tanggal_lahir' => array('Tanggal lahir', array($this->field_rules->rule('valid_birth_date'))),
 			'tipe_kulit'    => array('Tipe kulit', 'in_list['.implode(',', Customer_model::SKIN_TYPES).']'),
 			'persetujuan'   => array('Persetujuan customer', 'callback__consent'),
 		);

@@ -61,11 +61,12 @@ class Customer extends MY_Controller {
 
 	protected function _edit_rules()
 	{
+		$this->load->library('field_rules');
 		return array(
 			'nama_customer'  => array('Nama customer', 'trim|required|max_length[150]'),
-			'no_hp'          => array('Nomor HP', 'trim|required|max_length[25]|callback__valid_phone'),
+			'no_hp'          => array('Nomor HP', array('trim', 'required', 'max_length[25]', $this->field_rules->rule('valid_phone'))),
 			'gender'         => array('Gender', 'in_list['.implode(',', Customer_model::GENDERS).']'),
-			'tanggal_lahir'  => array('Tanggal lahir', 'callback__valid_birth_date'),
+			'tanggal_lahir'  => array('Tanggal lahir', array($this->field_rules->rule('valid_birth_date'))),
 			'alamat'         => array('Detail alamat', 'trim|max_length[255]'),
 			'kecamatan_kode' => array('Kecamatan', 'callback__valid_district_or_empty'),
 		);

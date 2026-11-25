@@ -25,7 +25,8 @@ class Password_model extends MY_Model {
 	/** @param bool $must_change TRUE */
 	public function set($user_id, $plain, $must_change = FALSE)
 	{
-		$this->db->set('sesi_versi', 'sesi_versi + 1', FALSE)   // sesi di perangkat lain keluar (MY_Controller::_same_session_version, migrasi 058)
+		// sesi di perangkat lain keluar (Session_guard::_same_session_version, migrasi 058)
+		$this->db->set('sesi_versi', 'sesi_versi + 1', FALSE)
 			->where('id', (int) $user_id)->update('users', array('kata_sandi' => password_hash($plain, PASSWORD_DEFAULT), 'wajib_ganti_sandi' => $must_change ? 1 : 0));
 	}
 

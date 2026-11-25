@@ -4,7 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * Pilih toko hari ini (BA; Team Leader tidak memilih — posisinya dari Kunjungan TL). Halaman ini terbuka otomatis saat pertama membuka aplikasi tiap hari
- * (MY_Controller::_require_today_store) dan lewat chip "Toko hari ini" di header untuk ganti toko di tengah hari.
+ * (Session_guard::require_today_store) dan lewat chip "Toko hari ini" di header untuk ganti toko di tengah hari.
  * @property Daily_store_model $daily_store_model
  * @property Visit_model       $visit_model
  */

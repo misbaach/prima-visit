@@ -128,7 +128,7 @@ class Permohonan extends MY_Controller {
 		$this->load->library('photo_upload');
 		$file = $this->photo_upload->path($this->stock_request_model->attachment_path($request['id'], $kind));   // surat / kondisi / tester<id item>
 		if ( ! $file) return $this->_not_found();
-		$this->send_photo($file);
+		$this->photo_upload->send($file);
 	}
 
 	public function lihat($id = 0)

@@ -34,6 +34,17 @@ abstract class Image_store {
 		if ($file) @unlink($file);
 	}
 
+	/** Kirim foto WebP yang sudah lolos cek izin; isinya tidak pernah berubah → boleh disimpan lama di browser pengguna (private) */
+	public function send($file)
+	{
+		$CI   =& get_instance();
+		$etag = '"'.substr(sha1($file), 0, 16).'"';
+		array_map('header_remove', array('Pragma', 'Expires'));   // bawaan session/hook keamanan; foto boleh di-cache
+		$CI->output->set_header('Cache-Control: private, max-age=2592000, immutable')->set_header('ETag: '.$etag);
+		if ($CI->input->server('HTTP_IF_NONE_MATCH') === $etag) return $CI->output->set_status_header(304);
+		$CI->output->set_header('Content-Type: image/webp')->set_output(file_get_contents($file));
+	}
+
 	protected function _pattern()
 	{
 		return static::PATH_PATTERN;

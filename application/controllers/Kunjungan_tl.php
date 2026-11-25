@@ -86,7 +86,7 @@ class Kunjungan_tl extends MY_Controller {
 		$path  = $this->db->select('foto')->get_where('tl_visit_sections', $where)->row('foto');
 		$file = $this->photo_upload->path($path);
 		if ( ! $file) return $this->_not_found();
-		$this->send_photo($file);
+		$this->photo_upload->send($file);
 	}
 
 	public function pantau()

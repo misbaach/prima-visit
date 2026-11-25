@@ -23,7 +23,7 @@ class Foto_produk extends MY_Controller {
 	{
 		$file = $this->photo_upload->path($this->product_photo_model->path_of($id));
 		if ( ! $file) return $this->_not_found();
-		$this->send_photo($file);
+		$this->photo_upload->send($file);
 	}
 
 	/** POST foto-produk/simpan/<id> — field foto */

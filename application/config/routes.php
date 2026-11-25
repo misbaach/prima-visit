@@ -69,6 +69,6 @@ $route['laporan/kiriman']        = 'kiriman/index';     // Laporan Kiriman (MR &
 $route['laporan/kiriman/export'] = 'kiriman/export';
 $route['analisis-kulit']        = 'analisis_kulit/index';
 $route['analisis-kulit/(.+)']   = 'analisis_kulit/$1';
-// Toko hari ini BA (wajib dipilih sekali per hari, MY_Controller::_require_today_store)
+// Toko hari ini BA (wajib dipilih sekali per hari, Session_guard::require_today_store)
 $route['toko-hari-ini']        = 'toko_hari_ini/index';
 $route['toko-hari-ini/(.+)']   = 'toko_hari_ini/$1';
