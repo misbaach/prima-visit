@@ -19,11 +19,14 @@ const D = env.FIXTURES + '/';
   const api = env.api;
   const notifText = async p => (await p.locator('#notif-menu').textContent()).replace(/\s+/g, ' ');
   const req = id => sql(`SELECT CONCAT(status,'|',IFNULL(tahap,'-')) FROM stock_requests WHERE id=${id}`);
+  /** Tunggu respons POST dari server (bukan jeda tetap): saat respons tiba, keputusan sudah tersimpan di database */
+  const posted = (p, path) => p.waitForResponse(r => r.request().method() === 'POST' && r.url().includes(path));
   const approveUi = async (p, id) => {
     await p.goto(B + '/permohonan/lihat/' + id);
     if (await p.locator('[data-periksa-check]').count()) await p.check('[data-periksa-check]');
-    await p.click('[data-approve]'); await p.click('[data-confirm-accept]');
-    await p.waitForLoadState('networkidle'); await p.waitForTimeout(700);
+    await p.click('[data-approve]');
+    await Promise.all([posted(p, '/permohonan/setujui/'), p.click('[data-confirm-accept]')]);
+    await p.waitForLoadState('networkidle');
   };
   const outboxBefore = fs.existsSync(env.OUTBOX) ? fs.readdirSync(env.OUTBOX) : [];
 
@@ -53,7 +56,7 @@ const D = env.FIXTURES + '/';
   ok(await ayu.isVisible('[data-attach="lampiran_surat"]') && await ayu.isVisible('[data-attach="lampiran_kondisi"]') && await ayu.isVisible('[data-group="Tester"] [data-tester-photo]'),
     'Ada Produk Jual + Sample + Tester: foto surat, foto kondisi sample & foto wadah tester lama wajib tampil');
   await ayu.click('button[type=submit]');
-  await ayu.waitForTimeout(400);
+  await ayu.waitForFunction(() => document.querySelectorAll('[data-attach] [data-field-error]').length === 3, null, { timeout: 5000 }).catch(() => {});
   ok(ayu.url().includes('/buat') && await ayu.locator('[data-attach] [data-field-error]').count() === 3, 'Tanpa lampiran: surat tidak terkirim, ketiga lampiran ditandai wajib');
   await ayu.setInputFiles('input[name=lampiran_surat]', D + 'ttd_uji.jpg');
   await ayu.setInputFiles('input[name=lampiran_kondisi]', D + 'ttd_uji.jpg');
@@ -186,8 +189,8 @@ const D = env.FIXTURES + '/';
   await sinta.goto(B + '/permohonan/lihat/' + rj);
   await sinta.click('[data-modal-open="#reject-modal"]');
   await sinta.fill('#rj-alasan', 'Stok tester pusat kosong, ajukan lagi bulan depan.');
-  await sinta.click('#reject-modal [data-modal-submit]');
-  await sinta.waitForLoadState('networkidle'); await sinta.waitForTimeout(700);
+  await Promise.all([posted(sinta, '/permohonan/tolak/'), sinta.click('#reject-modal [data-modal-submit]')]);
+  await sinta.waitForSelector('[data-alasan]', { timeout: 10000 }).catch(() => {});
   ok(req(rj) === 'Ditolak|-' && sql(`SELECT CONCAT(keputusan,'|',alasan) FROM stock_request_approvals WHERE request_id=${rj} AND tahap='MR'`) === 'Ditolak|Stok tester pusat kosong, ajukan lagi bulan depan.', 'MR menolak dengan alasan → surat berhenti (Ditolak)');
   ok((await sinta.textContent('[data-alasan]')).includes('Stok tester pusat kosong') && (await sinta.textContent('[data-surat]')).includes('DITOLAK oleh Sinta Maharani'), 'Alasan tampil di halaman & di surat');
   await ayu.goto(B + '/dashboard');
@@ -211,8 +214,9 @@ const D = env.FIXTURES + '/';
   await dewi.goto(B + '/akun/tanda_tangan'); await dewi.click('#tab-unggah');
   for (const [file, re, label] of [['ttd_palsu.png', /PNG atau JPG/, 'File bukan gambar ditolak'], ['ttd_kosong.png', /tidak terdeteksi/, 'Gambar kosong (tanpa coretan) ditolak']]) {
     await dewi.setInputFiles('#ttd-file', D + file);
-    await dewi.click('[data-ttd-form] button[type=submit]');
-    await dewi.waitForTimeout(900);
+    await Promise.all([posted(dewi, '/akun/simpan_ttd'), dewi.click('[data-ttd-form] button[type=submit]')]);
+    await dewi.waitForFunction(src => new RegExp(src).test((document.querySelector('[data-ttd-form] [data-field-error]') || {}).textContent || ''),
+      re.source, { timeout: 5000 }).catch(() => {});
     ok(re.test(await dewi.locator('[data-ttd-form] [data-field-error]').textContent().catch(() => '')) && sql('SELECT IFNULL(tanda_tangan_url,"NULL") FROM users WHERE id=3') === 'NULL', label);
   }
   await dewi.setInputFiles('#ttd-file', D + 'ttd_uji.jpg');
