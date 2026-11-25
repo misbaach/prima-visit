@@ -13,7 +13,7 @@ require_once __DIR__.'/Stock_request_model.php';   // konstanta status surat (DE
  */
 class Request_approval_model extends MY_Model {
 
-	const STEPS = array('standar' => array('TL', 'MR'), 'jual' => array('TL', 'MR'));
+	const STEPS = array('TL', 'MR');   // sama untuk jalur standar & jual (migrasi 045); kota tanpa TL: lihat steps_of()
 	const STEP_LABELS = array('TL' => 'Team Leader', 'MR' => 'Manager Retail');
 	const STEP_PERMS = array('TL' => 'permohonan.approve', 'MR' => 'permohonan.approve_mr');
 	const STEP_ROLES = array('TL' => 'tl', 'MR' => 'manager_retail');
@@ -32,8 +32,7 @@ class Request_approval_model extends MY_Model {
 
 	public static function steps_of(array $request)
 	{
-		$steps = self::STEPS[$request['jalur']];
-		return empty($request['tanpa_tl']) ? $steps : array_values(array_diff($steps, array('TL')));
+		return empty($request['tanpa_tl']) ? self::STEPS : array_values(array_diff(self::STEPS, array('TL')));
 	}
 
 	public static function reviews_attachments(array $request)
@@ -53,11 +52,10 @@ class Request_approval_model extends MY_Model {
 			->join('user_cities uc', 'uc.user_id = u.id')->where(array('ro.kode' => self::STEP_ROLES['TL'], 'u.status_aktif' => 1, 'uc.kota_id' => (int) $kota_id))->count_all_results() > 0;
 	}
 
-	public static function next_step($jalur, $step)
+	public static function next_step($step)
 	{
-		$steps = self::STEPS[$jalur];
-		$index = array_search($step, $steps, TRUE);
-		return isset($steps[$index + 1]) ? $steps[$index + 1] : NULL;
+		$index = array_search($step, self::STEPS, TRUE);
+		return isset(self::STEPS[$index + 1]) ? self::STEPS[$index + 1] : NULL;
 	}
 
 	/**
@@ -123,7 +121,7 @@ class Request_approval_model extends MY_Model {
 
 	protected function _advance(array $request, array $decision, $user_id)
 	{
-		$next = $decision['keputusan'] === Stock_request_model::APPROVED ? self::next_step($request['jalur'], $request['tahap']) : NULL;
+		$next = $decision['keputusan'] === Stock_request_model::APPROVED ? self::next_step($request['tahap']) : NULL;
 		$fields = $next === NULL ? $this->_closing_fields($decision, $user_id) : array('tahap' => $next);
 		$this->db->where('id', (int) $request['id'])->update('stock_requests', $fields);
 		return array('selesai' => $next === NULL, 'tahap_berikut' => $next);

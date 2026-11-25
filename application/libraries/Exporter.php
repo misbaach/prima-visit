@@ -31,6 +31,7 @@ class Exporter {
 	public function xlsx(array $x, array $rows)
 	{
 		$this->CI->load->library('xlsx_stream');
+		$this->_check_columns($x['header'], $rows);
 		$this->_log($x['title'], count($rows));
 		$this->CI->output->set_content_type(self::MIME)
 			->set_header('Content-Disposition: attachment; filename="'.self::file_name($x['file']).'"')
@@ -50,7 +51,7 @@ class Exporter {
 		$this->_start_download($x['file']);
 		$this->CI->load->library('xlsx_stream');
 		$this->CI->xlsx_stream->start($x['header'], $x['title'], function ($bytes) { echo $bytes; flush(); });
-		$this->_stream_rows($fetch);
+		$this->_stream_rows($x['header'], $fetch);
 		$this->CI->xlsx_stream->finish();
 		exit;   // file sudah terkirim utuh; jangan ada keluaran CodeIgniter sesudahnya
 	}
@@ -61,11 +62,27 @@ class Exporter {
 		return preg_replace('/[^A-Za-z0-9._-]/', '_', $name).'.xlsx';
 	}
 
-	protected function _stream_rows(callable $fetch)
+	protected function _stream_rows(array $header, callable $fetch)
 	{
 		for ($offset = 0; ($rows = $fetch(self::CHUNK, $offset)); $offset += self::CHUNK){
+			$this->_check_columns($header, $rows, $offset);
 			foreach ($rows as $row) $this->CI->xlsx_stream->add($row);
 			if (count($rows) < self::CHUNK) break;
+		}
+	}
+
+	/**
+	 * Jumlah kolom tiap baris harus sama dengan judulnya (F10: judul & isi ekspor ditulis sebagai dua array terpisah di controller).
+	 * Saat uji (env PF_EXPORT_STRICT, dipasang tools/tests/run.sh) ekspor gagal; di produksi cukup dicatat ke log, file tetap dikirim.
+	 */
+	protected function _check_columns(array $header, array $rows, $offset = 0)
+	{
+		foreach (array_values($rows) as $i => $row){
+			if (count($row) === count($header)) continue;
+			$message = 'Ekspor '.$this->context['jenis'].': baris '.($offset + $i + 1)
+				.' berisi '.count($row).' kolom, judulnya '.count($header).'.';
+			if (getenv('PF_EXPORT_STRICT')) throw new RuntimeException($message);
+			return log_message('error', $message);
 		}
 	}
 

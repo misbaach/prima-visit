@@ -285,13 +285,19 @@ Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja
 
 ## Langkah 9: Bersih-bersih (F10, F16, F17, F19, F21, N3, N4, N5) 🛑 D4
 
-- [ ] 9.1 **F10:** gabungkan `EXPORT_HEADER` dan `_export_row` menjadi satu definisi kolom `array('Label' => function ($row) { ... })` di 9 file (`Customer`, `Kiriman`, `Kunjungan_tl`, `Laporan`, `Permohonan`, `Logbook`, `Performa`, `Stok`, `models/master/Product_entity`). Kerjakan satu file per commit dan verifikasi dengan `exports.js`.
+- [x] 9.1 **F10:** gabungkan `EXPORT_HEADER` dan `_export_row` menjadi satu definisi kolom `array('Label' => function ($row) { ... })` di 9 file (`Customer`, `Kiriman`, `Kunjungan_tl`, `Laporan`, `Permohonan`, `Logbook`, `Performa`, `Stok`, `models/master/Product_entity`). Kerjakan satu file per commit dan verifikasi dengan `exports.js`.
 - [ ] ~~9.2~~ **Ditunda (D4: tetap diarsipkan sampai LineVu siap).** **F16 (sesuai D4):** hapus `tambah`, `simpan`, dan jalur impor di `Analisis_kulit`, beserta method model, view, dan JS yang hanya dipakai di sana. Pertahankan `index`, `lihat`, `foto`, `customer`, dan `hapus`. Tulis hash commit penghapusan di `docs/FITUR.md` supaya mudah dikembalikan.
-- [ ] 9.3 **F17:** `Request_approval_model::STEPS` jadi satu daftar `array('TL', 'MR')`, dan perbarui `steps_of()`/`next_step()`.
-- [ ] 9.4 **F19:** README "migrations 001–039" → hapus rentang angkanya.
+- [x] 9.3 **F17:** `Request_approval_model::STEPS` jadi satu daftar `array('TL', 'MR')`, dan perbarui `steps_of()`/`next_step()`.
+- [x] 9.4 **F19:** README "migrations 001–039" → hapus rentang angkanya.
 - [x] 9.5 **N3:** di `config/database.php`, akun migrasi hanya dipakai saat `$_SERVER['argv']` memanggil `migrate`, jadi `Cron` memakai akun web (DML).
 - [x] 9.6 **N4 + N5:** di `config/config.php`, host lokal/LAN hanya diterima bila `ENVIRONMENT === 'development'`. Default `ufienterprise.com` dihapus dari kode. Kalau `PF_APP_HOSTS` kosong di production, `base_url` memakai `localhost` dan aplikasi menulis `log_message('error', 'PF_APP_HOSTS belum diisi')`. Perbarui `docs/OPERASIONAL.md` bahwa `PF_APP_HOSTS` wajib diisi.
 - [x] 9.7 **F21:** isi `encryption_key` dari env `PF_ENCRYPTION_KEY` (boleh kosong selama library Encryption tidak dipakai), lalu dokumentasikan di `OPERASIONAL.md`.
+
+**Catatan pengerjaan (25 Nov 2026, branch `refactor/9-bersih-bersih`):**
+- 9.1 **diganti pengaman otomatis (keputusan pemilik repo):** definisi `'Label' => closure` untuk ekspor 14–26 kolom tidak muat aturan C1 (method ≤ 15 baris, baris ≤ 140 karakter; closure tidak bisa disimpan di konstanta), dan Laporan Penjualan / Permohonan tidak berbentuk satu baris data = satu baris Excel. Risiko F10 (judul & isi bergeser) ditutup di `Exporter::_check_columns()`: setiap baris harus berisi kolom sebanyak judulnya. Saat uji (`PF_EXPORT_STRICT=1` di `run.sh`) ekspor gagal; di produksi hanya dicatat ke log. Dibuktikan: 11 ekspor baseline lolos, sedangkan judul Performa & LogBook yang sengaja dikurangi satu langsung gagal di uji. Kode ekspor di 9 file tidak diubah.
+- 9.3: `STEPS` jadi `array('TL', 'MR')`; `next_step($step)` tanpa parameter `$jalur` (pemanggil di `Request_approval_model` & `Request_shipping_model` ikut diubah).
+- 9.4: README tidak lagi menyebut rentang nomor migrasi.
+- Langkah 9 selesai kecuali 9.2 (ditunda, D4). Seluruh rencana refactor selesai.
 
 ---
 

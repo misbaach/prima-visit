@@ -19,7 +19,8 @@ class Request_shipping_model extends MY_Model {
 	/** Surat ini wajib memilih cara kirim bila disetujui di tahap ini (Tester & Sample, tahap terakhir) */
 	public static function required(array $request, array $decision)
 	{
-		return $decision['keputusan'] === Stock_request_model::APPROVED && $request['jalur'] === 'standar' && Request_approval_model::next_step($request['jalur'], $request['tahap']) === NULL;
+		$last_step = Request_approval_model::next_step($request['tahap']) === NULL;
+		return $decision['keputusan'] === Stock_request_model::APPROVED && $request['jalur'] === 'standar' && $last_step;
 	}
 
 	/**
