@@ -220,7 +220,7 @@ class Permohonan extends MY_Controller {
 			'status'   => in_array($status, array_merge(Stock_request_model::STATUSES, array('aksi')), TRUE) ? $status : '',
 			'q'        => trim(input_str($this->input->get('q'))),
 			'scope_ba' => $this->_scope_ba(),
-			'actions'  => $this->_actions(),
+			'actions'  => Request_approval_model::steps_for($this->perms),
 		);
 	}
 
@@ -356,11 +356,6 @@ class Permohonan extends MY_Controller {
 		if ($verdict === Stock_request_model::REJECTED) return $letter.' ditolak. '.$request['ba_nama'].' mendapat notifikasi.';
 		if ($result['selesai']) return $letter.' disetujui — semua tahap selesai. '.$request['ba_nama'].' mendapat notifikasi.';
 		return $letter.' disetujui — lanjut ke '.Request_approval_model::STEP_LABELS[$result['tahap_berikut']].'.';
-	}
-
-	protected function _actions()
-	{
-		return Request_approval_model::steps_for($this->perms);
 	}
 
 	protected function _scope_ba()

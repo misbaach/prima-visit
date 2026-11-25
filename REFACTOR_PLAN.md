@@ -234,14 +234,21 @@ Urutan langkah di bawah (1–9) **tidak** sama dengan urutan kerja. Urutan kerja
 
 ## Langkah 6: Revisi aturan method dan rapikan baris panjang (F18, F6, F7)
 
-- [ ] 6.1 **F18 dulu:** bersihkan `composer.json`. Ubah `"php"` menjadi `">=7.4"` (minimum realistis untuk dompdf 3), lalu hapus script `test:coverage`, `post-install-cmd`, `post-update-cmd`, dan `mikey179/vfsstream`. Hapus juga `readme.rst` dan `license.txt` bawaan framework (pertahankan lisensi CodeIgniter di `system/`). Jalankan `composer validate`.
-- [ ] 6.2 **Ubah `tools/tests/regression/method-stats.php`:**
+- [x] 6.1 **F18 dulu:** bersihkan `composer.json`. Ubah `"php"` menjadi `">=7.4"` (minimum realistis untuk dompdf 3), lalu hapus script `test:coverage`, `post-install-cmd`, `post-update-cmd`, dan `mikey179/vfsstream`. Hapus juga `readme.rst` dan `license.txt` bawaan framework (pertahankan lisensi CodeIgniter di `system/`). Jalankan `composer validate`.
+- [x] 6.2 **Ubah `tools/tests/regression/method-stats.php`:**
   - maks. **15 baris** per method (dari sebelumnya 10);
   - maks. **140 karakter per baris** untuk file PHP di `application/` (di luar `views/`, `migrations/`, `config/`);
   - pelanggaran yang sudah ada dicatat di `tools/tests/regression/line-length-baseline.txt` (daftar `file:baris`). Pelanggaran **baru** membuat test gagal, sedangkan yang sudah tercatat cukup dilaporkan. Daftar ini hanya boleh berkurang.
-- [ ] 6.3 Rapikan baris panjang **per file, satu commit per file**. Mulai dari yang terburuk: `Kunjungan_tl.php:104`, `models/master/Product_entity.php` baris 81–86, `models/master/Ba_entity.php:51`, `Notification_feed_model.php:48`, `Master_model.php:10`. Teknik yang dipakai: Extract Variable dan pemecahan argumen array per baris. **Jangan** membuat method baru hanya untuk memendekkan baris. Setelah tiap file selesai, hapus entrinya dari baseline.
-- [ ] 6.4 **F7: inline method yang tidak menambah makna.** Kriterianya: non-publik, dipanggil tepat satu kali, isi 1–2 baris, dan namanya hanya mengulang apa yang dipanggil. Contoh: `Permohonan::_actions()` (hanya `steps_for($this->perms)`). Jangan inline method yang namanya menjelaskan aturan bisnis.
-- [ ] 6.5 Perbarui README bagian "Konvensi kode" sesuai aturan baru.
+- [x] 6.3 Rapikan baris panjang **per file, satu commit per file**. Mulai dari yang terburuk: `Kunjungan_tl.php:104`, `models/master/Product_entity.php` baris 81–86, `models/master/Ba_entity.php:51`, `Notification_feed_model.php:48`, `Master_model.php:10`. Teknik yang dipakai: Extract Variable dan pemecahan argumen array per baris. **Jangan** membuat method baru hanya untuk memendekkan baris. Setelah tiap file selesai, hapus entrinya dari baseline.
+- [x] 6.4 **F7: inline method yang tidak menambah makna.** Kriterianya: non-publik, dipanggil tepat satu kali, isi 1–2 baris, dan namanya hanya mengulang apa yang dipanggil. Contoh: `Permohonan::_actions()` (hanya `steps_for($this->perms)`). Jangan inline method yang namanya menjelaskan aturan bisnis.
+- [x] 6.5 Perbarui README bagian "Konvensi kode" sesuai aturan baru.
+
+**Catatan pengerjaan (24 Nov 2026, branch `refactor/6-aturan-method`):**
+- 6.1: `composer.lock` ikut diperbarui (hanya `mikey179/vfsstream` hilang; 5 paket produksi tidak berubah; platform PHP `>=7.4`); `composer validate` valid. Bagian `suggest` (`random_compat`, hanya untuk PHP 5) ikut dihapus. `license.txt` **dipindah** ke `system/license.txt` (tidak ada berkas lisensi lain di `system/`), `readme.rst` dihapus.
+- 6.2: baseline mencatat `file:baris` + **sidik isi baris** dan dicocokkan per file & sidik, sehingga baris yang bergeser (mis. karena inline di 6.4) tidak dianggap baru. `--init-baseline` hanya membuat daftar bila belum ada; `--prune-baseline` hanya membuang entri, tidak pernah menambah. Daftar awal: 898 baris di 81 file.
+- 6.3: kelima file dirapikan seluruhnya (65 baris): `Kunjungan_tl`, `Product_entity`, `Ba_entity`, `Notification_feed_model`, `Master_model`. Data form `Product_entity::fields()` dipindah ke konstanta `FIELDS` (bukan method baru) karena pemecahan per baris membuat method > 15 baris; aturan ber-callback `valid_sale_price` tetap ditambahkan di `fields()`, hasilnya dicek identik. String SQL dipecah dengan penggabungan sehingga SQL-nya tetap sama. Baseline sekarang 833 entri; sisanya dirapikan bertahap (mis. saat file disentuh).
+- 6.4: di-inline `Permohonan::_actions()` dan `Logbook::_form_rules()`. Dipertahankan: `Stok::_tl_visit_store()` (membungkus pemuatan model), method pesan/aturan bisnis lain, dan `Analisis_kulit::_rules()` (fitur diarsipkan, D4).
+- Commit dibuat dua tahap supaya `line-length-baseline.txt` tidak masuk dua commit sekaligus: (1) 6.1 + 6.2, lalu (2) perapian, inline, pengurangan baseline, dan dokumen.
 
 ---
 

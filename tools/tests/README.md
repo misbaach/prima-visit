@@ -16,7 +16,7 @@ bash tools/tests/run.sh e2e smoke security   # hanya suite tertentu
 | `compare [--ignore-scripts]` | Ambil ulang lalu bandingkan dengan baseline; setiap beda dilaporkan per halaman / berkas. `--ignore-scripts` mengabaikan `<script>` (bila yang diubah hanya JavaScript). |
 | `js` | Jelajahi halaman tiap role di browser: error JS, pelanggaran CSP, aset gagal dimuat. |
 | `audit` | E2E sambil merekam log MySQL, lalu cari `UPDATE`/`DELETE` tanpa `WHERE` (perangkap Query Builder). Perlu akun MySQL dengan hak `SUPER`. |
-| `methods` | Konvensi panjang method: maks. 10 baris (kecuali alat seed `Migrate` & `Dummy_data`). |
+| `methods` | Konvensi kode: method maks. 15 baris (kecuali alat seed `Migrate` & `Dummy_data`), baris maks. 140 karakter. Baris panjang lama ada di `regression/line-length-baseline.txt` (dicocokkan per file + sidik isi baris); baris panjang **baru** membuat uji gagal. Setelah merapikan: `php tools/tests/regression/method-stats.php --prune-baseline` (daftar hanya bisa berkurang). |
 | `unit` | Unit test PHP murni di `unit/*.php`, tanpa database & server (beberapa detik). |
 | `all` | `methods` + `unit` + `e2e` + `js` (+ `compare` bila baseline ada). Kode keluar ≠ 0 bila ada yang gagal. |
 | `serve` | Nyalakan server uji (data demo baru) untuk dicoba manual di browser; Ctrl+C untuk berhenti. |

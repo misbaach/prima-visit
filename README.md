@@ -202,7 +202,8 @@ docs/            FITUR.md (aturan bisnis), OPERASIONAL.md (deploy, backup, troub
 
 - **Controller tipis, model tebal.** Controller hanya mengurus request (input, permission, respons); perhitungan & aturan bisnis ada di model agar bisa dipakai ulang (mis. halaman & ekspor Excel memakai method model yang sama).
 - **Penamaan.** Kelas, method, properti & variabel PHP berbahasa **Inggris** (`Stock_request_model::create()`); bahasa **Indonesia** hanya untuk URL/aksi controller (`permohonan/buat`) dan kolom database (`tanggal`, `status_aktif`). Satu kelas per berkas, tanpa penutup `?>`.
-- **Method pendek:** maks. ±10 baris (dicek `run.sh methods`; pengecualian `Migrate` & `Dummy_data`). Pecah menjadi method `_bernama_jelas`. Parameter yang selalu berjalan bersama dikirim sebagai satu array (`$period`, `$slot`).
+- **Method pendek:** maks. 15 baris (dicek `run.sh methods`; pengecualian `Migrate` & `Dummy_data`). Pecah menjadi method `_bernama_jelas` bila bagiannya punya makna sendiri — jangan membuat method hanya untuk memendekkan baris, dan jangan membungkus satu panggilan dengan nama yang hanya mengulangnya. Parameter yang selalu berjalan bersama dikirim sebagai satu array (`$period`, `$slot`).
+- **Baris ≤ 140 karakter** (tab dihitung 4) di `controllers/`, `core/`, `helpers/`, `hooks/`, `libraries/`, `models/`. Baris panjang lama tercatat di `tools/tests/regression/line-length-baseline.txt` dan hanya boleh berkurang: setelah merapikan, jalankan `php tools/tests/regression/method-stats.php --prune-baseline`. Teknik: Extract Variable, argumen array per baris, data statis ke konstanta.
 - **Kesalahan aturan bisnis = `Domain_exception`:**
   ```php
   throw new Domain_exception('Pesan untuk pengguna', array('field' => 'pesan per kolom'), array(), 409);

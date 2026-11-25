@@ -37,18 +37,25 @@ class Ba_entity extends Regional_master_entity {
 			'subtitle' => 'Daftar Beauty Advisor yang bertugas. Kota BA menentukan toko yang bisa dipilihnya saat mengisi LogBook.',
 			'columns'  => self::COLUMNS,
 			'filters'  => array($this->_city_filter(), $this->_status_filter()),
-			'note'     => 'BA otomatis mendapat akun login dengan role Beauty Advisor. Bagikan kata sandi awal secara pribadi; BA dapat menggantinya sendiri.',
+			'note'     => 'BA otomatis mendapat akun login dengan role Beauty Advisor. Bagikan kata sandi awal secara pribadi; '
+				.'BA dapat menggantinya sendiri.',
 		);
 	}
 
 	public function fields()
 	{
 		return array(
-			array('name' => 'nama_lengkap', 'label' => 'Nama lengkap', 'type' => 'text', 'required' => TRUE, 'col' => 'full', 'upper' => TRUE, 'rules' => 'trim|required|max_length[100]'),
-			array('name' => 'email', 'label' => 'Email (untuk login)', 'type' => 'email', 'required' => TRUE, 'rules' => 'trim|required|valid_email|max_length[150]'),
+			array('name' => 'nama_lengkap', 'label' => 'Nama lengkap', 'type' => 'text', 'required' => TRUE,
+				'col' => 'full', 'upper' => TRUE, 'rules' => 'trim|required|max_length[100]'),
+			array('name' => 'email', 'label' => 'Email (untuk login)', 'type' => 'email', 'required' => TRUE,
+				'rules' => 'trim|required|valid_email|max_length[150]'),
 			array('name' => 'no_hp', 'label' => 'No. HP', 'type' => 'tel', 'rules' => 'trim|max_length[25]|regex_match[/^[0-9+\-\s]*$/]'),
-			array('name' => 'kota_id', 'label' => 'Kota tugas', 'type' => 'select', 'required' => TRUE, 'options' => array_column($this->master_model->cities(), 'nama_kota', 'id'), 'rules' => 'required|is_natural_no_zero'),
-			array('name' => 'password', 'label' => 'Kata sandi awal', 'type' => 'text', 'required' => TRUE, 'create_only' => TRUE, 'generate' => TRUE, 'col' => 'full', 'help' => 'Minimal 8 karakter. Klik "Buat acak" lalu berikan ke BA; BA dapat menggantinya sendiri.', 'rules' => 'required|min_length[8]|max_length[72]'),
+			array('name' => 'kota_id', 'label' => 'Kota tugas', 'type' => 'select', 'required' => TRUE,
+				'options' => array_column($this->master_model->cities(), 'nama_kota', 'id'), 'rules' => 'required|is_natural_no_zero'),
+			array('name' => 'password', 'label' => 'Kata sandi awal', 'type' => 'text', 'required' => TRUE,
+				'create_only' => TRUE, 'generate' => TRUE, 'col' => 'full',
+				'help' => 'Minimal 8 karakter. Klik "Buat acak" lalu berikan ke BA; BA dapat menggantinya sendiri.',
+				'rules' => 'required|min_length[8]|max_length[72]'),
 			array('name' => 'status_aktif', 'label' => 'BA aktif', 'type' => 'switch', 'help' => 'BA nonaktif tidak bisa login.'),
 		);
 	}
@@ -56,7 +63,9 @@ class Ba_entity extends Regional_master_entity {
 	public function rows($region)
 	{
 		$counts = $this->_logbooks_this_month();
-		return array_values(array_map(function ($u) use ($counts) { return $this->_row($u, isset($counts[$u['id']]) ? $counts[$u['id']] : 0); }, $this->user_model->bas()));
+		return array_values(array_map(function ($u) use ($counts) {
+			return $this->_row($u, isset($counts[$u['id']]) ? $counts[$u['id']] : 0);
+		}, $this->user_model->bas()));
 	}
 
 	protected function _row(array $u, $logbooks)
@@ -64,9 +73,11 @@ class Ba_entity extends Regional_master_entity {
 		$status = $this->_status_label($u['status_aktif']);
 		return array(
 			'id'      => $u['id'],
-			'cells'   => array('nama' => $u['nama_lengkap'], 'email' => $u['email'], 'hp' => $u['no_hp'] ?: '-', 'kota' => $u['kota'] ?: '-', 'logbook' => $logbooks, 'status' => $status),
+			'cells'   => array('nama' => $u['nama_lengkap'], 'email' => $u['email'], 'hp' => $u['no_hp'] ?: '-',
+				'kota' => $u['kota'] ?: '-', 'logbook' => $logbooks, 'status' => $status),
 			'filters' => array('kota' => $u['kota'] ?: '-', 'status' => $status),
-			'fill'    => array('id' => $u['id'], 'nama_lengkap' => $u['nama_lengkap'], 'email' => $u['email'], 'no_hp' => $u['no_hp'], 'kota_id' => $u['kota_id'], 'status_aktif' => $u['status_aktif']),
+			'fill'    => array('id' => $u['id'], 'nama_lengkap' => $u['nama_lengkap'], 'email' => $u['email'], 'no_hp' => $u['no_hp'],
+				'kota_id' => $u['kota_id'], 'status_aktif' => $u['status_aktif']),
 			'name'    => $u['nama_lengkap'],
 		);
 	}
@@ -74,7 +85,8 @@ class Ba_entity extends Regional_master_entity {
 	/** @return array */
 	protected function _logbooks_this_month()
 	{
-		$rows = $this->db->select('v.ba_id, COUNT(*) n')->from('logbooks l')->join('visits v', 'v.id = l.visit_id')->where('v.tanggal >=', date('Y-m-01'))->group_by('v.ba_id')->get()->result_array();
+		$rows = $this->db->select('v.ba_id, COUNT(*) n')->from('logbooks l')->join('visits v', 'v.id = l.visit_id')
+			->where('v.tanggal >=', date('Y-m-01'))->group_by('v.ba_id')->get()->result_array();
 		return array_map('intval', array_column($rows, 'n', 'ba_id'));
 	}
 
@@ -86,8 +98,10 @@ class Ba_entity extends Regional_master_entity {
 	{
 		$this->_ensure_in_region($id, $input['kota_id']);
 		if ($id) $this->_existing_ba($id);
-		if ($this->user_model->email_taken($input['email'], $id)) throw new Domain_exception('Email sudah dipakai akun lain.', array('email' => 'Email sudah dipakai akun lain.'));
-		if ( ! $this->master_model->exists('cities', $input['kota_id'])) throw new Domain_exception('Kota tidak ditemukan.', array('kota_id' => 'Kota tidak ditemukan.'));
+		$taken = 'Email sudah dipakai akun lain.';
+		if ($this->user_model->email_taken($input['email'], $id)) throw new Domain_exception($taken, array('email' => $taken));
+		$no_city = 'Kota tidak ditemukan.';
+		if ( ! $this->master_model->exists('cities', $input['kota_id'])) throw new Domain_exception($no_city, array('kota_id' => $no_city));
 		$data = array('role_id' => $this->permission_model->roles()['ba']['id']) + $input;
 		$this->_transaction(function () use ($id, $data) { return $this->user_model->save_with_password($id, $data); });
 	}
@@ -96,7 +110,8 @@ class Ba_entity extends Regional_master_entity {
 	{
 		$this->_ensure_visible($id);
 		$ba = $this->_existing_ba($id);
-		if ($this->user_model->has_history($id)) throw new Domain_exception('BA ini sudah punya riwayat LogBook/stok/permohonan. Nonaktifkan saja agar riwayat tetap utuh.', array(), array(), 409);
+		$keep = 'BA ini sudah punya riwayat LogBook/stok/permohonan. Nonaktifkan saja agar riwayat tetap utuh.';
+		if ($this->user_model->has_history($id)) throw new Domain_exception($keep, array(), array(), 409);
 		$this->user_model->delete($id);
 		return $ba['nama_lengkap'].' dihapus.';
 	}
@@ -110,7 +125,9 @@ class Ba_entity extends Regional_master_entity {
 
 	public function export($region)
 	{
-		$rows = array_map(function ($u) { return array($u['nama_lengkap'], $u['email'], $u['no_hp'], $u['kota'], $this->_status_label($u['status_aktif'])); }, $this->user_model->bas());
+		$rows = array_map(function ($u) {
+			return array($u['nama_lengkap'], $u['email'], $u['no_hp'], $u['kota'], $this->_status_label($u['status_aktif']));
+		}, $this->user_model->bas());
 		return array('beauty_advisor', array('Nama', 'Email', 'No. HP', 'Kota', 'Status'), array_values($rows));
 	}
 
