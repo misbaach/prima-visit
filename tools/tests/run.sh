@@ -33,6 +33,8 @@ OUT="$TESTS/.out"
 SUITE_TIMEOUT="${PF_TEST_TIMEOUT:-300}"
 # PF_EMAIL_LOCAL: pengaturan SMTP uji di folder uji — server uji tidak pernah membaca application/config/email.local.php (akun sungguhan)
 export PF_TEST_DB="$DB" PF_TEST_DB_USER="$DB_USER" PF_TEST_DB_PASS="$DB_PASS" PF_STORAGE_DIR="$STORAGE" PF_EMAIL_LOCAL="$STORAGE/email.local.php"
+# PF_EXPORT_STRICT: ekspor gagal bila jumlah kolom suatu baris tidak sama dengan judulnya (Exporter::_check_columns, F10)
+export PF_EXPORT_STRICT=1
 export PF_TEST_URL="http://127.0.0.1:$PORT" PF_TEST_URL_PLAIN="http://127.0.0.1:$PORT_PLAIN"
 
 die() { echo "GAGAL: $*" >&2; exit 2; }
