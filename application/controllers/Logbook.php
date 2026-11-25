@@ -79,7 +79,7 @@ class Logbook extends MY_Controller {
 		$this->load->library('photo_upload');
 		$file = $this->photo_upload->path($this->logbook_model->photo_of($id));
 		if ( ! $file) return $this->_not_found();
-		$this->send_photo($file);
+		$this->photo_upload->send($file);
 	}
 
 	/** Foto disimpan dulu (bila ada), lalu LogBook; foto dihapus lagi bila LogBook gagal disimpan (mis. stok berubah) */
@@ -151,11 +151,13 @@ class Logbook extends MY_Controller {
 
 	protected function _customer_rules()
 	{
+		$this->load->library('field_rules');
 		return array(
-			'no_hp'               => array('Nomor HP', 'trim|required|max_length[25]|callback__valid_phone'),
+			'no_hp'               => array('Nomor HP',
+				array('trim', 'required', 'max_length[25]', $this->field_rules->rule('valid_phone'))),
 			'nama_customer'       => array('Nama customer', 'trim|required|max_length[150]'),
 			'gender'              => array('Gender', 'required|in_list['.implode(',', Customer_model::GENDERS).']'),
-			'tanggal_lahir'       => array('Tanggal lahir', 'callback__valid_birth_date'),
+			'tanggal_lahir'       => array('Tanggal lahir', array($this->field_rules->rule('valid_birth_date'))),
 			'tipe_kulit'          => array('Tipe kulit', 'in_list['.implode(',', Customer_model::SKIN_TYPES).']'),
 			'skincare_sebelumnya' => array('Skincare sebelumnya', 'trim|max_length[255]'),
 			'kebutuhan_lain'      => array('Kebutuhan lain', 'trim|max_length[255]'),

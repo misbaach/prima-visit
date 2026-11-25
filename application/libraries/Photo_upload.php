@@ -8,7 +8,7 @@ require_once APPPATH.'libraries/Image_store.php';
  * Foto unggahan umum (lampiran permohonan, foto LogBook, foto checklist kunjungan TL, foto produk; nanti dokumen toko) → <PF_UPLOAD_DIR>/<folder>/<uuid>.webp.
  * Browser sudah memperkecil & meng-encode foto (assets/js/photo-input.js: WebP, atau JPEG bila browser tak bisa WebP).
  * Server tidak memercayai kiriman: tipe & ukurannya dicek, lalu di-encode ulang dengan GD ke WebP (metadata & isi asing terbuang).
- * Folder unggahan tidak bisa dibuka langsung dari web; foto disajikan controller yang memeriksa izin (MY_Controller::send_photo).
+ * Folder unggahan tidak bisa dibuka langsung dari web; foto disajikan controller yang memeriksa izin (Image_store::send).
  */
 class Photo_upload extends Image_store {
 

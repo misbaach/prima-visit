@@ -10,18 +10,13 @@ require_once APPPATH.'core/Domain_exception.php';
  * @property Tl_visit_model     $tl_visit_model
  * @property Logbook_model      $logbook_model
  * @property Stock_model        $stock_model
- * @property Daily_store_model  $daily_store_model
- * @property Remember           $remember
+ * @property Session_guard      $session_guard
+ * @property Field_rules        $field_rules
  * @property Exporter           $exporter
  * @property Layout             $layout
  * @property CI_Form_validation $form_validation
  */
 class MY_Controller extends CI_Controller {
-
-	const PASSWORD_CHANGE_PAGES = array('akun/password', 'akun/simpan_password');
-
-	/** Controller yang tetap bisa dibuka BA/TL sebelum memilih toko hari ini */
-	const BEFORE_TODAY_STORE = array('toko_hari_ini', 'akun', 'notifikasi', 'foto_produk');
 
 	/** @var array */
 	protected $user;
@@ -51,11 +46,13 @@ class MY_Controller extends CI_Controller {
 		parent::__construct();
 		if (in_array($this->router->fetch_method(), $this->read_only_session, TRUE)) session_write_close();
 		$this->load->model(array('user_model', 'permission_model'));
-		$this->user = $this->_authenticated_user();
-		$this->_enforce_password_change();
+		$this->load->library('session_guard');   // login, versi sesi, wajib ganti sandi, toko hari ini
+		$this->user = $this->session_guard->user();
+		if ( ! $this->user) $this->_reject_guest();
+		$this->session_guard->enforce_password_change($this->user);
 		$this->perms = $this->permission_model->effective($this->user);
 		$this->_apply_region_scope();
-		$this->_require_today_store();
+		$this->session_guard->require_today_store($this->user, $this->read_only_session);
 	}
 
 	public function _remap($method, array $params = array())
@@ -85,59 +82,13 @@ class MY_Controller extends CI_Controller {
 		$this->render('errors/app/not_found', array(), array('title' => 'Halaman Tidak Ditemukan'));
 	}
 
-	protected function _authenticated_user()
-	{
-		$user_id = (int) $this->session->userdata('user_id');
-		$user    = $user_id ? $this->user_model->find($user_id) : $this->_resume_remembered_login();
-		if ( ! $user || ! $user['status_aktif'] || ! $this->_same_session_version($user)){
-			$this->_reject_guest();
-		}
-		unset($user['kata_sandi']);
-		return $user;
-	}
-
-	/**
-	 * Sesi berlaku hanya bila versinya sama dengan users.sesi_versi (migrasi 058) — naik setiap kata sandi diganti / direset,
-	 * sehingga sesi di perangkat lain keluar. Versi ditulis saat login, saat "ingat saya" dipakai, dan saat ganti sandi sendiri;
-	 * sesi tanpa versi (dibuat sebelum aturan ini) tidak diterima (fail-closed).
-	 */
-	protected function _same_session_version(array $user)
-	{
-		$version = $this->session->userdata('sesi_versi');
-		return $version !== NULL && (int) $version === (int) $user['sesi_versi'];
-	}
-
-	protected function _resume_remembered_login()
-	{
-		$this->load->library('remember');
-		$user_id = (int) $this->remember->user_from_cookie();
-		$user    = $user_id ? $this->user_model->find($user_id) : NULL;
-		if ($user){
-			$this->session->sess_regenerate(TRUE);
-			$this->session->set_userdata(array('user_id' => $user['id'], 'sesi_versi' => (int) $user['sesi_versi']));
-		}
-		return $user;
-	}
-
+	/** Tamu / sesi tidak berlaku (Session_guard::user() = NULL): ke halaman login, atau 401 JSON. Boleh ditimpa controller. */
 	protected function _reject_guest()
 	{
 		$this->session->unset_userdata(array('user_id', 'sesi_versi'));
 		$this->_exit_if_ajax(array('ok' => FALSE, 'message' => 'Sesi berakhir. Silakan masuk kembali.'), 401);
-		if ($this->input->method() === 'get'){
-			$query = (string) $this->input->server('QUERY_STRING');
-			$this->session->set_userdata('redirect_after_login', uri_string().($query !== '' ? '?'.$query : ''));
-		}
+		if ($this->input->method() === 'get') $this->session->set_userdata('redirect_after_login', $this->session_guard->current_path());
 		redirect('login');
-	}
-
-	protected function _enforce_password_change()
-	{
-		$page = $this->router->fetch_class().'/'.$this->router->fetch_method();
-		if ( ! $this->user['wajib_ganti_sandi'] || in_array($page, self::PASSWORD_CHANGE_PAGES, TRUE)){
-			return;
-		}
-		$this->_exit_if_ajax(array('ok' => FALSE, 'message' => 'Ganti kata sandi Anda terlebih dahulu.', 'redirect' => site_url('akun/password')), 403);
-		redirect('akun/password');
 	}
 
 	protected function _apply_region_scope()
@@ -151,25 +102,6 @@ class MY_Controller extends CI_Controller {
 	protected function _within_ba_scope(callable $work)
 	{
 		return MY_Model::within($this->user_model->ba_city_ids($this->user, $this->perms), $work);
-	}
-
-	/** BA & TL wajib memilih toko hari ini dulu (sekali per hari); tanpa toko di kotanya → tidak ditahan */
-	protected function _require_today_store()
-	{
-		if ( ! $this->_needs_today_store()) return;
-		$this->_exit_if_ajax(array('ok' => FALSE, 'message' => 'Pilih dulu toko tempatmu bertugas hari ini.', 'redirect' => site_url('toko-hari-ini')), 409);
-		if ($this->input->method() !== 'get') $this->_json_exit(array('ok' => FALSE, 'message' => 'Pilih dulu toko tempatmu bertugas hari ini.'), 409);
-		$query = (string) $this->input->server('QUERY_STRING');
-		$this->session->set_userdata('after_today_store', uri_string().($query !== '' ? '?'.$query : ''));
-		redirect('toko-hari-ini');
-	}
-
-	protected function _needs_today_store()
-	{
-		$this->load->model('daily_store_model');
-		if ( ! Daily_store_model::applies_to($this->user) || in_array($this->router->fetch_class(), self::BEFORE_TODAY_STORE, TRUE)) return FALSE;
-		if (in_array($this->router->fetch_method(), $this->read_only_session, TRUE)) return FALSE;   // foto dsb.
-		return ! $this->daily_store_model->today_id($this->user['id']) && $this->daily_store_model->stores_for($this->user);
 	}
 
 	protected function can($perm)
@@ -225,24 +157,6 @@ class MY_Controller extends CI_Controller {
 		return FALSE;
 	}
 
-	/* Callback form_validation bersama (LogBook, Analisis Kulit); publik karena dipanggil form_validation, awalan _ = bukan URL */
-	public function _valid_phone($hp)
-	{
-		$digits = normalize_hp($hp);
-		if (strlen($digits) >= 10 && strlen($digits) <= 15 && $digits[0] === '0') return TRUE;
-		$this->form_validation->set_message('_valid_phone', 'Nomor HP harus 10–15 digit dan diawali 0 atau +62.');
-		return FALSE;
-	}
-
-	public function _valid_birth_date($date)
-	{
-		if ($date === NULL || $date === '') return TRUE;
-		$parsed = DateTime::createFromFormat('!Y-m-d', $date);
-		if ($parsed && $parsed->format('Y-m-d') === $date && $date >= '1900-01-01' && $date <= date('Y-m-d')) return TRUE;
-		$this->form_validation->set_message('_valid_birth_date', 'Tanggal lahir tidak valid (tidak boleh setelah hari ini).');
-		return FALSE;
-	}
-
 	/**
 	 * @return array page_no, pages, offset, per_page (untuk partials/pagination)
 	 */
@@ -286,14 +200,15 @@ class MY_Controller extends CI_Controller {
 		$this->json(array('ok' => FALSE, 'message' => $message, 'errors' => $errors), $status);
 	}
 
-	protected function _json_exit(array $data, $status)
+	/** Publik (awalan _ = bukan URL) karena dipakai juga oleh Session_guard */
+	public function _json_exit(array $data, $status)
 	{
 		$this->json($data, $status);
 		$this->output->_display();
 		exit;
 	}
 
-	protected function _exit_if_ajax(array $data, $status)
+	public function _exit_if_ajax(array $data, $status)
 	{
 		if ($this->input->is_ajax_request()){
 			$this->_json_exit($data, $status);
@@ -323,16 +238,6 @@ class MY_Controller extends CI_Controller {
 	{
 		$this->load->library('exporter', array('user_id' => $this->user['id'], 'jenis' => $this->router->fetch_class().'/'.$this->router->fetch_method(), 'filter' => (array) $this->input->get()));
 		return $this->exporter;
-	}
-
-	/** Foto WebP yang sudah lolos cek izin; isinya tidak pernah berubah → boleh disimpan lama di browser pengguna (private) */
-	protected function send_photo($file)
-	{
-		$etag = '"'.substr(sha1($file), 0, 16).'"';
-		array_map('header_remove', array('Pragma', 'Expires'));   // bawaan session/hook keamanan; foto boleh di-cache
-		$this->output->set_header('Cache-Control: private, max-age=2592000, immutable')->set_header('ETag: '.$etag);
-		if ($this->input->server('HTTP_IF_NONE_MATCH') === $etag) return $this->output->set_status_header(304);
-		$this->output->set_header('Content-Type: image/webp')->set_output(file_get_contents($file));
 	}
 
 	/**
