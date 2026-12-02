@@ -10,6 +10,11 @@
   - Satu backup per hari: bila hari ini sudah ada backup, skrip selesai tanpa membuat lagi (kecuali -Force).
   - Rotasi: hapus backup lebih tua dari -KeepDays hari, tetapi -KeepMin backup terbaru selalu disimpan.
   - Log di <BackupDir>\backup.log. Kode keluar 0 = berhasil / sudah ada, 1 = gagal (terlihat di Task Scheduler).
+  - Salinan di luar laptop (opsional): bila <BackupDir>\salinan-ke.txt berisi path folder (mis. folder Google Drive pribadi
+    yang tersinkron, atau flashdisk), semua backup yang belum ada di sana ikut disalin (mengejar ketertinggalan bila folder
+    sempat tidak tersedia), ukurannya dicek, lalu folder itu dirotasi dengan aturan sama. Gagal menyalin tidak membatalkan
+    backup lokal (dicatat sebagai PERINGATAN). File salinan-ke.txt tidak masuk git. Folder salinan harus milik pribadi
+    (backup berisi data customer), jangan folder bersama.
 
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File tools\backup\backup-db.ps1 -Force
@@ -65,17 +70,44 @@ function Compress-Gzip([string]$Source, [string]$Target) {
 	try { $in.CopyTo($gzip) } finally { $gzip.Dispose(); $out.Dispose(); $in.Dispose() }
 }
 
-function Remove-OldBackups {
-	$all = Get-ChildItem $BackupDir -Filter "$Database`_*.sql.gz" | Sort-Object LastWriteTime -Descending
+function Remove-OldBackups([string]$Dir = $BackupDir) {
+	$all = Get-ChildItem $Dir -Filter "$Database`_*.sql.gz" | Sort-Object LastWriteTime -Descending
 	$limit = (Get-Date).AddDays(-$KeepDays)
 	$old = $all | Select-Object -Skip $KeepMin | Where-Object { $_.LastWriteTime -lt $limit }
-	foreach ($file in $old) { Remove-Item $file.FullName; Write-Log "dihapus (lebih dari $KeepDays hari): $($file.Name)" }
+	foreach ($file in $old) { Remove-Item $file.FullName; Write-Log "dihapus (lebih dari $KeepDays hari): $($file.Name)$(if ($Dir -ne $BackupDir) { ' [salinan]' })" }
+}
+
+# Salinan ke folder di luar laptop (salinan-ke.txt): semua backup lokal yang belum ada / ukurannya beda di sana disalin.
+# Kegagalan hanya dicatat; backup lokal tetap sah.
+function Copy-Offsite {
+	$target = Join-Path $BackupDir 'salinan-ke.txt'
+	if (-not (Test-Path $target)) { return }
+	$dir = (Get-Content $target -TotalCount 1 -Encoding UTF8).Trim()
+	try {
+		# Drive harus ada (G: Google Drive hanya muncul saat aplikasinya berjalan; huruf flashdisk hanya saat dicolok)
+		if (-not $dir -or -not (Test-Path ([IO.Path]::GetPathRoot($dir)))) { throw "drive tujuan tidak tersedia: '$dir'" }
+		New-Item -ItemType Directory -Force -Path $dir | Out-Null
+		$copied = @(Get-ChildItem $BackupDir -Filter "$Database`_*.sql.gz" | Where-Object { Copy-IfMissing $_ $dir }).Count
+		Write-Log "salinan: $copied file baru ke $dir"
+		Remove-OldBackups $dir
+	} catch {
+		Write-Log "PERINGATAN: salinan ke luar laptop gagal ($($_.Exception.Message)); backup lokal tetap ada"
+	}
+}
+
+# TRUE bila file disalin (belum ada / ukurannya beda); salinan dicek ukurannya
+function Copy-IfMissing([IO.FileInfo]$File, [string]$Dir) {
+	$dest = Join-Path $Dir $File.Name
+	if ((Test-Path $dest) -and (Get-Item $dest).Length -eq $File.Length) { return $false }
+	$copy = Copy-Item $File.FullName -Destination $dest -PassThru
+	if ($copy.Length -ne $File.Length) { throw "ukuran salinan $($File.Name) berbeda ($($copy.Length) byte)" }
+	return $true
 }
 
 try {
 	New-Item -ItemType Directory -Force -Path $BackupDir | Out-Null
 	if (-not (Test-Path $ConfigFile)) { throw "file opsi $ConfigFile tidak ada — jalankan tools\backup\install-backup.ps1" }
-	if (-not $Force -and (Test-BackupToday)) { Write-Output 'Backup hari ini sudah ada.'; exit 0 }
+	if (-not $Force -and (Test-BackupToday)) { Write-Output 'Backup hari ini sudah ada.'; Copy-Offsite; exit 0 }   # salinan tetap dikejar
 
 	$stamp = Get-Date -Format 'yyyy-MM-dd_HHmm'
 	$sql = Join-Path $BackupDir "$Database`_$stamp.sql"
@@ -88,6 +120,7 @@ try {
 	}
 	Write-Log ('berhasil: {0} ({1:N0} KB)' -f (Split-Path $gz -Leaf), ((Get-Item $gz).Length / 1KB))
 	Remove-OldBackups
+	Copy-Offsite
 	exit 0
 } catch {
 	if ($gz -and (Test-Path $gz)) { Remove-Item $gz }

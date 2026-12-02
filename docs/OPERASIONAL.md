@@ -158,6 +158,7 @@ Dipasang dengan `tools\backup\install-backup.ps1` (aman dijalankan ulang):
 - **Akun MySQL `prima_backup`:** baca-saja, hanya database aplikasi; kata sandinya di `.backup.cnf` di folder backup (hanya bisa dibaca akun pemilik), tidak pernah tertulis di skrip.
 - **Pemeriksaan:** dump harus berakhir `-- Dump completed`; hasil & kegagalan di `backup.log`.
 - **Manual / sebelum migrasi:** `powershell -NoProfile -ExecutionPolicy Bypass -File tools\backup\backup-db.ps1 -Force`
+- **Salinan di luar laptop (opsional):** tulis path folder tujuan di satu baris file `C:\laragon\backup\offline_primaderma\salinan-ke.txt` (tidak masuk git), mis. folder Google Drive **pribadi** yang tersinkron atau flashdisk. Setiap backup, semua `.sql.gz` yang belum ada di sana ikut disalin (mengejar ketertinggalan bila drive sempat tidak tersedia), ukurannya dicek, dan folder itu dirotasi dengan aturan yang sama. Bila drive tidak ada / penyalinan gagal, `backup.log` mencatat `PERINGATAN` dan backup lokal tetap sah. Jangan arahkan ke folder bersama atau akun kantor, karena dump berisi data customer.
 
 ### Memulihkan
 
