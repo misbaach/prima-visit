@@ -122,14 +122,35 @@ Aturan menulis migrasi ada di [README → Menambah fitur](../README.md#menambah-
 
 Perintah terpisah: `php index.php cron tutup_kunjungan`, `php index.php cron cek_stok`. Di cPanel CloudLinux, path PHP 8.3 CLI adalah `/opt/alt/php83/usr/bin/php`.
 
-### Rencana integrasi API absen & jadwal toko
+### Sinkron data pabrik (API United Farmatic) — setiap jam
 
-Integrasi waktu absen & jadwal toko (permintaan API Request, masih dikerjakan vendor pabrik) disambungkan di titik-titik ini saat spesifikasinya tersedia — belum ada kode tebakan:
+Data toko (dan menyusul: karyawan, absensi, jadwal, produk) diambil dari API pabrik, keputusan 2 Des 2026: **pabrik selalu menang**. `php index.php cron ufi` menjalankan jenis yang aktif (`Ufi_sync_model::ACTIVE`, saat ini **toko**); tiap jenis terpisah dan tercatat di tabel `ufi_sync_runs`. Status & tombol **Sinkron sekarang** ada di **Pengaturan → Sinkron data pabrik**.
 
-1. **Tugas sinkron** — method publik baru di `Cron` (mis. `sinkron_absen`) yang didaftarkan di `Cron::TASKS` **sebelum** `tutup_kunjungan`, supaya jam pulang dari absen sudah ada saat kunjungan ditutup. Kegagalan API tidak menghentikan tugas lain.
-2. **Jam tutup kunjungan** — `Tl_visit_model::auto_close_stale()`: ganti `AUTO_CLOSE_TIME` (23:59:59) dengan jam pulang TL dari sistem absen bila tersedia.
-3. **Kredensial API** — tambahkan kunci baru di `application/config/app.local.php` (mis. `$app_local['absen_api'] = array('url' => …, 'token' => …)`); file ini tidak masuk git & paket update.
-4. **Jadwal toko** — kandidat sumber "toko hari ini" BA / rencana kunjungan TL; kebutuhan dan alurnya diputuskan bersama spesifikasi API.
+**Server (cPanel → Cron Jobs), setiap jam:**
+
+```
+15 * * * *  cd $HOME/public_html && /usr/local/bin/php index.php cron ufi >> application/logs/ufi.log 2>&1
+```
+
+**Pengaturan API** di `application/config/app.local.php` (contoh: `app.local.example.php`; tidak masuk git & paket update):
+
+```php
+'ufi_api' => array(
+	'base_url'      => 'https://ufiapi.unitedfarmatic.com/api/ba-modules-report/',
+	'token'         => '',   // header BZ-TOKEN — isi bila vendor sudah mewajibkan token
+	'session_token' => '',   // header sessionToken
+),
+```
+
+Tanpa `ufi_api`, alamat bawaan produksi dipakai tanpa token. Uji otomatis memakai `PF_UFI_API_BASE=file://…/tools/tests/fixtures/ufi/` (berkas tiruan), tidak pernah memanggil API sungguhan.
+
+**Aturan toko** (`Ufi_sync_model::sync_stores`):
+- Cocok lewat `stores.kode_pabrik`, lalu lewat **kode** manual = kode pabrik (toko yang diinput Admin dengan kode pabrik ikut tertaut, tidak dobel). Isi kode pabrik saat menginput toko manual.
+- Nama (HURUF BESAR), kota, alamat, koordinat & status aktif mengikuti pabrik; **retailer tetap diatur di Data Master** (toko baru: *BELUM DITENTUKAN*). Edit nama/alamat toko pabrik di Prima Field akan tertimpa sinkron berikutnya.
+- Kota yang belum ada dibuat otomatis (kode = 3 huruf awal nama) dan disebut di ringkasan — periksa kode & provinsinya di Data Master Kota.
+- Toko yang hilang dari jawaban API dinonaktifkan, **kecuali** lebih dari separuh toko tertaut hilang (jawaban API diduga tidak lengkap) — penonaktifan ditahan & disebut di ringkasan. Jawaban kosong = sinkron gagal, tidak ada yang diubah.
+
+**Titik sambung berikutnya:** karyawan (akun dari email kantor), absensi (`visit_store`, disimpan dulu lalu ditautkan saat kode karyawan & toko dari vendor seragam; jam pulang → `Tl_visit_model::AUTO_CLOSE_TIME`), jadwal (`planning_store`), produk (butuh token). Status vendor: memori/catatan di `docs/` & PR terkait.
 
 ---
 
