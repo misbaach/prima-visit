@@ -13,6 +13,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Tl_visit_model $tl_visit_model
  * @property Stock_model    $stock_model
  * @property Setting_model  $setting_model
+ * @property Ufi_sync_model $ufi_sync_model
  */
 class Cron extends CI_Controller {
 
@@ -33,6 +34,16 @@ class Cron extends CI_Controller {
 		$failed = array_filter(array_map(array($this, '_run'), self::TASKS));
 		$this->setting_model->mark_daily_run();
 		$this->_out('Tugas harian selesai'.($failed ? ' — gagal: '.implode(', ', $failed) : '').'.');
+	}
+
+	/**
+	 * Sinkron data pabrik (API United Farmatic) — Cron cPanel SETIAP JAM: `php index.php cron ufi`.
+	 * Jenis yang aktif: Ufi_sync_model::ACTIVE; tiap jenis terpisah, kegagalan satu jenis tidak menghentikan yang lain.
+	 */
+	public function ufi()
+	{
+		$this->load->model('ufi_sync_model');
+		foreach (Ufi_sync_model::ACTIVE as $jenis) $this->_run_ufi($jenis);
 	}
 
 	public function tutup_kunjungan()
@@ -65,6 +76,17 @@ class Cron extends CI_Controller {
 			log_message('error', '[cron '.$task.'] '.$e->getMessage());
 			$this->_out('GAGAL '.$task.': '.$e->getMessage());
 			return $task;
+		}
+	}
+
+	protected function _run_ufi($jenis)
+	{
+		try{
+			$this->_out('Sinkron '.Ufi_sync_model::JENIS[$jenis].': '.$this->ufi_sync_model->run($jenis));
+		}
+		catch (Throwable $e){
+			log_message('error', '[sinkron pabrik '.$jenis.'] '.$e->getMessage());
+			$this->_out('GAGAL sinkron '.Ufi_sync_model::JENIS[$jenis].': '.$e->getMessage());
 		}
 	}
 
