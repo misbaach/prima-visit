@@ -124,7 +124,7 @@ Perintah terpisah: `php index.php cron tutup_kunjungan`, `php index.php cron cek
 
 ### Sinkron data pabrik (API United Farmatic) — setiap jam
 
-Data toko & karyawan (menyusul: absensi, jadwal, produk) diambil dari API pabrik, keputusan 2 Des 2026: **pabrik selalu menang**. `php index.php cron ufi` menjalankan jenis yang aktif (`Ufi_sync_model::ACTIVE`, saat ini **toko, karyawan**); tiap jenis terpisah dan tercatat di tabel `ufi_sync_runs`. Status & tombol **Sinkron sekarang** ada di **Pengaturan → Sinkron data pabrik**.
+Data toko, karyawan & absensi (menyusul: jadwal, produk) diambil dari API pabrik, keputusan 2 Des 2026: **pabrik selalu menang**. `php index.php cron ufi` menjalankan jenis yang aktif (`Ufi_sync_model::ACTIVE`, saat ini **toko, karyawan, absensi**, berurutan); tiap jenis terpisah dan tercatat di tabel `ufi_sync_runs`. Status & tombol **Sinkron sekarang** ada di **Pengaturan → Sinkron data pabrik**.
 
 **Server (cPanel → Cron Jobs), setiap jam:**
 
@@ -157,7 +157,13 @@ Tanpa `ufi_api`, alamat bawaan produksi dipakai tanpa token. Uji otomatis memaka
 - Akun lama: hanya **nama, peran & status aktif** yang mengikuti pabrik; kota, no. HP, tanda tangan & PIN tidak disentuh. **Akun Admin tidak pernah diubah atau dinonaktifkan.**
 - Akun tertaut yang tidak ada lagi di pabrik dinonaktifkan (token "ingat saya" dihapus), dengan pengaman yang sama seperti toko.
 
-**Titik sambung berikutnya:** absensi (`visit_store`, disimpan dulu lalu ditautkan saat kode karyawan & toko dari vendor seragam; jam pulang → `Tl_visit_model::AUTO_CLOSE_TIME`), jadwal (`planning_store`), produk (butuh token). Status vendor: memori/catatan di `docs/` & PR terkait.
+**Aturan absensi** (`Ufi_absensi_model::sync`, endpoint `visit_store`, migrasi 063 tabel `ufi_absensi`, halaman **Absensi Pabrik** untuk Admin & Manager Retail):
+- Tiap sinkron meminta **60 hari terakhir** (`Ufi_absensi_model::DAYS`). Kunci catatan: kode kunjungan pabrik; bila kosong, sidik kode karyawan + toko + tanggal + jam masuk. Catatan yang sama diperbarui (pabrik menang), tidak dobel. Catatan lama tidak pernah dihapus, termasuk saat jawaban kosong (kosong bukan galat).
+- Disimpan **apa adanya** (kode karyawan & toko pabrik), jam diubah ke WIB. Baris tanpa kode karyawan, kode toko atau tanggal dilewati (disebut di ringkasan).
+- **Penautan diulang tiap sinkron:** ke akun lewat `users.kode_pabrik`, ke toko lewat `stores.kode_pabrik`. Saat ini kode karyawan dari vendor masih kosong & kode toko berbeda (STR- vs OTL), jadi banyak catatan berlabel *belum tertaut*; begitu vendor menyeragamkan kode, catatan lama ikut tertaut otomatis.
+- Halaman hanya untuk pemegang `wilayah.nasional`, karena catatan yang belum tertaut belum bisa dibatasi per kota.
+
+**Titik sambung berikutnya:** jadwal (`planning_store`, masih kosong dari vendor), produk (butuh token). Status vendor: memori/catatan di `docs/` & PR terkait.
 
 ---
 
