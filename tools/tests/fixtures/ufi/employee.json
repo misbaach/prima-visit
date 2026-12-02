@@ -1,0 +1,74 @@
+[
+  {
+    "code": null,
+    "name": "Nadia Uji",
+    "email": "nadia.uji@unitedfarmatic.com",
+    "job_title": "BEAUTY ADVISOR",
+    "direct_supervisor_code": null,
+    "publication_status": "Published",
+    "start_date": "01 Mar 2025"
+  },
+  {
+    "code": null,
+    "name": "Dewi Lestari Pabrik",
+    "email": "DEWI.TL@primaderma.id",
+    "job_title": "TEAM LEADER BA",
+    "direct_supervisor_code": null,
+    "publication_status": "Published",
+    "start_date": "01 Mar 2025"
+  },
+  {
+    "code": null,
+    "name": "Maya Anggraini",
+    "email": "maya.ba@primaderma.id",
+    "job_title": "TEAM LEADER BA",
+    "direct_supervisor_code": null,
+    "publication_status": "Published",
+    "start_date": "01 Mar 2025"
+  },
+  {
+    "code": null,
+    "name": "Rina Kartika",
+    "email": "rina.admin@primaderma.id",
+    "job_title": "SALES MANAGER BA",
+    "direct_supervisor_code": null,
+    "publication_status": "Published",
+    "start_date": "01 Mar 2025"
+  },
+  {
+    "code": null,
+    "name": "Oscar Uji",
+    "email": "oscar.uji@unitedfarmatic.com",
+    "job_title": "SALES MANAGER BA",
+    "direct_supervisor_code": null,
+    "publication_status": "Published",
+    "start_date": "01 Mar 2025"
+  },
+  {
+    "code": null,
+    "name": "Tanpa Email",
+    "email": "-",
+    "job_title": "BEAUTY ADVISOR",
+    "direct_supervisor_code": null,
+    "publication_status": "Published",
+    "start_date": "01 Mar 2025"
+  },
+  {
+    "code": null,
+    "name": "Gita Uji",
+    "email": "gita.uji@unitedfarmatic.com",
+    "job_title": "SPG EVENT",
+    "direct_supervisor_code": null,
+    "publication_status": "Published",
+    "start_date": "01 Mar 2025"
+  },
+  {
+    "code": null,
+    "name": "Hana Uji",
+    "email": "hana.uji@unitedfarmatic.com",
+    "job_title": "BEAUTY ADVISOR",
+    "direct_supervisor_code": null,
+    "publication_status": "Draft",
+    "start_date": "01 Mar 2025"
+  }
+]
