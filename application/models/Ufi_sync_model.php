@@ -10,14 +10,16 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Toko: dicocokkan lewat stores.kode_pabrik, lalu lewat kode manual = kode pabrik (toko yang diinput Admin dengan kode pabrik).
  * Nama, kota, alamat, status & koordinat mengikuti pabrik; retailer tetap diatur di Prima Field (toko baru: BELUM DITENTUKAN).
  * Kota yang belum ada dibuat (kode dari 3 huruf awal nama — periksa di Data Master Kota). Toko pabrik yang hilang dari
- * jawaban API dinonaktifkan, kecuali jumlahnya lebih dari separuh toko tertaut (jawaban API diduga tidak lengkap).
+ * jawaban API dinonaktifkan, kecuali separuh atau lebih toko tertaut hilang (jawaban API diduga tidak lengkap).
+ * Karyawan → akun: lihat Ufi_employee_model.
  *
- * @property Ufi_api $ufi_api
+ * @property Ufi_api            $ufi_api
+ * @property Ufi_employee_model $ufi_employee_model
  */
 class Ufi_sync_model extends MY_Model {
 
 	/** Jenis yang sudah aktif disinkronkan (urutan jalan); jenis lain menyusul */
-	const ACTIVE    = array('toko');
+	const ACTIVE    = array('toko', 'karyawan');
 	const JENIS     = array('toko' => 'Toko', 'karyawan' => 'Karyawan', 'absensi' => 'Absensi', 'jadwal' => 'Jadwal', 'produk' => 'Produk');
 	const PUBLISHED = 'Published';
 	const RETAILER_DEFAULT = 'BELUM DITENTUKAN';
@@ -79,8 +81,21 @@ class Ufi_sync_model extends MY_Model {
 
 	protected function _run_toko()
 	{
+		return self::store_summary($this->sync_stores($this->_api()->fetch('store', array('Publication Status' => self::PUBLISHED))));
+	}
+
+	protected function _run_karyawan()
+	{
+		$this->load->model('ufi_employee_model');
+		$rows = $this->_api()->fetch('employee', array('Publication Status' => self::PUBLISHED));
+		return Ufi_employee_model::summary($this->ufi_employee_model->sync($rows));
+	}
+
+	/** @return Ufi_api */
+	protected function _api()
+	{
 		$this->load->library('ufi_api', $this->config->item('ufi_api') ?: array());
-		return self::store_summary($this->sync_stores($this->ufi_api->fetch('store', array('Publication Status' => self::PUBLISHED))));
+		return $this->ufi_api;
 	}
 
 	protected function _sync_store(array $r, array &$sum)
@@ -166,14 +181,14 @@ class Ufi_sync_model extends MY_Model {
 		return (int) $this->db->insert_id();
 	}
 
-	/** Toko pabrik yang aktif tetapi tidak ada di jawaban API → nonaktif; ditahan bila lebih dari separuh toko tertaut */
+	/** Toko pabrik yang aktif tetapi tidak ada di jawaban API → nonaktif; ditahan bila separuh atau lebih toko tertaut */
 	protected function _deactivate_missing(array $codes, array &$sum)
 	{
 		if ( ! $codes) return;   // tak satu pun berkode: jangan menonaktifkan apa pun
 		$linked  = $this->db->where('kode_pabrik IS NOT NULL', NULL, FALSE)->count_all_results('stores');
 		$missing = $this->db->where('kode_pabrik IS NOT NULL', NULL, FALSE)->where('status_aktif', 1)
 			->where_not_in('kode_pabrik', $codes)->get('stores')->result_array();
-		if ($missing && count($missing) * 2 > $linked){
+		if ($missing && count($missing) * 2 >= $linked){
 			$sum['ditahan'] = count($missing);
 			return;
 		}

@@ -87,7 +87,7 @@ $fields = array(
 			</li>
 		<?php endforeach; ?>
 	</ul>
-	<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600">Data toko mengikuti sistem pabrik (nama, kota, alamat, status); retailer tetap diatur di Data Master. Berjalan otomatis setiap jam lewat Cron cPanel — lihat panduan operasional.</p>
+	<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600">Toko & akun karyawan mengikuti sistem pabrik (nama, kota toko, alamat, peran, status aktif); retailer toko serta kota tugas BA/TL tetap diatur di Prima Field. Akun baru dibuat dengan kata sandi acak — bagikan lewat Pengguna → Reset sandi. Berjalan otomatis setiap jam lewat Cron cPanel — lihat panduan operasional.</p>
 </section>
 
 <!-- Tugas harian (Cron::harian): tutup kunjungan TL yang lupa check-out & cek stok -->

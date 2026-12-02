@@ -124,7 +124,7 @@ Perintah terpisah: `php index.php cron tutup_kunjungan`, `php index.php cron cek
 
 ### Sinkron data pabrik (API United Farmatic) — setiap jam
 
-Data toko (dan menyusul: karyawan, absensi, jadwal, produk) diambil dari API pabrik, keputusan 2 Des 2026: **pabrik selalu menang**. `php index.php cron ufi` menjalankan jenis yang aktif (`Ufi_sync_model::ACTIVE`, saat ini **toko**); tiap jenis terpisah dan tercatat di tabel `ufi_sync_runs`. Status & tombol **Sinkron sekarang** ada di **Pengaturan → Sinkron data pabrik**.
+Data toko & karyawan (menyusul: absensi, jadwal, produk) diambil dari API pabrik, keputusan 2 Des 2026: **pabrik selalu menang**. `php index.php cron ufi` menjalankan jenis yang aktif (`Ufi_sync_model::ACTIVE`, saat ini **toko, karyawan**); tiap jenis terpisah dan tercatat di tabel `ufi_sync_runs`. Status & tombol **Sinkron sekarang** ada di **Pengaturan → Sinkron data pabrik**.
 
 **Server (cPanel → Cron Jobs), setiap jam:**
 
@@ -148,9 +148,16 @@ Tanpa `ufi_api`, alamat bawaan produksi dipakai tanpa token. Uji otomatis memaka
 - Cocok lewat `stores.kode_pabrik`, lalu lewat **kode** manual = kode pabrik (toko yang diinput Admin dengan kode pabrik ikut tertaut, tidak dobel). Isi kode pabrik saat menginput toko manual.
 - Nama (HURUF BESAR), kota, alamat, koordinat & status aktif mengikuti pabrik; **retailer tetap diatur di Data Master** (toko baru: *BELUM DITENTUKAN*). Edit nama/alamat toko pabrik di Prima Field akan tertimpa sinkron berikutnya.
 - Kota yang belum ada dibuat otomatis (kode = 3 huruf awal nama) dan disebut di ringkasan — periksa kode & provinsinya di Data Master Kota.
-- Toko yang hilang dari jawaban API dinonaktifkan, **kecuali** lebih dari separuh toko tertaut hilang (jawaban API diduga tidak lengkap) — penonaktifan ditahan & disebut di ringkasan. Jawaban kosong = sinkron gagal, tidak ada yang diubah.
+- Toko yang hilang dari jawaban API dinonaktifkan, **kecuali** separuh atau lebih toko tertaut hilang (jawaban API diduga tidak lengkap) — penonaktifan ditahan & disebut di ringkasan. Jawaban kosong = sinkron gagal, tidak ada yang diubah.
 
-**Titik sambung berikutnya:** karyawan (akun dari email kantor), absensi (`visit_store`, disimpan dulu lalu ditautkan saat kode karyawan & toko dari vendor seragam; jam pulang → `Tl_visit_model::AUTO_CLOSE_TIME`), jadwal (`planning_store`), produk (butuh token). Status vendor: memori/catatan di `docs/` & PR terkait.
+**Aturan karyawan → akun** (`Ufi_employee_model::sync`, migrasi 062 `users.dari_pabrik` & `users.kode_pabrik`):
+- Dicocokkan lewat **email** (huruf besar/kecil diabaikan). Buat akun tim dengan **email kantor yang sama dengan di sistem pabrik**; akun dengan email lain tidak tertaut, dan sinkron akan membuat akun baru untuk karyawan itu.
+- Peran dari jabatan: BEAUTY ADVISOR → BA, TEAM LEADER BA → Team Leader, SALES MANAGER BA → Manager Retail. Jabatan lain, karyawan tanpa email, dan karyawan berstatus selain *Published* dilewati (dirinci di ringkasan).
+- Akun baru: kata sandi acak + wajib diganti. Admin membagikannya lewat **Pengguna → Reset sandi**, dan mengatur **kota tugas** BA/TL (tidak ada di data pabrik).
+- Akun lama: hanya **nama, peran & status aktif** yang mengikuti pabrik; kota, no. HP, tanda tangan & PIN tidak disentuh. **Akun Admin tidak pernah diubah atau dinonaktifkan.**
+- Akun tertaut yang tidak ada lagi di pabrik dinonaktifkan (token "ingat saya" dihapus), dengan pengaman yang sama seperti toko.
+
+**Titik sambung berikutnya:** absensi (`visit_store`, disimpan dulu lalu ditautkan saat kode karyawan & toko dari vendor seragam; jam pulang → `Tl_visit_model::AUTO_CLOSE_TIME`), jadwal (`planning_store`), produk (butuh token). Status vendor: memori/catatan di `docs/` & PR terkait.
 
 ---
 

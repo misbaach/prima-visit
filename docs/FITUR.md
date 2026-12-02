@@ -416,5 +416,6 @@ Menu **Data Customer** (permission `customer.view`, **semua role**; migrasi 032 
 
 - Data dari sistem pabrik (API United Farmatic) masuk otomatis **setiap jam**; Admin bisa menjalankannya kapan saja lewat **Pengaturan → Sinkron data pabrik → Sinkron sekarang**. Kartu itu menampilkan waktu, status (*Berhasil* / *Gagal* / *Belum pernah* / *Menyusul*) dan ringkasan terakhir tiap jenis.
 - **Toko** (aktif sejak Des 2026): toko baru dari pabrik ditambahkan; nama, kota, alamat, koordinat & status aktif **mengikuti pabrik**; retailer tetap diatur di Data Master (toko baru berretailer *BELUM DITENTUKAN*). Toko yang diinput manual dengan **kode = kode toko pabrik** ikut tertaut. Kota baru dibuat otomatis. Toko yang tidak lagi ada di pabrik dinonaktifkan (ditahan bila jawaban pabrik diduga tidak lengkap).
-- **Menyusul:** karyawan (akun otomatis dari email kantor, peran dari jabatan), absensi (jam masuk/pulang), jadwal toko, produk — menunggu kode karyawan/toko yang seragam & token dari vendor.
+- **Karyawan → akun** (aktif sejak Des 2026): akun BA, Team Leader & Manager Retail dibuat dan dinonaktifkan mengikuti pabrik, dicocokkan lewat **email kantor**, peran dari jabatan. Akun baru berkata sandi acak (Admin membagikannya lewat **Pengguna → Reset sandi**) dan wajib diganti saat login pertama; kota tugas tetap diatur Admin. Akun Admin tidak pernah diubah sinkron.
+- **Menyusul:** absensi (jam masuk/pulang), jadwal toko, produk — menunggu kode karyawan/toko yang seragam & token dari vendor.
 
