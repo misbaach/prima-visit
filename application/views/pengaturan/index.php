@@ -62,7 +62,35 @@ $fields = array(
 	</div>
 </section>
 
-<!-- Tugas harian (Cron::harian): tutup kunjungan TL yang lupa check-out & cek stok; kelak sinkron API absen -->
+<!-- Sinkron data pabrik (Cron::ufi per jam + tombol): status terakhir tiap jenis -->
+<section class="<?= UI_CARD ?> mt-6 max-w-2xl" aria-labelledby="pabrik-title" data-factory-sync>
+	<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line-200 px-5 py-4">
+		<h2 id="pabrik-title" class="flex items-center gap-2 text-base font-semibold text-ink-900"><?= icon('refresh', 'h-5 w-5 text-ink-500') ?> Sinkron data pabrik</h2>
+		<form action="<?= site_url('pengaturan/sinkron_pabrik') ?>" data-ajax-form data-reset="false" novalidate data-factory-sync-form>
+			<button type="submit" class="<?= UI_BTN ?>"><?= icon('refresh', 'h-4 w-4') ?> Sinkron sekarang</button>
+		</form>
+	</div>
+	<ul class="divide-y divide-line-200 text-sm" role="list">
+		<?php foreach (Ufi_sync_model::JENIS as $jenis => $label): $run = isset($pabrik[$jenis]) ? $pabrik[$jenis] : NULL; $aktif = in_array($jenis, Ufi_sync_model::ACTIVE, TRUE); ?>
+			<li class="px-5 py-3" data-factory-run="<?= $jenis ?>">
+				<div class="flex flex-wrap items-center justify-between gap-2">
+					<span class="font-medium text-ink-900"><?= $label ?></span>
+					<?php if ( ! $aktif): ?><span class="rounded-full bg-line-100 px-2 py-0.5 text-xs font-medium text-ink-600" data-factory-status="menyusul">Menyusul</span>
+					<?php elseif ( ! $run): ?><span class="rounded-full bg-brand-peach-100 px-2 py-0.5 text-xs font-medium text-brand-peach-800" data-factory-status="belum">Belum pernah</span>
+					<?php elseif ($run['status'] === 'gagal'): ?><span class="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700" data-factory-status="gagal">Gagal</span>
+					<?php else: ?><span class="rounded-full bg-brand-mint-100 px-2 py-0.5 text-xs font-medium text-brand-mint-800" data-factory-status="berhasil">Berhasil</span><?php endif; ?>
+				</div>
+				<?php if ($run): ?>
+					<p class="mt-1 text-xs text-ink-600"><?= tanggal_indo($run['selesai']).' '.date('H.i', strtotime($run['selesai'])).' ('.waktu_lalu($run['selesai']).')' ?></p>
+					<p class="mt-1 text-ink-700" data-factory-summary><?= html_escape($run['ringkasan']) ?></p>
+				<?php endif; ?>
+			</li>
+		<?php endforeach; ?>
+	</ul>
+	<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600">Data toko mengikuti sistem pabrik (nama, kota, alamat, status); retailer tetap diatur di Data Master. Berjalan otomatis setiap jam lewat Cron cPanel — lihat panduan operasional.</p>
+</section>
+
+<!-- Tugas harian (Cron::harian): tutup kunjungan TL yang lupa check-out & cek stok -->
 <section class="<?= UI_CARD ?> mt-6 max-w-2xl" aria-labelledby="harian-title" data-daily-run>
 	<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line-200 px-5 py-4">
 		<h2 id="harian-title" class="flex items-center gap-2 text-base font-semibold text-ink-900"><?= icon('clock', 'h-5 w-5 text-ink-500') ?> Tugas harian (Cron)</h2>

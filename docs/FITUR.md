@@ -19,6 +19,7 @@ Nomor migrasi `(migrasi 0NN)` menunjukkan kapan sebuah aturan diperkenalkan. Ber
 11. [Analisis kulit (LineVu)](#11-analisis-kulit-linevu)
 12. [Data customer](#12-data-customer)
 13. [Navigasi halaman](#13-navigasi-halaman)
+14. [Sinkron data pabrik](#14-sinkron-data-pabrik)
 
 ---
 
@@ -410,3 +411,10 @@ Menu **Data Customer** (permission `customer.view`, **semua role**; migrasi 032 
 - **Jejak navigasi (breadcrumb)** di atas judul semua halaman kecuali Dashboard dan halaman *Toko hari ini*: *Beranda › grup menu › halaman menu › halaman ini* (mis. *Beranda › Riwayat & Laporan › Data Customer › KDR-GALUH-000007*). Dibentuk otomatis dari menu (`MY_Controller::_breadcrumbs`, `config/menu.php`); halaman Akun memakai *Beranda › Akun › …*. Di HP nama grup menu tidak ditampilkan agar ringkas.
 - **Tombol Kembali** otomatis di halaman anak (detail surat, detail customer, detail Performa BA, detail kunjungan TL, detail/impor analisis kulit, buat surat, rekap stok, barang masuk / stok opname) — selalu paling kiri di baris aksi, menuju halaman induknya. Bila halaman dibuka dari daftar, Kembali mengembalikan daftar **dengan filter & posisi gulir yang sama**; bila ada isian yang belum disimpan, muncul konfirmasi dulu.
 - **Urutan tombol header**: Kembali → aksi sekunder (Rekap, Ekspor Excel/PDF) → satu aksi utama (Tambah / Input / Buat / Impor) paling kanan. Tombol hanya muncul bila halaman dan izin pengguna memang memilikinya.
+
+## 14. Sinkron data pabrik
+
+- Data dari sistem pabrik (API United Farmatic) masuk otomatis **setiap jam**; Admin bisa menjalankannya kapan saja lewat **Pengaturan → Sinkron data pabrik → Sinkron sekarang**. Kartu itu menampilkan waktu, status (*Berhasil* / *Gagal* / *Belum pernah* / *Menyusul*) dan ringkasan terakhir tiap jenis.
+- **Toko** (aktif sejak Des 2026): toko baru dari pabrik ditambahkan; nama, kota, alamat, koordinat & status aktif **mengikuti pabrik**; retailer tetap diatur di Data Master (toko baru berretailer *BELUM DITENTUKAN*). Toko yang diinput manual dengan **kode = kode toko pabrik** ikut tertaut. Kota baru dibuat otomatis. Toko yang tidak lagi ada di pabrik dinonaktifkan (ditahan bila jawaban pabrik diduga tidak lengkap).
+- **Menyusul:** karyawan (akun otomatis dari email kantor, peran dari jabatan), absensi (jam masuk/pulang), jadwal toko, produk — menunggu kode karyawan/toko yang seragam & token dari vendor.
+

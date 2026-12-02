@@ -1,0 +1,57 @@
+[
+  {
+    "code_internal": "OTL90002",
+    "code_referensi": null,
+    "name": "Galuh Kosmetik Pusat",
+    "city": "KEDIRI",
+    "address": "Jl. Contoh No. 2, Kediri",
+    "latitude": -7.8201,
+    "longitude": 112.0155,
+    "publication_status": "Published",
+    "diperbarui_pada": "2026-11-05T16:20:00+07:00"
+  },
+  {
+    "code_internal": "OTL90003",
+    "code_referensi": null,
+    "name": "Toko Uji Blitar",
+    "city": "BLITAR",
+    "address": "Jl. Contoh No. 3, Blitar",
+    "latitude": -8.0983,
+    "longitude": 112.1681,
+    "publication_status": "Published",
+    "diperbarui_pada": "2026-11-05T16:20:00+07:00"
+  },
+  {
+    "code_internal": "OTL90004",
+    "code_referensi": null,
+    "name": "Toko Uji Surabaya",
+    "city": "surabaya ",
+    "address": "Jl. Contoh No. 4, Surabaya",
+    "latitude": -7.2575,
+    "longitude": 112.7521,
+    "publication_status": "Published",
+    "diperbarui_pada": "2026-11-05T16:20:00+07:00"
+  },
+  {
+    "code_internal": "OTL90005",
+    "code_referensi": null,
+    "name": "Toko Uji Arsip",
+    "city": "KEDIRI",
+    "address": "Jl. Contoh No. 5, Kediri",
+    "latitude": -7.81,
+    "longitude": 112.01,
+    "publication_status": "Draft",
+    "diperbarui_pada": "2026-11-05T16:20:00+07:00"
+  },
+  {
+    "code_internal": "",
+    "code_referensi": null,
+    "name": "Tanpa Kode",
+    "city": "KEDIRI",
+    "address": "-",
+    "latitude": null,
+    "longitude": null,
+    "publication_status": "Published",
+    "diperbarui_pada": "2026-11-05T16:20:00+07:00"
+  }
+]

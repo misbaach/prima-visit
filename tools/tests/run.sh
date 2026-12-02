@@ -35,6 +35,8 @@ SUITE_TIMEOUT="${PF_TEST_TIMEOUT:-300}"
 export PF_TEST_DB="$DB" PF_TEST_DB_USER="$DB_USER" PF_TEST_DB_PASS="$DB_PASS" PF_STORAGE_DIR="$STORAGE" PF_EMAIL_LOCAL="$STORAGE/email.local.php"
 # PF_EXPORT_STRICT: ekspor gagal bila jumlah kolom suatu baris tidak sama dengan judulnya (Exporter::_check_columns, F10)
 export PF_EXPORT_STRICT=1
+# PF_UFI_API_BASE: API data pabrik dibaca dari berkas tiruan (fixtures/ufi/<endpoint>.json) — uji tidak pernah memanggil API sungguhan
+export PF_UFI_API_BASE="file://$(cd "$TESTS/fixtures/ufi" && pwd -W)/"
 export PF_TEST_URL="http://127.0.0.1:$PORT" PF_TEST_URL_PLAIN="http://127.0.0.1:$PORT_PLAIN"
 
 die() { echo "GAGAL: $*" >&2; exit 2; }

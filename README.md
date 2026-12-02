@@ -147,7 +147,7 @@ application/
   controllers/   satu controller per menu — tipis: input, permission, panggil model, render/JSON
   core/          MY_Controller (permission, wilayah, JSON, validasi; login, render & ekspor didelegasikan), MY_Model (batas wilayah, transaksi), Domain_exception
   models/        aturan bisnis & query; models/master/ = entitas Data Master (kota, retailer, toko, produk, BA)
-  libraries/     Session_guard (login, versi sesi, wajib ganti sandi, toko hari ini), Field_rules (aturan validasi bersama),
+  libraries/     Session_guard (login, versi sesi, wajib ganti sandi, toko hari ini), Field_rules (aturan validasi bersama), Ufi_api (API data pabrik),
                  Layout (kerangka halaman, menu, jejak navigasi), Exporter (ekspor Excel + jejak ekspor), Xlsx_stream (penulis .xlsx),
                  Image_store (induk Signature / Skin_photo / Photo_upload), Request_letter (HTML/PDF/email surat),
                  Request_timeline (timeline detail surat), Remember ("Ingat saya"), Dummy_data (data demo untuk database uji)

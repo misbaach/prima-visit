@@ -49,6 +49,7 @@ $config['base_url'] = ($_https ? 'https' : 'http').'://'.$_pf_host.rtrim(str_rep
 $config['pf_app_hosts_missing'] = ENVIRONMENT === 'production' && ! $_pf_hosts;   // dicatat Security_headers hook
 // F21: kunci library Encryption (belum dipakai aplikasi; boleh kosong) — dipakai di $config['encryption_key'] di bawah
 $_pf_encryption_key = isset($app_local['encryption_key']) ? (string) $app_local['encryption_key'] : (string) getenv('PF_ENCRYPTION_KEY');
+$config['ufi_api'] = isset($app_local['ufi_api']) ? (array) $app_local['ufi_api'] : array();   // API data pabrik (libraries/Ufi_api.php)
 unset($_pf_hosts, $_pf_host, $_pf_lokal, $app_local);
 
 /*

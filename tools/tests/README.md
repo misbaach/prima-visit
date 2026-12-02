@@ -37,10 +37,10 @@ bash tools/tests/run.sh e2e smoke security   # hanya suite tertentu
 | `e2e/` | 35 suite: alur surat permohonan (dengan & tanpa Team Leader), keamanan (login, brute force, CSRF, IDOR, header), injeksi (SQL, XSS, path traversal, open redirect), stok & filter, LogBook & ekspor, tanda tangan (gambar & unggah), kunjungan Team Leader & Manager Retail, Admin Wilayah, UI responsif & aksesibilitas (axe), sanitasi output, smoke semua halaman. |
 | `arsip/` | Uji fitur yang sedang diarsipkan — **tidak** dijalankan `run.sh e2e`: `analisis-kulit.js`, `analisis-produk.js` (impor LineVu). Jalankan manual (`node tools/tests/arsip/<file>.js` dengan server uji menyala) setelah fiturnya dibuka kembali. |
 | `perf/` | `speed.js` (ukur kecepatan), `compare.py` (bandingkan dua hasil), `hasil/` (JSON pengukuran), `BASELINE-2026-10-21.md` (baseline & cara membaca). |
-| `unit/` | Unit test PHP tanpa PHPUnit: satu berkas per class, cetak `PASS …` / `FAIL …`, keluar 1 bila gagal. Kelas model hanya dideklarasikan (tanpa objek) bila konstantanya dibutuhkan. Sekarang: `request_timeline.php`. |
+| `unit/` | Unit test PHP tanpa PHPUnit: satu berkas per class, cetak `PASS …` / `FAIL …`, keluar 1 bila gagal. Kelas model hanya dideklarasikan (tanpa objek) bila konstantanya dibutuhkan. Sekarang: `request_timeline.php`, `ufi_api.php`. |
 | `regression/` | `snapshot.js`, `exports.js` + `compare-xlsx.php`, `js-check.js`, `sql-audit.php`, `method-stats.php`. |
 | `lib/env.js` | Konfigurasi bersama (URL, database, path PHP/MySQL/Chrome, helper `sql()`), dipakai semua suite. |
-| `fixtures/` | Gambar contoh untuk uji unggah tanda tangan. |
+| `fixtures/` | Gambar contoh untuk uji unggah tanda tangan; `ufi*/` = jawaban tiruan API data pabrik (data karangan, bukan data asli). |
 | `.out/` | Log per suite, snapshot, ekspor, unduhan (tidak di-commit). |
 
 ## Pengaturan (environment variable)
@@ -53,6 +53,7 @@ bash tools/tests/run.sh e2e smoke security   # hanya suite tertentu
 | `PHP_BIN`, `MYSQL_BIN`, `CHROME_PATH` | dicari otomatis di `C:\laragon\bin` / Chrome terpasang. Uji versi PHP lain: `PHP_BIN=/c/laragon/bin/php/php-8.3.36-Win32-vs16-x64/php.exe` |
 | `PF_BROWSER` | `chrome` (default), `edge`, `firefox`, atau `webkit` (mesin Safari). Firefox & WebKit memakai build Playwright: `npx playwright-core install firefox webkit`; bila unduhannya timeout, unduh zip dari `playwright.download.prss.microsoft.com` ke `%LOCALAPPDATA%\ms-playwright\<nama>-<revisi>\` lalu buat file `INSTALLATION_COMPLETE` |
 | `PF_TEST_TIMEOUT` | `300` detik per suite |
+| `PF_UFI_API_BASE` | Selalu `file://…/fixtures/ufi/` di `run.sh`: sinkron data pabrik membaca berkas tiruan `<endpoint>.json`, tidak pernah memanggil API pabrik. Uji memakai folder lain lewat `env.ufiFixture('ufi-kosong')` dsb. |
 | `PF_EXPORT_STRICT` | Selalu `1` di `run.sh`: ekspor Excel gagal bila jumlah kolom suatu baris tidak sama dengan judulnya (`Exporter::_check_columns`). Di produksi tidak diset, sehingga ketidaksejajaran hanya dicatat ke log. |
 
 ## Menambah suite
