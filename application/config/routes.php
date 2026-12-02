@@ -66,6 +66,7 @@ $route['kunjungan-tl']          = 'kunjungan_tl/index';
 $route['kunjungan-tl/(.+)']    = 'kunjungan_tl/$1';   // (.+): juga lihat/<id> & foto/<id>/<bagian>
 $route['foto-produk/(.+)']     = 'foto_produk/$1';    // lihat/<id>, simpan/<id>, hapus/<id> (migrasi 056)
 $route['laporan/kiriman']        = 'kiriman/index';     // Laporan Kiriman (MR & Admin)
+$route['absensi-pabrik']         = 'absensi_pabrik/index';   // Absensi dari sistem pabrik (MR & Admin, migrasi 063)
 $route['laporan/kiriman/export'] = 'kiriman/export';
 $route['analisis-kulit']        = 'analisis_kulit/index';
 $route['analisis-kulit/(.+)']   = 'analisis_kulit/$1';

@@ -1,0 +1,7 @@
+[
+  {"Code_visit": "VST-UJI-001", "Code (employee)": "EMP-UJI-01", "Code_internal (store)": "OTL90001", "Date": "2026-11-10", "check in": "2026-11-10T09:58:00+07:00", "check out": "2026-11-10T17:05:00+07:00", "validasi": "valid", "status": null, "diperbarui_pada": "2026-11-10T17:05:30+07:00"},
+  {"Code_visit": "VST-UJI-002", "Code (employee)": "EMP-UJI-01", "Code_internal (store)": "OTL90002", "Date": "2026-11-11", "check in": "2026-11-11T10:15:00+07:00", "check out": null, "validasi": "invalid", "status": null, "diperbarui_pada": "2026-11-11T10:15:10+07:00"},
+  {"Code_visit": null, "Code (employee)": "EMP-UJI-02", "Code_internal (store)": "STR-UJI-999", "Date": "2026-11-12", "check in": "2026-11-12T01:00:00Z", "check out": "2026-11-12T09:30:00Z", "validasi": "valid", "status": null, "diperbarui_pada": null},
+  {"Code_visit": "VST-UJI-004", "Code (employee)": "EMP-UJI-01", "Code_internal (store)": "OTL90001", "Date": null, "check in": null, "check out": null, "validasi": null, "status": null, "diperbarui_pada": null},
+  {"Code_visit": "VST-UJI-005", "Code (employee)": "", "Code_internal (store)": "OTL90003", "Date": "2026-11-13", "check in": "2026-11-13T09:00:00+07:00", "check out": null, "validasi": "valid", "status": null, "diperbarui_pada": null}
+]
