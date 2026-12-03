@@ -124,7 +124,7 @@ Perintah terpisah: `php index.php cron tutup_kunjungan`, `php index.php cron cek
 
 ### Sinkron data pabrik (API United Farmatic) — setiap jam
 
-Data toko, karyawan & absensi (menyusul: jadwal, produk) diambil dari API pabrik, keputusan 2 Des 2026: **pabrik selalu menang**. `php index.php cron ufi` menjalankan jenis yang aktif (`Ufi_sync_model::ACTIVE`, saat ini **toko, karyawan, absensi**, berurutan); tiap jenis terpisah dan tercatat di tabel `ufi_sync_runs`. Status & tombol **Sinkron sekarang** ada di **Pengaturan → Sinkron data pabrik**.
+Data toko, karyawan, absensi & jadwal (menyusul: produk) diambil dari API pabrik, keputusan 2 Des 2026: **pabrik selalu menang**. `php index.php cron ufi` menjalankan jenis yang aktif (`Ufi_sync_model::ACTIVE`, saat ini **toko, karyawan, absensi, jadwal**, berurutan); tiap jenis terpisah dan tercatat di tabel `ufi_sync_runs`. Status & tombol **Sinkron sekarang** ada di **Pengaturan → Sinkron data pabrik**.
 
 **Server (cPanel → Cron Jobs), setiap jam:**
 
@@ -161,9 +161,16 @@ Tanpa `ufi_api`, alamat bawaan produksi dipakai tanpa token. Uji otomatis memaka
 - Tiap sinkron meminta **60 hari terakhir** (`Ufi_absensi_model::DAYS`). Kunci catatan: kode kunjungan pabrik; bila kosong, sidik kode karyawan + toko + tanggal + jam masuk. Catatan yang sama diperbarui (pabrik menang), tidak dobel. Catatan lama tidak pernah dihapus, termasuk saat jawaban kosong (kosong bukan galat).
 - Disimpan **apa adanya** (kode karyawan & toko pabrik), jam diubah ke WIB. Baris tanpa kode karyawan, kode toko atau tanggal dilewati (disebut di ringkasan).
 - **Penautan diulang tiap sinkron:** ke akun lewat `users.kode_pabrik`, ke toko lewat `stores.kode_pabrik`. Saat ini kode karyawan dari vendor masih kosong & kode toko berbeda (STR- vs OTL), jadi banyak catatan berlabel *belum tertaut*; begitu vendor menyeragamkan kode, catatan lama ikut tertaut otomatis.
-- Halaman hanya untuk pemegang `wilayah.nasional`, karena catatan yang belum tertaut belum bisa dibatasi per kota.
+- Halaman **Log absensi** (`absensi-pabrik`) hanya untuk pemegang `wilayah.nasional`, karena catatan yang belum tertaut belum bisa dibatasi per kota. Di menu, ia menjadi tab di **Jadwal & Kehadiran**.
 
-**Titik sambung berikutnya:** jadwal (`planning_store`, masih kosong dari vendor), produk (butuh token). Status vendor: memori/catatan di `docs/` & PR terkait.
+**Aturan jadwal** (`Ufi_jadwal_model`, endpoint `planning_store`, migrasi 064 tabel `ufi_jadwal`, halaman **Jadwal & Kehadiran** `jadwal-pabrik`):
+- **Vendor belum mengirim jadwal maupun contoh jawaban** (per 2 Des 2026 jawabannya kosong). Nama field ditebak dari pola `visit_store` dan dicocokkan longgar lewat `Ufi_jadwal_model::FIELDS` (huruf besar, spasi & tanda baca diabaikan; tiap kolom punya beberapa kemungkinan nama). Baris asli disimpan utuh di `ufi_jadwal.data_mentah`.
+- Bila jadwal mulai datang tetapi **tidak satu baris pun terbaca**, sinkron Jadwal **Gagal** dengan pesan *"Format jadwal dari pabrik belum dikenali … Field yang diterima: …"* (terlihat di Pengaturan). Perbaikannya: tambahkan nama field itu di `FIELDS`, lalu sinkron ulang. Jawaban kosong bukan galat (ringkasan: *jadwal dari pabrik masih kosong*).
+- Meminta **60 hari ke belakang s.d. 30 hari ke depan**. Kunci: kode jadwal pabrik; bila kosong, sidik karyawan + toko + tanggal + jam mulai. Jadwal di jendela itu yang tidak ada lagi di jawaban API **dihapus** (jadwal batal tidak menjadi "Tidak hadir"); jawaban kosong tidak menghapus apa pun. Penautan ke akun & toko sama seperti absensi.
+- **Kehadiran** dihitung saat halaman dibuka, dengan mencocokkan jadwal ke absensi lewat **kode karyawan + tanggal + kode toko** (sama-sama kode pabrik, tidak perlu tertaut): *Hadir*; *Terlambat* bila masuk lebih dari `LATE_MINUTES` (15) menit setelah jam mulai; *Tidak hadir* bila tanggal sudah lewat tanpa absensi; *Terjadwal* untuk hari ini & ke depan. Absensi karyawan yang punya jadwal tetapi tidak cocok dengan jadwal mana pun tampil sebagai *Di luar jadwal*.
+- **Cakupan:** BA hanya jadwalnya sendiri; TL jadwalnya sendiri + jadwal **BA** di toko kota yang dipegangnya (bukan jadwal TL lain); Admin & Manager Retail semua, termasuk yang belum tertaut. Artinya BA & TL baru melihat jadwalnya setelah **kode pabrik akunnya terisi** (lewat sinkron karyawan) dan toko tertaut.
+
+**Titik sambung berikutnya:** produk (butuh token). Status vendor: memori/catatan di `docs/` & PR terkait.
 
 ---
 

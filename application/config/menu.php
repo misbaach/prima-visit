@@ -19,7 +19,7 @@ $config['groups'] = array(
 		array('key' => 'target',      'label' => 'Target & KPI',       'short' => 'Target',     'icon' => 'trend-up', 'url' => 'target',            'perm' => 'target.manage'),
 		array('key' => 'penjualan',   'label' => 'Laporan Penjualan',  'short' => 'Penjualan',  'icon' => 'chart',    'url' => 'laporan/penjualan', 'perm' => 'laporan.penjualan'),
 		array('key' => 'kiriman',     'label' => 'Laporan Kiriman',    'short' => 'Kiriman',    'icon' => 'send',     'url' => 'laporan/kiriman',   'perm' => 'permohonan.approve_mr'),   // MR & Admin
-		array('key' => 'absensi_pabrik', 'label' => 'Absensi Pabrik',  'short' => 'Absensi',    'icon' => 'clock',    'url' => 'absensi-pabrik',    'perm' => 'absensi_pabrik.view'),   // MR & Admin (migrasi 063)
+		array('key' => 'jadwal_pabrik', 'label' => 'Jadwal & Kehadiran', 'short' => 'Jadwal',   'icon' => 'calendar', 'url' => 'jadwal-pabrik',     'perm' => 'jadwal_pabrik.view'),   // semua peran (migrasi 064); Admin & MR + tab Log absensi
 	),
 	'Data Master' => array(
 		array('key' => 'm_kota',      'label' => 'Kota',               'short' => 'Kota',       'icon' => 'map-pin',  'url' => 'master/kota',     'perm' => 'master.kota'),

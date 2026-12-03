@@ -52,7 +52,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const rina = await login('rina.admin@primaderma.id');
   await rina.goto(B + '/pengaturan');
   ok(await rina.getAttribute('[data-factory-run="toko"] [data-factory-status]', 'data-factory-status') === 'gagal', 'Pengaturan: status sinkron Toko "Gagal" (jawaban kosong tadi)');
-  ok(await rina.getAttribute('[data-factory-run="jadwal"] [data-factory-status]', 'data-factory-status') === 'menyusul', 'Pengaturan: Jadwal & Produk berlabel "Menyusul"');
+  ok(await rina.getAttribute('[data-factory-run="produk"] [data-factory-status]', 'data-factory-status') === 'menyusul', 'Pengaturan: Produk berlabel "Menyusul"');
   let x = await env.api(rina, 'pengaturan/sinkron_pabrik', {});
   ok(x.ok && /^Sinkron selesai\. Toko: baru 0, diubah 1/.test(x.message), 'Tombol Sinkron sekarang: berhasil (OTL90001 aktif lagi mengikuti pabrik) — ' + x.message);
   ok(store('OTL90001').endsWith('|1'), 'Pabrik menang: toko yang tadi nonaktif aktif lagi');
