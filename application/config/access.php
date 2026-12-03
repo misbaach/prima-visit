@@ -38,6 +38,7 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'kunjungan_tl.record', 'nama_fitur' => 'Catat kunjungan Team Leader ke toko', 'modul' => 'Kunjungan'),
 	array('kode_fitur' => 'kunjungan_tl.view',   'nama_fitur' => 'Pantau kunjungan Team Leader',       'modul' => 'Laporan'),
 	array('kode_fitur' => 'absensi_pabrik.view', 'nama_fitur' => 'Lihat absensi dari sistem pabrik',    'modul' => 'Laporan'),   // Admin & MR (migrasi 063)
+	array('kode_fitur' => 'jadwal_pabrik.view',  'nama_fitur' => 'Lihat jadwal & kehadiran dari sistem pabrik', 'modul' => 'Laporan'),   // semua (064)
 	array('kode_fitur' => 'analisis_kulit.import', 'nama_fitur' => 'Impor laporan analisis kulit (LineVu) — diarsipkan', 'modul' => 'Analisis Kulit'),
 	array('kode_fitur' => 'analisis_kulit.view_all', 'nama_fitur' => 'Lihat semua hasil analisis kulit', 'modul' => 'Analisis Kulit'),
 	array('kode_fitur' => 'analisis_kulit.delete', 'nama_fitur' => 'Hapus hasil analisis kulit', 'modul' => 'Analisis Kulit'),
@@ -46,12 +47,15 @@ $config['permissions'] = array(
 );
 
 $config['role_permissions'] = array(
-	'ba'    => array('logbook.create', 'logbook.view_own', 'stok.view', 'stok.kondisi_tester', 'stok.opname', 'target.view_own', 'permohonan.create', 'customer.view'),   // analisis kulit diarsipkan (migrasi 052)
+	'ba'    => array('logbook.create', 'logbook.view_own', 'stok.view', 'stok.kondisi_tester', 'stok.opname', 'target.view_own',
+	                 'permohonan.create', 'customer.view', 'jadwal_pabrik.view'),   // analisis kulit diarsipkan (migrasi 052)
 	'tl'    => array('logbook.view_all', 'stok.view', 'target.manage',
-	                 'performa.view', 'laporan.penjualan', 'laporan.export', 'master.produk', 'permohonan.approve', 'kunjungan_tl.record', 'customer.view'),
+	                 'performa.view', 'laporan.penjualan', 'laporan.export', 'master.produk', 'permohonan.approve', 'kunjungan_tl.record', 'customer.view',
+	                 'jadwal_pabrik.view'),
 	'admin' => array_values(array_diff(array_column($config['permissions'], 'kode_fitur'),
 		array('logbook.create', 'logbook.view_own', 'target.view_own', 'permohonan.create', 'kunjungan_tl.record', 'stok.opname', 'analisis_kulit.import'))),   // Admin: Penyesuaian stok; analisis kulit diarsipkan (migrasi 052)
 	// Manager Retail: memantau TL; memantau BA hanya di kota tanpa TL (cakupan otomatis, MY_Controller::$ba_monitoring)
 	'manager_retail' => array('permohonan.approve_mr', 'kunjungan_tl.view', 'master.kota', 'master.toko', 'wilayah.nasional',
-	                          'target.manage', 'performa.view', 'logbook.view_all', 'customer.view', 'absensi_pabrik.view'),
+	                          'target.manage', 'performa.view', 'logbook.view_all', 'customer.view', 'absensi_pabrik.view',
+	                          'jadwal_pabrik.view'),
 );

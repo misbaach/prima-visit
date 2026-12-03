@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Absensi Pabrik (Absensi_pabrik::index). Variabel: $rows (Ufi_absensi_model::search), $counts (total, valid, invalid, belum),
- * $f (dari, sampai, validasi, tautan), $sync (sinkron absensi terakhir | NULL), $total, $page_no, $pages, $per_page
+ * $f (dari, sampai, validasi, tautan), $sync (sinkron absensi terakhir | NULL), $log_tab, $total, $page_no, $pages, $per_page
  */
 $time = function ($dt) { return $dt ? substr($dt, 11, 5) : '—'; };
 $dur  = function ($a) {
@@ -13,6 +13,7 @@ $chips = array('total' => 'Total catatan', 'valid' => 'Valid', 'invalid' => 'Inv
 ?>
 
 <?= page_header('Absensi Pabrik', 'Absensi & kunjungan dari sistem pabrik, disinkron otomatis setiap jam.') ?>
+<?php $this->load->view('jadwal_pabrik/_tabs', array('log_tab' => $log_tab, 'current' => 'absensi')); ?>
 
 <p class="mb-4 text-sm text-ink-600" data-absensi-sync>
 	<?php if ($sync): ?>Sinkron terakhir: <b class="font-medium text-ink-900"><?= waktu_lalu($sync['selesai']) ?></b>

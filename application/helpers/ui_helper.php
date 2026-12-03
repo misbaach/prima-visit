@@ -83,7 +83,8 @@ if ( ! function_exists('status_badge_family')){
 			'Menunggu' => 'menunggu', 'Pending' => 'menunggu', 'Menipis' => 'menunggu', 'Ditutup Otomatis' => 'menunggu', 'Kurang baik' => 'menunggu',
 			'Cukup' => 'menunggu', 'Perlu perbaikan' => 'menunggu', 'Tidak berlaku' => 'draft', 'Kurang' => 'ditolak', 'Sesuai' => 'disetujui',   // checklist kunjungan TL
 			'Disetujui' => 'disetujui', 'Valid' => 'disetujui', 'Selesai' => 'disetujui', 'Aman' => 'disetujui', 'Aktif' => 'disetujui', 'Baik' => 'disetujui',
-			'Ditolak' => 'ditolak', 'Habis' => 'ditolak', 'Gagal' => 'ditolak', 'Invalid' => 'ditolak',
+			'Ditolak' => 'ditolak', 'Habis' => 'ditolak', 'Gagal' => 'ditolak', 'Invalid' => 'ditolak', 'Tidak hadir' => 'ditolak',
+			'Hadir' => 'disetujui', 'Terlambat' => 'menunggu', 'Di luar jadwal' => 'draft',   // jadwal & kehadiran pabrik
 		);
 		if (isset($family[$status])) return $family[$status];
 		return strpos((string) $status, 'Menunggu ') === 0 ? 'menunggu' : NULL;
