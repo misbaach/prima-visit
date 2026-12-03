@@ -11,16 +11,18 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Nama, kota, alamat, status & koordinat mengikuti pabrik; retailer tetap diatur di Prima Field (toko baru: BELUM DITENTUKAN).
  * Kota yang belum ada dibuat (kode dari 3 huruf awal nama — periksa di Data Master Kota). Toko pabrik yang hilang dari
  * jawaban API dinonaktifkan, kecuali separuh atau lebih toko tertaut hilang (jawaban API diduga tidak lengkap).
- * Karyawan → akun: lihat Ufi_employee_model. Absensi: lihat Ufi_absensi_model (disimpan dulu, ditautkan saat kode cocok).
+ * Karyawan → akun: lihat Ufi_employee_model. Absensi & jadwal: lihat Ufi_absensi_model & Ufi_jadwal_model (disimpan dulu,
+ * ditautkan saat kode cocok).
  *
  * @property Ufi_api            $ufi_api
  * @property Ufi_employee_model $ufi_employee_model
  * @property Ufi_absensi_model  $ufi_absensi_model
+ * @property Ufi_jadwal_model   $ufi_jadwal_model
  */
 class Ufi_sync_model extends MY_Model {
 
 	/** Jenis yang sudah aktif disinkronkan (urutan jalan); jenis lain menyusul */
-	const ACTIVE    = array('toko', 'karyawan', 'absensi');
+	const ACTIVE    = array('toko', 'karyawan', 'absensi', 'jadwal');
 	const JENIS     = array('toko' => 'Toko', 'karyawan' => 'Karyawan', 'absensi' => 'Absensi', 'jadwal' => 'Jadwal', 'produk' => 'Produk');
 	const PUBLISHED = 'Published';
 	const RETAILER_DEFAULT = 'BELUM DITENTUKAN';
@@ -97,6 +99,13 @@ class Ufi_sync_model extends MY_Model {
 		$this->load->model('ufi_absensi_model');
 		$rows = $this->_api()->fetch('visit_store', Ufi_absensi_model::request_body());
 		return Ufi_absensi_model::summary($this->ufi_absensi_model->sync($rows));
+	}
+
+	protected function _run_jadwal()
+	{
+		$this->load->model('ufi_jadwal_model');
+		$rows = $this->_api()->fetch('planning_store', Ufi_jadwal_model::request_body());
+		return Ufi_jadwal_model::summary($this->ufi_jadwal_model->sync($rows));
 	}
 
 	/** @return Ufi_api */
