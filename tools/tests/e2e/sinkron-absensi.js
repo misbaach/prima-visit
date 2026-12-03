@@ -51,7 +51,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- halaman Absensi Pabrik (Admin)
   const rina = await login('rina.admin@primaderma.id');
-  ok((await menu(rina)).some(h => /absensi-pabrik/.test(h)), 'Admin: menu Absensi Pabrik ada');
+  ok((await menu(rina)).some(h => /jadwal-pabrik/.test(h)), 'Admin: menu Jadwal & Kehadiran ada (Log absensi = tabnya)');
   ok((await rina.goto(PAGE)).status() === 200, 'Admin: halaman terbuka');
   ok(await count(rina, 'total') === 3 && await count(rina, 'valid') === 2 && await count(rina, 'invalid') === 1 && await count(rina, 'belum') === 1,
     'Ringkasan: total 3, valid 2, invalid 1, belum tertaut 1');
@@ -72,7 +72,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- hak akses
   const sinta = await login('sinta.mr@primaderma.id');
-  ok((await menu(sinta)).some(h => /absensi-pabrik/.test(h)) && (await sinta.goto(PAGE)).status() === 200
+  ok((await menu(sinta)).some(h => /jadwal-pabrik/.test(h)) && (await sinta.goto(PAGE)).status() === 200
     && await sinta.locator('[data-absensi-row]').count() === 3, 'Manager Retail: menu & halaman Absensi Pabrik');
   for (const email of ['bayu.tl@primaderma.id', 'ayu.ba@primaderma.id']) {
     const p = await login(email);
