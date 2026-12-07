@@ -19,6 +19,7 @@ class Ba_entity extends Regional_master_entity {
 		array('key' => 'nama',      'label' => 'Nama', 'type' => 'person', 'sub' => 'email'),
 		array('key' => 'hp',        'label' => 'No. HP', 'type' => 'text'),
 		array('key' => 'kota',      'label' => 'Kota', 'type' => 'text'),
+		array('key' => 'toko',      'label' => 'Toko ditugaskan', 'type' => 'number'),
 		array('key' => 'logbook',   'label' => 'LogBook bulan ini', 'type' => 'number'),
 		array('key' => 'status',    'label' => 'Status', 'type' => 'status'),
 	);
@@ -65,18 +66,23 @@ class Ba_entity extends Regional_master_entity {
 	public function rows($region)
 	{
 		$counts = $this->_logbooks_this_month();
-		return array_values(array_map(function ($u) use ($counts) {
-			return $this->_row($u, isset($counts[$u['id']]) ? $counts[$u['id']] : 0);
+		$this->load->model('store_ba_model');
+		$stores = $this->store_ba_model->store_counts();
+		return array_values(array_map(function ($u) use ($counts, $stores) {
+			$n = array('logbook' => isset($counts[$u['id']]) ? $counts[$u['id']] : 0,
+				'toko' => isset($stores[$u['id']]) ? $stores[$u['id']] : 0);
+			return $this->_row($u, $n);
 		}, $this->user_model->bas()));
 	}
 
-	protected function _row(array $u, $logbooks)
+	/** @param array $n logbook (LogBook bulan ini), toko (toko yang ditugaskan) */
+	protected function _row(array $u, array $n)
 	{
 		$status = $this->_status_label($u['status_aktif']);
 		return array(
 			'id'      => $u['id'],
 			'cells'   => array('nama' => $u['nama_lengkap'], 'email' => $u['email'], 'hp' => $u['no_hp'] ?: '-',
-				'kota' => $u['kota'] ?: '-', 'logbook' => $logbooks, 'status' => $status),
+				'kota' => $u['kota'] ?: '-', 'toko' => $n['toko'], 'logbook' => $n['logbook'], 'status' => $status),
 			'filters' => array('kota' => $u['kota'] ? str_replace(', ', '|', $u['kota']) : '-', 'status' => $status),   // BA multi-kota
 			'fill'    => array('id' => $u['id'], 'nama_lengkap' => $u['nama_lengkap'], 'email' => $u['email'], 'no_hp' => $u['no_hp'],
 				'kota_ids[]' => User_model::cities_of($u), 'status_aktif' => $u['status_aktif']),

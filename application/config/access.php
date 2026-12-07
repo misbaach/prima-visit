@@ -29,6 +29,7 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'permohonan.receive_any', 'nama_fitur' => 'Catat penerimaan kiriman surat BA mana pun', 'modul' => 'Permohonan'),   // Admin (migrasi 060, keputusan D2)
 	array('kode_fitur' => 'master.kota',         'nama_fitur' => 'Kelola kota & retailer',              'modul' => 'Data Master'),
 	array('kode_fitur' => 'master.toko',         'nama_fitur' => 'Kelola toko',                         'modul' => 'Data Master'),
+	array('kode_fitur' => 'penugasan.ba',        'nama_fitur' => 'Atur penugasan BA ke toko',           'modul' => 'Data Master'),   // Admin, MR, TL (066)
 	array('kode_fitur' => 'master.produk',       'nama_fitur' => 'Kelola produk & stok',                'modul' => 'Data Master'),
 	array('kode_fitur' => 'produk.foto',         'nama_fitur' => 'Unggah / ganti foto produk',          'modul' => 'Data Master'),   // Admin saja (migrasi 056)
 	array('kode_fitur' => 'master.ba',           'nama_fitur' => 'Kelola Beauty Advisor',               'modul' => 'Data Master'),
@@ -51,11 +52,11 @@ $config['role_permissions'] = array(
 	                 'permohonan.create', 'customer.view', 'jadwal_pabrik.view'),   // analisis kulit diarsipkan (migrasi 052)
 	'tl'    => array('logbook.view_all', 'stok.view', 'target.manage',
 	                 'performa.view', 'laporan.penjualan', 'laporan.export', 'master.produk', 'permohonan.approve', 'kunjungan_tl.record', 'customer.view',
-	                 'jadwal_pabrik.view'),
+	                 'jadwal_pabrik.view', 'penugasan.ba'),
 	'admin' => array_values(array_diff(array_column($config['permissions'], 'kode_fitur'),
 		array('logbook.create', 'logbook.view_own', 'target.view_own', 'permohonan.create', 'kunjungan_tl.record', 'stok.opname', 'analisis_kulit.import'))),   // Admin: Penyesuaian stok; analisis kulit diarsipkan (migrasi 052)
 	// Manager Retail: memantau TL; memantau BA hanya di kota tanpa TL (cakupan otomatis, MY_Controller::$ba_monitoring)
 	'manager_retail' => array('permohonan.approve_mr', 'kunjungan_tl.view', 'master.kota', 'master.toko', 'wilayah.nasional',
 	                          'target.manage', 'performa.view', 'logbook.view_all', 'customer.view', 'absensi_pabrik.view',
-	                          'jadwal_pabrik.view'),
+	                          'jadwal_pabrik.view', 'penugasan.ba'),
 );

@@ -1,9 +1,13 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Pilih toko hari ini (Toko_hari_ini::index) — wajib sekali per hari untuk BA, dipakai otomatis di halaman berikutnya.
- * Variabel: $stores (id => toko di kota tugas), $today_row (pilihan hari ini | NULL), $pilihan (id terpilih/saran, 0 = belum), $lanjut (path halaman asal, '' = tidak ada)
+ * Variabel: $stores (id => toko yang ditugaskan, Penugasan BA), $today_row (pilihan hari ini | NULL), $pilihan (id terpilih/saran, 0 = belum), $lanjut (path halaman asal, '' = tidak ada)
  */
-$many = count($stores) > 8;   // banyak toko → kotak pilihan dengan pencarian
+$many  = count($stores) > 8;   // banyak toko → kotak pilihan dengan pencarian
+$where = function ($s) {   // kartu: nama toko, kota, alamat (tanpa retailer); alamat yang sama dengan nama kota tidak diulang
+	$alamat = trim((string) $s['alamat']);
+	return strcasecmp($alamat, $s['nama_kota']) === 0 ? '' : $alamat;
+};
 ?>
 <div class="mx-auto max-w-2xl">
 	<div class="mb-6 text-center">
@@ -25,7 +29,7 @@ $many = count($stores) > 8;   // banyak toko → kotak pilihan dengan pencarian
 
 	<?php if ( ! $stores): ?>
 		<div class="<?= UI_CARD ?>">
-			<?= empty_state('Belum ada toko di kota tugasmu', 'Minta Admin menambahkan toko atau mengatur kota tugasmu. Sementara itu kamu tetap bisa membuka aplikasi.', 'store') ?>
+			<?= empty_state('Belum ada toko yang ditugaskan kepadamu', 'Minta Admin atau Team Leader menugaskanmu ke toko (menu Penugasan BA). Sementara itu kamu tetap bisa membuka aplikasi.', 'store') ?>
 			<div class="border-t border-line-200 px-5 py-4 text-center"><a href="<?= site_url('dashboard') ?>" class="<?= UI_BTN ?>">Ke Dashboard</a></div>
 		</div>
 	<?php else: ?>
@@ -35,9 +39,9 @@ $many = count($stores) > 8;   // banyak toko → kotak pilihan dengan pencarian
 			<p class="<?= UI_HELP ?>">Dipakai otomatis di LogBook, Stok, Permohonan, Analisis Kulit &amp; Kunjungan. Berlaku sampai hari ini berakhir — bisa diganti kapan saja.</p>
 			<?php if ($many): ?>
 				<label for="today-store" class="sr-only">Toko</label>
-				<select id="today-store" name="store_id" required class="<?= UI_INPUT ?>" data-combobox data-placeholder="Cari nama toko atau retailer…">
+				<select id="today-store" name="store_id" required class="<?= UI_INPUT ?>" data-combobox data-placeholder="Cari nama toko atau kota…">
 					<option value="">Pilih toko…</option>
-					<?php foreach ($stores as $s): ?><option value="<?= $s['id'] ?>"<?= $s['id'] === $pilihan ? ' selected' : '' ?>><?= html_escape($s['nama_toko'].' — '.$s['nama_retailer']) ?></option><?php endforeach; ?>
+					<?php foreach ($stores as $s): ?><option value="<?= $s['id'] ?>"<?= $s['id'] === $pilihan ? ' selected' : '' ?>><?= html_escape($s['nama_toko'].' — '.$s['nama_kota']) ?></option><?php endforeach; ?>
 				</select>
 			<?php else: ?>
 			<div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -46,7 +50,8 @@ $many = count($stores) > 8;   // banyak toko → kotak pilihan dengan pencarian
 						<input type="radio" name="store_id" value="<?= $s['id'] ?>" class="mt-1 h-4 w-4 shrink-0 accent-accent" required<?= $s['id'] === $pilihan ? ' checked' : '' ?>>
 						<span class="min-w-0 text-sm">
 							<span class="block font-medium text-ink-900"><?= html_escape($s['nama_toko']) ?></span>
-							<span class="block text-ink-600"><?= html_escape($s['nama_retailer']) ?><?= $s['alamat'] ? ' · '.html_escape($s['alamat']) : '' ?></span>
+							<span class="mt-0.5 flex items-center gap-1 font-medium text-accent-strong" data-today-city><?= icon('map-pin', 'h-3.5 w-3.5 shrink-0') ?><?= html_escape($s['nama_kota']) ?></span>
+							<?php if ($where($s) !== ''): ?><span class="block text-ink-600" data-today-address><?= html_escape($where($s)) ?></span><?php endif; ?>
 						</span>
 					</label>
 				<?php endforeach; ?>
