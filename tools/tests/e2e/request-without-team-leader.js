@@ -25,6 +25,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const toko = sql("SELECT id FROM stores WHERE kode='Raya'");
   x = await api(admin, 'master/simpan/ba', { nama_lengkap: 'Deca Sari', email: 'deca.ba@primaderma.id', no_hp: '081233334444', 'kota_ids[0]': kota, password: 'AwalSandi123', status_aktif: '1' });
   sql("UPDATE users SET wajib_ganti_sandi=0, tanda_tangan_url=(SELECT f FROM (SELECT tanda_tangan_url f FROM users WHERE id=10) t) WHERE email='deca.ba@primaderma.id'");
+  await api(admin, 'penugasan-ba/simpan', { store_id: toko, 'ba_ids[0]': sql("SELECT id FROM users WHERE email='deca.ba@primaderma.id'") });   // toko aktif = ada BA (066)
   ok(kota && toko && sql(`SELECT COUNT(*) FROM users u JOIN roles r ON r.id=u.role_id WHERE r.kode='tl' AND u.kota_id=${kota}`) === '0', 'Data uji: kota Malang + toko + BA, tanpa Team Leader');
 
   const deca = await login('deca.ba@primaderma.id', 'AwalSandi123');
