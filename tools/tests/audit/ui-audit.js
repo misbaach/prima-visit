@@ -19,7 +19,7 @@ const ROLES = {
   mr:    { email: 'sinta.mr@primaderma.id',   vps: ['tabletL', 'desktop', 'hp'] },
   admin: { email: 'rina.admin@primaderma.id', vps: ['tabletL', 'desktop'] },
 };
-const SKIP = /logout|keluar|export|download|lampiran|\/foto|foto-produk|tanda-tangan\/|notifikasi\/buka|\/hapus|\/ttd\/|\.xlsx|\.pdf|\/pdf|mailto:|tel:|wa\.me|javascript:/i;
+const SKIP = /logout|keluar|export|download|\/templat|lampiran|\/foto|foto-produk|tanda-tangan\/|notifikasi\/buka|\/hapus|\/ttd\/|\.xlsx|\.pdf|\/pdf|mailto:|tel:|wa\.me|javascript:/i;
 const MAX_PAGES = 70, PER_PATTERN = 2;
 
 const pattern = u => { const x = new URL(u); return x.pathname.replace(/\/\d+(?=\/|$)/g, '/:n') + '?' + [...x.searchParams.keys()].sort().join('&'); };
