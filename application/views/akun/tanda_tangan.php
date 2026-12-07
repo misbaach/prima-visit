@@ -51,7 +51,7 @@ $tab     = 'flex min-h-11 mouse:lg:min-h-10 flex-1 items-center justify-center g
 				<div data-field data-sign-root>
 					<div class="flex items-center justify-between">
 						<span class="<?= UI_LABEL ?> mb-0" id="ttd-canvas-label">Tanda tangan Anda <span class="text-red-700" aria-hidden="true">*</span></span>
-						<button type="button" class="inline-flex min-h-11 items-center gap-1 rounded-md px-3 text-sm font-medium text-accent-strong hover:bg-brand-pink-50 mouse:lg:min-h-9" data-sign-clear><?= icon('refresh', 'h-4 w-4') ?> Ulangi</button>
+						<button type="button" class="<?= UI_BTN_TEXT ?>" data-sign-clear><?= icon('refresh', 'h-4 w-4') ?> Ulangi</button>
 					</div>
 					<div class="relative mt-1 rounded-lg border-2 border-dashed border-line-500 bg-white">
 						<canvas class="block h-52 w-full touch-none rounded-lg sm:h-56" role="img" aria-labelledby="ttd-canvas-label" aria-describedby="ttd-canvas-help" data-sign-canvas></canvas>

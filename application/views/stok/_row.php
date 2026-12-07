@@ -46,7 +46,7 @@ $cari = mb_strtolower($p['kode_barang'].' '.$p['nama_produk']);
 				<div class="flex flex-col items-end gap-1">
 					<?= status_badge($p['status']) ?>
 					<?php if ($can_tester): ?>
-						<button type="button" class="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-sm font-medium text-accent-strong hover:bg-brand-pink-50 hover:text-brand-pink-800 mouse:lg:min-h-9"
+						<button type="button" class="<?= UI_BTN_TEXT ?>"
 							data-modal-open="#tester-modal" data-title="Kondisi Tester" data-tester-name="<?= html_escape($p['kode_barang'].' · '.$p['nama_produk']) ?>"
 							data-fill="<?= json_attr(array('store_id' => $store['id'], 'produk_id' => $p['id'], 'isi' => $k ? $k['isi'] : '', 'wadah' => $k ? $k['wadah'] : 'Baik', 'kualitas' => $k ? $k['kualitas'] : 'Baik', 'catatan' => $k ? $k['catatan'] : '')) ?>"
 							aria-label="<?= $k ? 'Ubah' : 'Catat' ?> kondisi <?= html_escape($p['nama_produk']) ?>"><?= icon('pencil', 'h-3.5 w-3.5') ?> <?= $k ? 'Ubah' : 'Catat' ?></button>
