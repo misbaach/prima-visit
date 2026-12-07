@@ -146,9 +146,9 @@ Tanpa `ufi_api`, alamat bawaan produksi dipakai tanpa token. Uji otomatis memaka
 
 **Aturan toko** (`Ufi_sync_model::sync_stores`):
 - Cocok lewat `stores.kode_pabrik`, lalu lewat **kode** manual = kode pabrik (toko yang diinput Admin dengan kode pabrik ikut tertaut, tidak dobel). Isi kode pabrik saat menginput toko manual.
-- Nama (HURUF BESAR), kota, alamat, koordinat & status aktif mengikuti pabrik; **retailer tetap diatur di Data Master** (toko baru: *BELUM DITENTUKAN*). Edit nama/alamat toko pabrik di Prima Field akan tertimpa sinkron berikutnya.
+- Nama (HURUF BESAR), kota, alamat, koordinat & status pabrik (`aktif_pabrik`) mengikuti pabrik — status AKTIF di Prima Field = ada BA ditugaskan & tidak ditutup pabrik (migrasi 066, FITUR §15); **retailer tetap diatur di Data Master** (toko baru: *BELUM DITENTUKAN*). Edit nama/alamat toko pabrik di Prima Field akan tertimpa sinkron berikutnya.
 - Kota yang belum ada dibuat otomatis (kode = 3 huruf awal nama) dan disebut di ringkasan — periksa kode & provinsinya di Data Master Kota.
-- Toko yang hilang dari jawaban API dinonaktifkan, **kecuali** separuh atau lebih toko tertaut hilang (jawaban API diduga tidak lengkap) — penonaktifan ditahan & disebut di ringkasan. Jawaban kosong = sinkron gagal, tidak ada yang diubah.
+- Toko yang hilang dari jawaban API ditandai ditutup pabrik (`aktif_pabrik = 0` → nonaktif), **kecuali** separuh atau lebih toko tertaut hilang (jawaban API diduga tidak lengkap) — penonaktifan ditahan & disebut di ringkasan. Jawaban kosong = sinkron gagal, tidak ada yang diubah.
 
 **Aturan karyawan → akun** (`Ufi_employee_model::sync`, migrasi 062 `users.dari_pabrik` & `users.kode_pabrik`):
 - Dicocokkan lewat **email** (huruf besar/kecil diabaikan). Buat akun tim dengan **email kantor yang sama dengan di sistem pabrik**; akun dengan email lain tidak tertaut, dan sinkron akan membuat akun baru untuk karyawan itu.
