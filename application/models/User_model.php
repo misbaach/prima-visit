@@ -11,6 +11,9 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class User_model extends MY_Model {
 
+	/** Peran yang boleh memegang beberapa kota (user_cities): TL (migrasi 042) & BA (migrasi 065) */
+	const MULTI_CITY_ROLES = array('tl', 'ba');
+
 	public function find($id)
 	{
 		return $this->_cast($this->_base()->where('u.id', (int) $id)->get()->row_array());
@@ -30,8 +33,8 @@ class User_model extends MY_Model {
 	{
 		$this->_base()->where('r.kode', 'ba');
 		if ($active_only) $this->db->where('u.status_aktif', 1);
-		if ($kota_id) $this->db->where('u.kota_id', (int) $kota_id);
-		$this->where_kota('u.kota_id');
+		if ($kota_id) $this->db->where('('.self::user_in_cities_sql('u.id', (int) $kota_id).')', NULL, FALSE);
+		$this->where_ba('u.id');
 		$rows = $this->_public_rows($this->db->order_by('u.nama_lengkap')->get()->result_array());
 		return array_column($rows, NULL, 'id');
 	}
@@ -101,6 +104,13 @@ class User_model extends MY_Model {
 		return $user['kota_id'] ? array((int) $user['kota_id']) : array();
 	}
 
+	/** Kota tugas akun: user_cities (TL & BA multi-kota) atau kota utama. @return int[] */
+	public static function cities_of(array $user)
+	{
+		if ( ! empty($user['kota_ids'])) return $user['kota_ids'];
+		return $user['kota_id'] ? array((int) $user['kota_id']) : array();
+	}
+
 	public function ba_city_ids(array $user, array $perms)
 	{
 		$region = $this->region_city_ids($user, $perms);
@@ -142,28 +152,40 @@ class User_model extends MY_Model {
 
 	protected function _save_with_cities($id, array $data)
 	{
-		$id  = $this->save_with_password($id, $data);
-		$ids = isset($data['kota_ids']) && (int) $data['role_id'] === (int) $this->_role_id('tl') ? $data['kota_ids'] : array();
-		$this->db->delete('user_cities', array('user_id' => $id));
-		if ($ids) $this->db->insert_batch('user_cities', array_map(function ($k) use ($id) { return array('user_id' => $id, 'kota_id' => $k); }, $ids));
+		$id    = $this->save_with_password($id, $data);
+		$multi = array($this->_role_id('tl'), $this->_role_id('ba'));
+		$this->set_cities($id, isset($data['kota_ids']) && in_array((int) $data['role_id'], $multi, TRUE) ? $data['kota_ids'] : array());
 		return $id;
+	}
+
+	/** Ganti seluruh kota tugas akun di user_cities (TL & BA) */
+	public function set_cities($user_id, array $kota_ids)
+	{
+		$user_id = (int) $user_id;
+		$this->db->delete('user_cities', array('user_id' => $user_id));
+		if ( ! $kota_ids) return;
+		$rows = array_map(function ($k) use ($user_id) { return array('user_id' => $user_id, 'kota_id' => (int) $k); }, $kota_ids);
+		$this->db->insert_batch('user_cities', $rows);
 	}
 
 	/** @return array */
 	protected function _account_area(array $input)
 	{
-		if ($input['role'] === 'tl') return $this->_tl_area($input);
+		if (in_array($input['role'], self::MULTI_CITY_ROLES, TRUE)) return $this->_multi_area($input);
 		$this->load->model('master_model');
 		$kota_id = $input['kota_id'];
 		if ($kota_id && ! $this->master_model->exists('cities', $kota_id)) throw new Domain_exception('Kota tidak ditemukan.', array('kota_id' => 'Kota tidak ditemukan.'));
 		return array('kota_id' => $kota_id, 'provinsi_kode' => NULL);
 	}
 
-	protected function _tl_area(array $input)
+	protected function _multi_area(array $input)
 	{
 		$ids   = array_values(array_unique(array_filter(array_map('intval', (array) $input['kota_ids']))));
 		$known = $ids ? $this->db->where_in('id', $ids)->count_all_results('cities') : 0;
-		if ( ! $ids || $known !== count($ids)) throw new Domain_exception('Pilih minimal satu kota yang dipegang Team Leader ini.', array('kota_ids' => 'Pilih minimal satu kota.'));
+		$who   = $input['role'] === 'tl' ? 'yang dipegang Team Leader' : 'tugas Beauty Advisor';
+		if ( ! $ids || $known !== count($ids)){
+			throw new Domain_exception('Pilih minimal satu kota '.$who.' ini.', array('kota_ids' => 'Pilih minimal satu kota.'));
+		}
 		return array('kota_id' => $ids[0], 'provinsi_kode' => NULL, 'kota_ids' => $ids);
 	}
 

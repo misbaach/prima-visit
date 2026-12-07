@@ -116,7 +116,10 @@ class Report_model extends MY_Model {
 
 	protected function _sales_per_ba(array $f)
 	{
-		return $this->_sales_from($f)->select('u.nama_lengkap AS nama, c.nama_kota AS kota, COUNT(*) logbook, '.self::SQL_BUYING_LOGBOOKS.' beli, '
+		$cities = "COALESCE((SELECT GROUP_CONCAT(cc.nama_kota ORDER BY cc.nama_kota SEPARATOR ', ') FROM user_cities uc
+			JOIN cities cc ON cc.id = uc.kota_id WHERE uc.user_id = u.id), c.nama_kota)";   // BA multi-kota: semua kotanya
+		return $this->_sales_from($f)->select('u.nama_lengkap AS nama, '.$cities.' AS kota, COUNT(*) logbook, '
+				.self::SQL_BUYING_LOGBOOKS.' beli, '
 				.self::SQL_SOLD_UNITS.' terjual, '.self::SQL_SAMPLE_UNITS.' sample, '.self::SQL_TESTER_COUNT.' tester, '.self::SQL_SALES_VALUE.' penjualan', FALSE)
 			->join('users u', 'u.id = v.ba_id')->join('cities c', 'c.id = u.kota_id', 'left')
 			->group_by('u.id')->order_by('penjualan DESC, terjual DESC, u.nama_lengkap')->get()->result_array();

@@ -226,14 +226,16 @@ class Permohonan extends MY_Controller {
 
 	protected function _form_data()
 	{
-		$stores = $this->user['kota_id'] ? $this->master_model->stores(TRUE, $this->user['kota_id']) : array();
-		return array(
+		$this->load->model('daily_store_model');
+		$stores = $this->daily_store_model->stores_for($this->user);   // toko aktif di kota-kota tugas BA
+		$data   = array(
 			'stores'   => $stores,
 			'products' => $this->stock_request_model->product_options(),
 			'stok'     => $this->stock_model->stock_map(array_column($stores, 'id')),
 			'my_ttd'   => $this->signature->url($this->user['tanda_tangan_url']),
-			'tanpa_tl' => ! $this->request_approval_model->has_team_leader($this->user['kota_id']),
 		) + $this->_prefill($stores);
+		$kota = $data['store_id'] ? (int) $stores[$data['store_id']]['kota_id'] : (int) $this->user['kota_id'];   // jalur ikut kota toko
+		return $data + array('tanpa_tl' => ! $this->request_approval_model->has_team_leader($kota));
 	}
 
 	/**

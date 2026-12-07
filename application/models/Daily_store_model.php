@@ -21,11 +21,12 @@ class Daily_store_model extends MY_Model {
 		return in_array($user['role'], self::ROLES, TRUE);
 	}
 
-	/** @return array id => toko aktif di kota tugas BA */
+	/** @return array id => toko aktif di kota-kota tugas BA (BA bisa memegang beberapa kota, migrasi 065) */
 	public function stores_for(array $user)
 	{
 		$this->load->model('master_model');
-		return $user['kota_id'] ? $this->master_model->stores(TRUE, $user['kota_id']) : array();
+		$cities = User_model::cities_of($user);
+		return $cities ? $this->master_model->stores(TRUE, $cities) : array();
 	}
 
 	/** @return array|NULL store_id, dipilih_pada, nama_toko, nama_kota — NULL bila belum memilih hari ini (atau tokonya dinonaktifkan) */

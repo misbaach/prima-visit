@@ -69,10 +69,18 @@ class MY_Model extends CI_Model {
 		return $this->db;
 	}
 
+	/** BA yang memegang minimal satu kota di wilayah aktif: kota utama atau user_cities (BA multi-kota, migrasi 065) */
 	protected function where_ba($col)
 	{
-		if (self::$wilayah !== NULL) $this->db->where($col.' IN (SELECT id FROM users WHERE kota_id IN ('.self::_in().'))', NULL, FALSE);
+		if (self::$wilayah !== NULL) $this->db->where('('.self::user_in_cities_sql($col, self::_in()).')', NULL, FALSE);
 		return $this->db;
+	}
+
+	/** @param string $cities id kota (angka, dipisah koma) — kondisi SQL "akun memegang salah satu kota ini" */
+	public static function user_in_cities_sql($col, $cities)
+	{
+		return $col.' IN (SELECT id FROM users WHERE kota_id IN ('.$cities.'))
+			OR '.$col.' IN (SELECT user_id FROM user_cities WHERE kota_id IN ('.$cities.'))';
 	}
 
 	protected function _transaction(callable $work, $failure = 'Gagal menyimpan data. Silakan coba lagi.')
