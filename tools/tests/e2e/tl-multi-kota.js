@@ -22,7 +22,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const req = id => sql(`SELECT CONCAT(status, '|', IFNULL(tahap, '-'), '|', tanpa_tl) FROM stock_requests WHERE id = ${id}`);
   const BAYU = 2, DEWI = 3, KEDIRI = 1, JOMBANG = 2;
 
-  ok(sql("SELECT COUNT(*) FROM users u JOIN roles r ON r.id = u.role_id WHERE r.kode = 'tl' AND u.kota_id IS NOT NULL") === sql('SELECT COUNT(*) FROM user_cities')
+  ok(sql("SELECT COUNT(*) FROM users u JOIN roles r ON r.id = u.role_id WHERE r.kode IN ('tl', 'ba') AND u.kota_id IS NOT NULL") === sql('SELECT COUNT(*) FROM user_cities')
     && cities(BAYU) === String(KEDIRI), 'Migrasi: kota tunggal tiap TL yang sudah ada tersalin ke user_cities');
 
   // ---------------------------------------------------------------- data uji: kota Malang (belum ada TL) + toko + BA
@@ -31,7 +31,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const MALANG = +sql("SELECT id FROM cities WHERE kode_kota = 'MLG'");
   await api(admin, 'master/simpan/toko', { nama_toko: 'Raya Kosmetik', kode: 'Raya', retailer_id: 1, kota_id: MALANG, alamat: 'Jl. Ijen, Malang', status_aktif: '1' });
   const TOKO = sql("SELECT id FROM stores WHERE kode = 'Raya'");
-  await api(admin, 'master/simpan/ba', { nama_lengkap: 'Deca Sari', email: 'deca.ba@primaderma.id', no_hp: '081233334444', kota_id: MALANG, password: 'AwalSandi123', status_aktif: '1' });
+  await api(admin, 'master/simpan/ba', { nama_lengkap: 'Deca Sari', email: 'deca.ba@primaderma.id', no_hp: '081233334444', 'kota_ids[0]': MALANG, password: 'AwalSandi123', status_aktif: '1' });
   sql("UPDATE users SET wajib_ganti_sandi = 0, tanda_tangan_url = (SELECT f FROM (SELECT tanda_tangan_url f FROM users WHERE id = 10) t) WHERE email = 'deca.ba@primaderma.id'");
 
   // ---------------------------------------------------------------- Admin: form Pengguna
@@ -61,8 +61,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   r = await api(admin, 'pengguna/simpan', { nama_lengkap: 'TL Baru', email: 'tl.baru@primaderma.id', role: 'tl', password: 'AwalSandi123', status_aktif: '1', 'kota_ids[0]': JOMBANG, 'kota_ids[1]': KEDIRI });
   const baru = sql("SELECT id FROM users WHERE email = 'tl.baru@primaderma.id'");
   ok(r.ok && cities(baru) === `${KEDIRI},${JOMBANG}`, 'TL baru dengan dua kota (satu kota boleh dipegang lebih dari satu TL)');
-  r = await api(admin, 'pengguna/simpan', { id: baru, nama_lengkap: 'TL Baru', email: 'tl.baru@primaderma.id', role: 'ba', kota_id: JOMBANG, status_aktif: '1' });
-  ok(r.ok && cities(baru) === '', 'Role diganti TL → BA: daftar kota TL dikosongkan');
+  r = await api(admin, 'pengguna/simpan', { id: baru, nama_lengkap: 'TL Baru', email: 'tl.baru@primaderma.id', role: 'ba', 'kota_ids[0]': JOMBANG, status_aktif: '1' });
+  ok(r.ok && cities(baru) === String(JOMBANG), 'Role diganti TL → BA: kota mengikuti kota tugas BA yang dicentang (migrasi 065)');
 
   // ---------------------------------------------------------------- Bayu (Kediri + Malang)
   const bayu = await login('bayu.tl@primaderma.id');
