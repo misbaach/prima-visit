@@ -190,7 +190,7 @@ $groups = array(
 									<?= type_badge($key) ?>
 									<span class="text-sm font-medium text-ink-900"><?= $g['label'] ?></span>
 								</div>
-								<button type="button" class="-my-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-sm font-medium text-accent-strong hover:bg-brand-pink-50 mouse:lg:min-h-9" data-add-item="<?= $key ?>"><?= icon('plus', 'h-4 w-4') ?> Tambah</button>
+								<button type="button" class="<?= UI_BTN_TEXT ?> -my-2" data-add-item="<?= $key ?>"><?= icon('plus', 'h-4 w-4') ?> Tambah</button>
 							</div>
 							<p class="mt-0.5 text-xs text-ink-600"><?= $g['hint'] ?></p>
 							<?php if ($key === 'Purchase'): ?>

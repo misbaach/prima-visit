@@ -9,6 +9,9 @@ defined('UI_INPUT')            OR define('UI_INPUT', 'mt-1.5 block min-h-11 w-fu
 /** Kontrol isian ringkas di dalam tabel/baris (target, produk LogBook, pengecualian izin): tanpa lebar & padding — tambahkan sendiri */
 defined('UI_CONTROL')          OR define('UI_CONTROL', 'min-h-11 rounded-md border border-line-500 bg-white text-sm tabular transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent mouse:lg:min-h-9');
 /** Tautan mandiri (bukan di dalam kalimat), mis. "Lihat semua" di kepala kartu: area sentuh 44px di bawah desktop */
+// Tombol teks aksen (Ulangi, Ubah, Tambah …): sentuh 44 px, ringkas di desktop bermouse (audit UI 7 Des 2026)
+defined('UI_BTN_TEXT')         OR define('UI_BTN_TEXT', 'inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-sm font-medium '
+	.'text-accent-strong transition-colors hover:bg-brand-pink-50 hover:text-brand-pink-800 mouse:lg:min-h-9');
 defined('UI_LINK')             OR define('UI_LINK', 'inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent-strong transition-colors hover:text-brand-pink-800 mouse:lg:min-h-0');
 defined('UI_FILTER')           OR define('UI_FILTER', 'block min-h-11 w-full rounded-md border border-line-500 bg-white px-3 py-2 text-base text-ink-900 mouse:lg:min-h-10 lg:text-sm placeholder:text-ink-500 transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent');
 defined('UI_BTN')              OR define('UI_BTN', 'inline-flex min-h-11 items-center justify-center gap-2 rounded-md mouse:lg:min-h-10 border border-line-500 bg-white px-3.5 py-2 text-sm font-semibold text-ink-900 transition-colors hover:bg-paper active:bg-line-100 disabled:cursor-not-allowed disabled:opacity-50');
@@ -85,6 +88,8 @@ if ( ! function_exists('status_badge_family')){
 			'Disetujui' => 'disetujui', 'Valid' => 'disetujui', 'Selesai' => 'disetujui', 'Aman' => 'disetujui', 'Aktif' => 'disetujui', 'Baik' => 'disetujui',
 			'Ditolak' => 'ditolak', 'Habis' => 'ditolak', 'Gagal' => 'ditolak', 'Invalid' => 'ditolak', 'Tidak hadir' => 'ditolak',
 			'Hadir' => 'disetujui', 'Terlambat' => 'menunggu', 'Di luar jadwal' => 'draft',   // jadwal & kehadiran pabrik
+			'Berhasil' => 'disetujui', 'Belum pernah' => 'menunggu', 'Belum diatur' => 'menunggu',   // Pengaturan (Menyusul: netral)
+			'Belum berjalan' => 'ditolak', 'Jumlah kurang' => 'menunggu', 'Rusak / ditolak' => 'ditolak',
 		);
 		if (isset($family[$status])) return $family[$status];
 		return strpos((string) $status, 'Menunggu ') === 0 ? 'menunggu' : NULL;

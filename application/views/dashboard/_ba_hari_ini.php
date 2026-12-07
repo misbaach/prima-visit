@@ -18,7 +18,7 @@ $log_url = function ($ba_id = NULL) use ($today) { return site_url('logbook').'?
 		<a href="<?= $log_url() ?>" class="<?= UI_LINK ?>">LogBook hari ini</a>
 	</div>
 	<?php if ($ba_today): ?>
-	<ul class="grid grid-cols-1 divide-y divide-line-100 sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-3">
+	<ul class="grid grid-cols-1 divide-y divide-line-100 lg:grid-cols-2 lg:divide-y-0 xl:grid-cols-3">   <!-- tablet: 1 kolom, nama toko tidak terpotong -->
 		<?php foreach (array_slice($ba_today, 0, $shown) as $b): ?>
 			<li>
 				<a href="<?= $log_url($b['id']) ?>" class="flex min-h-11 items-center gap-3 px-5 py-3 hover:bg-paper" data-ba-today-row>

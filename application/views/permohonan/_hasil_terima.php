@@ -3,7 +3,7 @@
  * Hasil penerimaan kiriman per produk (migrasi 046) — tampil setelah surat dicatat diterima.
  * Variabel: $r (Stock_request_model::find), $foto (URL foto kiriman | NULL)
  */
-$tone = array('Sesuai' => 'bg-brand-mint-100 text-brand-mint-800', 'Kurang' => 'bg-brand-peach-100 text-brand-peach-800', 'Rusak' => 'bg-brand-pink-100 text-brand-pink-800');
+$label = array('Sesuai' => 'Sesuai', 'Kurang' => 'Jumlah kurang', 'Rusak' => 'Rusak / ditolak');   // status_badge: hijau / jingga / merah
 ?>
 <section class="<?= UI_CARD ?>" aria-labelledby="hasil-terima-title" data-receipt>
 	<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line-200 px-5 py-4">
@@ -18,7 +18,7 @@ $tone = array('Sesuai' => 'bg-brand-mint-100 text-brand-mint-800', 'Kurang' => '
 					<?php if ($it['alasan_terima']): ?><p class="mt-0.5 text-xs text-ink-600"><?= html_escape($it['alasan_terima']) ?></p><?php endif; ?>
 				</div>
 				<div class="shrink-0 text-right">
-					<?php if ($k): ?><span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium <?= $tone[$k] ?>"><?= $k === 'Rusak' ? 'Rusak / ditolak' : $k ?></span><?php endif; ?>
+					<?php if ($k): ?><?= status_badge($label[$k]) ?><?php endif; ?>
 					<p class="mt-1 text-sm font-semibold text-ink-900 tabular"><?= $it['jumlah_diterima'] !== NULL ? number_format((int) $it['jumlah_diterima'], 0, ',', '.') : '—' ?> <span class="font-normal text-ink-600">/ <?= number_format((int) $it['jumlah'], 0, ',', '.') ?> <?= html_escape($it['satuan']) ?></span></p>
 				</div>
 			</li>

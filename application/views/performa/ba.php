@@ -51,7 +51,7 @@ $actions = '<a href="'.site_url('logbook').'?'.http_build_query(array('ba' => $b
 	<span class="min-w-[9rem] text-center text-base font-semibold text-ink-900"><?= tanggal_indo($periode, 'bulan') ?></span>
 	<?php if ($ym < date('Y-m')): ?><a href="<?= $nav('+1') ?>" class="<?= UI_ICON_BTN ?> border border-line-200 bg-white" aria-label="Bulan berikutnya"><?= icon('chevron-right', 'h-4 w-4') ?></a><?php endif; ?>
 	<?php if ($time['current']): ?><span class="text-sm text-ink-600">· hari ke-<?= $time['elapsed'] ?> dari <?= $time['days'] ?> (<?= $time['pct'] ?>%)</span><?php endif; ?>
-	<?php if ( ! $tgt): ?><span class="rounded-full bg-line-100 px-2 py-0.5 text-xs text-ink-600">Belum ada target bulan ini</span><?php endif; ?>
+	<?php if ( ! $tgt): ?><?= status_badge('Belum ada target bulan ini') ?><?php endif; ?>
 </div>
 
 <?php if ($m['issues']): ?>
