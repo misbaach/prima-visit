@@ -41,7 +41,7 @@ abstract class Master_entity extends MY_Model {
 		$rules = array();
 		foreach ($this->fields() as $field){
 			if ($field['type'] === 'switch' || ( ! empty($field['create_only']) && $id)) continue;
-			$rules[$field['name']] = array($field['label'], $field['rules']);
+			$rules[$field['name'].($field['type'] === 'checkboxes' ? '[]' : '')] = array($field['label'], $field['rules']);
 		}
 		return $rules;
 	}

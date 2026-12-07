@@ -23,13 +23,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const kota = sql("SELECT id FROM cities WHERE kode_kota='MLG'");
   x = await api(admin, 'master/simpan/toko', { nama_toko: 'Raya Kosmetik', kode: 'Raya', retailer_id: 1, kota_id: kota, alamat: 'Jl. Ijen, Malang', status_aktif: '1' });
   const toko = sql("SELECT id FROM stores WHERE kode='Raya'");
-  x = await api(admin, 'master/simpan/ba', { nama_lengkap: 'Deca Sari', email: 'deca.ba@primaderma.id', no_hp: '081233334444', kota_id: kota, password: 'AwalSandi123', status_aktif: '1' });
+  x = await api(admin, 'master/simpan/ba', { nama_lengkap: 'Deca Sari', email: 'deca.ba@primaderma.id', no_hp: '081233334444', 'kota_ids[0]': kota, password: 'AwalSandi123', status_aktif: '1' });
   sql("UPDATE users SET wajib_ganti_sandi=0, tanda_tangan_url=(SELECT f FROM (SELECT tanda_tangan_url f FROM users WHERE id=10) t) WHERE email='deca.ba@primaderma.id'");
   ok(kota && toko && sql(`SELECT COUNT(*) FROM users u JOIN roles r ON r.id=u.role_id WHERE r.kode='tl' AND u.kota_id=${kota}`) === '0', 'Data uji: kota Malang + toko + BA, tanpa Team Leader');
 
   const deca = await login('deca.ba@primaderma.id', 'AwalSandi123');
   await deca.goto(B + '/permohonan/buat');
-  ok(/Kota Anda belum punya Team Leader/.test(await deca.textContent('main')), 'Form surat: BA diberi tahu suratnya langsung ke Manager Retail');
+  ok(/Kota toko ini belum punya Team Leader/.test(await deca.textContent('main')), 'Form surat: BA diberi tahu suratnya langsung ke Manager Retail');
   x = await api(deca, 'permohonan/simpan', { store_id: toko, keperluan: 'Tester habis di toko Malang.', 'items[0][produk_id]': 23, 'items[0][jumlah]': 2, 'items[0][alasan]': 'Baru', 'items[1][produk_id]': 35, 'items[1][jumlah]': 20, lampiran_kondisi: '@foto' });
   const std = sql('SELECT MAX(id) FROM stock_requests');
   ok(x.ok && req(std) === 'Menunggu|MR|1', `Surat tester/sample #${std}: tahap pertama Manager Retail, tanpa_tl = 1`);

@@ -85,7 +85,7 @@ const XSS = 'Uji<img src=x data-pwn onerror=alert(1)>"\'><svg data-pwn onload=al
   await api(admin, 'master/simpan/retailer', { nama_retailer: XSS, status_aktif: '1' });
   const retailer = sql("SELECT id FROM retailers ORDER BY id DESC LIMIT 1");
   await api(admin, 'master/simpan/toko', { nama_toko: XSS, kode: 'XSS', retailer_id: retailer, kota_id: 1, alamat: XSS, status_aktif: '1' });
-  await api(admin, 'pengguna/simpan', { nama_lengkap: XSS, email: 'xss.ba@primaderma.id', role: 'ba', kota_id: 1, password: 'AwalSandi123', status_aktif: 1 });
+  await api(admin, 'pengguna/simpan', { nama_lengkap: XSS, email: 'xss.ba@primaderma.id', role: 'ba', 'kota_ids[0]': 1, password: 'AwalSandi123', status_aktif: 1 });
   const tl = await login('bayu.tl@primaderma.id');
   await api(tl, 'kunjungan-tl/check_in', { store_id: sql('SELECT id FROM stores WHERE kota_id=1 AND status_aktif=1 ORDER BY id LIMIT 1') });
   await env.fillChecklist(tl, XSS);

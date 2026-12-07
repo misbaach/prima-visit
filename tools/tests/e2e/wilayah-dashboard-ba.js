@@ -29,7 +29,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await rina.click('[data-modal-open="#user-modal"]:not([data-fill])');
   ok(await rina.locator('#u-role option[value="admin_wilayah"]').count() === 0 && await rina.locator('#u-provinsi').count() === 0, 'Form pengguna: tanpa role Admin Wilayah & tanpa kolom Provinsi');
   await rina.selectOption('#u-role', 'ba');
-  ok(await rina.isVisible('#u-kota') && await rina.$eval('#u-kota', s => s.required), 'Role BA → Kota (wajib)');
+  ok(await rina.isVisible('[data-kota-multi]') && !(await rina.isVisible('#u-kota')), 'Role BA → kotak centang kota (boleh lebih dari satu, migrasi 065)');
   x = await api(rina, 'pengguna/simpan', { nama_lengkap: 'AW Uji', email: 'aw.uji@primaderma.id', role: 'admin_wilayah', provinsi_kode: '35', password: 'Rahasia123', status_aktif: 1 });
   ok(!x.ok && x.errors && x.errors.role, 'Membuat akun role admin_wilayah ditolak');
   x = await api(rina, 'master/simpan/kota', { nama_kota: 'Malang', kode_kota: 'MLG' });

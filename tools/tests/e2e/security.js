@@ -93,7 +93,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const uid = sql("SELECT id FROM users WHERE email='rahma.ba@primaderma.id'");
   x = await ad.evaluate(u => api('pengguna/reset_password/' + u, {}), uid);
   ok(x.ok && sql(`SELECT wajib_ganti_sandi FROM users WHERE id=${uid}`) === '1', 'Kata sandi hasil reset Admin wajib diganti pengguna saat masuk');
-  x = await ad.evaluate(() => api('pengguna/simpan', { nama_lengkap: 'Uji Lemah', email: 'lemah@primaderma.id', role: 'ba', kota_id: 1, password: 'password', status_aktif: 1 }));
+  x = await ad.evaluate(() => api('pengguna/simpan', { nama_lengkap: 'Uji Lemah', email: 'lemah@primaderma.id', role: 'ba', 'kota_ids[0]': 1, password: 'password', status_aktif: 1 }));
   ok(!x.ok && x.errors && x.errors.password, 'Admin tidak bisa membuat akun dengan kata sandi lemah');
 
   await b.close();

@@ -69,13 +69,13 @@ function raw(method, path, headers) {
   const INIT = 'Awal-Kuat-2026';
   const kota1 = sql('SELECT id FROM cities ORDER BY id LIMIT 1');
   x = await api(rina, 'pengguna/simpan', { nama_lengkap: 'Uji Sandi Pengguna', email: 'uji.sandi1@primaderma.id', role: 'manager_retail', kota_id: kota1, password: INIT, status_aktif: 1 });
-  const y = await api(rina, 'master/simpan/ba', { nama_lengkap: 'Uji Sandi BA', email: 'uji.sandi2@primaderma.id', kota_id: kota1, no_hp: '0812-5555-0101', password: INIT, status_aktif: 1 });
+  const y = await api(rina, 'master/simpan/ba', { nama_lengkap: 'Uji Sandi BA', email: 'uji.sandi2@primaderma.id', 'kota_ids[0]': kota1, no_hp: '0812-5555-0101', password: INIT, status_aktif: 1 });
   const flags = sql("SELECT GROUP_CONCAT(CONCAT(wajib_ganti_sandi, LEFT(kata_sandi, 4)) ORDER BY email) FROM users WHERE email IN ('uji.sandi1@primaderma.id', 'uji.sandi2@primaderma.id')");
   ok(x.ok && y.ok && flags === '1$2y$,1$2y$', 'Akun baru (Pengguna & Data Master BA): kata sandi awal di-hash & wajib diganti — ' + flags);
   const n1 = await login('uji.sandi2@primaderma.id', INIT);
   ok(/akun\/password/.test(n1.url()), 'Akun BA baru bisa masuk dengan kata sandi awal → diarahkan ke Ganti Password');
   const baId = sql("SELECT id FROM users WHERE email = 'uji.sandi2@primaderma.id'"), hashBefore = sql(`SELECT kata_sandi FROM users WHERE id = ${baId}`);
-  await api(rina, 'master/simpan/ba', { id: baId, nama_lengkap: 'Uji Sandi BA', email: 'uji.sandi2@primaderma.id', kota_id: kota1, no_hp: '0812-5555-0101', password: 'Diganti-Lewat-Edit1', status_aktif: 1 });
+  await api(rina, 'master/simpan/ba', { id: baId, nama_lengkap: 'Uji Sandi BA', email: 'uji.sandi2@primaderma.id', 'kota_ids[0]': kota1, no_hp: '0812-5555-0101', password: 'Diganti-Lewat-Edit1', status_aktif: 1 });
   ok(sql(`SELECT kata_sandi FROM users WHERE id = ${baId}`) === hashBefore, 'Ubah data BA dengan field password tambahan tidak mengganti kata sandi');
 
   // ---------------------------------------------------------------- TL: data kota lain (IDOR)

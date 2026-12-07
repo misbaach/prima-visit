@@ -41,7 +41,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(x.ok && sql("SELECT nama_lengkap FROM users WHERE email = 'budi.mr@primaderma.id'") === 'BUDI SANTOSO', 'Pengguna & Role: nama akun → "BUDI SANTOSO"');
   await rina.goto(B + '/pengguna');
   ok(await rina.$eval('#u-nama', e => getComputedStyle(e).textTransform === 'uppercase'), 'Form pengguna: kolom nama tampil huruf besar');
-  x = await api(rina, 'master/simpan/ba', { nama_lengkap: 'citra dewi', email: 'citra.ba@primaderma.id', no_hp: '0812-7100-2002', kota_id: 1, password: 'Rahasia123', status_aktif: 1 });
+  x = await api(rina, 'master/simpan/ba', { nama_lengkap: 'citra dewi', email: 'citra.ba@primaderma.id', no_hp: '0812-7100-2002', 'kota_ids[0]': 1, password: 'Rahasia123', status_aktif: 1 });
   ok(x.ok && sql("SELECT nama_lengkap FROM users WHERE email = 'citra.ba@primaderma.id'") === 'CITRA DEWI', 'Data Master BA: nama → "CITRA DEWI"');
   x = await api(rina, 'master/simpan/toko', { nama_toko: 'toko  maju jaya', kode: 'Maju', kota_id: 1, retailer_id: sql('SELECT MIN(id) FROM retailers'), alamat: 'Jl. Uji 1', status_aktif: 1 });
   ok(x.ok && sql("SELECT nama_toko FROM stores WHERE kode = 'Maju'") === 'TOKO MAJU JAYA', 'Data Master Toko: nama → "TOKO MAJU JAYA"');

@@ -13,13 +13,12 @@
 		for (var i = 0; i < bytes.length; i++) out += chars[bytes[i] % chars.length];
 		form.password.value = out;
 	});
-	// Team Leader = beberapa kota (kotak centang); role lain memakai satu kota
+	// Team Leader & Beauty Advisor = beberapa kota (kotak centang); role lain memakai satu kota
 	function syncWilayah() {
-		var tl = form.role.value === 'tl';
-		form.querySelector('[data-kota-field]').classList.toggle('hidden', tl);
-		form.querySelector('[data-kota-multi]').classList.toggle('hidden', !tl);
-		form.kota_id.required = form.role.value === 'ba';
-		form.querySelector('[data-kota-req]').classList.toggle('hidden', !form.kota_id.required);
+		var multi = form.role.value === 'tl' || form.role.value === 'ba';
+		form.querySelector('[data-kota-field]').classList.toggle('hidden', multi);
+		form.querySelector('[data-kota-multi]').classList.toggle('hidden', !multi);
+		form.querySelectorAll('[data-kota-help]').forEach(function (p) { p.classList.toggle('hidden', p.dataset.kotaHelp !== form.role.value); });
 	}
 	form.role.addEventListener('change', syncWilayah);
 	var search = form.querySelector('[data-kota-search]');

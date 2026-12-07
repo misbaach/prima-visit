@@ -323,7 +323,8 @@ class Stok extends MY_Controller {
 		if ( ! $this->is_role('ba')){
 			return $this->master_model->stores(TRUE);
 		}
-		return $this->user['kota_id'] ? $this->master_model->stores(TRUE, $this->user['kota_id']) : array();
+		$this->load->model('daily_store_model');
+		return $this->daily_store_model->stores_for($this->user);   // toko aktif di kota-kota tugas BA
 	}
 
 	protected function _adjust_rules()

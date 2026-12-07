@@ -7,7 +7,7 @@ $groups = array(
 );
 ?>
 
-<?= page_header('Buat Surat Permohonan', ($tanpa_tl ? 'Kota Anda belum punya Team Leader: surat langsung ke Manager Retail.' : 'Divalidasi Team Leader lalu Manager Retail.')
+<?= page_header('Buat Surat Permohonan', ($tanpa_tl ? 'Kota toko ini belum punya Team Leader: surat langsung ke Manager Retail.' : 'Divalidasi Team Leader lalu Manager Retail.')
 	.' Produk Jual yang disetujui langsung dikirim ke email distributor.') ?>
 
 <?php if ( ! $stores): ?>
