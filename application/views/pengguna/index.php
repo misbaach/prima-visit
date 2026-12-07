@@ -124,9 +124,9 @@ $actions = '<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#u
 					<option value="">Pilih kota</option>
 					<?php foreach ($cities as $c): ?><option value="<?= $c['id'] ?>"><?= html_escape($c['nama_kota']) ?></option><?php endforeach; ?>
 				</select>
-				<p class="mt-1 text-xs text-ink-600">Wajib untuk Beauty Advisor. Manager Retail: kosongkan untuk nasional, atau isi untuk membatasi ke satu kota.</p>
+				<p class="mt-1 text-xs text-ink-600">Manager Retail: kosongkan untuk nasional, atau isi untuk membatasi ke satu kota.</p>
 			</div>
-			<!-- Team Leader: boleh memegang beberapa kota (user_cities, migrasi 042) -->
+			<!-- Team Leader & Beauty Advisor: boleh memegang beberapa kota (user_cities, migrasi 042 & 065) -->
 			<fieldset class="hidden sm:col-span-2" data-kota-multi data-field>
 				<legend class="<?= UI_LABEL ?>">Kota yang dipegang <span class="text-red-600">*</span></legend>
 				<input type="search" class="<?= UI_INPUT ?> mb-2" placeholder="Cari kota…" aria-label="Cari kota" data-kota-search>
@@ -137,7 +137,8 @@ $actions = '<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#u
 						</label>
 					<?php endforeach; ?>
 				</div>
-				<p class="mt-1 text-xs text-ink-600">Boleh lebih dari satu. Surat permohonan dari kota-kota ini divalidasi Team Leader ini; datanya tampil di semua halamannya.</p>
+				<p class="mt-1 text-xs text-ink-600" data-kota-help="tl">Boleh lebih dari satu. Surat permohonan dari kota-kota ini divalidasi Team Leader ini; datanya tampil di semua halamannya.</p>
+				<p class="mt-1 hidden text-xs text-ink-600" data-kota-help="ba">Boleh lebih dari satu (BA yang memegang dua wilayah). Toko yang bisa dipilih BA mengikuti kota-kota ini.</p>
 			</fieldset>
 			<div class="sm:col-span-2" data-password-field>
 				<label for="u-pass" class="<?= UI_LABEL ?>">Kata sandi awal <span class="text-red-600">*</span></label>

@@ -148,6 +148,19 @@ $render_cell = function ($col, $row) use ($cfg) {
 								<span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
 							</span>
 						</label>
+					<?php elseif ($fd['type'] === 'checkboxes'): ?>
+						<fieldset>
+							<legend class="<?= UI_LABEL ?>"><?= html_escape($fd['label']) ?><?= $req ? ' <span class="text-red-600">*</span>' : '' ?></legend>
+							<div class="scrollbar-thin grid max-h-56 grid-cols-1 gap-1 overflow-y-auto rounded-md border border-line-300 p-2 sm:grid-cols-2">
+								<?php foreach ($fd['options'] as $val => $label): ?>
+									<label class="flex min-h-11 items-center gap-2 rounded px-2 text-sm hover:bg-paper mouse:lg:min-h-9">
+										<input type="checkbox" name="<?= $fd['name'] ?>[]" value="<?= html_escape($val) ?>" class="h-4 w-4 rounded border-line-500 text-accent focus:ring-accent">
+										<?= html_escape($label) ?>
+									</label>
+								<?php endforeach; ?>
+							</div>
+							<?php if ( ! empty($fd['help'])): ?><p class="mt-1 text-xs text-ink-600"><?= html_escape($fd['help']) ?></p><?php endif; ?>
+						</fieldset>
 					<?php else: ?>
 						<label for="<?= $id ?>" class="<?= UI_LABEL ?>"><?= html_escape($fd['label']) ?><?= $req ? ' <span class="text-red-600">*</span>' : '' ?></label>
 						<?php if ($fd['type'] === 'select'): ?>

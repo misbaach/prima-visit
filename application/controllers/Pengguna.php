@@ -90,7 +90,6 @@ class Pengguna extends MY_Controller {
 			'role'         => array('Role', 'required|in_list['.implode(',', array_keys($this->permission_model->roles())).']'),
 		);
 		if ( ! $id) $rules['password'] = array('Kata sandi awal', Password_model::RULES);
-		if ($this->input->post('role') === 'ba') $rules['kota_id'] = array('Kota', 'required|is_natural_no_zero');
 		return $rules;
 	}
 

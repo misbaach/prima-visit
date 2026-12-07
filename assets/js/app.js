@@ -471,6 +471,7 @@
 
 	/* ---------- Pencarian & filter tabel di sisi klien ---------- */
 	// <input data-table-search="#tbl">, <select data-table-filter="#tbl" data-filter-key="status">, baris: <tr data-row data-f-status="Aktif">
+	// Baris dengan beberapa nilai (mis. BA dua kota): data-f-kota="Jombang|Nganjuk" — cocok bila salah satunya sama
 	function refreshTables() {
 		var tables = {};
 		$$('[data-table-search],[data-table-filter]').forEach(function (el) {
@@ -485,7 +486,7 @@
 			var shown = 0;
 			$$('[data-row]', table).forEach(function (row) {
 				var ok = !q || row.textContent.toLowerCase().indexOf(q) !== -1;
-				filters.forEach(function (f) { if (ok && row.getAttribute('data-f-' + f[0]) !== f[1]) ok = false; });
+				filters.forEach(function (f) { if (ok && ('|' + row.getAttribute('data-f-' + f[0]) + '|').indexOf('|' + f[1] + '|') === -1) ok = false; });
 				row.classList.toggle('hidden', !ok);
 				if (ok) shown++;
 			});

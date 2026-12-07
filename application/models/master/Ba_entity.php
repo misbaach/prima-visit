@@ -34,7 +34,7 @@ class Ba_entity extends Regional_master_entity {
 		return array(
 			'title'    => 'Beauty Advisor',
 			'entity'   => 'Beauty Advisor',
-			'subtitle' => 'Daftar Beauty Advisor yang bertugas. Kota BA menentukan toko yang bisa dipilihnya saat mengisi LogBook.',
+			'subtitle' => 'Daftar Beauty Advisor yang bertugas. Kota tugas BA (boleh lebih dari satu) menentukan toko pilihannya.',
 			'columns'  => self::COLUMNS,
 			'filters'  => array($this->_city_filter(), $this->_status_filter()),
 			'note'     => 'BA otomatis mendapat akun login dengan role Beauty Advisor. Bagikan kata sandi awal secara pribadi; '
@@ -50,8 +50,10 @@ class Ba_entity extends Regional_master_entity {
 			array('name' => 'email', 'label' => 'Email (untuk login)', 'type' => 'email', 'required' => TRUE,
 				'rules' => 'trim|required|valid_email|max_length[150]'),
 			array('name' => 'no_hp', 'label' => 'No. HP', 'type' => 'tel', 'rules' => 'trim|max_length[25]|regex_match[/^[0-9+\-\s]*$/]'),
-			array('name' => 'kota_id', 'label' => 'Kota tugas', 'type' => 'select', 'required' => TRUE,
-				'options' => array_column($this->master_model->cities(), 'nama_kota', 'id'), 'rules' => 'required|is_natural_no_zero'),
+			array('name' => 'kota_ids', 'label' => 'Kota tugas', 'type' => 'checkboxes', 'required' => TRUE, 'col' => 'full',
+				'options' => array_column($this->master_model->cities(), 'nama_kota', 'id'),
+				'rules' => 'is_natural_no_zero',   // "minimal satu kota" dicek _cities: TL boleh melepas kotanya, kota TL lain tetap
+				'help' => 'Boleh lebih dari satu untuk BA yang memegang dua wilayah (mis. Jombang & Nganjuk).'),
 			array('name' => 'password', 'label' => 'Kata sandi awal', 'type' => 'text', 'required' => TRUE,
 				'create_only' => TRUE, 'generate' => TRUE, 'col' => 'full',
 				'help' => 'Minimal 8 karakter. Klik "Buat acak" lalu berikan ke BA; BA dapat menggantinya sendiri.',
@@ -75,9 +77,9 @@ class Ba_entity extends Regional_master_entity {
 			'id'      => $u['id'],
 			'cells'   => array('nama' => $u['nama_lengkap'], 'email' => $u['email'], 'hp' => $u['no_hp'] ?: '-',
 				'kota' => $u['kota'] ?: '-', 'logbook' => $logbooks, 'status' => $status),
-			'filters' => array('kota' => $u['kota'] ?: '-', 'status' => $status),
+			'filters' => array('kota' => $u['kota'] ? str_replace(', ', '|', $u['kota']) : '-', 'status' => $status),   // BA multi-kota
 			'fill'    => array('id' => $u['id'], 'nama_lengkap' => $u['nama_lengkap'], 'email' => $u['email'], 'no_hp' => $u['no_hp'],
-				'kota_id' => $u['kota_id'], 'status_aktif' => $u['status_aktif']),
+				'kota_ids[]' => User_model::cities_of($u), 'status_aktif' => $u['status_aktif']),
 			'name'    => $u['nama_lengkap'],
 		);
 	}
@@ -96,14 +98,40 @@ class Ba_entity extends Regional_master_entity {
 
 	public function save($id, array $input)
 	{
-		$this->_ensure_in_region($id, $input['kota_id']);
-		if ($id) $this->_existing_ba($id);
-		$taken = 'Email sudah dipakai akun lain.';
+		$cities = $this->_cities($id ? $this->_existing_ba($id) : NULL, $this->_asked_cities($input));
+		$taken  = 'Email sudah dipakai akun lain.';
 		if ($this->user_model->email_taken($input['email'], $id)) throw new Domain_exception($taken, array('email' => $taken));
-		$no_city = 'Kota tidak ditemukan.';
-		if ( ! $this->master_model->exists('cities', $input['kota_id'])) throw new Domain_exception($no_city, array('kota_id' => $no_city));
-		$data = array('role_id' => $this->permission_model->roles()['ba']['id']) + $input;
-		$this->_transaction(function () use ($id, $data) { return $this->user_model->save_with_password($id, $data); });
+		$data = array('role_id' => $this->permission_model->roles()['ba']['id'], 'kota_id' => $cities[0]) + $input;
+		$this->_transaction(function () use ($id, $data, $cities) {
+			$this->user_model->set_cities($this->user_model->save_with_password($id, $data), $cities);
+		});
+	}
+
+	/** @return int[] kota yang dicentang (harus ada di Data Master Kota) */
+	protected function _asked_cities(array $input)
+	{
+		$ids   = isset($input['kota_ids']) ? (array) $input['kota_ids'] : array();
+		$ids   = array_values(array_unique(array_filter(array_map('intval', $ids))));
+		$known = $ids ? $this->db->where_in('id', $ids)->count_all_results('cities') : 0;
+		if ($known !== count($ids)) throw new Domain_exception('Kota tidak ditemukan.', array('kota_ids' => 'Kota tidak ditemukan.'));
+		return $ids;
+	}
+
+	/**
+	 * Kota tugas akhir. Admin/MR: persis yang dicentang. TL: hanya boleh mengubah kota di wilayahnya — kota BA di luar wilayahnya
+	 * dipertahankan (BA lintas wilayah tetap dipegang TL lain).
+	 * @return int[]
+	 */
+	protected function _cities($ba, array $asked)
+	{
+		if (self::$wilayah !== NULL && ($ba && ! $this->_visible($ba['id']) || array_diff($asked, self::$wilayah))){
+			$msg = 'Anda hanya bisa mengelola data di wilayah Anda sendiri.';
+			throw new Domain_exception($msg, array('kota_ids' => 'Pilih kota di wilayah Anda.'), array(), 403);
+		}
+		$keep  = $ba && self::$wilayah !== NULL ? array_diff(User_model::cities_of($ba), self::$wilayah) : array();
+		$final = array_values(array_unique(array_merge($asked, $keep)));
+		if ( ! $final) throw new Domain_exception('Pilih minimal satu kota tugas.', array('kota_ids' => 'Pilih minimal satu kota.'));
+		return $final;
 	}
 
 	public function delete($id)
