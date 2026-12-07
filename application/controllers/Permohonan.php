@@ -227,7 +227,7 @@ class Permohonan extends MY_Controller {
 	protected function _form_data()
 	{
 		$this->load->model('daily_store_model');
-		$stores = $this->daily_store_model->stores_for($this->user);   // toko aktif di kota-kota tugas BA
+		$stores = $this->daily_store_model->stores_for($this->user);   // toko aktif yang ditugaskan ke BA
 		$data   = array(
 			'stores'   => $stores,
 			'products' => $this->stock_request_model->product_options(),

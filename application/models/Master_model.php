@@ -87,22 +87,43 @@ class Master_model extends MY_Model {
 		return $this->where_kota('s.kota_id');
 	}
 
+	/** @return array id => toko AKTIF yang ditugaskan ke BA ini (Penugasan BA, migrasi 066) */
+	public function stores_of_ba($user_id)
+	{
+		$this->_stores_query(TRUE, NULL)->join('store_ba sb', 'sb.store_id = s.id')->where('sb.user_id', (int) $user_id);
+		return $this->_index($this->db->order_by('c.nama_kota, s.nama_toko')->get()->result_array());
+	}
+
+	/** @return array id => toko yang boleh dikunjungi TL: semua toko di wilayahnya (termasuk yang belum ada BA) kecuali ditutup pabrik */
+	public function visitable_stores()
+	{
+		$this->_stores_query(FALSE, NULL)->where('COALESCE(s.aktif_pabrik, 1) = 1', NULL, FALSE);
+		return $this->_index($this->db->order_by('c.nama_kota, s.nama_toko')->get()->result_array());
+	}
+
+	public function visitable_store($id)
+	{
+		$this->where_kota('kota_id')->where('COALESCE(aktif_pabrik, 1) = 1', NULL, FALSE);
+		return $this->db->get_where('stores', array('id' => (int) $id))->row_array();
+	}
+
 	public function active_store($id)
 	{
 		$this->where_kota('kota_id');
 		return $this->db->get_where('stores', array('id' => (int) $id, 'status_aktif' => 1))->row_array();
 	}
 
+	/** Status aktif tidak diisi dari form: dihitung dari penugasan BA (Store_ba_model::refresh); toko baru = nonaktif sampai ada BA */
 	public function save_store($id, array $data)
 	{
-		return $this->_save('stores', $id, array(
-			'nama_toko'    => nama_besar($data['nama_toko']),
-			'kode'         => trim($data['kode']),
-			'kota_id'      => (int) $data['kota_id'],
-			'retailer_id'  => (int) $data['retailer_id'],
-			'alamat'       => isset($data['alamat']) ? trim((string) $data['alamat']) : '',
-			'status_aktif' => empty($data['status_aktif']) ? 0 : 1,
-		));
+		$row = array(
+			'nama_toko'   => nama_besar($data['nama_toko']),
+			'kode'        => trim($data['kode']),
+			'kota_id'     => (int) $data['kota_id'],
+			'retailer_id' => (int) $data['retailer_id'],
+			'alamat'      => isset($data['alamat']) ? trim((string) $data['alamat']) : '',
+		);
+		return $this->_save('stores', $id, $id ? $row : $row + array('status_aktif' => 0));
 	}
 
 	public function products($jenis = NULL, $active_only = FALSE)

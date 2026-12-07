@@ -243,6 +243,10 @@ class Migrate extends CI_Controller {
 		$this->db->query(Migration_Tl_multi_kota::backfill());   // kota TL demo → user_cities
 		if ( ! class_exists('Migration_Ba_multi_kota', FALSE)) require_once APPPATH.'migrations/065_ba_multi_kota.php';
 		$this->db->query(Migration_Ba_multi_kota::backfill());   // kota BA demo → user_cities
+		$this->db->query("INSERT IGNORE INTO store_ba (store_id, user_id, ditetapkan_pada) SELECT s.id, uc.user_id, NOW() FROM stores s
+			JOIN user_cities uc ON uc.kota_id = s.kota_id JOIN users u ON u.id = uc.user_id
+			JOIN roles r ON r.id = u.role_id AND r.kode = 'ba'
+			WHERE s.status_aktif = 1");   // demo: BA bertugas di semua toko aktif kotanya (migrasi 066)
 		$permission_ids = $this->_permission_ids();
 		foreach ($dd->user_permissions as $uid => $map){
 			foreach ($map as $code => $allow){
