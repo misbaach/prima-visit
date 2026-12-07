@@ -10,9 +10,16 @@ $fields = array(
 );
 ?>
 
-<?= page_header('Pengaturan', 'Alamat email tujuan surat permohonan yang sudah selesai disetujui.') ?>
+<?= page_header('Pengaturan', 'Email tujuan surat permohonan, pengiriman email, sinkron data pabrik & tugas harian.') ?>
 
-<form class="<?= UI_CARD ?> max-w-2xl" action="<?= site_url('pengaturan/simpan') ?>" data-ajax-form novalidate data-settings-form>
+<!-- Dua kolom di layar lebar (audit UI 7 Des 2026): kiri = email, kanan = proses otomatis; bertumpuk di bawah xl -->
+<div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-2" data-settings-grid>
+<div class="space-y-6">
+<form class="<?= UI_CARD ?>" action="<?= site_url('pengaturan/simpan') ?>" data-ajax-form novalidate data-settings-form>
+	<div class="border-b border-line-200 px-5 py-4">
+		<h2 class="flex items-center gap-2 text-base font-semibold text-ink-900"><?= icon('document', 'h-5 w-5 text-ink-500') ?> Email tujuan surat</h2>
+		<p class="mt-0.5 text-xs text-ink-600">Ke mana surat permohonan dikirim setelah disetujui Manager Retail.</p>
+	</div>
 	<div class="space-y-5 p-5">
 		<?php foreach ($fields as $key => $f): $id = 'set-'.str_replace('_', '-', $key); $c = isset($perubahan[$key]) ? $perubahan[$key] : NULL; ?>
 			<div data-field>
@@ -35,7 +42,7 @@ $fields = array(
 </form>
 
 <!-- Pengiriman email (SMTP): status dari config/email.php (+ email.local.php) & email uji -->
-<section class="<?= UI_CARD ?> mt-6 max-w-2xl" aria-labelledby="smtp-title" data-smtp>
+<section class="<?= UI_CARD ?>" aria-labelledby="smtp-title" data-smtp>
 	<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line-200 px-5 py-4">
 		<h2 id="smtp-title" class="flex items-center gap-2 text-base font-semibold text-ink-900"><?= icon('send', 'h-5 w-5 text-ink-500') ?> Pengiriman email (SMTP)</h2>
 		<?= $smtp['aktif'] ? '<span class="rounded-full bg-brand-mint-100 px-2 py-0.5 text-xs font-medium text-brand-mint-800" data-smtp-status="aktif">Aktif</span>'
@@ -61,9 +68,11 @@ $fields = array(
 		</form>
 	</div>
 </section>
+</div>
 
+<div class="space-y-6">
 <!-- Sinkron data pabrik (Cron::ufi per jam + tombol): status terakhir tiap jenis -->
-<section class="<?= UI_CARD ?> mt-6 max-w-2xl" aria-labelledby="pabrik-title" data-factory-sync>
+<section class="<?= UI_CARD ?>" aria-labelledby="pabrik-title" data-factory-sync>
 	<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line-200 px-5 py-4">
 		<h2 id="pabrik-title" class="flex items-center gap-2 text-base font-semibold text-ink-900"><?= icon('refresh', 'h-5 w-5 text-ink-500') ?> Sinkron data pabrik</h2>
 		<form action="<?= site_url('pengaturan/sinkron_pabrik') ?>" data-ajax-form data-reset="false" novalidate data-factory-sync-form>
@@ -91,7 +100,7 @@ $fields = array(
 </section>
 
 <!-- Tugas harian (Cron::harian): tutup kunjungan TL yang lupa check-out & cek stok -->
-<section class="<?= UI_CARD ?> mt-6 max-w-2xl" aria-labelledby="harian-title" data-daily-run>
+<section class="<?= UI_CARD ?>" aria-labelledby="harian-title" data-daily-run>
 	<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line-200 px-5 py-4">
 		<h2 id="harian-title" class="flex items-center gap-2 text-base font-semibold text-ink-900"><?= icon('clock', 'h-5 w-5 text-ink-500') ?> Tugas harian (Cron)</h2>
 		<?= $harian['telat'] ? '<span class="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700" data-daily-status="telat">'.($harian['terakhir'] ? 'Terlambat' : 'Belum berjalan').'</span>'
@@ -102,3 +111,5 @@ $fields = array(
 		<p class="text-ink-600">Menutup kunjungan Team Leader yang lupa check-out (jam tutup 23.59) dan mencatat stok menipis. Dipasang sebagai Cron cPanel setiap hari pukul 00.05 — lihat panduan operasional.</p>
 	</div>
 </section>
+</div>
+</div>
