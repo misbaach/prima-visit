@@ -51,6 +51,11 @@ check('Tanpa token: header BZ-TOKEN / sessionToken tidak dikirim', ! preg_grep('
 check('Dengan token: header BZ-TOKEN & sessionToken dikirim', in_array('BZ-TOKEN: TOKEN-UJI', $token, TRUE) && in_array('sessionToken: SESI-UJI', $token, TRUE));
 check('Base bawaan = server produksi pabrik', (new ReflectionProperty('Ufi_api', 'config'))->getDeclaringClass()->getConstant('DEFAULT_BASE') === 'https://ufiapi.unitedfarmatic.com/api/ba-modules-report/');
 
+// Cadangan tanpa curl (stream HTTPS, hosting yang menonaktifkan curl_exec): kode status dibaca dari header jawaban
+check('Status stream: 200 dibaca dari header', Ufi_api::status_of(array('HTTP/1.1 200 OK', 'Content-Type: application/json')) === 200);
+check('Status stream: setelah pengalihan dipakai status terakhir', Ufi_api::status_of(array('HTTP/1.1 301 Moved', 'Location: x', 'HTTP/2 500')) === 500);
+check('Status stream: tanpa baris status = 0 (dianggap tidak terhubung)', Ufi_api::status_of(array()) === 0);
+
 array_map('unlink', glob($tmp.'*.json'));
 @rmdir($tmp);
 echo ($failures ? $failures.' FAILED' : 'ALL PASSED').PHP_EOL;

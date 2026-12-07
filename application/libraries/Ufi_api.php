@@ -7,6 +7,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Pengaturan di app.local.php → $app_local['ufi_api'] (base_url, token → header BZ-TOKEN, session_token → header sessionToken).
  * Env PF_UFI_API_BASE menimpa base_url. Uji otomatis memakai file://<folder>/ berisi <endpoint>.json, jadi tidak pernah
  * memanggil API sungguhan. Sertifikat HTTPS selalu diperiksa.
+ * Tanpa curl (hosting cPanel 8 Des 2026: curl_exec dinonaktifkan penyedia) → cadangan stream HTTPS bawaan PHP (allow_url_fopen).
  */
 class Ufi_api {
 
@@ -47,6 +48,45 @@ class Ufi_api {
 	}
 
 	protected function _post($url, array $body)
+	{
+		return function_exists('curl_exec') ? $this->_post_curl($url, $body) : $this->_post_stream($url, $body);
+	}
+
+	/**
+	 * Cadangan bila curl_exec tidak tersedia: stream HTTPS PHP, sertifikat & nama host tetap diverifikasi.
+	 * Butuh allow_url_fopen = On (PHP Selector → Options).
+	 */
+	protected function _post_stream($url, array $body)
+	{
+		if ( ! filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN)){
+			throw new RuntimeException('API tidak bisa dihubungi: curl & allow_url_fopen nonaktif di PHP server '
+				.'(aktifkan allow_url_fopen di Select PHP Version → Options).');
+		}
+		$http = array('method' => 'POST', 'header' => implode("\r\n", $this->_headers()), 'content' => json_encode((object) $body),
+			'timeout' => self::TIMEOUT, 'ignore_errors' => TRUE);
+		$ctx  = stream_context_create(array('http' => $http, 'ssl' => array('verify_peer' => TRUE, 'verify_peer_name' => TRUE)));
+		$raw  = @file_get_contents($url, FALSE, $ctx);
+		$status = isset($http_response_header) ? self::status_of($http_response_header) : 0;
+		if ($raw === FALSE || ! $status) throw new RuntimeException('API tidak bisa dihubungi: '.self::_last_error());
+		if ($status !== 200) throw new RuntimeException('API menjawab HTTP '.$status.'.');
+		return $raw;
+	}
+
+	/** @param string[] $headers baris header jawaban stream; @return int kode status terakhir (setelah pengalihan), 0 bila tidak ada */
+	public static function status_of(array $headers)
+	{
+		$status = 0;
+		foreach ($headers as $line) if (preg_match('#^HTTP/\S+\s+(\d{3})#', $line, $m)) $status = (int) $m[1];
+		return $status;
+	}
+
+	protected static function _last_error()
+	{
+		$e = error_get_last();
+		return $e ? preg_replace('/^file_get_contents\([^)]*\):\s*/', '', $e['message']) : 'tanpa jawaban';
+	}
+
+	protected function _post_curl($url, array $body)
 	{
 		$ch = curl_init($url);
 		curl_setopt_array($ch, array(
