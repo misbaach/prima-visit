@@ -99,7 +99,10 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 		<span class="grid h-9 w-9 place-items-center rounded-md bg-accent text-base font-bold tracking-tight text-white" aria-hidden="true">PF</span>
 	</a>
 	<ul class="scrollbar-thin flex-1 space-y-1 overflow-y-auto px-1.5 py-2">
-		<?php foreach ($items as $it): $on = ! empty($it['active']); ?>
+		<?php $shown = 0; foreach ($menu as $it): if (isset($it['heading'])){
+			if ($shown) echo '<li class="px-3 py-1" aria-hidden="true" data-rail-sep><span class="block h-px bg-line-200"></span></li>';   // pemisah grup
+			continue;
+		} $shown++; $on = ! empty($it['active']); ?>
 			<li>
 				<a href="<?= site_url($it['url']) ?>" title="<?= html_escape($it['label']) ?>" <?= $on ? 'aria-current="page"' : '' ?>
 					class="relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-center text-xs leading-tight transition-colors active:bg-line-100 <?= $on ? 'bg-brand-pink-100 font-semibold text-ink-900' : 'font-medium text-ink-700 hover:bg-paper hover:text-ink-900' ?>">
@@ -158,7 +161,7 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 		<form action="<?= site_url('logbook') ?>" method="get" class="relative hidden max-w-sm flex-1 md:block" role="search">
 			<label for="cari-global" class="sr-only">Cari LogBook</label>
 			<span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-500"><?= icon('search', 'h-4 w-4') ?></span>
-			<input id="cari-global" type="search" name="q" placeholder="Cari customer, no. HP, atau BA<?= $wilayah && $wilayah['nama'] ? ' di '.html_escape($wilayah['nama']) : '' ?>…"
+			<input id="cari-global" type="search" name="q" placeholder="Cari customer, no. HP, atau BA…"
 				class="<?= UI_FILTER ?> bg-paper pl-9 focus:bg-white">
 		</form>
 		<?php endif; ?>
