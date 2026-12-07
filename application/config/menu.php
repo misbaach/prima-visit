@@ -25,6 +25,7 @@ $config['groups'] = array(
 		array('key' => 'm_kota',      'label' => 'Kota',               'short' => 'Kota',       'icon' => 'map-pin',  'url' => 'master/kota',     'perm' => 'master.kota'),
 		array('key' => 'm_retailer',  'label' => 'Retailer',           'short' => 'Retailer',   'icon' => 'bag',      'url' => 'master/retailer', 'perm' => 'master.kota'),
 		array('key' => 'm_toko',      'label' => 'Toko',               'short' => 'Toko',       'icon' => 'store',    'url' => 'master/toko',     'perm' => 'master.toko'),
+		array('key' => 'penugasan_ba', 'label' => 'Penugasan BA',      'short' => 'Penugasan',  'icon' => 'users',    'url' => 'penugasan-ba',    'perm' => 'penugasan.ba'),   // migrasi 066
 		array('key' => 'm_produk',    'label' => 'Produk',             'short' => 'Produk',     'icon' => 'cube',     'url' => 'master/produk',   'perm' => 'master.produk'),
 		array('key' => 'm_ba',        'label' => 'Beauty Advisor',     'short' => 'BA',         'icon' => 'users',    'url' => 'master/ba',       'perm' => 'master.ba'),
 	),

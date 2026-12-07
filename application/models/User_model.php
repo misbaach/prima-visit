@@ -163,9 +163,19 @@ class User_model extends MY_Model {
 	{
 		$user_id = (int) $user_id;
 		$this->db->delete('user_cities', array('user_id' => $user_id));
-		if ( ! $kota_ids) return;
 		$rows = array_map(function ($k) use ($user_id) { return array('user_id' => $user_id, 'kota_id' => (int) $k); }, $kota_ids);
-		$this->db->insert_batch('user_cities', $rows);
+		if ($rows) $this->db->insert_batch('user_cities', $rows);
+		$cities = implode(',', array_map('intval', $kota_ids)) ?: '0';   // penugasan di kota yang dilepas ikut dilepas
+		$this->db->query('DELETE sb FROM store_ba sb JOIN stores s ON s.id = sb.store_id
+			WHERE sb.user_id = ? AND s.kota_id NOT IN ('.$cities.')', array($user_id));
+		$this->refresh_stores();
+	}
+
+	/** Status aktif toko bergantung pada BA aktif yang ditugaskan (migrasi 066) */
+	public function refresh_stores()
+	{
+		$this->load->model('store_ba_model');
+		$this->store_ba_model->refresh();
 	}
 
 	/** @return array */
@@ -251,6 +261,7 @@ class User_model extends MY_Model {
 		$this->db->where('id', $user['id'])->update('users', array('status_aktif' => $active ? 1 : 0));
 		$this->load->model('remember_token_model');
 		if ( ! $active) $this->remember_token_model->delete_all($user['id']);
+		$this->refresh_stores();
 		return $user;
 	}
 

@@ -15,6 +15,7 @@ class Store_entity extends Regional_master_entity {
 		array('key' => 'kode',     'label' => 'Kode', 'type' => 'code'),
 		array('key' => 'retailer', 'label' => 'Retailer', 'type' => 'text'),
 		array('key' => 'kota',     'label' => 'Kota', 'type' => 'text'),
+		array('key' => 'ba',       'label' => 'BA bertugas', 'type' => 'text'),
 		array('key' => 'status',   'label' => 'Status', 'type' => 'status'),
 	);
 
@@ -24,7 +25,8 @@ class Store_entity extends Regional_master_entity {
 			'title'    => 'Toko',
 			'entity'   => 'Toko',
 			'wide'     => TRUE,
-			'subtitle' => 'Toko tujuan kunjungan beserta kota dan retailernya.',
+			'subtitle' => 'Toko tujuan kunjungan beserta kota dan retailernya. Status aktif otomatis: aktif bila ada BA yang ditugaskan '
+				.'(menu Penugasan BA) dan tidak ditutup pabrik.',
 			'columns'  => self::COLUMNS,
 			'filters'  => array($this->_city_filter(), array('key' => 'retailer', 'label' => 'Semua retailer', 'options' => array_column($this->master_model->retailers(), 'nama_retailer')), $this->_status_filter()),
 		);
@@ -38,19 +40,22 @@ class Store_entity extends Regional_master_entity {
 			array('name' => 'retailer_id', 'label' => 'Retailer', 'type' => 'select', 'required' => TRUE, 'options' => array_column($this->master_model->retailers(TRUE), 'nama_retailer', 'id'), 'rules' => 'required|is_natural_no_zero'),
 			array('name' => 'kota_id', 'label' => 'Kota', 'type' => 'select', 'required' => TRUE, 'options' => array_column($this->master_model->cities(), 'nama_kota', 'id'), 'rules' => 'required|is_natural_no_zero'),
 			array('name' => 'alamat', 'label' => 'Alamat', 'type' => 'textarea', 'col' => 'full', 'rules' => 'trim|max_length[500]'),
-			array('name' => 'status_aktif', 'label' => 'Toko aktif', 'type' => 'switch', 'help' => 'Toko nonaktif tidak bisa dipilih BA.'),
 		);
 	}
 
 	public function rows($region)
 	{
-		return array_values(array_map(function ($s) {
+		$bas = $this->_ba_names();
+		return array_values(array_map(function ($s) use ($bas) {
 			$status = $this->_status_label($s['status_aktif']);
 			return array(
 				'id'      => $s['id'],
-				'cells'   => array('nama' => $s['nama_toko'], 'alamat' => $s['alamat'], 'kode' => $s['kode'], 'retailer' => $s['nama_retailer'], 'kota' => $s['nama_kota'], 'status' => $status),
+				'cells'   => array('nama' => $s['nama_toko'], 'alamat' => $s['alamat'], 'kode' => $s['kode'],
+					'retailer' => $s['nama_retailer'],
+					'kota' => $s['nama_kota'], 'ba' => isset($bas[$s['id']]) ? $bas[$s['id']] : '-', 'status' => $status),
 				'filters' => array('status' => $status, 'kota' => $s['nama_kota'], 'retailer' => $s['nama_retailer']),
-				'fill'    => array('id' => $s['id'], 'nama_toko' => $s['nama_toko'], 'kode' => $s['kode'], 'kota_id' => $s['kota_id'], 'retailer_id' => $s['retailer_id'], 'alamat' => $s['alamat'], 'status_aktif' => $s['status_aktif']),
+				'fill'    => array('id' => $s['id'], 'nama_toko' => $s['nama_toko'], 'kode' => $s['kode'], 'kota_id' => $s['kota_id'],
+					'retailer_id' => $s['retailer_id'], 'alamat' => $s['alamat']),
 				'name'    => $s['nama_toko'],
 			);
 		}, $this->master_model->stores()));
@@ -76,5 +81,13 @@ class Store_entity extends Regional_master_entity {
 	protected function _visible($id)
 	{
 		return (bool) $this->master_model->store($id);
+	}
+
+	/** @return string[] store_id => nama BA yang ditugaskan (dipisah koma) */
+	protected function _ba_names()
+	{
+		$rows = $this->db->select("sb.store_id, GROUP_CONCAT(u.nama_lengkap ORDER BY u.nama_lengkap SEPARATOR ', ') AS ba", FALSE)
+			->from('store_ba sb')->join('users u', 'u.id = sb.user_id')->group_by('sb.store_id')->get()->result_array();
+		return array_column($rows, 'ba', 'store_id');
 	}
 }

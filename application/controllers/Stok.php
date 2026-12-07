@@ -324,7 +324,7 @@ class Stok extends MY_Controller {
 			return $this->master_model->stores(TRUE);
 		}
 		$this->load->model('daily_store_model');
-		return $this->daily_store_model->stores_for($this->user);   // toko aktif di kota-kota tugas BA
+		return $this->daily_store_model->stores_for($this->user);   // toko aktif yang ditugaskan ke BA
 	}
 
 	protected function _adjust_rules()

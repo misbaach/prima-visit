@@ -8,7 +8,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Setiap jenis tercatat di ufi_sync_runs (berhasil / gagal + ringkasan).
  *
  * Toko: dicocokkan lewat stores.kode_pabrik, lalu lewat kode manual = kode pabrik (toko yang diinput Admin dengan kode pabrik).
- * Nama, kota, alamat, status & koordinat mengikuti pabrik; retailer tetap diatur di Prima Field (toko baru: BELUM DITENTUKAN).
+ * Nama, kota, alamat, koordinat & status pabrik (aktif_pabrik) mengikuti pabrik; retailer tetap diatur di Prima Field (toko baru:
+ * BELUM DITENTUKAN). Status AKTIF toko di Prima Field = ada BA aktif ditugaskan & tidak ditutup pabrik (Store_ba_model, migrasi 066).
  * Kota yang belum ada dibuat (kode dari 3 huruf awal nama — periksa di Data Master Kota). Toko pabrik yang hilang dari
  * jawaban API dinonaktifkan, kecuali separuh atau lebih toko tertaut hilang (jawaban API diduga tidak lengkap).
  * Karyawan → akun: lihat Ufi_employee_model. Absensi & jadwal: lihat Ufi_absensi_model & Ufi_jadwal_model (disimpan dulu,
@@ -18,6 +19,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Ufi_employee_model $ufi_employee_model
  * @property Ufi_absensi_model  $ufi_absensi_model
  * @property Ufi_jadwal_model   $ufi_jadwal_model
+ * @property Store_ba_model     $store_ba_model
  */
 class Ufi_sync_model extends MY_Model {
 
@@ -60,6 +62,9 @@ class Ufi_sync_model extends MY_Model {
 			$sum = array('baru' => 0, 'diubah' => 0, 'dinonaktifkan' => 0, 'ditahan' => 0, 'dilewati' => 0, 'kota_baru' => array());
 			foreach ($rows as $row) $this->_sync_store($row, $sum);
 			$this->_deactivate_missing(array_filter(array_map('trim', array_column($rows, 'code_internal'))), $sum);
+			$this->_refresh_stores();
+			$sum['ditutup_ber_ba'] = (int) $this->db->query('SELECT COUNT(DISTINCT s.id) n FROM stores s
+				JOIN store_ba sb ON sb.store_id = s.id WHERE s.aktif_pabrik = 0')->row('n');
 			return $sum;
 		});
 	}
@@ -79,6 +84,9 @@ class Ufi_sync_model extends MY_Model {
 		if ($s['kota_baru']) $text .= '. Kota baru: '.implode(', ', $s['kota_baru']).' (periksa kode & provinsinya di Data Master Kota)';
 		if ($s['ditahan']) $text .= '. '.$s['ditahan'].' toko tidak ada di jawaban API tetapi TIDAK dinonaktifkan'
 			.' (jawaban API diduga tidak lengkap)';
+		if ( ! empty($s['ditutup_ber_ba'])){
+			$text .= '. PERHATIAN: '.$s['ditutup_ber_ba'].' toko ditutup pabrik masih punya BA (lihat Penugasan BA)';
+		}
 		return $text.'.';
 	}
 
@@ -91,7 +99,16 @@ class Ufi_sync_model extends MY_Model {
 	{
 		$this->load->model('ufi_employee_model');
 		$rows = $this->_api()->fetch('employee', array('Publication Status' => self::PUBLISHED));
-		return Ufi_employee_model::summary($this->ufi_employee_model->sync($rows));
+		$sum  = $this->ufi_employee_model->sync($rows);
+		$this->_refresh_stores();   // BA dinonaktifkan pabrik → tokonya bisa ikut nonaktif
+		return Ufi_employee_model::summary($sum);
+	}
+
+	/** Status aktif toko = BA aktif ditugaskan & tidak ditutup pabrik (Store_ba_model, migrasi 066) */
+	protected function _refresh_stores()
+	{
+		$this->load->model('store_ba_model');
+		$this->store_ba_model->refresh();
 	}
 
 	protected function _run_absensi()
@@ -146,7 +163,7 @@ class Ufi_sync_model extends MY_Model {
 			'alamat'       => trim((string) (isset($r['address']) ? $r['address'] : '')),
 			'latitude'     => $coord('latitude'),
 			'longitude'    => $coord('longitude'),
-			'status_aktif' => (int) (isset($r['publication_status']) && $r['publication_status'] === self::PUBLISHED),
+			'aktif_pabrik' => (int) (isset($r['publication_status']) && $r['publication_status'] === self::PUBLISHED),
 		);
 	}
 
@@ -198,18 +215,18 @@ class Ufi_sync_model extends MY_Model {
 		return (int) $this->db->insert_id();
 	}
 
-	/** Toko pabrik yang aktif tetapi tidak ada di jawaban API → nonaktif; ditahan bila separuh atau lebih toko tertaut */
+	/** Toko pabrik yang masih Published tetapi tidak ada di jawaban API → ditutup pabrik; ditahan bila separuh atau lebih toko tertaut */
 	protected function _deactivate_missing(array $codes, array &$sum)
 	{
 		if ( ! $codes) return;   // tak satu pun berkode: jangan menonaktifkan apa pun
 		$linked  = $this->db->where('kode_pabrik IS NOT NULL', NULL, FALSE)->count_all_results('stores');
-		$missing = $this->db->where('kode_pabrik IS NOT NULL', NULL, FALSE)->where('status_aktif', 1)
+		$missing = $this->db->where('kode_pabrik IS NOT NULL', NULL, FALSE)->where('aktif_pabrik', 1)
 			->where_not_in('kode_pabrik', $codes)->get('stores')->result_array();
 		if ($missing && count($missing) * 2 >= $linked){
 			$sum['ditahan'] = count($missing);
 			return;
 		}
-		foreach ($missing as $store) $this->db->where('id', (int) $store['id'])->update('stores', array('status_aktif' => 0));
+		foreach ($missing as $store) $this->db->where('id', (int) $store['id'])->update('stores', array('aktif_pabrik' => 0));
 		$sum['dinonaktifkan'] = count($missing);
 	}
 

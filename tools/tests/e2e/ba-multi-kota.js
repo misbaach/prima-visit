@@ -53,11 +53,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(r.ok && cities(sql("SELECT id FROM users WHERE email = 'dua.kota@primaderma.id'")) === `${KEDIRI},${BANDUNG}`, 'Data Master BA: BA baru dengan dua kota');
 
   // ---------------------------------------------------------------- BA dua kota: pilihan toko & surat
+  // Pilihan toko BA = toko yang ditugaskan (Penugasan BA, migrasi 066): Silvy ditugaskan juga ke satu toko Kediri
+  const kediriStore = sql(`SELECT id FROM stores WHERE status_aktif = 1 AND kota_id = ${KEDIRI} ORDER BY id LIMIT 1`);
+  r = await api(admin, 'penugasan-ba/simpan', { store_id: kediriStore, 'ba_ids[0]': SILVY });
   const sil = await login('silvy.ba@primaderma.id');
   await sil.goto(B + '/toko-hari-ini');
-  ok(await storeChoices(sil) === +sql(`SELECT COUNT(*) FROM stores WHERE status_aktif = 1 AND kota_id IN (${KEDIRI}, ${JOMBANG})`),
-    'Toko hari ini: pilihan = toko aktif di Jombang + Kediri');
-  const kediriStore = sql(`SELECT id FROM stores WHERE status_aktif = 1 AND kota_id = ${KEDIRI} ORDER BY id LIMIT 1`);
+  ok(r.ok && await storeChoices(sil) === +sql(`SELECT COUNT(*) FROM store_ba WHERE user_id = ${SILVY}`) && await storeChoices(sil) === 2,
+    'Toko hari ini: BA dua kota memilih dari toko yang ditugaskan di Jombang & Kediri');
   r = await api(sil, 'toko-hari-ini/pilih', { store_id: kediriStore });
   ok(r.ok, 'BA dua kota boleh memilih toko di kota keduanya');
   await sil.goto(B + '/permohonan/buat');

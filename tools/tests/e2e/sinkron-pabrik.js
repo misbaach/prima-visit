@@ -16,7 +16,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     await p.click('button[type=submit]'); await p.waitForLoadState('load');
     return p;
   }
-  const store = code => sql(`SELECT CONCAT_WS('|', s.nama_toko, s.kode, c.nama_kota, r.nama_retailer, s.status_aktif) FROM stores s
+  // status = status PABRIK (aktif_pabrik); status aktif di Prima Field ikut penugasan BA (migrasi 066, uji penugasan-ba.js)
+  const store = code => sql(`SELECT CONCAT_WS('|', s.nama_toko, s.kode, c.nama_kota, r.nama_retailer, s.aktif_pabrik) FROM stores s
     JOIN cities c ON c.id = s.kota_id JOIN retailers r ON r.id = s.retailer_id WHERE s.kode_pabrik = '${code}'`);
   const lastRun = () => sql("SELECT CONCAT(status, '|', ringkasan) FROM ufi_sync_runs WHERE jenis = 'toko' ORDER BY id DESC LIMIT 1");
   const storesBefore = +sql('SELECT COUNT(*) FROM stores');
@@ -28,6 +29,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(/Sinkron Toko: baru 4, diubah 1, dinonaktifkan 0, dilewati 1/.test(out), 'Cron ufi: baru 4, diubah 1 (toko bertaut kode), 1 baris tanpa kode dilewati');
   ok(+sql('SELECT COUNT(*) FROM stores') === storesBefore + 4, 'Jumlah toko bertambah tepat 4 (tidak ada duplikat)');
   ok(store('OTL90002') === 'GALUH KOSMETIK PUSAT|OTL90002|Kediri|Independent|1', 'Toko yang diinput manual dengan kode pabrik tertaut: nama mengikuti pabrik (HURUF BESAR), retailer tetap');
+  ok(sql("SELECT status_aktif FROM stores WHERE kode_pabrik = 'OTL90003'") === '0' && sql("SELECT status_aktif FROM stores WHERE id = 2") === '1',
+    'Status aktif di Prima Field: toko pabrik baru tanpa BA nonaktif, toko yang ada BA-nya tetap aktif (migrasi 066)');
   ok(store('OTL90001') === 'TOKO UJI SATU|OTL90001|Kediri|BELUM DITENTUKAN|1', 'Toko baru: retailer "BELUM DITENTUKAN", kode = kode pabrik');
   ok(/^Blitar\|BLI$/.test(sql("SELECT CONCAT(nama_kota, '|', kode_kota) FROM cities WHERE nama_kota = 'Blitar'")) && store('OTL90003').includes('|Blitar|'),
     'Kota yang belum ada dibuat (Blitar, kode BLI) & disebut di ringkasan');

@@ -47,8 +47,9 @@ class Tl_visit_model extends MY_Model {
 		$active = $this->active($tl_id);
 		if ($active) throw new Domain_exception('Selesaikan dulu kunjungan di '.$active['toko'].' (check-out).');
 		$this->load->model('master_model');
-		if ( ! $this->master_model->active_store($store_id)){
-			throw new Domain_exception('Toko tidak ditemukan atau di luar wilayah Anda.', array('store_id' => 'Pilih toko aktif di wilayah Anda.'));
+		if ( ! $this->master_model->visitable_store($store_id)){
+			$msg = 'Toko tidak ditemukan atau di luar wilayah Anda.';
+			throw new Domain_exception($msg, array('store_id' => 'Pilih toko di wilayah Anda.'));
 		}
 		$now = date('Y-m-d H:i:s');
 		$this->db->insert('tl_visits', array('tl_id' => (int) $tl_id, 'store_id' => (int) $store_id, 'tanggal' => substr($now, 0, 10), 'waktu_check_in' => $now, 'status' => 'Berjalan'));

@@ -27,7 +27,7 @@ class Ufi_jadwal_model extends MY_Model {
 		'kode_jadwal'   => array('Code_planning', 'Code (planning)', 'Code_plan', 'Code_schedule', 'Code_planning_store', 'id_planning'),
 		'kode_karyawan' => array('Code (employee)', 'Code_employee', 'employee_code', 'kode_karyawan'),
 		'kode_toko'     => array('Code_internal (store)', 'Code_internal_store', 'Code_internal', 'store_code', 'kode_toko'),
-		'tanggal'       => array('Date', 'planned_date', 'plan_date', 'Date_planning', 'tanggal'),
+		'tanggal'       => array('Date', 'planned_date (from)', 'planned_date', 'plan_date', 'Date_planning', 'tanggal'),   // asli 7 Des
 		'jam_mulai'     => array('start', 'start_time', 'time_start', 'planned_start', 'check in', 'jam_mulai'),
 		'jam_selesai'   => array('end', 'end_time', 'time_end', 'planned_end', 'check out', 'jam_selesai'),
 		'status'        => array('status', 'Status_planning'),

@@ -12,11 +12,11 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Visit_model extends MY_Model {
 
-	/** @return array id => toko aktif di kota BA */
+	/** @return array id => toko aktif yang ditugaskan ke BA (Penugasan BA, migrasi 066) */
 	public function ba_stores(array $ba)
 	{
 		$this->load->model('master_model');
-		return $ba['kota_id'] ? $this->master_model->stores(TRUE, $ba['kota_id']) : array();
+		return $this->master_model->stores_of_ba($ba['id']);
 	}
 
 	/**
