@@ -183,6 +183,22 @@ class MY_Controller extends CI_Controller {
 		return preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) && strtotime($value) ? $value : $default;
 	}
 
+	/** @return string bulan Y-m dari GET $name bila termasuk $months bulan terakhir; selain itu bulan ini */
+	protected function month_param($name, $months)
+	{
+		$value  = input_str($this->input->get($name));
+		$oldest = date('Y-m', strtotime('first day of -'.((int) $months - 1).' months'));
+		return preg_match('/^\d{4}-\d{2}$/', $value) && $value <= date('Y-m') && $value >= $oldest ? $value : date('Y-m');
+	}
+
+	/** @return string[] $months bulan terakhir (Y-m), terbaru dulu — pilihan filter bulan */
+	protected static function month_options($months)
+	{
+		$out = array();
+		for ($i = 0; $i < $months; $i++) $out[] = date('Y-m', strtotime('first day of -'.$i.' months'));
+		return $out;
+	}
+
 	protected function json(array $data, $status = 200)
 	{
 		$this->output->set_status_header($status)
@@ -236,8 +252,15 @@ class MY_Controller extends CI_Controller {
 	/** Exporter dengan konteks permintaan ini: pengguna, controller/method, filter GET (jejak ekspor) */
 	protected function _exporter()
 	{
-		$this->load->library('exporter', array('user_id' => $this->user['id'], 'jenis' => $this->router->fetch_class().'/'.$this->router->fetch_method(), 'filter' => (array) $this->input->get()));
+		$context = array('user_id' => $this->user['id'], 'jenis' => $this->_export_kind(), 'filter' => (array) $this->input->get());
+		$this->load->library('exporter', $context);
 		return $this->exporter;
+	}
+
+	/** Nama jenis di Log Ekspor: controller/method; ditimpa controller yang dipindah agar namanya tetap (mis. Rekap_stok) */
+	protected function _export_kind()
+	{
+		return $this->router->fetch_class().'/'.$this->router->fetch_method();
 	}
 
 	/**

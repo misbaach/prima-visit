@@ -49,18 +49,15 @@ class Rekap_selisih extends MY_Controller {
 	/** @return array bulan (Y-m, 24 bulan terakhir), per (toko | ba), kota (0 = semua) */
 	protected function _filter()
 	{
-		$bulan = input_str($this->input->get('bulan'));
-		$per   = input_str($this->input->get('per'));
-		$valid = preg_match('/^\d{4}-\d{2}$/', $bulan) && $bulan <= date('Y-m')
-			&& $bulan >= date('Y-m', strtotime('first day of -'.(self::MONTHS - 1).' months'));
-		return array('bulan' => $valid ? $bulan : date('Y-m'), 'per' => isset(Stock_discrepancy_model::RECAP_GROUPS[$per]) ? $per : 'toko',
+		$per = input_str($this->input->get('per'));
+		return array('bulan' => $this->month_param('bulan', self::MONTHS),
+			'per' => isset(Stock_discrepancy_model::RECAP_GROUPS[$per]) ? $per : 'toko',
 			'kota' => (int) $this->input->get('kota'));
 	}
 
 	protected function _options()
 	{
-		$months = array();
-		for ($i = 0; $i < self::MONTHS; $i++) $months[] = date('Y-m', strtotime('first day of -'.$i.' months'));
-		return array('months_opt' => $months, 'cities' => array_column($this->master_model->cities(), 'nama_kota', 'id'));
+		$cities = array_column($this->master_model->cities(), 'nama_kota', 'id');
+		return array('months_opt' => self::month_options(self::MONTHS), 'cities' => $cities);
 	}
 }
