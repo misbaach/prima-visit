@@ -144,7 +144,8 @@ Konfigurasi aplikasi lain di `application/config/`:
 ```
 application/
   config/        konfigurasi (lihat tabel di atas)
-  controllers/   satu controller per menu — tipis: input, permission, panggil model, render/JSON
+  controllers/   satu controller per menu/halaman — tipis: input, permission, panggil model, render/JSON. Menu besar dipecah per halaman
+                 dengan URL tetap lewat routes.php (Stok → Stok_massal, Selisih_stok, Rekap_stok; toko yang boleh dibuka: libraries/Stock_stores)
   core/          MY_Controller (permission, wilayah, JSON, validasi; login, render & ekspor didelegasikan), MY_Model (batas wilayah, transaksi), Domain_exception
   models/        aturan bisnis & query; models/master/ = entitas Data Master (kota, retailer, toko, produk, BA)
   libraries/     Session_guard (login, versi sesi, wajib ganti sandi, toko hari ini), Field_rules (aturan validasi bersama), Ufi_api (API data pabrik),
