@@ -43,7 +43,8 @@ class Analisis_kulit extends MY_Controller {
 	public function tambah()
 	{
 		if ( ! $this->_import_allowed()) return;
-		$choice = $this->is_role('ba') ? $this->visit_model->store_choice($this->user, $this->input->get('toko')) : array('stores' => array(), 'store' => NULL);
+		$choice = $this->is_role(Role::BA) ? $this->visit_model->store_choice($this->user, $this->input->get('toko'))
+			: array('stores' => array(), 'store' => NULL);
 		$data   = array('vendor' => base_url('assets/vendor/'), 'tipe_kulit' => Customer_model::SKIN_TYPES, 'gender' => Customer_model::GENDERS, 'produk' => $this->_product_options());
 		$this->render('analisis_kulit/tambah', $choice + $data, array('title' => 'Impor Analisis Kulit') + self::PAGE);
 	}
@@ -158,7 +159,7 @@ class Analisis_kulit extends MY_Controller {
 	/** Toko pilihan BA (harus toko aktif di kotanya); NULL untuk selain BA */
 	protected function _chosen_store()
 	{
-		$stores = $this->is_role('ba') ? $this->visit_model->ba_stores($this->user) : array();
+		$stores = $this->is_role(Role::BA) ? $this->visit_model->ba_stores($this->user) : array();
 		$id     = (int) $this->input->post('store_id');
 		return isset($stores[$id]) ? $stores[$id] : NULL;
 	}

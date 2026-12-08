@@ -17,7 +17,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 <?= page_header('Stok Toko', 'Stok Produk Jual & Sample berkurang otomatis dari LogBook. Tester cukup dicatat kondisinya.', $actions) ?>
 
-<?php if ($user['role'] === 'ba'): ?>
+<?php if ($user['role'] === Role::BA): ?>
 	<?php $this->load->view('partials/store_picker', array('url' => 'stok', 'note' => $can_opname ? 'tugasmu: catat kondisi tester & stok opname produk jual' : ($can_tester ? 'stok jual diurus Admin, tugasmu catat kondisi tester' : 'stok jual diurus Admin'))); ?>
 <?php else: ?>
 <form method="get" action="<?= site_url('stok') ?>" class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -33,7 +33,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 </form>
 <?php endif; ?>
 
-<?php if ( ! $can_adjust && $user['role'] !== 'ba'): ?>
+<?php if ( ! $can_adjust && $user['role'] !== Role::BA): ?>
 	<div class="mb-6 flex flex-wrap items-center gap-2 rounded-lg bg-line-100 px-4 py-3 text-sm text-ink-600">
 		<?= icon('info', 'h-4 w-4 shrink-0 text-ink-500') ?>
 		<?php if ($can_tester): ?>

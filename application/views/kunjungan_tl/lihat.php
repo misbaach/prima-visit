@@ -7,7 +7,7 @@ $label = function ($v) { return $v !== '' && $v !== NULL ? status_badge($v) : '<
 $k     = isset($sections['kesimpulan']) ? $sections['kesimpulan']['jawaban'] : NULL;
 ?>
 
-<?= page_header('Kunjungan '.$v['toko'], tanggal_indo($v['tanggal']).' · '.$v['tl'].' · '.$v['check_in'].'–'.($v['status'] === 'Ditutup Otomatis' ? 'ditutup otomatis' : ($v['check_out'] ?: '…'))) ?>
+<?= page_header('Kunjungan '.$v['toko'], tanggal_indo($v['tanggal']).' · '.$v['tl'].' · '.$v['check_in'].'–'.($v['status'] === Tl_visit_model::AUTO_CLOSED ? 'ditutup otomatis' : ($v['check_out'] ?: '…'))) ?>
 
 <section class="<?= UI_CARD ?> mb-6 grid grid-cols-2 gap-4 p-5 sm:grid-cols-4" data-visit-summary>
 	<div><p class="text-xs text-ink-600">Status</p><p class="mt-1"><?= status_badge($v['status']) ?></p></div>

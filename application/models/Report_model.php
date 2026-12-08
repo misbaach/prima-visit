@@ -138,7 +138,7 @@ class Report_model extends MY_Model {
 
 	public function master_counts()
 	{
-		$ba = $this->db->from('users u')->join('roles r', 'r.id = u.role_id')->where('r.kode', 'ba')->count_all_results();
+		$ba = $this->db->from('users u')->join('roles r', 'r.id = u.role_id')->where('r.kode', Role::BA)->count_all_results();
 		return array(
 			array('label' => 'Kota',           'value' => $this->db->count_all('cities'),    'icon' => 'map-pin', 'url' => 'master/kota'),
 			array('label' => 'Retailer',       'value' => $this->db->count_all('retailers'), 'icon' => 'bag',     'url' => 'master/retailer'),

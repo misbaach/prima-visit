@@ -135,10 +135,10 @@ if ( ! function_exists('role_badge')){
 	function role_badge($role, $label)
 	{
 		static $class = array(
-			'admin'          => 'border-ink-900 bg-ink-900 text-white',
-			'manager_retail' => 'border-brand-peach-300 bg-brand-peach-100 text-brand-peach-800',
-			'tl'             => 'border-brand-pink-300 bg-brand-pink-100 text-brand-pink-800',
-			'ba'             => 'border-line-300 bg-white text-ink-700',
+			Role::ADMIN          => 'border-ink-900 bg-ink-900 text-white',
+			Role::MANAGER_RETAIL => 'border-brand-peach-300 bg-brand-peach-100 text-brand-peach-800',
+			Role::TL             => 'border-brand-pink-300 bg-brand-pink-100 text-brand-pink-800',
+			Role::BA             => 'border-line-300 bg-white text-ink-700',
 		);
 		$cls = isset($class[$role]) ? $class[$role] : 'border-line-300 bg-line-100 text-ink-700'; // role baru yang dibuat Admin
 		return '<span class="inline-flex whitespace-nowrap rounded-md border px-1.5 py-0.5 text-xs font-semibold '.$cls.'">'.html_escape($label).'</span>';

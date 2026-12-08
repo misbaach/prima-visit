@@ -13,7 +13,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class Store_ba_model extends MY_Model {
 
 	const REFRESH_SQL = "UPDATE stores s SET s.status_aktif = IF(COALESCE(s.aktif_pabrik, 1) = 1 AND EXISTS (SELECT 1 FROM store_ba sb
-		JOIN users u ON u.id = sb.user_id AND u.status_aktif = 1 JOIN roles r ON r.id = u.role_id AND r.kode = 'ba'
+		JOIN users u ON u.id = sb.user_id AND u.status_aktif = 1 JOIN roles r ON r.id = u.role_id AND r.kode = '".Role::BA."'
 		WHERE sb.store_id = s.id), 1, 0)";
 	/** judul kolom berkas impor (= templat penugasan-ba/templat) */
 	const COL_KODE = 'Kode Toko (pabrik)';
@@ -165,7 +165,7 @@ class Store_ba_model extends MY_Model {
 		$ids = array();
 		foreach (array_filter($emails) as $email){
 			$ba = $this->db->select('u.id')->from('users u')->join('roles ro', 'ro.id = u.role_id')
-				->where(array('u.email' => mb_strtolower($email, 'UTF-8'), 'ro.kode' => 'ba'))->get()->row_array();
+				->where(array('u.email' => mb_strtolower($email, 'UTF-8'), 'ro.kode' => Role::BA))->get()->row_array();
 			if ($ba) $ids[] = (int) $ba['id'];
 			else $r['lewat'][] = 'Baris '.$line.': '.$email.' belum punya akun Beauty Advisor (penugasan ini dilewati).';
 		}

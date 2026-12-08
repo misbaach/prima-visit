@@ -85,7 +85,7 @@ class Approval_link_model extends MY_Model {
 		$emails = array_column($request['penanggung'][self::STEP], 'email');
 		if ( ! $emails) return array();
 		return $this->db->select('u.id, u.nama_lengkap, u.no_hp, u.pin_ttd_diatur IS NOT NULL AS punya_pin, u.tanda_tangan_url IS NOT NULL AS punya_ttd', FALSE)
-			->from('users u')->join('roles r', 'r.id = u.role_id')->where(array('r.kode' => 'manager_retail', 'u.status_aktif' => 1))
+			->from('users u')->join('roles r', 'r.id = u.role_id')->where(array('r.kode' => Role::MANAGER_RETAIL, 'u.status_aktif' => 1))
 			->where_in('u.email', $emails)->order_by('u.nama_lengkap')->get()->result_array();
 	}
 

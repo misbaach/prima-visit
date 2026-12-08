@@ -31,7 +31,7 @@ class Master_model extends MY_Model {
 	public function cities_with_usage()
 	{
 		$stores = '(SELECT COUNT(*) FROM stores s WHERE s.kota_id = c.id)';
-		$bas    = "(SELECT COUNT(*) FROM users u JOIN roles r ON r.id = u.role_id WHERE r.kode = 'ba'
+		$bas    = "(SELECT COUNT(*) FROM users u JOIN roles r ON r.id = u.role_id WHERE r.kode = '".Role::BA."'
 			AND (u.kota_id = c.id OR u.id IN (SELECT user_id FROM user_cities WHERE kota_id = c.id)))";
 		return $this->db->select("c.*, wp.nama AS provinsi, $stores AS n_toko, $bas AS n_ba", FALSE)->from('cities c')
 			->join('wil_provinsi wp', 'wp.kode = c.provinsi_kode', 'left')->order_by('c.nama_kota')->get()->result_array();

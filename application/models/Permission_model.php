@@ -9,7 +9,7 @@ class Permission_model extends MY_Model {
 
 	const REQUEST_APPROVE = array('permohonan.approve', 'permohonan.approve_mr');
 	const REQUEST_ACCESS = array('permohonan.create', 'permohonan.approve', 'permohonan.approve_mr');
-	const LOCKED = array('admin' => array('akses.permission', 'akses.users'));
+	const LOCKED = array(Role::ADMIN => array('akses.permission', 'akses.users'));
 	const OVERRIDE_VALUES = array('grant', 'revoke');
 
 	/** @return array */

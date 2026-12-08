@@ -2,6 +2,8 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+require_once __DIR__.'/Role.php';
+
 /**
  * Kebijakan wilayah akun — fungsi murni tanpa database, diuji di tools/tests/unit/region_scope.php. Dipindah dari User_model
  * (refactor Tahap 3, 8 Des 2026). Hasilnya dipasang MY_Controller ke MY_Model::$wilayah untuk membatasi kueri.
@@ -29,8 +31,8 @@ class Region_scope {
 	public static function city_ids(array $user, array $perms)
 	{
 		if (self::is_nationwide($perms)) return NULL;
-		if ($user['role'] === 'tl') return $user['kota_ids'];
-		if ($user['role'] === 'ba') return NULL;
+		if ($user['role'] === Role::TL) return $user['kota_ids'];
+		if ($user['role'] === Role::BA) return NULL;
 		return $user['kota_id'] ? array((int) $user['kota_id']) : array();
 	}
 
@@ -44,7 +46,7 @@ class Region_scope {
 	/** BA yang dipantau Manager Retail = BA di kota tanpa TL aktif (bukan semua BA di wilayahnya) */
 	public static function watches_cities_without_tl(array $user)
 	{
-		return $user['role'] === 'manager_retail';
+		return $user['role'] === Role::MANAGER_RETAIL;
 	}
 
 	/**

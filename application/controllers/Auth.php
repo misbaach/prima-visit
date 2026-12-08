@@ -10,7 +10,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Auth extends CI_Controller {
 
-	const DEMO_ROLES = array('admin', 'manager_retail', 'tl', 'ba');
+	const DEMO_ROLES = array(Role::ADMIN, Role::MANAGER_RETAIL, Role::TL, Role::BA);
 
 	public function __construct()
 	{

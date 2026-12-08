@@ -30,7 +30,7 @@ class Stock_stores {
 	public function allowed()
 	{
 		if ($this->allowed !== NULL) return $this->allowed;
-		if ($this->user['role'] !== 'ba') return $this->allowed = $this->CI->master_model->stores(TRUE);
+		if ($this->user['role'] !== Role::BA) return $this->allowed = $this->CI->master_model->stores(TRUE);
 		$this->CI->load->model('daily_store_model');
 		return $this->allowed = $this->CI->daily_store_model->stores_for($this->user);
 	}
@@ -49,8 +49,8 @@ class Stock_stores {
 	{
 		$stores = $this->allowed();
 		$id     = (int) $requested;
-		if ($this->user['role'] === 'ba') $id = $this->_ba_store($stores, $id);
-		elseif ( ! isset($stores[$id]) && $this->user['role'] === 'tl') $id = $this->_tl_visit_store();
+		if ($this->user['role'] === Role::BA) $id = $this->_ba_store($stores, $id);
+		elseif ( ! isset($stores[$id]) && $this->user['role'] === Role::TL) $id = $this->_tl_visit_store();
 		return isset($stores[$id]) ? (int) $id : (int) key($stores);
 	}
 

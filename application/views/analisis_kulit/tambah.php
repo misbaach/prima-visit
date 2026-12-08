@@ -24,7 +24,7 @@ $choice = function ($name, $label, array $options) {
 <?php else: ?>
 	<div class="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-line-200 bg-white p-4">
 		<span class="shrink-0 text-accent" aria-hidden="true"><?= icon('store', 'h-6 w-6') ?></span>
-		<p class="min-w-0 flex-1 text-sm text-ink-700">Hasil disimpan tanpa toko<?= $user['role'] === 'ba' ? ' — kotamu belum punya toko aktif.' : ' (toko hanya dipilih oleh BA).' ?></p>
+		<p class="min-w-0 flex-1 text-sm text-ink-700">Hasil disimpan tanpa toko<?= $user['role'] === Role::BA ? ' — kotamu belum punya toko aktif.' : ' (toko hanya dipilih oleh BA).' ?></p>
 	</div>
 <?php endif; ?>
 
