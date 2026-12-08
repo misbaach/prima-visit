@@ -1,7 +1,7 @@
 const { request } = require('playwright-core');
 const fs = require('fs');
 const env = require('../lib/env');
-const SKIP = /(logout|as_role|export|\/pdf\/|\.xlsx|\/hapus|\/batal|libur_hapus|checkin|checkout|kirim_email|\/templat|#)/;   // \/templat: unduhan Excel (stempel waktu berubah)
+const SKIP = /(logout|as_role|export|\/ekspor|\/pdf\/|\.xlsx|\/hapus|\/batal|libur_hapus|checkin|checkout|kirim_email|\/templat|#)/;   // \/templat: unduhan Excel (stempel waktu berubah)
 const MAX_PER_PATH = 4, MAX_PAGES = 260;
 const ACCOUNTS = ['rina.admin', 'sinta.mr', 'bayu.tl', 'ayu.ba', 'putri.ba'];
 const EXTRA = ['logbook/cari_customer?hp=081234567801', 'logbook/cari_customer?hp=081211002200', 'logbook/cari_customer?hp=%2B62875-2099-4657', 'logbook/cari_customer?hp=0812', 'wilayah/kabupaten/35', 'wilayah/kecamatan/35.71',
