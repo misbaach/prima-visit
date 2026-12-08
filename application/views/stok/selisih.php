@@ -3,9 +3,9 @@
  * Selisih stok opname (Stok::selisih, migrasi 067): barang yang dicatat BA kurang dari stok sistem, menunggu cek fisik TL.
  * Variabel: $rows (Stock_discrepancy_model::search), $f (status, toko), $total, $pending (jumlah menunggu di wilayah), $page_no, $pages, $per_page
  */
-$tabs = array(Stock_discrepancy_model::PENDING => 'Menunggu', 'Sesuai' => 'Sesuai', 'Tidak sesuai' => 'Tidak sesuai', 'semua' => 'Semua');
+$tabs = array(Stock_discrepancy_model::PENDING => 'Menunggu', Stock_discrepancy_model::OK => 'Sesuai',
+	Stock_discrepancy_model::NOT_OK => 'Tidak sesuai', 'semua' => 'Semua');
 $on   = $f['status'] === '' ? 'semua' : $f['status'];
-$when = function ($dt) { return tanggal_indo(substr($dt, 0, 10), 'short').' '.substr($dt, 11, 5); };
 ?>
 
 <?= page_header('Selisih Stok Opname', 'Barang yang dicatat BA kurang dari stok sistem. Cek fisiknya di toko, lalu tandai Sesuai atau Tidak sesuai.',
@@ -43,7 +43,7 @@ $when = function ($dt) { return tanggal_indo(substr($dt, 0, 10), 'short').' '.su
 							<?php if ($d['catatan']): ?><p class="mt-0.5 text-xs text-ink-600">“<?= html_escape($d['catatan']) ?>”</p><?php endif; ?>
 						</td>
 						<td class="<?= UI_TD ?>"><?= html_escape($d['nama_toko']) ?><span class="block text-xs text-ink-600"><?= html_escape($d['nama_kota']) ?></span></td>
-						<td class="<?= UI_TD ?> whitespace-nowrap"><?= html_escape($d['ba']) ?><span class="block text-xs text-ink-600 tabular"><?= $when($d['dibuat_pada']) ?></span></td>
+						<td class="<?= UI_TD ?> whitespace-nowrap"><?= html_escape($d['ba']) ?><span class="block text-xs text-ink-600 tabular"><?= waktu_singkat($d['dibuat_pada']) ?></span></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap">
 							<b class="font-semibold tabular text-ink-900"><?= (int) $d['jumlah'] ?> <?= html_escape($d['satuan']) ?></b>
 							<span class="block text-xs text-ink-600 tabular">sistem <?= (int) $d['stok_sistem'] ?> → fisik <?= (int) $d['stok_fisik'] ?><?= $d['harga'] ? ' · '.rupiah((int) $d['harga'] * (int) $d['jumlah']) : '' ?></span>
@@ -55,7 +55,7 @@ $when = function ($dt) { return tanggal_indo(substr($dt, 0, 10), 'short').' '.su
 						<td class="<?= UI_TD ?>">
 							<?= status_badge($d['status']) ?>
 							<?php if ( ! $wait): ?>
-								<span class="mt-1 block text-xs text-ink-600"><?= html_escape($d['verifikator'] ?: '—') ?> · <?= $when($d['diverifikasi_pada']) ?></span>
+								<span class="mt-1 block text-xs text-ink-600"><?= html_escape($d['verifikator'] ?: '—') ?> · <?= waktu_singkat($d['diverifikasi_pada']) ?></span>
 								<?php if ($d['catatan_verifikasi']): ?><span class="block text-xs text-ink-700">“<?= html_escape($d['catatan_verifikasi']) ?>”</span><?php endif; ?>
 							<?php endif; ?>
 						</td>

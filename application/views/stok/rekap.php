@@ -4,8 +4,7 @@
  * $f (bulan, group, kota, toko, produk), $months_opt (pilihan bulan), $cities (kota_id => nama), $stores, $products
  */
 $q     = array_filter(array('per' => $f['group'], 'bulan' => $f['bulan'], 'kota' => $f['kota'] ?: '', 'toko' => $f['toko'] ?: '', 'produk' => $f['produk'] ?: ''), 'strlen');
-$num   = function ($v) { return number_format((int) $v, 0, ',', '.'); };
-$signed = function ($v) use ($num) { return (int) $v > 0 ? '+'.$num($v) : ((int) $v < 0 ? '−'.$num(-$v) : '0'); };
+$signed = function ($v) { return (int) $v > 0 ? '+'.angka($v) : ((int) $v < 0 ? '−'.angka(-$v) : '0'); };
 $head  = array('toko' => 'Toko', 'produk' => 'Produk', 'kota' => 'Kota', 'bulan' => 'Bulan')[$f['group']];
 $period = $f['group'] === 'bulan' ? tanggal_indo($months[0].'-01', 'bulan').' – '.tanggal_indo($f['bulan'].'-01', 'bulan') : tanggal_indo($f['bulan'].'-01', 'bulan');
 $actions = '<a href="'.site_url('stok/rekap_export').'?'.http_build_query($q).'" class="'.UI_BTN.'" data-recap-export>'.icon('download', 'h-4 w-4').' Ekspor Excel</a>';
@@ -76,22 +75,22 @@ $actions = '<a href="'.site_url('stok/rekap_export').'?'.http_build_query($q).'"
 							<p class="font-medium text-ink-900"><?= html_escape($r['label']) ?></p>
 							<?php if ($r['sub'] !== ''): ?><p class="text-xs text-ink-600"><?= html_escape($r['sub']) ?></p><?php endif; ?>
 						</td>
-						<td class="<?= UI_TD ?> text-right tabular text-ink-700"><?= $num($r['awal']) ?></td>
-						<td class="<?= UI_TD ?> text-right tabular text-brand-mint-800"><?= $r['masuk'] ? '+'.$num($r['masuk']) : '0' ?></td>
-						<td class="<?= UI_TD ?> text-right tabular text-ink-900"><?= $r['terjual'] ? '−'.$num($r['terjual']) : '0' ?></td>
+						<td class="<?= UI_TD ?> text-right tabular text-ink-700"><?= angka($r['awal']) ?></td>
+						<td class="<?= UI_TD ?> text-right tabular text-brand-mint-800"><?= $r['masuk'] ? '+'.angka($r['masuk']) : '0' ?></td>
+						<td class="<?= UI_TD ?> text-right tabular text-ink-900"><?= $r['terjual'] ? '−'.angka($r['terjual']) : '0' ?></td>
 						<td class="<?= UI_TD ?> text-right tabular <?= $r['opname'] ? 'text-brand-peach-800' : 'text-ink-600' ?>"><?= $signed($r['opname']) ?></td>
-						<td class="<?= UI_TD ?> text-right font-semibold tabular <?= $r['akhir'] < 0 ? 'text-red-700' : 'text-ink-900' ?>"><?= $num($r['akhir']) ?></td>
+						<td class="<?= UI_TD ?> text-right font-semibold tabular <?= $r['akhir'] < 0 ? 'text-red-700' : 'text-ink-900' ?>"><?= angka($r['akhir']) ?></td>
 					</tr>
 				<?php endforeach; ?>
 			</tbody>
 			<tfoot class="border-t-2 border-line-300 bg-paper font-semibold" data-recap-total>
 				<tr>
 					<th scope="row" class="<?= UI_TD ?> text-left text-ink-900">Total<?= $f['group'] === 'bulan' ? '' : ' ('.count($rows).' '.strtolower($head).')' ?></th>
-					<td class="<?= UI_TD ?> text-right tabular" data-label="Stok awal"><?= $num($total['awal']) ?></td>
-					<td class="<?= UI_TD ?> text-right tabular text-brand-mint-800" data-label="Masuk"><?= $total['masuk'] ? '+'.$num($total['masuk']) : '0' ?></td>
-					<td class="<?= UI_TD ?> text-right tabular" data-label="Terjual"><?= $total['terjual'] ? '−'.$num($total['terjual']) : '0' ?></td>
+					<td class="<?= UI_TD ?> text-right tabular" data-label="Stok awal"><?= angka($total['awal']) ?></td>
+					<td class="<?= UI_TD ?> text-right tabular text-brand-mint-800" data-label="Masuk"><?= $total['masuk'] ? '+'.angka($total['masuk']) : '0' ?></td>
+					<td class="<?= UI_TD ?> text-right tabular" data-label="Terjual"><?= $total['terjual'] ? '−'.angka($total['terjual']) : '0' ?></td>
 					<td class="<?= UI_TD ?> text-right tabular" data-label="Opname"><?= $signed($total['opname']) ?></td>
-					<td class="<?= UI_TD ?> text-right tabular" data-label="Stok akhir"><?= $num($total['akhir']) ?></td>
+					<td class="<?= UI_TD ?> text-right tabular" data-label="Stok akhir"><?= angka($total['akhir']) ?></td>
 				</tr>
 			</tfoot>
 		</table>

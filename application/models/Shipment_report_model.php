@@ -2,6 +2,8 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+require_once __DIR__.'/Request_receipt_model.php';   // konstanta kondisi terima
+
 /**
  * Laporan Kiriman (Manager Retail & Admin): seberapa cepat surat permohonan diproses & dikirim, dan seberapa baik kirimannya diterima.
  * - Lama proses per tahap: diajukan → disetujui TL → disetujui MR → diterima di toko (dari stock_request_approvals & stock_requests)
@@ -62,9 +64,12 @@ class Shipment_report_model extends MY_Model {
 		$this->_base($f)->select("(SELECT MAX(a.waktu) FROM stock_request_approvals a WHERE a.request_id = r.id AND a.tahap = 'TL' AND a.keputusan = '".Stock_request_model::APPROVED."') AS tl_at,
 				(SELECT MAX(a.waktu) FROM stock_request_approvals a WHERE a.request_id = r.id AND a.tahap = 'MR' AND a.keputusan = '".Stock_request_model::APPROVED."') AS mr_at,
 				(SELECT COUNT(*) FROM stock_request_items i WHERE i.request_id = r.id) AS item, (SELECT COALESCE(SUM(i.jumlah), 0) FROM stock_request_items i WHERE i.request_id = r.id) AS unit,
-				(SELECT COUNT(*) FROM stock_request_items i WHERE i.request_id = r.id AND i.kondisi_terima = 'Sesuai') AS sesuai,
-				(SELECT COUNT(*) FROM stock_request_items i WHERE i.request_id = r.id AND i.kondisi_terima = 'Kurang') AS kurang,
-				(SELECT COUNT(*) FROM stock_request_items i WHERE i.request_id = r.id AND i.kondisi_terima = 'Rusak') AS rusak,
+				(SELECT COUNT(*) FROM stock_request_items i WHERE i.request_id = r.id
+					AND i.kondisi_terima = '".Request_receipt_model::OK."') AS sesuai,
+				(SELECT COUNT(*) FROM stock_request_items i WHERE i.request_id = r.id
+					AND i.kondisi_terima = '".Request_receipt_model::SHORT."') AS kurang,
+				(SELECT COUNT(*) FROM stock_request_items i WHERE i.request_id = r.id
+					AND i.kondisi_terima = '".Request_receipt_model::DAMAGED."') AS rusak,
 				(SELECT b.nomor FROM stock_requests b WHERE b.surat_asal_id = r.id) AS susulan", FALSE)
 			->where('r.dibuat_pada >=', $f['bulan'].'-01 00:00:00')->where('r.dibuat_pada <=', date('Y-m-t', strtotime($f['bulan'].'-01')).' 23:59:59');
 		return $this->db->order_by('r.dibuat_pada DESC, r.id DESC')->get()->result_array();

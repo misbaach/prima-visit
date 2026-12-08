@@ -16,7 +16,7 @@ class Request_approval_model extends MY_Model {
 	const STEPS = array('TL', 'MR');   // sama untuk jalur standar & jual (migrasi 045); kota tanpa TL: lihat steps_of()
 	const STEP_LABELS = array('TL' => 'Team Leader', 'MR' => 'Manager Retail');
 	const STEP_PERMS = array('TL' => 'permohonan.approve', 'MR' => 'permohonan.approve_mr');
-	const STEP_ROLES = array('TL' => 'tl', 'MR' => 'manager_retail');
+	const STEP_ROLES = array('TL' => Role::TL, 'MR' => Role::MANAGER_RETAIL);
 	const DECISIONS = array(Stock_request_model::APPROVED, Stock_request_model::REJECTED);
 
 	public static function steps_for(array $perms)

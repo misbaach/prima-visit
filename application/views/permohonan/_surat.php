@@ -7,7 +7,7 @@
  * Toko: nama + lokasi (tanpa retailer).
  */
 $jenis_label = array('Tester' => 'Tester', 'Sample' => 'Sample', 'Jual' => 'Produk Jual');
-$warna = array('Menunggu' => '#663217', 'Disetujui' => '#124E34', 'Ditolak' => '#7A1623');
+$warna = array(Stock_request_model::PENDING => '#663217', Stock_request_model::APPROVED => '#124E34', Stock_request_model::REJECTED => '#7A1623');
 // Perihal mengikuti jenis yang benar-benar diminta, mis. "Permohonan Produk Jual dan Sample"
 $ada = array_values(array_intersect(array('Jual' => 'Produk Jual', 'Tester' => 'Tester', 'Sample' => 'Sample'), array_map(function ($j) { return $j === 'Jual' ? 'Produk Jual' : $j; }, array_column($r['items'], 'jenis'))));
 $perihal = 'Permohonan '.(count($ada) > 1 ? implode(', ', array_slice($ada, 0, -1)).' dan '.end($ada) : implode('', $ada));
@@ -105,7 +105,7 @@ $with_code = ! empty($per_jenis['Jual']);
 		{
 			$a = $r['approvals'][$step];
 			$when = tanggal_indo(substr($a['waktu'], 0, 10), 'short').' '.substr($a['waktu'], 11, 5);
-			if ($a['keputusan'] === 'Ditolak')
+			if ($a['keputusan'] === Stock_request_model::REJECTED)
 			{
 				$b['tolak'] = array('oleh' => $a['nama_lengkap'], 'role' => $a['nama_role'], 'waktu' => $when, 'alasan' => $a['alasan']);
 			}
@@ -118,9 +118,9 @@ $with_code = ! empty($per_jenis['Jual']);
 		}
 		if ( ! $b['nama'] && ! $b['tolak'])
 		{
-			$b['tunggu'] = $r['status'] === 'Menunggu' && $r['tahap'] === $step
+			$b['tunggu'] = $r['status'] === Stock_request_model::PENDING && $r['tahap'] === $step
 				? '(menunggu persetujuan '.$step_labels[$step].')'
-				: ($r['status'] === 'Menunggu' ? '(belum sampai tahap ini)' : '—');
+				: ($r['status'] === Stock_request_model::PENDING ? '(belum sampai tahap ini)' : '—');
 			$b['ket'] = $step_labels[$step];
 		}
 		$blocks[] = $b;

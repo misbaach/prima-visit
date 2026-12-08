@@ -20,7 +20,7 @@ require_once __DIR__.'/Ufi_feed.php';
  */
 class Ufi_employee_model extends MY_Model implements Ufi_feed {
 
-	const ROLES     = array('BEAUTY ADVISOR' => 'ba', 'TEAM LEADER BA' => 'tl', 'SALES MANAGER BA' => 'manager_retail');
+	const ROLES     = array('BEAUTY ADVISOR' => Role::BA, 'TEAM LEADER BA' => Role::TL, 'SALES MANAGER BA' => Role::MANAGER_RETAIL);
 	const PUBLISHED = 'Published';
 
 	/** @var int[] kode role => id */
@@ -74,7 +74,7 @@ class Ufi_employee_model extends MY_Model implements Ufi_feed {
 		if ( ! $user && ! $emp['aktif']) return $this->_skip($sum, 'tidak aktif di pabrik');
 		$seen[] = $user ? (int) $user['id'] : $this->_create($emp, $sum);
 		if ( ! $user) return;
-		if ((int) $user['role_id'] === (int) $this->roles['admin']) return $this->_skip($sum, 'akun Admin tidak diubah');
+		if ((int) $user['role_id'] === (int) $this->roles[Role::ADMIN]) return $this->_skip($sum, 'akun Admin tidak diubah');
 		$this->_update($user, $emp, $sum);
 	}
 
@@ -122,7 +122,7 @@ class Ufi_employee_model extends MY_Model implements Ufi_feed {
 	protected function _deactivate_missing(array $seen, array &$sum)
 	{
 		$base = function () {
-			return $this->db->where('dari_pabrik', 1)->where('role_id !=', (int) $this->roles['admin']);
+			return $this->db->where('dari_pabrik', 1)->where('role_id !=', (int) $this->roles[Role::ADMIN]);
 		};
 		$linked = $base()->count_all_results('users');
 		$query  = $base()->where('status_aktif', 1);

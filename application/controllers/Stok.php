@@ -65,15 +65,15 @@ class Stok extends MY_Controller {
 		$this->require_post();
 		if ( ! $this->validate($this->_tester_rules())) return;
 		$record = array('store_id' => $this->_tester_store_id()) + $this->input->post(array('produk_id', 'isi', 'wadah', 'kualitas', 'catatan'));
-		$result = $this->tester_condition_model->save($record, $this->user['id'], $this->is_role('ba') ? 'Cek' : Stock_model::ADJUST);
+		$result = $this->tester_condition_model->save($record, $this->user['id'], $this->is_role(Role::BA) ? 'Cek' : Stock_model::ADJUST);
 		$this->json_ok($this->_tester_message($result), $this->_fragments($record['store_id'], $record['produk_id']));
 	}
 
 	protected function _store_page(array $stores)
 	{
 		$store_id = $this->stock_stores->selected($this->input->get('toko'));
-		$items    = $this->stock_model->sort_by_attention($this->stock_model->store_items($store_id));
-		$tab      = $this->is_role('ba') && $this->can('stok.kondisi_tester') ? 'Tester' : 'Jual';
+		$items    = Stock_presenter::sort_by_attention($this->stock_model->store_items($store_id));
+		$tab      = $this->is_role(Role::BA) && $this->can('stok.kondisi_tester') ? 'Tester' : 'Jual';
 		return array_merge(
 			$this->_stock_data($stores, $store_id, $items),
 			$this->_row_options(),
@@ -87,7 +87,7 @@ class Stok extends MY_Controller {
 			'stores'    => $stores,
 			'store'     => $stores[$store_id],
 			'items'     => $items,
-			'summary'   => $this->stock_model->summarize($items),
+			'summary'   => Stock_presenter::summarize($items),
 			'moves'     => $this->_moves($store_id),
 			'others'    => $this->stock_model->low_stock(array_diff(array_keys($stores), array($store_id)), 8),
 			'restock'   => $this->can('permohonan.create') ? array('Jual' => count(Stock_model::restock($items, 'Jual')), 'Sample' => count(Stock_model::restock($items, 'Sample'))) : array(),   // tombol "Ajukan surat" (BA)
@@ -99,7 +99,7 @@ class Stok extends MY_Controller {
 		return array(
 			'can_adjust'     => $this->can('stok.manage'),
 			'can_tester'     => $this->can('stok.kondisi_tester'),
-			'tester_adjust'  => ! $this->is_role('ba'),   // Admin: kondisi tester = penyesuaian, alasan wajib
+			'tester_adjust'  => ! $this->is_role(Role::BA),   // Admin: kondisi tester = penyesuaian, alasan wajib
 			'can_opname'     => $this->can('stok.opname'),
 			'tester_options' => Tester_condition_model::OPTIONS,
 		);
@@ -145,7 +145,8 @@ class Stok extends MY_Controller {
 		foreach ($labels as $aspect => $label){
 			$rules[$aspect] = array($label, 'required|in_list['.implode(',', array_keys(Tester_condition_model::OPTIONS[$aspect])).']');
 		}
-		$rules['catatan']  = $this->is_role('ba') ? array('Catatan', 'trim|max_length[255]') : array('Alasan penyesuaian', 'trim|required|min_length[5]|max_length[255]');   // Admin: penyesuaian (migrasi 048)
+		$rules['catatan']  = $this->is_role(Role::BA) ? array('Catatan', 'trim|max_length[255]')
+			: array('Alasan penyesuaian', 'trim|required|min_length[5]|max_length[255]');   // Admin: penyesuaian (migrasi 048)
 		$rules['store_id'] = array('Toko', 'required|is_natural_no_zero');
 		return $rules;
 	}
@@ -153,7 +154,7 @@ class Stok extends MY_Controller {
 	protected function _tester_store_id()
 	{
 		$store_id = (int) $this->input->post('store_id');
-		if ($this->is_role('ba') && ! $this->stock_stores->has($store_id)){
+		if ($this->is_role(Role::BA) && ! $this->stock_stores->has($store_id)){
 			throw new Domain_exception('Kondisi tester hanya bisa dicatat di toko aktif di kotamu.', array(), array(), 409);
 		}
 		return $store_id;
@@ -169,7 +170,7 @@ class Stok extends MY_Controller {
 		return array('fragments' => array(
 			'produk_id' => (int) $produk_id,
 			'row'       => $this->load->view('stok/_row', array('p' => $row, 'store' => array('id' => (int) $store_id)) + $this->_row_options(), TRUE),
-			'summary'   => $this->load->view('stok/_summary', array('summary' => $this->stock_model->summarize($items)), TRUE),
+			'summary'   => $this->load->view('stok/_summary', array('summary' => Stock_presenter::summarize($items)), TRUE),
 			'movements' => $this->load->view('stok/_movements', $this->_moves($store_id), TRUE),
 		));
 	}

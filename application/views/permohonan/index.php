@@ -10,7 +10,7 @@ $subtitle = $own
 	: 'Surat dari Beauty Advisor'.($wilayah && $wilayah['nama'] ? ' wilayah '.$wilayah['nama'] : '').'. Alur tiap surat tampil di linimasa halamannya.';
 $tabs = array();
 if ($aksi) $tabs['aksi'] = 'Perlu tindakan';
-$tabs += array('' => 'Semua', 'Menunggu' => 'Diproses', 'Disetujui' => 'Disetujui', 'Ditolak' => 'Ditolak');
+$tabs += array('' => 'Semua', Stock_request_model::PENDING => 'Diproses', Stock_request_model::APPROVED => 'Disetujui', Stock_request_model::REJECTED => 'Ditolak');
 ?>
 
 <?= page_header('Permohonan Produk', $subtitle, $actions) ?>
@@ -19,7 +19,7 @@ $tabs += array('' => 'Semua', 'Menunggu' => 'Diproses', 'Disetujui' => 'Disetuju
 	<div class="<?= UI_TABS ?> flex-wrap sm:inline-flex sm:flex-nowrap">
 		<?php foreach ($tabs as $key => $label):
 			$active = $f['status'] === $key;
-			$n = $key === 'aksi' ? $counts['aksi'] : ($key ? $counts[$key] : $counts['Menunggu'] + $counts['Disetujui'] + $counts['Ditolak']); ?>
+			$n = $key === 'aksi' ? $counts['aksi'] : ($key ? $counts[$key] : array_sum(array_intersect_key($counts, array_flip(Stock_request_model::STATUSES)))); ?>
 			<a href="<?= site_url('permohonan').'?'.http_build_query(array_filter(array('status' => $key, 'q' => $f['q']))) ?>" class="<?= $active ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $active ? 'aria-current="page"' : '' ?> data-tab-status="<?= $key ?>">
 				<?= $label ?> <span class="rounded-full px-1.5 text-xs tabular <?= $active || ($key === 'aksi' && $n) ? 'bg-brand-pink-50 text-accent-strong' : 'bg-line-200/70' ?>"><?= $n ?></span>
 			</a>
@@ -52,7 +52,7 @@ $tabs += array('' => 'Semua', 'Menunggu' => 'Diproses', 'Disetujui' => 'Disetuju
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-line-100">
-					<?php foreach ($rows as $r): $terima = $own && $r['status'] === 'Disetujui' && ! $r['diterima_pada']; // BA: kiriman belum dicatat diterima ?>
+					<?php foreach ($rows as $r): $terima = $own && $r['status'] === Stock_request_model::APPROVED && ! $r['diterima_pada']; // BA: kiriman belum dicatat diterima ?>
 						<tr class="hover:bg-paper <?= $r['perlu_aksi'] || $terima ? 'bg-brand-peach-50/40' : '' ?>" data-row data-aksi="<?= $r['perlu_aksi'] ? '1' : '0' ?>"<?= $terima ? ' data-terima' : '' ?>>
 							<td class="<?= UI_TD ?> whitespace-nowrap">
 								<a href="<?= site_url('permohonan/lihat/'.$r['id']) ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($r['nomor']) ?></a>
@@ -64,7 +64,7 @@ $tabs += array('' => 'Semua', 'Menunggu' => 'Diproses', 'Disetujui' => 'Disetuju
 							<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-700"><?= (int) $r['n_item'] ?> produk <span class="text-xs text-ink-500">· <?= number_format((int) $r['total_qty'], 0, ',', '.') ?> unit</span></td>
 							<td class="<?= UI_TD ?>">
 								<?= status_badge($r['label']) ?>
-								<?php if ($r['status'] === 'Ditolak' && $r['pemutus']): ?><p class="mt-1 text-xs text-ink-600">oleh <?= html_escape($r['pemutus']) ?></p><?php endif; ?>
+								<?php if ($r['status'] === Stock_request_model::REJECTED && $r['pemutus']): ?><p class="mt-1 text-xs text-ink-600">oleh <?= html_escape($r['pemutus']) ?></p><?php endif; ?>
 								<?php if ($terima): ?><p class="mt-1 text-xs font-medium text-brand-peach-800">Kiriman belum dicatat diterima</p><?php endif; ?>
 							</td>
 							<td class="<?= UI_TD ?> whitespace-nowrap text-right">

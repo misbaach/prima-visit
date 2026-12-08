@@ -6,7 +6,6 @@ $ym   = substr($periode, 0, 7);
 $link = function ($params) use ($ym, $kota) {
 	return site_url('performa').'?'.http_build_query(array_merge(array('periode' => $ym, 'kota' => $kota ?: NULL), $params));
 };
-$num  = function ($v, $dec = 0) { return number_format((float) $v, $dec, ',', '.'); };
 $pct_badge = function ($p) {
 	if ($p === NULL) return '<span class="text-xs text-ink-500">—</span>';
 	$cls = $p >= 100 ? 'text-brand-mint-800 font-semibold' : 'text-ink-600';
@@ -53,20 +52,20 @@ $actions = $can_export
 <section class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
 	<div class="<?= UI_CARD ?> p-4">
 		<p class="text-sm text-ink-600">Customer dilayani <span class="text-xs">(<?= $served_when ?>)</span></p>
-		<p class="mt-1 text-2xl font-semibold text-ink-900" data-team-dilayani><?= $num($team['dilayani']) ?></p>
-		<p class="mt-1 text-xs text-ink-600"><?= $num($team['pembeli']) ?> pernah membeli · <?= $team['ba'] ?> BA aktif</p>
-		<p class="mt-1 text-xs text-ink-600" data-team-konversi-dilayani>Konversi <b class="font-semibold text-ink-900 tabular"><?= $num($team['konversi_dilayani'], 1) ?>%</b> · <?= trend_poin($team['konversi_dilayani'], $prev['konversi_dilayani']) ?> vs bulan lalu</p>
+		<p class="mt-1 text-2xl font-semibold text-ink-900" data-team-dilayani><?= angka($team['dilayani']) ?></p>
+		<p class="mt-1 text-xs text-ink-600"><?= angka($team['pembeli']) ?> pernah membeli · <?= $team['ba'] ?> BA aktif</p>
+		<p class="mt-1 text-xs text-ink-600" data-team-konversi-dilayani>Konversi <b class="font-semibold text-ink-900 tabular"><?= angka($team['konversi_dilayani'], 1) ?>%</b> · <?= trend_poin($team['konversi_dilayani'], $prev['konversi_dilayani']) ?> vs bulan lalu</p>
 	</div>
 	<div class="<?= UI_CARD ?> p-4">
 		<p class="text-sm text-ink-600">Data konsumen</p>
-		<p class="mt-1 text-2xl font-semibold text-ink-900"><?= $num($team['konsumen']) ?></p>
-		<p class="mt-1 text-xs text-ink-600"><?= $num($team['konsumen_baru']) ?> baru · <?= $num($team['konsumen_loyal']) ?> loyal (beli ≥ 2×)</p>
-		<p class="mt-1 text-xs text-ink-600" data-team-konversi>Konversi <b class="font-semibold text-ink-900 tabular"><?= $num($team['konversi'], 1) ?>%</b> · <?= trend_poin($team['konversi'], $prev['konversi']) ?> vs bulan lalu</p>
+		<p class="mt-1 text-2xl font-semibold text-ink-900"><?= angka($team['konsumen']) ?></p>
+		<p class="mt-1 text-xs text-ink-600"><?= angka($team['konsumen_baru']) ?> baru · <?= angka($team['konsumen_loyal']) ?> loyal (beli ≥ 2×)</p>
+		<p class="mt-1 text-xs text-ink-600" data-team-konversi>Konversi <b class="font-semibold text-ink-900 tabular"><?= angka($team['konversi'], 1) ?>%</b> · <?= trend_poin($team['konversi'], $prev['konversi']) ?> vs bulan lalu</p>
 	</div>
 	<div class="<?= UI_CARD ?> p-4">
 		<p class="text-sm text-ink-600">Nilai penjualan</p>
 		<p class="mt-1 text-2xl font-semibold text-ink-900"><?= rupiah_singkat($team['penjualan']) ?></p>
-		<p class="mt-1 text-xs text-ink-600"><?= $num($team['terjual']) ?> unit terjual</p>
+		<p class="mt-1 text-xs text-ink-600"><?= angka($team['terjual']) ?> unit terjual</p>
 	</div>
 	<div class="<?= UI_CARD ?> p-4">
 		<p class="text-sm text-ink-600">Target tercapai</p>
@@ -149,13 +148,13 @@ $actions = $can_export
 								</span>
 							</a>
 						</td>
-						<td class="<?= UI_TD ?> whitespace-nowrap text-right"><span class="font-medium tabular text-ink-900"><?= $num($r['konsumen']) ?></span><br><?= $pct_badge($r['pct']['konsumen']) ?>
+						<td class="<?= UI_TD ?> whitespace-nowrap text-right"><span class="font-medium tabular text-ink-900"><?= angka($r['konsumen']) ?></span><br><?= $pct_badge($r['pct']['konsumen']) ?>
 							<span class="block text-xs text-ink-500 tabular"><?= $r['konsumen_baru'] ?> baru · <?= $r['konsumen_loyal'] ?> loyal</span></td>
-						<td class="<?= UI_TD ?> whitespace-nowrap text-right"><span class="font-medium tabular text-ink-900"><?= $num($r['dilayani']) ?></span>
-							<span class="block text-xs text-ink-500 tabular"><?= $num($r['pembeli']) ?> membeli · <?= $num($r['konversi_dilayani'], 1) ?>%</span></td>
-						<td class="<?= UI_TD ?> whitespace-nowrap text-right"><span class="font-medium tabular text-ink-900"><?= $num($r['terjual']) ?></span><br><?= $pct_badge($r['pct']['terjual']) ?></td>
+						<td class="<?= UI_TD ?> whitespace-nowrap text-right"><span class="font-medium tabular text-ink-900"><?= angka($r['dilayani']) ?></span>
+							<span class="block text-xs text-ink-500 tabular"><?= angka($r['pembeli']) ?> membeli · <?= angka($r['konversi_dilayani'], 1) ?>%</span></td>
+						<td class="<?= UI_TD ?> whitespace-nowrap text-right"><span class="font-medium tabular text-ink-900"><?= angka($r['terjual']) ?></span><br><?= $pct_badge($r['pct']['terjual']) ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap text-right" title="<?= rupiah($r['penjualan']) ?>"><span class="font-medium tabular text-ink-900"><?= rupiah_singkat($r['penjualan']) ?></span><br><?= $pct_badge($r['pct']['penjualan']) ?></td>
-						<td class="<?= UI_TD ?> whitespace-nowrap text-right"><span class="tabular text-ink-700"><?= $num($r['konversi'], 1) ?>%</span><br><?= $pct_badge($r['pct']['konversi']) ?></td>
+						<td class="<?= UI_TD ?> whitespace-nowrap text-right"><span class="tabular text-ink-700"><?= angka($r['konversi'], 1) ?>%</span><br><?= $pct_badge($r['pct']['konversi']) ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap">
 							<?php if ($r['target_score'] === NULL): ?>
 								<span class="text-xs text-ink-500">Tanpa target</span>

@@ -3,7 +3,6 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 $ym  = substr($periode, 0, 7);
-$num = function ($v, $dec = 0) { return number_format((float) $v, $dec, ',', '.'); };
 $nav = function ($offset) use ($periode, $ba) {
 	return site_url('performa/ba/'.$ba['id']).'?periode='.date('Y-m', strtotime($periode.' '.$offset.' month'));
 };
@@ -11,7 +10,7 @@ $tgt = $m['target'];
 $served_when = $time['current'] ? 'sepanjang waktu' : 's.d. akhir '.tanggal_indo($periode, 'bulan');
 $vs = function ($now, $before) { return trend_poin($now, $before).' vs bulan lalu'; };
 
-$kpi = function ($label, $value, $sub, $metric = NULL, $warn = FALSE) use ($m, $tgt, $time, $num) {
+$kpi = function ($label, $value, $sub, $metric = NULL, $warn = FALSE) use ($m, $tgt, $time) {
 	$p  = $metric ? $m['pct'][$metric] : NULL;
 	$tv = ($metric && $tgt) ? $tgt[$metric] : NULL;
 	$html = '<div class="'.UI_CARD.' p-4">'
@@ -64,13 +63,13 @@ $actions = '<a href="'.site_url('logbook').'?'.http_build_query(array('ba' => $b
 <?php endif; ?>
 
 <section class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-	<?= $kpi('Data konsumen', $num($m['konsumen']), $num($m['konsumen_baru']).' baru · '.$num($m['konsumen_loyal']).' loyal (beli ≥ 2×)', 'konsumen') ?>
-	<?= $kpi('Customer dilayani', $num($m['dilayani']), $num($m['pembeli']).' pernah membeli · '.$served_when) ?>
+	<?= $kpi('Data konsumen', angka($m['konsumen']), angka($m['konsumen_baru']).' baru · '.angka($m['konsumen_loyal']).' loyal (beli ≥ 2×)', 'konsumen') ?>
+	<?= $kpi('Customer dilayani', angka($m['dilayani']), angka($m['pembeli']).' pernah membeli · '.$served_when) ?>
 	<?= $kpi('Nilai penjualan', rupiah_singkat($m['penjualan']), rupiah($m['penjualan']), 'penjualan') ?>
-	<?= $kpi('Unit terjual', $num($m['terjual']), $num($m['beli']).' kunjungan berisi pembelian', 'terjual') ?>
-	<?= $kpi('Konversi data konsumen', $num($m['konversi'], 1).'%', $num($m['konsumen_beli']).' dari '.$num($m['konsumen']).' konsumen membeli<br>'.$vs($m['konversi'], $prev['konversi']), 'konversi') ?>
-	<?= $kpi('Konversi customer dilayani', $num($m['konversi_dilayani'], 1).'%', $num($m['pembeli']).' dari '.$num($m['dilayani']).' pernah membeli<br>'.$vs($m['konversi_dilayani'], $prev['konversi_dilayani'])) ?>
-	<?= $kpi('Sample dibagikan', $num($m['sample']), $num($m['tester']).' tester dicobakan') ?>
+	<?= $kpi('Unit terjual', angka($m['terjual']), angka($m['beli']).' kunjungan berisi pembelian', 'terjual') ?>
+	<?= $kpi('Konversi data konsumen', angka($m['konversi'], 1).'%', angka($m['konsumen_beli']).' dari '.angka($m['konsumen']).' konsumen membeli<br>'.$vs($m['konversi'], $prev['konversi']), 'konversi') ?>
+	<?= $kpi('Konversi customer dilayani', angka($m['konversi_dilayani'], 1).'%', angka($m['pembeli']).' dari '.angka($m['dilayani']).' pernah membeli<br>'.$vs($m['konversi_dilayani'], $prev['konversi_dilayani'])) ?>
+	<?= $kpi('Sample dibagikan', angka($m['sample']), angka($m['tester']).' tester dicobakan') ?>
 	<?= $kpi('Pencapaian target', $m['target_score'] === NULL ? '—' : $m['target_score'].'%', $m['target_score'] === NULL ? 'Belum ada target' : 'Rata-rata KPI yang punya target') ?>
 </section>
 
@@ -161,7 +160,7 @@ $actions = '<a href="'.site_url('logbook').'?'.http_build_query(array('ba' => $b
 							<td class="<?= UI_TD ?> text-right tabular text-ink-900"><?= $s['logbook'] ?></td>
 							<td class="<?= UI_TD ?> text-right tabular text-ink-900"><?= $s['terjual'] ?></td>
 							<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-900"><?= rupiah_singkat($s['penjualan']) ?></td>
-							<td class="<?= UI_TD ?> text-right tabular text-ink-700"><?= $s['logbook'] ? $num($s['beli'] / $s['logbook'] * 100, 1).'%' : '—' ?></td>
+							<td class="<?= UI_TD ?> text-right tabular text-ink-700"><?= $s['logbook'] ? angka($s['beli'] / $s['logbook'] * 100, 1).'%' : '—' ?></td>
 						</tr>
 					<?php endforeach; ?>
 				</tbody>

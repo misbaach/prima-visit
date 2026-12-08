@@ -14,7 +14,10 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Request_receipt_model extends MY_Model {
 
-	const KONDISI = array('Sesuai', 'Kurang', 'Rusak');
+	const OK      = 'Sesuai';
+	const SHORT   = 'Kurang';
+	const DAMAGED = 'Rusak';
+	const KONDISI = array(self::OK, self::SHORT, self::DAMAGED);
 	const NOTE_MAX = 500;
 
 	/**
@@ -37,7 +40,7 @@ class Request_receipt_model extends MY_Model {
 	/** Foto kiriman wajib bila ada produk yang kurang / rusak */
 	public static function needs_photo(array $lines)
 	{
-		return (bool) array_filter($lines, function ($l) { return $l['kondisi_terima'] !== 'Sesuai'; });
+		return (bool) array_filter($lines, function ($l) { return $l['kondisi_terima'] !== self::OK; });
 	}
 
 	/**
@@ -64,8 +67,12 @@ class Request_receipt_model extends MY_Model {
 		$name    = nama_ringkas($item['nama_produk']);
 		$key     = 'items['.$item['id'].']';
 		if ( ! in_array($kondisi, self::KONDISI, TRUE)) throw new Domain_exception('Pilih kondisi '.$name.'.', array($key.'[kondisi]' => 'Pilih kondisi '.$name.'.'));
-		if ($kondisi === 'Rusak' && mb_strlen($alasan) < 3) throw new Domain_exception('Tulis alasan '.$name.' rusak / ditolak.', array($key.'[alasan]' => 'Tulis alasan rusak / ditolak.'));
-		$qty = $kondisi === 'Sesuai' ? (int) $item['jumlah'] : ($kondisi === 'Rusak' ? 0 : $this->_short_qty($item, isset($in['jumlah']) ? (string) $in['jumlah'] : '', $key));
+		if ($kondisi === self::DAMAGED && mb_strlen($alasan) < 3){
+			throw new Domain_exception('Tulis alasan '.$name.' rusak / ditolak.',
+				array($key.'[alasan]' => 'Tulis alasan rusak / ditolak.'));
+		}
+		$asked = isset($in['jumlah']) ? (string) $in['jumlah'] : '';
+		$qty   = $kondisi === self::OK ? (int) $item['jumlah'] : ($kondisi === self::DAMAGED ? 0 : $this->_short_qty($item, $asked, $key));
 		return array('kondisi_terima' => $kondisi, 'jumlah_diterima' => $qty, 'alasan_terima' => $alasan !== '' ? mb_substr($alasan, 0, 255) : NULL, 'produk_id' => (int) $item['produk_id'],
 			'jenis' => $item['jenis'], 'nama' => $item['nama_produk'], 'jumlah_surat' => (int) $item['jumlah'], 'alasan_tester' => $item['alasan'], 'foto_tester' => $item['foto']);
 	}

@@ -219,6 +219,8 @@ Kebijakan wilayah per akun ada di `core/Region_scope.php` (fungsi murni, uji uni
   - perilaku umum lewat atribut: `data-ajax-form` (form AJAX + error per kolom), `data-confirm` (dialog konfirmasi), `data-autosubmit`, `data-combobox` (select yang bisa dicari).
 - **Sanitasi output:** teks dari data selalu `html_escape()` di view; data untuk JS memakai `page_data()`/`js_json()`; HTML yang dirakit JS memakai `escapeHtml()`.
 - **Tampilan:** pakai konstanta & helper di `ui_helper.php` (`UI_CARD`, `UI_BTN`, `UI_BTN_PRIMARY`, `UI_INPUT`, `UI_TABLE_WRAP`, `page_header()`, `empty_state()`, `status_badge()`, `icon()`), warna dari token Tailwind (bukan hex mentah), area sentuh ≥ 44 px di semua perangkat sentuh (ukuran ringkas desktop ditulis `mouse:lg:…`, bukan `lg:…`). Panduan lengkap: [design-system/primaderma/MASTER.md](design-system/primaderma/MASTER.md).
+- **Kode peran & status lewat konstanta, bukan teks:** `Role::BA`, `Role::TL`, `Role::ADMIN`, `Role::MANAGER_RETAIL` (`core/Role.php`); status surat `Stock_request_model::PENDING/APPROVED/REJECTED`, kondisi terima `Request_receipt_model::OK/SHORT/DAMAGED`, kunjungan TL `Tl_visit_model::RUNNING/DONE/AUTO_CLOSED`, verifikasi selisih `Stock_discrepancy_model::PENDING/OK/NOT_OK`. Hak akses tetap lewat permission; kode peran hanya untuk perilaku yang memang khusus satu peran.
+- **Format di helper / presenter, bukan closure di view:** angka `angka()`, jam `jam()`, tanggal + jam `waktu_singkat()` (`format_helper.php`); urutan, ringkasan & label stok di `libraries/Stock_presenter.php`; label alasan selisih dari `Stock_discrepancy_model::reason_labels()`.
 - **Autoload seperlunya:** hanya `database`, `session`, helper `url`/`ui`/`format` yang global; model lain dimuat di constructor yang memakainya.
 
 ---

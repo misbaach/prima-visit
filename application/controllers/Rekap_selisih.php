@@ -14,8 +14,6 @@ class Rekap_selisih extends MY_Controller {
 
 	const PERM   = 'stok.verifikasi_selisih';
 	const MONTHS = 24;
-	const FIELDS = array('Kejadian', 'Barang kurang (pcs)', 'Nilai (Rp)', 'Hilang', 'Rusak', 'Kedaluwarsa', 'Salah catat', 'Menunggu',
-		'Sesuai', 'Tidak sesuai');
 
 	public function index()
 	{
@@ -36,7 +34,15 @@ class Rekap_selisih extends MY_Controller {
 		$rows = array_map(array($this, '_row'), $data['rows']);
 		$rows[] = $this->_row(array('label' => 'Total', 'sub' => '') + $data['total']);
 		$first  = $f['per'] === 'ba' ? array('BA', 'Kota tugas') : array('Toko', 'Kota');
-		$this->xlsx('rekap_selisih_'.$f['per'].'_'.$f['bulan'], array_merge($first, self::FIELDS), $rows, 'Rekap Selisih Stok');
+		$this->xlsx('rekap_selisih_'.$f['per'].'_'.$f['bulan'], array_merge($first, self::_fields()), $rows, 'Rekap Selisih Stok');
+	}
+
+	/** Judul kolom angka; alasan & hasil verifikasi dari Stock_discrepancy_model (urutan sama dengan _row) */
+	protected static function _fields()
+	{
+		$verdicts = array(Stock_discrepancy_model::PENDING, Stock_discrepancy_model::OK, Stock_discrepancy_model::NOT_OK);
+		$reasons = array_values(Stock_discrepancy_model::reason_labels(TRUE));
+		return array_merge(array('Kejadian', 'Barang kurang (pcs)', 'Nilai (Rp)'), $reasons, $verdicts);
 	}
 
 	protected function _row(array $r)

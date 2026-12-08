@@ -175,11 +175,11 @@ class Ufi_jadwal_model extends Ufi_record_model {
 	protected function _scope_sql(array $s)
 	{
 		$me = (int) $s['user_id'];
-		if ($s['role'] === 'ba') return 'k.user_id = '.$me;
+		if ($s['role'] === Role::BA) return 'k.user_id = '.$me;
 		if ($s['kota_ids'] === NULL) return '1 = 1';
 		$cities = implode(',', array_map('intval', $s['kota_ids'])) ?: '0';
 		return '(k.user_id = '.$me.' OR (k.store_id IN (SELECT id FROM stores WHERE kota_id IN ('.$cities.'))
-			AND k.user_id IN (SELECT bu.id FROM users bu JOIN roles br ON br.id = bu.role_id WHERE br.kode = \'ba\')))';
+			AND k.user_id IN (SELECT bu.id FROM users bu JOIN roles br ON br.id = bu.role_id WHERE br.kode = \''.Role::BA.'\')))';
 	}
 
 	/** Jadwal + absensi pertamanya (status dihitung), ditambah absensi di luar jadwal milik karyawan yang punya jadwal */

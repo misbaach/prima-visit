@@ -4,12 +4,11 @@
  * $f (bulan, per, kota), $months_opt (pilihan bulan), $cities (id => nama kota di wilayah pemakai)
  */
 $q      = array_filter(array('per' => $f['per'], 'bulan' => $f['bulan'], 'kota' => $f['kota'] ?: ''), 'strlen');
-$num    = function ($v) { return number_format((int) $v, 0, ',', '.'); };
 $ba     = $f['per'] === 'ba';
-$reason = array('hilang' => 'Hilang', 'rusak' => 'Rusak', 'kedaluwarsa' => 'Kedaluwarsa', 'salah_catat' => 'Salah catat');
-$why    = function ($r) use ($reason, $num) {   // rincian alasan yang terisi saja, mis. "Rusak 3 · Hilang 1"
+$reason = Stock_discrepancy_model::reason_labels(TRUE);
+$why    = function ($r) use ($reason) {   // rincian alasan yang terisi saja, mis. "Rusak 3 · Hilang 1"
 	$parts = array();
-	foreach ($reason as $k => $label) if ((int) $r[$k]) $parts[] = $label.' '.$num($r[$k]);
+	foreach ($reason as $k => $label) if ((int) $r[$k]) $parts[] = $label.' '.angka($r[$k]);
 	return implode(' · ', $parts);
 };
 $actions = '<a href="'.site_url('stok/rekap-selisih/ekspor').'?'.http_build_query($q).'" class="'.UI_BTN.'" data-recap-export>'.icon('download', 'h-4 w-4').' Ekspor Excel</a>';   // Kembali: dari breadcrumb
@@ -25,13 +24,13 @@ $actions = '<a href="'.site_url('stok/rekap-selisih/ekspor').'?'.http_build_quer
 </nav>
 
 <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" data-recap-stats>
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Kejadian</p><p class="mt-1 text-2xl font-semibold tabular text-ink-900" data-stat="kejadian"><?= $num($total['kejadian']) ?></p></div>
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Barang kurang</p><p class="mt-1 text-2xl font-semibold tabular text-ink-900" data-stat="pcs"><?= $num($total['pcs']) ?> <span class="text-sm font-normal text-ink-600">pcs</span></p></div>
+	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Kejadian</p><p class="mt-1 text-2xl font-semibold tabular text-ink-900" data-stat="kejadian"><?= angka($total['kejadian']) ?></p></div>
+	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Barang kurang</p><p class="mt-1 text-2xl font-semibold tabular text-ink-900" data-stat="pcs"><?= angka($total['pcs']) ?> <span class="text-sm font-normal text-ink-600">pcs</span></p></div>
 	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Nilai</p><p class="mt-1 text-2xl font-semibold tabular text-ink-900" data-stat="nilai"><?= rupiah($total['nilai']) ?></p></div>
 	<div class="<?= UI_CARD ?> p-4 <?= $total['tidak_sesuai'] ? 'border-brand-pink-700/40 bg-brand-pink-50' : '' ?>">
 		<p class="text-sm text-ink-600">Tidak sesuai saat dicek TL</p>
-		<p class="mt-1 text-2xl font-semibold tabular <?= $total['tidak_sesuai'] ? 'text-brand-pink-800' : 'text-ink-900' ?>" data-stat="tidak_sesuai"><?= $num($total['tidak_sesuai']) ?></p>
-		<?php if ($total['menunggu']): ?><p class="mt-0.5 text-xs text-ink-600"><?= $num($total['menunggu']) ?> masih menunggu dicek</p><?php endif; ?>
+		<p class="mt-1 text-2xl font-semibold tabular <?= $total['tidak_sesuai'] ? 'text-brand-pink-800' : 'text-ink-900' ?>" data-stat="tidak_sesuai"><?= angka($total['tidak_sesuai']) ?></p>
+		<?php if ($total['menunggu']): ?><p class="mt-0.5 text-xs text-ink-600"><?= angka($total['menunggu']) ?> masih menunggu dicek</p><?php endif; ?>
 	</div>
 </div>
 
@@ -75,15 +74,15 @@ $actions = '<a href="'.site_url('stok/rekap-selisih/ekspor').'?'.http_build_quer
 				<?php foreach ($rows as $r): ?>
 					<tr data-recap-row="<?= (int) $r['id'] ?>" class="<?= (int) $r['tidak_sesuai'] ? 'bg-brand-pink-50/60' : '' ?>">
 						<td class="<?= UI_TD ?> min-w-[12rem]"><p class="font-medium text-ink-900"><?= html_escape($r['label']) ?></p><p class="text-xs text-ink-600"><?= html_escape($r['sub']) ?></p></td>
-						<td class="<?= UI_TD ?> text-right tabular"><?= $num($r['kejadian']) ?>×</td>
-						<td class="<?= UI_TD ?> whitespace-nowrap text-right font-semibold tabular text-ink-900"><?= $num($r['pcs']) ?> pcs</td>
-						<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular"><?= rupiah($r['nilai']) ?><?= (int) $r['tanpa_harga'] ? '<span class="block text-xs text-brand-peach-800">'.$num($r['tanpa_harga']).' tanpa harga</span>' : '' ?></td>
+						<td class="<?= UI_TD ?> text-right tabular"><?= angka($r['kejadian']) ?>×</td>
+						<td class="<?= UI_TD ?> whitespace-nowrap text-right font-semibold tabular text-ink-900"><?= angka($r['pcs']) ?> pcs</td>
+						<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular"><?= rupiah($r['nilai']) ?><?= (int) $r['tanpa_harga'] ? '<span class="block text-xs text-brand-peach-800">'.angka($r['tanpa_harga']).' tanpa harga</span>' : '' ?></td>
 						<td class="<?= UI_TD ?> text-ink-700"><?= $why($r) ?></td>
 						<td class="<?= UI_TD ?>">
 							<div class="flex flex-wrap gap-1">
-								<?php if ((int) $r['tidak_sesuai']): ?><?= status_badge('Tidak sesuai') ?><span class="self-center text-xs font-semibold tabular text-brand-pink-800"><?= $num($r['tidak_sesuai']) ?></span><?php endif; ?>
-								<?php if ((int) $r['sesuai']): ?><?= status_badge('Sesuai') ?><span class="self-center text-xs tabular text-ink-700"><?= $num($r['sesuai']) ?></span><?php endif; ?>
-								<?php if ((int) $r['menunggu']): ?><?= status_badge('Menunggu') ?><span class="self-center text-xs tabular text-ink-700"><?= $num($r['menunggu']) ?></span><?php endif; ?>
+								<?php if ((int) $r['tidak_sesuai']): ?><?= status_badge(Stock_discrepancy_model::NOT_OK) ?><span class="self-center text-xs font-semibold tabular text-brand-pink-800"><?= angka($r['tidak_sesuai']) ?></span><?php endif; ?>
+								<?php if ((int) $r['sesuai']): ?><?= status_badge(Stock_discrepancy_model::OK) ?><span class="self-center text-xs tabular text-ink-700"><?= angka($r['sesuai']) ?></span><?php endif; ?>
+								<?php if ((int) $r['menunggu']): ?><?= status_badge(Stock_discrepancy_model::PENDING) ?><span class="self-center text-xs tabular text-ink-700"><?= angka($r['menunggu']) ?></span><?php endif; ?>
 							</div>
 						</td>
 					</tr>
@@ -92,11 +91,11 @@ $actions = '<a href="'.site_url('stok/rekap-selisih/ekspor').'?'.http_build_quer
 			<tfoot class="hidden border-t-2 border-line-300 bg-paper font-semibold md:table-footer-group">   <!-- HP: total ada di kartu ringkasan -->
 				<tr data-recap-total>
 					<th scope="row" class="<?= UI_TD ?> text-left">Total</th>
-					<td class="<?= UI_TD ?> text-right tabular"><?= $num($total['kejadian']) ?>×</td>
-					<td class="<?= UI_TD ?> text-right tabular"><?= $num($total['pcs']) ?> pcs</td>
+					<td class="<?= UI_TD ?> text-right tabular"><?= angka($total['kejadian']) ?>×</td>
+					<td class="<?= UI_TD ?> text-right tabular"><?= angka($total['pcs']) ?> pcs</td>
 					<td class="<?= UI_TD ?> text-right tabular"><?= rupiah($total['nilai']) ?></td>
 					<td class="<?= UI_TD ?> font-normal text-ink-700"><?= $why($total) ?></td>
-					<td class="<?= UI_TD ?> font-normal text-ink-700"><?= $num($total['sesuai']) ?> sesuai · <?= $num($total['tidak_sesuai']) ?> tidak sesuai · <?= $num($total['menunggu']) ?> menunggu</td>
+					<td class="<?= UI_TD ?> font-normal text-ink-700"><?= angka($total['sesuai']) ?> sesuai · <?= angka($total['tidak_sesuai']) ?> tidak sesuai · <?= angka($total['menunggu']) ?> menunggu</td>
 				</tr>
 			</tfoot>
 		</table>

@@ -126,7 +126,7 @@ class Rekap_stok extends MY_Controller {
 	{
 		$in    = $m['jenis_pergerakan'] === 'Masuk';
 		$ref   = $m['sumber'] === 'LogBook' ? 'LogBook #'.$m['referensi_id'] : ($m['surat_nomor'] ? 'Surat '.$m['surat_nomor'] : '');
-		$label = Stock_model::movement_label($m['sumber'], $m['jenis']);
+		$label = Stock_presenter::movement_label($m['sumber'], $m['jenis']);
 		return array(substr($m['waktu'], 0, 16), $m['nama_toko'], $m['nama_kota'], $m['kode_barang'], $m['nama_produk'], $label,
 			$in ? (int) $m['jumlah'] : '', $in ? '' : (int) $m['jumlah'], $ref, $m['oleh'], (string) $m['catatan']);
 	}

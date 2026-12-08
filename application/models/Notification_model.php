@@ -59,8 +59,8 @@ class Notification_model extends MY_Model {
 	protected function _stock_items(array $user)
 	{
 		$this->load->model(array('stock_model', 'visit_model'));
-		$last  = $user['role'] === 'ba' ? $this->visit_model->active_store_id($user['id']) : 0; // BA: toko aktifnya
-		$scope = $user['role'] === 'ba' ? ($last ? array($last) : array()) : NULL;
+		$last  = $user['role'] === Role::BA ? $this->visit_model->active_store_id($user['id']) : 0; // BA: toko aktifnya
+		$scope = $user['role'] === Role::BA ? ($last ? array($last) : array()) : NULL;
 		return array_map(array($this, '_stock_item'), $this->stock_model->low_stock($scope, 3));
 	}
 

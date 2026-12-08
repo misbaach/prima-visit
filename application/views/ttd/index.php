@@ -38,11 +38,11 @@ $states = array(
 	<p class="mt-1 text-sm text-ink-600">Dari <?= html_escape($r['ba_nama']) ?> · <?= html_escape($r['nama_toko'].', '.$r['nama_kota']) ?> · untuk <?= html_escape($link['mr_nama']) ?> (Manager Retail)</p>
 
 	<?php if ($done): ?>
-		<section class="<?= UI_CARD ?> mt-6 flex items-start gap-3 p-5 <?= $result['message'] === 'Disetujui' ? 'border-brand-mint-300' : 'border-brand-pink-300' ?>" role="status" data-ttd-result="<?= html_escape($result['message']) ?>">
-			<?= icon($result['message'] === 'Disetujui' ? 'check-circle' : 'x-circle', 'h-6 w-6 shrink-0 '.($result['message'] === 'Disetujui' ? 'text-brand-mint-700' : 'text-brand-pink-700')) ?>
+		<section class="<?= UI_CARD ?> mt-6 flex items-start gap-3 p-5 <?= $result['message'] === Stock_request_model::APPROVED ? 'border-brand-mint-300' : 'border-brand-pink-300' ?>" role="status" data-ttd-result="<?= html_escape($result['message']) ?>">
+			<?= icon($result['message'] === Stock_request_model::APPROVED ? 'check-circle' : 'x-circle', 'h-6 w-6 shrink-0 '.($result['message'] === Stock_request_model::APPROVED ? 'text-brand-mint-700' : 'text-brand-pink-700')) ?>
 			<div>
-				<p class="font-semibold">Surat <?= $result['message'] === 'Disetujui' ? 'disetujui dengan tanda tangan Anda' : 'ditolak' ?>.</p>
-				<p class="mt-1 text-sm text-ink-600"><?= $result['message'] === 'Disetujui' ? ($result['selesai'] ? 'Semua tahap selesai.' : 'Surat lanjut ke '.html_escape(Request_approval_model::STEP_LABELS[$result['tahap_berikut']] ?? 'tahap berikutnya').'.') : html_escape($r['ba_nama']).' mendapat notifikasi beserta alasannya.' ?> Halaman ini boleh ditutup.</p>
+				<p class="font-semibold">Surat <?= $result['message'] === Stock_request_model::APPROVED ? 'disetujui dengan tanda tangan Anda' : 'ditolak' ?>.</p>
+				<p class="mt-1 text-sm text-ink-600"><?= $result['message'] === Stock_request_model::APPROVED ? ($result['selesai'] ? 'Semua tahap selesai.' : 'Surat lanjut ke '.html_escape(Request_approval_model::STEP_LABELS[$result['tahap_berikut']] ?? 'tahap berikutnya').'.') : html_escape($r['ba_nama']).' mendapat notifikasi beserta alasannya.' ?> Halaman ini boleh ditutup.</p>
 			</div>
 		</section>
 	<?php elseif ($link['state'] !== 'aktif'): list($ic, $title, $text) = $states[$link['state']]; ?>
@@ -71,7 +71,7 @@ $states = array(
 					<span>Lampiran sudah saya periksa dan sesuai dengan isi surat ini (wajib untuk menyetujui — kota ini belum punya Team Leader).</span>
 				</label>
 			<?php endif; ?>
-			<?php if ($r['status'] === 'Menunggu' && Request_shipping_model::required($r, array('keputusan' => 'Disetujui'))) $this->load->view('permohonan/_cara_kirim', array('prefix' => 'ttd', 'input' => $input)); // Tester & Sample: wajib bila menyetujui ?>
+			<?php if ($r['status'] === Stock_request_model::PENDING && Request_shipping_model::required($r, array('keputusan' => Stock_request_model::APPROVED))) $this->load->view('permohonan/_cara_kirim', array('prefix' => 'ttd', 'input' => $input)); // Tester & Sample: wajib bila menyetujui ?>
 			<label for="ttd-pin" class="<?= UI_LABEL ?> mt-4">PIN TTD <span class="text-red-600">*</span></label>
 			<input id="ttd-pin" name="pin" type="password" inputmode="numeric" pattern="\d{4,6}" minlength="4" maxlength="6" required autocomplete="one-time-code" class="<?= UI_INPUT ?> max-w-[12rem] tracking-[0.4em]">
 			<label for="ttd-alasan" class="<?= UI_LABEL ?> mt-4">Alasan penolakan <span class="text-xs font-normal text-ink-600">(wajib bila menolak)</span></label>

@@ -108,7 +108,7 @@ class Ba_entity extends Regional_master_entity {
 		$cities = $this->_cities($id ? $this->_existing_ba($id) : NULL, $this->_asked_cities($input));
 		$taken  = 'Email sudah dipakai akun lain.';
 		if ($this->user_model->email_taken($input['email'], $id)) throw new Domain_exception($taken, array('email' => $taken));
-		$data = array('role_id' => $this->permission_model->roles()['ba']['id'], 'kota_id' => $cities[0]) + $input;
+		$data = array('role_id' => $this->permission_model->roles()[Role::BA]['id'], 'kota_id' => $cities[0]) + $input;
 		$this->load->model('store_ba_model');
 		$this->_transaction(function () use ($id, $data, $cities) {
 			$saved = $this->user_model->save_with_password($id, $data);
@@ -157,7 +157,7 @@ class Ba_entity extends Regional_master_entity {
 	protected function _existing_ba($id)
 	{
 		$ba = $this->user_model->find($id);
-		if ( ! $ba || $ba['role'] !== 'ba') throw new Domain_exception('Beauty Advisor tidak ditemukan.', array(), array(), 404);
+		if ( ! $ba || $ba['role'] !== Role::BA) throw new Domain_exception('Beauty Advisor tidak ditemukan.', array(), array(), 404);
 		return $ba;
 	}
 

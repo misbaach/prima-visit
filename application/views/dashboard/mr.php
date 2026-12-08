@@ -16,12 +16,12 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 	</a>
 	<div class="p-5">
 		<p class="text-sm font-medium text-ink-600">Masih diproses</p>
-		<p class="mt-2 text-3xl font-semibold text-ink-900 tabular"><?= $counts['Menunggu'] ?></p>
+		<p class="mt-2 text-3xl font-semibold text-ink-900 tabular"><?= $counts[Stock_request_model::PENDING] ?></p>
 		<p class="mt-1 text-sm text-ink-600">di semua tahap</p>
 	</div>
 	<div class="p-5">
 		<p class="text-sm font-medium text-ink-600">Disetujui / ditolak</p>
-		<p class="mt-2 text-3xl font-semibold text-ink-900 tabular"><?= $counts['Disetujui'] ?> <span class="text-lg font-normal text-ink-600">/ <?= $counts['Ditolak'] ?></span></p>
+		<p class="mt-2 text-3xl font-semibold text-ink-900 tabular"><?= $counts[Stock_request_model::APPROVED] ?> <span class="text-lg font-normal text-ink-600">/ <?= $counts[Stock_request_model::REJECTED] ?></span></p>
 	</div>
 </section>
 

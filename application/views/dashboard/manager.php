@@ -19,7 +19,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /** @var array[]|null $tl_today */
 /** @var string[]|null $kota_tanpa_tl Manager Retail: kota (tanpa TL) yang BA-nya dipantau langsung */
 
-$is_admin   = ($role === 'admin');
+$is_admin   = ($role === Role::ADMIN);
 $chart_max  = max(array_column($chart, 'value'));
 $axis_max   = max(20, (int) ceil($chart_max / 20) * 20);
 $axis_step  = max(20, (int) ceil($axis_max / 5 / 20) * 20);

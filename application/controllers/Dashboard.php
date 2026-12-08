@@ -16,17 +16,18 @@ class Dashboard extends MY_Controller {
 		$this->load->model(array('dashboard_model', 'request_approval_model'));
 		$page    = array('title' => 'Dashboard', 'active' => 'dashboard');
 		$actions = Request_approval_model::steps_for($this->perms);
-		if ($this->is_role('manager_retail') && ! $this->can(self::TEAM_PERMISSION)){
+		if ($this->is_role(Role::MANAGER_RETAIL) && ! $this->can(self::TEAM_PERMISSION)){
 			return $this->render('dashboard/mr', $this->dashboard_model->retail_manager($actions), $page);
 		}
-		$is_ba = $this->is_role('ba');
+		$is_ba = $this->is_role(Role::BA);
 		$data  = $is_ba ? $this->dashboard_model->ba($this->user, $this->can('target.view_own'), $this->input->get('toko')) : $this->_team_data($actions);
 		$this->render($is_ba ? 'dashboard/ba' : 'dashboard/manager', $data + array('can' => $this->_shortcuts()), $page);
 	}
 
 	protected function _team_data(array $actions)
 	{
-		$data = $this->is_role('manager_retail') ? $this->_retail_team_data($actions) : $this->dashboard_model->manager($this->_chart_period());
+		$data = $this->is_role(Role::MANAGER_RETAIL) ? $this->_retail_team_data($actions)
+			: $this->dashboard_model->manager($this->_chart_period());
 		return $data + array('tl_today' => $this->can('kunjungan_tl.view') ? $this->dashboard_model->team_leaders_today() : NULL);
 	}
 

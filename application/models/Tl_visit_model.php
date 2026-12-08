@@ -8,7 +8,10 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Tl_visit_model extends MY_Model {
 
-	const STATUSES = array('Berjalan', 'Selesai', 'Ditutup Otomatis');
+	const RUNNING     = 'Berjalan';
+	const DONE        = 'Selesai';
+	const AUTO_CLOSED = 'Ditutup Otomatis';
+	const STATUSES    = array(self::RUNNING, self::DONE, self::AUTO_CLOSED);
 	/** Jam check-out untuk kunjungan yang ditutup otomatis (akhir hari kunjungan) */
 	const AUTO_CLOSE_TIME = '23:59:59';
 
@@ -21,15 +24,15 @@ class Tl_visit_model extends MY_Model {
 	 */
 	public function auto_close_stale()
 	{
-		$this->db->set('status', 'Ditutup Otomatis')->set('waktu_check_out', "CONCAT(tanggal, ' ".self::AUTO_CLOSE_TIME."')", FALSE)
-			->where('status', 'Berjalan')->where('tanggal <', date('Y-m-d'))->update('tl_visits');
+		$this->db->set('status', self::AUTO_CLOSED)->set('waktu_check_out', "CONCAT(tanggal, ' ".self::AUTO_CLOSE_TIME."')", FALSE)
+			->where('status', self::RUNNING)->where('tanggal <', date('Y-m-d'))->update('tl_visits');
 		return $this->db->affected_rows();
 	}
 
 	/** @return array|NULL */
 	public function active($tl_id)
 	{
-		$this->_list_query()->where('v.tl_id', (int) $tl_id)->where('v.status', 'Berjalan');
+		$this->_list_query()->where('v.tl_id', (int) $tl_id)->where('v.status', self::RUNNING);
 		$row = $this->db->order_by('v.id', 'DESC')->limit(1)->get()->row_array();
 		return $row ? $this->_row($row) : NULL;
 	}
@@ -72,7 +75,8 @@ class Tl_visit_model extends MY_Model {
 	protected function _closing_fields(array $sections)
 	{
 		$k = $sections['kesimpulan']['jawaban'];
-		return array('status' => 'Selesai', 'waktu_check_out' => date('Y-m-d H:i:s'), 'catatan' => $k['catatan_ba'], 'skor' => Tl_checklist_model::score($sections),
+		return array('status' => self::DONE, 'waktu_check_out' => date('Y-m-d H:i:s'), 'catatan' => $k['catatan_ba'],
+			'skor' => Tl_checklist_model::score($sections),
 			'nilai' => $k['nilai'], 'catatan_ba' => $k['catatan_ba'], 'tindak_lanjut' => $k['tindak_lanjut'] !== '' ? $k['tindak_lanjut'] : NULL, 'tenggat' => $k['tenggat'] !== '' ? $k['tenggat'] : NULL);
 	}
 
@@ -98,7 +102,8 @@ class Tl_visit_model extends MY_Model {
 
 	public function latest_for_store($store_id)
 	{
-		$row = $this->_list_query()->where('v.store_id', (int) $store_id)->where('v.status', 'Selesai')->where('v.nilai IS NOT NULL', NULL, FALSE)
+		$row = $this->_list_query()->where('v.store_id', (int) $store_id)->where('v.status', self::DONE)
+			->where('v.nilai IS NOT NULL', NULL, FALSE)
 			->where('v.tanggal >=', date('Y-m-d', strtotime('-30 days')))->order_by('v.waktu_check_out DESC, v.id DESC')->limit(1)->get()->row_array();
 		return $row ? $this->_row($row) : NULL;
 	}
@@ -123,8 +128,11 @@ class Tl_visit_model extends MY_Model {
 	public function history_stats(array $f)
 	{
 		$this->_history_query($f, FALSE);
-		$row = $this->db->select("COUNT(*) AS total, COUNT(DISTINCT v.store_id) AS toko, COUNT(DISTINCT v.tl_id) AS tl, SUM(v.status = 'Ditutup Otomatis') AS auto,
-				AVG(CASE WHEN v.status = 'Selesai' THEN TIMESTAMPDIFF(MINUTE, v.waktu_check_in, v.waktu_check_out) END) AS avg_menit", FALSE)->get()->row_array();
+		$row = $this->db->select("COUNT(*) AS total, COUNT(DISTINCT v.store_id) AS toko, COUNT(DISTINCT v.tl_id) AS tl,
+				SUM(v.status = '".self::AUTO_CLOSED."') AS auto,
+				AVG(CASE WHEN v.status = '".self::DONE."'
+					THEN TIMESTAMPDIFF(MINUTE, v.waktu_check_in, v.waktu_check_out) END) AS avg_menit",
+				FALSE)->get()->row_array();
 		return array('total' => (int) $row['total'], 'toko' => (int) $row['toko'], 'tl' => (int) $row['tl'], 'auto' => (int) $row['auto'], 'avg' => (int) round((float) $row['avg_menit']));
 	}
 
@@ -132,8 +140,10 @@ class Tl_visit_model extends MY_Model {
 	{
 		$this->_history_query($f, FALSE);
 		$rows = $this->db->select("v.tl_id, u.nama_lengkap AS tl, MAX(c.nama_kota) AS kota, COUNT(*) AS kunjungan, COUNT(DISTINCT v.store_id) AS toko,
-				SUM(v.status = 'Ditutup Otomatis') AS auto, MAX(v.waktu_check_in) AS terakhir,
-				AVG(CASE WHEN v.status = 'Selesai' THEN TIMESTAMPDIFF(MINUTE, v.waktu_check_in, v.waktu_check_out) END) AS avg_menit", FALSE)
+				SUM(v.status = '".self::AUTO_CLOSED."') AS auto, MAX(v.waktu_check_in) AS terakhir,
+				AVG(CASE WHEN v.status = '".self::DONE."'
+					THEN TIMESTAMPDIFF(MINUTE, v.waktu_check_in, v.waktu_check_out) END) AS avg_menit",
+				FALSE)
 			->group_by('v.tl_id, u.nama_lengkap')->order_by('kunjungan DESC, u.nama_lengkap')->get()->result_array();
 		return array_map(function ($r) {
 			return array('tl_id' => (int) $r['tl_id'], 'tl' => $r['tl'], 'kota' => $r['kota'], 'kunjungan' => (int) $r['kunjungan'], 'toko' => (int) $r['toko'],
@@ -147,9 +157,11 @@ class Tl_visit_model extends MY_Model {
 		$last = "FROM tl_visits t JOIN stores s ON s.id = t.store_id WHERE t.tl_id = u.id AND t.tanggal = $today ORDER BY t.id DESC LIMIT 1";
 		$this->db->select("u.id, u.nama_lengkap AS tl, (SELECT GROUP_CONCAT(cc.nama_kota ORDER BY cc.nama_kota SEPARATOR ', ') FROM user_cities uc JOIN cities cc ON cc.id = uc.kota_id WHERE uc.user_id = u.id) AS kota,
 				(SELECT COUNT(*) FROM tl_visits t WHERE t.tl_id = u.id AND t.tanggal = $today) AS kunjungan,
-				(SELECT s.nama_toko FROM tl_visits t JOIN stores s ON s.id = t.store_id WHERE t.tl_id = u.id AND t.status = 'Berjalan' ORDER BY t.id DESC LIMIT 1) AS di_toko,
+				(SELECT s.nama_toko FROM tl_visits t JOIN stores s ON s.id = t.store_id WHERE t.tl_id = u.id
+					AND t.status = '".self::RUNNING."' ORDER BY t.id DESC LIMIT 1) AS di_toko,
 				(SELECT s.nama_toko $last) AS terakhir_di, (SELECT DATE_FORMAT(t.waktu_check_out, '%H:%i') $last) AS jam_keluar", FALSE)
-			->from('users u')->join('roles r', 'r.id = u.role_id')->join('cities c', 'c.id = u.kota_id', 'left')->where('r.kode', 'tl')->where('u.status_aktif', 1);
+			->from('users u')->join('roles r', 'r.id = u.role_id')->join('cities c', 'c.id = u.kota_id', 'left')
+			->where('r.kode', Role::TL)->where('u.status_aktif', 1);
 		$rows = $this->where_tl('u.id')->order_by('c.nama_kota, u.nama_lengkap')->get()->result_array();   // TL dengan minimal satu kota di wilayah
 		return array_map(function ($r) { return array_merge($r, array('id' => (int) $r['id'], 'kunjungan' => (int) $r['kunjungan'])); }, $rows);
 	}
@@ -157,7 +169,8 @@ class Tl_visit_model extends MY_Model {
 	/** @return array */
 	public function team_leaders()
 	{
-		$this->db->select('u.id, u.nama_lengkap, u.status_aktif')->from('users u')->join('roles r', 'r.id = u.role_id')->where('r.kode', 'tl');
+		$this->db->select('u.id, u.nama_lengkap, u.status_aktif')->from('users u')->join('roles r', 'r.id = u.role_id')
+			->where('r.kode', Role::TL);
 		$rows = $this->where_tl('u.id')->order_by('u.status_aktif DESC, u.nama_lengkap')->get()->result_array();
 		return array_map(function ($r) { return array('id' => (int) $r['id'], 'nama_lengkap' => $r['nama_lengkap'], 'aktif' => (bool) $r['status_aktif']); }, $rows);
 	}
@@ -184,7 +197,7 @@ class Tl_visit_model extends MY_Model {
 		$time = function ($value) { return $value ? substr($value, 11, 5) : NULL; };
 		return array_merge($r, array(
 			'id' => (int) $r['id'], 'tl_id' => (int) $r['tl_id'], 'store_id' => (int) $r['store_id'],
-			'durasi' => $r['status'] === 'Selesai' ? durasi($r['waktu_check_in'], $r['waktu_check_out']) : NULL,
+			'durasi' => $r['status'] === self::DONE ? durasi($r['waktu_check_in'], $r['waktu_check_out']) : NULL,
 			'check_in' => $time($r['waktu_check_in']), 'check_out' => $time($r['waktu_check_out']),
 		));
 	}

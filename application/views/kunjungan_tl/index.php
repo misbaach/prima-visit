@@ -17,7 +17,7 @@ $missing = $active ? Tl_checklist_model::missing($sections) : array();
 					<?php if ($active['alamat']): ?><p class="mt-1 flex items-start gap-1.5 text-sm text-ink-600"><?= icon('map-pin', 'mt-0.5 h-4 w-4 shrink-0') ?><?= html_escape($active['alamat']) ?></p><?php endif; ?>
 				</div>
 				<div class="text-right">
-					<?= status_badge('Berjalan') ?>
+					<?= status_badge(Tl_visit_model::RUNNING) ?>
 					<p class="mt-1 text-sm text-ink-600 tabular">Check-in <?= $active['check_in'] ?><?= $active['tanggal'] !== $today ? ', '.tanggal_indo($active['tanggal'], 'short') : '' ?></p>
 				</div>
 			</div>
@@ -77,7 +77,7 @@ $missing = $active ? Tl_checklist_model::missing($sections) : array();
 							<a href="<?= site_url('kunjungan-tl/lihat/'.$v['id']) ?>" class="truncate font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($v['toko']) ?></a>
 							<?= $v['nilai'] ? status_badge($v['nilai']) : status_badge($v['status']) ?>
 						</div>
-						<p class="mt-0.5 text-xs text-ink-600 tabular"><?= tanggal_indo($v['tanggal'], 'day') ?>, <?= tanggal_indo($v['tanggal'], 'short') ?> · <?= $v['check_in'] ?>–<?= $v['status'] === 'Ditutup Otomatis' ? 'auto' : $v['check_out'] ?></p>
+						<p class="mt-0.5 text-xs text-ink-600 tabular"><?= tanggal_indo($v['tanggal'], 'day') ?>, <?= tanggal_indo($v['tanggal'], 'short') ?> · <?= $v['check_in'] ?>–<?= $v['status'] === Tl_visit_model::AUTO_CLOSED ? 'auto' : $v['check_out'] ?></p>
 						<?php if ($v['skor'] !== NULL): ?><p class="mt-0.5 text-xs text-ink-600">Skor <span class="font-semibold tabular text-ink-900"><?= (int) $v['skor'] ?>%</span></p><?php endif; ?>
 						<?php if ($v['catatan']): ?><p class="mt-1 line-clamp-2 text-ink-700"><?= html_escape($v['catatan']) ?></p><?php endif; ?>
 					</li>

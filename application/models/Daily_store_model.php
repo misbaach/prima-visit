@@ -11,7 +11,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Daily_store_model extends MY_Model {
 
-	const ROLES = array('ba');
+	const ROLES = array(Role::BA);
 
 	/** @var array user_id => pilihan hari ini (cache per permintaan) */
 	protected $today = array();

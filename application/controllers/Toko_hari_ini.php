@@ -42,7 +42,7 @@ class Toko_hari_ini extends MY_Controller {
 	protected function _suggestion(array $stores)
 	{
 		$id = $this->daily_store_model->last_id($this->user['id']);
-		if ( ! $id && $this->is_role('ba')){
+		if ( ! $id && $this->is_role(Role::BA)){
 			$this->load->model('visit_model');
 			$id = $this->visit_model->last_store_id($this->user['id']);
 		}

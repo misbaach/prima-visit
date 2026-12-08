@@ -2,6 +2,8 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+require_once __DIR__.'/Request_receipt_model.php';   // konstanta kondisi terima
+
 /**
  * Kueri sumber notifikasi v2 (lonceng header). Notifikasi tetap dihitung dari data saat halaman dibuka — tidak ada tabel event;
  * yang disimpan hanya kunci yang sudah dibaca (notification_reads). Semua kueri dibatasi wilayah pemakai (where_kota).
@@ -48,7 +50,7 @@ class Notification_feed_model extends MY_Model {
 	public function receipt_problems()
 	{
 		$problems = '(SELECT COUNT(*) FROM stock_request_items i WHERE i.request_id = r.id'
-			." AND i.kondisi_terima IN ('Kurang','Rusak')) AS masalah";
+			." AND i.kondisi_terima IN ('".Request_receipt_model::SHORT."','".Request_receipt_model::DAMAGED."')) AS masalah";
 		$followup = '(SELECT b.nomor FROM stock_requests b WHERE b.surat_asal_id = r.id) AS susulan';
 		$this->db->select('r.id, r.nomor, s.nama_toko, r.diterima_pada AS waktu, '.$problems.', '.$followup, FALSE)
 			->from('stock_requests r')->join('stores s', 's.id = r.store_id')

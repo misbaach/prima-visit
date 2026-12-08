@@ -29,7 +29,7 @@ $filter_link = function (array $extra) use ($f) { return site_url('kunjungan-tl/
 						<p class="text-ink-600"><?= $t['kunjungan'] ? $t['kunjungan'].' kunjungan selesai' : 'Belum ada kunjungan' ?></p>
 					<?php endif; ?>
 				</div>
-				<?php if ($t['di_toko']): ?><?= status_badge('Berjalan') ?><?php endif; ?>
+				<?php if ($t['di_toko']): ?><?= status_badge(Tl_visit_model::RUNNING) ?><?php endif; ?>
 			</li>
 		<?php endforeach; ?>
 	</ul>
@@ -124,7 +124,7 @@ $filter_link = function (array $extra) use ($f) { return site_url('kunjungan-tl/
 						<td class="<?= UI_TD ?> whitespace-nowrap"><span class="font-medium text-ink-900"><?= tanggal_indo($v['tanggal'], 'day') ?>, <?= tanggal_indo($v['tanggal'], 'short') ?></span></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap"><div class="flex items-center gap-2"><?= avatar($v['tl'], 'h-7 w-7 text-xs') ?><span class="text-ink-700"><?= html_escape($v['tl']) ?></span></div></td>
 						<td class="<?= UI_TD ?> min-w-[11rem]"><p class="text-ink-700"><?= html_escape($v['toko']) ?></p><p class="text-xs text-ink-500"><?= html_escape($v['retailer'].' · '.$v['kota']) ?></p></td>
-						<td class="<?= UI_TD ?> whitespace-nowrap tabular text-ink-600"><?= $v['check_in'] ?>–<?= $v['status'] === 'Ditutup Otomatis' ? '<span class="text-brand-peach-800" title="Ditutup sistem">auto</span>' : ($v['check_out'] ?: '…') ?></td>
+						<td class="<?= UI_TD ?> whitespace-nowrap tabular text-ink-600"><?= $v['check_in'] ?>–<?= $v['status'] === Tl_visit_model::AUTO_CLOSED ? '<span class="text-brand-peach-800" title="Ditutup sistem">auto</span>' : ($v['check_out'] ?: '…') ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap tabular text-ink-600"><?= $v['durasi'] ?: '<span class="text-ink-500">—</span>' ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap" data-visit-result><?= $v['nilai'] ? status_badge($v['nilai']).' <span class="ml-1 text-xs font-semibold tabular text-ink-700">'.($v['skor'] !== NULL ? (int) $v['skor'].'%' : '').'</span>' : '<span class="text-ink-500">—</span>' ?></td>
 						<td class="<?= UI_TD ?> min-w-[16rem] max-w-md whitespace-pre-line text-ink-700"><?= $v['catatan'] !== NULL && $v['catatan'] !== '' ? html_escape($v['catatan']) : '<span class="text-ink-500">—</span>' ?></td>

@@ -3,8 +3,6 @@
  * Jadwal & Kehadiran (Jadwal_pabrik::index). Variabel: $rows (Ufi_jadwal_model::search), $counts (total + per status),
  * $f (dari, sampai, status), $sync (sinkron jadwal terakhir | NULL), $ada_jadwal, $log_tab, $is_ba, $total, $page_no, $pages, $per_page
  */
-$hm    = function ($t) { return $t ? substr($t, 0, 5) : NULL; };                // TIME 'H:i:s' → 'H:i'
-$clock = function ($dt) { return $dt ? substr($dt, 11, 5) : '—'; };           // DATETIME → 'H:i'
 $link  = function ($status) use ($f) {
 	return site_url('jadwal-pabrik').'?'.http_build_query(array_filter(array('dari' => $f['dari'], 'sampai' => $f['sampai'], 'status' => $status)));
 };
@@ -71,7 +69,7 @@ $today = date('Y-m-d');
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-line-100">
-				<?php foreach ($rows as $a): $jam = $hm($a['jam_mulai']); ?>
+				<?php foreach ($rows as $a): $jam = jam($a['jam_mulai']); ?>
 					<tr data-jadwal-row data-status="<?= $a['status'] ?>" class="<?= $a['tanggal'] === $today ? 'bg-brand-mint-50' : '' ?>">
 						<td class="<?= UI_TD ?> whitespace-nowrap tabular text-ink-700">
 							<?= tanggal_indo($a['tanggal'], 'day').', '.tanggal_indo($a['tanggal'], 'short') ?>
@@ -79,9 +77,9 @@ $today = date('Y-m-d');
 						</td>
 						<?php if ( ! $is_ba): ?><td class="<?= UI_TD ?>"><?= $coded($a['nama_lengkap'], $a['kode_karyawan']) ?></td><?php endif; ?>
 						<td class="<?= UI_TD ?>"><?= $coded($a['nama_toko'], $a['kode_toko']) ?></td>
-						<td class="<?= UI_TD ?> whitespace-nowrap tabular"><?= $jam ? $jam.($hm($a['jam_selesai']) ? '–'.$hm($a['jam_selesai']) : '') : '—' ?></td>
-						<td class="<?= UI_TD ?> whitespace-nowrap tabular"><?= $clock($a['jam_masuk']) ?></td>
-						<td class="<?= UI_TD ?> whitespace-nowrap tabular"><?= $clock($a['jam_pulang']) ?></td>
+						<td class="<?= UI_TD ?> whitespace-nowrap tabular"><?= $jam ? $jam.(jam($a['jam_selesai']) ? '–'.jam($a['jam_selesai']) : '') : '—' ?></td>
+						<td class="<?= UI_TD ?> whitespace-nowrap tabular"><?= jam($a['jam_masuk'], '—') ?></td>
+						<td class="<?= UI_TD ?> whitespace-nowrap tabular"><?= jam($a['jam_pulang'], '—') ?></td>
 						<td class="<?= UI_TD ?>">
 							<?= status_badge(Ufi_jadwal_model::STATUS[$a['status']]) ?>
 							<?php if ($a['validasi'] === 'invalid'): ?><span class="mt-1 block text-xs text-red-700">Absen tidak valid</span><?php endif; ?>
