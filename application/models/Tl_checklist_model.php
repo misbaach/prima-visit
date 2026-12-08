@@ -42,6 +42,13 @@ class Tl_checklist_model extends MY_Model {
 		return $out;
 	}
 
+	/** @return string|NULL path foto satu bagian (dibaca Kunjungan_tl::foto setelah hak lihat kunjungan dicek) */
+	public function photo_of($visit_id, $bagian)
+	{
+		$where = array('visit_id' => (int) $visit_id, 'bagian' => (string) $bagian);
+		return $this->db->select('foto')->get_where('tl_visit_sections', $where)->row('foto');
+	}
+
 	/**
 	 * Simpan / ganti satu bagian. Kunjungan harus milik TL & masih berjalan (dicek Tl_visit_model::save_section).
 	 * @param array $input jawaban (array), catatan, foto (path baru | NULL = pertahankan foto lama)

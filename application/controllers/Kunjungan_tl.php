@@ -82,9 +82,8 @@ class Kunjungan_tl extends MY_Controller {
 	{
 		$visit = $this->_visible_visit($id);
 		$this->load->library('photo_upload');
-		$where = array('visit_id' => $visit['id'], 'bagian' => (string) $bagian);
-		$path  = $this->db->select('foto')->get_where('tl_visit_sections', $where)->row('foto');
-		$file = $this->photo_upload->path($path);
+		$this->load->model('tl_checklist_model');
+		$file = $this->photo_upload->path($this->tl_checklist_model->photo_of($visit['id'], (string) $bagian));
 		if ( ! $file) return $this->_not_found();
 		$this->photo_upload->send($file);
 	}
