@@ -137,6 +137,7 @@ file_put_contents(${JSON.stringify(file)}, (new Xlsx_stream())->build(json_decod
   ok(!r.ok && r.errors && r.errors.berkas, 'Impor tanpa berkas ditolak');
 
   // ---------------------------------------------------------------- hak akses
+  await api(ayu, 'toko-hari-ini/pilih', { store_id: 2 });   // toko hari ini tetap aktif (toko lain sudah ditutup skenario di atas)
   ok((await ayu.goto(B + '/penugasan-ba')).status() === 403, 'BA: halaman Penugasan BA ditolak');
   const sinta = await login('sinta.mr@primaderma.id');
   await sinta.goto(B + '/penugasan-ba');
