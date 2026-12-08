@@ -117,6 +117,15 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   x = await api(rina, 'master/hapus/produk/' + nid);
   ok(x.ok && nf !== '-' && !fs.existsSync(env.TTD + nf), 'Produk (belum dipakai) dihapus → fotonya ikut terhapus dari disk');
 
+  // ---------------------------------------------------------------- HNA wajib hanya untuk produk Jual (Product_entity::rules)
+  const hna = { kode_barang: 'UJI-HNA-1', nama_produk: 'Produk uji HNA', jenis: 'Jual', satuan: 'pcs', batas_stok_minimum: 1, status_aktif: 1 };
+  x = await api(rina, 'master/simpan/produk', hna);
+  ok(!x.ok && x.errors && x.errors.harga === 'HNA (harga jual) wajib diisi untuk produk Jual.', 'Produk Jual tanpa HNA ditolak di isian HNA');
+  x = await api(rina, 'master/simpan/produk', Object.assign({}, hna, { jenis: 'Sample' }));
+  const hid = sql("SELECT id FROM products WHERE kode_barang = 'UJI-HNA-1'");
+  ok(x.ok && hid !== '', 'Produk Sample tanpa HNA tetap boleh disimpan');
+  if (hid) await api(rina, 'master/hapus/produk/' + hid);
+
   // ---------------------------------------------------------------- tanpa login
   const anon = await (await browser.newContext()).newPage();
   const ra = await anon.request.get(B + '/foto-produk/lihat/' + P, { maxRedirects: 0 });
