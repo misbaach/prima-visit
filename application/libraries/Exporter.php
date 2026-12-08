@@ -119,6 +119,7 @@ class Exporter {
 	{
 		$this->CI->load->model('export_log_model');
 		$this->CI->export_log_model->record(array('user_id' => $this->context['user_id'], 'jenis' => $this->context['jenis'],
-			'judul' => $title, 'filter' => $this->context['filter'], 'baris' => $rows, 'ditolak' => $refused));
+			'judul' => $title, 'filter' => $this->context['filter'], 'baris' => $rows, 'ditolak' => $refused,
+			'ip' => $this->CI->input->ip_address()));
 	}
 }

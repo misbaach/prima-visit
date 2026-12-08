@@ -7,14 +7,14 @@ class Export_log_model extends MY_Model {
 
 	const PER_PAGE = 50;
 
-	/** @param array $entry user_id, jenis, judul, filter (array GET), baris, ditolak */
+	/** @param array $entry user_id, jenis, judul, filter (array GET), baris, ditolak, ip (dari Exporter — model tidak membaca request) */
 	public function record(array $entry)
 	{
 		$filter = json_encode(array_filter((array) $entry['filter'], function ($v) { return $v !== '' && $v !== NULL; }), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 		$this->db->insert('export_logs', array(
 			'user_id' => $entry['user_id'] ? (int) $entry['user_id'] : NULL, 'jenis' => mb_substr($entry['jenis'], 0, 60), 'judul' => mb_substr($entry['judul'], 0, 80),
 			'filter'  => mb_substr($filter === '[]' ? '' : (string) $filter, 0, 500), 'baris' => max(0, (int) $entry['baris']), 'ditolak' => empty($entry['ditolak']) ? 0 : 1,
-			'ip'      => mb_substr((string) $this->input->ip_address(), 0, 45), 'dibuat_pada' => date('Y-m-d H:i:s'),
+			'ip'      => mb_substr((string) $entry['ip'], 0, 45), 'dibuat_pada' => date('Y-m-d H:i:s'),
 		));
 	}
 
