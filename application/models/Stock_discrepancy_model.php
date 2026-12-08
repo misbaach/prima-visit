@@ -5,7 +5,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Selisih kurang stok opname BA (migrasi 067): alasan wajib + foto untuk Rusak / Kedaluwarsa, lalu diverifikasi fisik oleh
  * Team Leader wilayah itu (kota tanpa TL: Manager Retail; Admin boleh juga) → Sesuai / Tidak sesuai.
- * Baris dibuat Stock_model::_apply_change di transaksi yang sama dengan pergerakan stoknya. Daftar dibatasi wilayah (where_kota).
+ * Baris dibuat Stock_ledger_model::_apply_change di transaksi yang sama dengan pergerakan stoknya. Daftar dibatasi wilayah (where_kota).
  */
 class Stock_discrepancy_model extends MY_Model {
 

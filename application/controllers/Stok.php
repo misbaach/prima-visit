@@ -10,6 +10,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  *
  * @property Tester_condition_model $tester_condition_model
  * @property Stock_stores           $stock_stores
+ * @property Stock_ledger_model     $stock_ledger_model
  */
 class Stok extends MY_Controller {
 
@@ -20,7 +21,7 @@ class Stok extends MY_Controller {
 	public function __construct()
 	{
 		parent::__construct();
-		$this->load->model(array('stock_model', 'tester_condition_model'));
+		$this->load->model(array('stock_model', 'stock_ledger_model', 'tester_condition_model'));
 		$this->load->library('stock_stores', array('user' => $this->user));
 	}
 
@@ -38,7 +39,7 @@ class Stok extends MY_Controller {
 		$this->require_post();
 		if ( ! $this->validate($this->_adjust_rules())) return;
 		$change = array('jenis' => Stock_model::ADJUST) + $this->input->post(array('store_id', 'produk_id', 'jumlah', 'catatan'));
-		$result = $this->stock_model->adjust($change, $this->user['id']);
+		$result = $this->stock_ledger_model->adjust($change, $this->user['id']);
 		$this->json_ok($this->_adjust_message($result), $this->_fragments($change['store_id'], $change['produk_id']));
 	}
 
