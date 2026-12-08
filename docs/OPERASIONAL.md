@@ -124,7 +124,7 @@ Perintah terpisah: `php index.php cron tutup_kunjungan`, `php index.php cron cek
 
 ### Sinkron data pabrik (API United Farmatic) — setiap jam
 
-Data toko, karyawan, absensi & jadwal (menyusul: produk) diambil dari API pabrik, keputusan 2 Des 2026: **pabrik selalu menang**. `php index.php cron ufi` menjalankan jenis yang aktif (`Ufi_sync_model::ACTIVE`, saat ini **toko, karyawan, absensi, jadwal**, berurutan); tiap jenis terpisah dan tercatat di tabel `ufi_sync_runs`. Status & tombol **Sinkron sekarang** ada di **Pengaturan → Sinkron data pabrik**.
+Data toko, karyawan, absensi & jadwal (menyusul: produk) diambil dari API pabrik, keputusan 2 Des 2026: **pabrik selalu menang**. `php index.php cron ufi` menjalankan jenis yang aktif (`Ufi_sync_model::FEEDS`, saat ini **toko, karyawan, absensi, jadwal**, berurutan); tiap jenis terpisah dan tercatat di tabel `ufi_sync_runs`. Tiap jenis = satu model yang menerapkan interface `Ufi_feed` (`endpoint`, `request_body`, `sync`, `summary`); absensi & jadwal berbagi induk `Ufi_record_model` (penautan kode pabrik, simpan per kunci, jam ke WIB). Menambah jenis baru (mis. produk) cukup membuat model `Ufi_feed` lalu mendaftarkannya di `FEEDS`. Status & tombol **Sinkron sekarang** ada di **Pengaturan → Sinkron data pabrik**.
 
 **Server (cPanel → Cron Jobs), setiap jam:**
 
@@ -144,7 +144,7 @@ Data toko, karyawan, absensi & jadwal (menyusul: produk) diambil dari API pabrik
 
 Tanpa `ufi_api`, alamat bawaan produksi dipakai tanpa token. Uji otomatis memakai `PF_UFI_API_BASE=file://…/tools/tests/fixtures/ufi/` (berkas tiruan), tidak pernah memanggil API sungguhan.
 
-**Aturan toko** (`Ufi_sync_model::sync_stores`):
+**Aturan toko** (`Ufi_store_model::sync`):
 - Cocok lewat `stores.kode_pabrik`, lalu lewat **kode** manual = kode pabrik (toko yang diinput Admin dengan kode pabrik ikut tertaut, tidak dobel). Isi kode pabrik saat menginput toko manual.
 - Nama (HURUF BESAR), kota, alamat, koordinat & status pabrik (`aktif_pabrik`) mengikuti pabrik — status AKTIF di Prima Field = ada BA ditugaskan & tidak ditutup pabrik (migrasi 066, FITUR §15); **retailer tetap diatur di Data Master** (toko baru: *BELUM DITENTUKAN*). Edit nama/alamat toko pabrik di Prima Field akan tertimpa sinkron berikutnya.
 - Kota yang belum ada dibuat otomatis (kode = 3 huruf awal nama) dan disebut di ringkasan — periksa kode & provinsinya di Data Master Kota.

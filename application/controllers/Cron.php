@@ -38,12 +38,12 @@ class Cron extends CI_Controller {
 
 	/**
 	 * Sinkron data pabrik (API United Farmatic) — Cron cPanel SETIAP JAM: `php index.php cron ufi`.
-	 * Jenis yang aktif: Ufi_sync_model::ACTIVE; tiap jenis terpisah, kegagalan satu jenis tidak menghentikan yang lain.
+	 * Jenis yang aktif: Ufi_sync_model::active(); tiap jenis terpisah, kegagalan satu jenis tidak menghentikan yang lain.
 	 */
 	public function ufi()
 	{
 		$this->load->model('ufi_sync_model');
-		foreach (Ufi_sync_model::ACTIVE as $jenis) $this->_run_ufi($jenis);
+		foreach (Ufi_sync_model::active() as $jenis) $this->_run_ufi($jenis);
 	}
 
 	public function tutup_kunjungan()

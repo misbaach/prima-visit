@@ -79,7 +79,7 @@ $fields = array(
 		</form>
 	</div>
 	<ul class="divide-y divide-line-200 text-sm" role="list">
-		<?php foreach (Ufi_sync_model::JENIS as $jenis => $label): $run = isset($pabrik[$jenis]) ? $pabrik[$jenis] : NULL; $aktif = in_array($jenis, Ufi_sync_model::ACTIVE, TRUE); ?>
+		<?php foreach (Ufi_sync_model::JENIS as $jenis => $label): $run = isset($pabrik[$jenis]) ? $pabrik[$jenis] : NULL; $aktif = in_array($jenis, Ufi_sync_model::active(), TRUE); ?>
 			<li class="px-5 py-3" data-factory-run="<?= $jenis ?>">
 				<div class="flex flex-wrap items-center justify-between gap-2">
 					<span class="font-medium text-ink-900"><?= $label ?></span>

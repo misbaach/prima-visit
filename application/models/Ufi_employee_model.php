@@ -2,6 +2,8 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+require_once __DIR__.'/Ufi_feed.php';
+
 /**
  * Karyawan pabrik → akun Prima Field (dipanggil Ufi_sync_model, jenis 'karyawan'). Keputusan pengguna 2 Des 2026:
  * akun dibuat & dinonaktifkan otomatis, pabrik menang untuk nama, peran & status aktif.
@@ -10,11 +12,13 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * - Akun baru: kata sandi acak + wajib diganti; Admin membagikannya lewat Pengguna → Reset sandi. Kota tugas diatur Admin
  *   (API tidak memberikannya); kota, no. HP, tanda tangan & PIN akun lama tidak pernah disentuh sinkron.
  * - Akun tertaut yang tidak ada lagi di jawaban API dinonaktifkan, kecuali separuh atau lebih hilang (jawaban diduga tidak lengkap).
+ * - Setelah sinkron, status aktif toko dihitung ulang (BA dinonaktifkan pabrik → tokonya bisa ikut nonaktif).
  *
  * @property User_model           $user_model
  * @property Remember_token_model $remember_token_model
+ * @property Store_ba_model       $store_ba_model
  */
-class Ufi_employee_model extends MY_Model {
+class Ufi_employee_model extends MY_Model implements Ufi_feed {
 
 	const ROLES     = array('BEAUTY ADVISOR' => 'ba', 'TEAM LEADER BA' => 'tl', 'SALES MANAGER BA' => 'manager_retail');
 	const PUBLISHED = 'Published';
@@ -22,25 +26,37 @@ class Ufi_employee_model extends MY_Model {
 	/** @var int[] kode role => id */
 	protected $roles = array();
 
+	public function endpoint()
+	{
+		return 'employee';
+	}
+
+	public function request_body()
+	{
+		return array('Publication Status' => self::PUBLISHED);
+	}
+
 	/**
-	 * @param array $rows hasil Ufi_api::fetch('employee'): code, name, email, job_title, publication_status
+	 * @param array $rows hasil API employee: code, name, email, job_title, publication_status
 	 * @return array baru, diubah, dinonaktifkan, ditahan, dilewati (alasan => jumlah)
 	 */
 	public function sync(array $rows)
 	{
 		if ( ! $rows) throw new RuntimeException('API karyawan mengembalikan 0 karyawan; tidak ada yang diubah.');
-		$this->load->model(array('user_model', 'password_model', 'remember_token_model'));
+		$this->load->model(array('user_model', 'password_model', 'remember_token_model', 'store_ba_model'));
 		$this->roles = array_column($this->db->select('id, kode')->get('roles')->result_array(), 'id', 'kode');
-		return $this->_transaction(function () use ($rows) {
+		$sum = $this->_transaction(function () use ($rows) {
 			$sum  = array('baru' => 0, 'diubah' => 0, 'dinonaktifkan' => 0, 'ditahan' => 0, 'dilewati' => array());
 			$seen = array();
 			foreach ($rows as $row) $this->_sync_one($row, $sum, $seen);
 			$this->_deactivate_missing($seen, $sum);
 			return $sum;
 		});
+		$this->store_ba_model->refresh();
+		return $sum;
 	}
 
-	public static function summary(array $s)
+	public function summary(array $s)
 	{
 		$text = 'akun baru '.$s['baru'].', diubah '.$s['diubah'].', dinonaktifkan '.$s['dinonaktifkan'];
 		foreach ($s['dilewati'] as $why => $n) $text .= ', dilewati '.$n.' ('.$why.')';
