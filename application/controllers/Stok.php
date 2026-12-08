@@ -7,6 +7,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Tester_condition_model $tester_condition_model
  * @property Stock_request_model    $stock_request_model
  * @property Stock_recap_model      $stock_recap_model
+ * @property Stock_discrepancy_model $stock_discrepancy_model
+ * @property Photo_upload           $photo_upload
  */
 class Stok extends MY_Controller {
 
@@ -98,9 +100,80 @@ class Stok extends MY_Controller {
 		$this->require_post();
 		if ( ! $this->validate(self::OPNAME_RULES)) return;
 		if ( ! isset($this->_allowed_stores()[(int) $this->input->post('store_id')])) return $this->json_error('Stok opname hanya untuk toko aktif di kotamu.', array(), 409);
-		$batch  = array('jenis' => Stock_model::STOCK_TAKE, 'types' => array('Jual')) + $this->input->post(array('store_id', 'catatan')) + array('lines' => (array) $this->input->post('jumlah'));
-		$result = $this->stock_model->adjust_many($batch, $this->user['id']);
+		$lines  = (array) $this->input->post('jumlah');
+		$batch  = array('jenis' => Stock_model::STOCK_TAKE, 'types' => array('Jual'), 'lines' => $lines)
+			+ $this->input->post(array('store_id', 'catatan'));
+		$batch['meta'] = $this->_shortage_meta((int) $batch['store_id'], $lines);   // selisih kurang: alasan + foto (migrasi 067)
+		$result = $this->photo_upload->rollback_on_failure(array_column($batch['meta'], 'foto'), function () use ($batch) {
+			return $this->stock_model->adjust_many($batch, $this->user['id']);
+		});
 		$this->json_ok($this->_opname_message($result), array('redirect' => site_url('stok').'?toko='.(int) $batch['store_id'].'&jenis=Jual'));
+	}
+
+	/** Produk yang fisiknya kurang dari sistem: alasan wajib, Rusak / Kedaluwarsa wajib foto. @return array produk_id => alasan, foto */
+	protected function _shortage_meta($store_id, array $lines)
+	{
+		$this->load->model('stock_discrepancy_model');
+		$this->load->library('photo_upload');
+		$short  = $this->stock_discrepancy_model->shortages($store_id, $lines, array('Jual'));   // opname BA: Produk Jual saja
+		$alasan = Stock_discrepancy_model::reasons($short, (array) $this->input->post('alasan'), function ($id) {
+			return (bool) $this->photo_upload->posted('foto_'.$id);
+		});
+		return $this->_shortage_photos($alasan);
+	}
+
+	/** Simpan foto bukti; bila satu gagal, foto yang sudah tersimpan dihapus lagi */
+	protected function _shortage_photos(array $alasan)
+	{
+		$meta = array();
+		try{
+			foreach ($alasan as $id => $a){
+				$file = in_array($a, Stock_discrepancy_model::NEED_PHOTO, TRUE) ? $this->photo_upload->posted('foto_'.$id) : NULL;
+				$save = function () use ($file) { return $this->photo_upload->save($file, 'stok', 'Foto bukti selisih'); };
+				$foto = $file ? $this->_for_field('foto_'.$id, $save) : NULL;
+				$meta[$id] = array('alasan' => $a, 'foto' => $foto);
+			}
+		}
+		catch (Throwable $e){
+			array_map(array($this->photo_upload, 'delete'), array_filter(array_column($meta, 'foto')));
+			throw $e;
+		}
+		return $meta;
+	}
+
+	/** Selisih kurang stok opname BA yang perlu dicek fisiknya (TL wilayahnya; kota tanpa TL: MR; Admin) — migrasi 067 */
+	public function selisih()
+	{
+		$this->require_perm('stok.verifikasi_selisih');
+		$this->load->model('stock_discrepancy_model');
+		$m      = $this->stock_discrepancy_model;
+		$status = (string) $this->input->get('status');
+		$known  = in_array($status, Stock_discrepancy_model::VERDICTS, TRUE) ? $status : Stock_discrepancy_model::PENDING;
+		$f      = array('status' => $status === 'semua' ? '' : $known, 'toko' => (int) $this->input->get('toko'));
+		$total  = $m->filtered_total($f);
+		$paging = $this->paginate($total, Stock_discrepancy_model::PER_PAGE);
+		$data   = array('rows' => $m->search($f, $paging['offset']), 'f' => $f, 'total' => $total, 'pending' => $m->count_pending());
+		$this->render('stok/selisih', $data + $paging, array('title' => 'Selisih Stok Opname', 'active' => 'selisih'));
+	}
+
+	public function verifikasi_selisih()
+	{
+		$this->require_perm('stok.verifikasi_selisih');
+		$this->require_post();
+		$this->load->model('stock_discrepancy_model');
+		$input = $this->input->post(array('hasil', 'catatan'));
+		$row   = $this->stock_discrepancy_model->verify((int) $this->input->post('id'), $input, $this->user['id']);
+		$this->json_ok('Selisih '.nama_ringkas($row['nama_produk']).' di '.$row['nama_toko'].' ditandai '.$row['status'].'.');
+	}
+
+	public function foto_selisih($id = 0)
+	{
+		$this->require_perm('stok.verifikasi_selisih');
+		$this->load->model('stock_discrepancy_model');
+		$this->load->library('photo_upload');
+		$file = $this->photo_upload->path($this->stock_discrepancy_model->photo_of($id));
+		if ( ! $file) return $this->_not_found();
+		$this->photo_upload->send($file);
 	}
 
 	protected function _batch_page($mode)

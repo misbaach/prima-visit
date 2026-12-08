@@ -12,7 +12,7 @@ require_once APPPATH.'libraries/Image_store.php';
  */
 class Photo_upload extends Image_store {
 
-	const FOLDERS   = array('permohonan', 'logbook', 'kunjungan', 'produk');
+	const FOLDERS   = array('permohonan', 'logbook', 'kunjungan', 'produk', 'stok');   // stok: bukti selisih stok opname (067)
 	const MAX_BYTES = 1572864;   // 1,5 MB — foto dari browser umumnya 200–600 KB
 	const MAX_SIDE  = 2400;      // surat yang difoto harus tetap terbaca
 	const QUALITY   = 80;

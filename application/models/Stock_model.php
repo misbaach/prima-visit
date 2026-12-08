@@ -2,6 +2,8 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+require_once APPPATH.'models/Stock_discrepancy_model.php';   // konstanta ALASAN (migrasi 067)
+
 /**
  * @property Stock_request_model $stock_request_model
  */
@@ -346,7 +348,8 @@ class Stock_model extends MY_Model {
 	/**
 	 * Isi stok sebenarnya banyak produk sekaligus. Kiriman dari surat permohonan dicatat lewat penerimaan surat (Request_receipt_model).
 	 * @param array $batch store_id, jenis (ADJUST | STOCK_TAKE), catatan (alasan), lines (produk_id => stok sebenarnya; kosong = dilewati),
-	 *                     types (opsional: jenis produk yang boleh, bawaan STOCKED_TYPES — opname BA hanya Produk Jual)
+	 *                     types (opsional: jenis produk yang boleh, bawaan STOCKED_TYPES — opname BA hanya Produk Jual),
+	 *                     meta (opname BA: produk_id => alasan, foto untuk selisih kurang — Stock_discrepancy_model, migrasi 067)
 	 * @return array toko, produk (jumlah baris), disesuaikan (baris dengan selisih)
 	 */
 	public function adjust_many(array $batch, $user_id)
@@ -383,7 +386,8 @@ class Stock_model extends MY_Model {
 	{
 		$deltas = array();
 		foreach ($lines as $id => $qty){
-			$change = array('store_id' => (int) $batch['store_id'], 'produk_id' => $id, 'jenis' => $batch['jenis'], 'jumlah' => $qty, 'catatan' => trim((string) $batch['catatan']));
+			$change = array('store_id' => (int) $batch['store_id'], 'produk_id' => $id, 'jenis' => $batch['jenis'], 'jumlah' => $qty,
+				'catatan' => trim((string) $batch['catatan']), 'meta' => isset($batch['meta'][$id]) ? $batch['meta'][$id] : NULL);
 			$deltas[] = $this->_apply_change($change, $user_id)['selisih'];
 		}
 		return array('produk' => count($lines), 'disesuaikan' => count(array_filter($deltas)));
@@ -414,10 +418,33 @@ class Stock_model extends MY_Model {
 		$admin   = $change['jenis'] === self::ADJUST;
 		$delta   = $jumlah - $current;
 		if ($delta !== 0){
-			$note = ($admin ? 'Penyesuaian: stok sebenarnya ' : 'Stok opname: fisik ').$jumlah.', sistem '.$current.'. '.trim((string) $change['catatan']);
+			$why  = ! $admin && $delta < 0 ? $this->_shortage($change, $current, $user_id) : '';
+			$head = ($admin ? 'Penyesuaian: stok sebenarnya ' : 'Stok opname: fisik ').$jumlah.', sistem '.$current.'. ';
+			$note = $head.$why.trim((string) $change['catatan']);
 			$this->record_movement(array('store_id' => $change['store_id'], 'produk_id' => $change['produk_id'], 'delta' => $delta,
 				'sumber' => $admin ? self::ADJUST : 'Penyesuaian', 'user_id' => $user_id, 'catatan' => trim($note)));
 		}
 		return array('stok' => $current + $delta, 'selisih' => $delta);
+	}
+
+	/**
+	 * Stok opname BA dengan fisik < sistem: catat selisih yang menunggu verifikasi TL (migrasi 067). Alasan sudah diperiksa
+	 * controller berdasarkan stok saat halaman dikirim; bila stok berubah di sela itu, BA diminta memuat ulang.
+	 * @return string potongan catatan pergerakan, mis. "Alasan: Rusak. "
+	 */
+	protected function _shortage(array $change, $current, $user_id)
+	{
+		$meta = $change['meta'];
+		if ( ! $meta || ! isset(Stock_discrepancy_model::ALASAN[$meta['alasan']])){
+			$msg = 'Stok berubah sejak halaman dibuka. Muat ulang halaman, lalu isi alasan selisihnya.';
+			$field = 'alasan['.(int) $change['produk_id'].']';
+			throw new Domain_exception($msg, array($field => 'Pilih alasan selisih kurang.'), array(), 409);
+		}
+		$this->load->model('stock_discrepancy_model');
+		$catatan = trim((string) $change['catatan']);
+		$this->stock_discrepancy_model->record(array('store_id' => (int) $change['store_id'], 'produk_id' => (int) $change['produk_id'],
+			'ba_id' => (int) $user_id, 'stok_sistem' => $current, 'stok_fisik' => (int) $change['jumlah'], 'alasan' => $meta['alasan'],
+			'foto' => $meta['foto'], 'catatan' => $catatan !== '' ? mb_substr($catatan, 0, 200) : NULL));
+		return 'Alasan: '.Stock_discrepancy_model::ALASAN[$meta['alasan']].'. ';
 	}
 }

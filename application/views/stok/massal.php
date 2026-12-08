@@ -2,7 +2,8 @@
 /**
  * Isian stok banyak produk sekaligus (skrip: assets/js/stok-massal.js). Kiriman dari surat dicatat lewat penerimaan di halaman surat.
  * - $mode 'penyesuaian': Admin, Produk Jual & Sample, isi stok sebenarnya + alasan wajib (Stok::penyesuaian → simpan_massal, migrasi 048)
- * - $mode 'opname'     : BA, Produk Jual saja, isi hasil hitung fisik, catatan opsional (Stok::opname → simpan_opname, migrasi 049)
+ * - $mode 'opname'     : BA, Produk Jual saja, isi hasil hitung fisik, catatan opsional (Stok::opname → simpan_opname, migrasi 049);
+ *                        fisik < sistem → alasan wajib, Rusak / Kedaluwarsa wajib foto, lalu diverifikasi TL (migrasi 067)
  * Variabel: $mode, $stores, $store, $items (produk toko + stok sekarang)
  */
 $adjust = $mode === 'penyesuaian';
@@ -10,7 +11,7 @@ $m = $adjust
 	? array('title' => 'Penyesuaian Stok', 'url' => 'stok/penyesuaian', 'save' => 'stok/simpan_massal', 'what' => 'Produk Jual &amp; Sample', 'input' => 'Stok sebenarnya', 'button' => 'Simpan penyesuaian',
 		'sub' => 'Isi stok sebenarnya untuk produk yang perlu disesuaikan — mis. stok awal, selisih hitung, barang rusak / hilang. Produk yang dikosongkan tidak diubah.')
 	: array('title' => 'Stok Opname', 'url' => 'stok/opname', 'save' => 'stok/simpan_opname', 'what' => 'Produk Jual', 'input' => 'Jumlah fisik', 'button' => 'Simpan stok opname',
-		'sub' => 'Hitung fisik Produk Jual di rak & gudang toko, lalu isi jumlahnya. Selisih dengan stok sistem tercatat otomatis. Produk yang dikosongkan tidak diubah.');
+		'sub' => 'Hitung fisik Produk Jual di rak & gudang toko, lalu isi jumlahnya. Bila fisik kurang dari sistem, pilih alasannya (rusak / kedaluwarsa: sertakan foto) — Team Leader akan mengecek. Produk yang dikosongkan tidak diubah.');
 ?>
 
 <?= page_header($m['title'], $m['sub']) ?>
@@ -54,6 +55,21 @@ $m = $adjust
 					</label>
 					<input id="jml-<?= $p['id'] ?>" name="jumlah[<?= $p['id'] ?>]" type="number" inputmode="numeric" min="0" max="<?= Stock_model::MAX_QTY ?>" step="1"
 						class="<?= UI_INPUT ?> !mt-0 w-24 shrink-0 text-right tabular" placeholder="—" aria-label="<?= $m['input'] ?> <?= html_escape(nama_ringkas($p['nama_produk'])) ?>" data-batch-qty>
+					<?php if ( ! $adjust): ?>
+					<!-- Selisih kurang (fisik < sistem): alasan wajib, foto untuk rusak / kedaluwarsa — ditampilkan stok-massal.js -->
+					<div class="col-span-3 mt-3 hidden space-y-3 rounded-lg border border-brand-peach-300 bg-brand-peach-50 p-3" data-shortage>
+						<div data-field>
+							<label for="alasan-<?= $p['id'] ?>" class="<?= UI_LABEL ?>">Alasan barang kurang <span class="text-red-600">*</span></label>
+							<select id="alasan-<?= $p['id'] ?>" name="alasan[<?= $p['id'] ?>]" class="<?= UI_INPUT ?>" data-shortage-reason disabled>
+								<option value="">Pilih alasan…</option>
+								<?php foreach (Stock_discrepancy_model::ALASAN as $key => $label): ?><option value="<?= $key ?>"><?= $label ?></option><?php endforeach; ?>
+							</select>
+							<p class="<?= UI_HELP ?>">Team Leader akan mengecek fisik barang ini.</p>
+						</div>
+						<?php $this->load->view('partials/photo_input', array('name' => 'foto_'.$p['id'], 'id' => 'ph-selisih-'.$p['id'], 'label' => 'Foto barang',
+							'hint' => 'Wajib untuk barang rusak / kedaluwarsa — foto barangnya dengan jelas.', 'class' => 'hidden', 'attrs' => 'data-shortage-photo')); ?>
+					</div>
+					<?php endif; ?>
 				</li>
 			<?php endforeach; ?>
 			<li class="hidden px-5 py-10 text-center text-sm text-ink-600" data-batch-empty>Tidak ada produk yang cocok dengan pencarian.</li>
@@ -83,4 +99,5 @@ $m = $adjust
 	</div>
 </form>
 
+<?php if ( ! $adjust): ?><?= page_script('photo-input') ?><?php endif; ?>
 <?= page_script('stok-massal') ?>
