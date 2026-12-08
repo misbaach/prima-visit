@@ -3,7 +3,7 @@
  * Hasil penerimaan kiriman per produk (migrasi 046) — tampil setelah surat dicatat diterima.
  * Variabel: $r (Stock_request_model::find), $foto (URL foto kiriman | NULL)
  */
-$label = array('Sesuai' => 'Sesuai', 'Kurang' => 'Jumlah kurang', 'Rusak' => 'Rusak / ditolak');   // status_badge: hijau / jingga / merah
+$label = array(Request_receipt_model::OK => 'Sesuai', Request_receipt_model::SHORT => 'Jumlah kurang', Request_receipt_model::DAMAGED => 'Rusak / ditolak');   // status_badge: hijau / jingga / merah
 ?>
 <section class="<?= UI_CARD ?>" aria-labelledby="hasil-terima-title" data-receipt>
 	<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line-200 px-5 py-4">

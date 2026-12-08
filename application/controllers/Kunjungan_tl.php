@@ -33,7 +33,7 @@ class Kunjungan_tl extends MY_Controller {
 			'active'   => $active,
 			'stores'   => $this->master_model->visitable_stores(),   // termasuk toko yang belum ada BA (pengajuan TL)
 			'sections' => $active ? $this->tl_checklist_model->sections_of($active['id']) : array(),
-			'recent'   => array_values(array_filter($recent, function ($v) { return $v['status'] !== 'Berjalan'; })),
+			'recent'   => array_values(array_filter($recent, function ($v) { return $v['status'] !== Tl_visit_model::RUNNING; })),
 		), array('title' => 'Kunjungan Toko', 'active' => 'kunjungan_tl'));
 	}
 

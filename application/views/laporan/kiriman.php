@@ -181,7 +181,7 @@ $period  = tanggal_indo($f['bulan'].'-01', 'bulan');
 							<?php if ($r['diterima_pada']): ?>
 								<span class="text-xs text-ink-700 tabular"><?= (int) $r['sesuai'] ?> sesuai<?= $r['kurang'] ? ' · <b class="font-semibold text-brand-peach-800">'.(int) $r['kurang'].' kurang</b>' : '' ?><?= $r['rusak'] ? ' · <b class="font-semibold text-red-700">'.(int) $r['rusak'].' rusak</b>' : '' ?></span>
 								<?php if ($r['susulan']): ?><span class="block text-xs text-ink-600">Susulan <?= html_escape($r['susulan']) ?></span><?php endif; ?>
-							<?php elseif ($r['status'] === 'Disetujui'): ?>
+							<?php elseif ($r['status'] === Stock_request_model::APPROVED): ?>
 								<span class="text-xs text-ink-600">Belum diterima</span>
 							<?php else: ?>
 								<span class="text-xs text-ink-500">—</span>

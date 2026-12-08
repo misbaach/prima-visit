@@ -42,7 +42,7 @@ $has_task  = $sticky || $link_mr || $can_receive;
 			<?php if ($now['ket'] !== ''): ?><p class="mt-0.5 text-sm text-ink-600"><?= html_escape($now['ket']) ?></p><?php endif; ?>
 			<div class="mt-4 flex gap-1" aria-hidden="true"><?php foreach ($timeline as $t): ?><span class="h-1.5 flex-1 rounded-full <?= $bar[$t['state']] ?>"></span><?php endforeach; ?></div>
 			<p class="mt-3 text-xs text-ink-600">Jalur <b class="font-medium text-ink-900"><?= $r['jalur'] === 'jual' ? 'Produk Jual' : 'Tester & Sample' ?></b> · <?= count($r['steps']) ?> tahap persetujuan<?= ! empty($r['tanpa_tl']) ? ' · tanpa Team Leader (kota belum punya Team Leader saat surat dibuat)' : '' ?></p>
-			<?php if ($r['status'] === 'Ditolak'): ?>
+			<?php if ($r['status'] === Stock_request_model::REJECTED): ?>
 				<p class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800" data-alasan><span class="font-medium">Alasan penolakan:</span> <?= nl2br(html_escape($r['alasan_penolakan'])) ?></p>
 			<?php endif; ?>
 			<details class="group mt-3 border-t border-line-200 pt-1"<?= $has_task ? '' : ' data-open-xl' ?> data-alur>

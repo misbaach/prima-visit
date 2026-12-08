@@ -4,7 +4,8 @@
  * Variabel: $r (Stock_request_model::find, status Disetujui, belum diterima)
  */
 $jenis_label = array('Tester' => 'Tester', 'Sample' => 'Sample', 'Jual' => 'Produk Jual');
-$choices = array('Sesuai' => array('Sesuai', 'check-circle'), 'Kurang' => array('Kurang', 'minus-circle'), 'Rusak' => array('Rusak / ditolak', 'x-circle'));
+$choices = array(Request_receipt_model::OK => array('Sesuai', 'check-circle'), Request_receipt_model::SHORT => array('Kurang', 'minus-circle'),
+	Request_receipt_model::DAMAGED => array('Rusak / ditolak', 'x-circle'));
 ?>
 <div id="receive-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-0 sm:items-center sm:p-4" data-modal role="dialog" aria-modal="true" aria-labelledby="receive-title">
 	<form class="flex max-h-full w-full max-w-xl flex-col rounded-t-lg bg-white shadow-xl sm:rounded-lg" action="<?= site_url('permohonan/terima/'.$r['id']) ?>" data-ajax-form novalidate data-receive-form>
@@ -31,11 +32,11 @@ $choices = array('Sesuai' => array('Sesuai', 'check-circle'), 'Kurang' => array(
 								<span class="block text-xs text-ink-600"><?= $jenis_label[$it['jenis']] ?> · di surat <b class="font-semibold text-ink-900 tabular"><?= number_format((int) $it['jumlah'], 0, ',', '.') ?></b> <?= html_escape($it['satuan']) ?></span>
 							</legend>
 							<div class="mt-2 grid grid-cols-3 gap-1.5" data-field>
-								<?php foreach ($choices as $value => $c): if ($value === 'Kurang' && $max < 0) continue; ?>
+								<?php foreach ($choices as $value => $c): if ($value === Request_receipt_model::SHORT && $max < 0) continue; ?>
 									<label class="block cursor-pointer">
 										<input type="radio" name="<?= $n ?>[kondisi]" value="<?= $value ?>" class="peer sr-only" data-kondisi>
 										<span class="flex min-h-11 items-center justify-center gap-1 rounded-md border border-line-300 px-2 text-center text-xs font-medium text-ink-700 transition-colors hover:bg-paper peer-checked:border-transparent peer-focus-visible:ring-2 peer-focus-visible:ring-accent sm:text-sm
-											<?= $value === 'Sesuai' ? 'peer-checked:bg-brand-mint-100 peer-checked:text-brand-mint-800' : ($value === 'Kurang' ? 'peer-checked:bg-brand-peach-100 peer-checked:text-brand-peach-800' : 'peer-checked:bg-brand-pink-100 peer-checked:text-brand-pink-800') ?>"><?= icon($c[1], 'h-4 w-4 shrink-0') ?> <?= $c[0] ?></span>
+											<?= $value === Request_receipt_model::OK ? 'peer-checked:bg-brand-mint-100 peer-checked:text-brand-mint-800' : ($value === Request_receipt_model::SHORT ? 'peer-checked:bg-brand-peach-100 peer-checked:text-brand-peach-800' : 'peer-checked:bg-brand-pink-100 peer-checked:text-brand-pink-800') ?>"><?= icon($c[1], 'h-4 w-4 shrink-0') ?> <?= $c[0] ?></span>
 									</label>
 								<?php endforeach; ?>
 							</div>

@@ -2,6 +2,8 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+require_once __DIR__.'/Request_receipt_model.php';   // konstanta kondisi terima
+
 /**
  * Surat susulan otomatis (migrasi 054): dibuat dalam transaksi penerimaan bila ada produk Kurang / Rusak.
  * Isi: kekurangan per produk (Kurang: jumlah surat − diterima; Rusak: seluruh jumlah surat), pemohon, toko, jalur & tanda tangan
@@ -31,8 +33,9 @@ class Request_followup_model extends MY_Model {
 	{
 		$items = array();
 		foreach ($lines as $l){
-			if ($l['kondisi_terima'] === 'Sesuai') continue;
-			$note = $l['kondisi_terima'] === 'Kurang' ? 'Kurang: diterima '.$l['jumlah_diterima'].' dari '.$l['jumlah_surat'] : 'Rusak / ditolak: '.$l['alasan_terima'];
+			if ($l['kondisi_terima'] === Request_receipt_model::OK) continue;
+			$short = 'Kurang: diterima '.$l['jumlah_diterima'].' dari '.$l['jumlah_surat'];
+			$note  = $l['kondisi_terima'] === Request_receipt_model::SHORT ? $short : 'Rusak / ditolak: '.$l['alasan_terima'];
 			$items[] = array('produk_id' => $l['produk_id'], 'jumlah' => $l['jumlah_surat'] - $l['jumlah_diterima'], 'catatan' => mb_substr($note.' (surat '.$nomor.')', 0, 255),
 				'alasan' => $l['alasan_tester'], 'foto' => $l['foto_tester']);
 		}

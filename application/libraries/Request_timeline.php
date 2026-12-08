@@ -2,6 +2,9 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+require_once APPPATH.'models/Stock_request_model.php';    // konstanta status surat
+require_once APPPATH.'models/Request_receipt_model.php';  // konstanta kondisi terima
+
 /**
  * Timeline halaman detail surat (permohonan/lihat): Diajukan → validasi per tahap → dikirim ke email → diterima di toko.
  * PHP murni (tanpa get_instance); diuji di tools/tests/unit/request_timeline.php. Label yang berasal dari model/library CI
@@ -44,7 +47,8 @@ class Request_timeline {
 	{
 		$ok = $a['keputusan'] === Stock_request_model::APPROVED;
 		return array('state' => $ok ? 'done' : 'rejected',
-			'ket' => ($ok ? 'Disetujui' : 'Ditolak').' oleh '.$a['nama_lengkap'].' · '.self::when($a['waktu']).( ! empty($a['lewat_link']) ? ' · lewat link WhatsApp' : ''));
+			'ket' => ($ok ? Stock_request_model::APPROVED : Stock_request_model::REJECTED).' oleh '.$a['nama_lengkap']
+				.' · '.self::when($a['waktu']).( ! empty($a['lewat_link']) ? ' · lewat link WhatsApp' : ''));
 	}
 
 	/** Penanggung jawab tahap yang sedang berjalan; Admin bila belum ada akun penyetuju */
@@ -76,7 +80,8 @@ class Request_timeline {
 	protected function _review(array $items)
 	{
 		$kondisi = array_count_values(array_filter(array_column($items, 'kondisi_terima')));
-		$review  = implode(', ', array_filter(array_map(function ($k) use ($kondisi) { return isset($kondisi[$k]) ? $kondisi[$k].' '.strtolower($k) : ''; }, array('Sesuai', 'Kurang', 'Rusak'))));
+		$count   = function ($k) use ($kondisi) { return isset($kondisi[$k]) ? $kondisi[$k].' '.strtolower($k) : ''; };
+		$review  = implode(', ', array_filter(array_map($count, Request_receipt_model::KONDISI)));
 		return $review ? ' · '.$review : '';
 	}
 }
