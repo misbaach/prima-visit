@@ -145,7 +145,16 @@ class Layout {
 
 	protected function _menu_badge($source)
 	{
+		if ($source === 'pending_selisih') return $this->_pending_selisih();
 		return $source === 'pending_requests' ? $this->_pending_requests() : 0;
+	}
+
+	/** Selisih stok opname yang menunggu cek fisik pemakai (TL: wilayahnya; MR: kota tanpa TL; Admin: semua) — migrasi 067 */
+	protected function _pending_selisih()
+	{
+		$this->CI->load->model('stock_discrepancy_model');
+		$m = $this->CI->stock_discrepancy_model;
+		return $m->count_pending($m->cities_for($this->ctx['user']));
 	}
 
 	protected function _pending_requests()

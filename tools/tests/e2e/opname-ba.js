@@ -59,10 +59,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   x = await api(ayu, 'stok/simpan_massal', { store_id: STORE, catatan: 'Coba penyesuaian', [`jumlah[${p1}]`]: 5 });
   ok(!x.ok, 'BA tidak bisa memakai Penyesuaian stok Admin');
   const [a, b] = [stock(p1), stock(p2)];
-  x = await api(ayu, 'stok/simpan_opname', { store_id: STORE, catatan: 'Hitung akhir bulan', [`jumlah[${p1}]`]: Math.max(0, a - 2), [`jumlah[${p2}]`]: b });
+  x = await api(ayu, 'stok/simpan_opname', { store_id: STORE, catatan: 'Hitung akhir bulan', [`jumlah[${p1}]`]: Math.max(0, a - 2), [`jumlah[${p2}]`]: b,
+    [`alasan[${p1}]`]: 'hilang' });   // selisih kurang wajib alasan (migrasi 067, uji lengkap: selisih-opname.js)
   ok(x.ok && stock(p1) === Math.max(0, a - 2) && stock(p2) === b && /2 produk .* 1 produk ada selisih/.test(x.message), 'Opname 2 produk: hanya yang berselisih disesuaikan — ' + x.message);
-  ok(sql('SELECT CONCAT(sumber, "|", dicatat_oleh, "|", catatan) FROM stock_movements ORDER BY id DESC LIMIT 1') === `Penyesuaian|10|Stok opname: fisik ${Math.max(0, a - 2)}, sistem ${a}. Hitung akhir bulan`,
-    'Riwayat: sumber Penyesuaian ("Stok opname"), dicatat BA, fisik & sistem + catatan');
+  ok(sql('SELECT CONCAT(sumber, "|", dicatat_oleh, "|", catatan) FROM stock_movements ORDER BY id DESC LIMIT 1') === `Penyesuaian|10|Stok opname: fisik ${Math.max(0, a - 2)}, sistem ${a}. Alasan: Hilang. Hitung akhir bulan`,
+    'Riwayat: sumber Penyesuaian ("Stok opname"), dicatat BA, fisik & sistem + alasan + catatan');
 
   // ---------------------------------------------------------------- UI (catatan opsional)
   await ayu.goto(B + '/stok/opname');
