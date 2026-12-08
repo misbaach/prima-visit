@@ -40,15 +40,6 @@ if ( ! function_exists('skin_verdict_chip')){
 	}
 }
 
-if ( ! function_exists('skin_delta')){
-	/** Selisih netral: "naik 4", "turun 2%", "sama" ('' bila salah satu kosong) */
-	function skin_delta($from, $to, $unit = '')
-	{
-		if ($from === NULL || $to === NULL) return '';
-		$d = (int) $to - (int) $from;
-		return $d === 0 ? 'sama' : ($d > 0 ? 'naik ' : 'turun ').abs($d).$unit;
-	}
-}
 
 if ( ! function_exists('skin_photo_src')){
 	/** URL foto bertanda tangan (disajikan tanpa memuat framework) — pakai hanya di halaman yang sudah memeriksa izin */

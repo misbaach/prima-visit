@@ -36,7 +36,8 @@ abstract class Master_entity extends MY_Model {
 		return array_merge($defaults, $this->_page($region), array('fields' => $this->fields(), 'rows' => $this->rows($region)));
 	}
 
-	public function rules($id)
+	/** @param array $input isian yang akan divalidasi (dipakai entitas yang aturannya bergantung isian lain) */
+	public function rules($id, array $input = array())
 	{
 		$rules = array();
 		foreach ($this->fields() as $field){

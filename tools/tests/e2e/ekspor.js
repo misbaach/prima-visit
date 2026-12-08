@@ -71,6 +71,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const last = sql("SELECT CONCAT(u.email, '|', e.jenis, '|', e.judul, '|', e.baris, '|', e.ditolak, '|', e.filter) FROM export_logs e JOIN users u ON u.id = e.user_id WHERE e.jenis = 'logbook/export' ORDER BY e.id DESC LIMIT 1").split('|');
   ok(last[0] === 'rina.admin@primaderma.id' && last[2] === 'LogBook' && +last[3] === cases[0][2] && last[4] === '0' && /"dari":"2020-01-01"/.test(last[5]),
     'Isi log: pengguna, jenis, judul, jumlah baris, filter — ' + last.join(' | '));
+  const ip = sql("SELECT ip FROM export_logs WHERE jenis = 'logbook/export' ORDER BY id DESC LIMIT 1");
+  ok(/^[0-9a-f.:]+$/i.test(ip), 'Log ekspor mencatat IP pengunduh (dikirim Exporter, bukan dibaca model) — ' + ip);
   await admin.goto(B + '/pengguna/log_ekspor');
   ok(await admin.locator('[data-export-log]').count() >= Math.min(50, exported) && (await admin.textContent('main')).includes('Rina Kartika') && (await admin.locator('[data-breadcrumb]').textContent()).includes('Log Ekspor'),
     'Halaman Log Ekspor (Admin): daftar unduhan terbaru + jejak navigasi');

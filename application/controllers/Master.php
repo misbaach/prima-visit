@@ -57,7 +57,7 @@ class Master extends MY_Controller {
 		$this->require_post();
 		$id = (int) $this->input->post('id');
 		$entity->ensure_exists($id);
-		if ( ! $this->validate($entity->rules($id))) return;
+		if ( ! $this->validate($entity->rules($id, $this->input->post()))) return;
 		$entity->save($id, $this->input->post());
 		$this->json_ok($id ? 'Perubahan disimpan.' : 'Data ditambahkan.', array('reload' => TRUE));
 	}

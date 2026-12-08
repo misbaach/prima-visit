@@ -19,7 +19,7 @@ class Product_entity extends Master_entity {
 	const STOCK_OK      = 'Semua toko aman';
 	const STOCK_NONE    = 'Tanpa stok (Tester & Sample)';
 	const STOCK_MISSING = 'Belum ada di wilayah';
-	/** Isian form Data Master; aturan ber-callback (harga → valid_sale_price) ditambahkan di fields() */
+	/** Isian form Data Master; aturan ber-callback (harga → valid_sale_price) ditambahkan di rules() */
 	const FIELDS = array(
 		array('name' => 'kode_barang', 'label' => 'Kode barang', 'type' => 'text', 'required' => TRUE, 'placeholder' => 'Mis. JL-001',
 			'help' => 'Unik per produk. Huruf, angka, dan tanda - . / _', 'pattern' => '[A-Za-z0-9._\/\-]{1,30}',
@@ -109,10 +109,18 @@ class Product_entity extends Master_entity {
 
 	public function fields()
 	{
-		$fields = self::FIELDS;
-		$harga  = array_search('harga', array_column($fields, 'name'), TRUE);
-		$fields[$harga]['rules'][] = array('valid_sale_price', array($this, 'valid_sale_price'));
-		return $fields;
+		return self::FIELDS;
+	}
+
+	/** HNA wajib untuk produk Jual — jenis dibaca dari isian yang divalidasi, bukan dari request */
+	public function rules($id, array $input = array())
+	{
+		$rules = parent::rules($id, $input);
+		$jual  = isset($input['jenis']) && $input['jenis'] === 'Jual';
+		$rules['harga'][1][] = array('valid_sale_price', function ($harga) use ($jual) {
+			return $this->_valid_sale_price($harga, $jual);
+		});
+		return $rules;
 	}
 
 	public function rows($region)
@@ -193,9 +201,9 @@ class Product_entity extends Master_entity {
 			$this->_status_label($p['status_aktif']));
 	}
 
-	public function valid_sale_price($harga)
+	protected function _valid_sale_price($harga, $jual)
 	{
-		if ($this->input->post('jenis') !== 'Jual' || preg_replace('/\D/', '', (string) $harga) !== '') return TRUE;
+		if ( ! $jual || preg_replace('/\D/', '', (string) $harga) !== '') return TRUE;
 		$this->form_validation->set_message('valid_sale_price', 'HNA (harga jual) wajib diisi untuk produk Jual.');
 		return FALSE;
 	}
