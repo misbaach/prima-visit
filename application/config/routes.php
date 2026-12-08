@@ -71,6 +71,13 @@ $route['jadwal-pabrik']          = 'jadwal_pabrik/index';    // Jadwal & Kehadir
 $route['penugasan-ba']           = 'penugasan_ba/index';     // Penugasan BA ke toko (Admin, MR, TL; migrasi 066)
 $route['stok/rekap-selisih']        = 'rekap_selisih/index';    // Rekap selisih stok opname per bulan (TL, MR, Admin)
 $route['stok/rekap-selisih/ekspor'] = 'rekap_selisih/ekspor';
+// Stok Toko dipecah per halaman (refactor Tahap 2, 8 Des 2026) — URL lama tetap
+$route['stok/(penyesuaian|masuk|opname|simpan_massal|simpan_opname)'] = 'stok_massal/$1';
+$route['stok/selisih']                                  = 'selisih_stok/index';
+$route['stok/verifikasi_selisih']                       = 'selisih_stok/verifikasi';
+$route['stok/foto_selisih/(:num)']                      = 'selisih_stok/foto/$1';
+$route['stok/rekap']                                    = 'rekap_stok/index';
+$route['stok/(rekap_export|stok_export|riwayat_export)'] = 'rekap_stok/$1';
 $route['penugasan-ba/(:any)']    = 'penugasan_ba/$1';
 $route['laporan/kiriman/export'] = 'kiriman/export';
 $route['analisis-kulit']        = 'analisis_kulit/index';
