@@ -2,7 +2,7 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-require_once APPPATH.'models/Ufi_absensi_model.php';
+require_once __DIR__.'/Ufi_record_model.php';
 
 /**
  * Jadwal dari API pabrik (endpoint planning_store) & halaman Jadwal & Kehadiran — keputusan pengguna 2 Des 2026.
@@ -10,11 +10,14 @@ require_once APPPATH.'models/Ufi_absensi_model.php';
  * spasi & tanda baca) dan tiap baris disimpan utuh di data_mentah. Bila jadwal mulai datang dengan nama field lain,
  * sinkron GAGAL dengan pesan "format belum dikenali" + daftar field yang diterima → cukup tambahkan namanya di FIELDS.
  *
- * Seperti absensi: disimpan dengan kode pabrik, ditautkan ke akun & toko saat kodenya cocok (diulang tiap sinkron).
+ * Seperti absensi (induk bersama Ufi_record_model): disimpan dengan kode pabrik, ditautkan ke akun & toko saat kodenya cocok.
  * Jadwal yang hilang dari jawaban API (dalam jendela tanggal yang diminta) dihapus — jadwal batal tidak jadi "Tidak hadir".
  * Jadwal dicocokkan dengan absensi lewat kode karyawan + tanggal + kode toko (sama-sama kode pabrik, tidak perlu tertaut).
  */
-class Ufi_jadwal_model extends MY_Model {
+class Ufi_jadwal_model extends Ufi_record_model {
+
+	const TABLE    = 'ufi_jadwal';
+	const ENDPOINT = 'planning_store';
 
 	const DAYS_BACK    = 60;
 	const DAYS_AHEAD   = 30;
@@ -34,7 +37,7 @@ class Ufi_jadwal_model extends MY_Model {
 	);
 
 	/** @return array isi permintaan planning_store: DAYS_BACK hari lalu s.d. DAYS_AHEAD hari ke depan */
-	public static function request_body()
+	public function request_body()
 	{
 		return array('planned_date_from' => date('Y-m-d', strtotime('-'.self::DAYS_BACK.' days')),
 			'planned_date_to' => date('Y-m-d', strtotime('+'.self::DAYS_AHEAD.' days')),
@@ -51,14 +54,14 @@ class Ufi_jadwal_model extends MY_Model {
 		if ($rows && ! $parsed) throw new RuntimeException(self::unknown_format($rows));
 		return $this->_transaction(function () use ($rows, $parsed) {
 			$sum = array('baru' => 0, 'diubah' => 0, 'dihapus' => 0, 'dilewati' => count($rows) - count($parsed), 'tertaut' => 0);
-			foreach ($parsed as $data) $this->_upsert($data, $sum);
+			foreach ($parsed as $data) $this->_save_record($data, $sum);
 			if ($parsed) $sum['dihapus'] = $this->_delete_missing(array_column($parsed, 'kunci'));
 			$sum['tertaut'] = $this->link();
 			return $sum;
 		});
 	}
 
-	public static function summary(array $s)
+	public function summary(array $s)
 	{
 		$text = 'baru '.$s['baru'].', diubah '.$s['diubah'].', dihapus '.$s['dihapus'].', baru tertaut '.$s['tertaut'];
 		$text .= $s['dilewati'] ? ', dilewati '.$s['dilewati'].' (kode karyawan/toko/tanggal kosong)' : '';
@@ -105,7 +108,7 @@ class Ufi_jadwal_model extends MY_Model {
 	public static function date_only($s)
 	{
 		if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $s)) return $s;
-		$dt = $s === '' ? NULL : Ufi_absensi_model::local_time($s);
+		$dt = $s === '' ? NULL : self::local_time($s);
 		return $dt ? substr($dt, 0, 10) : NULL;
 	}
 
@@ -115,19 +118,8 @@ class Ufi_jadwal_model extends MY_Model {
 		if (preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/', $s, $m)){
 			return sprintf('%02d:%02d:%02d', $m[1], $m[2], isset($m[3]) ? $m[3] : 0);
 		}
-		$dt = Ufi_absensi_model::local_time($s);
+		$dt = self::local_time($s);
 		return $dt ? substr($dt, 11) : NULL;
-	}
-
-	/** Tautkan jadwal yang belum tertaut ke akun & toko lewat kode pabrik. @return int jumlah tautan baru */
-	public function link()
-	{
-		$this->db->query('UPDATE ufi_jadwal j JOIN users u ON u.kode_pabrik = j.kode_karyawan
-			SET j.user_id = u.id WHERE j.user_id IS NULL');
-		$linked = $this->db->affected_rows();
-		$this->db->query('UPDATE ufi_jadwal j JOIN stores s ON s.kode_pabrik = j.kode_toko
-			SET j.store_id = s.id WHERE j.store_id IS NULL');
-		return $linked + $this->db->affected_rows();
 	}
 
 	public function has_any()
@@ -210,23 +202,10 @@ class Ufi_jadwal_model extends MY_Model {
 					AND j.kode_toko = a.kode_toko)';
 	}
 
-	protected function _upsert(array $data, array &$sum)
-	{
-		$old = $this->db->get_where('ufi_jadwal', array('kunci' => $data['kunci']))->row_array();
-		if ( ! $old){
-			$this->db->insert('ufi_jadwal', $data + array('disinkron_pada' => date('Y-m-d H:i:s')));
-			$sum['baru']++;
-		}
-		elseif (array_diff_assoc(array_map('strval', $data), array_map('strval', array_intersect_key($old, $data)))){
-			$this->db->where('id', (int) $old['id'])->update('ufi_jadwal', $data + array('disinkron_pada' => date('Y-m-d H:i:s')));
-			$sum['diubah']++;
-		}
-	}
-
 	/** Hapus jadwal di jendela tanggal yang diminta tetapi tidak ada lagi di jawaban API. @return int */
 	protected function _delete_missing(array $keys)
 	{
-		$body = self::request_body();
+		$body = $this->request_body();
 		$this->db->where('tanggal >=', $body['planned_date_from'])->where('tanggal <=', $body['planned_date_to'])
 			->where_not_in('kunci', $keys)->delete('ufi_jadwal');
 		return $this->db->affected_rows();

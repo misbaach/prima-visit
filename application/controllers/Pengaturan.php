@@ -43,7 +43,7 @@ class Pengaturan extends MY_Controller {
 		$this->require_post();
 		$this->load->model('ufi_sync_model');
 		$done = array();
-		foreach (Ufi_sync_model::ACTIVE as $jenis){
+		foreach (Ufi_sync_model::active() as $jenis){
 			$label = Ufi_sync_model::JENIS[$jenis];
 			try{
 				$done[] = $label.': '.$this->ufi_sync_model->run($jenis);
