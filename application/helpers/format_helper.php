@@ -144,6 +144,31 @@ if ( ! function_exists('stock_status')){
 	}
 }
 
+if ( ! function_exists('angka')){
+	/** 1234567 → "1.234.567" (pemisah ribuan titik, desimal koma) */
+	function angka($v, $dec = 0)
+	{
+		return number_format((float) $v, $dec, ',', '.');
+	}
+}
+
+if ( ! function_exists('jam')){
+	/** TIME 'H:i:s' atau DATETIME 'Y-m-d H:i:s' → 'H:i'; $empty bila kosong */
+	function jam($value, $empty = NULL)
+	{
+		if ( ! $value) return $empty;
+		return strlen($value) > 8 ? substr($value, 11, 5) : substr($value, 0, 5);
+	}
+}
+
+if ( ! function_exists('waktu_singkat')){
+	/** DATETIME → "8 Des 2026 14:30" */
+	function waktu_singkat($datetime)
+	{
+		return tanggal_indo(substr($datetime, 0, 10), 'short').' '.substr($datetime, 11, 5);
+	}
+}
+
 if ( ! function_exists('rupiah')){
 	function rupiah($v)
 	{

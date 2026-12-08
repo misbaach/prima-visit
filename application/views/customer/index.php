@@ -3,7 +3,6 @@
 $q = $_GET;
 unset($q['page']);
 $link = function (array $over) use ($q) { $p = array_filter(array_merge($q, $over), 'strlen'); unset($p['page']); return site_url('customer').($p ? '?'.http_build_query($p) : ''); };
-$num  = function ($v) { return number_format((float) $v, 0, ',', '.'); };
 $cards = array(
 	''            => array('Semua customer', $counts['total'], 'Sesuai filter'),
 	'baru'        => array('Baru', $counts['baru'], 'Bergabung bulan ini'),
@@ -22,7 +21,7 @@ $actions = $can_export ? '<a href="'.site_url('customer/export').'?'.http_build_
 		<a href="<?= $link(array('status' => $key)) ?>" class="<?= UI_CARD ?> block p-4 transition-colors hover:border-line-500 <?= $active ? 'ring-2 ring-accent ring-offset-1' : '' ?>"
 			<?= $active ? 'aria-current="true"' : '' ?> data-status-card="<?= $key ?: 'semua' ?>">
 			<p class="text-sm text-ink-600"><?= $card[0] ?></p>
-			<p class="mt-1 text-2xl font-semibold tabular text-ink-900"><?= $num($card[1]) ?></p>
+			<p class="mt-1 text-2xl font-semibold tabular text-ink-900"><?= angka($card[1]) ?></p>
 			<p class="mt-1 text-xs text-ink-600"><?= $card[2] ?></p>
 		</a>
 	<?php endforeach; ?>
@@ -79,7 +78,7 @@ $actions = $can_export ? '<a href="'.site_url('customer/export').'?'.http_build_
 							<p class="text-ink-900"><?= tanggal_indo($c['bergabung_pada'], 'short') ?></p>
 							<p class="text-xs text-ink-600"><?= html_escape(implode(' · ', array_filter(array($c['toko_bergabung'], $c['kota_bergabung'])))) ?: '—' ?></p>
 						</td>
-						<td class="<?= UI_TD ?> text-right tabular text-ink-900"><?= $num($c['kunjungan']) ?>×</td>
+						<td class="<?= UI_TD ?> text-right tabular text-ink-900"><?= angka($c['kunjungan']) ?>×</td>
 						<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-900" title="<?= rupiah($c['total_belanja']) ?>"><?= rupiah_singkat($c['total_belanja']) ?></td>
 						<td class="<?= UI_TD ?> min-w-[9rem]">
 							<p class="text-ink-900"><?= tanggal_indo($c['terakhir_datang'], 'short') ?></p>

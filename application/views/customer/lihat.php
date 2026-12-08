@@ -3,7 +3,6 @@
  * Detail customer. Variabel: $c (Customer_model::find), $favorit, $toko (Customer_model::stores_of), $riwayat (Logbook_model::for_customer), $analisis (jumlah), $can_analysis,
  *           $edit (Admin — izin customer.edit: data modal "Ubah data", NULL bila tidak berhak)
  */
-$num  = function ($v) { return number_format((float) $v, 0, ',', '.'); };
 $fact = function ($label, $value) {
 	return '<div class="flex justify-between gap-4 py-2 text-sm"><dt class="shrink-0 text-ink-600">'.$label.'</dt><dd class="min-w-0 text-right font-medium text-ink-900">'.($value !== '' && $value !== NULL ? $value : '<span class="font-normal text-ink-500">—</span>').'</dd></div>';
 };
@@ -50,7 +49,7 @@ $needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['k
 	<section class="<?= UI_CARD ?> p-5" data-customer-activity>
 		<h2 class="text-base font-semibold text-ink-900">Aktivitas</h2>
 		<dl class="mt-2 divide-y divide-line-100">
-			<?= $fact('Kunjungan (LogBook)', $num($c['kunjungan']).'×') ?>
+			<?= $fact('Kunjungan (LogBook)', angka($c['kunjungan']).'×') ?>
 			<?= $fact('Total belanja', rupiah($c['total_belanja'])) ?>
 			<?= $fact('Terakhir datang', tanggal_indo($c['terakhir_datang'], 'short').($c['toko_terakhir'] ? ' · '.html_escape($c['toko_terakhir']) : '')) ?>
 			<?= $fact('Toko yang didatangi', $toko ? count($toko).' toko'.(count(array_unique(array_column($toko, 'kota_id'))) > 1 ? ' · '.count(array_unique(array_column($toko, 'kota_id'))).' kota' : '') : '') ?>
@@ -90,7 +89,7 @@ $needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['k
 							<p class="flex flex-wrap items-center gap-1.5 text-xs text-ink-600"><?= html_escape($t['nama_kota']) ?><?= $store_tags($t, $i) ?></p>
 						</div>
 						<div class="shrink-0 text-right text-sm">
-							<p class="font-medium tabular text-ink-900"><?= $num($t['kunjungan']) ?>× kunjungan</p>
+							<p class="font-medium tabular text-ink-900"><?= angka($t['kunjungan']) ?>× kunjungan</p>
 							<p class="text-xs tabular text-ink-600"><?= rupiah($t['total_belanja']) ?></p>
 						</div>
 					</div>
@@ -116,7 +115,7 @@ $needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['k
 								<p class="font-medium text-ink-900"><?= html_escape($t['nama_toko']) ?></p>
 								<p class="flex flex-wrap items-center gap-1.5 text-xs text-ink-600"><?= html_escape($t['nama_kota']) ?><?= $store_tags($t, $i) ?></p>
 							</td>
-							<td class="<?= UI_TD ?> text-right tabular text-ink-900"><?= $num($t['kunjungan']) ?>×</td>
+							<td class="<?= UI_TD ?> text-right tabular text-ink-900"><?= angka($t['kunjungan']) ?>×</td>
 							<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-900"><?= rupiah($t['total_belanja']) ?></td>
 							<td class="<?= UI_TD ?> whitespace-nowrap text-ink-700"><?= tanggal_indo($t['pertama_datang'], 'short') ?></td>
 							<td class="<?= UI_TD ?> whitespace-nowrap text-ink-700"><?= tanggal_indo($t['terakhir_datang'], 'short') ?></td>

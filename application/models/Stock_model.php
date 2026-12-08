@@ -3,11 +3,12 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 require_once APPPATH.'models/Stock_discrepancy_model.php';   // konstanta ALASAN (migrasi 067), dipakai view stok opname
+require_once APPPATH.'libraries/Stock_presenter.php';         // label & urutan tampilan stok — termuat bersama Stock_model
 
 /**
- * Stok toko — BACA saja: isi stok per toko, status & ringkasan, stok menipis, riwayat & ekspor pergerakan. Semua penulisan
- * (kunci stok, pergerakan, penyesuaian, stok opname) ada di Stock_ledger_model (refactor Tahap 3, 8 Des 2026). Konstanta jenis
- * & sumber pergerakan tetap di sini karena dipakai bersama.
+ * Stok toko — BACA saja: isi stok per toko & status per produk, stok menipis, riwayat & ekspor pergerakan. Semua penulisan
+ * (kunci stok, pergerakan, penyesuaian, stok opname) ada di Stock_ledger_model (refactor Tahap 3, 8 Des 2026); urutan, ringkasan
+ * & label tampilan ada di Stock_presenter (Tahap 4). Konstanta jenis & sumber pergerakan tetap di sini karena dipakai bersama.
  *
  * @property Stock_request_model $stock_request_model
  */
@@ -22,7 +23,6 @@ class Stock_model extends MY_Model {
 	const STOCK_TAKE = 'Stok Opname';
 	/** Penyesuaian Admin (migrasi 048): isi stok sebenarnya + alasan wajib — pengganti Barang masuk manual & Stok opname Admin */
 	const ADJUST     = 'Penyesuaian Admin';
-	const MOVEMENT_LABELS = array(self::INBOUND => 'Barang masuk', 'Penyesuaian' => 'Stok opname', self::ADJUST => 'Penyesuaian Admin', 'LogBook' => 'Terjual');
 	const MOVEMENT_TYPES  = array(self::INBOUND => 'masuk', 'Penyesuaian' => 'opname', self::ADJUST => 'opname', 'LogBook' => 'terjual');
 	const MOVES_PAGE      = 20;
 	const SQL_BALANCE_AFTER = "(SELECT IFNULL(MAX(ss.stok), 0) FROM store_stocks ss WHERE ss.store_id = m.store_id AND ss.produk_id = m.produk_id)
@@ -78,89 +78,6 @@ class Stock_model extends MY_Model {
 		$attention = in_array($status, array('Menipis', 'Habis'), TRUE);
 		return array_merge($item, array('status' => $status, 'kondisi' => NULL, 'masalah' => array(), 'belum_dicek' => FALSE,
 			'perhatian' => $attention, 'urgensi' => $attention ? 2 - $item['stok'] / max(1, $item['batas_stok_minimum']) : 0));
-	}
-
-	public function sort_by_attention(array $items)
-	{
-		usort($items, function ($a, $b) {
-			if ($a['perhatian'] !== $b['perhatian']) return $a['perhatian'] ? -1 : 1;
-			if ($a['urgensi'] != $b['urgensi']) return $a['urgensi'] > $b['urgensi'] ? -1 : 1;
-			return strcasecmp($a['nama_produk'], $b['nama_produk']);
-		});
-		return $items;
-	}
-
-	public function summarize(array $items)
-	{
-		$by_type = array('Jual' => array(), 'Tester' => array());
-		foreach ($items as $item)
-		{
-			if (isset($by_type[$item['jenis']])) $by_type[$item['jenis']][] = $item;
-		}
-		return array_merge($this->_stock_summary($by_type['Jual']), $this->_tester_summary($by_type['Tester']));
-	}
-
-	protected function _stock_summary(array $items)
-	{
-		return array(
-			'jual_produk' => count($items),
-			'jual_qty'    => array_sum(array_map(function ($i) { return max(0, $i['stok']); }, $items)),
-			'selisih'     => count(array_filter($items, function ($i) { return $i['stok'] < 0; })),
-			'menipis'     => $this->_count_status($items, 'Menipis'),
-			'habis'       => $this->_count_status($items, 'Habis'),
-		);
-	}
-
-	protected function _tester_summary(array $items)
-	{
-		return array(
-			'tester_total'       => count($items),
-			'tester_baik'        => $this->_count_status($items, 'Baik'),
-			'tester_masalah'     => $this->_count_status($items, 'Kurang baik'),
-			'tester_belum_dicek' => $this->_count_status($items, 'Belum dicek'),
-		);
-	}
-
-	protected function _count_status(array $items, $status)
-	{
-		return count(array_filter($items, function ($i) use ($status) { return $i['status'] === $status; }));
-	}
-
-	/**
-	 * @return array('groups' => array('Jual'|'Sample'|'Tester' => array('items' => [...], 'total' => n)), 'tester_belum_dicek' => n, 'ada_produk' => bool,
-	 *               'counts' => array('Tester' => array(Baik, Kurang baik, Belum dicek => n), 'Jual'|'Sample' => array(Aman, Menipis, Habis, Belum diisi => n)))
-	 */
-	public function attention($store_id, $limit = 3)
-	{
-		$items  = $this->store_items($store_id);
-		$groups = array('Jual' => array(), 'Sample' => array(), 'Tester' => array());
-		foreach ($items as $item){
-			if ($item['perhatian']) $groups[$item['jenis']][] = $item;
-		}
-		return array(
-			'groups'             => array_map(function ($list) use ($limit) { return $this->_most_urgent($list, $limit); }, $groups),
-			'tester_belum_dicek' => count(array_filter(array_column($items, 'belum_dicek'))),
-			'ada_produk'         => (bool) $items,
-			'counts'             => $this->_status_counts($items),
-		);
-	}
-
-	protected function _most_urgent(array $items, $limit)
-	{
-		usort($items, function ($a, $b) {
-			return array($b['urgensi'], $a['stok'], $a['nama_produk']) <=> array($a['urgensi'], $b['stok'], $b['nama_produk']);
-		});
-		return array('items' => array_slice($items, 0, $limit), 'total' => count($items));
-	}
-
-	protected function _status_counts(array $items)
-	{
-		$stock  = array('Aman' => 0, 'Menipis' => 0, 'Habis' => 0, 'Belum diisi' => 0);
-		$counts = array('Tester' => array('Baik' => 0, 'Kurang baik' => 0, 'Belum dicek' => 0), 'Jual' => $stock, 'Sample' => $stock);
-		foreach ($items as $item){
-			if (isset($counts[$item['jenis']][$item['status']])) $counts[$item['jenis']][$item['status']]++;
-		}
-		return $counts;
 	}
 
 	/**
@@ -242,12 +159,6 @@ class Stock_model extends MY_Model {
 			$map[(int) $r['store_id']][(int) $r['produk_id']] = (int) $r['stok'];
 		}
 		return $map;
-	}
-
-	/** Label pergerakan; keluar lewat LogBook = "Terjual" (Produk Jual) / "Dibagikan" (Sample) */
-	public static function movement_label($sumber, $jenis)
-	{
-		return $sumber === 'LogBook' && $jenis === 'Sample' ? 'Dibagikan' : self::MOVEMENT_LABELS[$sumber];
 	}
 
 	public function movements($store_id = NULL, $limit = 20, $before = 0)

@@ -81,7 +81,7 @@ class Dashboard_model extends MY_Model {
 		$store  = $choice['store'];
 		return $choice + array(
 			'logbooks'  => $this->logbook_model->for_ba_on($ba['id'], date('Y-m-d')),
-			'stok'      => $store ? $this->stock_model->attention($store['id'], 3) : NULL,
+			'stok'      => $store ? Stock_presenter::attention($this->stock_model->store_items($store['id']), 3) : NULL,
 			'followups' => $this->logbook_model->followups($ba['id']),
 			'target'    => $with_target ? $this->target_model->ba_progress($ba['id']) : NULL,
 			'stats'     => $this->_ba_stats($ba['id']),

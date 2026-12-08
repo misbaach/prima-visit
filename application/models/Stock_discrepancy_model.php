@@ -12,11 +12,21 @@ class Stock_discrepancy_model extends MY_Model {
 	const ALASAN     = array('hilang' => 'Hilang', 'rusak' => 'Rusak', 'kedaluwarsa' => 'Kedaluwarsa',
 		'salah_catat' => 'Salah catat sebelumnya');
 	const NEED_PHOTO = array('rusak', 'kedaluwarsa');
+	/** Label ringkas untuk kolom rekap (selebihnya sama dengan ALASAN) */
+	const ALASAN_RINGKAS = array('salah_catat' => 'Salah catat');
 	const PENDING    = 'Menunggu';
-	const VERDICTS   = array('sesuai' => 'Sesuai', 'tidak_sesuai' => 'Tidak sesuai');
+	const OK         = 'Sesuai';
+	const NOT_OK     = 'Tidak sesuai';
+	const VERDICTS   = array('sesuai' => self::OK, 'tidak_sesuai' => self::NOT_OK);
 	const PER_PAGE   = 50;
 	/** Rekap bulanan: dikelompokkan per toko atau per BA */
 	const RECAP_GROUPS = array('toko' => 'Per toko', 'ba' => 'Per BA');
+
+	/** @return string[] kunci alasan => label, urutan ALASAN; $short: label ringkas untuk kolom rekap */
+	public static function reason_labels($short = FALSE)
+	{
+		return $short ? array_replace(self::ALASAN, self::ALASAN_RINGKAS) : self::ALASAN;
+	}
 
 	/**
 	 * Rekap selisih kurang satu bulan, dibatasi wilayah pemakai. Nilai = jumlah × harga produk (0 bila harga belum diisi).
@@ -44,8 +54,8 @@ class Stock_discrepancy_model extends MY_Model {
 		$sql = 'COUNT(*) AS kejadian, SUM(d.jumlah) AS pcs, SUM(d.jumlah * COALESCE(p.harga, 0)) AS nilai, '
 			.'SUM(p.harga IS NULL) AS tanpa_harga';
 		foreach (array_keys(self::ALASAN) as $a) $sql .= ", SUM(IF(d.alasan = '".$a."', d.jumlah, 0)) AS ".$a;
-		return $sql.", SUM(d.status = '".self::PENDING."') AS menunggu, SUM(d.status = 'Sesuai') AS sesuai,"
-			." SUM(d.status = 'Tidak sesuai') AS tidak_sesuai";
+		return $sql.", SUM(d.status = '".self::PENDING."') AS menunggu, SUM(d.status = '".self::OK."') AS sesuai,"
+			." SUM(d.status = '".self::NOT_OK."') AS tidak_sesuai";
 	}
 
 	/** @return array jumlah tiap kolom angka rekap */
@@ -99,7 +109,7 @@ class Stock_discrepancy_model extends MY_Model {
 	/** Kota yang selisihnya ditujukan ke pemakai: Manager Retail = kota tanpa TL di wilayahnya; peran lain NULL (= wilayah aktif) */
 	public function cities_for(array $user)
 	{
-		if ($user['role'] !== 'manager_retail') return NULL;
+		if ($user['role'] !== Role::MANAGER_RETAIL) return NULL;
 		$this->load->model('user_model');
 		return $this->user_model->cities_without_team_leader(self::$wilayah);
 	}
@@ -162,7 +172,7 @@ class Stock_discrepancy_model extends MY_Model {
 		$verdict = isset(self::VERDICTS[$hasil]) ? self::VERDICTS[$hasil] : NULL;
 		$note    = trim((string) (isset($input['catatan']) ? $input['catatan'] : ''));
 		if ( ! $verdict) throw new Domain_exception('Pilih hasil cek fisik.', array('hasil' => 'Pilih Sesuai atau Tidak sesuai.'));
-		if ($verdict === 'Tidak sesuai' && mb_strlen($note) < 5){
+		if ($verdict === self::NOT_OK && mb_strlen($note) < 5){
 			throw new Domain_exception('Tulis temuan Anda.', array('catatan' => 'Wajib diisi bila tidak sesuai (min. 5 karakter).'));
 		}
 		return array($verdict, $note !== '' ? mb_substr($note, 0, 200) : NULL);

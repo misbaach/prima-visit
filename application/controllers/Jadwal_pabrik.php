@@ -26,7 +26,7 @@ class Jadwal_pabrik extends MY_Controller {
 			'rows'   => $this->ufi_jadwal_model->search($f, $scope, $paging['offset']),
 			'counts' => $this->ufi_jadwal_model->counts($f, $scope), 'ada_jadwal' => $this->ufi_jadwal_model->has_any(),
 			'f'      => $f, 'total' => $total, 'sync' => isset($runs['jadwal']) ? $runs['jadwal'] : NULL,
-			'log_tab' => $this->can('absensi_pabrik.view') && $this->can('wilayah.nasional'), 'is_ba' => $this->is_role('ba'),
+			'log_tab' => $this->can('absensi_pabrik.view') && $this->can('wilayah.nasional'), 'is_ba' => $this->is_role(Role::BA),
 		) + $paging, array('title' => 'Jadwal & Kehadiran', 'active' => 'jadwal_pabrik'));
 	}
 
