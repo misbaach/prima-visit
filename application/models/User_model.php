@@ -85,39 +85,7 @@ class User_model extends MY_Model {
 		return array_map(function ($row) { unset($row['kata_sandi']); return $this->_cast($row); }, $rows);
 	}
 
-	/** Satu-satunya keputusan "boleh melihat semua kota": permission wilayah.nasional (Admin & MR bawaan, migrasi 059) */
-	public static function is_nationwide(array $perms)
-	{
-		return in_array('wilayah.nasional', $perms, TRUE);
-	}
-
-	/**
-	 * Kota yang boleh diakses (NULL = semua). Fail-closed (F1): kota tugas kosong tidak lagi berarti semua kota —
-	 * tanpa wilayah.nasional & tanpa kota → array() (tidak ada data). BA dibatasi per akun (scope_ba), bukan per wilayah.
-	 * @param array $perms permission efektif (Permission_model::effective)
-	 */
-	public function region_city_ids(array $user, array $perms)
-	{
-		if (self::is_nationwide($perms)) return NULL;
-		if ($user['role'] === 'tl') return $user['kota_ids'];   // bisa lebih dari satu kota (migrasi 042)
-		if ($user['role'] === 'ba') return NULL;
-		return $user['kota_id'] ? array((int) $user['kota_id']) : array();
-	}
-
-	/** Kota tugas akun: user_cities (TL & BA multi-kota) atau kota utama. @return int[] */
-	public static function cities_of(array $user)
-	{
-		if ( ! empty($user['kota_ids'])) return $user['kota_ids'];
-		return $user['kota_id'] ? array((int) $user['kota_id']) : array();
-	}
-
-	public function ba_city_ids(array $user, array $perms)
-	{
-		$region = $this->region_city_ids($user, $perms);
-		return $user['role'] === 'manager_retail' ? $this->cities_without_team_leader($region) : $region;
-	}
-
-	/** @param int[]|NULL $within NULL = semua kota */
+	/** Kota yang belum punya TL aktif (BA di kota ini dipantau Manager Retail — Region_scope). @param int[]|NULL $within NULL = semua */
 	public function cities_without_team_leader($within = NULL)
 	{
 		$this->db->select('c.id')->from('cities c')->where("NOT EXISTS (SELECT 1 FROM user_cities uc JOIN users tl ON tl.id = uc.user_id JOIN roles ro ON ro.id = tl.role_id
@@ -126,17 +94,9 @@ class User_model extends MY_Model {
 		return array_map('intval', array_column($this->db->order_by('c.id')->get()->result_array(), 'id'));
 	}
 
-	public function region_info(array $user, $city_ids, $without_tl = FALSE)
-	{
-		if ($city_ids === NULL) return NULL;
-		if ($without_tl) return array('kota_id' => count($city_ids) === 1 ? $city_ids[0] : 0, 'kota_ids' => $city_ids, 'nama' => 'kota tanpa TL', 'tanpa_tl' => TRUE);
-		return array('kota_id' => count($city_ids) === 1 ? $city_ids[0] : 0, 'kota_ids' => $city_ids, 'nama' => $city_ids ? $user['kota'] : NULL);
-	}
-
 	/**
-	 * @param array $input 
-	 * @param array $admin 
-	 * @return int 
+	 * Simpan akun dari menu Pengguna. Status toko & penugasan BA yang ikut berubah diurus pemanggil (Store_ba_model::sync_ba).
+	 * @return int id akun
 	 */
 	public function save_account(array $input, array $admin)
 	{
@@ -158,24 +118,13 @@ class User_model extends MY_Model {
 		return $id;
 	}
 
-	/** Ganti seluruh kota tugas akun di user_cities (TL & BA) */
+	/** Ganti seluruh kota tugas akun di user_cities (TL & BA). Penugasan toko di kota yang dilepas: Store_ba_model::sync_ba */
 	public function set_cities($user_id, array $kota_ids)
 	{
 		$user_id = (int) $user_id;
 		$this->db->delete('user_cities', array('user_id' => $user_id));
 		$rows = array_map(function ($k) use ($user_id) { return array('user_id' => $user_id, 'kota_id' => (int) $k); }, $kota_ids);
 		if ($rows) $this->db->insert_batch('user_cities', $rows);
-		$cities = implode(',', array_map('intval', $kota_ids)) ?: '0';   // penugasan di kota yang dilepas ikut dilepas
-		$this->db->query('DELETE sb FROM store_ba sb JOIN stores s ON s.id = sb.store_id
-			WHERE sb.user_id = ? AND s.kota_id NOT IN ('.$cities.')', array($user_id));
-		$this->refresh_stores();
-	}
-
-	/** Status aktif toko bergantung pada BA aktif yang ditugaskan (migrasi 066) */
-	public function refresh_stores()
-	{
-		$this->load->model('store_ba_model');
-		$this->store_ba_model->refresh();
 	}
 
 	/** @return array */
@@ -261,7 +210,6 @@ class User_model extends MY_Model {
 		$this->db->where('id', $user['id'])->update('users', array('status_aktif' => $active ? 1 : 0));
 		$this->load->model('remember_token_model');
 		if ( ! $active) $this->remember_token_model->delete_all($user['id']);
-		$this->refresh_stores();
 		return $user;
 	}
 

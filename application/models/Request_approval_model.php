@@ -163,11 +163,11 @@ class Request_approval_model extends MY_Model {
 		return (int) $user['kota_id'] === $area['kota_id'] || $this->_nationwide($user);
 	}
 
-	/** Permission efektif akun (role + pengecualian per akun) memuat wilayah.nasional — User_model::is_nationwide */
+	/** Permission efektif akun (role + pengecualian per akun) memuat wilayah.nasional — Region_scope::is_nationwide */
 	protected function _nationwide(array $user)
 	{
-		$this->load->model(array('permission_model', 'user_model'));
-		return User_model::is_nationwide($this->permission_model->effective(array('id' => $user['id'], 'role' => $user['kode'])));
+		$this->load->model('permission_model');
+		return Region_scope::is_nationwide($this->permission_model->effective(array('id' => $user['id'], 'role' => $user['kode'])));
 	}
 
 	public function addressees(array $request)

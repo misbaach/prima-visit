@@ -31,6 +31,17 @@ class Store_ba_model extends MY_Model {
 		return $this->db->affected_rows();
 	}
 
+	/**
+	 * Setelah akun berubah (kota tugas, peran, status — menu Pengguna & Data Master BA): lepas penugasan toko di kota yang
+	 * bukan lagi kota tugasnya (user_cities), lalu hitung ulang status toko. @return int jumlah toko yang statusnya berubah
+	 */
+	public function sync_ba($user_id)
+	{
+		$this->db->query('DELETE sb FROM store_ba sb JOIN stores s ON s.id = sb.store_id WHERE sb.user_id = ?
+			AND s.kota_id NOT IN (SELECT uc.kota_id FROM user_cities uc WHERE uc.user_id = ?)', array((int) $user_id, (int) $user_id));
+		return $this->refresh();
+	}
+
 	/** @return array toko di wilayah pemakai + BA yang ditugaskan (ba_ids, ba = nama dipisah koma; BA nonaktif ditandai) */
 	public function overview()
 	{

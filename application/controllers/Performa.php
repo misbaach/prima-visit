@@ -71,7 +71,7 @@ class Performa extends MY_Controller {
 	{
 		$ba = $this->user_model->find($id);
 		if ( ! $ba || $ba['role'] !== 'ba') show_404();
-		if ($this->region && ! array_intersect(User_model::cities_of($ba), $this->region['kota_ids'])) show_404();   // BA multi-kota
+		if ($this->region && ! array_intersect(Region_scope::cities_of($ba), $this->region['kota_ids'])) show_404();   // BA multi-kota
 		return $ba;
 	}
 

@@ -6,6 +6,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Master_model   $master_model
  * @property Password_model $password_model
  * @property Pin_model      $pin_model
+ * @property Store_ba_model $store_ba_model
  */
 class Pengguna extends MY_Controller {
 
@@ -13,7 +14,7 @@ class Pengguna extends MY_Controller {
 	{
 		parent::__construct();
 		$this->require_perm('akses.users');
-		$this->load->model(array('master_model', 'password_model'));
+		$this->load->model(array('master_model', 'password_model', 'store_ba_model'));
 	}
 
 	public function index()
@@ -44,7 +45,8 @@ class Pengguna extends MY_Controller {
 		$id = (int) $this->input->post('id');
 		if ( ! $this->validate($this->_account_rules($id))) return;
 		$input = array('id' => $id) + $this->input->post(array('nama_lengkap', 'email', 'role', 'kota_id', 'kota_ids', 'no_hp', 'password', 'status_aktif'));
-		$this->user_model->save_account($input, $this->user);
+		$saved = $this->user_model->save_account($input, $this->user);
+		$this->store_ba_model->sync_ba($saved);   // kota / peran / status berubah → penugasan & status toko menyesuaikan
 		$this->json_ok($id ? 'Data pengguna disimpan.' : 'Akun '.$input['email'].' dibuat.', array('reload' => TRUE));
 	}
 
@@ -53,6 +55,7 @@ class Pengguna extends MY_Controller {
 		$this->require_post();
 		$active = (bool) $this->input->post('aktif');
 		$user   = $this->user_model->change_status((int) $this->input->post('id'), $active, $this->user['id']);
+		$this->store_ba_model->refresh();   // toko yang BA-nya dinonaktifkan ikut nonaktif
 		$this->json_ok($user['nama_lengkap'].($active ? ' diaktifkan.' : ' dinonaktifkan — tidak bisa login.'));
 	}
 
