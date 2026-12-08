@@ -7,6 +7,7 @@ require_once __DIR__.'/Regional_master_entity.php';
 /**
  * @property User_model       $user_model
  * @property Permission_model $permission_model
+ * @property Store_ba_model   $store_ba_model
  */
 class Ba_entity extends Regional_master_entity {
 
@@ -85,7 +86,7 @@ class Ba_entity extends Regional_master_entity {
 				'kota' => $u['kota'] ?: '-', 'toko' => $n['toko'], 'logbook' => $n['logbook'], 'status' => $status),
 			'filters' => array('kota' => $u['kota'] ? str_replace(', ', '|', $u['kota']) : '-', 'status' => $status),   // BA multi-kota
 			'fill'    => array('id' => $u['id'], 'nama_lengkap' => $u['nama_lengkap'], 'email' => $u['email'], 'no_hp' => $u['no_hp'],
-				'kota_ids[]' => User_model::cities_of($u), 'status_aktif' => $u['status_aktif']),
+				'kota_ids[]' => Region_scope::cities_of($u), 'status_aktif' => $u['status_aktif']),
 			'name'    => $u['nama_lengkap'],
 		);
 	}
@@ -108,8 +109,11 @@ class Ba_entity extends Regional_master_entity {
 		$taken  = 'Email sudah dipakai akun lain.';
 		if ($this->user_model->email_taken($input['email'], $id)) throw new Domain_exception($taken, array('email' => $taken));
 		$data = array('role_id' => $this->permission_model->roles()['ba']['id'], 'kota_id' => $cities[0]) + $input;
+		$this->load->model('store_ba_model');
 		$this->_transaction(function () use ($id, $data, $cities) {
-			$this->user_model->set_cities($this->user_model->save_with_password($id, $data), $cities);
+			$saved = $this->user_model->save_with_password($id, $data);
+			$this->user_model->set_cities($saved, $cities);
+			$this->store_ba_model->sync_ba($saved);   // penugasan di kota yang dilepas ikut dilepas, status toko dihitung ulang
 		});
 	}
 
@@ -134,7 +138,7 @@ class Ba_entity extends Regional_master_entity {
 			$msg = 'Anda hanya bisa mengelola data di wilayah Anda sendiri.';
 			throw new Domain_exception($msg, array('kota_ids' => 'Pilih kota di wilayah Anda.'), array(), 403);
 		}
-		$keep  = $ba && self::$wilayah !== NULL ? array_diff(User_model::cities_of($ba), self::$wilayah) : array();
+		$keep  = $ba && self::$wilayah !== NULL ? array_diff(Region_scope::cities_of($ba), self::$wilayah) : array();
 		$final = array_values(array_unique(array_merge($asked, $keep)));
 		if ( ! $final) throw new Domain_exception('Pilih minimal satu kota tugas.', array('kota_ids' => 'Pilih minimal satu kota.'));
 		return $final;

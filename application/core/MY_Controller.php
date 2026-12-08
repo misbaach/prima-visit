@@ -3,6 +3,7 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 require_once APPPATH.'core/Domain_exception.php';
+require_once APPPATH.'core/Region_scope.php';
 
 /**
  * @property User_model         $user_model
@@ -91,17 +92,25 @@ class MY_Controller extends CI_Controller {
 		redirect('login');
 	}
 
+	/** Wilayah akun (Region_scope) dipasang ke MY_Model::$wilayah; halaman pantau BA milik Manager Retail: kota tanpa TL */
 	protected function _apply_region_scope()
 	{
-		$this->region_ids = $this->user_model->region_city_ids($this->user, $this->perms);
-		$without_tl = $this->ba_monitoring && $this->is_role('manager_retail');
-		MY_Model::set_wilayah($without_tl ? $this->user_model->ba_city_ids($this->user, $this->perms) : $this->region_ids);
-		$this->region = $this->user_model->region_info($this->user, MY_Model::wilayah(), $without_tl);
+		$this->region_ids = Region_scope::city_ids($this->user, $this->perms);
+		$without_tl = $this->ba_monitoring && Region_scope::watches_cities_without_tl($this->user);
+		MY_Model::set_wilayah($without_tl ? $this->_ba_city_ids() : $this->region_ids);
+		$this->region = Region_scope::info($this->user, MY_Model::wilayah(), $without_tl);
 	}
 
 	protected function _within_ba_scope(callable $work)
 	{
-		return MY_Model::within($this->user_model->ba_city_ids($this->user, $this->perms), $work);
+		return MY_Model::within($this->_ba_city_ids(), $work);
+	}
+
+	/** @return int[]|NULL kota BA yang dipantau akun ini (Manager Retail: kota tanpa TL di wilayahnya) */
+	protected function _ba_city_ids()
+	{
+		if ( ! Region_scope::watches_cities_without_tl($this->user)) return $this->region_ids;
+		return $this->user_model->cities_without_team_leader($this->region_ids);
 	}
 
 	protected function can($perm)

@@ -8,7 +8,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Produk Jual yang diterima menambah stok toko (Barang masuk merujuk surat); tester yang diterima tercatat tester baru.
  * Ada produk Kurang / Rusak → surat susulan berisi kekurangannya dibuat otomatis dalam transaksi yang sama (Request_followup_model, migrasi 054).
  * Hak pengguna atas surat dicek controller (Permohonan::_can_receive).
- * @property Stock_model            $stock_model
+ * @property Stock_ledger_model     $stock_ledger_model
  * @property Request_followup_model $request_followup_model
  * @property Tester_condition_model $tester_condition_model
  */
@@ -98,11 +98,12 @@ class Request_receipt_model extends MY_Model {
 	/** Produk Jual & Sample yang diterima → Barang masuk yang merujuk surat; @return int unit masuk */
 	protected function _stock_in(array $request, array $lines, $user_id)
 	{
-		$this->load->model('stock_model');
+		$this->load->model('stock_ledger_model');
 		$in = array_filter($lines, function ($l) { return in_array($l['jenis'], Stock_model::STOCKED_TYPES, TRUE) && $l['jumlah_diterima'] > 0; });
 		foreach ($in as $l){
-			$this->stock_model->lock_stock($request['store_id'], $l['produk_id']);
-			$this->stock_model->record_movement(array('store_id' => $request['store_id'], 'produk_id' => $l['produk_id'], 'delta' => $l['jumlah_diterima'], 'sumber' => Stock_model::INBOUND,
+			$this->stock_ledger_model->lock($request['store_id'], $l['produk_id']);
+			$this->stock_ledger_model->record(array('store_id' => $request['store_id'], 'produk_id' => $l['produk_id'],
+				'delta' => $l['jumlah_diterima'], 'sumber' => Stock_model::INBOUND,
 				'user_id' => $user_id, 'catatan' => 'Surat '.$request['nomor'].' diterima ('.strtolower($l['kondisi_terima']).').', 'referensi_id' => $request['id']));
 		}
 		return array_sum(array_column($in, 'jumlah_diterima'));

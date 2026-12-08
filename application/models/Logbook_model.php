@@ -4,7 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * @property Customer_model $customer_model
- * @property Stock_model    $stock_model
+ * @property Stock_ledger_model $stock_ledger_model
  * @property Master_model   $master_model
  * @property Visit_model    $visit_model
  */
@@ -96,10 +96,10 @@ class Logbook_model extends MY_Model {
 	 */
 	protected function _lock_sold_stock($store_id, array $lines)
 	{
-		$this->load->model('stock_model');
+		$this->load->model('stock_ledger_model');
 		$stock = array();
 		foreach ($lines['deduct'] as $produk_id => $qty){
-			$stock[$produk_id] = $this->stock_model->lock_stock($store_id, $produk_id);
+			$stock[$produk_id] = $this->stock_ledger_model->lock($store_id, $produk_id);
 			if ($stock[$produk_id] < $qty) $this->_reject_insufficient_stock($lines['products'][$produk_id], $stock[$produk_id]);
 		}
 		return $stock;
@@ -180,7 +180,7 @@ class Logbook_model extends MY_Model {
 	{
 		$result = array();
 		foreach ($lines['deduct'] as $produk_id => $qty){
-			$this->stock_model->record_movement(array('store_id' => $sale['store_id'], 'produk_id' => $produk_id, 'delta' => -$qty,
+			$this->stock_ledger_model->record(array('store_id' => $sale['store_id'], 'produk_id' => $produk_id, 'delta' => -$qty,
 				'sumber' => 'LogBook', 'user_id' => $sale['ba_id'], 'referensi_id' => $sale['logbook_id']));
 			$result[] = $this->_stock_after_sale($lines['products'][$produk_id], $qty, $stock_before[$produk_id] - $qty);
 		}

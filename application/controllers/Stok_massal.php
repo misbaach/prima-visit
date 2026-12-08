@@ -8,6 +8,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * migrasi 049). Selisih kurang saat opname wajib beralasan, Rusak / Kedaluwarsa wajib foto (migrasi 067).
  *
  * @property Stock_stores            $stock_stores
+ * @property Stock_ledger_model      $stock_ledger_model
  * @property Stock_discrepancy_model $stock_discrepancy_model
  * @property Photo_upload            $photo_upload
  */
@@ -29,7 +30,7 @@ class Stok_massal extends MY_Controller {
 	public function __construct()
 	{
 		parent::__construct();
-		$this->load->model('stock_model');
+		$this->load->model(array('stock_model', 'stock_ledger_model'));
 		$this->load->library('stock_stores', array('user' => $this->user));
 	}
 
@@ -59,7 +60,7 @@ class Stok_massal extends MY_Controller {
 		if ( ! $this->validate(self::ADJUST_RULES)) return;
 		$batch  = array('jenis' => Stock_model::ADJUST) + $this->input->post(array('store_id', 'catatan'))
 			+ array('lines' => (array) $this->input->post('jumlah'));
-		$result = $this->stock_model->adjust_many($batch, $this->user['id']);
+		$result = $this->stock_ledger_model->adjust_many($batch, $this->user['id']);
 		$this->json_ok($this->_adjust_message($result), array('redirect' => $this->_stock_url($batch['store_id'])));
 	}
 
@@ -77,7 +78,7 @@ class Stok_massal extends MY_Controller {
 			+ $this->input->post(array('store_id', 'catatan'));
 		$batch['meta'] = $this->_shortage_meta((int) $batch['store_id'], $lines);   // selisih kurang: alasan + foto (migrasi 067)
 		$result = $this->photo_upload->rollback_on_failure(array_column($batch['meta'], 'foto'), function () use ($batch) {
-			return $this->stock_model->adjust_many($batch, $this->user['id']);
+			return $this->stock_ledger_model->adjust_many($batch, $this->user['id']);
 		});
 		$this->json_ok($this->_opname_message($result), array('redirect' => $this->_stock_url($batch['store_id'])));
 	}

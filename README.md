@@ -188,11 +188,11 @@ docs/            FITUR.md (aturan bisnis), OPERASIONAL.md (deploy, backup, troub
 
 ### Batas wilayah
 
-`MY_Model` menyimpan daftar kota yang boleh diakses pengguna (`NULL` = semua). Model memakai `where_kota('kolom_kota')`, `where_store('kolom_toko')`, atau `where_ba('kolom_ba')`, sehingga data di luar wilayah dianggap **tidak ada** (404/ditolak), tidak sekadar disembunyikan di tampilan.
+Kebijakan wilayah per akun ada di `core/Region_scope.php` (fungsi murni, uji unit `tools/tests/unit/region_scope.php`); `MY_Controller` memasang hasilnya ke `MY_Model`, yang menyimpan daftar kota yang boleh diakses pengguna (`NULL` = semua). Model memakai `where_kota('kolom_kota')`, `where_store('kolom_toko')`, atau `where_ba('kolom_ba')`, sehingga data di luar wilayah dianggap **tidak ada** (404/ditolak), tidak sekadar disembunyikan di tampilan.
 
 | Role | Wilayah |
 |---|---|
-| Pemegang permission `wilayah.nasional` (bawaan: Admin & Manager Retail, migrasi 059) | Semua (`NULL`) — satu sumber keputusan: `User_model::is_nationwide()` |
+| Pemegang permission `wilayah.nasional` (bawaan: Admin & Manager Retail, migrasi 059) | Semua (`NULL`) — satu sumber keputusan: `Region_scope::is_nationwide()` (`core/Region_scope.php`) |
 | TL | Kota-kota tugasnya (`user_cities`) |
 | MR / role lain tanpa `wilayah.nasional` | Kota tugasnya; **tanpa kota = tidak ada data** (fail-closed, bukan "semua kota") |
 | BA | Tidak dibatasi wilayah — data dibatasi per akun (`scope_ba`) |
