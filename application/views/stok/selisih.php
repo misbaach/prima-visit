@@ -8,7 +8,8 @@ $on   = $f['status'] === '' ? 'semua' : $f['status'];
 $when = function ($dt) { return tanggal_indo(substr($dt, 0, 10), 'short').' '.substr($dt, 11, 5); };
 ?>
 
-<?= page_header('Selisih Stok Opname', 'Barang yang dicatat BA kurang dari stok sistem. Cek fisiknya di toko, lalu tandai Sesuai atau Tidak sesuai.') ?>
+<?= page_header('Selisih Stok Opname', 'Barang yang dicatat BA kurang dari stok sistem. Cek fisiknya di toko, lalu tandai Sesuai atau Tidak sesuai.',
+	'<a href="'.site_url('stok/rekap-selisih').'" class="'.UI_BTN.'" data-rekap-selisih-link>'.icon('chart', 'h-4 w-4').' Rekap per bulan</a>') ?>
 
 <nav class="<?= UI_TABS ?> mb-4 w-full sm:w-fit" aria-label="Status verifikasi" data-selisih-tabs>
 	<?php foreach ($tabs as $key => $label): $active = $key === $on; ?>
