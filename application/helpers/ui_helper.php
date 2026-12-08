@@ -90,6 +90,7 @@ if ( ! function_exists('status_badge_family')){
 			'Hadir' => 'disetujui', 'Terlambat' => 'menunggu', 'Di luar jadwal' => 'draft',   // jadwal & kehadiran pabrik
 			'Berhasil' => 'disetujui', 'Belum pernah' => 'menunggu', 'Belum diatur' => 'menunggu',   // Pengaturan (Menyusul: netral)
 			'Belum berjalan' => 'ditolak', 'Jumlah kurang' => 'menunggu', 'Rusak / ditolak' => 'ditolak',
+			'Tidak sesuai' => 'ditolak',   // verifikasi selisih stok opname (migrasi 067); Sesuai & Menunggu sudah ada
 		);
 		if (isset($family[$status])) return $family[$status];
 		return strpos((string) $status, 'Menunggu ') === 0 ? 'menunggu' : NULL;

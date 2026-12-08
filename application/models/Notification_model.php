@@ -41,7 +41,8 @@ class Notification_model extends MY_Model {
 		$can = function ($perm) use ($perms) { return in_array($perm, $perms, TRUE); };
 		return array_merge($can('stok.view') ? $this->_stock_items($user) : array(), $this->_approver_items($perms),
 			$can('permohonan.email') ? array_map(array($this, '_email_item'), $this->notification_feed_model->email_failures()) : array(),
-			$can('permohonan.create') ? $this->_ba_items($user['id']) : array(), $can('akses.users') ? $this->_daily_run_items() : array());
+			$can('permohonan.create') ? $this->_ba_items($user['id']) : array(), $can('akses.users') ? $this->_daily_run_items() : array(),
+			$can('stok.verifikasi_selisih') ? $this->_selisih_items($user) : array());
 	}
 
 	/** @return array|NULL item milik pemakai dengan kunci ini (masih berlaku) */
@@ -160,6 +161,31 @@ class Notification_model extends MY_Model {
 	{
 		return array('key' => 'resi:'.$r['id'].':'.$r['no_resi'], 'group' => 'info', 'waktu' => $r['resi_diisi_pada'], 'icon' => 'map-pin', 'color' => 'text-accent', 'url' => 'permohonan/lihat/'.$r['id'],
 			'html' => 'No. resi '.self::b($r['no_resi']).($r['ekspedisi'] ? ' ('.html_escape($r['ekspedisi']).')' : '').' untuk surat '.self::b($r['nomor']).' sudah diisi — lacak kirimannya.');
+	}
+
+	/** Selisih stok opname BA yang menunggu cek fisik (TL; kota tanpa TL: MR) — migrasi 067 */
+	protected function _selisih_items(array $user)
+	{
+		$this->load->model('stock_discrepancy_model');
+		$m      = $this->stock_discrepancy_model;
+		$cities = $m->cities_for($user);
+		$rows   = $m->pending(Notification_feed_model::LIMIT, $cities);
+		$items  = array_map(array($this, '_selisih_item'), $rows);
+		$more   = $rows ? $m->count_pending($cities) - count($rows) : 0;
+		if ($more <= 0) return $items;
+		$key = 'selisih-lagi:'.$more.':'.max(array_column($rows, 'id'));
+		return array_merge($items, array(array('key' => $key, 'group' => 'aksi', 'waktu' => NULL, 'icon' => 'warning',
+			'color' => 'text-brand-peach-600', 'url' => 'stok/selisih',
+			'html' => self::b('+'.$more.' selisih stok lain').' menunggu cek fisik.')));
+	}
+
+	protected function _selisih_item(array $d)
+	{
+		$what = self::b(nama_ringkas($d['nama_produk']).' kurang '.(int) $d['jumlah'].' '.$d['satuan']);
+		$why  = strtolower(Stock_discrepancy_model::ALASAN[$d['alasan']]);
+		return array('key' => 'selisih:'.$d['id'], 'group' => 'aksi', 'waktu' => $d['dibuat_pada'], 'icon' => 'warning',
+			'color' => 'text-brand-peach-600', 'url' => 'stok/selisih',
+			'html' => 'Stok opname '.html_escape($d['ba']).': '.$what.' di '.html_escape($d['nama_toko']).' ('.$why.') — cek fisiknya.');
 	}
 
 	protected function _email_item(array $e)
