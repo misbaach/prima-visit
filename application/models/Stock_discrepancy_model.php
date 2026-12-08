@@ -15,6 +15,48 @@ class Stock_discrepancy_model extends MY_Model {
 	const PENDING    = 'Menunggu';
 	const VERDICTS   = array('sesuai' => 'Sesuai', 'tidak_sesuai' => 'Tidak sesuai');
 	const PER_PAGE   = 50;
+	/** Rekap bulanan: dikelompokkan per toko atau per BA */
+	const RECAP_GROUPS = array('toko' => 'Per toko', 'ba' => 'Per BA');
+
+	/**
+	 * Rekap selisih kurang satu bulan, dibatasi wilayah pemakai. Nilai = jumlah × harga produk (0 bila harga belum diisi).
+	 * @param array $f bulan (Y-m), per (toko | ba), kota (0 = semua)
+	 * @return array rows (label, sub, kejadian, pcs, nilai, pcs per alasan, menunggu, sesuai, tidak_sesuai, tanpa_harga), total
+	 */
+	public function recap(array $f)
+	{
+		$ba  = $f['per'] === 'ba';
+		$key = $ba ? 'b.id' : 's.id';
+		$sub = $ba ? "COALESCE((SELECT GROUP_CONCAT(cc.nama_kota ORDER BY cc.nama_kota SEPARATOR ', ') FROM user_cities uc
+			JOIN cities cc ON cc.id = uc.kota_id WHERE uc.user_id = b.id), '-')" : 'c.nama_kota';
+		$label = $ba ? 'b.nama_lengkap' : 's.nama_toko';
+		$this->_filtered(array('status' => '', 'toko' => 0))
+			->select($key.' AS id, '.$label.' AS label, '.$sub.' AS sub, '.self::_recap_sums(), FALSE)
+			->where('d.dibuat_pada >=', $f['bulan'].'-01')->where('d.dibuat_pada <', date('Y-m-01', strtotime($f['bulan'].'-01 +1 month')));
+		if ($f['kota']) $this->db->where('s.kota_id', (int) $f['kota']);
+		$rows = $this->db->group_by($ba ? 'b.id, b.nama_lengkap' : 's.id, s.nama_toko, c.nama_kota')
+			->order_by('nilai DESC, pcs DESC, label')->get()->result_array();
+		return array('rows' => $rows, 'total' => self::recap_total($rows));
+	}
+
+	protected static function _recap_sums()
+	{
+		$sql = 'COUNT(*) AS kejadian, SUM(d.jumlah) AS pcs, SUM(d.jumlah * COALESCE(p.harga, 0)) AS nilai, '
+			.'SUM(p.harga IS NULL) AS tanpa_harga';
+		foreach (array_keys(self::ALASAN) as $a) $sql .= ", SUM(IF(d.alasan = '".$a."', d.jumlah, 0)) AS ".$a;
+		return $sql.", SUM(d.status = '".self::PENDING."') AS menunggu, SUM(d.status = 'Sesuai') AS sesuai,"
+			." SUM(d.status = 'Tidak sesuai') AS tidak_sesuai";
+	}
+
+	/** @return array jumlah tiap kolom angka rekap */
+	public static function recap_total(array $rows)
+	{
+		$keys  = array('kejadian', 'pcs', 'nilai', 'tanpa_harga', 'menunggu', 'sesuai', 'tidak_sesuai');
+		$keys  = array_merge($keys, array_keys(self::ALASAN));
+		$total = array_fill_keys($keys, 0);
+		foreach ($rows as $r) foreach ($keys as $k) $total[$k] += (int) $r[$k];
+		return $total;
+	}
 
 	/**
 	 * @param string[] $types jenis produk yang boleh di-opname (BA: Jual); produk lain dibiarkan untuk ditolak Stock_model
