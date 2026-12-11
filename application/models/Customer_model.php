@@ -16,6 +16,14 @@ class Customer_model extends MY_Model {
 	const INACTIVE_DAYS = 90;   // status "Tidak aktif" bila tidak datang lebih dari sekian hari
 	const STATUSES = array('baru' => 'Baru', 'aktif' => 'Aktif', 'tidak_aktif' => 'Tidak aktif');
 	const PER_PAGE = 20;
+	/** Asal aktivitas yang menambah kunjungan & belanja: LogBook toko lapangan, transaksi POS Jubelio (migrasi 069) */
+	const COUNTED_VIA = array('LogBook', 'Jubelio');
+	/** Kode customer yang bergabung di Primaderma Center (keputusan 11 Des 2026: SDA-PDC-000001, tidak dari kode kota) */
+	const PDC_CODE_PREFIX = 'SDA-PDC';
+	/** Customer terlihat oleh peran lapangan: bukan bergabung di toko PDC, atau pernah datang ke toko lapangan (alias c) */
+	const FIELD_VISIBLE_SQL = "(c.bergabung_store_id IS NULL OR c.bergabung_store_id NOT IN (SELECT id FROM stores WHERE unit = 'pdc')
+		OR EXISTS (SELECT 1 FROM customer_toko vt JOIN stores vs ON vs.id = vt.store_id
+			WHERE vt.customer_id = c.id AND vs.unit = 'lapangan'))";
 
 	/**
 	 * @return array
@@ -96,6 +104,27 @@ class Customer_model extends MY_Model {
 	}
 
 	/**
+	 * Customer dari pembeli POS Primaderma Center (sinkron Jubelio, migrasi 069): dicari lewat no HP (1 nomor = 1 customer);
+	 * customer lama hanya diisi kolom yang masih kosong (C4) — data dari LogBook / Admin tidak pernah tertimpa.
+	 * @param array $c no_hp (08…, sudah valid), nama_customer, gender, tanggal_lahir (opsional)
+	 * @return array id, baru (bool)
+	 */
+	public function save_from_jubelio(array $c)
+	{
+		$data = array_intersect_key($c, array_flip(array('nama_customer', 'gender', 'tanggal_lahir')));
+		$this->db->select('id, nama_customer, gender, tanggal_lahir')->where('no_hp', $c['no_hp']);
+		$existing = $this->_get_for_update('customers');
+		if ( ! $existing){
+			$row = $data + array('nama_customer' => 'PELANGGAN PDC', 'no_hp' => $c['no_hp'], 'dibuat_pada' => date('Y-m-d H:i:s'));
+			$this->db->insert('customers', $row);
+			return array('id' => (int) $this->db->insert_id(), 'baru' => TRUE);
+		}
+		$empty = array_filter($data, function ($v, $k) use ($existing) { return (string) $existing[$k] === ''; }, ARRAY_FILTER_USE_BOTH);
+		if ($empty) $this->db->where('id', $existing['id'])->update('customers', $empty);
+		return array('id' => (int) $existing['id'], 'baru' => FALSE);
+	}
+
+	/**
 	 * Profil customer lama yang dikunci di form LogBook (fitur 6, migrasi 050): hanya kolom yang sudah terisi — nama, gender,
 	 * tanggal lahir, detail alamat, wilayah (provinsi / kabupaten / kecamatan). Customer baru → array kosong.
 	 * @return array nama field form => nilai tersimpan
@@ -132,24 +161,32 @@ class Customer_model extends MY_Model {
 	/**
 	 * Dipanggil dalam transaksi setelah save_from_* (baris customer sudah terkunci): customer yang belum punya kode
 	 * mendapat kode & asal bergabung (sekali, tidak berubah), lalu ringkasan aktivitasnya diperbarui.
-	 * @param array $event via (LogBook | Analisis Kulit), tanggal, store_id (bisa NULL), kota_id (bila tanpa toko), ba_id, nilai (belanja)
+	 * @param array $event via (LogBook | Analisis Kulit | Jubelio), tanggal, store_id (bisa NULL), kota_id (bila tanpa toko), ba_id,
+	 *                     nilai (belanja). Jubelio (POS PDC) tidak mengubah toko terakhir — toko itu tidak terlihat oleh peran lapangan.
 	 */
 	public function record_activity($customer_id, array $event)
 	{
 		$kode = $this->db->select('kode')->get_where('customers', array('id' => (int) $customer_id))->row('kode');
 		if ( ! $kode) $this->_join($customer_id, $event);
 		$this->db->set('terakhir_datang', 'GREATEST(COALESCE(terakhir_datang, '.$this->db->escape($event['tanggal']).'), '.$this->db->escape($event['tanggal']).')', FALSE);
-		if ($event['store_id']) $this->db->set('terakhir_store_id', (int) $event['store_id'])->set('terakhir_kota_id', '(SELECT kota_id FROM stores WHERE id = '.(int) $event['store_id'].')', FALSE);
-		if ($event['via'] === 'LogBook') $this->db->set('kunjungan', 'kunjungan + 1', FALSE)->set('total_belanja', 'total_belanja + '.(int) round($event['nilai']), FALSE);
+		$store = (int) $event['store_id'];
+		if ($store && $event['via'] !== 'Jubelio'){
+			$this->db->set('terakhir_store_id', $store)
+				->set('terakhir_kota_id', '(SELECT kota_id FROM stores WHERE id = '.$store.')', FALSE);
+		}
+		if (in_array($event['via'], self::COUNTED_VIA, TRUE)){
+			$this->db->set('kunjungan', 'kunjungan + 1', FALSE)
+				->set('total_belanja', 'total_belanja + '.(int) round($event['nilai']), FALSE);
+		}
 		$this->db->where('id', (int) $customer_id)->update('customers');
 		$this->_record_store($customer_id, $event);
 	}
 
-	/** Ringkasan per toko yang pernah didatangi (migrasi 034): kunjungan & belanja dari LogBook; analisis kulit hanya tanggal datang */
+	/** Ringkasan per toko yang pernah didatangi (migrasi 034): kunjungan & belanja dari LogBook / POS Jubelio; analisis kulit: tanggal */
 	protected function _record_store($customer_id, array $event)
 	{
 		if ( ! $event['store_id']) return;
-		$logbook = $event['via'] === 'LogBook';
+		$logbook = in_array($event['via'], self::COUNTED_VIA, TRUE);
 		$this->db->query('INSERT INTO customer_toko (customer_id, store_id, kota_id, kunjungan, total_belanja, pertama_datang, terakhir_datang)
 			SELECT ?, id, kota_id, ?, ?, ?, ? FROM stores WHERE id = ? ON DUPLICATE KEY UPDATE kunjungan = kunjungan + VALUES(kunjungan), total_belanja = total_belanja + VALUES(total_belanja),
 			pertama_datang = LEAST(pertama_datang, VALUES(pertama_datang)), terakhir_datang = GREATEST(terakhir_datang, VALUES(terakhir_datang))',
@@ -166,11 +203,13 @@ class Customer_model extends MY_Model {
 		));
 	}
 
-	/** @return array prefix (KOTA-KODETOKO atau KOTA-UMUM), kota_id */
+	/** @return array prefix (KOTA-KODETOKO, KOTA-UMUM, atau SDA-PDC untuk toko Primaderma Center), kota_id */
 	protected function _place($store_id, $kota_id)
 	{
-		$store = $store_id ? $this->db->select('kode, kota_id')->get_where('stores', array('id' => (int) $store_id))->row_array() : NULL;
+		$this->db->select('kode, kota_id, unit');
+		$store = $store_id ? $this->db->get_where('stores', array('id' => (int) $store_id))->row_array() : NULL;
 		$kota  = $store ? (int) $store['kota_id'] : (int) $kota_id;
+		if ($store && $store['unit'] === self::UNIT_PDC) return array('prefix' => self::PDC_CODE_PREFIX, 'kota_id' => $kota);
 		$city  = $kota ? $this->db->select('kode_kota')->get_where('cities', array('id' => $kota))->row('kode_kota') : NULL;
 		return array('prefix' => self::code_part($city, 'PF').'-'.($store ? self::code_part($store['kode'], 'TOKO') : 'UMUM'), 'kota_id' => $kota);
 	}
@@ -210,17 +249,26 @@ class Customer_model extends MY_Model {
 	/** customer_id => jumlah toko yang pernah didatangi, hanya untuk baris yang tampil */
 	protected function _store_counts(array $ids)
 	{
-		$rows = $this->db->select('customer_id, COUNT(*) AS n', FALSE)->where_in('customer_id', array_map('intval', $ids))->group_by('customer_id')->get('customer_toko')->result_array();
-		return array_column($rows, 'n', 'customer_id');
+		$this->db->select('ct.customer_id, COUNT(*) AS n', FALSE)->from('customer_toko ct')->join('stores s', 's.id = ct.store_id');
+		$this->_visible_stores()->where_in('ct.customer_id', array_map('intval', $ids))->group_by('ct.customer_id');
+		return array_column($this->db->get()->result_array(), 'n', 'customer_id');
+	}
+
+	/** Peran lapangan tidak melihat toko Primaderma Center di riwayat toko customer (alias s) */
+	protected function _visible_stores()
+	{
+		return self::pdc_visible() ? $this->db : $this->db->where('s.unit', self::UNIT_FIELD);
 	}
 
 	/** customer_id => "Toko A (Kota); Toko B (Kota)" — untuk ekspor, kunjungan terbanyak dulu */
 	public function store_names(array $ids)
 	{
 		if ( ! $ids) return array();
-		$rows = $this->db->select("ct.customer_id, GROUP_CONCAT(CONCAT(s.nama_toko, ' (', k.nama_kota, ')') ORDER BY ct.kunjungan DESC, ct.terakhir_datang DESC SEPARATOR '; ') AS toko", FALSE)
-			->from('customer_toko ct')->join('stores s', 's.id = ct.store_id')->join('cities k', 'k.id = ct.kota_id')
-			->where_in('ct.customer_id', array_map('intval', $ids))->group_by('ct.customer_id')->get()->result_array();
+		$order = 'ORDER BY ct.kunjungan DESC, ct.terakhir_datang DESC';
+		$this->db->select("ct.customer_id, GROUP_CONCAT(CONCAT(s.nama_toko, ' (', k.nama_kota, ')') $order SEPARATOR '; ') AS toko", FALSE)
+			->from('customer_toko ct')->join('stores s', 's.id = ct.store_id')->join('cities k', 'k.id = ct.kota_id');
+		$this->_visible_stores()->where_in('ct.customer_id', array_map('intval', $ids))->group_by('ct.customer_id');
+		$rows = $this->db->get()->result_array();
 		return array_column($rows, 'toko', 'customer_id');
 	}
 
@@ -262,6 +310,7 @@ class Customer_model extends MY_Model {
 	protected function _list_query(array $f)
 	{
 		$this->db->from('customers c');
+		if ( ! self::pdc_visible()) $this->db->where(self::FIELD_VISIBLE_SQL, NULL, FALSE);
 		$this->_filter_place($f);
 		if ( ! empty($f['dari'])) $this->db->where('c.bergabung_pada >=', $f['dari']);
 		if ( ! empty($f['sampai'])) $this->db->where('c.bergabung_pada <=', $f['sampai']);
@@ -309,6 +358,7 @@ class Customer_model extends MY_Model {
 	public function find($id)
 	{
 		$this->_display_query();
+		if ( ! self::pdc_visible()) $this->db->where(self::FIELD_VISIBLE_SQL, NULL, FALSE);
 		$c = $this->db->where('c.id', (int) $id)->get()->row_array();
 		return $c ? $c + array('status' => self::status_of($c), 'umur' => self::age($c['tanggal_lahir']), 'wilayah' => $this->_area_label($c['kecamatan_kode'])) : NULL;
 	}
@@ -331,8 +381,10 @@ class Customer_model extends MY_Model {
 	/** Toko yang pernah didatangi (LogBook / analisis kulit), kunjungan terbanyak dulu */
 	public function stores_of($customer_id)
 	{
-		return $this->db->select('ct.*, s.nama_toko, k.nama_kota')->from('customer_toko ct')->join('stores s', 's.id = ct.store_id')->join('cities k', 'k.id = ct.kota_id')
-			->where('ct.customer_id', (int) $customer_id)->order_by('ct.kunjungan DESC, ct.terakhir_datang DESC')->get()->result_array();
+		$this->db->select('ct.*, s.nama_toko, k.nama_kota')->from('customer_toko ct')->join('stores s', 's.id = ct.store_id')
+			->join('cities k', 'k.id = ct.kota_id');
+		$this->_visible_stores()->where('ct.customer_id', (int) $customer_id)->order_by('ct.kunjungan DESC, ct.terakhir_datang DESC');
+		return $this->db->get()->result_array();
 	}
 
 	/** Data dasar untuk mengisi form analisis kulit otomatis (tanpa riwayat belanja) */
