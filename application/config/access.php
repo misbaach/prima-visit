@@ -7,6 +7,10 @@ $config['roles'] = array(
 	'tl'             => array('id' => 2, 'nama_role' => 'Team Leader', 'deskripsi' => 'Mengunjungi toko dan memantau kinerja BA di wilayahnya'),
 	'admin'          => array('id' => 3, 'nama_role' => 'Admin', 'deskripsi' => 'Mengelola data master, akun, dan permission'),
 	'manager_retail' => array('id' => 5, 'nama_role' => 'Manager Retail', 'deskripsi' => 'Memvalidasi surat permohonan, memantau kunjungan TL & BA di kota tanpa TL, dan mengelola kota, retailer, toko'),
+	// Primaderma Center (migrasi 068, docs/RANCANGAN-PDC.md): unit terpisah, tidak melihat data toko lapangan
+	'ba_pdc'         => array('id' => 6, 'nama_role' => 'BA PDC', 'deskripsi' => 'Beauty Advisor Primaderma Center: melayani pelanggan toko PDC'),
+	'supervisor_pdc' => array('id' => 7, 'nama_role' => 'Supervisor PDC', 'deskripsi' => 'Kepala toko Primaderma Center: memantau tim & penjualan PDC'),
+	'admin_pdc'      => array('id' => 8, 'nama_role' => 'Admin PDC', 'deskripsi' => 'Pengelola modul Primaderma Center: template WhatsApp, aturan otomatis, sinkron Jubelio, ekspor'),
 );
 
 $config['permissions'] = array(
@@ -46,6 +50,7 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'analisis_kulit.delete', 'nama_fitur' => 'Hapus hasil analisis kulit', 'modul' => 'Analisis Kulit'),
 	array('kode_fitur' => 'customer.view',       'nama_fitur' => 'Lihat data customer',                 'modul' => 'Customer'),
 	array('kode_fitur' => 'customer.edit',       'nama_fitur' => 'Ubah data customer (nama, no HP, gender, tanggal lahir, alamat)', 'modul' => 'Customer'),
+	array('kode_fitur' => 'pdc.toko',            'nama_fitur' => 'Kelola toko Primaderma Center',       'modul' => 'Primaderma Center'),   // Admin (068)
 );
 
 $config['role_permissions'] = array(
@@ -60,4 +65,8 @@ $config['role_permissions'] = array(
 	'manager_retail' => array('permohonan.approve_mr', 'kunjungan_tl.view', 'master.kota', 'master.toko', 'wilayah.nasional',
 	                          'target.manage', 'performa.view', 'logbook.view_all', 'customer.view', 'absensi_pabrik.view',
 	                          'jadwal_pabrik.view', 'penugasan.ba', 'stok.verifikasi_selisih'),
+	// Primaderma Center (migrasi 068): izin fitur PDC ditambahkan per tahap (docs/RANCANGAN-PDC.md); tanpa izin lapangan
+	'ba_pdc'         => array(),
+	'supervisor_pdc' => array(),
+	'admin_pdc'      => array(),
 );

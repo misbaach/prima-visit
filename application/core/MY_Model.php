@@ -15,6 +15,10 @@ class MY_Model extends CI_Model {
 	const SQL_TESTER_COUNT    = 'COALESCE(SUM(l.tester), 0)';
 	const SQL_BUYING_LOGBOOKS = 'COALESCE(SUM(l.membeli), 0)';
 
+	/** stores.unit (migrasi 068): toko retail lapangan vs Primaderma Center — daftar toko lapangan hanya UNIT_FIELD */
+	const UNIT_FIELD = 'lapangan';
+	const UNIT_PDC   = 'pdc';
+
 	/** @var int[]|NULL */
 	protected static $wilayah = NULL;
 
