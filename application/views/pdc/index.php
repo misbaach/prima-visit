@@ -2,12 +2,13 @@
 /**
  * Primaderma Center (migrasi 068, docs/RANCANGAN-PDC.md). Variabel: $store (Pdc_model::store | NULL), $team (Pdc_model::team),
  * $can_manage (Admin, pdc.toko) + $cities, $retailers untuk form toko. Akun berperan PDC melihat halaman ini sebagai Dashboard.
+ * $jubelio (Jubelio_sync_model::status, migrasi 069) + $can_sync (izin pdc.sync: tombol Sinkron Jubelio sekarang).
  */
 $val = function ($key) use ($store) { return $store ? html_escape((string) $store[$key]) : ''; };
 $sel = function ($key, $id) use ($store) { return $store && (int) $store[$key] === (int) $id ? ' selected' : ''; };
 ?>
 
-<?= page_header('Primaderma Center', 'Toko & tim Primaderma Center (PDC). Pelanggan, follow up WhatsApp, dan penjualan dari Jubelio menyusul bertahap.') ?>
+<?= page_header('Primaderma Center', 'Toko, tim, dan penjualan POS Primaderma Center (PDC) dari Jubelio. Pelanggan & follow up WhatsApp menyusul bertahap.') ?>
 
 <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
 <section class="<?= UI_CARD ?>" aria-labelledby="pdc-store-title" data-pdc-store>
@@ -90,5 +91,43 @@ $sel = function ($key, $id) use ($store) { return $store && (int) $store[$key] =
 		<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600">Akun PDC dibuat di <a class="<?= UI_LINK ?>" href="<?= site_url('pengguna') ?>">Pengguna &amp; Role</a>.
 			Peran PDC tidak melihat data toko lapangan, dan peran lapangan tidak melihat data PDC.</p>
 	<?php endif; ?>
+</section>
+
+<?php $jb = $jubelio; $last = $jb['runs'] ? $jb['runs'][0] : NULL;
+$history = $jb['riwayat'] === NULL ? 'Belum mulai'
+	: ($jb['riwayat'] <= $jb['mulai'].' 00:00:00' ? 'Lengkap sejak '.tanggal_indo($jb['mulai'], 'short') : 'Sampai '.tanggal_indo(substr($jb['riwayat'], 0, 10), 'short')); ?>
+<section class="<?= UI_CARD ?> xl:col-span-2" aria-labelledby="pdc-jubelio-title" data-pdc-jubelio>
+	<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line-200 px-5 py-4">
+		<h2 id="pdc-jubelio-title" class="flex items-center gap-2 text-base font-semibold text-ink-900"><?= icon('refresh', 'h-5 w-5 text-ink-500') ?> Penjualan POS dari Jubelio</h2>
+		<?php if ($can_sync): ?>
+			<form action="<?= site_url('pdc/sinkron') ?>" data-ajax-form data-reset="false" novalidate data-pdc-sync-form>
+				<button type="submit" class="<?= UI_BTN ?>"><?= icon('refresh', 'h-4 w-4') ?> Sinkron Jubelio sekarang</button>
+			</form>
+		<?php endif; ?>
+	</div>
+	<?php if ( ! $jb['akun']): ?>
+		<p class="border-b border-line-200 px-5 py-3 text-sm text-ink-700" data-pdc-jubelio-noaccount>Akun Jubelio belum diisi di server
+			(<code>application/config/jubelio.local.php</code>) — sinkron belum bisa berjalan.</p>
+	<?php endif; ?>
+	<dl class="grid grid-cols-2 gap-4 px-5 py-4 text-sm lg:grid-cols-4">
+		<div><dt class="text-xs text-ink-600">Order POS tersimpan</dt><dd class="font-semibold text-ink-900" data-pdc-jubelio-orders><?= angka($jb['order']) ?></dd></div>
+		<div><dt class="text-xs text-ink-600">Customer baru dari Jubelio</dt><dd class="font-semibold text-ink-900" data-pdc-jubelio-customers><?= angka($jb['customer']) ?></dd></div>
+		<div><dt class="text-xs text-ink-600">Transaksi terakhir</dt><dd class="font-semibold text-ink-900"><?= $jb['terakhir'] ? tanggal_indo($jb['terakhir'], 'short').' '.date('H.i', strtotime($jb['terakhir'])) : '—' ?></dd></div>
+		<div><dt class="text-xs text-ink-600">Riwayat lama</dt><dd class="font-semibold text-ink-900" data-pdc-jubelio-history><?= $history ?></dd></div>
+	</dl>
+	<div class="border-t border-line-200 px-5 py-3 text-sm" data-pdc-jubelio-last>
+		<?php if ($last): ?>
+			<div class="flex flex-wrap items-center gap-2">
+				<span data-pdc-jubelio-status="<?= $last['status'] ?>"><?= status_badge($last['status'] === 'gagal' ? 'Gagal' : 'Berhasil') ?></span>
+				<span class="text-xs text-ink-600"><?= tanggal_indo($last['selesai']).' '.date('H.i', strtotime($last['selesai'])).' ('.waktu_lalu($last['selesai']).')' ?></span>
+			</div>
+			<p class="mt-1 text-ink-700" data-pdc-jubelio-summary><?= html_escape($last['ringkasan']) ?></p>
+		<?php else: ?>
+			<p class="text-ink-600">Belum pernah sinkron.</p>
+		<?php endif; ?>
+	</div>
+	<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600">Hanya transaksi kasir <?= html_escape($jb['kanal']) ?>; order marketplace tidak ditarik.
+		Customer baru dibuat dari nomor HP pembeli yang valid (kode SDA-PDC-…); customer yang sudah ada hanya dilengkapi kolom yang kosong.
+		Berjalan otomatis setiap jam lewat Cron cPanel.</p>
 </section>
 </div>

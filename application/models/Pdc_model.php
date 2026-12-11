@@ -12,9 +12,11 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class Pdc_model extends MY_Model {
 
 	/** @return array store (toko PDC | NULL), team (akun PDC) */
+	/** @return array store, team, jubelio (status sinkron penjualan POS, migrasi 069) */
 	public function overview()
 	{
-		return array('store' => $this->store(), 'team' => $this->team());
+		$this->load->model('jubelio_sync_model');
+		return array('store' => $this->store(), 'team' => $this->team(), 'jubelio' => $this->jubelio_sync_model->status());
 	}
 
 	/** @return array|NULL toko PDC + nama kota & retailer */
