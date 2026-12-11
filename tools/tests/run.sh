@@ -37,6 +37,10 @@ export PF_TEST_DB="$DB" PF_TEST_DB_USER="$DB_USER" PF_TEST_DB_PASS="$DB_PASS" PF
 export PF_EXPORT_STRICT=1
 # PF_UFI_API_BASE: API data pabrik dibaca dari berkas tiruan (fixtures/ufi/<endpoint>.json) — uji tidak pernah memanggil API sungguhan
 export PF_UFI_API_BASE="file://$(cd "$TESTS/fixtures/ufi" && pwd -W)/"
+# Jubelio: akun dibaca dari berkas yang tidak ada (tidak pernah jubelio.local.php sungguhan) & API dari berkas tiruan yang ditulis
+# suite e2e (tools/tests/.storage/jubelio/<path>.json) — uji tidak pernah memanggil Jubelio
+mkdir -p "$STORAGE/jubelio"
+export PF_JUBELIO_LOCAL="$STORAGE/jubelio.local.php" PF_JUBELIO_BASE="file://$(cd "$STORAGE/jubelio" && pwd -W)/"
 export PF_TEST_URL="http://127.0.0.1:$PORT" PF_TEST_URL_PLAIN="http://127.0.0.1:$PORT_PLAIN"
 
 die() { echo "GAGAL: $*" >&2; exit 2; }

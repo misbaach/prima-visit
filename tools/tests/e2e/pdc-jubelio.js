@@ -1,0 +1,157 @@
+// Sinkron penjualan POS Primaderma Center dari Jubelio (migrasi 069, docs/RANCANGAN-PDC.md §4). API dibaca dari berkas
+// tiruan yang ditulis suite ini ke tools/tests/.storage/jubelio/ (PF_JUBELIO_BASE di run.sh) — tidak pernah memanggil Jubelio.
+// Keputusan 11 Des 2026: hanya kanal JUBELIO-POS, customer hanya pembeli bernomor valid (08…), 1 nomor = 1 customer, nomor
+// tersamar bukan customer, customer lama hanya diisi kolom kosong, nama HURUF BESAR, transaksi menambah kunjungan & belanja,
+// kode customer baru SDA-PDC-…; TL & MR tidak melihat customer yang hanya ada di PDC.
+const fs = require('fs');
+const env = require('../lib/env');
+const B = env.BASE + '/index.php';
+const sql = env.sql;
+let failures = 0;
+const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failures++; };
+
+const DIR = env.STORAGE + 'jubelio/';
+const put = (name, data) => fs.writeFileSync(DIR + name + '.json', JSON.stringify(data));
+/** Waktu ISO UTC `days` hari lalu pukul `hour` WIB */
+const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 86400000); d.setUTCHours(hour - 7, 0, 0, 0); return d.toISOString(); };
+const ANI = '081270000001', TIGA = '081270000007';
+
+(async () => {
+  fs.mkdirSync(DIR, { recursive: true });
+  for (const f of fs.readdirSync(DIR)) fs.unlinkSync(DIR + f);
+  const PRODUCT = sql("SELECT kode_barang FROM products WHERE kode_barang <> '' ORDER BY id LIMIT 1");
+  const [LAMA, LAMA_HP, LAMA_KODE, LAMA_NAMA, LAMA_N, LAMA_RP] = sql(`SELECT id, no_hp, kode, nama_customer, kunjungan, total_belanja FROM customers
+    WHERE kode IS NOT NULL AND no_hp REGEXP '^08[0-9]{8,11}$' ORDER BY id LIMIT 1`).split('\t');
+  sql(`UPDATE customers SET gender = NULL WHERE id = ${LAMA}`);
+
+  // ---------------------------------------------------------------- data Jubelio tiruan
+  const orders = [];
+  function order(id, days, detail, channel = 'JUBELIO-POS', modified = null) {
+    const row = { salesorder_id: id, salesorder_no: 'SO-' + id, channel_name: channel, store_name: channel, transaction_date: ago(days),
+      last_modified: modified || ago(days, 11), internal_status: 'COMPLETED' };
+    orders.push(row);
+    if (detail) put('sales_orders_' + id, Object.assign({ salesorder_id: id, salesorder_no: 'SO-' + id, transaction_date: row.transaction_date,
+      last_modified: row.last_modified, items: [] }, detail));
+  }
+  const item = (amount, qty = 1) => ({ item_code: PRODUCT, item_name: 'Produk uji', qty: 0, qty_in_base: qty, price: amount / qty, disc_amount: 0, amount });
+  order(9001, 1, { contact_id: 501, customer_name: 'ani  pdc', customer_phone: '+62 812-7000-0001', grand_total: 150000, items: [item(150000, 2)] });
+  order(9002, 2, { contact_id: 501, customer_name: 'Ani Pdc', customer_phone: '6281270000001', grand_total: 50000, items: [item(50000)] });
+  order(9003, 1, { contact_id: 503, customer_name: 'Pembeli Tersamar', customer_phone: '62812****0003', grand_total: 70000 });
+  order(9004, 1, null, 'SHOPEE');   // marketplace: detail tidak pernah dibaca (berkasnya tidak ada → sinkron gagal bila dibaca)
+  order(9005, 2, { contact_id: 505, customer_name: 'dari kontak', grand_total: 40000 });
+  order(9006, 1, { contact_id: 506, customer_name: 'Nama Lain Jubelio', grand_total: 25000 });
+  order(9007, 20, { contact_id: 507, customer_name: 'Riwayat Tiga', customer_phone: TIGA, grand_total: 30000 });
+  const list = () => put('sales_orders_completed', { data: orders, totalCount: orders.length });
+  list();
+  put('contacts_501', { contact_id: 501, contact_name: 'ANI PDC', mobile: '6281270000001' });
+  put('contacts_503', { contact_id: 503, contact_name: 'Pembeli Tersamar', mobile: '62812****0003', phone: '' });
+  put('contacts_505', { contact_id: 505, contact_name: 'dari kontak', mobile: '6285770000005', b_sex: 'P', b_birthday: '1995-03-04T00:00:00.000Z' });
+  put('contacts_506', { contact_id: 506, contact_name: 'Nama Lain Jubelio', mobile: '62' + LAMA_HP.slice(1), b_sex: 'L' });
+
+  // ---------------------------------------------------------------- tanpa toko PDC: gagal & tercatat
+  let out = env.cron('jubelio');
+  ok(/GAGAL sinkron Jubelio: Toko Primaderma Center belum dibuat/.test(out) && sql('SELECT status FROM jubelio_sync_runs ORDER BY id DESC LIMIT 1') === 'gagal',
+    'Tanpa toko PDC: sinkron gagal & tercatat — ' + out.trim().split('\n').pop());
+
+  const browser = await env.launch();
+  const errors = [];
+  async function login(email) {
+    const p = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+    p.on('pageerror', e => errors.push(email + ' ' + p.url() + ': ' + e.message));
+    await p.goto(B + '/login'); await p.fill('#email', email); await p.fill('#password', 'Primaderma123');
+    await p.click('button[type=submit]'); await env.afterLogin(p);
+    return p;
+  }
+  const rina = await login('rina.admin@primaderma.id');
+  const KOTA = sql('SELECT id FROM cities ORDER BY id LIMIT 1');
+  let r = await env.api(rina, 'pdc/simpan_toko', { nama_toko: 'Primaderma Center', kode: 'PDC', kota_id: KOTA,
+    retailer_id: sql('SELECT id FROM retailers ORDER BY id LIMIT 1') });
+  const PDC = sql("SELECT id FROM stores WHERE unit = 'pdc'");
+  ok(r.ok && PDC !== '', 'Admin membuat toko PDC');
+
+  // ---------------------------------------------------------------- sinkron pertama (Cron)
+  out = env.cron('jubelio');
+  ok(/Order POS baru 6, diperbarui 0, customer baru 3, tanpa nomor HP valid 1\./.test(out), 'Sinkron 1: 6 order POS, 3 customer baru, 1 tanpa nomor — '
+    + out.trim().split('\n').pop());
+  ok(sql('SELECT GROUP_CONCAT(salesorder_id ORDER BY salesorder_id) FROM jubelio_orders') === '9001,9002,9003,9005,9006,9007',
+    'Order marketplace (SHOPEE) tidak ditarik; order 20 hari lalu ikut lewat riwayat bertahap');
+  const ani = sql(`SELECT CONCAT_WS('|', id, kode, nama_customer, kunjungan, total_belanja, bergabung_via, bergabung_pada, IFNULL(terakhir_store_id, '-'))
+    FROM customers WHERE no_hp = '${ANI}'`).split('|');
+  ok(/^SDA-PDC-\d{6}$/.test(ani[1]), 'Kode customer PDC berawalan SDA-PDC (bukan dari kode kota) — ' + ani[1]);
+  ok(ani[2] === 'ANI PDC' && ani[3] === '2' && ani[4] === '200000' && ani[5] === 'Jubelio',
+    '1 nomor = 1 customer: dua order → kunjungan 2, belanja 200.000, nama HURUF BESAR, bergabung via Jubelio');
+  ok(ani[6] === sql('SELECT DATE(tanggal) FROM jubelio_orders WHERE salesorder_id = 9002') && ani[7] === '-',
+    'Tanggal bergabung = transaksi POS pertama; toko terakhir tidak diisi toko PDC');
+  ok(sql(`SELECT CONCAT_WS('|', kunjungan, total_belanja) FROM customer_toko WHERE customer_id = ${ani[0]} AND store_id = ${PDC}`) === '2|200000',
+    'Ringkasan customer per toko PDC tercatat');
+  ok(sql("SELECT CONCAT_WS('|', qty, jumlah, product_id IS NOT NULL) FROM jubelio_order_items WHERE salesorder_id = 9001") === '2.00|150000|1',
+    'Barang order: jumlah dari qty_in_base, produk dicocokkan lewat kode barang');
+  ok(sql('SELECT IFNULL(customer_id, 0) FROM jubelio_orders WHERE salesorder_id = 9003') === '0'
+    && sql("SELECT COUNT(*) FROM customers WHERE no_hp LIKE '%0003'") === '0', 'Nomor tersamar marketplace bukan customer');
+  ok(sql("SELECT CONCAT_WS('|', nama_customer, gender, tanggal_lahir) FROM customers WHERE no_hp = '085770000005'") === 'DARI KONTAK|Perempuan|1995-03-04',
+    'Order tanpa nomor: nomor, gender, tanggal lahir dari kontak Jubelio');
+  ok(sql(`SELECT CONCAT_WS('|', kode, nama_customer, IFNULL(gender, '-'), kunjungan, total_belanja) FROM customers WHERE id = ${LAMA}`)
+    === [LAMA_KODE, LAMA_NAMA, 'Laki-laki', +LAMA_N + 1, +LAMA_RP + 25000].join('|'),
+    'Customer lapangan yang sama nomornya: kode & nama tetap, hanya kolom kosong (gender) diisi, transaksi POS ditambahkan');
+
+  // ---------------------------------------------------------------- sinkron ulang: idempoten, riwayat berlanjut, order berubah
+  order(9008, 60, { contact_id: 501, customer_name: 'Ani', customer_phone: ANI, grand_total: 10000 });
+  list();
+  out = env.cron('jubelio');
+  ok(/Order POS baru 1, diperbarui 0, customer baru 0/.test(out) && sql(`SELECT CONCAT_WS('|', kunjungan, total_belanja) FROM customers WHERE id = ${ani[0]}`) === '3|210000',
+    'Sinkron 2: order lama tidak dihitung dua kali; riwayat 60 hari lalu ikut di potongan berikutnya');
+  ok(sql(`SELECT bergabung_pada FROM customers WHERE id = ${ani[0]}`) === sql('SELECT DATE(tanggal) FROM jubelio_orders WHERE salesorder_id = 9008'),
+    'Tanggal bergabung mundur ke transaksi yang lebih lama');
+  const o1 = orders.find(o => o.salesorder_id === 9001);
+  o1.last_modified = ago(1, 15);
+  put('sales_orders_9001', { salesorder_id: 9001, contact_id: 501, customer_name: 'Ani', customer_phone: ANI, transaction_date: o1.transaction_date,
+    last_modified: o1.last_modified, grand_total: 180000, items: [item(180000, 3)] });
+  list();
+  out = env.cron('jubelio');
+  ok(/Order POS baru 0, diperbarui 1/.test(out) && sql(`SELECT CONCAT_WS('|', kunjungan, total_belanja) FROM customers WHERE id = ${ani[0]}`) === '3|240000'
+    && sql(`SELECT total_belanja FROM customer_toko WHERE customer_id = ${ani[0]} AND store_id = ${PDC}`) === '240000',
+    'Order yang berubah di Jubelio: belanja disesuaikan selisihnya, kunjungan tetap');
+
+  // ---------------------------------------------------------------- cek API hanya-baca
+  out = env.cron('jubelio_cek');
+  ok(/Login berhasil/.test(out) && /customer_phone valid/.test(out) && /Kolom kontak:/.test(out) && /JUBELIO-POS \d/.test(out),
+    'Cek API: login, kanal, kolom order & kontak dilaporkan');
+  ok(!/ANI PDC|0812|6281|Nama Lain/i.test(out), 'Cek API tidak menampilkan nama atau nomor pelanggan');
+
+  // ---------------------------------------------------------------- customer PDC hanya untuk Admin
+  const sinta = await login('sinta.mr@primaderma.id');
+  const bayu = await login('bayu.tl@primaderma.id');
+  const seen = async (p, url) => { const res = await p.goto(B + url); return { status: res.status(), html: await p.content() }; };
+  const row = async (p, url) => { await p.goto(B + url); return p.locator(`[data-customer-row="${ani[0]}"]`).count(); };
+  ok(await row(rina, '/customer?q=' + ANI) === 1, 'Admin: customer PDC tampil di Data Customer');
+  for (const [p, who] of [[sinta, 'MR'], [bayu, 'TL']]) {
+    ok(await row(p, '/customer?q=' + ANI) === 0 && await row(p, '/customer') === 0 && !(await p.content()).includes('ANI PDC'),
+      who + ': customer yang hanya ada di PDC tidak tampil di Data Customer');
+    ok((await seen(p, '/customer/lihat/' + ani[0])).status === 404, who + ': halaman customer PDC → 404');
+  }
+  const lama = await seen(sinta, '/customer/lihat/' + LAMA);
+  ok(lama.status === 200 && !lama.html.includes('PRIMADERMA CENTER') && (await seen(rina, '/customer/lihat/' + LAMA)).html.includes('PRIMADERMA CENTER'),
+    'Customer lapangan yang juga belanja di PDC: MR tidak melihat toko PDC di riwayat toko, Admin melihat');
+
+  // ---------------------------------------------------------------- kartu status & tombol sinkron
+  const mk = (email, role) => sql(`INSERT INTO users (nama_lengkap, email, kata_sandi, role_id, kota_id, status_aktif, wajib_ganti_sandi, dibuat_pada)
+    SELECT 'UJI ${role}', '${email}', kata_sandi, (SELECT id FROM roles WHERE kode = '${role}'), ${KOTA}, 1, 0, NOW() FROM users WHERE email = 'rina.admin@primaderma.id'`);
+  mk('admin.pdc@primaderma.id', 'admin_pdc'); mk('ba.pdc@primaderma.id', 'ba_pdc');
+  ok(sql("SELECT GROUP_CONCAT(r.kode ORDER BY r.kode) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id WHERE p.kode_fitur = 'pdc.sync'") === 'admin,admin_pdc',
+    'Izin pdc.sync: Admin & Admin PDC');
+  await rina.goto(B + '/pdc');
+  ok(await rina.locator('[data-pdc-jubelio-orders]').innerText() === '7' && await rina.locator('[data-pdc-sync-form]').count() === 1
+    && await rina.locator('[data-pdc-jubelio-status="berhasil"]').count() === 1, 'Admin: kartu Jubelio (7 order, sinkron terakhir berhasil) + tombol');
+  const apdc = await login('admin.pdc@primaderma.id');
+  ok(await apdc.locator('[data-pdc-sync-form]').count() === 1, 'Admin PDC: tombol Sinkron Jubelio di Dashboard');
+  r = await env.api(apdc, 'pdc/sinkron', {});
+  ok(r.ok && /Sinkron Jubelio selesai\. Order POS baru 0, diperbarui 0/.test(r.message), 'Admin PDC: Sinkron sekarang — ' + r.message);
+  const bpdc = await login('ba.pdc@primaderma.id');
+  r = await env.api(bpdc, 'pdc/sinkron', {});
+  ok(!r.ok && await bpdc.locator('[data-pdc-jubelio]').count() === 1 && await bpdc.locator('[data-pdc-sync-form]').count() === 0,
+    'BA PDC: melihat status, tanpa tombol, sinkron ditolak');
+
+  ok(errors.length === 0, 'Tanpa error JavaScript' + (errors.length ? ' — ' + errors.slice(0, 3).join(' | ') : ''));
+  await browser.close();
+  process.exit(failures ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
