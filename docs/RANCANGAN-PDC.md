@@ -1,7 +1,7 @@
 # Rancangan: Modul Primaderma Center (PDC) di Prima Field
 
-Status: **rancangan, belum dikerjakan** (11 Des 2026). Pengganti aplikasi **Prima 360** (dihentikan) — rujukan fitur
-asal: [RANGKUMAN-FITUR-UNTUK-PORTING.md](RANGKUMAN-FITUR-UNTUK-PORTING.md) (dokumen proyek lain; tautan `src/…` di dalamnya
+Status (11 Des 2026): **Tahap 1 selesai** (PR #81), **Tahap 2 sinkron Jubelio** dikerjakan (migrasi 069). Pengganti aplikasi **Prima 360** (dihentikan) — rujukan fitur
+asal: [referensi/prima-360/RANGKUMAN-FITUR-UNTUK-PORTING.md](referensi/prima-360/RANGKUMAN-FITUR-UNTUK-PORTING.md) (dokumen proyek lain; tautan `src/…` di dalamnya
 tidak ada di repo ini). Semua fitur ditulis ulang di CodeIgniter 3 + MySQL; tidak ada kode Prima 360 yang disalin.
 
 ## 1. Keputusan (11 Des 2026)
@@ -76,7 +76,14 @@ Pemetaan dari Prima 360 (izin baru berawalan `pdc.`; dikelola lewat menu **Permi
 Tidak ada: `wilayah.nasional`, izin lapangan apa pun (LogBook, stok, surat, target, kunjungan, jadwal pabrik).
 "Kinerja saya" untuk BA PDC termasuk `pdc.serve`.
 
-## 4. Sinkron Jubelio (rancangan Tahap 2)
+## 4. Sinkron Jubelio (Tahap 2 — dikerjakan, migrasi 069)
+
+> **Keputusan 11 Des 2026:** akun Jubelio berisi semua penjualan Primaderma (data lokal Agu 2025–Agu 2026: ±10.000 order
+> Shopee, ±1.900 Tokopedia, ±900 **JUBELIO-POS**). Yang ditarik **hanya JUBELIO-POS**; customer **hanya pembeli POS** bernomor
+> valid. Endpoint mengikuti proyek Laravel `database_customer_pdc` (login, `sales/orders/completed/`, `sales/orders/{id}`);
+> `contacts/{id}` dan parameter filter tanggal diperiksa lewat `cron jubelio_cek` sebelum dipakai. Tabel yang dibuat:
+> `jubelio_orders`, `jubelio_order_items`, `jubelio_contacts`, `jubelio_sync_runs`, `jubelio_cursors` (penjual & katalog
+> Jubelio menyusul di Tahap 5). Rincian operasional: `docs/OPERASIONAL.md` §5.
 
 Mengikuti pola sinkron pabrik (`Ufi_sync_model` + `Ufi_feed`, cron per jam, HTTPS lewat stream karena `curl_exec`
 diblokir hosting). Kredensial di `application/config/jubelio.local.php` (tidak di-commit, contoh `.example.php`).

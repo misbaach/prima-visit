@@ -31,7 +31,8 @@ class Dashboard extends MY_Controller {
 	{
 		$this->load->model('pdc_model');
 		$page = array('title' => 'Primaderma Center', 'active' => 'dashboard');
-		$this->render('pdc/index', $this->pdc_model->overview() + array('can_manage' => FALSE), $page);
+		$data = $this->pdc_model->overview() + array('can_manage' => FALSE, 'can_sync' => $this->can('pdc.sync'));
+		$this->render('pdc/index', $data, $page);
 	}
 
 	protected function _team_data(array $actions)

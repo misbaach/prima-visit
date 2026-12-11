@@ -24,7 +24,6 @@ class Migration_Primaderma_center extends CI_Migration {
 		$this->_add_permission($access['permissions']);
 	}
 
-	/** Toko PDC yang sudah dibuat menjadi toko lapangan biasa; gagal bila masih ada akun berperan PDC (ubah perannya dulu) */
 	/** Akun PDC dinonaktifkan & dijadikan BA (seperti migrasi 014), toko PDC dinonaktifkan agar tidak muncul sebagai toko lapangan */
 	public function down()
 	{

@@ -53,6 +53,7 @@ bash tools/tests/run.sh e2e smoke security   # hanya suite tertentu
 | `PHP_BIN`, `MYSQL_BIN`, `CHROME_PATH` | dicari otomatis di `C:\laragon\bin` / Chrome terpasang. Uji versi PHP lain: `PHP_BIN=/c/laragon/bin/php/php-8.3.36-Win32-vs16-x64/php.exe` |
 | `PF_BROWSER` | `chrome` (default), `edge`, `firefox`, atau `webkit` (mesin Safari). Firefox & WebKit memakai build Playwright: `npx playwright-core install firefox webkit`; bila unduhannya timeout, unduh zip dari `playwright.download.prss.microsoft.com` ke `%LOCALAPPDATA%\ms-playwright\<nama>-<revisi>\` lalu buat file `INSTALLATION_COMPLETE` |
 | `PF_TEST_TIMEOUT` | `300` detik per suite |
+| `PF_JUBELIO_BASE`, `PF_JUBELIO_LOCAL` | Selalu diatur `run.sh`: API Jubelio dibaca dari berkas tiruan di `.storage/jubelio/<path>.json` yang ditulis suite `pdc-jubelio.js`, akun dari berkas yang tidak ada — uji tidak pernah membaca `jubelio.local.php` atau memanggil Jubelio. |
 | `PF_UFI_API_BASE` | Selalu `file://…/fixtures/ufi/` di `run.sh`: sinkron data pabrik membaca berkas tiruan `<endpoint>.json`, tidak pernah memanggil API pabrik. Uji memakai folder lain lewat `env.ufiFixture('ufi-kosong')` dsb. |
 | `PF_EXPORT_STRICT` | Selalu `1` di `run.sh`: ekspor Excel gagal bila jumlah kolom suatu baris tidak sama dengan judulnya (`Exporter::_check_columns`). Di produksi tidak diset, sehingga ketidaksejajaran hanya dicatat ke log. |
 

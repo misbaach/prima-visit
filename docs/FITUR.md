@@ -457,3 +457,16 @@ Keputusan 11 Des 2026 (migrasi 068, rancangan lengkap [RANCANGAN-PDC.md](RANCANG
 - **Siapa melihat apa:** TL dan Manager Retail **tidak** melihat data PDC; hanya **Admin** yang melihat kedua unit.
 - **Sinkron karyawan pabrik** melewati akun PDC (dilaporkan "akun Primaderma Center tidak diubah") dan tidak menonaktifkannya walau emailnya tidak ada di data pabrik.
 - Rollback migrasi 068: akun PDC dinonaktifkan & dijadikan BA, toko PDC dinonaktifkan.
+
+### Penjualan POS dari Jubelio (migrasi 069, Tahap 2)
+
+- **Sumber:** hanya transaksi kasir **JUBELIO-POS** (order selesai); marketplace tidak ditarik. Cron per jam + tombol *Sinkron
+  Jubelio sekarang* (izin `pdc.sync`: Admin & Admin PDC); riwayat lama ditarik bertahap 31 hari per jalan sampai awal memakai
+  Jubelio. Rincian & pemasangan: [OPERASIONAL.md §5](OPERASIONAL.md).
+- **Customer** (aturan C1–C6): nomor dinormalisasi ke 08…, nomor tersamar/tidak valid bukan customer, 1 nomor = 1 customer,
+  customer lama hanya dilengkapi kolom kosong, nama HURUF BESAR, transaksi POS menambah kunjungan & belanja. Kode customer baru
+  **SDA-PDC-000001** dst. (tetap, tidak dari kode kota).
+- **Halaman Primaderma Center** (dan Dashboard akun PDC): kartu *Penjualan POS dari Jubelio* — jumlah order, customer baru,
+  transaksi terakhir, posisi riwayat, sinkron terakhir.
+- **Pemisahan:** customer yang hanya pernah ada di PDC tidak tampil untuk TL & Manager Retail; toko PDC tidak muncul di riwayat
+  toko customer mereka. Angka kunjungan/belanja customer yang belanja di dua unit masih gabungan (dipisah di Tahap 3).

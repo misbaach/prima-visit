@@ -8,6 +8,8 @@ application/config/database.migrate.local.php
 application/config/app.local.php
 # Kredensial SMTP (akun email cPanel) — contoh: application/config/email.local.example.php
 application/config/email.local.php
+# Akun Jubelio (sinkron penjualan POS Primaderma Center) — contoh: application/config/jubelio.local.example.php
+application/config/jubelio.local.php
 
 # Data yang ditulis aplikasi saat dipakai (berisi data pribadi):
 # unggahan (tanda tangan di uploads/signatures/), outbox email, sesi, log

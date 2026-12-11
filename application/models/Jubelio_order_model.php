@@ -1,0 +1,118 @@
+<?php
+
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+require_once APPPATH.'libraries/Jubelio_map.php';
+
+/**
+ * Penyimpan order POS Primaderma Center dari Jubelio (migrasi 069), dipanggil Jubelio_sync_model per order.
+ * Satu order = satu transaksi DB: customer (C1–C5 lewat Customer_model::save_from_jubelio), baris jubelio_orders,
+ * barangnya, dan ringkasan belanja customer (C6). Idempoten: sinkron ulang mengurangi hitungan lama (kolom dihitung)
+ * lalu menghitung ulang, sehingga kunjungan & belanja tidak pernah bertambah dua kali.
+ *
+ * @property Customer_model $customer_model
+ */
+class Jubelio_order_model extends MY_Model {
+
+	/** @return array|NULL toko Primaderma Center (id, kota_id) */
+	public function pdc_store()
+	{
+		$this->db->select('id, kota_id')->order_by('id')->limit(1);
+		return $this->db->get_where('stores', array('unit' => self::UNIT_PDC))->row_array() ?: NULL;
+	}
+
+	/** Order sudah tersimpan dengan waktu ubah Jubelio yang sama → tidak perlu membaca detailnya lagi */
+	public function unchanged($salesorder_id, $modified)
+	{
+		if ($modified === NULL) return FALSE;
+		$where = array('salesorder_id' => (int) $salesorder_id, 'diubah_jubelio' => $modified);
+		return (bool) $this->db->where($where)->count_all_results('jubelio_orders');
+	}
+
+	/** @return array|NULL kontak Jubelio yang sudah pernah diambil (nama, no_hp, diambil_pada) */
+	public function contact($contact_id)
+	{
+		$this->db->select('nama, no_hp, diambil_pada');
+		return $this->db->get_where('jubelio_contacts', array('contact_id' => (int) $contact_id))->row_array() ?: NULL;
+	}
+
+	/** Simpan kontak hasil API (no_hp NULL bila tersamar / tidak valid) agar tidak diambil ulang */
+	public function remember_contact($contact_id, array $c)
+	{
+		$nama = isset($c['nama_customer']) ? mb_substr($c['nama_customer'], 0, 150) : NULL;
+		$row  = array('contact_id' => (int) $contact_id, 'nama' => $nama, 'no_hp' => isset($c['no_hp']) ? $c['no_hp'] : NULL,
+			'diambil_pada' => date('Y-m-d H:i:s'));
+		$this->db->replace('jubelio_contacts', $row);
+	}
+
+	/**
+	 * @param array $detail detail order Jubelio; $buyer no_hp (bila valid), nama_customer, gender, tanggal_lahir; $store pdc_store()
+	 * @return array status (baru | diubah), customer (baru | lama | NULL bila tanpa nomor valid)
+	 */
+	public function save(array $detail, array $buyer, array $store)
+	{
+		return $this->_transaction(function () use ($detail, $buyer, $store) {
+			$order = Jubelio_map::order($detail) + array('store_id' => (int) $store['id'], 'disinkron_pada' => date('Y-m-d H:i:s'));
+			$this->db->where('salesorder_id', $order['salesorder_id']);
+			$old  = $this->_get_for_update('jubelio_orders');
+			$cust = isset($buyer['no_hp']) ? $this->_customer($buyer) : NULL;
+			$this->_store_order($order + array('customer_id' => $cust ? $cust['id'] : NULL), $old);
+			$this->_recount($order, $old, $cust ? $cust['id'] : NULL, $store);
+			$this->_store_items($order['salesorder_id'], Jubelio_map::items($detail));
+			return array('status' => $old ? 'diubah' : 'baru', 'customer' => $cust ? ($cust['baru'] ? 'baru' : 'lama') : NULL);
+		}, 'Gagal menyimpan order Jubelio.');
+	}
+
+	protected function _customer(array $buyer)
+	{
+		$this->load->model('customer_model');
+		$cust = $this->customer_model->save_from_jubelio($buyer);
+		if ( ! isset($buyer['contact_id'])) return $cust;
+		$this->db->where('contact_id', (int) $buyer['contact_id'])->update('jubelio_contacts', array('customer_id' => $cust['id']));
+		return $cust;
+	}
+
+	protected function _store_order(array $order, $old)
+	{
+		if ($old) return $this->db->where('salesorder_id', $order['salesorder_id'])->update('jubelio_orders', $order);
+		$this->db->insert('jubelio_orders', $order);
+	}
+
+	/** Hitungan lama dikurangi, lalu order dihitung lagi untuk customer sekarang (kunjungan +1, belanja + total, toko PDC) */
+	protected function _recount(array $order, $old, $customer_id, array $store)
+	{
+		if ($old && $old['customer_id']) $this->_uncount($old);
+		$counted = $customer_id ? $order['grand_total'] : 0;
+		$this->db->where('salesorder_id', $order['salesorder_id'])->update('jubelio_orders', array('dihitung' => $counted));
+		if ( ! $customer_id) return;
+		$tanggal = substr($order['tanggal'], 0, 10);
+		$event   = array('via' => 'Jubelio', 'tanggal' => $tanggal, 'store_id' => (int) $store['id'], 'kota_id' => (int) $store['kota_id'],
+			'ba_id' => NULL, 'nilai' => $order['grand_total']);
+		$this->customer_model->record_activity($customer_id, $event);
+		$this->db->query("UPDATE customers SET bergabung_pada = LEAST(bergabung_pada, ?) WHERE id = ? AND bergabung_via = 'Jubelio'",
+			array($tanggal, (int) $customer_id));   // riwayat ditarik mundur: tanggal bergabung = transaksi POS pertama
+	}
+
+	protected function _uncount(array $old)
+	{
+		$sql = 'SET kunjungan = GREATEST(CAST(kunjungan AS SIGNED) - 1, 0), total_belanja = GREATEST(total_belanja - ?, 0)';
+		$this->db->query('UPDATE customers '.$sql.' WHERE id = ?', array((int) $old['dihitung'], (int) $old['customer_id']));
+		$this->db->query('UPDATE customer_toko '.$sql.' WHERE customer_id = ? AND store_id = ?',
+			array((int) $old['dihitung'], (int) $old['customer_id'], (int) $old['store_id']));
+	}
+
+	/** Barang order diganti seluruhnya; produk Prima Field dicocokkan lewat kode barang */
+	protected function _store_items($salesorder_id, array $items)
+	{
+		$this->db->where('salesorder_id', (int) $salesorder_id)->delete('jubelio_order_items');
+		if ( ! $items) return;
+		$codes = array_filter(array_unique(array_column($items, 'kode_barang')), 'strlen');
+		$found = $codes ? $this->db->select('id, kode_barang')->where_in('kode_barang', $codes)->get('products')->result_array() : array();
+		$ids   = array_column($found, 'id', 'kode_barang');
+		$rows  = array_map(function ($i) use ($salesorder_id, $ids) {
+			$product = isset($ids[$i['kode_barang']]) ? (int) $ids[$i['kode_barang']] : NULL;
+			return $i + array('salesorder_id' => (int) $salesorder_id, 'product_id' => $product);
+		}, $items);
+		$this->db->insert_batch('jubelio_order_items', $rows);
+	}
+}
