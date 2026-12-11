@@ -14,7 +14,7 @@ class Store_ba_model extends MY_Model {
 
 	const REFRESH_SQL = "UPDATE stores s SET s.status_aktif = IF(COALESCE(s.aktif_pabrik, 1) = 1 AND EXISTS (SELECT 1 FROM store_ba sb
 		JOIN users u ON u.id = sb.user_id AND u.status_aktif = 1 JOIN roles r ON r.id = u.role_id AND r.kode = '".Role::BA."'
-		WHERE sb.store_id = s.id), 1, 0)";
+		WHERE sb.store_id = s.id), 1, 0) WHERE s.unit = '".MY_Model::UNIT_FIELD."'";   // toko PDC selalu aktif (migrasi 068)
 	/** judul kolom berkas impor (= templat penugasan-ba/templat) */
 	const COL_KODE = 'Kode Toko (pabrik)';
 	const COL_NAMA = 'Nama Toko';
@@ -50,7 +50,8 @@ class Store_ba_model extends MY_Model {
 				GROUP_CONCAT(u.id ORDER BY u.nama_lengkap) AS ba_ids,
 				GROUP_CONCAT($name ORDER BY u.nama_lengkap SEPARATOR ', ') AS ba", FALSE)
 			->from('stores s')->join('cities c', 'c.id = s.kota_id')
-			->join('store_ba sb', 'sb.store_id = s.id', 'left')->join('users u', 'u.id = sb.user_id', 'left');
+			->join('store_ba sb', 'sb.store_id = s.id', 'left')->join('users u', 'u.id = sb.user_id', 'left')
+			->where('s.unit', self::UNIT_FIELD);
 		$this->where_kota('s.kota_id');
 		return $this->db->group_by('s.id, c.nama_kota')->order_by('c.nama_kota, s.nama_toko')->get()->result_array();
 	}
@@ -119,7 +120,8 @@ class Store_ba_model extends MY_Model {
 			$r = array('toko' => 0, 'ditugaskan' => 0, 'dilepas' => 0, 'kota' => array(), 'lewat' => array());
 			foreach ($rows as $i => $row) if ($i > 0) $this->_import_row($row, $i + 1, $r);
 			$this->refresh();
-			$status = $this->db->select('SUM(status_aktif = 1) aktif, SUM(status_aktif = 0) nonaktif', FALSE)->get('stores')->row_array();
+			$status = $this->db->select('SUM(status_aktif = 1) aktif, SUM(status_aktif = 0) nonaktif', FALSE)
+				->where('unit', self::UNIT_FIELD)->get('stores')->row_array();
 			return $r + array_map('intval', $status);
 		});
 	}
@@ -176,13 +178,13 @@ class Store_ba_model extends MY_Model {
 	protected function _find_store($kode, $nama, $kota)
 	{
 		if ($kode !== ''){
-			$store = $this->db->where('kode_pabrik', $kode)
+			$store = $this->db->where('unit', self::UNIT_FIELD)->group_start()->where('kode_pabrik', $kode)
 				->or_group_start()->where('kode_pabrik IS NULL', NULL, FALSE)->where('kode', $kode)->group_end()
-				->get('stores')->row_array();
+				->group_end()->get('stores')->row_array();
 			if ($store) return $store;
 		}
 		if ($nama === '') return NULL;
-		return $this->db->select('s.*')->from('stores s')->join('cities c', 'c.id = s.kota_id')
+		return $this->db->select('s.*')->from('stores s')->join('cities c', 'c.id = s.kota_id')->where('s.unit', self::UNIT_FIELD)
 			->where('s.nama_toko', $nama)->where('c.nama_kota', $kota)->get()->row_array() ?: NULL;
 	}
 
@@ -214,7 +216,7 @@ class Store_ba_model extends MY_Model {
 	protected function _visible_store($store_id)
 	{
 		$this->where_kota('kota_id');
-		$store = $this->db->get_where('stores', array('id' => (int) $store_id))->row_array();
+		$store = $this->db->get_where('stores', array('id' => (int) $store_id, 'unit' => self::UNIT_FIELD))->row_array();
 		if ( ! $store) throw new Domain_exception('Toko tidak ditemukan atau di luar wilayah Anda.', array(), array(), 404);
 		return $store;
 	}
