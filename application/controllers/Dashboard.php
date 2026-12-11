@@ -4,6 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * @property Dashboard_model $dashboard_model
+ * @property Pdc_model       $pdc_model
  */
 class Dashboard extends MY_Controller {
 
@@ -13,6 +14,7 @@ class Dashboard extends MY_Controller {
 
 	public function index()
 	{
+		if (Role::is_pdc($this->user)) return $this->_pdc_home();
 		$this->load->model(array('dashboard_model', 'request_approval_model'));
 		$page    = array('title' => 'Dashboard', 'active' => 'dashboard');
 		$actions = Request_approval_model::steps_for($this->perms);
@@ -22,6 +24,14 @@ class Dashboard extends MY_Controller {
 		$is_ba = $this->is_role(Role::BA);
 		$data  = $is_ba ? $this->dashboard_model->ba($this->user, $this->can('target.view_own'), $this->input->get('toko')) : $this->_team_data($actions);
 		$this->render($is_ba ? 'dashboard/ba' : 'dashboard/manager', $data + array('can' => $this->_shortcuts()), $page);
+	}
+
+	/** Akun Primaderma Center (migrasi 068): beranda = toko & tim PDC, tanpa data lapangan */
+	protected function _pdc_home()
+	{
+		$this->load->model('pdc_model');
+		$page = array('title' => 'Primaderma Center', 'active' => 'dashboard');
+		$this->render('pdc/index', $this->pdc_model->overview() + array('can_manage' => FALSE), $page);
 	}
 
 	protected function _team_data(array $actions)

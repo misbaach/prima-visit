@@ -78,6 +78,18 @@ class Store_entity extends Regional_master_entity {
 		return array('toko', array('Toko', 'Kode', 'Retailer', 'Kota', 'Alamat', 'Status'), array_values($rows));
 	}
 
+	/** Termasuk akun nasional (Admin & MR): toko Primaderma Center bukan bagian Data Master (menu Primaderma Center, 068) */
+	public function ensure_exists($id)
+	{
+		if ($id && ! $this->_visible($id)) throw new Domain_exception('Data tidak ditemukan.', array(), array(), 404);
+	}
+
+	public function delete($id)
+	{
+		$this->ensure_exists((int) $id);
+		return parent::delete($id);
+	}
+
 	protected function _visible($id)
 	{
 		return (bool) $this->master_model->store($id);

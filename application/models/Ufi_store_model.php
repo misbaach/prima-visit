@@ -102,7 +102,8 @@ class Ufi_store_model extends MY_Model implements Ufi_feed {
 	protected function _find_store($code)
 	{
 		$store = $this->db->get_where('stores', array('kode_pabrik' => $code))->row_array();
-		return $store ?: $this->db->where('kode_pabrik IS NULL', NULL, FALSE)->get_where('stores', array('kode' => $code))->row_array();
+		return $store ?: $this->db->where('kode_pabrik IS NULL', NULL, FALSE)
+			->get_where('stores', array('kode' => $code, 'unit' => self::UNIT_FIELD))->row_array();   // bukan toko PDC (068)
 	}
 
 	/** Angka (koordinat) dibandingkan sebagai angka: DECIMAL dari database berekor nol */

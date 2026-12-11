@@ -12,6 +12,7 @@ require_once __DIR__.'/Role.php';
  * - BA: tidak dibatasi per wilayah, melainkan per akun (scope_ba) — NULL.
  * - Lainnya: kota utama akunnya. Fail-closed (F1): tanpa kota → array() (tidak ada data), bukan semua kota.
  * - Manager Retail di halaman pantau BA: BA di kota yang belum punya TL aktif (kotanya dihitung User_model).
+ * - Peran Primaderma Center (Role::PDC, migrasi 068): tidak ada data lapangan (array()), walau diberi wilayah.nasional.
  */
 class Region_scope {
 
@@ -30,6 +31,7 @@ class Region_scope {
 	 */
 	public static function city_ids(array $user, array $perms)
 	{
+		if (Role::is_pdc($user)) return array();
 		if (self::is_nationwide($perms)) return NULL;
 		if ($user['role'] === Role::TL) return $user['kota_ids'];
 		if ($user['role'] === Role::BA) return NULL;

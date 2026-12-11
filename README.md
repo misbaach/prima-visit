@@ -30,6 +30,7 @@ Repository: **`prima-visit`** · Dibangun dengan **CodeIgniter 3.1.13 · PHP 8.3
 | **Team Leader (TL)** | Atur target BA di kotanya, pantau performa, setujui surat tahap pertama, catat kunjungan TL ke toko |
 | **Manager Retail (MR)** | Setujui surat tahap kedua, pantau kunjungan TL, pantau BA di kota yang belum punya TL, kelola kota/retailer/toko |
 | **Admin** | Data master, akun & hak akses, Pengaturan email surat, barang masuk & stok opname, semua laporan |
+| **BA / Supervisor / Admin PDC** | Tim Primaderma Center (migrasi 068): unit terpisah dari lapangan, beranda toko & tim PDC; fitur PDC menyusul ([docs/RANCANGAN-PDC.md](docs/RANCANGAN-PDC.md)) |
 
 Konsep yang perlu dipahami sejak awal:
 
@@ -196,6 +197,7 @@ Kebijakan wilayah per akun ada di `core/Region_scope.php` (fungsi murni, uji uni
 | TL | Kota-kota tugasnya (`user_cities`) |
 | MR / role lain tanpa `wilayah.nasional` | Kota tugasnya; **tanpa kota = tidak ada data** (fail-closed, bukan "semua kota") |
 | BA | Tidak dibatasi wilayah — data dibatasi per akun (`scope_ba`) |
+| BA / Supervisor / Admin PDC | **Tidak ada data lapangan** (`array()`), walau diberi `wilayah.nasional`; toko PDC (`stores.unit = 'pdc'`) tidak tampil di daftar toko lapangan |
 | MR di halaman pemantauan BA | Hanya kota yang belum punya TL aktif (`protected $ba_monitoring = TRUE` di controller) |
 
 ---

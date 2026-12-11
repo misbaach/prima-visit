@@ -81,7 +81,8 @@ class Master_model extends MY_Model {
 	protected function _stores_query($active_only, $kota_id)
 	{
 		$this->db->select('s.*, c.nama_kota, r.nama_retailer')->from('stores s')
-			->join('cities c', 'c.id = s.kota_id')->join('retailers r', 'r.id = s.retailer_id');
+			->join('cities c', 'c.id = s.kota_id')->join('retailers r', 'r.id = s.retailer_id')
+			->where('s.unit', self::UNIT_FIELD);   // toko Primaderma Center hanya di modul PDC (migrasi 068)
 		if ($active_only) $this->db->where('s.status_aktif', 1);
 		if ($kota_id) $this->db->where_in('s.kota_id', array_map('intval', (array) $kota_id));   // satu kota atau beberapa (BA multi-kota)
 		return $this->where_kota('s.kota_id');
@@ -103,14 +104,14 @@ class Master_model extends MY_Model {
 
 	public function visitable_store($id)
 	{
-		$this->where_kota('kota_id')->where('COALESCE(aktif_pabrik, 1) = 1', NULL, FALSE);
+		$this->where_kota('kota_id')->where('unit', self::UNIT_FIELD)->where('COALESCE(aktif_pabrik, 1) = 1', NULL, FALSE);
 		return $this->db->get_where('stores', array('id' => (int) $id))->row_array();
 	}
 
 	public function active_store($id)
 	{
 		$this->where_kota('kota_id');
-		return $this->db->get_where('stores', array('id' => (int) $id, 'status_aktif' => 1))->row_array();
+		return $this->db->get_where('stores', array('id' => (int) $id, 'status_aktif' => 1, 'unit' => self::UNIT_FIELD))->row_array();
 	}
 
 	/** Status aktif tidak diisi dari form: dihitung dari penugasan BA (Store_ba_model::refresh); toko baru = nonaktif sampai ada BA */

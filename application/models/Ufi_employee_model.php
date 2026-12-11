@@ -8,7 +8,8 @@ require_once __DIR__.'/Ufi_feed.php';
  * Karyawan pabrik → akun Prima Field (dipanggil Ufi_sync_model, jenis 'karyawan'). Keputusan pengguna 2 Des 2026:
  * akun dibuat & dinonaktifkan otomatis, pabrik menang untuk nama, peran & status aktif.
  * - Dicocokkan lewat EMAIL kantor (kode karyawan dari vendor masih kosong; bila kelak terisi, ikut disimpan di kode_pabrik).
- * - Peran dari jabatan (ROLES); jabatan lain dilewati & dilaporkan. Akun Admin TIDAK PERNAH diubah atau dinonaktifkan.
+ * - Peran dari jabatan (ROLES); jabatan lain dilewati & dilaporkan. Akun Admin TIDAK PERNAH diubah atau dinonaktifkan,
+ *   begitu pula akun berperan Primaderma Center (Role::PDC, migrasi 068 — dibuat manual, bukan dari jabatan pabrik).
  * - Akun baru: kata sandi acak + wajib diganti; Admin membagikannya lewat Pengguna → Reset sandi. Kota tugas diatur Admin
  *   (API tidak memberikannya); kota, no. HP, tanda tangan & PIN akun lama tidak pernah disentuh sinkron.
  * - Akun tertaut yang tidak ada lagi di jawaban API dinonaktifkan, kecuali separuh atau lebih hilang (jawaban diduga tidak lengkap).
@@ -75,7 +76,15 @@ class Ufi_employee_model extends MY_Model implements Ufi_feed {
 		$seen[] = $user ? (int) $user['id'] : $this->_create($emp, $sum);
 		if ( ! $user) return;
 		if ((int) $user['role_id'] === (int) $this->roles[Role::ADMIN]) return $this->_skip($sum, 'akun Admin tidak diubah');
+		$pdc = in_array((int) $user['role_id'], $this->_role_ids(Role::PDC), TRUE);
+		if ($pdc) return $this->_skip($sum, 'akun Primaderma Center tidak diubah');
 		$this->_update($user, $emp, $sum);
+	}
+
+	/** @param string[] $codes kode peran → id yang ada di tabel roles. @return int[] */
+	protected function _role_ids(array $codes)
+	{
+		return array_map('intval', array_values(array_intersect_key($this->roles, array_flip($codes))));
 	}
 
 	/** @return array|string data karyawan yang sudah dirapikan, atau alasan dilewati */
@@ -122,7 +131,8 @@ class Ufi_employee_model extends MY_Model implements Ufi_feed {
 	protected function _deactivate_missing(array $seen, array &$sum)
 	{
 		$base = function () {
-			return $this->db->where('dari_pabrik', 1)->where('role_id !=', (int) $this->roles[Role::ADMIN]);
+			$kept = $this->_role_ids(array_merge(array(Role::ADMIN), Role::PDC));   // Admin & akun PDC tidak dinonaktifkan sinkron
+			return $this->db->where('dari_pabrik', 1)->where_not_in('role_id', $kept);
 		};
 		$linked = $base()->count_all_results('users');
 		$query  = $base()->where('status_aktif', 1);

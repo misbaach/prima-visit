@@ -21,6 +21,7 @@ Nomor migrasi `(migrasi 0NN)` menunjukkan kapan sebuah aturan diperkenalkan. Ber
 13. [Navigasi halaman](#13-navigasi-halaman)
 14. [Sinkron data pabrik](#14-sinkron-data-pabrik)
 15. [Penugasan BA & toko aktif](#15-penugasan-ba--toko-aktif)
+16. [Primaderma Center (PDC)](#16-primaderma-center-pdc)
 
 ---
 
@@ -446,3 +447,13 @@ Keputusan 7 Des 2026 (migrasi 066): daftar toko dari pabrik adalah rekap **semua
 - Data Master Toko menampilkan kolom *BA bertugas*; Data Master BA menampilkan *Toko ditugaskan*.
 - Penugasan awal saat migrasi: dari riwayat toko hari ini & LogBook BA 60 hari terakhir. **Di server yang belum dipakai tim, semua toko menjadi nonaktif sampai penugasan diimpor** — impor berkas penugasan segera setelah migrasi 066.
 
+## 16. Primaderma Center (PDC)
+
+Keputusan 11 Des 2026 (migrasi 068, rancangan lengkap [RANCANGAN-PDC.md](RANCANGAN-PDC.md)): aplikasi Prima 360 dihentikan dan digabung ke Prima Field sebagai unit **Primaderma Center** — satu toko dengan tim sendiri. Tahap 1 (fondasi) memisahkan unit; customer, penjualan Jubelio, follow up, dan LineVu PDC menyusul di tahap berikutnya.
+
+- **Toko PDC** (`stores.unit = 'pdc'`, toko lain `'lapangan'`): hanya satu, dibuat & diubah Admin di menu **Primaderma Center** (`pdc`, izin `pdc.toko`); nama disimpan HURUF BESAR, langsung aktif. Toko PDC **tidak tampil** di daftar toko lapangan mana pun (Data Master Toko, Penugasan BA, toko hari ini, Stok, Kunjungan TL, laporan) dan tidak bisa diubah, dihapus, ditugasi BA lapangan, atau dikunjungi TL lewat jalur lapangan. Hitung ulang status toko (penugasan BA) dan sinkron toko pabrik tidak menyentuhnya.
+- **Peran terpisah** `ba_pdc`, `supervisor_pdc`, `admin_pdc` (BA PDC, Supervisor PDC, Admin PDC): dipegang orang yang berbeda dari tim lapangan; akun dibuat manual di Pengguna & Role (tidak terdaftar di sistem pabrik). Beranda mereka = toko & tim Primaderma Center; tanpa izin lapangan (LogBook, stok, tester, surat permohonan, target, Kunjungan TL, jadwal/absensi pabrik) dan tanpa memilih toko hari ini.
+- **Fail-closed:** `Region_scope::city_ids()` mengembalikan wilayah kosong untuk peran PDC, jadi walau akun PDC diberi izin lapangan atau `wilayah.nasional`, data lapangan tetap tidak terlihat.
+- **Siapa melihat apa:** TL dan Manager Retail **tidak** melihat data PDC; hanya **Admin** yang melihat kedua unit.
+- **Sinkron karyawan pabrik** melewati akun PDC (dilaporkan "akun Primaderma Center tidak diubah") dan tidak menonaktifkannya walau emailnya tidak ada di data pabrik.
+- Rollback migrasi 068: akun PDC dinonaktifkan & dijadikan BA, toko PDC dinonaktifkan.
