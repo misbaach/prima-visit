@@ -51,6 +51,7 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'customer.view',       'nama_fitur' => 'Lihat data customer',                 'modul' => 'Customer'),
 	array('kode_fitur' => 'customer.edit',       'nama_fitur' => 'Ubah data customer (nama, no HP, gender, tanggal lahir, alamat)', 'modul' => 'Customer'),
 	array('kode_fitur' => 'pdc.toko',            'nama_fitur' => 'Kelola toko Primaderma Center',       'modul' => 'Primaderma Center'),   // Admin (068)
+	array('kode_fitur' => 'pdc.sync',            'nama_fitur' => 'Sinkron Jubelio sekarang',            'modul' => 'Primaderma Center'),   // Admin & Admin PDC (069)
 );
 
 $config['role_permissions'] = array(
@@ -68,5 +69,5 @@ $config['role_permissions'] = array(
 	// Primaderma Center (migrasi 068): izin fitur PDC ditambahkan per tahap (docs/RANCANGAN-PDC.md); tanpa izin lapangan
 	'ba_pdc'         => array(),
 	'supervisor_pdc' => array(),
-	'admin_pdc'      => array(),
+	'admin_pdc'      => array('pdc.sync'),
 );
