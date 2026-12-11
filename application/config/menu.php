@@ -30,6 +30,9 @@ $config['groups'] = array(
 		array('key' => 'm_produk',    'label' => 'Produk',             'short' => 'Produk',     'icon' => 'cube',     'url' => 'master/produk',   'perm' => 'master.produk'),
 		array('key' => 'm_ba',        'label' => 'Beauty Advisor',     'short' => 'BA',         'icon' => 'users',    'url' => 'master/ba',       'perm' => 'master.ba'),
 	),
+	'Primaderma Center' => array(
+		array('key' => 'pdc',         'label' => 'Primaderma Center',  'short' => 'PDC',        'icon' => 'store',    'url' => 'pdc',             'perm' => 'pdc.toko'),   // Admin (068); akun PDC: Dashboard
+	),
 	'Akun & Akses' => array(
 		array('key' => 'pengguna',    'label' => 'Pengguna & Role',    'short' => 'Pengguna',   'icon' => 'user',     'url' => 'pengguna',   'perm' => 'akses.users'),
 		array('key' => 'permission',  'label' => 'Permission',         'short' => 'Akses',      'icon' => 'key',      'url' => 'permission', 'perm' => 'akses.permission'),
