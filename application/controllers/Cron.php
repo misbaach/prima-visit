@@ -14,6 +14,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Stock_model    $stock_model
  * @property Setting_model  $setting_model
  * @property Ufi_sync_model $ufi_sync_model
+ * @property Jubelio_sync_model  $jubelio_sync_model
+ * @property Jubelio_probe_model $jubelio_probe_model
  */
 class Cron extends CI_Controller {
 
@@ -44,6 +46,34 @@ class Cron extends CI_Controller {
 	{
 		$this->load->model('ufi_sync_model');
 		foreach (Ufi_sync_model::active() as $jenis) $this->_run_ufi($jenis);
+	}
+
+	/**
+	 * Sinkron penjualan POS Primaderma Center dari Jubelio (migrasi 069) — Cron cPanel SETIAP JAM: `php index.php cron jubelio`.
+	 * Order 3 hari terakhir + satu potong riwayat lama per jalan (Jubelio_sync_model).
+	 */
+	public function jubelio()
+	{
+		$this->load->model('jubelio_sync_model');
+		try{
+			$this->_out('Sinkron Jubelio: '.$this->jubelio_sync_model->run());
+		}
+		catch (Throwable $e){
+			log_message('error', '[sinkron jubelio] '.$e->getMessage());
+			$this->_out('GAGAL sinkron Jubelio: '.$e->getMessage());
+		}
+	}
+
+	/** Cek hanya-baca API Jubelio (login, filter tanggal, kolom) tanpa menyimpan & tanpa data pribadi: `php index.php cron jubelio_cek` */
+	public function jubelio_cek()
+	{
+		$this->load->model('jubelio_probe_model');
+		try{
+			foreach ($this->jubelio_probe_model->run() as $line) $this->_out($line);
+		}
+		catch (Throwable $e){
+			$this->_out('GAGAL cek Jubelio: '.$e->getMessage());
+		}
 	}
 
 	public function tutup_kunjungan()

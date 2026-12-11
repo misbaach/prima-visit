@@ -172,6 +172,43 @@ Tanpa `ufi_api`, alamat bawaan produksi dipakai tanpa token. Uji otomatis memaka
 
 **Titik sambung berikutnya:** produk (butuh token). Status vendor: memori/catatan di `docs/` & PR terkait.
 
+### Sinkron penjualan POS Primaderma Center (Jubelio) — setiap jam
+
+Migrasi 069 (FITUR §16, `docs/RANCANGAN-PDC.md` §4): transaksi kasir **JUBELIO-POS** Primaderma Center ditarik dari API
+Jubelio (hanya-baca); order marketplace tidak ditarik. `php index.php cron jubelio` (`Jubelio_sync_model::run`) membaca order
+selesai **3 hari terakhir** lalu **satu potong riwayat lama (31 hari)** mundur sampai tanggal `mulai` (bawaan 2025-07-01), jadi
+riwayat sejak awal memakai Jubelio tertarik bertahap dalam ±17 jam pertama. Setiap jalan tercatat di `jubelio_sync_runs`;
+kunci MySQL mencegah dua sinkron berjalan bersamaan. Status & tombol **Sinkron Jubelio sekarang** (izin `pdc.sync`: Admin &
+Admin PDC) ada di halaman **Primaderma Center**. Syarat: toko Primaderma Center sudah dibuat.
+
+**Server (cPanel → Cron Jobs), setiap jam:**
+
+```
+25 * * * *  cd $HOME/public_html && /usr/local/bin/php index.php cron jubelio >> application/logs/jubelio.log 2>&1
+```
+
+**Akun Jubelio** di `application/config/jubelio.local.php` — salin dari `jubelio.local.example.php` lalu ketik email & kata
+sandi akun Jubelio **sendiri** (laptop: editor; server: File Manager). Berkas ini tidak masuk git & paket update; jangan
+dikirim lewat chat. Opsional di berkas yang sama: `mulai` (awal riwayat) dan `kanal` (bawaan `JUBELIO-POS`).
+
+**Sebelum sinkron pertama**, jalankan cek hanya-baca: `php index.php cron jubelio_cek`. Keluarannya hanya nama kolom, jumlah,
+nama kanal, dan jenis nomor (valid / tersamar / kosong) — tanpa nama atau nomor pelanggan, tanpa menyimpan apa pun. Pastikan:
+login berhasil, "di luar rentang 0" (filter tanggal dipakai API), kanal `JUBELIO-POS` muncul, dan kolom `qty_in_base` ada di
+barang. Bila filter tanggal tidak dipakai API, sinkron tetap benar (baris di luar rentang diabaikan) tetapi membaca semua halaman.
+
+**Aturan** (`Jubelio_map`, `Jubelio_order_model`, keputusan 11 Des 2026):
+- Customer hanya dari pembeli POS dengan **nomor HP valid** (dinormalisasi ke 08…); nomor tersamar/tidak valid → order tetap
+  tersimpan tanpa customer. Nomor dibaca dari order (`customer_phone`), bila kosong dari kontak Jubelio (`contacts/{id}`,
+  disimpan di `jubelio_contacts`; kontak tanpa nomor valid dibaca ulang setelah 30 hari).
+- **1 nomor = 1 customer**: customer yang sudah ada (mis. dari LogBook) hanya dilengkapi kolom yang **kosong** (nama, gender,
+  tanggal lahir); kode & data lain tidak berubah. Customer baru: nama HURUF BESAR, kode **SDA-PDC-000001** dst., bergabung via
+  *Jubelio* di toko PDC, tanggal bergabung = transaksi POS pertamanya.
+- Setiap order menambah **kunjungan +1** dan **belanja + grand total** customer (juga ringkasan per toko PDC). Sinkron ulang
+  tidak menghitung dua kali (`jubelio_orders.dihitung`); order yang berubah di Jubelio menyesuaikan selisihnya.
+- Barang dari `qty_in_base` (Jubelio POS mengirim `qty = 0`); produk Prima Field ditautkan lewat **kode barang** yang sama.
+- Customer yang hanya pernah belanja di PDC **tidak tampil** untuk TL & Manager Retail (Data Customer, ekspor, halaman detail);
+  toko PDC tidak tampil di riwayat toko customer untuk mereka. Admin melihat semuanya.
+
 ---
 
 ## 6. Backup & pemulihan
