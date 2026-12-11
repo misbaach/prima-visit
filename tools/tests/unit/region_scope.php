@@ -28,6 +28,12 @@ check('TL tanpa kota → tidak ada data (fail-closed)', Region_scope::city_ids(a
 check('BA → tidak dibatasi wilayah (per akun)', Region_scope::city_ids(akun('ba', 3, array(3)), array()) === NULL);
 check('Peran lain → kota utama', Region_scope::city_ids(akun('manager_retail', '5'), array()) === array(5));
 check('Peran lain tanpa kota → tidak ada data (fail-closed)', Region_scope::city_ids(akun('manager_retail'), array()) === array());
+foreach (array('ba_pdc', 'supervisor_pdc', 'admin_pdc') as $pdc) {
+	check('Peran '.$pdc.' → tanpa data lapangan walau wilayah.nasional & berkota',
+		Region_scope::city_ids(akun($pdc, 3, array(3)), $nasional) === array() && Role::is_pdc(akun($pdc)));
+}
+check('Role::is_pdc salah untuk peran lapangan & akun tanpa peran',
+	! Role::is_pdc(akun('ba')) && ! Role::is_pdc(akun('admin')) && ! Role::is_pdc(array()));
 
 check('Kota tugas: user_cities didahulukan', Region_scope::cities_of(akun('ba', 3, array(3, 7))) === array(3, 7));
 check('Kota tugas: kota utama bila user_cities kosong', Region_scope::cities_of(akun('ba', '3')) === array(3));
