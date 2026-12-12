@@ -101,18 +101,25 @@ class Jubelio_order_model extends MY_Model {
 			array((int) $old['dihitung'], (int) $old['customer_id'], (int) $old['store_id']));
 	}
 
-	/** Barang order diganti seluruhnya; produk Prima Field dicocokkan lewat kode barang */
+	/** Barang order diganti seluruhnya; produk Prima Field ditautkan di akhir sinkron (link_products) */
 	protected function _store_items($salesorder_id, array $items)
 	{
 		$this->db->where('salesorder_id', (int) $salesorder_id)->delete('jubelio_order_items');
 		if ( ! $items) return;
-		$codes = array_filter(array_unique(array_column($items, 'kode_barang')), 'strlen');
-		$found = $codes ? $this->db->select('id, kode_barang')->where_in('kode_barang', $codes)->get('products')->result_array() : array();
-		$ids   = array_column($found, 'id', 'kode_barang');
-		$rows  = array_map(function ($i) use ($salesorder_id, $ids) {
-			$product = isset($ids[$i['kode_barang']]) ? (int) $ids[$i['kode_barang']] : NULL;
-			return $i + array('salesorder_id' => (int) $salesorder_id, 'product_id' => $product);
-		}, $items);
+		$rows = array_map(function ($i) use ($salesorder_id) { return $i + array('salesorder_id' => (int) $salesorder_id); }, $items);
 		$this->db->insert_batch('jubelio_order_items', $rows);
+	}
+
+	/**
+	 * Barang yang belum tertaut ditautkan ke produk Prima Field lewat kode barang: sama persis, atau bagian setelah "-" terakhir
+	 * (SKU Jubelio "PD003101-K00083" → kode barang "K00083"). Dijalankan tiap sinkron, jadi produk yang ditambahkan belakangan ikut.
+	 * @return int jumlah barang yang baru tertaut
+	 */
+	public function link_products()
+	{
+		$this->db->query("UPDATE jubelio_order_items i JOIN products p
+			ON p.kode_barang = i.kode_barang OR p.kode_barang = SUBSTRING_INDEX(i.kode_barang, '-', -1)
+			SET i.product_id = p.id WHERE i.product_id IS NULL AND i.kode_barang <> ''");
+		return $this->db->affected_rows();
 	}
 }

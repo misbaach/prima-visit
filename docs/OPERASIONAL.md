@@ -205,7 +205,9 @@ barang. Bila filter tanggal tidak dipakai API, sinkron tetap benar (baris di lua
   *Jubelio* di toko PDC, tanggal bergabung = transaksi POS pertamanya.
 - Setiap order menambah **kunjungan +1** dan **belanja + grand total** customer (juga ringkasan per toko PDC). Sinkron ulang
   tidak menghitung dua kali (`jubelio_orders.dihitung`); order yang berubah di Jubelio menyesuaikan selisihnya.
-- Barang dari `qty_in_base` (Jubelio POS mengirim `qty = 0`); produk Prima Field ditautkan lewat **kode barang** yang sama.
+- Barang dari `qty_in_base` (Jubelio POS mengirim `qty = 0`); produk Prima Field ditautkan lewat **kode barang** — sama persis,
+  atau bagian setelah "-" terakhir dari SKU Jubelio (`PD003101-K00083` → `K00083`). Penautan diulang di akhir setiap sinkron
+  untuk barang yang belum tertaut, jadi produk yang ditambahkan ke katalog belakangan ikut tertaut.
 - Customer yang hanya pernah belanja di PDC **tidak tampil** untuk TL & Manager Retail (Data Customer, ekspor, halaman detail);
   toko PDC tidak tampil di riwayat toko customer untuk mereka. Admin melihat semuanya.
 

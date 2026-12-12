@@ -35,7 +35,8 @@ const ANI = '081270000001', TIGA = '081270000007';
   }
   const item = (amount, qty = 1) => ({ item_code: PRODUCT, item_name: 'Produk uji', qty: 0, qty_in_base: qty, price: amount / qty, disc_amount: 0, amount });
   order(9001, 1, { contact_id: 501, customer_name: 'ani  pdc', customer_phone: '+62 812-7000-0001', grand_total: 150000, items: [item(150000, 2)] });
-  order(9002, 2, { contact_id: 501, customer_name: 'Ani Pdc', customer_phone: '6281270000001', grand_total: 50000, items: [item(50000)] });
+  order(9002, 2, { contact_id: 501, customer_name: 'Ani Pdc', customer_phone: '6281270000001', grand_total: 50000,
+    items: [Object.assign(item(50000), { item_code: 'PD000101-' + PRODUCT })] });   // SKU Jubelio: <kode grup>-<kode barang>
   order(9003, 1, { contact_id: 503, customer_name: 'Pembeli Tersamar', customer_phone: '62812****0003', grand_total: 70000 });
   order(9004, 1, null, 'SHOPEE');   // marketplace: detail tidak pernah dibaca (berkasnya tidak ada → sinkron gagal bila dibaca)
   order(9005, 2, { contact_id: 505, customer_name: 'dari kontak', grand_total: 40000 });
@@ -86,6 +87,8 @@ const ANI = '081270000001', TIGA = '081270000007';
     'Ringkasan customer per toko PDC tercatat');
   ok(sql("SELECT CONCAT_WS('|', qty, jumlah, product_id IS NOT NULL) FROM jubelio_order_items WHERE salesorder_id = 9001") === '2.00|150000|1',
     'Barang order: jumlah dari qty_in_base, produk dicocokkan lewat kode barang');
+  ok(sql("SELECT product_id = (SELECT id FROM products WHERE kode_barang = '" + PRODUCT + "') FROM jubelio_order_items WHERE salesorder_id = 9002") === '1',
+    'SKU Jubelio "PD000101-<kode barang>" tertaut ke produk lewat bagian setelah "-"');
   ok(sql('SELECT IFNULL(customer_id, 0) FROM jubelio_orders WHERE salesorder_id = 9003') === '0'
     && sql("SELECT COUNT(*) FROM customers WHERE no_hp LIKE '%0003'") === '0', 'Nomor tersamar marketplace bukan customer');
   ok(sql("SELECT CONCAT_WS('|', nama_customer, gender, tanggal_lahir) FROM customers WHERE no_hp = '085770000005'") === 'DARI KONTAK|Perempuan|1995-03-04',

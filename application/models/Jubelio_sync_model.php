@@ -78,7 +78,9 @@ class Jubelio_sync_model extends MY_Model {
 		if ( ! $this->store) throw new RuntimeException('Toko Primaderma Center belum dibuat (menu Primaderma Center).');
 		$this->sum = array('baru' => 0, 'diubah' => 0, 'customer_baru' => 0, 'tanpa_customer' => 0, 'kontak_gagal' => 0);
 		$this->_window(date('Y-m-d H:i:s', strtotime('-'.self::RECENT_DAYS.' days')), date('Y-m-d H:i:s'));
-		return $this->_summary($this->_backfill());
+		$until = $this->_backfill();
+		$this->jubelio_order_model->link_products();
+		return $this->_summary($until);
 	}
 
 	/** @return string|NULL batas riwayat yang sudah ditarik, NULL bila riwayat sudah lengkap sejak tanggal mulai */
