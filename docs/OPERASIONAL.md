@@ -202,7 +202,8 @@ barang. Bila filter tanggal tidak dipakai API, sinkron tetap benar (baris di lua
 **Aturan** (`Jubelio_map`, `Jubelio_order_model`, keputusan 11 Des 2026):
 - Customer hanya dari pembeli POS dengan **nomor HP valid** (dinormalisasi ke 08…); nomor tersamar/tidak valid → order tetap
   tersimpan tanpa customer. Nomor dibaca dari order (`customer_phone`), bila kosong dari kontak Jubelio (`contacts/{id}`,
-  disimpan di `jubelio_contacts`; kontak tanpa nomor valid dibaca ulang setelah 30 hari).
+  disimpan di `jubelio_contacts`; kontak tanpa nomor valid dibaca ulang setelah 30 hari). Order *pembeli umum* (order lama
+  Jubelio memakai `contact_id = -1`, "PELANGGAN UMUM") disimpan tanpa kontak & tanpa customer.
 - **1 nomor = 1 customer**: customer yang sudah ada (mis. dari LogBook) hanya dilengkapi kolom yang **kosong** (nama, gender,
   tanggal lahir); kode & data lain tidak berubah. Customer baru: nama HURUF BESAR, kode **SDA-PDC-000001** dst., bergabung via
   *Jubelio* di toko PDC, tanggal bergabung = transaksi POS pertamanya.

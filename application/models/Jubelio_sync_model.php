@@ -138,7 +138,7 @@ class Jubelio_sync_model extends MY_Model {
 	protected function _buyer(array $detail)
 	{
 		$base = array_filter(array('nama_customer' => nama_besar(isset($detail['customer_name']) ? $detail['customer_name'] : ''),
-			'contact_id' => empty($detail['contact_id']) ? NULL : (int) $detail['contact_id']));
+			'contact_id' => Jubelio_map::contact_id($detail)));
 		$hp = Jubelio_map::order_phone($detail);
 		if ($hp || empty($base['contact_id'])) return array_filter(array('no_hp' => $hp)) + $base;
 		return $this->_contact($base['contact_id']) + $base;
