@@ -39,7 +39,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await rina.goto(B + '/master/kota');
   ok(/Provinsi/.test(await rina.textContent('main thead')) && (await rina.textContent('main tbody')).includes('Jawa Barat'), 'Data Master Kota: kolom Provinsi');
 
-  const cust = sql("SELECT c.id, c.no_hp, c.tipe_kulit FROM customers c JOIN logbooks l ON l.customer_id=c.id WHERE c.tipe_kulit IS NOT NULL AND c.kebutuhan_kulit IS NOT NULL GROUP BY c.id HAVING COUNT(*) > 5 ORDER BY COUNT(*) DESC LIMIT 1").split('\t');
+  const cust = sql("SELECT c.id, c.no_hp, c.tipe_kulit FROM customers c JOIN logbooks l ON l.customer_id=c.id WHERE c.no_hp REGEXP '^08[0-9]{8,11}$' AND c.tipe_kulit IS NOT NULL AND c.kebutuhan_kulit IS NOT NULL GROUP BY c.id HAVING COUNT(*) > 5 ORDER BY COUNT(*) DESC LIMIT 1").split('\t');
   const lastNeed = sql(`SELECT COALESCE(SUBSTRING_INDEX(l.kebutuhan_kulit, ',', 1), l.kebutuhan_lain) FROM logbooks l JOIN visits v ON v.id=l.visit_id WHERE l.customer_id=${cust[0]} AND (l.kebutuhan_kulit IS NOT NULL OR l.kebutuhan_lain IS NOT NULL) ORDER BY v.tanggal DESC, l.id DESC LIMIT 1`);
   const ayu = await login('ayu.ba@primaderma.id');
   await ayu.goto(B + '/logbook/tambah');

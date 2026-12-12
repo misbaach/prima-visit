@@ -464,9 +464,12 @@ Keputusan 11 Des 2026 (migrasi 068, rancangan lengkap [RANCANGAN-PDC.md](RANCANG
   Jubelio sekarang* (izin `pdc.sync`: Admin & Admin PDC); riwayat lama ditarik bertahap 31 hari per jalan sampai awal memakai
   Jubelio. Rincian & pemasangan: [OPERASIONAL.md §5](OPERASIONAL.md).
 - **Customer** (aturan C1–C6): nomor dinormalisasi ke 08…, nomor tersamar/tidak valid bukan customer, 1 nomor = 1 customer,
-  customer lama hanya dilengkapi kolom kosong, nama HURUF BESAR, transaksi POS menambah kunjungan & belanja. Kode customer baru
-  **SDA-PDC-000001** dst. (tetap, tidak dari kode kota).
+  customer lama hanya dilengkapi kolom kosong, nama HURUF BESAR. Kode customer baru **SDA-PDC-000001** dst. (tetap, tidak dari
+  kode kota); customer retail yang belanja di PDC tetap memakai kode retailnya.
 - **Halaman Primaderma Center** (dan Dashboard akun PDC): kartu *Penjualan POS dari Jubelio* — jumlah order, customer baru,
   transaksi terakhir, posisi riwayat, sinkron terakhir.
-- **Pemisahan:** customer yang hanya pernah ada di PDC tidak tampil untuk TL & Manager Retail; toko PDC tidak muncul di riwayat
-  toko customer mereka. Angka kunjungan/belanja customer yang belanja di dua unit masih gabungan (dipisah di Tahap 3).
+- **Pemisahan** (migrasi 070, 12 Des 2026 — *satu identitas, aktivitas terpisah*): identitas customer & Analisis Kulit dipakai
+  bersama; angka **Kunjungan, Total belanja, Terakhir datang** & status di Data Customer hanya dari aktivitas retail (belanja PDC
+  tercatat per toko PDC, terlihat oleh Admin di daftar toko customer). Customer yang hanya pernah ada di PDC tidak tampil untuk
+  TL & Manager Retail; toko PDC tidak muncul di riwayat toko customer mereka. Barang PDC memakai kode & nama Jubelio, tidak
+  ditautkan ke Master Produk retail.

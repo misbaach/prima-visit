@@ -24,7 +24,13 @@ Aturan penyatuan customer (K4):
 | C3 | 1 nomor = 1 customer (indeks unik `customers.no_hp` tetap). |
 | C4 | Jubelio **hanya mengisi kolom yang masih kosong**; tidak pernah menimpa (selaras dengan kunci profil, migrasi 050). |
 | C5 | Nama disimpan **HURUF BESAR** (`nama_besar`). |
-| C6 | `kunjungan`, `total_belanja`, `terakhir_datang` customer **ditambah transaksi Jubelio** (order berstatus Selesai). |
+| C6 | ~~`kunjungan`, `total_belanja`, `terakhir_datang` customer ditambah transaksi Jubelio~~ — **diganti 12 Des 2026 (migrasi 070):** kolom itu hanya aktivitas **retail** (LogBook & Analisis Kulit); transaksi POS tercatat di `jubelio_orders` dan `customer_toko` baris toko PDC. |
+
+**Prinsip (keputusan 12 Des 2026): satu identitas, aktivitas terpisah.** Tujuan utama penggabungan adalah **database customer
+yang menyatu** — 1 nomor HP = 1 customer dengan identitas (nama, gender, tanggal lahir, alamat, kode customer) dan hasil
+**Analisis Kulit** yang dipakai bersama. Aktivitas (transaksi, angka kunjungan/belanja, toko, barang, BA) dan **katalog barang**
+tetap milik masing-masing unit: barang PDC cukup kode & nama dari Jubelio, tidak ditautkan ke Master Produk retail. Customer
+retail yang belanja di PDC tetap memakai kode retailnya.
 
 ## 2. Konsep: dua unit kerja dalam satu aplikasi
 
@@ -44,8 +50,10 @@ Penanda di data:
 |---|---|---|---|
 | Toko PDC di daftar toko (pilih toko, stok, kunjungan TL, penugasan BA, master toko untuk TL/MR, laporan) | **tidak tampil** | hanya toko PDC | tampil (master toko) |
 | Customer | yang pernah ada di toko lapangan (bergabung / `customer_toko` toko lapangan) | yang pernah ada di PDC (bergabung / transaksi / analisis di PDC) | semua |
-| Riwayat di profil customer | hanya kunjungan toko lapangan | hanya transaksi, follow up, analisis PDC | semua |
-| Angka kunjungan/belanja di layar lapangan | dihitung dari `customer_toko` toko lapangan (bukan total gabungan) | dari data PDC | gabungan |
+| Identitas customer & hasil Analisis Kulit | bersama | bersama | semua |
+| Detail riwayat satu customer (Tahap 3) | riwayat lapangan + riwayat PDC **baca saja** | riwayat PDC + riwayat lapangan **baca saja** | semua |
+| Angka kunjungan/belanja/terakhir datang | `customers.*` — hanya retail (migrasi 070) | dari `jubelio_orders` / `customer_toko` toko PDC | per unit |
+| Barang & katalog | Master Produk (`products`) | kode & nama Jubelio (`jubelio_order_items`) | keduanya, tidak ditautkan |
 | Transaksi Jubelio, follow up, template, aturan, LineVu PDC | tidak bisa diakses | sesuai izin | semua |
 
 Implementasi: satu pintu di `MY_Model` (mis. `where_unit_store()` / `where_unit_customer()`) yang dipasang
@@ -99,13 +107,13 @@ diblokir hosting). Kredensial di `application/config/jubelio.local.php` (tidak d
 |---|---|
 | `jubelio_contacts` | kontak mentah Jubelio (termasuk nomor tersamar), `customer_id` NULL bila tidak valid (C2) |
 | `jubelio_salesmen` | penjual/kasir Jubelio + tautan ke akun BA PDC (diatur Admin) |
-| `jubelio_products` | katalog PDC (nama, SKU), tautan opsional ke `products` lewat kode barang |
+| `jubelio_products` | katalog PDC (nama, SKU) dari Jubelio — **tidak** ditautkan ke `products` (katalog berbeda, keputusan 12 Des 2026) |
 | `jubelio_orders`, `jubelio_order_items` | transaksi POS; belanja dihitung dari status **Selesai**; jumlah dari `qty_in_base` (Jubelio mengirim `qty = 0`) |
 | `jubelio_sync_runs`, `jubelio_sync_cursors` | jejak & posisi sinkron (run macet > 20 menit = gagal) |
 
 Alur per kontak: normalisasi HP → valid? cari `customers.no_hp` → ada: isi kolom kosong saja (C4) → tidak ada: buat
-customer baru (nama HURUF BESAR, `bergabung_via = 'Jubelio'`, toko PDC). Per order Selesai: catat aktivitas customer
-(C6) + `customer_toko` toko PDC; idempoten (sinkron ulang tidak menambah dua kali).
+customer baru (nama HURUF BESAR, `bergabung_via = 'Jubelio'`, toko PDC). Per order Selesai: `customer_toko` toko PDC
+(kunjungan & belanja PDC; angka retail di `customers` tidak disentuh — C6 baru); idempoten (sinkron ulang tidak menambah dua kali).
 
 Jadwal: penuh tiap 02.00, per jam 09.00–18.00 (order berubah + kontak baru), tombol *Sinkron sekarang* (`pdc.sync`).
 Riwayat lama ditarik **bertahap per batch** (batas waktu PHP hosting bersama), berlanjut di run berikutnya.

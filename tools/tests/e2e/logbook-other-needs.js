@@ -22,7 +22,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await p.fill('#kebutuhan_lain', 'Kulit perih kena air laut');
   ok((await p.textContent('[data-need-count]')).trim() === '25/255', 'Penghitung karakter (25/255)');
 
-  const c = sql('SELECT c.id, c.no_hp FROM customers c JOIN logbooks l ON l.customer_id=c.id GROUP BY c.id HAVING COUNT(*) > 5 ORDER BY COUNT(*) DESC LIMIT 1').split('\t');
+  const c = sql('SELECT c.id, c.no_hp FROM customers c JOIN logbooks l ON l.customer_id=c.id WHERE c.no_hp REGEXP "^08[0-9]{8,11}$" GROUP BY c.id HAVING COUNT(*) > 5 ORDER BY COUNT(*) DESC LIMIT 1').split('\t');
   const lastLb = sql(`SELECT l.id FROM logbooks l JOIN visits v ON v.id=l.visit_id WHERE l.customer_id=${c[0]} ORDER BY v.tanggal DESC, l.id DESC LIMIT 1`);
   sql(`UPDATE logbooks SET kebutuhan_kulit='Jerawat', kebutuhan_lain='Mudah merah kena matahari' WHERE id=${lastLb}`);
   await p.fill('#no_hp', c[1]);
