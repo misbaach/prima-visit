@@ -490,7 +490,7 @@
 	var lookupTimer, phone = form.querySelector('[data-phone]');
 	phone.addEventListener('input', function () {
 		clearTimeout(lookupTimer);
-		var hp = phone.value.replace(/\D/g, '').replace(/^62/, '0');
+		var hp = phone.value.replace(/\D/g, '').replace(/^62/, '0').replace(/^(8\d{8,11})$/, '0$1'); // = normalize_hp()
 		lookupTimer = setTimeout(function () { if (hp.length >= 10) lookup(hp); }, 400);
 	});
 	function lookup(hp) {

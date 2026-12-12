@@ -16,7 +16,8 @@
 	var found = form.querySelector('[data-found]');
 	var isNew = form.querySelector('[data-new]');
 	var lookupTimer = null, lastLookup = '';
-	function digits() { var d = phone.value.replace(/\D/g, ''); return d.indexOf('62') === 0 ? '0' + d.slice(2) : d; }
+	/* sama dengan normalize_hp(): 62… → 0…, nomor lengkap tanpa 0 (8…, 9–12 digit) → 08… */
+	function digits() { return phone.value.replace(/\D/g, '').replace(/^62/, '0').replace(/^(8\d{8,11})$/, '0$1'); }
 	/* ---- Kunci profil customer lama (fitur 6): nama, gender, tanggal lahir, alamat & wilayah yang sudah terisi tidak bisa diubah BA.
 	   Server juga memakai data tersimpan; perbaikan lewat Admin (Data Customer). Ganti ke nomor lain → kunci dibuka & isian dikosongkan. */
 	var profileLocked = false;
