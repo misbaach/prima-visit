@@ -51,5 +51,9 @@ check('Kontak: HP dari phone bila mobile kosong, gender & tanggal lahir', $c ===
 	'gender' => 'Laki-laki', 'tanggal_lahir' => '1990-05-06'));
 check('Kontak tersamar: tanpa no_hp', ! isset(Jubelio_map::contact(array('mobile' => '62812****90', 'contact_name' => 'X'))['no_hp']));
 
+check('Kontak: id positif dipakai; 0 / -1 (pembeli umum) / kosong → tanpa kontak', Jubelio_map::contact_id(array('contact_id' => '77')) === 77
+	&& Jubelio_map::contact_id(array('contact_id' => -1)) === NULL && Jubelio_map::contact_id(array('contact_id' => 0)) === NULL
+	&& Jubelio_map::contact_id(array()) === NULL && Jubelio_map::order(array('salesorder_id' => 1, 'contact_id' => -1))['contact_id'] === NULL);
+
 echo $failures ? $failures.' FAILED'.PHP_EOL : 'ALL PASSED'.PHP_EOL;
 exit($failures ? 1 : 0);

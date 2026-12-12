@@ -190,6 +190,16 @@ const ANI = '081270000001', TIGA = '081270000007';
     ok(!/Semua di Riwayat LogBook/.test((await seen(p, '/customer/lihat/' + LAMA)).html), who + ': tanpa tautan Riwayat LogBook (bukan izinnya)');
   }
 
+  // ---------------------------------------------------------------- pembeli umum (order lama Jubelio: contact_id -1, tanpa nomor)
+  order(9012, 2, { contact_id: -1, customer_name: 'PELANGGAN UMUM', grand_total: 15000 });
+  put('contacts_-1', { contact_id: -1, contact_name: 'PELANGGAN UMUM', phone: '' });   // Jubelio asli menjawab kontak -1
+  list();
+  out = env.cron('jubelio');
+  ok(/Order POS baru 1, diperbarui 0, customer baru 0, tanpa nomor HP valid 1\./.test(out)
+    && sql("SELECT CONCAT_WS('|', IFNULL(contact_id, '-'), IFNULL(customer_id, '-')) FROM jubelio_orders WHERE salesorder_id = 9012") === '-|-'
+    && sql('SELECT COUNT(*) FROM jubelio_contacts WHERE contact_id = 0') === '0',
+    'Pembeli umum (contact_id -1): order tersimpan tanpa kontak & tanpa customer, sinkron tidak gagal — ' + out.trim().split('\n').pop());
+
   // ---------------------------------------------------------------- sinkron sempat terhenti: tidak ada order yang terlewat
   const cursor = (name, days) => sql(`REPLACE INTO jubelio_cursors (nama, nilai, diperbarui_pada) VALUES ('${name}', NOW() - INTERVAL ${days} DAY, NOW())`);
   const has = id => sql(`SELECT COUNT(*) FROM jubelio_orders WHERE salesorder_id = ${id}`) === '1';
