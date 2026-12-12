@@ -1,8 +1,10 @@
 // Sinkron penjualan POS Primaderma Center dari Jubelio (migrasi 069, docs/RANCANGAN-PDC.md §4). API dibaca dari berkas
 // tiruan yang ditulis suite ini ke tools/tests/.storage/jubelio/ (PF_JUBELIO_BASE di run.sh) — tidak pernah memanggil Jubelio.
 // Keputusan 11 Des 2026: hanya kanal JUBELIO-POS, customer hanya pembeli bernomor valid (08…), 1 nomor = 1 customer, nomor
-// tersamar bukan customer, customer lama hanya diisi kolom kosong, nama HURUF BESAR, transaksi menambah kunjungan & belanja,
-// kode customer baru SDA-PDC-…; TL & MR tidak melihat customer yang hanya ada di PDC.
+// tersamar bukan customer, customer lama hanya diisi kolom kosong, nama HURUF BESAR, kode customer baru SDA-PDC-…; TL & MR tidak
+// melihat customer yang hanya ada di PDC. Keputusan 12 Des 2026 (migrasi 070): angka kunjungan/belanja/terakhir datang di customers
+// hanya retail — belanja PDC tercatat di customer_toko (toko PDC); barang PDC cukup kode & nama Jubelio (tanpa Master Produk retail).
+const { execFileSync } = require('child_process');
 const fs = require('fs');
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
@@ -76,32 +78,35 @@ const ANI = '081270000001', TIGA = '081270000007';
     + out.trim().split('\n').pop());
   ok(sql('SELECT GROUP_CONCAT(salesorder_id ORDER BY salesorder_id) FROM jubelio_orders') === '9001,9002,9003,9005,9006,9007',
     'Order marketplace (SHOPEE) tidak ditarik; order 20 hari lalu ikut lewat riwayat bertahap');
-  const ani = sql(`SELECT CONCAT_WS('|', id, kode, nama_customer, kunjungan, total_belanja, bergabung_via, bergabung_pada, IFNULL(terakhir_store_id, '-'))
-    FROM customers WHERE no_hp = '${ANI}'`).split('|');
+  const ani = sql(`SELECT CONCAT_WS('|', id, kode, nama_customer, kunjungan, total_belanja, bergabung_via, bergabung_pada, IFNULL(terakhir_store_id, '-'),
+    IFNULL(terakhir_datang, '-')) FROM customers WHERE no_hp = '${ANI}'`).split('|');
+  const pdcSum = id => sql(`SELECT CONCAT_WS('|', kunjungan, total_belanja) FROM customer_toko WHERE customer_id = ${id} AND store_id = ${PDC}`);
+  const fieldSum = id => sql(`SELECT CONCAT_WS('|', kunjungan, total_belanja, IFNULL(terakhir_datang, '-')) FROM customers WHERE id = ${id}`);
   ok(/^SDA-PDC-\d{6}$/.test(ani[1]), 'Kode customer PDC berawalan SDA-PDC (bukan dari kode kota) — ' + ani[1]);
-  ok(ani[2] === 'ANI PDC' && ani[3] === '2' && ani[4] === '200000' && ani[5] === 'Jubelio',
-    '1 nomor = 1 customer: dua order → kunjungan 2, belanja 200.000, nama HURUF BESAR, bergabung via Jubelio');
+  ok(ani[2] === 'ANI PDC' && ani[5] === 'Jubelio' && sql(`SELECT COUNT(*) FROM customers WHERE no_hp = '${ANI}'`) === '1',
+    '1 nomor = 1 customer: dua order → satu customer, nama HURUF BESAR, bergabung via Jubelio');
   ok(ani[6] === sql('SELECT DATE(tanggal) FROM jubelio_orders WHERE salesorder_id = 9002') && ani[7] === '-',
     'Tanggal bergabung = transaksi POS pertama; toko terakhir tidak diisi toko PDC');
-  ok(sql(`SELECT CONCAT_WS('|', kunjungan, total_belanja) FROM customer_toko WHERE customer_id = ${ani[0]} AND store_id = ${PDC}`) === '2|200000',
-    'Ringkasan customer per toko PDC tercatat');
-  ok(sql("SELECT CONCAT_WS('|', qty, jumlah, product_id IS NOT NULL) FROM jubelio_order_items WHERE salesorder_id = 9001") === '2.00|150000|1',
-    'Barang order: jumlah dari qty_in_base, produk dicocokkan lewat kode barang');
-  ok(sql("SELECT product_id = (SELECT id FROM products WHERE kode_barang = '" + PRODUCT + "') FROM jubelio_order_items WHERE salesorder_id = 9002") === '1',
-    'SKU Jubelio "PD000101-<kode barang>" tertaut ke produk lewat bagian setelah "-"');
+  ok(pdcSum(ani[0]) === '2|200000' && ani[3] === '0' && ani[4] === '0' && ani[8] === '-',
+    'Belanja PDC tercatat di toko PDC (2×, 200.000); angka retail customer tetap 0 & tanpa tanggal datang');
+  ok(sql("SELECT CONCAT_WS('|', qty, jumlah, kode_barang) FROM jubelio_order_items WHERE salesorder_id = 9001") === '2.00|150000|' + PRODUCT
+    && sql('SELECT kode_barang FROM jubelio_order_items WHERE salesorder_id = 9002') === 'PD000101-' + PRODUCT,
+    'Barang order: jumlah dari qty_in_base, kode barang Jubelio disimpan apa adanya');
+  ok(sql("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'jubelio_order_items' AND column_name = 'product_id'") === '0',
+    'Barang PDC tidak ditautkan ke Master Produk retail (kolom product_id tidak ada)');
   ok(sql('SELECT IFNULL(customer_id, 0) FROM jubelio_orders WHERE salesorder_id = 9003') === '0'
     && sql("SELECT COUNT(*) FROM customers WHERE no_hp LIKE '%0003'") === '0', 'Nomor tersamar marketplace bukan customer');
   ok(sql("SELECT CONCAT_WS('|', nama_customer, gender, tanggal_lahir) FROM customers WHERE no_hp = '085770000005'") === 'DARI KONTAK|Perempuan|1995-03-04',
     'Order tanpa nomor: nomor, gender, tanggal lahir dari kontak Jubelio');
   ok(sql(`SELECT CONCAT_WS('|', kode, nama_customer, IFNULL(gender, '-'), kunjungan, total_belanja) FROM customers WHERE id = ${LAMA}`)
-    === [LAMA_KODE, LAMA_NAMA, 'Laki-laki', +LAMA_N + 1, +LAMA_RP + 25000].join('|'),
-    'Customer lapangan yang sama nomornya: kode & nama tetap, hanya kolom kosong (gender) diisi, transaksi POS ditambahkan');
+    === [LAMA_KODE, LAMA_NAMA, 'Laki-laki', LAMA_N, LAMA_RP].join('|') && pdcSum(LAMA) === '1|25000',
+    'Customer retail yang sama nomornya: kode & nama tetap, kolom kosong (gender) diisi; angka retail tidak berubah, belanja PDC di toko PDC');
 
   // ---------------------------------------------------------------- sinkron ulang: idempoten, riwayat berlanjut, order berubah
   order(9008, 60, { contact_id: 501, customer_name: 'Ani', customer_phone: ANI, grand_total: 10000 });
   list();
   out = env.cron('jubelio');
-  ok(/Order POS baru 1, diperbarui 0, customer baru 0/.test(out) && sql(`SELECT CONCAT_WS('|', kunjungan, total_belanja) FROM customers WHERE id = ${ani[0]}`) === '3|210000',
+  ok(/Order POS baru 1, diperbarui 0, customer baru 0/.test(out) && pdcSum(ani[0]) === '3|210000',
     'Sinkron 2: order lama tidak dihitung dua kali; riwayat 60 hari lalu ikut di potongan berikutnya');
   ok(sql(`SELECT bergabung_pada FROM customers WHERE id = ${ani[0]}`) === sql('SELECT DATE(tanggal) FROM jubelio_orders WHERE salesorder_id = 9008'),
     'Tanggal bergabung mundur ke transaksi yang lebih lama');
@@ -111,9 +116,21 @@ const ANI = '081270000001', TIGA = '081270000007';
     last_modified: o1.last_modified, grand_total: 180000, items: [item(180000, 3)] });
   list();
   out = env.cron('jubelio');
-  ok(/Order POS baru 0, diperbarui 1/.test(out) && sql(`SELECT CONCAT_WS('|', kunjungan, total_belanja) FROM customers WHERE id = ${ani[0]}`) === '3|240000'
-    && sql(`SELECT total_belanja FROM customer_toko WHERE customer_id = ${ani[0]} AND store_id = ${PDC}`) === '240000',
-    'Order yang berubah di Jubelio: belanja disesuaikan selisihnya, kunjungan tetap');
+  ok(/Order POS baru 0, diperbarui 1/.test(out) && pdcSum(ani[0]) === '3|240000' && fieldSum(ani[0]) === '0|0|-',
+    'Order yang berubah di Jubelio: belanja toko PDC disesuaikan selisihnya, kunjungan tetap, angka retail tetap 0');
+
+  // ---------------------------------------------------------------- migrasi 070 turun-naik
+  const migrate = v => execFileSync(env.PHP, ['index.php', 'migrate'].concat(v ? ['version', String(v)] : []), { cwd: env.ROOT,
+    env: { ...process.env, DB_NAME: env.DB, DB_USER: process.env.PF_TEST_DB_USER || 'root', DB_PASS: process.env.PF_TEST_DB_PASS || '', DB_HOST: '127.0.0.1' },
+    stdio: ['ignore', 'pipe', 'ignore'] }).toString();
+  const lamaBefore = fieldSum(LAMA);
+  migrate(69);
+  const mixed = [fieldSum(ani[0]), fieldSum(LAMA)];
+  migrate();
+  ok(mixed[0].startsWith('3|240000|') && mixed[1].startsWith([+LAMA_N + 1, +LAMA_RP + 25000].join('|') + '|'),
+    'Migrasi 070 turun: angka PDC kembali tercampur seperti C6 lama — ' + mixed.join(' / '));
+  ok(fieldSum(ani[0]) === '0|0|-' && fieldSum(LAMA) === lamaBefore && pdcSum(ani[0]) === '3|240000',
+    'Migrasi 070 naik: angka PDC dikeluarkan dari angka customer, terakhir datang dari LogBook/analisis, toko PDC utuh');
 
   // ---------------------------------------------------------------- cek API hanya-baca
   out = env.cron('jubelio_cek');
@@ -173,7 +190,7 @@ const ANI = '081270000001', TIGA = '081270000007';
     'Terhenti 45 hari: disusul per 31 hari (order 30 hari lalu dulu) — ' + out.trim().split('\n').pop());
   out = env.cron('jubelio');
   ok(has(9011) && !/terhenti/.test(out), 'Sinkron berikutnya menyusul sisanya sampai sekarang (order 5 hari lalu)');
-  ok(sql(`SELECT CONCAT_WS('|', kunjungan, total_belanja) FROM customers WHERE id = ${ani[0]}`) === '6|255000', 'Order susulan dihitung sekali (kunjungan 6, belanja 255.000)');
+  ok(pdcSum(ani[0]) === '6|255000' && fieldSum(ani[0]) === '0|0|-', 'Order susulan dihitung sekali di toko PDC (kunjungan 6, belanja 255.000)');
 
   ok(errors.length === 0, 'Tanpa error JavaScript' + (errors.length ? ' — ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close();
