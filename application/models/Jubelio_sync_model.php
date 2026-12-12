@@ -82,7 +82,6 @@ class Jubelio_sync_model extends MY_Model {
 		$this->sum = array('baru' => 0, 'diubah' => 0, 'customer_baru' => 0, 'tanpa_customer' => 0, 'kontak_gagal' => 0);
 		$behind = $this->_recent();
 		$until  = $this->_backfill();
-		$this->jubelio_order_model->link_products();
 		return $this->_summary($until, $behind);
 	}
 

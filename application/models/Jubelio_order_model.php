@@ -7,8 +7,9 @@ require_once APPPATH.'libraries/Jubelio_map.php';
 /**
  * Penyimpan order POS Primaderma Center dari Jubelio (migrasi 069), dipanggil Jubelio_sync_model per order.
  * Satu order = satu transaksi DB: customer (C1–C5 lewat Customer_model::save_from_jubelio), baris jubelio_orders,
- * barangnya, dan ringkasan belanja customer (C6). Idempoten: sinkron ulang mengurangi hitungan lama (kolom dihitung)
- * lalu menghitung ulang, sehingga kunjungan & belanja tidak pernah bertambah dua kali.
+ * barangnya (kode & nama dari Jubelio — katalog PDC berbeda dari Master Produk retail), dan ringkasan belanja customer di
+ * toko PDC (customer_toko). Angka kunjungan/belanja di customers milik retail dan tidak disentuh (keputusan 12 Des 2026,
+ * migrasi 070). Idempoten: sinkron ulang mengurangi hitungan lama (kolom dihitung) lalu menghitung ulang.
  *
  * @property Customer_model $customer_model
  */
@@ -78,7 +79,7 @@ class Jubelio_order_model extends MY_Model {
 		$this->db->insert('jubelio_orders', $order);
 	}
 
-	/** Hitungan lama dikurangi, lalu order dihitung lagi untuk customer sekarang (kunjungan +1, belanja + total, toko PDC) */
+	/** Hitungan lama dikurangi, lalu order dihitung lagi untuk customer sekarang (kunjungan +1 & belanja + total di toko PDC) */
 	protected function _recount(array $order, $old, $customer_id, array $store)
 	{
 		if ($old && $old['customer_id']) $this->_uncount($old);
@@ -95,31 +96,17 @@ class Jubelio_order_model extends MY_Model {
 
 	protected function _uncount(array $old)
 	{
-		$sql = 'SET kunjungan = GREATEST(CAST(kunjungan AS SIGNED) - 1, 0), total_belanja = GREATEST(total_belanja - ?, 0)';
-		$this->db->query('UPDATE customers '.$sql.' WHERE id = ?', array((int) $old['dihitung'], (int) $old['customer_id']));
-		$this->db->query('UPDATE customer_toko '.$sql.' WHERE customer_id = ? AND store_id = ?',
+		$this->db->query('UPDATE customer_toko SET kunjungan = GREATEST(CAST(kunjungan AS SIGNED) - 1, 0),
+			total_belanja = GREATEST(total_belanja - ?, 0) WHERE customer_id = ? AND store_id = ?',
 			array((int) $old['dihitung'], (int) $old['customer_id'], (int) $old['store_id']));
 	}
 
-	/** Barang order diganti seluruhnya; produk Prima Field ditautkan di akhir sinkron (link_products) */
+	/** Barang order diganti seluruhnya */
 	protected function _store_items($salesorder_id, array $items)
 	{
 		$this->db->where('salesorder_id', (int) $salesorder_id)->delete('jubelio_order_items');
 		if ( ! $items) return;
 		$rows = array_map(function ($i) use ($salesorder_id) { return $i + array('salesorder_id' => (int) $salesorder_id); }, $items);
 		$this->db->insert_batch('jubelio_order_items', $rows);
-	}
-
-	/**
-	 * Barang yang belum tertaut ditautkan ke produk Prima Field lewat kode barang: sama persis, atau bagian setelah "-" terakhir
-	 * (SKU Jubelio "PD003101-K00083" → kode barang "K00083"). Dijalankan tiap sinkron, jadi produk yang ditambahkan belakangan ikut.
-	 * @return int jumlah barang yang baru tertaut
-	 */
-	public function link_products()
-	{
-		$this->db->query("UPDATE jubelio_order_items i JOIN products p
-			ON p.kode_barang = i.kode_barang OR p.kode_barang = SUBSTRING_INDEX(i.kode_barang, '-', -1)
-			SET i.product_id = p.id WHERE i.product_id IS NULL AND i.kode_barang <> ''");
-		return $this->db->affected_rows();
 	}
 }

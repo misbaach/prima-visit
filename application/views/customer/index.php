@@ -81,7 +81,7 @@ $actions = $can_export ? '<a href="'.site_url('customer/export').'?'.http_build_
 						<td class="<?= UI_TD ?> text-right tabular text-ink-900"><?= angka($c['kunjungan']) ?>×</td>
 						<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-900" title="<?= rupiah($c['total_belanja']) ?>"><?= rupiah_singkat($c['total_belanja']) ?></td>
 						<td class="<?= UI_TD ?> min-w-[9rem]">
-							<p class="text-ink-900"><?= tanggal_indo($c['terakhir_datang'], 'short') ?></p>
+							<p class="text-ink-900"><?= $c['terakhir_datang'] ? tanggal_indo($c['terakhir_datang'], 'short') : '—' ?></p>
 							<p class="text-xs text-ink-600"><?= html_escape($c['toko_terakhir'] ?: '—') ?><?php if ($c['n_toko'] > 1): ?> · <span class="font-medium text-ink-700" data-n-toko><?= $c['n_toko'] ?> toko</span><?php endif; ?></p>
 						</td>
 						<td class="<?= UI_TD ?> whitespace-nowrap"><?= status_badge($c['status']) ?></td>

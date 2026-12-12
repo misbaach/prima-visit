@@ -16,8 +16,11 @@ class Customer_model extends MY_Model {
 	const INACTIVE_DAYS = 90;   // status "Tidak aktif" bila tidak datang lebih dari sekian hari
 	const STATUSES = array('baru' => 'Baru', 'aktif' => 'Aktif', 'tidak_aktif' => 'Tidak aktif');
 	const PER_PAGE = 20;
-	/** Asal aktivitas yang menambah kunjungan & belanja: LogBook toko lapangan, transaksi POS Jubelio (migrasi 069) */
+	/** Asal aktivitas yang menambah kunjungan & belanja per toko (customer_toko): LogBook toko lapangan, transaksi POS Jubelio (069) */
 	const COUNTED_VIA = array('LogBook', 'Jubelio');
+	/** Transaksi POS Primaderma Center: hanya tercatat di customer_toko (toko PDC) & jubelio_orders, tidak di angka customers
+	    (kunjungan, total_belanja, terakhir_datang = aktivitas retail; keputusan 12 Des 2026, migrasi 070) */
+	const VIA_PDC = 'Jubelio';
 	/** Kode customer yang bergabung di Primaderma Center (keputusan 11 Des 2026: SDA-PDC-000001, tidak dari kode kota) */
 	const PDC_CODE_PREFIX = 'SDA-PDC';
 	/** Customer terlihat oleh peran lapangan: bukan bergabung di toko PDC, atau pernah datang ke toko lapangan (alias c) */
@@ -162,15 +165,22 @@ class Customer_model extends MY_Model {
 	 * Dipanggil dalam transaksi setelah save_from_* (baris customer sudah terkunci): customer yang belum punya kode
 	 * mendapat kode & asal bergabung (sekali, tidak berubah), lalu ringkasan aktivitasnya diperbarui.
 	 * @param array $event via (LogBook | Analisis Kulit | Jubelio), tanggal, store_id (bisa NULL), kota_id (bila tanpa toko), ba_id,
-	 *                     nilai (belanja). Jubelio (POS PDC) tidak mengubah toko terakhir — toko itu tidak terlihat oleh peran lapangan.
+	 *                     nilai (belanja). Jubelio (POS PDC) hanya tercatat per toko — angka customer milik retail (VIA_PDC).
 	 */
 	public function record_activity($customer_id, array $event)
 	{
 		$kode = $this->db->select('kode')->get_where('customers', array('id' => (int) $customer_id))->row('kode');
 		if ( ! $kode) $this->_join($customer_id, $event);
+		if ($event['via'] !== self::VIA_PDC) $this->_record_field($customer_id, $event);
+		$this->_record_store($customer_id, $event);
+	}
+
+	/** Ringkasan retail di customers: terakhir datang & tokonya; LogBook menambah kunjungan & belanja */
+	protected function _record_field($customer_id, array $event)
+	{
 		$this->db->set('terakhir_datang', 'GREATEST(COALESCE(terakhir_datang, '.$this->db->escape($event['tanggal']).'), '.$this->db->escape($event['tanggal']).')', FALSE);
 		$store = (int) $event['store_id'];
-		if ($store && $event['via'] !== 'Jubelio'){
+		if ($store){
 			$this->db->set('terakhir_store_id', $store)
 				->set('terakhir_kota_id', '(SELECT kota_id FROM stores WHERE id = '.$store.')', FALSE);
 		}
@@ -179,7 +189,6 @@ class Customer_model extends MY_Model {
 				->set('total_belanja', 'total_belanja + '.(int) round($event['nilai']), FALSE);
 		}
 		$this->db->where('id', (int) $customer_id)->update('customers');
-		$this->_record_store($customer_id, $event);
 	}
 
 	/** Ringkasan per toko yang pernah didatangi (migrasi 034): kunjungan & belanja dari LogBook / POS Jubelio; analisis kulit: tanggal */

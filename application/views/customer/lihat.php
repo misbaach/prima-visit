@@ -51,7 +51,7 @@ $needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['k
 		<dl class="mt-2 divide-y divide-line-100">
 			<?= $fact('Kunjungan (LogBook)', angka($c['kunjungan']).'×') ?>
 			<?= $fact('Total belanja', rupiah($c['total_belanja'])) ?>
-			<?= $fact('Terakhir datang', tanggal_indo($c['terakhir_datang'], 'short').($c['toko_terakhir'] ? ' · '.html_escape($c['toko_terakhir']) : '')) ?>
+			<?= $fact('Terakhir datang', ($c['terakhir_datang'] ? tanggal_indo($c['terakhir_datang'], 'short') : '—').($c['toko_terakhir'] ? ' · '.html_escape($c['toko_terakhir']) : '')) ?>
 			<?= $fact('Toko yang didatangi', $toko ? count($toko).' toko'.(count(array_unique(array_column($toko, 'kota_id'))) > 1 ? ' · '.count(array_unique(array_column($toko, 'kota_id'))).' kota' : '') : '') ?>
 			<?php if ($can_analysis): ?>
 				<?= $fact('Analisis kulit', $analisis ? '<a href="'.site_url('analisis-kulit/customer/'.$c['id']).'" class="text-accent-strong hover:text-brand-pink-800">'.$analisis.'× — lihat perkembangan</a>' : '') ?>
