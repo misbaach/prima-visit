@@ -176,8 +176,11 @@ Tanpa `ufi_api`, alamat bawaan produksi dipakai tanpa token. Uji otomatis memaka
 
 Migrasi 069 (FITUR §16, `docs/RANCANGAN-PDC.md` §4): transaksi kasir **JUBELIO-POS** Primaderma Center ditarik dari API
 Jubelio (hanya-baca); order marketplace tidak ditarik. `php index.php cron jubelio` (`Jubelio_sync_model::run`) membaca order
-selesai **3 hari terakhir** lalu **satu potong riwayat lama (31 hari)** mundur sampai tanggal `mulai` (bawaan 2025-07-01), jadi
-riwayat sejak awal memakai Jubelio tertarik bertahap dalam ±17 jam pertama. Setiap jalan tercatat di `jubelio_sync_runs`;
+selesai **sejak sinkron sukses terakhir** (paling sedikit 3 hari ke belakang) lalu **satu potong riwayat lama (31 hari)** mundur
+sampai tanggal `mulai` (bawaan 2025-07-01), jadi riwayat sejak awal memakai Jubelio tertarik bertahap dalam ±17 jam pertama.
+Bila sinkron sempat terhenti (server mati, cron bermasalah, kata sandi Jubelio berubah), order selama jeda itu disusul otomatis
+per 31 hari pada sinkron berikutnya — ringkasannya menyebut *"Sinkron sempat terhenti: order terbaru disusul sampai …"*. Posisi
+keduanya tersimpan di `jubelio_cursors` (`terbaru_sampai`, `riwayat_sampai`). Setiap jalan tercatat di `jubelio_sync_runs`;
 kunci MySQL mencegah dua sinkron berjalan bersamaan. Status & tombol **Sinkron Jubelio sekarang** (izin `pdc.sync`: Admin &
 Admin PDC) ada di halaman **Primaderma Center**. Syarat: toko Primaderma Center sudah dibuat.
 

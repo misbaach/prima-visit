@@ -154,6 +154,27 @@ const ANI = '081270000001', TIGA = '081270000007';
   ok(!r.ok && await bpdc.locator('[data-pdc-jubelio]').count() === 1 && await bpdc.locator('[data-pdc-sync-form]').count() === 0,
     'BA PDC: melihat status, tanpa tombol, sinkron ditolak');
 
+  // ---------------------------------------------------------------- sinkron sempat terhenti: tidak ada order yang terlewat
+  const cursor = (name, days) => sql(`REPLACE INTO jubelio_cursors (nama, nilai, diperbarui_pada) VALUES ('${name}', NOW() - INTERVAL ${days} DAY, NOW())`);
+  const has = id => sql(`SELECT COUNT(*) FROM jubelio_orders WHERE salesorder_id = ${id}`) === '1';
+  sql("REPLACE INTO jubelio_cursors (nama, nilai, diperbarui_pada) VALUES ('riwayat_sampai', '2000-01-01 00:00:00', NOW())");   // riwayat lama sudah lengkap
+  cursor('terbaru_sampai', 10);
+  order(9009, 6, { contact_id: 501, customer_name: 'Ani', customer_phone: ANI, grand_total: 5000 });
+  list();
+  out = env.cron('jubelio');
+  ok(has(9009) && /Order POS baru 1/.test(out) && !/terhenti/.test(out), 'Terhenti 10 hari: order 6 hari lalu (di luar 3 hari terakhir) tetap ditarik — '
+    + out.trim().split('\n').pop());
+  cursor('terbaru_sampai', 45);
+  order(9010, 30, { contact_id: 501, customer_name: 'Ani', customer_phone: ANI, grand_total: 5000 });
+  order(9011, 5, { contact_id: 501, customer_name: 'Ani', customer_phone: ANI, grand_total: 5000 });
+  list();
+  out = env.cron('jubelio');
+  ok(has(9010) && !has(9011) && /Sinkron sempat terhenti: order terbaru disusul sampai .+, berlanjut/.test(out),
+    'Terhenti 45 hari: disusul per 31 hari (order 30 hari lalu dulu) — ' + out.trim().split('\n').pop());
+  out = env.cron('jubelio');
+  ok(has(9011) && !/terhenti/.test(out), 'Sinkron berikutnya menyusul sisanya sampai sekarang (order 5 hari lalu)');
+  ok(sql(`SELECT CONCAT_WS('|', kunjungan, total_belanja) FROM customers WHERE id = ${ani[0]}`) === '6|255000', 'Order susulan dihitung sekali (kunjungan 6, belanja 255.000)');
+
   ok(errors.length === 0, 'Tanpa error JavaScript' + (errors.length ? ' — ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close();
   process.exit(failures ? 1 : 0);

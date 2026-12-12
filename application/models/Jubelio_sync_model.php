@@ -7,9 +7,11 @@ require_once APPPATH.'libraries/Jubelio_map.php';
 /**
  * Sinkron penjualan POS Primaderma Center dari Jubelio (migrasi 069, docs/RANCANGAN-PDC.md §4) — Cron per jam
  * (`php index.php cron jubelio`) dan tombol "Sinkron Jubelio sekarang" (izin pdc.sync). Hanya-baca ke Jubelio.
- * Tiap sinkron: (1) order 3 hari terakhir (order baru & yang berubah), (2) satu potong riwayat lama (31 hari) mundur dari
- * sinkron pertama sampai config jubelio.mulai — riwayat sejak awal memakai Jubelio tertarik bertahap tanpa melewati batas
- * waktu PHP hosting. Hanya order kanal config jubelio.kanal (JUBELIO-POS); marketplace tidak ditarik (keputusan 11 Des 2026).
+ * Tiap sinkron: (1) order baru & yang berubah sejak sinkron sukses terakhir, paling sedikit 3 hari ke belakang — sinkron yang
+ * lama terhenti (server mati, akun salah) disusul per 31 hari sehingga tidak ada order yang terlewat; (2) satu potong riwayat
+ * lama (31 hari) mundur dari sinkron pertama sampai config jubelio.mulai — riwayat sejak awal memakai Jubelio tertarik
+ * bertahap tanpa melewati batas waktu PHP hosting. Hanya order kanal config jubelio.kanal (JUBELIO-POS); marketplace tidak
+ * ditarik (keputusan 11 Des 2026).
  * Kunci MySQL GET_LOCK mencegah dua sinkron berjalan bersamaan; setiap sinkron tercatat di jubelio_sync_runs.
  *
  * @property Jubelio_api         $jubelio_api
@@ -23,6 +25,7 @@ class Jubelio_sync_model extends MY_Model {
 	const CONTACT_RETRY_DAYS = 30;   // kontak tanpa nomor valid dibaca ulang setelah sekian hari
 	const LOCK   = 'prima_field_jubelio';
 	const CURSOR = 'riwayat_sampai';  // riwayat lama sudah ditarik sampai waktu ini (mundur)
+	const LATEST = 'terbaru_sampai';  // order terbaru sudah ditarik sampai waktu ini (maju)
 
 	/** @var array angka ringkasan sinkron yang sedang berjalan */
 	protected $sum = array();
@@ -77,10 +80,21 @@ class Jubelio_sync_model extends MY_Model {
 		$this->store = $this->jubelio_order_model->pdc_store();
 		if ( ! $this->store) throw new RuntimeException('Toko Primaderma Center belum dibuat (menu Primaderma Center).');
 		$this->sum = array('baru' => 0, 'diubah' => 0, 'customer_baru' => 0, 'tanpa_customer' => 0, 'kontak_gagal' => 0);
-		$this->_window(date('Y-m-d H:i:s', strtotime('-'.self::RECENT_DAYS.' days')), date('Y-m-d H:i:s'));
-		$until = $this->_backfill();
+		$behind = $this->_recent();
+		$until  = $this->_backfill();
 		$this->jubelio_order_model->link_products();
-		return $this->_summary($until);
+		return $this->_summary($until, $behind);
+	}
+
+	/** @return string|NULL batas order terbaru yang sudah disusul bila masih tertinggal (> 31 hari), NULL bila sudah sampai sekarang */
+	protected function _recent()
+	{
+		$now  = date('Y-m-d H:i:s');
+		$from = min(date('Y-m-d H:i:s', strtotime('-'.self::RECENT_DAYS.' days')), $this->_cursor(self::LATEST) ?: $now);
+		$to   = min($now, date('Y-m-d H:i:s', strtotime($from.' +'.self::BACKFILL_DAYS.' days')));
+		$this->_window($from, $to);
+		$this->_save_cursor(self::LATEST, $to);
+		return $to < $now ? $to : NULL;
 	}
 
 	/** @return string|NULL batas riwayat yang sudah ditarik, NULL bila riwayat sudah lengkap sejak tanggal mulai */
@@ -91,7 +105,7 @@ class Jubelio_sync_model extends MY_Model {
 		if ($until <= $start) return NULL;
 		$from = max($start, date('Y-m-d H:i:s', strtotime($until.' -'.self::BACKFILL_DAYS.' days')));
 		$this->_window($from, $until);
-		$this->db->replace('jubelio_cursors', array('nama' => self::CURSOR, 'nilai' => $from, 'diperbarui_pada' => date('Y-m-d H:i:s')));
+		$this->_save_cursor(self::CURSOR, $from);
 		return $from > $start ? $from : NULL;
 	}
 
@@ -149,11 +163,13 @@ class Jubelio_sync_model extends MY_Model {
 		return $c;
 	}
 
-	protected function _summary($until)
+	protected function _summary($until, $behind)
 	{
 		$s    = $this->sum;
 		$text = 'Order POS baru '.$s['baru'].', diperbarui '.$s['diubah'].', customer baru '.$s['customer_baru']
 			.', tanpa nomor HP valid '.$s['tanpa_customer'].($s['kontak_gagal'] ? ', kontak gagal dibaca '.$s['kontak_gagal'] : '').'. ';
+		if ($behind !== NULL) $text .= 'Sinkron sempat terhenti: order terbaru disusul sampai '.tanggal_indo(substr($behind, 0, 10))
+			.', berlanjut di sinkron berikutnya. ';
 		return $text.($until === NULL ? 'Riwayat lengkap sejak '.tanggal_indo($this->settings()['mulai'], 'short').'.'
 			: 'Riwayat sudah ditarik sampai '.tanggal_indo(substr($until, 0, 10), 'short').', berlanjut di sinkron berikutnya.');
 	}
@@ -170,9 +186,14 @@ class Jubelio_sync_model extends MY_Model {
 		return (int) $this->db->query('SELECT GET_LOCK(?, 0) AS ok', array(self::LOCK))->row('ok') === 1;
 	}
 
-	protected function _cursor()
+	protected function _cursor($name = self::CURSOR)
 	{
-		return $this->db->select('nilai')->get_where('jubelio_cursors', array('nama' => self::CURSOR))->row('nilai');
+		return $this->db->select('nilai')->get_where('jubelio_cursors', array('nama' => $name))->row('nilai');
+	}
+
+	protected function _save_cursor($name, $value)
+	{
+		$this->db->replace('jubelio_cursors', array('nama' => $name, 'nilai' => $value, 'diperbarui_pada' => date('Y-m-d H:i:s')));
 	}
 
 	protected function _record($mulai, $status, $text)
