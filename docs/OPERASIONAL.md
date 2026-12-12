@@ -212,8 +212,8 @@ barang. Bila filter tanggal tidak dipakai API, sinkron tetap benar (baris di lua
   menyesuaikan selisihnya.
 - Barang dari `qty_in_base` (Jubelio POS mengirim `qty = 0`); disimpan dengan **kode & nama barang Jubelio** apa adanya
   (mis. SKU `PD003101-K00083`). Katalog PDC berbeda dari Master Produk retail, jadi barang PDC tidak ditautkan ke `products`.
-- Customer yang hanya pernah belanja di PDC **tidak tampil** untuk TL & Manager Retail (Data Customer, ekspor, halaman detail);
-  toko PDC tidak tampil di riwayat toko customer untuk mereka. Admin melihat semuanya.
+- Customer PDC tampil di **Data Customer** untuk semua peran (buku customer bersama, migrasi 071; hanya lihat, ubah data hanya
+  Admin), dengan angka kunjungan & belanja PDC terpisah dari angka retail dan riwayat belanja PDC di halaman detail.
 
 ---
 
