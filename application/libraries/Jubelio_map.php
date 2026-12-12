@@ -51,13 +51,20 @@ class Jubelio_map {
 		return FALSE;
 	}
 
+	/** @return int|NULL id kontak Jubelio; 0 / negatif (pembeli umum "PELANGGAN UMUM" = -1 di order lama) → tanpa kontak */
+	public static function contact_id(array $d)
+	{
+		$id = (int) self::_get($d, 'contact_id');
+		return $id > 0 ? $id : NULL;
+	}
+
 	/** @return array kolom jubelio_orders dari detail order */
 	public static function order(array $d)
 	{
 		return array(
 			'salesorder_id'  => (int) $d['salesorder_id'],
 			'salesorder_no'  => mb_substr((string) self::_get($d, 'salesorder_no'), 0, 50),
-			'contact_id'     => self::_get($d, 'contact_id') ? (int) $d['contact_id'] : NULL,
+			'contact_id'     => self::contact_id($d),
 			'nama_pembeli'   => mb_substr(nama_besar(self::_get($d, 'customer_name')), 0, 150) ?: NULL,
 			'tanggal'        => self::time(self::_get($d, 'transaction_date')),
 			'grand_total'    => (int) round((float) self::_get($d, 'grand_total')),
