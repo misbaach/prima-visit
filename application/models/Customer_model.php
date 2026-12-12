@@ -5,6 +5,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * @property Logbook_model $logbook_model
  * @property Area_model    $area_model
+ * @property Jubelio_order_model $jubelio_order_model
  */
 class Customer_model extends MY_Model {
 
@@ -18,15 +19,13 @@ class Customer_model extends MY_Model {
 	const PER_PAGE = 20;
 	/** Asal aktivitas yang menambah kunjungan & belanja per toko (customer_toko): LogBook toko lapangan, transaksi POS Jubelio (069) */
 	const COUNTED_VIA = array('LogBook', 'Jubelio');
-	/** Transaksi POS Primaderma Center: hanya tercatat di customer_toko (toko PDC) & jubelio_orders, tidak di angka customers
-	    (kunjungan, total_belanja, terakhir_datang = aktivitas retail; keputusan 12 Des 2026, migrasi 070) */
-	const VIA_PDC = 'Jubelio';
+	/** Asal yang menambah angka retail di customers (kunjungan, total_belanja); belanja PDC dari customer_toko (migrasi 070) */
+	const RETAIL_COUNTED_VIA = 'LogBook';
 	/** Kode customer yang bergabung di Primaderma Center (keputusan 11 Des 2026: SDA-PDC-000001, tidak dari kode kota) */
 	const PDC_CODE_PREFIX = 'SDA-PDC';
-	/** Customer terlihat oleh peran lapangan: bukan bergabung di toko PDC, atau pernah datang ke toko lapangan (alias c) */
-	const FIELD_VISIBLE_SQL = "(c.bergabung_store_id IS NULL OR c.bergabung_store_id NOT IN (SELECT id FROM stores WHERE unit = 'pdc')
-		OR EXISTS (SELECT 1 FROM customer_toko vt JOIN stores vs ON vs.id = vt.store_id
-			WHERE vt.customer_id = c.id AND vs.unit = 'lapangan'))";
+	/** Angka PDC per customer (alias c) dari customer_toko toko Primaderma Center; %s = ekspresi agregat */
+	const PDC_SUM_SQL = "(SELECT %s FROM customer_toko pc JOIN stores ps ON ps.id = pc.store_id AND ps.unit = 'pdc'
+		WHERE pc.customer_id = c.id)";
 
 	/**
 	 * @return array
@@ -165,26 +164,28 @@ class Customer_model extends MY_Model {
 	 * Dipanggil dalam transaksi setelah save_from_* (baris customer sudah terkunci): customer yang belum punya kode
 	 * mendapat kode & asal bergabung (sekali, tidak berubah), lalu ringkasan aktivitasnya diperbarui.
 	 * @param array $event via (LogBook | Analisis Kulit | Jubelio), tanggal, store_id (bisa NULL), kota_id (bila tanpa toko), ba_id,
-	 *                     nilai (belanja). Jubelio (POS PDC) hanya tercatat per toko — angka customer milik retail (VIA_PDC).
+	 *                     nilai (belanja). Kunjungan & belanja di customers hanya dari LogBook (angka retail); POS PDC per toko.
 	 */
 	public function record_activity($customer_id, array $event)
 	{
 		$kode = $this->db->select('kode')->get_where('customers', array('id' => (int) $customer_id))->row('kode');
 		if ( ! $kode) $this->_join($customer_id, $event);
-		if ($event['via'] !== self::VIA_PDC) $this->_record_field($customer_id, $event);
+		$this->_record_last($customer_id, $event);
 		$this->_record_store($customer_id, $event);
 	}
 
-	/** Ringkasan retail di customers: terakhir datang & tokonya; LogBook menambah kunjungan & belanja */
-	protected function _record_field($customer_id, array $event)
+	/** Terakhir datang & tokonya (unit mana pun, migrasi 071); aktivitas yang lebih lama (riwayat Jubelio mundur) tidak mengganti toko */
+	protected function _record_last($customer_id, array $event)
 	{
-		$this->db->set('terakhir_datang', 'GREATEST(COALESCE(terakhir_datang, '.$this->db->escape($event['tanggal']).'), '.$this->db->escape($event['tanggal']).')', FALSE);
+		$date  = $this->db->escape($event['tanggal']);
 		$store = (int) $event['store_id'];
+		$newer = "COALESCE(terakhir_datang, $date) <= $date";
 		if ($store){
-			$this->db->set('terakhir_store_id', $store)
-				->set('terakhir_kota_id', '(SELECT kota_id FROM stores WHERE id = '.$store.')', FALSE);
+			$this->db->set('terakhir_store_id', "IF($newer, $store, terakhir_store_id)", FALSE)
+				->set('terakhir_kota_id', "IF($newer, (SELECT kota_id FROM stores WHERE id = $store), terakhir_kota_id)", FALSE);
 		}
-		if (in_array($event['via'], self::COUNTED_VIA, TRUE)){
+		$this->db->set('terakhir_datang', "GREATEST(COALESCE(terakhir_datang, $date), $date)", FALSE);
+		if ($event['via'] === self::RETAIL_COUNTED_VIA){
 			$this->db->set('kunjungan', 'kunjungan + 1', FALSE)
 				->set('total_belanja', 'total_belanja + '.(int) round($event['nilai']), FALSE);
 		}
@@ -258,15 +259,9 @@ class Customer_model extends MY_Model {
 	/** customer_id => jumlah toko yang pernah didatangi, hanya untuk baris yang tampil */
 	protected function _store_counts(array $ids)
 	{
-		$this->db->select('ct.customer_id, COUNT(*) AS n', FALSE)->from('customer_toko ct')->join('stores s', 's.id = ct.store_id');
-		$this->_visible_stores()->where_in('ct.customer_id', array_map('intval', $ids))->group_by('ct.customer_id');
+		$this->db->select('ct.customer_id, COUNT(*) AS n', FALSE)->from('customer_toko ct');
+		$this->db->where_in('ct.customer_id', array_map('intval', $ids))->group_by('ct.customer_id');
 		return array_column($this->db->get()->result_array(), 'n', 'customer_id');
-	}
-
-	/** Peran lapangan tidak melihat toko Primaderma Center di riwayat toko customer (alias s) */
-	protected function _visible_stores()
-	{
-		return self::pdc_visible() ? $this->db : $this->db->where('s.unit', self::UNIT_FIELD);
 	}
 
 	/** customer_id => "Toko A (Kota); Toko B (Kota)" — untuk ekspor, kunjungan terbanyak dulu */
@@ -276,15 +271,18 @@ class Customer_model extends MY_Model {
 		$order = 'ORDER BY ct.kunjungan DESC, ct.terakhir_datang DESC';
 		$this->db->select("ct.customer_id, GROUP_CONCAT(CONCAT(s.nama_toko, ' (', k.nama_kota, ')') $order SEPARATOR '; ') AS toko", FALSE)
 			->from('customer_toko ct')->join('stores s', 's.id = ct.store_id')->join('cities k', 'k.id = ct.kota_id');
-		$this->_visible_stores()->where_in('ct.customer_id', array_map('intval', $ids))->group_by('ct.customer_id');
+		$this->db->where_in('ct.customer_id', array_map('intval', $ids))->group_by('ct.customer_id');
 		$rows = $this->db->get()->result_array();
 		return array_column($rows, 'toko', 'customer_id');
 	}
 
-	/** Kolom tampilan + nama toko/kota/BA — hanya untuk baris yang tampil (filter & hitungan cukup membaca tabel customers) */
+	/** Kolom tampilan + nama toko/kota/BA + angka PDC — hanya untuk baris yang tampil (filter & hitungan cukup membaca customers) */
 	protected function _display_query()
 	{
-		return $this->db->select('c.*, bs.nama_toko AS toko_bergabung, bk.nama_kota AS kota_bergabung, ts.nama_toko AS toko_terakhir, ba.nama_lengkap AS ba_bergabung')
+		$pdc = sprintf(self::PDC_SUM_SQL, 'COALESCE(SUM(pc.kunjungan), 0)').' AS pdc_kunjungan, '
+			.sprintf(self::PDC_SUM_SQL, 'COALESCE(SUM(pc.total_belanja), 0)').' AS pdc_belanja';
+		return $this->db->select('c.*, bs.nama_toko AS toko_bergabung, bk.nama_kota AS kota_bergabung, ts.nama_toko AS toko_terakhir, '
+			.'ba.nama_lengkap AS ba_bergabung, '.$pdc, FALSE)
 			->from('customers c')->join('stores bs', 'bs.id = c.bergabung_store_id', 'left')->join('cities bk', 'bk.id = c.bergabung_kota_id', 'left')
 			->join('stores ts', 'ts.id = c.terakhir_store_id', 'left')->join('users ba', 'ba.id = c.bergabung_ba_id', 'left');
 	}
@@ -319,7 +317,6 @@ class Customer_model extends MY_Model {
 	protected function _list_query(array $f)
 	{
 		$this->db->from('customers c');
-		if ( ! self::pdc_visible()) $this->db->where(self::FIELD_VISIBLE_SQL, NULL, FALSE);
 		$this->_filter_place($f);
 		if ( ! empty($f['dari'])) $this->db->where('c.bergabung_pada >=', $f['dari']);
 		if ( ! empty($f['sampai'])) $this->db->where('c.bergabung_pada <=', $f['sampai']);
@@ -367,7 +364,6 @@ class Customer_model extends MY_Model {
 	public function find($id)
 	{
 		$this->_display_query();
-		if ( ! self::pdc_visible()) $this->db->where(self::FIELD_VISIBLE_SQL, NULL, FALSE);
 		$c = $this->db->where('c.id', (int) $id)->get()->row_array();
 		return $c ? $c + array('status' => self::status_of($c), 'umur' => self::age($c['tanggal_lahir']), 'wilayah' => $this->_area_label($c['kecamatan_kode'])) : NULL;
 	}
@@ -379,12 +375,14 @@ class Customer_model extends MY_Model {
 		return $area ? Area_model::label($area['kecamatan'], $area['kabupaten'], $area['provinsi']) : '';
 	}
 
-	/** Ringkasan untuk halaman detail: produk favorit, semua toko yang pernah didatangi, riwayat LogBook */
+	/** Ringkasan untuk halaman detail: produk favorit, semua toko yang pernah didatangi, riwayat LogBook & belanja POS PDC */
 	public function overview($customer_id)
 	{
-		$this->load->model('logbook_model');
-		return array('favorit' => $this->_favorites((int) $customer_id), 'toko' => $this->stores_of((int) $customer_id), 'riwayat' => $this->logbook_model->for_customer((int) $customer_id, 10),
-			'analisis' => $this->db->where('customer_id', (int) $customer_id)->count_all_results('skin_analyses'));
+		$this->load->model(array('logbook_model', 'jubelio_order_model'));
+		$id = (int) $customer_id;
+		return array('favorit' => $this->_favorites($id), 'toko' => $this->stores_of($id),
+			'riwayat' => $this->logbook_model->for_customer($id, 10), 'pdc' => $this->jubelio_order_model->for_customer($id, 10),
+			'analisis' => $this->db->where('customer_id', $id)->count_all_results('skin_analyses'));
 	}
 
 	/** Toko yang pernah didatangi (LogBook / analisis kulit), kunjungan terbanyak dulu */
@@ -392,7 +390,7 @@ class Customer_model extends MY_Model {
 	{
 		$this->db->select('ct.*, s.nama_toko, k.nama_kota')->from('customer_toko ct')->join('stores s', 's.id = ct.store_id')
 			->join('cities k', 'k.id = ct.kota_id');
-		$this->_visible_stores()->where('ct.customer_id', (int) $customer_id)->order_by('ct.kunjungan DESC, ct.terakhir_datang DESC');
+		$this->db->where('ct.customer_id', (int) $customer_id)->order_by('ct.kunjungan DESC, ct.terakhir_datang DESC');
 		return $this->db->get()->result_array();
 	}
 
