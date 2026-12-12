@@ -84,6 +84,13 @@ Tidak ada: `wilayah.nasional`, izin lapangan apa pun (LogBook, stok, surat, targ
 > `contacts/{id}` dan parameter filter tanggal diperiksa lewat `cron jubelio_cek` sebelum dipakai. Tabel yang dibuat:
 > `jubelio_orders`, `jubelio_order_items`, `jubelio_contacts`, `jubelio_sync_runs`, `jubelio_cursors` (penjual & katalog
 > Jubelio menyusul di Tahap 5). Rincian operasional: `docs/OPERASIONAL.md` §5.
+>
+> **Hasil `cron jubelio_cek` 11 Des 2026 (akun asli, hanya-baca):** login berhasil; 19.019 order selesai di semua kanal;
+> filter `transactionDateFrom/To` + `sortBy/sortDirection` dipakai API (14 hari: 428 order, 0 di luar rentang, urut naik);
+> 14 hari terakhir: SHOPEE 358, **JUBELIO-POS 34**, Tokopedia 35, INTERNAL 1. Pada order POS `customer_phone` &
+> `shipping_phone` **tersamar** → nomor diambil dari kontak (`contacts/{id}` berfungsi; nomor ada di `phone`, `mobile`
+> kosong). `qty_in_base`, `b_sex`, `b_birthday` ada. Detail order juga memuat `salesmen_id` & `salesmen_name` (untuk tautan
+> BA ↔ penjual, Tahap 5). Data lokal: order POS per kontak terbanyak 25 (tidak ada kontak "walk-in" bersama).
 
 Mengikuti pola sinkron pabrik (`Ufi_sync_model` + `Ufi_feed`, cron per jam, HTTPS lewat stream karena `curl_exec`
 diblokir hosting). Kredensial di `application/config/jubelio.local.php` (tidak di-commit, contoh `.example.php`).
