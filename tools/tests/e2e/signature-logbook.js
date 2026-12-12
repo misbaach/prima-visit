@@ -158,7 +158,7 @@ const TTD = env.TTD;
   saved.split(',').forEach(s => { const [p, q] = s.split(':'); sql(`UPDATE store_stocks SET stok=${q} WHERE store_id=${store} AND produk_id=${p}`); });
   sql(`UPDATE store_stocks SET stok=10 WHERE store_id=${store} AND produk_id IN (${pA}, ${pB})`); // uji stok selesai — produk favorit di bawah harus bisa "Beli lagi"
 
-  const cust = sql('SELECT c.id, c.no_hp FROM customers c JOIN logbooks l ON l.customer_id=c.id GROUP BY c.id HAVING COUNT(*) > 5 ORDER BY COUNT(*) DESC LIMIT 1').split('\t');
+  const cust = sql('SELECT c.id, c.no_hp FROM customers c JOIN logbooks l ON l.customer_id=c.id WHERE c.no_hp REGEXP "^08[0-9]{8,11}$" GROUP BY c.id HAVING COUNT(*) > 5 ORDER BY COUNT(*) DESC LIMIT 1').split('\t');
   const c = sql(`SELECT CONCAT_WS('|', nama_customer, gender, IFNULL(tanggal_lahir,''), IFNULL(alamat,''), IFNULL(kecamatan_kode,'')) FROM customers WHERE id=${cust[0]}`).split('|');
   await ayu.goto(B + '/logbook/tambah');
   await ayu.fill('#no_hp', cust[1]);
