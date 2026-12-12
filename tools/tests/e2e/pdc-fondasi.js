@@ -53,7 +53,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     'Admin: tim Primaderma Center menampilkan 3 akun PDC');
   ok((await html(rina, '/permission')).includes('Supervisor PDC'), 'Halaman Permission memuat peran PDC');
 
-  const FIELD = ['/logbook/tambah', '/logbook', '/stok', '/permohonan', '/customer', '/laporan/penjualan', '/master/toko', '/penugasan-ba',
+  // Data Customer bukan fitur lapangan: buku customer bersama untuk semua peran (migrasi 071)
+  const FIELD = ['/logbook/tambah', '/logbook', '/stok', '/permohonan', '/laporan/penjualan', '/master/toko', '/penugasan-ba',
     '/kunjungan-tl', '/kunjungan-tl/pantau', '/jadwal-pabrik', '/performa', '/target', '/pdc'];
   for (const [email, label] of [['ba.pdc@primaderma.id', 'BA PDC'], ['spv.pdc@primaderma.id', 'Supervisor PDC'], ['admin.pdc@primaderma.id', 'Admin PDC']]) {
     const p = await login(email);
