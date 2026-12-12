@@ -1,9 +1,9 @@
 // Sinkron penjualan POS Primaderma Center dari Jubelio (migrasi 069, docs/RANCANGAN-PDC.md §4). API dibaca dari berkas
 // tiruan yang ditulis suite ini ke tools/tests/.storage/jubelio/ (PF_JUBELIO_BASE di run.sh) — tidak pernah memanggil Jubelio.
 // Keputusan 11 Des 2026: hanya kanal JUBELIO-POS, customer hanya pembeli bernomor valid (08…), 1 nomor = 1 customer, nomor
-// tersamar bukan customer, customer lama hanya diisi kolom kosong, nama HURUF BESAR, kode customer baru SDA-PDC-…; TL & MR tidak
-// melihat customer yang hanya ada di PDC. Keputusan 12 Des 2026 (migrasi 070): angka kunjungan/belanja/terakhir datang di customers
-// hanya retail — belanja PDC tercatat di customer_toko (toko PDC); barang PDC cukup kode & nama Jubelio (tanpa Master Produk retail).
+// tersamar bukan customer, customer lama hanya diisi kolom kosong, nama HURUF BESAR, kode customer baru SDA-PDC-…. Keputusan 12 Des 2026:
+// angka kunjungan/belanja di customers hanya retail — belanja PDC di customer_toko toko PDC (070); barang PDC cukup kode & nama Jubelio;
+// Data Customer = buku bersama (071): semua peran (lapangan & PDC) melihat semua customer & riwayatnya, hanya Admin mengubah.
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const env = require('../lib/env');
@@ -81,14 +81,15 @@ const ANI = '081270000001', TIGA = '081270000007';
   const ani = sql(`SELECT CONCAT_WS('|', id, kode, nama_customer, kunjungan, total_belanja, bergabung_via, bergabung_pada, IFNULL(terakhir_store_id, '-'),
     IFNULL(terakhir_datang, '-')) FROM customers WHERE no_hp = '${ANI}'`).split('|');
   const pdcSum = id => sql(`SELECT CONCAT_WS('|', kunjungan, total_belanja) FROM customer_toko WHERE customer_id = ${id} AND store_id = ${PDC}`);
-  const fieldSum = id => sql(`SELECT CONCAT_WS('|', kunjungan, total_belanja, IFNULL(terakhir_datang, '-')) FROM customers WHERE id = ${id}`);
+  const fieldSum = id => sql(`SELECT CONCAT_WS('|', kunjungan, total_belanja) FROM customers WHERE id = ${id}`);
+  const lastPos = id => sql(`SELECT MAX(DATE(tanggal)) FROM jubelio_orders WHERE customer_id = ${id}`);
   ok(/^SDA-PDC-\d{6}$/.test(ani[1]), 'Kode customer PDC berawalan SDA-PDC (bukan dari kode kota) — ' + ani[1]);
   ok(ani[2] === 'ANI PDC' && ani[5] === 'Jubelio' && sql(`SELECT COUNT(*) FROM customers WHERE no_hp = '${ANI}'`) === '1',
     '1 nomor = 1 customer: dua order → satu customer, nama HURUF BESAR, bergabung via Jubelio');
-  ok(ani[6] === sql('SELECT DATE(tanggal) FROM jubelio_orders WHERE salesorder_id = 9002') && ani[7] === '-',
-    'Tanggal bergabung = transaksi POS pertama; toko terakhir tidak diisi toko PDC');
-  ok(pdcSum(ani[0]) === '2|200000' && ani[3] === '0' && ani[4] === '0' && ani[8] === '-',
-    'Belanja PDC tercatat di toko PDC (2×, 200.000); angka retail customer tetap 0 & tanpa tanggal datang');
+  ok(ani[6] === sql('SELECT DATE(tanggal) FROM jubelio_orders WHERE salesorder_id = 9002') && ani[7] === PDC && ani[8] === lastPos(ani[0]),
+    'Tanggal bergabung = transaksi POS pertama; terakhir datang = transaksi POS terakhir di toko PDC (riwayat mundur tidak menggantinya)');
+  ok(pdcSum(ani[0]) === '2|200000' && ani[3] === '0' && ani[4] === '0',
+    'Belanja PDC tercatat di toko PDC (2×, 200.000); angka retail customer tetap 0');
   ok(sql("SELECT CONCAT_WS('|', qty, jumlah, kode_barang) FROM jubelio_order_items WHERE salesorder_id = 9001") === '2.00|150000|' + PRODUCT
     && sql('SELECT kode_barang FROM jubelio_order_items WHERE salesorder_id = 9002') === 'PD000101-' + PRODUCT,
     'Barang order: jumlah dari qty_in_base, kode barang Jubelio disimpan apa adanya');
@@ -116,7 +117,7 @@ const ANI = '081270000001', TIGA = '081270000007';
     last_modified: o1.last_modified, grand_total: 180000, items: [item(180000, 3)] });
   list();
   out = env.cron('jubelio');
-  ok(/Order POS baru 0, diperbarui 1/.test(out) && pdcSum(ani[0]) === '3|240000' && fieldSum(ani[0]) === '0|0|-',
+  ok(/Order POS baru 0, diperbarui 1/.test(out) && pdcSum(ani[0]) === '3|240000' && fieldSum(ani[0]) === '0|0',
     'Order yang berubah di Jubelio: belanja toko PDC disesuaikan selisihnya, kunjungan tetap, angka retail tetap 0');
 
   // ---------------------------------------------------------------- migrasi 070 turun-naik
@@ -127,10 +128,11 @@ const ANI = '081270000001', TIGA = '081270000007';
   migrate(69);
   const mixed = [fieldSum(ani[0]), fieldSum(LAMA)];
   migrate();
-  ok(mixed[0].startsWith('3|240000|') && mixed[1].startsWith([+LAMA_N + 1, +LAMA_RP + 25000].join('|') + '|'),
-    'Migrasi 070 turun: angka PDC kembali tercampur seperti C6 lama — ' + mixed.join(' / '));
-  ok(fieldSum(ani[0]) === '0|0|-' && fieldSum(LAMA) === lamaBefore && pdcSum(ani[0]) === '3|240000',
-    'Migrasi 070 naik: angka PDC dikeluarkan dari angka customer, terakhir datang dari LogBook/analisis, toko PDC utuh');
+  ok(mixed[0] === '3|240000' && mixed[1] === [+LAMA_N + 1, +LAMA_RP + 25000].join('|'),
+    'Migrasi 071 & 070 turun: angka PDC kembali tercampur seperti C6 lama — ' + mixed.join(' / '));
+  ok(fieldSum(ani[0]) === '0|0' && fieldSum(LAMA) === lamaBefore && pdcSum(ani[0]) === '3|240000'
+    && sql(`SELECT CONCAT_WS('|', terakhir_store_id, terakhir_datang) FROM customers WHERE id = ${ani[0]}`) === PDC + '|' + lastPos(ani[0]),
+    'Migrasi 070 & 071 naik: angka PDC dikeluarkan dari angka customer, toko PDC utuh, terakhir datang = transaksi POS terakhir');
 
   // ---------------------------------------------------------------- cek API hanya-baca
   out = env.cron('jubelio_cek');
@@ -138,25 +140,35 @@ const ANI = '081270000001', TIGA = '081270000007';
     'Cek API: login, kanal, kolom order & kontak dilaporkan');
   ok(!/ANI PDC|0812|6281|Nama Lain/i.test(out), 'Cek API tidak menampilkan nama atau nomor pelanggan');
 
-  // ---------------------------------------------------------------- customer PDC hanya untuk Admin
+  // ---------------------------------------------------------------- buku customer bersama: semua peran melihat, hanya Admin mengubah
   const sinta = await login('sinta.mr@primaderma.id');
   const bayu = await login('bayu.tl@primaderma.id');
+  const ayu = await login('ayu.ba@primaderma.id');
   const seen = async (p, url) => { const res = await p.goto(B + url); return { status: res.status(), html: await p.content() }; };
-  const row = async (p, url) => { await p.goto(B + url); return p.locator(`[data-customer-row="${ani[0]}"]`).count(); };
-  ok(await row(rina, '/customer?q=' + ANI) === 1, 'Admin: customer PDC tampil di Data Customer');
-  for (const [p, who] of [[sinta, 'MR'], [bayu, 'TL']]) {
-    ok(await row(p, '/customer?q=' + ANI) === 0 && await row(p, '/customer') === 0 && !(await p.content()).includes('ANI PDC'),
-      who + ': customer yang hanya ada di PDC tidak tampil di Data Customer');
-    ok((await seen(p, '/customer/lihat/' + ani[0])).status === 404, who + ': halaman customer PDC → 404');
+  const row = async (p, url, id = ani[0]) => { await p.goto(B + url); return p.locator(`[data-customer-row="${id}"]`).count(); };
+  const lamaKode = sql(`SELECT kode FROM customers WHERE id = ${LAMA}`);
+  async function readOnlyBook(p, who) {
+    ok(await row(p, '/customer?q=' + ANI) === 1 && await row(p, '/customer?q=' + lamaKode, LAMA) === 1
+      && await p.locator(`[data-customer-row="${LAMA}"] [data-pdc-num]`).count() === 2,
+      who + ': Data Customer memuat customer PDC & retail; angka PDC tampil terpisah (kunjungan & belanja)');
+    const d = await seen(p, '/customer/lihat/' + ani[0]);
+    ok(d.status === 200 && /data-customer-pdc-history/.test(d.html) && /data-pdc-order="SO-9002"/.test(d.html)
+      && !/data-customer-edit-open/.test(d.html), who + ': detail customer PDC terbuka (belanja PDC), tanpa tombol Ubah data');
+    const l = await seen(p, '/customer/lihat/' + LAMA);
+    ok(l.status === 200 && l.html.includes('PRIMADERMA CENTER') && /data-customer-history/.test(l.html) && /data-customer-pdc="/.test(l.html),
+      who + ': customer retail yang belanja di PDC — riwayat toko retail & PDC terbaca');
+    r = await env.api(p, 'customer/ubah/' + ani[0], { nama_customer: 'GANTI', no_hp: ANI });
+    ok(!r.ok && sql(`SELECT nama_customer FROM customers WHERE id = ${ani[0]}`) === 'ANI PDC', who + ': tidak bisa mengubah data customer');
   }
-  const lama = await seen(sinta, '/customer/lihat/' + LAMA);
-  ok(lama.status === 200 && !lama.html.includes('PRIMADERMA CENTER') && (await seen(rina, '/customer/lihat/' + LAMA)).html.includes('PRIMADERMA CENTER'),
-    'Customer lapangan yang juga belanja di PDC: MR tidak melihat toko PDC di riwayat toko, Admin melihat');
+  for (const [p, who] of [[sinta, 'MR'], [bayu, 'TL'], [ayu, 'BA retail']]) await readOnlyBook(p, who);
+  ok(/data-customer-edit-open/.test((await seen(rina, '/customer/lihat/' + ani[0])).html), 'Admin: tombol Ubah data customer');
 
   // ---------------------------------------------------------------- kartu status & tombol sinkron
   const mk = (email, role) => sql(`INSERT INTO users (nama_lengkap, email, kata_sandi, role_id, kota_id, status_aktif, wajib_ganti_sandi, dibuat_pada)
     SELECT 'UJI ${role}', '${email}', kata_sandi, (SELECT id FROM roles WHERE kode = '${role}'), ${KOTA}, 1, 0, NOW() FROM users WHERE email = 'rina.admin@primaderma.id'`);
-  mk('admin.pdc@primaderma.id', 'admin_pdc'); mk('ba.pdc@primaderma.id', 'ba_pdc');
+  mk('admin.pdc@primaderma.id', 'admin_pdc'); mk('ba.pdc@primaderma.id', 'ba_pdc'); mk('spv.pdc@primaderma.id', 'supervisor_pdc');
+  ok(sql("SELECT GROUP_CONCAT(r.kode ORDER BY r.kode) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id WHERE p.kode_fitur = 'customer.view' AND r.kode LIKE '%pdc'") === 'admin_pdc,ba_pdc,supervisor_pdc',
+    'Izin customer.view: BA PDC, Supervisor PDC & Admin PDC (migrasi 071)');
   ok(sql("SELECT GROUP_CONCAT(r.kode ORDER BY r.kode) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id WHERE p.kode_fitur = 'pdc.sync'") === 'admin,admin_pdc',
     'Izin pdc.sync: Admin & Admin PDC');
   await rina.goto(B + '/pdc');
@@ -170,6 +182,13 @@ const ANI = '081270000001', TIGA = '081270000007';
   r = await env.api(bpdc, 'pdc/sinkron', {});
   ok(!r.ok && await bpdc.locator('[data-pdc-jubelio]').count() === 1 && await bpdc.locator('[data-pdc-sync-form]').count() === 0,
     'BA PDC: melihat status, tanpa tombol, sinkron ditolak');
+  for (const [email, who] of [['ba.pdc@primaderma.id', 'BA PDC'], ['spv.pdc@primaderma.id', 'Supervisor PDC'], ['admin.pdc@primaderma.id', 'Admin PDC']]) {
+    const p = email === 'ba.pdc@primaderma.id' ? bpdc : email === 'admin.pdc@primaderma.id' ? apdc : await login(email);
+    const nav = await p.$$eval('nav a[href]', as => as.map(a => new URL(a.href).pathname));
+    ok(nav.some(n => n.endsWith('/customer')), who + ': menu Data Customer');
+    await readOnlyBook(p, who);
+    ok(!/Semua di Riwayat LogBook/.test((await seen(p, '/customer/lihat/' + LAMA)).html), who + ': tanpa tautan Riwayat LogBook (bukan izinnya)');
+  }
 
   // ---------------------------------------------------------------- sinkron sempat terhenti: tidak ada order yang terlewat
   const cursor = (name, days) => sql(`REPLACE INTO jubelio_cursors (nama, nilai, diperbarui_pada) VALUES ('${name}', NOW() - INTERVAL ${days} DAY, NOW())`);
@@ -190,7 +209,7 @@ const ANI = '081270000001', TIGA = '081270000007';
     'Terhenti 45 hari: disusul per 31 hari (order 30 hari lalu dulu) — ' + out.trim().split('\n').pop());
   out = env.cron('jubelio');
   ok(has(9011) && !/terhenti/.test(out), 'Sinkron berikutnya menyusul sisanya sampai sekarang (order 5 hari lalu)');
-  ok(pdcSum(ani[0]) === '6|255000' && fieldSum(ani[0]) === '0|0|-', 'Order susulan dihitung sekali di toko PDC (kunjungan 6, belanja 255.000)');
+  ok(pdcSum(ani[0]) === '6|255000' && fieldSum(ani[0]) === '0|0', 'Order susulan dihitung sekali di toko PDC (kunjungan 6, belanja 255.000)');
 
   ok(errors.length === 0, 'Tanpa error JavaScript' + (errors.length ? ' — ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close();

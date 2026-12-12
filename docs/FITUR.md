@@ -407,7 +407,9 @@ Hasil pemeriksaan mesin cek kulit **LineVu** disimpan per customer (migrasi 024�
 
 ## 12. Data customer
 
-Menu **Data Customer** (permission `customer.view`, **semua role**; migrasi 032 & 034). Cakupan: **semua customer se-Indonesia untuk semua role**, termasuk BA (nomor HP utuh) — customer bisa belanja di beberapa toko, lintas kota. Filter kota & toko juga berisi semua kota/toko (di luar batas wilayah login).
+Menu **Data Customer** (permission `customer.view`, **semua role** termasuk BA PDC, Supervisor PDC & Admin PDC; migrasi 032, 034 & 071). Cakupan: **buku customer bersama** — semua customer se-Indonesia, dari toko retail maupun Primaderma Center, untuk semua role, termasuk BA (nomor HP utuh) — customer bisa belanja di beberapa toko, lintas kota. **Hanya lihat**; mengubah data hanya Admin. Filter kota & toko juga berisi semua kota/toko (di luar batas wilayah login).
+- **Angka per unit** (migrasi 070/071): kolom *Kunjungan* & *Total belanja* menampilkan angka retail (LogBook); bila customer pernah belanja di Primaderma Center, angka PDC tampil di baris terpisah (*Retail …* / *PDC …*). Ekspor: kolom Kunjungan/Belanja Retail & Kunjungan/Belanja PDC. *Terakhir datang* & status Aktif/Tidak aktif = aktivitas terakhir di unit mana pun.
+- **Detail**: riwayat toko (retail & PDC), *Kunjungan terakhir di toko retail* (LogBook; tautan Riwayat LogBook hanya bagi yang berizin LogBook) dan *Belanja terakhir di Primaderma Center* (10 transaksi kasir Jubelio terakhir, barang = kode & nama Jubelio).
 - **Ubah data customer** (Admin, izin `customer.edit`, migrasi 050): tombol *Ubah data* di halaman detail customer membuka modal nama, nomor HP, gender, tanggal lahir, wilayah berantai (provinsi → kota/kabupaten → kecamatan) & detail alamat (`POST customer/ubah/<id>`). Nomor HP milik customer lain & kecamatan tidak dikenal ditolak per kolom. **Nama & nomor HP ikut diperbarui di riwayat LogBook** customer itu; alamat di LogBook lama tetap seperti saat dicatat.
 
 - **Kode customer** `KOTA-KODETOKO-NOMOR` (mis. `KDR-ANGGUN-000123`): kode kota & "Kode singkat" toko dari Data Master (huruf besar & angka saja, maks. 10 karakter), nomor urut **per toko** tempat bergabung (tabel `customer_urut`, aman untuk input bersamaan). Customer tanpa toko (mis. analisis kulit oleh Admin) → `KOTA-UMUM-…` dengan nomor per kota. Kode **tidak pernah berubah** walau nama/kode toko diganti atau customer pindah toko.
@@ -468,8 +470,7 @@ Keputusan 11 Des 2026 (migrasi 068, rancangan lengkap [RANCANGAN-PDC.md](RANCANG
   kode kota); customer retail yang belanja di PDC tetap memakai kode retailnya.
 - **Halaman Primaderma Center** (dan Dashboard akun PDC): kartu *Penjualan POS dari Jubelio* — jumlah order, customer baru,
   transaksi terakhir, posisi riwayat, sinkron terakhir.
-- **Pemisahan** (migrasi 070, 12 Des 2026 — *satu identitas, aktivitas terpisah*): identitas customer & Analisis Kulit dipakai
-  bersama; angka **Kunjungan, Total belanja, Terakhir datang** & status di Data Customer hanya dari aktivitas retail (belanja PDC
-  tercatat per toko PDC, terlihat oleh Admin di daftar toko customer). Customer yang hanya pernah ada di PDC tidak tampil untuk
-  TL & Manager Retail; toko PDC tidak muncul di riwayat toko customer mereka. Barang PDC memakai kode & nama Jubelio, tidak
-  ditautkan ke Master Produk retail.
+- **Pemisahan** (migrasi 070 & 071, 12 Des 2026 — *satu identitas, aktivitas terpisah*): identitas customer & Analisis Kulit
+  dipakai bersama, dan **Data Customer adalah buku bersama** yang dilihat semua peran (lapangan & PDC, hanya lihat — §12). Angka
+  kunjungan & belanja dipisah per unit (retail di `customers`, PDC di `customer_toko` toko PDC). Daftar toko, stok, LogBook,
+  laporan, dashboard & target tetap per unit. Barang PDC memakai kode & nama Jubelio, tidak ditautkan ke Master Produk retail.

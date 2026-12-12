@@ -4,14 +4,16 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * Data Customer (migrasi 032 & 034): kode customer, asal bergabung, toko yang pernah didatangi, status (Baru / Aktif / Tidak aktif) & riwayat.
- * Semua role (customer.view) melihat customer se-Indonesia — customer bisa belanja di beberapa toko, lintas kota.
+ * Buku customer bersama (migrasi 071): semua role (customer.view) — lapangan maupun Primaderma Center — melihat semua customer
+ * se-Indonesia, termasuk riwayat retail & PDC; hanya lihat, ubah data hanya Admin (customer.edit). Kunjungan & belanja per unit.
  * @property Customer_model $customer_model
  * @property Master_model   $master_model
  */
 class Customer extends MY_Controller {
 
 	const EXPORT_HEADER = array('Kode', 'Nama', 'No. HP', 'Status', 'Tanggal Bergabung', 'Toko Bergabung', 'Kota Bergabung', 'BA yang Mencatat', 'Lewat',
-		'Kunjungan', 'Total Belanja (Rp)', 'Terakhir Datang', 'Toko Terakhir', 'Toko yang Pernah Didatangi');
+		'Kunjungan Retail', 'Belanja Retail (Rp)', 'Kunjungan PDC', 'Belanja PDC (Rp)', 'Terakhir Datang', 'Toko Terakhir',
+		'Toko yang Pernah Didatangi');
 
 	public function __construct()
 	{
@@ -36,7 +38,9 @@ class Customer extends MY_Controller {
 	{
 		$c = $this->customer_model->find($id);
 		if ( ! $c) show_404();
-		$this->render('customer/lihat', array('c' => $c, 'can_analysis' => $this->can('analisis_kulit.view_all'), 'edit' => $this->_edit_data($c))
+		$can = array('can_analysis' => $this->can('analisis_kulit.view_all'),
+			'can_logbook' => $this->can('logbook.view_all') || $this->can('logbook.view_own'));
+		$this->render('customer/lihat', array('c' => $c, 'edit' => $this->_edit_data($c)) + $can
 			+ $this->customer_model->overview($c['id']), array('title' => $c['nama_customer'], 'active' => 'customer', 'breadcrumbs' => array('Data Customer' => 'customer', $c['kode'] => NULL)));
 	}
 
@@ -116,6 +120,7 @@ class Customer extends MY_Controller {
 	protected function _export_row(array $c, array $toko)
 	{
 		return array($c['kode'], $c['nama_customer'], $c['no_hp'], $c['status'], $c['bergabung_pada'], $c['toko_bergabung'], $c['kota_bergabung'], $c['ba_bergabung'],
-			$c['bergabung_via'], (int) $c['kunjungan'], (int) $c['total_belanja'], $c['terakhir_datang'], $c['toko_terakhir'], isset($toko[$c['id']]) ? $toko[$c['id']] : '');
+			$c['bergabung_via'], (int) $c['kunjungan'], (int) $c['total_belanja'], (int) $c['pdc_kunjungan'], (int) $c['pdc_belanja'],
+			$c['terakhir_datang'], $c['toko_terakhir'], isset($toko[$c['id']]) ? $toko[$c['id']] : '');
 	}
 }

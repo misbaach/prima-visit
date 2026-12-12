@@ -1,7 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Detail customer. Variabel: $c (Customer_model::find), $favorit, $toko (Customer_model::stores_of), $riwayat (Logbook_model::for_customer), $analisis (jumlah), $can_analysis,
- *           $edit (Admin — izin customer.edit: data modal "Ubah data", NULL bila tidak berhak)
+ *           $pdc (Jubelio_order_model::for_customer — belanja POS Primaderma Center), $can_logbook (tautan Riwayat LogBook),
+ *           $edit (Admin — izin customer.edit: data modal "Ubah data", NULL bila tidak berhak). Semua peran lain hanya melihat (migrasi 071).
  */
 $fact = function ($label, $value) {
 	return '<div class="flex justify-between gap-4 py-2 text-sm"><dt class="shrink-0 text-ink-600">'.$label.'</dt><dd class="min-w-0 text-right font-medium text-ink-900">'.($value !== '' && $value !== NULL ? $value : '<span class="font-normal text-ink-500">—</span>').'</dd></div>';
@@ -49,8 +50,11 @@ $needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['k
 	<section class="<?= UI_CARD ?> p-5" data-customer-activity>
 		<h2 class="text-base font-semibold text-ink-900">Aktivitas</h2>
 		<dl class="mt-2 divide-y divide-line-100">
-			<?= $fact('Kunjungan (LogBook)', angka($c['kunjungan']).'×') ?>
-			<?= $fact('Total belanja', rupiah($c['total_belanja'])) ?>
+			<?= $fact('Kunjungan retail (LogBook)', angka($c['kunjungan']).'×') ?>
+			<?= $fact('Belanja retail', rupiah($c['total_belanja'])) ?>
+			<?php if ($c['pdc_kunjungan'] > 0): ?>
+				<?= $fact('Belanja di Primaderma Center', '<span data-customer-pdc>'.angka($c['pdc_kunjungan']).'× · '.rupiah($c['pdc_belanja']).'</span>') ?>
+			<?php endif; ?>
 			<?= $fact('Terakhir datang', ($c['terakhir_datang'] ? tanggal_indo($c['terakhir_datang'], 'short') : '—').($c['toko_terakhir'] ? ' · '.html_escape($c['toko_terakhir']) : '')) ?>
 			<?= $fact('Toko yang didatangi', $toko ? count($toko).' toko'.(count(array_unique(array_column($toko, 'kota_id'))) > 1 ? ' · '.count(array_unique(array_column($toko, 'kota_id'))).' kota' : '') : '') ?>
 			<?php if ($can_analysis): ?>
@@ -74,7 +78,7 @@ $needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['k
 	<section class="<?= UI_CARD ?> lg:col-span-3" aria-labelledby="toko-title" data-customer-stores>
 		<div class="border-b border-line-200 px-5 py-4">
 			<h2 id="toko-title" class="text-base font-semibold text-ink-900">Toko yang pernah didatangi</h2>
-			<p class="text-sm text-ink-600">Dari LogBook & analisis kulit; kunjungan terbanyak di atas.</p>
+			<p class="text-sm text-ink-600">Dari LogBook, analisis kulit & transaksi kasir Primaderma Center; kunjungan terbanyak di atas.</p>
 		</div>
 		<?php if ( ! $toko): ?>
 			<p class="px-5 py-6 text-sm text-ink-600">Belum ada kunjungan ke toko.</p>
@@ -130,8 +134,10 @@ $needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['k
 	<!-- Riwayat LogBook -->
 	<section class="<?= UI_CARD ?> lg:col-span-2" data-customer-history>
 		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
-			<h2 class="text-base font-semibold text-ink-900">Kunjungan terakhir</h2>
-			<a href="<?= site_url('logbook').'?'.http_build_query(array('q' => $c['no_hp'], 'dari' => $c['bergabung_pada'])) ?>" class="<?= UI_LINK ?>">Semua di Riwayat LogBook</a>
+			<h2 class="text-base font-semibold text-ink-900">Kunjungan terakhir di toko retail</h2>
+			<?php if ($can_logbook): ?>
+				<a href="<?= site_url('logbook').'?'.http_build_query(array('q' => $c['no_hp'], 'dari' => $c['bergabung_pada'])) ?>" class="<?= UI_LINK ?>">Semua di Riwayat LogBook</a>
+			<?php endif; ?>
 		</div>
 		<?php if ( ! $riwayat): ?>
 			<p class="px-5 py-6 text-sm text-ink-600">Belum ada LogBook untuk customer ini.</p>
@@ -175,6 +181,34 @@ $needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['k
 		</ul>
 		<?php endif; ?>
 	</section>
+
+	<?php if ($pdc): ?>
+	<!-- Belanja POS Primaderma Center (sinkron Jubelio; barang = kode & nama Jubelio, katalog PDC) — hanya lihat -->
+	<section class="<?= UI_CARD ?> lg:col-span-3" data-customer-pdc-history>
+		<div class="border-b border-line-200 px-5 py-4">
+			<h2 class="text-base font-semibold text-ink-900">Belanja terakhir di Primaderma Center</h2>
+			<p class="text-sm text-ink-600">Transaksi kasir dari Jubelio, terbaru di atas (maks. 10).</p>
+		</div>
+		<ul class="divide-y divide-line-100">
+			<?php foreach ($pdc as $o): ?>
+				<li class="px-5 py-3" data-pdc-order="<?= html_escape($o['salesorder_no']) ?>">
+					<p class="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+						<span><span class="font-semibold text-ink-900"><?= tanggal_indo($o['tanggal'], 'short') ?> <?= date('Y', strtotime($o['tanggal'])) ?></span>
+							<span class="text-ink-600">· <?= html_escape($o['salesorder_no']) ?></span></span>
+						<span class="font-medium tabular text-ink-900"><?= rupiah($o['grand_total']) ?></span>
+					</p>
+					<?php if ($o['items']): ?>
+					<div class="mt-1.5 flex flex-wrap gap-1.5">
+						<?php foreach ($o['items'] as $it): ?>
+							<span class="rounded bg-line-100 px-1.5 py-0.5 text-sm text-ink-700" title="<?= html_escape($it['kode_barang']) ?>"><?= (float) $it['qty'] ? angka((float) $it['qty']).'× ' : '' ?><?= html_escape($it['nama_barang'] ?: $it['kode_barang']) ?></span>
+						<?php endforeach; ?>
+					</div>
+					<?php endif; ?>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+	</section>
+	<?php endif; ?>
 </div>
 
 <?php if ($edit): $this->load->view('customer/_ubah', array('c' => $c, 'edit' => $edit)); ?><?= page_script('customer-ubah') ?><?php endif; ?>

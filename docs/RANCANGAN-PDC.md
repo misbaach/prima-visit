@@ -49,10 +49,11 @@ Penanda di data:
 | Data | Lapangan (BA/TL/MR) | PDC (BA/Supervisor/Admin PDC) | Admin |
 |---|---|---|---|
 | Toko PDC di daftar toko (pilih toko, stok, kunjungan TL, penugasan BA, master toko untuk TL/MR, laporan) | **tidak tampil** | hanya toko PDC | tampil (master toko) |
-| Customer | yang pernah ada di toko lapangan (bergabung / `customer_toko` toko lapangan) | yang pernah ada di PDC (bergabung / transaksi / analisis di PDC) | semua |
+| **Data Customer** (buku customer bersama, migrasi 071) | **semua customer** (retail & PDC), hanya lihat | **semua customer** (retail & PDC), hanya lihat | semua + ubah data (`customer.edit`) |
 | Identitas customer & hasil Analisis Kulit | bersama | bersama | semua |
-| Detail riwayat satu customer (Tahap 3) | riwayat lapangan + riwayat PDC **baca saja** | riwayat PDC + riwayat lapangan **baca saja** | semua |
-| Angka kunjungan/belanja/terakhir datang | `customers.*` — hanya retail (migrasi 070) | dari `jubelio_orders` / `customer_toko` toko PDC | per unit |
+| Detail riwayat satu customer | riwayat LogBook retail + belanja PDC, toko retail & PDC — **baca saja** | sama — **baca saja** | semua |
+| Angka kunjungan & belanja | `customers.kunjungan` / `total_belanja` — hanya retail (070) | `customer_toko` toko PDC | tampil **per unit** (Retail · PDC) |
+| Terakhir datang & status Aktif | aktivitas terakhir di unit mana pun (071) | sama | sama |
 | Barang & katalog | Master Produk (`products`) | kode & nama Jubelio (`jubelio_order_items`) | keduanya, tidak ditautkan |
 | Transaksi Jubelio, follow up, template, aturan, LineVu PDC | tidak bisa diakses | sesuai izin | semua |
 

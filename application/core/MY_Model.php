@@ -21,19 +21,6 @@ class MY_Model extends CI_Model {
 
 	/** @var int[]|NULL */
 	protected static $wilayah = NULL;
-	/** Customer yang hanya pernah ada di Primaderma Center ikut tampil (migrasi 069): hanya Admin — fail-closed */
-	protected static $pdc_visible = FALSE;
-
-	public static function set_pdc_visible($visible)
-	{
-		self::$pdc_visible = (bool) $visible;
-	}
-
-	public static function pdc_visible()
-	{
-		return self::$pdc_visible;
-	}
-
 	/** @param int|int[]|NULL $kota_ids */
 	public static function set_wilayah($kota_ids)
 	{

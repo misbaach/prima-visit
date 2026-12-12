@@ -66,8 +66,9 @@ $config['role_permissions'] = array(
 	'manager_retail' => array('permohonan.approve_mr', 'kunjungan_tl.view', 'master.kota', 'master.toko', 'wilayah.nasional',
 	                          'target.manage', 'performa.view', 'logbook.view_all', 'customer.view', 'absensi_pabrik.view',
 	                          'jadwal_pabrik.view', 'penugasan.ba', 'stok.verifikasi_selisih'),
-	// Primaderma Center (migrasi 068): izin fitur PDC ditambahkan per tahap (docs/RANCANGAN-PDC.md); tanpa izin lapangan
-	'ba_pdc'         => array(),
-	'supervisor_pdc' => array(),
-	'admin_pdc'      => array('pdc.sync'),
+	// Primaderma Center (migrasi 068): izin fitur PDC ditambahkan per tahap (docs/RANCANGAN-PDC.md); tanpa izin lapangan.
+	// Data Customer = buku customer bersama, hanya lihat (migrasi 071, keputusan 12 Des 2026); ubah data tetap Admin.
+	'ba_pdc'         => array('customer.view'),
+	'supervisor_pdc' => array('customer.view'),
+	'admin_pdc'      => array('pdc.sync', 'customer.view'),
 );

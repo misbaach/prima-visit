@@ -94,8 +94,11 @@ $sel = function ($key, $id) use ($store) { return $store && (int) $store[$key] =
 </section>
 
 <?php $jb = $jubelio; $last = $jb['runs'] ? $jb['runs'][0] : NULL;
-$history = $jb['riwayat'] === NULL ? 'Belum mulai'
-	: ($jb['riwayat'] <= $jb['mulai'].' 00:00:00' ? 'Lengkap sejak '.tanggal_indo($jb['mulai'], 'short') : 'Sampai '.tanggal_indo(substr($jb['riwayat'], 0, 10), 'short')); ?>
+$day_year = function ($d) { return tanggal_indo($d, 'short').' '.date('Y', strtotime($d)); };
+/* Riwayat ditarik mundur dari hari ini sampai tanggal mulai — tampilkan tahun & sasaran agar tidak terbaca "data berhenti di …" */
+$history = $jb['riwayat'] === NULL ? 'Belum mulai' : ($jb['riwayat'] <= $jb['mulai'].' 00:00:00' ? 'Lengkap sejak '.$day_year($jb['mulai'])
+	: 'Sudah mundur sampai '.$day_year(substr($jb['riwayat'], 0, 10)).'<span class="block text-xs font-normal text-ink-600">sedang ditarik sampai '
+	.$day_year($jb['mulai']).'</span>'); ?>
 <section class="<?= UI_CARD ?> xl:col-span-2" aria-labelledby="pdc-jubelio-title" data-pdc-jubelio>
 	<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line-200 px-5 py-4">
 		<h2 id="pdc-jubelio-title" class="flex items-center gap-2 text-base font-semibold text-ink-900"><?= icon('refresh', 'h-5 w-5 text-ink-500') ?> Penjualan POS dari Jubelio</h2>
@@ -112,7 +115,7 @@ $history = $jb['riwayat'] === NULL ? 'Belum mulai'
 	<dl class="grid grid-cols-2 gap-4 px-5 py-4 text-sm lg:grid-cols-4">
 		<div><dt class="text-xs text-ink-600">Order POS tersimpan</dt><dd class="font-semibold text-ink-900" data-pdc-jubelio-orders><?= angka($jb['order']) ?></dd></div>
 		<div><dt class="text-xs text-ink-600">Customer baru dari Jubelio</dt><dd class="font-semibold text-ink-900" data-pdc-jubelio-customers><?= angka($jb['customer']) ?></dd></div>
-		<div><dt class="text-xs text-ink-600">Transaksi terakhir</dt><dd class="font-semibold text-ink-900"><?= $jb['terakhir'] ? tanggal_indo($jb['terakhir'], 'short').' '.date('H.i', strtotime($jb['terakhir'])) : '—' ?></dd></div>
+		<div><dt class="text-xs text-ink-600">Transaksi terakhir</dt><dd class="font-semibold text-ink-900"><?= $jb['terakhir'] ? $day_year($jb['terakhir']).' '.date('H.i', strtotime($jb['terakhir'])) : '—' ?></dd></div>
 		<div><dt class="text-xs text-ink-600">Riwayat lama</dt><dd class="font-semibold text-ink-900" data-pdc-jubelio-history><?= $history ?></dd></div>
 	</dl>
 	<div class="border-t border-line-200 px-5 py-3 text-sm" data-pdc-jubelio-last>

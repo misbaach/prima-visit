@@ -95,7 +95,6 @@ class MY_Controller extends CI_Controller {
 
 	/**
 	 * Wilayah akun (Region_scope) dipasang ke MY_Model::$wilayah; halaman pantau BA milik Manager Retail: kota tanpa TL.
-	 * Customer Primaderma Center hanya tampil untuk Admin (MY_Model::$pdc_visible).
 	 */
 	protected function _apply_region_scope()
 	{
@@ -103,7 +102,6 @@ class MY_Controller extends CI_Controller {
 		$without_tl = $this->ba_monitoring && Region_scope::watches_cities_without_tl($this->user);
 		MY_Model::set_wilayah($without_tl ? $this->_ba_city_ids() : $this->region_ids);
 		$this->region = Region_scope::info($this->user, MY_Model::wilayah(), $without_tl);
-		MY_Model::set_pdc_visible($this->user['role'] === Role::ADMIN);   // TL & MR tidak melihat customer PDC (keputusan 11 Des)
 	}
 
 	protected function _within_ba_scope(callable $work)

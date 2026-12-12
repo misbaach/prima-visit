@@ -101,6 +101,24 @@ class Jubelio_order_model extends MY_Model {
 			array((int) $old['dihitung'], (int) $old['customer_id'], (int) $old['store_id']));
 	}
 
+	/**
+	 * Riwayat belanja POS satu customer untuk halaman detail Data Customer (buku customer bersama, migrasi 071), terbaru dulu.
+	 * @return array[] salesorder_no, tanggal, grand_total, items (kode_barang, nama_barang, qty)
+	 */
+	public function for_customer($customer_id, $limit)
+	{
+		$orders = $this->db->select('salesorder_id, salesorder_no, tanggal, grand_total')->where('customer_id', (int) $customer_id)
+			->order_by('tanggal DESC, salesorder_id DESC')->limit((int) $limit)->get('jubelio_orders')->result_array();
+		if ( ! $orders) return array();
+		$items = $this->db->select('salesorder_id, kode_barang, nama_barang, qty')->order_by('id')
+			->where_in('salesorder_id', array_column($orders, 'salesorder_id'))->get('jubelio_order_items')->result_array();
+		$by = array();
+		foreach ($items as $i) $by[$i['salesorder_id']][] = $i;
+		return array_map(function ($o) use ($by) {
+			return $o + array('items' => isset($by[$o['salesorder_id']]) ? $by[$o['salesorder_id']] : array());
+		}, $orders);
+	}
+
 	/** Barang order diganti seluruhnya */
 	protected function _store_items($salesorder_id, array $items)
 	{
