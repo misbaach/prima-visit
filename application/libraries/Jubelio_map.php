@@ -15,9 +15,7 @@ class Jubelio_map {
 	{
 		$raw = trim((string) $raw);
 		if ($raw === '' || $raw === '-1' || strpos($raw, '*') !== FALSE) return NULL;
-		$digits = preg_replace('/\D/', '', $raw);
-		if (strpos($digits, '62') === 0) $digits = '0'.substr($digits, 2);
-		if (strpos($digits, '8') === 0) $digits = '0'.$digits;
+		$digits = normalize_hp($raw);
 		return preg_match('/^08\d{8,11}$/', $digits) ? $digits : NULL;
 	}
 

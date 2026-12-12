@@ -98,10 +98,13 @@ if ( ! function_exists('nama_besar')){
 }
 
 if ( ! function_exists('normalize_hp')){
+	/** Nomor HP → angka saja berawalan 0: "+62 812…"/"62812…" → "0812…"; nomor lengkap tanpa 0 ("812…", 9–12 digit) → "0812…".
+	    Potongan nomor pendek (pencarian, mis. "8901") dibiarkan apa adanya. */
 	function normalize_hp($hp)
 	{
 		$digits = preg_replace('/\D/', '', (string) $hp);
-		return strpos($digits, '62') === 0 ? '0'.substr($digits, 2) : $digits;
+		if (strpos($digits, '62') === 0) return '0'.substr($digits, 2);
+		return preg_match('/^8\d{8,11}$/', $digits) ? '0'.$digits : $digits;
 	}
 }
 
