@@ -1,0 +1,108 @@
+# Aturan akses — siapa melihat apa
+
+Satu halaman untuk memeriksa **siapa boleh melihat dan mengubah apa** di Prima Field. Ditulis dari kondisi aplikasi per
+**14 Des 2026** (migrasi 071). Bila aturan berubah, halaman ini diubah **lebih dulu** (lewat [lembar keputusan](templates/LEMBAR-KEPUTUSAN.md)),
+baru kodenya.
+
+Sumber di kode: izin per peran di `application/config/access.php`, menu di `application/config/menu.php`, batas wilayah di
+`application/core/Region_scope.php`. Rincian teknis per fitur: [FITUR.md](FITUR.md); rancangan Primaderma Center: [RANCANGAN-PDC.md](RANCANGAN-PDC.md).
+
+**Cara membaca tabel:** **Ubah** = boleh menambah/mengubah · **Lihat** = hanya membaca · **—** = tidak ada di menu dan ditolak
+bila dibuka lewat alamat langsung.
+
+## 1. Prinsip
+
+1. **Dua unit kerja dalam satu aplikasi.** *Retail/lapangan* (BA, Team Leader, Manager Retail) dan *Primaderma Center* (BA PDC,
+   Supervisor PDC, Admin PDC). Masing-masing hanya melihat toko, stok, LogBook, laporan, dashboard dan target miliknya sendiri.
+   **Admin** melihat keduanya.
+2. **Satu buku customer bersama.** Satu nomor HP = satu customer. **Data Customer** dilihat semua peran, dari kedua unit, termasuk
+   riwayat kunjungan retail dan belanja PDC. Hanya **Admin** yang boleh mengubah data customer.
+3. **Angka per unit.** Kunjungan & belanja customer tidak pernah digabung: angka retail dari LogBook, angka PDC dari kasir Jubelio.
+4. **Wilayah.** Peran retail dibatasi kota (lihat §4). Akun tanpa kota tidak melihat data apa pun (*fail-closed*), bukan semua data.
+5. **Izin bisa disesuaikan per akun.** Admin dapat menambah/mencabut izin satu akun di menu **Permission**. Tabel di bawah adalah
+   **bawaan per peran**. Akun PDC tetap tidak melihat data lapangan walau diberi izin lapangan.
+
+## 2. Peran retail & Admin
+
+| Fitur / data | BA | Team Leader | Manager Retail | Admin |
+|---|---|---|---|---|
+| Pilih toko hari ini | Ubah (wajib sebelum bekerja) | — | — | — |
+| Input LogBook customer | Ubah | — | — | — |
+| Riwayat LogBook | Lihat — miliknya sendiri | Lihat — kota yang dipegangnya | Lihat — BA di kota **tanpa** TL | Lihat — semua |
+| Stok toko | Lihat; catat kondisi tester & stok opname (toko di kotanya) | Lihat | — | Lihat; penyesuaian stok |
+| Selisih stok opname | — | Ubah (verifikasi) | Ubah (verifikasi) | Ubah (verifikasi) |
+| Surat permohonan produk | Ubah (buat) | Ubah (validasi tahap TL) | Ubah (validasi tahap MR) | Ubah (semua tahap, kirim ulang email, catat penerimaan) |
+| Laporan kiriman | — | — | Lihat | Lihat |
+| Kunjungan toko TL | — | Ubah (catat kunjungan) | Lihat (pantau) | Lihat (pantau) |
+| Target & KPI | Lihat — miliknya | Ubah | Ubah (BA di kota tanpa TL) | Ubah |
+| Performa BA | — | Lihat | Lihat (BA di kota tanpa TL) | Lihat |
+| Laporan penjualan & sample | — | Lihat + ekspor | — | Lihat + ekspor |
+| Jadwal & kehadiran (sistem pabrik) | Lihat — miliknya | Lihat — miliknya + BA di kotanya | Lihat — semua + log absensi | Lihat — semua + log absensi |
+| **Data Customer** | **Lihat** | **Lihat** (+ ekspor wilayahnya) | **Lihat** | **Ubah** (+ ekspor) |
+| Analisis Kulit (diarsipkan) | — | — | — | Lihat & hapus |
+| Data master: kota & retailer | — | — | Ubah | Ubah |
+| Data master: toko | — | — | Ubah | Ubah |
+| Penugasan BA ke toko | — | Ubah (kotanya) | Ubah (+ impor Excel) | Ubah (+ impor Excel) |
+| Data master: produk | — | Ubah | — | Ubah (+ foto produk) |
+| Data master: Beauty Advisor | — | — | — | Ubah |
+| Pengguna, Permission, Log ekspor, Pengaturan | — | — | — | Ubah |
+| Primaderma Center (toko & tim PDC) | — | — | — | Ubah |
+
+## 3. Peran Primaderma Center
+
+| Fitur / data | BA PDC | Supervisor PDC | Admin PDC | Admin |
+|---|---|---|---|---|
+| Dashboard PDC (toko & tim PDC, kartu Jubelio) | Lihat | Lihat | Lihat | Lihat (menu Primaderma Center) |
+| Sinkron Jubelio sekarang | — | — | Ubah | Ubah |
+| **Data Customer** (semua customer, retail & PDC) | **Lihat** | **Lihat** | **Lihat** | **Ubah** |
+| Toko PDC (nama, kode, kota, retailer) | — | — | — | Ubah |
+| Semua fitur lapangan (LogBook, stok, permohonan, laporan, target, toko lapangan, penugasan BA, kunjungan TL, jadwal pabrik) | — | — | — | (lihat §2) |
+
+Fitur PDC berikutnya (pelanggan PDC, follow up WhatsApp, dashboard penjualan, LineVu PDC) ditambahkan ke tabel ini per tahap —
+lihat [RANCANGAN-PDC.md](RANCANGAN-PDC.md).
+
+## 4. Data Customer — rinciannya
+
+| Yang tampil | Semua peran | Hanya Admin |
+|---|---|---|
+| Identitas: kode, nama, nomor HP utuh, gender, umur, alamat | Lihat | Ubah |
+| Asal bergabung (tanggal, toko, kota, BA, lewat LogBook / Jubelio) | Lihat | Lihat |
+| Kunjungan & belanja — **per unit** (*Retail* … / *PDC* …) | Lihat | Lihat |
+| Terakhir datang & status (Baru / Aktif / Tidak aktif) — dari aktivitas terakhir di unit mana pun | Lihat | Lihat |
+| Toko yang pernah didatangi (retail & Primaderma Center) | Lihat | Lihat |
+| Kunjungan terakhir di toko retail (LogBook) | Lihat (tautan *Riwayat LogBook* hanya bagi yang berizin LogBook) | Lihat |
+| Belanja terakhir di Primaderma Center (kasir Jubelio, barang = kode & nama Jubelio) | Lihat | Lihat |
+| Ekspor Excel | TL: customer yang bergabung di kotanya atau pernah datang ke toko di kotanya | Semua |
+
+Kode customer tetap satu seumur hidup, dari tempat pertama ia tercatat: di toko retail → `<kode kota>-<kode toko>-000001`,
+di Primaderma Center → `SDA-PDC-000001`. Kode tidak berubah walau customer kemudian belanja di unit lain.
+
+## 5. Wilayah (peran retail)
+
+| Peran | Kota yang terlihat |
+|---|---|
+| Admin, Manager Retail | Semua kota (izin `wilayah.nasional`) |
+| Team Leader | Kota yang dipegangnya (bisa lebih dari satu) |
+| BA | Tidak dibatasi kota, melainkan per akun: LogBook & target miliknya; stok di toko kotanya |
+| Manager Retail di halaman pantau BA (LogBook, Performa, Target) | BA di kota yang **belum punya TL aktif** |
+| Akun tanpa kota, akun PDC | Tidak ada data lapangan |
+
+Pengecualian: **Data Customer** tidak dibatasi wilayah — semua peran melihat customer se-Indonesia (customer bisa belanja lintas
+kota dan lintas unit). Batas wilayah hanya berlaku untuk ekspornya (TL).
+
+## 6. Yang sengaja tidak boleh
+
+- Akun PDC tidak melihat toko, stok, LogBook, laporan atau target retail — walau Admin memberinya izin lapangan atau
+  `wilayah.nasional`.
+- Toko Primaderma Center tidak muncul di daftar toko retail mana pun (pilih toko, stok, penugasan BA, kunjungan TL, laporan,
+  Data Master Toko) dan tidak bisa diubah lewat jalur lapangan.
+- Selain Admin, tidak ada yang bisa mengubah data customer — termasuk Admin PDC.
+- Barang PDC tidak ditautkan ke Master Produk retail (katalog & kode barang berbeda).
+- Angka kunjungan & belanja retail tidak pernah ditambah transaksi PDC, dan sebaliknya.
+
+## 7. Mengubah aturan
+
+1. Isi [lembar keputusan](templates/LEMBAR-KEPUTUSAN.md): aturan baru dalam bahasa sehari-hari + contoh.
+2. Setujui lembar keputusannya, lalu ubah tabel di halaman ini.
+3. Baru kodenya diubah; uji otomatis memeriksa aturan yang sama (mis. `tools/tests/e2e/pdc-fondasi.js`, `pdc-jubelio.js`,
+   `wilayah-*.js`).
