@@ -2,7 +2,8 @@
 /**
  * Lonceng notifikasi v2 di header (Notification_model::for_user): dikelompokkan "Perlu tindakan" & "Informasi",
  * terbaru di atas, tiap item menuju halamannya lewat notifikasi/buka (sekaligus menandai dibaca).
- * Variabel: $notif (array item: key, group, waktu, icon, color, html, read)
+ * Variabel: $notif (array item: key, group, waktu, icon, color, html, read, unit opsional), $units (unit kerja akun: label unit
+ * ditampilkan hanya untuk akun dua unit)
  */
 $unread = count(array_filter($notif, function ($n) { return ! $n['read']; }));
 $groups = array_fill_keys(array_keys(Notification_model::GROUPS), array());
@@ -39,6 +40,7 @@ foreach ($notif as $n) $groups[$n['group']][] = $n;
 									data-notif-item="<?= $n['read'] ? 'read' : 'unread' ?>" data-notif-key="<?= html_escape($n['key']) ?>">
 									<?= icon($n['icon'], 'mt-0.5 h-5 w-5 shrink-0 '.($n['read'] ? 'text-ink-500' : $n['color'])) ?>
 									<span class="min-w-0 flex-1">
+										<?php if (count($units) > 1 && isset($n['unit'])): ?><span class="mb-0.5 block text-xs font-semibold text-ink-600" data-notif-unit><?= html_escape(Work_unit::LABELS[$n['unit']]) ?></span><?php endif; ?>
 										<span class="block text-ink-700"><?= $n['html'] ?></span>
 										<?php if ($n['waktu']): ?><time datetime="<?= html_escape(date('c', strtotime($n['waktu']))) ?>" title="<?= html_escape(tanggal_indo($n['waktu']).' '.date('H.i', strtotime($n['waktu']))) ?>" class="mt-0.5 block text-xs text-ink-600 tabular" data-notif-time><?= waktu_lalu($n['waktu']) ?></time><?php endif; ?>
 									</span>
