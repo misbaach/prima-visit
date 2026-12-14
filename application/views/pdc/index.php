@@ -98,8 +98,11 @@ $day_year = function ($d) { return tanggal_indo($d, 'short').' '.date('Y', strto
 /* Riwayat ditarik mundur dari hari ini sampai tanggal mulai — tampilkan tahun & sasaran agar tidak terbaca "data berhenti di …" */
 $history = $jb['riwayat'] === NULL ? 'Belum mulai' : ($jb['riwayat'] <= $jb['mulai'].' 00:00:00' ? 'Lengkap sejak '.$day_year($jb['mulai'])
 	: 'Sudah mundur sampai '.$day_year(substr($jb['riwayat'], 0, 10)).'<span class="block text-xs font-normal text-ink-600">sedang ditarik sampai '
-	.$day_year($jb['mulai']).'</span>'); ?>
-<section class="<?= UI_CARD ?> xl:col-span-2" aria-labelledby="pdc-jubelio-title" data-pdc-jubelio>
+	.$day_year($jb['mulai']).'</span>');
+/* Kesehatan sinkron (Jubelio_sync_model::health): merah bila sukses terakhir > 3 jam lalu atau 3 kali gagal berturut-turut */
+$h = $jb['sehat']; $sick = $h['pantau'] && ! $h['ok']; ?>
+<section class="<?= UI_CARD ?> xl:col-span-2<?= $sick ? ' border-red-300' : '' ?>" aria-labelledby="pdc-jubelio-title" data-pdc-jubelio
+	data-pdc-jubelio-health="<?= ! $h['pantau'] ? 'belum' : ($sick ? 'bermasalah' : 'sehat') ?>">
 	<div class="flex flex-wrap items-center justify-between gap-2 border-b border-line-200 px-5 py-4">
 		<h2 id="pdc-jubelio-title" class="flex items-center gap-2 text-base font-semibold text-ink-900"><?= icon('refresh', 'h-5 w-5 text-ink-500') ?> Penjualan POS dari Jubelio</h2>
 		<?php if ($can_sync): ?>
@@ -108,6 +111,16 @@ $history = $jb['riwayat'] === NULL ? 'Belum mulai' : ($jb['riwayat'] <= $jb['mul
 			</form>
 		<?php endif; ?>
 	</div>
+	<?php if ($sick): ?>
+		<div class="flex gap-2 border-b border-red-200 bg-red-50 px-5 py-3 text-sm text-red-800" role="alert" data-pdc-jubelio-alert>
+			<?= icon('warning', 'mt-0.5 h-4 w-4 shrink-0') ?>
+			<p><b class="font-semibold">Sinkron Jubelio bermasalah:</b>
+				<?= $h['gagal'] >= Jubelio_sync_model::FAIL_STREAK ? 'gagal '.$h['gagal'].' kali berturut-turut'
+					: ($h['sejak'] ? 'terakhir berhasil '.waktu_lalu($h['sejak']) : 'belum pernah berhasil') ?>
+				— order POS baru belum masuk. Baca pesan di bawah; bila sinkron tidak berjalan sama sekali, cek Cron per jam di
+				server<?= $can_sync ? ', lalu coba <b class="font-semibold">Sinkron Jubelio sekarang</b>' : ' atau hubungi Admin' ?>.</p>
+		</div>
+	<?php endif; ?>
 	<?php if ( ! $jb['akun']): ?>
 		<p class="border-b border-line-200 px-5 py-3 text-sm text-ink-700" data-pdc-jubelio-noaccount>Akun Jubelio belum diisi di server
 			(<code>application/config/jubelio.local.php</code>) — sinkron belum bisa berjalan.</p>
