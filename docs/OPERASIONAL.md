@@ -184,6 +184,14 @@ keduanya tersimpan di `jubelio_cursors` (`terbaru_sampai`, `riwayat_sampai`). Se
 kunci MySQL mencegah dua sinkron berjalan bersamaan. Status & tombol **Sinkron Jubelio sekarang** (izin `pdc.sync`: Admin &
 Admin PDC) ada di halaman **Primaderma Center**. Syarat: toko Primaderma Center sudah dibuat.
 
+**Kesehatan sinkron** (`Jubelio_sync_model::health`), aktif setelah sinkron pertama dicoba: kartu Jubelio **merah** bila sinkron
+sukses terakhir lebih dari **3 jam** lalu (Cron berhenti / gagal terus) atau **3 sinkron terakhir gagal** berturut-turut. Admin &
+Admin PDC mendapat notifikasi di lonceng (*Perlu tindakan*) sekali per masalah — kuncinya waktu sukses terakhir, jadi tidak
+berulang tiap jam — dan *"Sinkron Jubelio kembali berjalan"* (Informasi, 24 jam) setelah pulih. Galat sesaat (tidak bisa
+dihubungi / DNS / waktu habis, HTTP 429 / 502 / 503 / 504) **dicoba ulang sekali** setelah 5 detik (`Jubelio_api`); galat lain
+(mis. login salah) langsung tercatat gagal. Sinkron yang terhenti karena galat database atau PHP berhenti mendadak (batas waktu,
+memori) tetap tercatat *gagal* beserta pesannya. Laptop tanpa Cron Jubelio akan merah 3 jam setelah sinkron manual terakhir — wajar.
+
 **Server (cPanel → Cron Jobs), setiap jam:**
 
 ```

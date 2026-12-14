@@ -12,7 +12,9 @@ require_once APPPATH.'libraries/Jubelio_map.php';
  * lama (31 hari) mundur dari sinkron pertama sampai config jubelio.mulai — riwayat sejak awal memakai Jubelio tertarik
  * bertahap tanpa melewati batas waktu PHP hosting. Hanya order kanal config jubelio.kanal (JUBELIO-POS); marketplace tidak
  * ditarik (keputusan 11 Des 2026).
- * Kunci MySQL GET_LOCK mencegah dua sinkron berjalan bersamaan; setiap sinkron tercatat di jubelio_sync_runs.
+ * Kunci MySQL GET_LOCK mencegah dua sinkron berjalan bersamaan; setiap sinkron tercatat di jubelio_sync_runs — juga bila
+ * galat database (db_debug dimatikan selama sinkron) atau PHP berhenti mendadak (batas waktu, memori: record_abort).
+ * Kesehatan (health): bermasalah bila sukses terakhir > 3 jam lalu atau 3 sinkron terakhir gagal → kartu merah & notifikasi.
  *
  * @property Jubelio_api         $jubelio_api
  * @property Jubelio_order_model $jubelio_order_model
@@ -26,36 +28,68 @@ class Jubelio_sync_model extends MY_Model {
 	const LOCK   = 'prima_field_jubelio';
 	const CURSOR = 'riwayat_sampai';  // riwayat lama sudah ditarik sampai waktu ini (mundur)
 	const LATEST = 'terbaru_sampai';  // order terbaru sudah ditarik sampai waktu ini (maju)
+	const STALE_HOURS = 3;            // sukses terakhir lebih lama dari ini = bermasalah (Cron per jam berhenti / gagal terus)
+	const FAIL_STREAK = 3;            // sekian sinkron terakhir gagal berturut-turut = bermasalah
 
 	/** @var array angka ringkasan sinkron yang sedang berjalan */
 	protected $sum = array();
 	/** @var array toko Primaderma Center (id, kota_id) */
 	protected $store;
+	/** @var string|NULL waktu mulai sinkron yang belum tercatat (untuk record_abort) */
+	protected $running;
 
 	/** @return string ringkasan untuk log Cron & pesan tombol; galat dilempar ulang setelah tercatat */
 	public function run()
 	{
 		if ( ! $this->_lock()) return 'Sinkron Jubelio lain sedang berjalan — dilewati.';
-		$mulai = date('Y-m-d H:i:s');
+		$this->running = date('Y-m-d H:i:s');
+		register_shutdown_function(array($this, 'record_abort'));
+		$debug = $this->db->db_debug;
+		$this->db->db_debug = FALSE;   // galat database → exception & tercatat gagal (seperti di server), bukan exit tanpa catatan
 		try{
-			$text = $this->_sync();
-			$this->_record($mulai, 'berhasil', $text);
-			return $text;
-		}
-		catch (Throwable $e){
-			$this->_record($mulai, 'gagal', $e->getMessage());
-			throw $e;
+			return $this->_attempt();
 		}
 		finally{
+			$this->db->db_debug = $debug;
 			$this->db->query('SELECT RELEASE_LOCK(?)', array(self::LOCK));
 		}
 	}
 
-	/** @return array runs (5 terakhir), order, customer (bergabung lewat Jubelio), terakhir (tanggal order), riwayat, mulai, kanal, akun */
+	/** Shutdown PHP: sinkron yang terhenti mendadak (batas waktu, memori) tetap tercatat gagal; order setengah jalan dibatalkan */
+	public function record_abort()
+	{
+		if ($this->running === NULL) return;
+		$error = error_get_last();
+		$this->db->db_debug = FALSE;
+		$this->db->trans_rollback();
+		$this->_finish('gagal', 'Sinkron terhenti mendadak'.($error ? ': '.$error['message'] : '.'));
+	}
+
+	/**
+	 * @return array pantau (FALSE sebelum sinkron pertama dicoba), ok, sejak (sukses terakhir | NULL), gagal (berturut-turut),
+	 *               terakhir (sinkron terakhir | NULL), pulih (sinkron sukses yang mengakhiri masalah, ≤ 24 jam lalu | NULL)
+	 */
+	public function health()
+	{
+		$runs   = $this->db->order_by('id', 'DESC')->limit(self::FAIL_STREAK)->get('jubelio_sync_runs')->result_array();
+		$streak = 0;
+		while (isset($runs[$streak]) && $runs[$streak]['status'] === 'gagal') $streak++;
+		$since  = $this->_last_success();
+		$stale  = $since === NULL || $since < date('Y-m-d H:i:s', strtotime('-'.self::STALE_HOURS.' hours'));
+		$ok     = ! $stale && $streak < self::FAIL_STREAK;
+		return array('pantau' => (bool) $runs, 'ok' => $ok, 'sejak' => $since, 'gagal' => $streak,
+			'terakhir' => $runs ? $runs[0] : NULL, 'pulih' => $ok ? $this->_recovery($runs) : NULL);
+	}
+
+	/**
+	 * @return array runs (5 terakhir), order, customer (bergabung lewat Jubelio), terakhir (tanggal order), riwayat, mulai, kanal,
+	 *               akun, sehat (health)
+	 */
 	public function status()
 	{
 		$cfg = $this->settings();
 		return array(
+			'sehat'    => $this->health(),
 			'runs'     => $this->db->order_by('id', 'DESC')->limit(5)->get('jubelio_sync_runs')->result_array(),
 			'order'    => $this->db->count_all('jubelio_orders'),
 			'customer' => $this->db->where('bergabung_via', 'Jubelio')->count_all_results('customers'),
@@ -193,6 +227,44 @@ class Jubelio_sync_model extends MY_Model {
 	protected function _save_cursor($name, $value)
 	{
 		$this->db->replace('jubelio_cursors', array('nama' => $name, 'nilai' => $value, 'diperbarui_pada' => date('Y-m-d H:i:s')));
+	}
+
+	protected function _attempt()
+	{
+		try{
+			$text = $this->_sync();
+			$this->_finish('berhasil', $text);
+			return $text;
+		}
+		catch (Throwable $e){
+			$this->_finish('gagal', $e->getMessage());
+			throw $e;
+		}
+	}
+
+	protected function _finish($status, $text)
+	{
+		$mulai = $this->running;
+		$this->running = NULL;
+		$this->_record($mulai, $status, $text);
+	}
+
+	/** @return string|NULL waktu selesai sinkron sukses terakhir (sebelum sinkron $before_id bila diisi) */
+	protected function _last_success($before_id = NULL)
+	{
+		if ($before_id) $this->db->where('id <', (int) $before_id);
+		return $this->db->select_max('selesai')->where('status', 'berhasil')->get('jubelio_sync_runs')->row('selesai');
+	}
+
+	/** Sinkron sukses terakhir yang mengakhiri masalah: sebelumnya gagal, atau sukses sebelumnya > 3 jam lebih dulu */
+	protected function _recovery(array $runs)
+	{
+		$last = $runs[0];
+		if ($last['status'] !== 'berhasil' || $last['selesai'] < date('Y-m-d H:i:s', strtotime('-1 day'))) return NULL;
+		if (isset($runs[1]) && $runs[1]['status'] === 'gagal') return $last;
+		$before = $this->_last_success($last['id']);
+		$gap    = date('Y-m-d H:i:s', strtotime($last['mulai'].' -'.self::STALE_HOURS.' hours'));
+		return $before !== NULL && $before < $gap ? $last : NULL;
 	}
 
 	protected function _record($mulai, $status, $text)

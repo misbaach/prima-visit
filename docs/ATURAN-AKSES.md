@@ -54,6 +54,7 @@ bila dibuka lewat alamat langsung.
 |---|---|---|---|---|
 | Dashboard PDC (toko & tim PDC, kartu Jubelio) | Lihat | Lihat | Lihat | Lihat (menu Primaderma Center) |
 | Sinkron Jubelio sekarang | — | — | Ubah | Ubah |
+| Peringatan sinkron Jubelio bermasalah | Lihat (kartu merah) | Lihat (kartu merah) | Lihat (kartu merah + notifikasi) | Lihat (kartu merah + notifikasi) |
 | **Data Customer** (semua customer, retail & PDC) | **Lihat** | **Lihat** | **Lihat** | **Ubah** |
 | Toko PDC (nama, kode, kota, retailer) | — | — | — | Ubah |
 | Semua fitur lapangan (LogBook, stok, permohonan, laporan, target, toko lapangan, penugasan BA, kunjungan TL, jadwal pabrik) | — | — | — | (lihat §2) |
