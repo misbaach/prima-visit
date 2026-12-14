@@ -83,8 +83,9 @@ env.fillChecklist = async (p, catatanBa, rating) => {
 };
 
 /** Tunggu halaman setelah login; BA/TL yang belum memilih toko hari ini (migrasi 040) memilih saran / toko pertama lalu ke dashboard */
+// Beranda setelah login: /dashboard (Retail), /pdc (unit Primaderma Center — peran PDC & Admin yang terakhir di PDC, Work_unit)
 env.afterLogin = async p => {
-  await p.waitForURL(/dashboard|toko-hari-ini/);
+  await p.waitForURL(/dashboard|toko-hari-ini|\/pdc$/);
   if (!/toko-hari-ini/.test(p.url())) return;
   const pick = p.locator('[data-today-option] input:checked');
   if (!await pick.count()) await p.locator('[data-today-option] input').first().check();

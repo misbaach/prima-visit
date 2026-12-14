@@ -3,8 +3,10 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
+ * Beranda Retail. Akun yang sedang di unit Primaderma Center (peran PDC; Admin yang terakhir membuka PDC) diarahkan ke
+ * beranda PDC (/pdc) — Work_unit. Pemilih unit di header: dashboard/unit/<retail|pdc>.
+ *
  * @property Dashboard_model $dashboard_model
- * @property Pdc_model       $pdc_model
  */
 class Dashboard extends MY_Controller {
 
@@ -14,7 +16,8 @@ class Dashboard extends MY_Controller {
 
 	public function index()
 	{
-		if (Role::is_pdc($this->user)) return $this->_pdc_home();
+		$unit = Work_unit::active($this->units(), NULL, $this->user['unit_terakhir']);
+		if ($unit !== Work_unit::RETAIL) redirect(Work_unit::HOME[$unit]);
 		$this->load->model(array('dashboard_model', 'request_approval_model'));
 		$page    = array('title' => 'Dashboard', 'active' => 'dashboard');
 		$actions = Request_approval_model::steps_for($this->perms);
@@ -26,13 +29,12 @@ class Dashboard extends MY_Controller {
 		$this->render($is_ba ? 'dashboard/ba' : 'dashboard/manager', $data + array('can' => $this->_shortcuts()), $page);
 	}
 
-	/** Akun Primaderma Center (migrasi 068): beranda = toko & tim PDC, tanpa data lapangan */
-	protected function _pdc_home()
+	/** Pemilih unit kerja (header): unit diingat (users.unit_terakhir), lalu buka berandanya */
+	public function unit($kode = '')
 	{
-		$this->load->model('pdc_model');
-		$page = array('title' => 'Primaderma Center', 'active' => 'dashboard');
-		$data = $this->pdc_model->overview() + array('can_manage' => FALSE, 'can_sync' => $this->can('pdc.sync'));
-		$this->render('pdc/index', $data, $page);
+		if ( ! in_array($kode, $this->units(), TRUE)) show_404();
+		$this->user_model->remember_unit($this->user['id'], $kode);
+		redirect(Work_unit::HOME[$kode]);
 	}
 
 	protected function _team_data(array $actions)

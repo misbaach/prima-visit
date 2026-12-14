@@ -53,13 +53,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     'Admin: tim Primaderma Center menampilkan 3 akun PDC');
   ok((await html(rina, '/permission')).includes('Supervisor PDC'), 'Halaman Permission memuat peran PDC');
 
-  // Data Customer bukan fitur lapangan: buku customer bersama untuk semua peran (migrasi 071)
+  // Data Customer bukan fitur lapangan: buku customer bersama untuk semua peran (migrasi 071); /pdc = beranda unit PDC (Work_unit)
   const FIELD = ['/logbook/tambah', '/logbook', '/stok', '/permohonan', '/laporan/penjualan', '/master/toko', '/penugasan-ba',
-    '/kunjungan-tl', '/kunjungan-tl/pantau', '/jadwal-pabrik', '/performa', '/target', '/pdc'];
+    '/kunjungan-tl', '/kunjungan-tl/pantau', '/jadwal-pabrik', '/performa', '/target'];
   for (const [email, label] of [['ba.pdc@primaderma.id', 'BA PDC'], ['spv.pdc@primaderma.id', 'Supervisor PDC'], ['admin.pdc@primaderma.id', 'Admin PDC']]) {
     const p = await login(email);
-    ok(/dashboard/.test(p.url()) && (await p.content()).includes(NAME) && await p.locator('[data-pdc-member]').count() === 3
-      && await p.locator('[data-pdc-store-form]').count() === 0, label + ': Dashboard = toko & tim PDC tanpa form toko, tanpa memilih toko hari ini');
+    ok(/\/pdc$/.test(p.url()) && (await p.content()).includes(NAME) && await p.locator('[data-pdc-member]').count() === 3
+      && await p.locator('[data-pdc-store-form]').count() === 0, label + ': beranda /pdc = toko & tim PDC tanpa form toko, tanpa memilih toko hari ini');
     const nav = await p.$$eval('nav a[href]', as => as.map(a => new URL(a.href).pathname));
     const leaked = FIELD.filter(u => nav.some(n => n.endsWith(u)));
     ok(leaked.length === 0, label + ': menu tanpa fitur lapangan' + (leaked.length ? ' — ' + leaked.join(', ') : ''));

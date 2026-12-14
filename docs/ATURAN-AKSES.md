@@ -1,7 +1,7 @@
 # Aturan akses — siapa melihat apa
 
 Satu halaman untuk memeriksa **siapa boleh melihat dan mengubah apa** di Prima Field. Ditulis dari kondisi aplikasi per
-**14 Des 2026** (migrasi 071). Bila aturan berubah, halaman ini diubah **lebih dulu** (lewat [lembar keputusan](templates/LEMBAR-KEPUTUSAN.md)),
+**14 Des 2026** (migrasi 072). Bila aturan berubah, halaman ini diubah **lebih dulu** (lewat [lembar keputusan](templates/LEMBAR-KEPUTUSAN.md)),
 baru kodenya.
 
 Sumber di kode: izin per peran di `application/config/access.php`, menu di `application/config/menu.php`, batas wilayah di
@@ -14,7 +14,9 @@ bila dibuka lewat alamat langsung.
 
 1. **Dua unit kerja dalam satu aplikasi.** *Retail/lapangan* (BA, Team Leader, Manager Retail) dan *Primaderma Center* (BA PDC,
    Supervisor PDC, Admin PDC). Masing-masing hanya melihat toko, stok, LogBook, laporan, dashboard dan target miliknya sendiri.
-   **Admin** melihat keduanya.
+   **Admin** melihat keduanya lewat **pemilih unit** *Retail | Primaderma Center* di bagian atas layar: menu & beranda mengikuti
+   unit yang dipilih, setelah login Admin masuk ke unit terakhir ([keputusan 14 Des 2026](keputusan/2026-12-14-pemilih-unit.md)).
+   Peran satu unit tidak melihat pemilih. Data Customer, Pengguna & Role, Permission, Log Ekspor & Pengaturan ada di kedua unit.
 2. **Satu buku customer bersama.** Satu nomor HP = satu customer. **Data Customer** dilihat semua peran, dari kedua unit, termasuk
    riwayat kunjungan retail dan belanja PDC. Hanya **Admin** yang boleh mengubah data customer.
 3. **Angka per unit.** Kunjungan & belanja customer tidak pernah digabung: angka retail dari LogBook, angka PDC dari kasir Jubelio.
@@ -52,7 +54,7 @@ bila dibuka lewat alamat langsung.
 
 | Fitur / data | BA PDC | Supervisor PDC | Admin PDC | Admin |
 |---|---|---|---|---|
-| Dashboard PDC (toko & tim PDC, kartu Jubelio) | Lihat | Lihat | Lihat | Lihat (menu Primaderma Center) |
+| Beranda Primaderma Center (toko & tim PDC, kartu Jubelio) | Lihat | Lihat | Lihat | Lihat (unit Primaderma Center) |
 | Sinkron Jubelio sekarang | — | — | Ubah | Ubah |
 | Peringatan sinkron Jubelio bermasalah | Lihat (kartu merah) | Lihat (kartu merah) | Lihat (kartu merah + notifikasi) | Lihat (kartu merah + notifikasi) |
 | **Data Customer** (semua customer, retail & PDC) | **Lihat** | **Lihat** | **Lihat** | **Ubah** |

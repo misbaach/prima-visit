@@ -4,7 +4,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * Kerangka halaman (dipindah dari MY_Controller, REFACTOR_PLAN Langkah 5.2): header + view + footer, jejak navigasi,
- * tombol Kembali, menu per izin + badge, notifikasi, chip "Toko hari ini". Controller memakainya lewat MY_Controller::render().
+ * tombol Kembali, menu per izin + badge, notifikasi, chip "Toko hari ini", pemilih unit kerja (Work_unit: menu & beranda mengikuti
+ * unit aktif). Controller memakainya lewat MY_Controller::render().
  * Konteks permintaan diberikan saat dimuat: array('user' => …, 'perms' => …, 'region' => …, 'region_ids' => …).
  */
 class Layout {
@@ -29,6 +30,7 @@ class Layout {
 	public function render($view, array $data = array(), array $page = array())
 	{
 		$page   = array_merge(array('title' => 'Prima Field', 'active' => NULL, 'breadcrumbs' => array()), $page);
+		$page['unit']        = $this->_unit($page['active']);
 		$page['breadcrumbs'] = $this->_breadcrumbs($page);
 		$this->CI->load->vars('page_back', self::_back_of($page['breadcrumbs']));   // tombol "Kembali" (back_button / page_header)
 		$layout = array_merge($this->_layout_user(), MY_Model::within($this->ctx['region_ids'], function () use ($page) { return $this->_layout_page($page); }));
@@ -53,11 +55,35 @@ class Layout {
 	 */
 	protected function _breadcrumbs(array $page)
 	{
-		if ($page['breadcrumbs'] === FALSE || $page['active'] === 'dashboard') return array();
+		$home = Work_unit::HOME[$page['unit']];
+		if ($page['breadcrumbs'] === FALSE || $page['active'] === 'dashboard' || uri_string() === $home) return array();
 		list($heading, $item) = $this->_menu_entry($page['active']);
 		$child = $item && uri_string() !== $item['url'] ? array($item['label'] => $item['url']) : array();
 		$trail = $page['breadcrumbs'] ?: $child + array($page['title'] => NULL);
-		return array('Beranda' => 'dashboard') + ($heading && $heading !== 'Utama' ? array($heading => NULL) : array()) + $trail;
+		$group = $heading && ! in_array($heading, array('Utama', 'Primaderma Center'), TRUE) ? array($heading => NULL) : array();
+		return array('Beranda' => $home) + $group + $trail;
+	}
+
+	/**
+	 * Unit kerja aktif (Work_unit): unit halaman ini (grup menunya), halaman umum = unit terakhir. Akun dua unit: unit halaman
+	 * yang dibuka diingat (users.unit_terakhir) sebagai beranda setelah login.
+	 */
+	protected function _unit($active)
+	{
+		$user  = $this->ctx['user'];
+		$units = Work_unit::available($user, $this->ctx['perms']);
+		$here  = $this->_group_unit($this->_menu_entry($active)[0]);
+		$unit  = Work_unit::active($units, $here, $user['unit_terakhir']);
+		$moved = count($units) > 1 && $here === $unit && $unit !== $user['unit_terakhir'];
+		if ($moved) $this->CI->user_model->remember_unit($user['id'], $unit);
+		return $unit;
+	}
+
+	/** @return string|NULL unit pemilik grup menu (config menu group_units); NULL = tampil di semua unit */
+	protected function _group_unit($heading)
+	{
+		$units = $this->CI->config->item('group_units', 'menu');
+		return $heading !== NULL && isset($units[$heading]) ? $units[$heading] : NULL;
 	}
 
 	/** @return array [judul grup, item menu] untuk kunci menu aktif — [NULL, NULL] bila tidak ada di menu */
@@ -105,7 +131,9 @@ class Layout {
 		return array(
 			'page'    => $page,
 			'title'   => $page['title'],
-			'menu'    => $this->_menu($page['active']),
+			'menu'    => $this->_menu($page['active'], $page['unit']),
+			'unit'    => $page['unit'],
+			'units'   => array_intersect_key(Work_unit::LABELS, array_flip(Work_unit::available($this->ctx['user'], $this->ctx['perms']))),
 			'notif'   => $this->CI->notification_model->for_user($this->ctx['user'], $this->ctx['perms']),
 			'today'   => date('Y-m-d'),
 			'flash'   => $this->CI->session->flashdata('toast'),
@@ -120,12 +148,14 @@ class Layout {
 		return Login_model::quick_login_allowed();
 	}
 
-	protected function _menu($active)
+	/** Grup milik unit lain disembunyikan (Work_unit); item per izin */
+	protected function _menu($active, $unit)
 	{
 		$this->CI->config->load('menu', TRUE);
 		$menu = array();
 		foreach ($this->CI->config->item('groups', 'menu') as $heading => $items){
-			$visible = $this->_visible_menu_items($items, $active);
+			$owner   = $this->_group_unit($heading);
+			$visible = $owner === NULL || $owner === $unit ? $this->_visible_menu_items($items, $active) : array();
 			if ($visible) array_push($menu, array('heading' => $heading), ...$visible);
 		}
 		return $menu;

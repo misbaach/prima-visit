@@ -4,9 +4,12 @@
  * - HP (< 768px): bilah bawah = 4 menu utama per role + "Menu" (laci berisi semua menu).
  * - Tablet (768–1279px): rel ikon di kiri (semua menu, label pendek) — konten tidak terhimpit sidebar 256px.
  * - Desktop (≥ 1280px): sidebar penuh.
+ * Akun dua unit kerja (Admin): pemilih unit Retail | Primaderma Center di topbar — menu ($menu) sudah berisi grup unit aktif
+ * saja ($unit, Work_unit; Layout::_menu).
  */
 $items     = array_values(array_filter($menu, function ($m) { return ! isset($m['heading']); }));
-$priority  = array('dashboard', 'kunjungan_tl', 'logbook_add', 'stok', 'analisis_kulit', 'permohonan', 'penjualan', 'logbook', 'performa');
+$priority  = array('dashboard', 'pdc', 'kunjungan_tl', 'logbook_add', 'stok', 'analisis_kulit', 'permohonan', 'penjualan', 'logbook', 'performa',
+	'customer');
 $primary   = array();
 foreach ($priority as $k) foreach ($items as $it) if ($it['key'] === $k && count($primary) < 4) $primary[] = $it;
 $prim_keys = array_column($primary, 'key');
@@ -149,7 +152,7 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 		<!-- Merek di HP (rel/sidebar menampilkannya di layar lebih besar) -->
 		<a href="<?= site_url('dashboard') ?>" class="flex min-h-11 items-center gap-2 md:hidden" aria-label="Prima Field — Beranda">
 			<span class="grid h-8 w-8 place-items-center rounded-md bg-accent text-sm font-bold tracking-tight text-white" aria-hidden="true">PF</span>
-			<span class="<?= $today_store !== FALSE ? 'hidden sm:inline' : '' ?> text-base font-semibold text-ink-900">Prima Field</span>
+			<span class="<?= $today_store !== FALSE || count($units) > 1 ? 'hidden sm:inline' : '' ?> text-base font-semibold text-ink-900">Prima Field</span>
 		</a>
 		<?php if ( ! $tabbar): ?>
 		<button type="button" class="<?= UI_ICON_BTN ?> -ml-2 order-first md:hidden" data-sidebar-open aria-controls="sidebar" aria-expanded="false" aria-label="Buka menu">
@@ -157,7 +160,20 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 		</button>
 		<?php endif; ?>
 
-		<?php if ($can_search): ?>
+		<?php if (count($units) > 1): ?>
+		<!-- Pemilih unit kerja (Work_unit): menu, beranda & menu bawah mengikuti unit aktif; unit diingat untuk login berikutnya -->
+		<nav class="<?= UI_TABS ?> shrink-0" aria-label="Unit kerja" data-unit-switch>
+			<?php foreach ($units as $code => $label): $on = $code === $unit; ?>
+				<a href="<?= site_url('dashboard/unit/'.$code) ?>" class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>" data-unit="<?= $code ?>"
+					<?= $on ? 'aria-current="true"' : '' ?> title="<?= html_escape($label) ?>">
+					<?php if ($code === Work_unit::PDC): ?><span class="sm:hidden" aria-hidden="true">PDC</span><span class="sr-only sm:not-sr-only"><?= html_escape($label) ?></span>
+					<?php else: ?><?= html_escape($label) ?><?php endif; ?>
+				</a>
+			<?php endforeach; ?>
+		</nav>
+		<?php endif; ?>
+
+		<?php if ($can_search && $unit === Work_unit::RETAIL): ?>
 		<form action="<?= site_url('logbook') ?>" method="get" class="relative hidden max-w-sm flex-1 md:block" role="search">
 			<label for="cari-global" class="sr-only">Cari LogBook</label>
 			<span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-500"><?= icon('search', 'h-4 w-4') ?></span>
@@ -187,7 +203,7 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 			</a>
 			<?php endif; ?>
 
-			<?php $this->load->view('layouts/_notifikasi', array('notif' => $notif)); ?>
+			<?php $this->load->view('layouts/_notifikasi', array('notif' => $notif, 'units' => $units)); ?>
 
 			<div class="relative border-l border-line-200 pl-2 sm:pl-3">
 				<button type="button" class="flex min-h-11 items-center gap-3 rounded-md px-1 text-left transition-colors hover:bg-paper mouse:lg:min-h-10" data-dropdown-toggle="#user-menu" aria-label="Menu akun <?= html_escape($user['nama_lengkap']) ?>">

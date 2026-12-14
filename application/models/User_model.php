@@ -51,7 +51,8 @@ class User_model extends MY_Model {
 	protected function _base()
 	{
 		return $this->db->select('u.id, u.nama_lengkap, u.email, u.kata_sandi, u.wajib_ganti_sandi, u.sesi_versi, u.pin_ttd_diatur, u.role_id, u.kota_id, u.provinsi_kode, u.no_hp, u.tanda_tangan_url, u.ttd_diperbarui,
-				u.status_aktif, u.login_terakhir, u.dibuat_pada, r.kode AS role, r.nama_role AS role_label, c.nama_kota AS kota, wp.nama AS provinsi,
+				u.status_aktif, u.login_terakhir, u.unit_terakhir, u.dibuat_pada, r.kode AS role, r.nama_role AS role_label,
+				c.nama_kota AS kota, wp.nama AS provinsi,
 				(SELECT GROUP_CONCAT(uc.kota_id ORDER BY cc.nama_kota) FROM user_cities uc JOIN cities cc ON cc.id = uc.kota_id WHERE uc.user_id = u.id) AS tl_kota_ids,
 				(SELECT GROUP_CONCAT(cc.nama_kota ORDER BY cc.nama_kota SEPARATOR \', \') FROM user_cities uc JOIN cities cc ON cc.id = uc.kota_id WHERE uc.user_id = u.id) AS tl_kota', FALSE)
 			->from('users u')->join('roles r', 'r.id = u.role_id')->join('cities c', 'c.id = u.kota_id', 'left')->join('wil_provinsi wp', 'wp.kode = u.provinsi_kode', 'left');
@@ -213,6 +214,12 @@ class User_model extends MY_Model {
 	public function touch_login($id)
 	{
 		$this->db->where('id', (int) $id)->update('users', array('login_terakhir' => date('Y-m-d H:i:s')));
+	}
+
+	/** Unit kerja terakhir yang dibuka (Work_unit, migrasi 072) — beranda setelah login */
+	public function remember_unit($id, $unit)
+	{
+		$this->db->where('id', (int) $id)->update('users', array('unit_terakhir' => $unit));
 	}
 
 	public function has_history($id)
