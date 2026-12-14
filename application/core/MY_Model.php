@@ -5,6 +5,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 require_once APPPATH.'core/Domain_exception.php';
 require_once APPPATH.'core/Role.php';
 require_once APPPATH.'core/Region_scope.php';
+require_once APPPATH.'core/Work_unit.php';
 
 class MY_Model extends CI_Model {
 

@@ -5,6 +5,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 require_once APPPATH.'core/Domain_exception.php';
 require_once APPPATH.'core/Role.php';
 require_once APPPATH.'core/Region_scope.php';
+require_once APPPATH.'core/Work_unit.php';
 
 /**
  * @property User_model         $user_model
@@ -124,6 +125,12 @@ class MY_Controller extends CI_Controller {
 	protected function can_any(array $perms)
 	{
 		return (bool) array_intersect($perms, $this->perms);
+	}
+
+	/** @return string[] unit kerja akun ini (Work_unit: Retail / Primaderma Center) */
+	protected function units()
+	{
+		return Work_unit::available($this->user, $this->perms);
 	}
 
 	protected function is_role($role)
