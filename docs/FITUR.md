@@ -469,7 +469,9 @@ Keputusan 11 Des 2026 (migrasi 068, rancangan lengkap [RANCANGAN-PDC.md](RANCANG
   customer lama hanya dilengkapi kolom kosong, nama HURUF BESAR. Kode customer baru **SDA-PDC-000001** dst. (tetap, tidak dari
   kode kota); customer retail yang belanja di PDC tetap memakai kode retailnya.
 - **Halaman Primaderma Center** (dan Dashboard akun PDC): kartu *Penjualan POS dari Jubelio* — jumlah order, customer baru,
-  transaksi terakhir, posisi riwayat, sinkron terakhir.
+  transaksi terakhir, posisi riwayat, sinkron terakhir. Kartu **merah** bila sinkron sukses terakhir > 3 jam lalu atau 3 kali
+  gagal berturut-turut; Admin & Admin PDC mendapat notifikasi sekali per masalah dan saat pulih. Galat sesaat Jubelio (HTTP
+  502/503/504/429, tidak bisa dihubungi) dicoba ulang sekali ([OPERASIONAL.md §5](OPERASIONAL.md)).
 - **Pemisahan** (migrasi 070 & 071, 12 Des 2026 — *satu identitas, aktivitas terpisah*): identitas customer & Analisis Kulit
   dipakai bersama, dan **Data Customer adalah buku bersama** yang dilihat semua peran (lapangan & PDC, hanya lihat — §12). Angka
   kunjungan & belanja dipisah per unit (retail di `customers`, PDC di `customer_toko` toko PDC). Daftar toko, stok, LogBook,
