@@ -38,7 +38,7 @@ Konsep yang perlu dipahami sejak awal:
 - **Batas wilayah otomatis.** Data TL dan MR dibatasi ke kota tugasnya di level query (`MY_Model::where_kota()` dkk.), sehingga controller tidak perlu memfilter manual.
 - **Pengguna utama memakai HP.** Semua halaman dirancang mobile-first (BA di HP, TL sering di tablet).
 
-Aturan bisnis lengkap per modul ada di **[docs/FITUR.md](docs/FITUR.md)**.
+Aturan bisnis lengkap per modul ada di **[docs/FITUR.md](docs/FITUR.md)**. Siapa boleh melihat/mengubah apa: **[docs/ATURAN-AKSES.md](docs/ATURAN-AKSES.md)**.
 
 ---
 
@@ -166,7 +166,8 @@ system/          CodeIgniter 3.1.13 (sudah ditambal untuk PHP 8.2+ — lihat Kom
 uploads/         tanda tangan (uploads/signatures/<uuid>.png) — tidak di-commit, tidak bisa diakses langsung dari web
 tools/           tests/ (uji otomatis & ukur kecepatan), backup/ (backup laptop), router.php & bagikan.bat (berbagi dari laptop)
 design-system/   panduan desain (MASTER.md)
-docs/            FITUR.md (aturan bisnis), OPERASIONAL.md (deploy, backup, troubleshooting)
+docs/            FITUR.md (aturan bisnis), ATURAN-AKSES.md (siapa melihat apa), OPERASIONAL.md (deploy, backup, troubleshooting),
+                 RANCANGAN-PDC.md, templates/ (lembar keputusan)
 ```
 
 ### Alur sebuah request
@@ -243,7 +244,7 @@ Contoh nyata untuk ditiru: modul **Kunjungan TL** (`controllers/Kunjungan_tl.php
 8. **JavaScript** (bila perlu) di `assets/js/<modul>.js` + `page_script('<modul>')` di view.
 9. **CSS:** `npm run build` (Tailwind memindai kelas di `application/views`, `helpers`, `controllers`, `models`, `core`, dan `assets/js`) — commit `assets/css/app.css`.
 10. **Uji:** tambah suite `tools/tests/e2e/<modul>.js` (salin pola `smoke.js`), lalu jalankan `run.sh methods` dan `run.sh e2e`.
-11. **Dokumentasi:** tambahkan aturan bisnisnya di [docs/FITUR.md](docs/FITUR.md).
+11. **Dokumentasi:** tambahkan aturan bisnisnya di [docs/FITUR.md](docs/FITUR.md); bila menyentuh hak akses, ubah juga tabel di [docs/ATURAN-AKSES.md](docs/ATURAN-AKSES.md).
 
 ---
 
@@ -319,6 +320,8 @@ Uji keamanan otomatis: `tools/tests/e2e/security.js`, `injection.js`, `output-sa
 | Dokumen | Isi |
 |---|---|
 | [docs/FITUR.md](docs/FITUR.md) | Aturan bisnis per modul: peran & wilayah, surat permohonan, stok, LogBook & toko BA, target, performa, ekspor |
+| [docs/ATURAN-AKSES.md](docs/ATURAN-AKSES.md) | Siapa melihat & mengubah apa per peran (retail, PDC, Admin), batas wilayah, Data Customer bersama |
+| [docs/templates/LEMBAR-KEPUTUSAN.md](docs/templates/LEMBAR-KEPUTUSAN.md) | Templat lembar keputusan sebelum aturan bisnis/akses diubah |
 | [docs/OPERASIONAL.md](docs/OPERASIONAL.md) | Deploy cPanel, update, migrasi di server, cron, backup & pemulihan, pemecahan masalah |
 | [design-system/primaderma/MASTER.md](design-system/primaderma/MASTER.md) | Sistem desain: warna, tipografi, komponen, pola interaksi, responsif |
 | [tools/tests/README.md](tools/tests/README.md) | Detail alat uji otomatis |
