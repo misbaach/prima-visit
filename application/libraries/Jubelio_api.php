@@ -2,6 +2,8 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+require_once __DIR__.'/Http_stream.php';
+
 /**
  * Penghubung API Jubelio (hanya-baca) untuk sinkron penjualan POS Primaderma Center (migrasi 069).
  * Login POST <base>login {email, password} → token (header Authorization: Bearer), lalu GET JSON. Pengaturan: config/jubelio.php.
@@ -122,21 +124,9 @@ class Jubelio_api {
 
 	protected function _send_stream($method, $url, array $headers, $body)
 	{
-		$http = array('method' => $method, 'header' => implode("\r\n", $headers), 'timeout' => self::TIMEOUT, 'ignore_errors' => TRUE);
+		$http = array('method' => $method, 'header' => implode("\r\n", $headers), 'timeout' => self::TIMEOUT);
 		if ($body !== NULL) $http['content'] = $body;
-		$ctx = stream_context_create(array('http' => $http, 'ssl' => array('verify_peer' => TRUE, 'verify_peer_name' => TRUE)));
-		$raw = @file_get_contents($url, FALSE, $ctx);
-		$status = isset($http_response_header) ? self::_status($http_response_header) : 0;
-		if ($raw === FALSE || ! $status) throw new RuntimeException('Jubelio tidak bisa dihubungi.');
-		return array($status, $raw);
-	}
-
-	/** @param string[] $headers baris header jawaban stream; @return int kode status terakhir (setelah pengalihan) */
-	protected static function _status(array $headers)
-	{
-		$status = 0;
-		foreach ($headers as $line) if (preg_match('#^HTTP/\S+\s+(\d{3})#', $line, $m)) $status = (int) $m[1];
-		return $status;
+		return Http_stream::send('Jubelio', $url, $http);
 	}
 
 	protected function _send_curl($method, $url, array $headers, $body)

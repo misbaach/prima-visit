@@ -2,6 +2,8 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+require_once __DIR__.'/Http_stream.php';
+
 /**
  * Penghubung API data pabrik (United Farmatic, koleksi "module ba"): POST JSON ke <base_url><endpoint>, hasilnya daftar baris.
  * Pengaturan di app.local.php → $app_local['ufi_api'] (base_url, token → header BZ-TOKEN, session_token → header sessionToken).
@@ -63,27 +65,10 @@ class Ufi_api {
 				.'(aktifkan allow_url_fopen di Select PHP Version → Options).');
 		}
 		$http = array('method' => 'POST', 'header' => implode("\r\n", $this->_headers()), 'content' => json_encode((object) $body),
-			'timeout' => self::TIMEOUT, 'ignore_errors' => TRUE);
-		$ctx  = stream_context_create(array('http' => $http, 'ssl' => array('verify_peer' => TRUE, 'verify_peer_name' => TRUE)));
-		$raw  = @file_get_contents($url, FALSE, $ctx);
-		$status = isset($http_response_header) ? self::status_of($http_response_header) : 0;
-		if ($raw === FALSE || ! $status) throw new RuntimeException('API tidak bisa dihubungi: '.self::_last_error());
+			'timeout' => self::TIMEOUT);
+		list($status, $raw) = Http_stream::send('API', $url, $http);
 		if ($status !== 200) throw new RuntimeException('API menjawab HTTP '.$status.'.');
 		return $raw;
-	}
-
-	/** @param string[] $headers baris header jawaban stream; @return int kode status terakhir (setelah pengalihan), 0 bila tidak ada */
-	public static function status_of(array $headers)
-	{
-		$status = 0;
-		foreach ($headers as $line) if (preg_match('#^HTTP/\S+\s+(\d{3})#', $line, $m)) $status = (int) $m[1];
-		return $status;
-	}
-
-	protected static function _last_error()
-	{
-		$e = error_get_last();
-		return $e ? preg_replace('/^file_get_contents\([^)]*\):\s*/', '', $e['message']) : 'tanpa jawaban';
 	}
 
 	protected function _post_curl($url, array $body)

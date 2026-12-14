@@ -326,6 +326,7 @@ Mode production hanya menerima host terdaftar, jadi `bagikan.bat` mengisi `PF_AP
 | Tampilan belum berubah setelah update | Cache PHP/browser | Tunggu 1–2 menit, buka di Incognito, tekan Ctrl+F5 |
 | Situs mengalihkan terus / error redirect | AutoSSL belum aktif tetapi `.htaccess` memaksa HTTPS | Aktifkan SSL dulu; sementara kembalikan `.htaccess` lama |
 | Peringatan *"Creation of dynamic property … is deprecated"* | `system/` diganti versi CodeIgniter asli (tanpa tambalan) | Tambal ulang `#[\AllowDynamicProperties]` di kelas `CI_*` — lihat README → Kompatibilitas |
+| Sinkron pabrik / Jubelio gagal *"… tidak bisa dihubungi (DNS gagal): getaddrinfo …"* | Server hosting tidak bisa mencari alamat domain luar (14 Des 2026: berlaku untuk semua domain, termasuk google.com) | Bukan masalah aplikasi/akun: kirim tiket ke penyedia hosting (resolver DNS / `/etc/resolv.conf` CageFS). Keterangan lain: *waktu habis* / *koneksi ditolak* = firewall hosting; *sertifikat HTTPS* = CA server (jangan matikan pemeriksaan sertifikat). Data tersusul otomatis lewat Cron setelah pulih |
 | Backup cPanel berukuran ±20 byte | `mysqldump` gagal login | Periksa user/kata sandi di `~/.my.cnf` dan email error cron |
 | Login terkunci 15 menit | 5× salah kata sandi per email (atau 30× per IP) | Tunggu 15 menit; Admin bisa mereset kata sandi akun |
 | Uji otomatis gagal *"Can't connect to MySQL"* | MySQL Laragon mati | *Start All* di Laragon |
