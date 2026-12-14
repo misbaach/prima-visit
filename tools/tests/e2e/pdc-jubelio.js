@@ -221,6 +221,40 @@ const ANI = '081270000001', TIGA = '081270000007';
   ok(has(9011) && !/terhenti/.test(out), 'Sinkron berikutnya menyusul sisanya sampai sekarang (order 5 hari lalu)');
   ok(pdcSum(ani[0]) === '6|255000' && fieldSum(ani[0]) === '0|0', 'Order susulan dihitung sekali di toko PDC (kunjungan 6, belanja 255.000)');
 
+  // ---------------------------------------------------------------- kesehatan sinkron: kartu merah & notifikasi (Admin, Admin PDC)
+  const health = async (p, path) => { await p.goto(B + path); return p.getAttribute('[data-pdc-jubelio]', 'data-pdc-jubelio-health'); };
+  const bell = (p, prefix) => p.locator(`#notif-menu [data-notif-key^="${prefix}"]`);
+  const groupOf = l => l.evaluate(a => a.closest('[data-notif-group]').dataset.notifGroup);
+  ok(await health(rina, '/pdc') === 'sehat' && await bell(rina, 'jubelio').count() === 0, 'Sinkron sehat: kartu normal, tanpa notifikasi');
+  sql('UPDATE jubelio_sync_runs SET mulai = mulai - INTERVAL 5 HOUR, selesai = selesai - INTERVAL 5 HOUR');   // Cron berhenti 5 jam
+  const SEJAK = sql("SELECT MAX(selesai) FROM jubelio_sync_runs WHERE status = 'berhasil'");
+  ok(await health(rina, '/pdc') === 'bermasalah' && /terakhir berhasil (5 jam lalu|kemarin)/.test(await rina.locator('[data-pdc-jubelio-alert]').innerText())
+    && await bell(rina, 'jubelio:' + SEJAK).count() === 1 && await groupOf(bell(rina, 'jubelio:')) === 'aksi',
+    'Sukses terakhir 5 jam lalu: kartu merah + notifikasi Admin di Perlu tindakan');
+  fs.unlinkSync(DIR + 'sales_orders_completed.json');   // Jubelio tidak bisa dibaca
+  for (let i = 0; i < 3; i++) env.cron('jubelio');
+  ok(sql("SELECT GROUP_CONCAT(status) FROM (SELECT status FROM jubelio_sync_runs ORDER BY id DESC LIMIT 3) t") === 'gagal,gagal,gagal',
+    '3 sinkron gagal tercatat');
+  ok(await health(apdc, '/dashboard') === 'bermasalah' && /gagal 3 kali berturut-turut/.test(await bell(apdc, 'jubelio:').innerText())
+    && await bell(apdc, 'jubelio:' + SEJAK).count() === 1, 'Admin PDC: kartu merah + notifikasi "gagal 3 kali" (kunci sama = satu masalah)');
+  ok(await health(bpdc, '/dashboard') === 'bermasalah' && /hubungi Admin/.test(await bpdc.locator('[data-pdc-jubelio-alert]').innerText())
+    && await bell(bpdc, 'jubelio').count() === 0, 'BA PDC: kartu merah (hubungi Admin), tanpa notifikasi');
+  list();
+  out = env.cron('jubelio');
+  const PULIH = sql('SELECT MAX(id) FROM jubelio_sync_runs');
+  ok(await health(rina, '/pdc') === 'sehat' && await bell(rina, 'jubelio:').count() === 0 && await bell(rina, 'jubelio-pulih:' + PULIH).count() === 1
+    && await groupOf(bell(rina, 'jubelio-pulih:')) === 'info', 'Sinkron pulih: kartu normal, notifikasi masalah hilang, "kembali berjalan" di Informasi');
+  // galat database (nilai di luar kolom DECIMAL(14,0)): dulu Cron berhenti tanpa catatan (db_debug), kini tercatat gagal
+  const runs = () => sql('SELECT COUNT(*) FROM jubelio_sync_runs');
+  const before = runs();
+  order(9013, 1, { contact_id: 501, customer_name: 'Ani', customer_phone: ANI, grand_total: 1e20 });
+  list();
+  out = env.cron('jubelio');
+  ok(/GAGAL sinkron Jubelio: Gagal menyimpan order Jubelio/.test(out) && +runs() === +before + 1
+    && sql('SELECT status FROM jubelio_sync_runs ORDER BY id DESC LIMIT 1') === 'gagal' && !has(9013),
+    'Galat database saat menyimpan order: sinkron tercatat gagal, order itu tidak tersimpan setengah — ' + out.trim().split('\n').pop());
+  orders.pop(); list();
+
   ok(errors.length === 0, 'Tanpa error JavaScript' + (errors.length ? ' — ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close();
   process.exit(failures ? 1 : 0);
