@@ -127,7 +127,7 @@ Riwayat lama ditarik **bertahap per batch** (batas waktu PHP hosting bersama), b
 | 2. Sinkron Jubelio | §4 + kartu status di Pengaturan | data pelanggan & transaksi PDC masuk otomatis |
 | 3. Pelanggan PDC | daftar + profil 3 tab (Ringkasan, Riwayat, Analisis Kulit), catatan, "jangan dihubungi", persetujuan WA, segmen RFM | BA PDC melayani dengan riwayat belanja |
 | 4. Follow up WA | template (`{nama}`, `{produk}`, …), `wa.me`, status direncanakan→terkirim→dibalas→membeli/batal, aturan otomatis dari penjualan, **Tugas Hari Ini** | alur kerja harian BA PDC |
-| 5. Dashboard & penjualan PDC | omzet, transaksi, kinerja BA PDC (tautan penjual), ekspor Excel + log ekspor | Supervisor & Admin PDC memantau |
+| 5. Dashboard & penjualan PDC | omzet, transaksi, kinerja BA PDC (tautan penjual), ekspor Excel + log ekspor — **halaman Penjualan + ekspor selesai 14 Des 2026 (migrasi 073)**; kinerja BA PDC menyusul | Supervisor & Admin PDC memantau |
 | 6. LineVu PDC | buka kembali Analisis Kulit **khusus PDC** (impor masih diarsipkan untuk lapangan), terhubung ke profil | cek kulit tersimpan per pelanggan |
 | 7. Kualitas data & lainnya | kualitas data, formulir QR publik (dengan batas & honeypot), hapus permanen pelanggan (UU PDP) | |
 
