@@ -64,15 +64,28 @@ Server tidak memakai Git; update dikirim sebagai **zip berisi file yang berubah 
 
 ### Menyiapkan paket (developer)
 
-1. Pastikan semua uji lulus (`bash tools/tests/run.sh e2e`).
-2. Bila ada perubahan view/kelas Tailwind/`tailwind.config.js`: `npm run build` — `assets/css/app.css` ikut dikirim.
-3. Daftar file yang berubah dibanding versi di server, mis.:
+1. Pastikan semua uji lulus (`bash tools/tests/run.sh e2e`), semua PR sudah di-merge ke `main` (pemeriksaan GitHub ✔), dan
+   `assets/css/app.css` sudah dibangun ulang (`npm run build`) bila ada perubahan view/kelas Tailwind.
+2. Buat paket dengan **satu perintah** dari Git Bash (`main` terbaru):
    ```bash
-   git diff --name-only <commit-yang-terpasang> HEAD -- application assets system index.php
+   bash tools/release/paket.sh                      # selisih dari tag rilis terakhir (v*) ke HEAD
+   bash tools/release/paket.sh --dari 1c0d331       # rilis pertama / server belum bertag: sebutkan commit server
    ```
-   Jangan ikutkan `application/config/database.local.php`, `tools/`, `docs/`, `assets/src/`.
-4. Buat zip dengan **path relatif dari root aplikasi** (isi zip diawali `application/…`, `assets/…`). Di Windows pakai `C:\Windows\System32\tar.exe -a -c -f update.zip <file…>` — `Compress-Archive` PowerShell 5.1 menulis pemisah `\` yang rusak di Linux.
-5. Perubahan `.htaccess` dikirim terpisah sebagai **isi file lengkap** (bukan potongan) untuk ditempel.
+   Hasil di `Documents\prima-field-cpanel\` (di luar repo):
+   - `update-vYYYY.MM.N.zip` — hanya berkas aplikasi yang berubah (`application/`, `system/`, `assets/`, `index.php`), isi
+     **persis commit** (`git archive`, bukan working tree), path `/` yang benar di Linux, hash commit di komentar zip;
+   - `RILIS-vYYYY.MM.N.md` — daftar PR, migrasi baru & versi database, berkas yang harus **dihapus** di server, langkah manual
+     yang terdeteksi (`.htaccess`, `composer.lock`/vendor, contoh `*.local.php` baru, `Cron.php` berubah), SHA-256 paket.
+
+   Skrip **menolak** membuat paket bila ada berkas rahasia/data (`*.local.php`, dump SQL, `skin-photo.key`, log, sesi,
+   unggahan) atau galat sintaks di PHP 8.3 (versi server). `tools/`, `docs/`, `.github/` tidak pernah ikut.
+3. Tulis panduan pemasangan `PANDUAN-UPDATE-<versi>.md` dari catatan rilis (bahasa awam, langkah cPanel & tabel cek).
+4. `.htaccess` tidak pernah ditimpa dari paket — bila berubah, kirim **isi blok lengkap** untuk ditempel.
+5. **Setelah terpasang & dicek di server**, tandai versinya (perintah dicetak skrip), supaya paket berikutnya otomatis
+   dihitung dari sini:
+   ```bash
+   git tag -a v2026.12.1 <commit> -m "Rilis v2026.12.1 (terpasang di server)" && git push origin v2026.12.1
+   ```
 
 ### Memasang (di cPanel)
 

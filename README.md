@@ -164,7 +164,7 @@ assets/
   fonts/         Plus Jakarta Sans (di-host sendiri)
 system/          CodeIgniter 3.1.13 (sudah ditambal untuk PHP 8.2+ — lihat Kompatibilitas)
 uploads/         tanda tangan (uploads/signatures/<uuid>.png) — tidak di-commit, tidak bisa diakses langsung dari web
-tools/           tests/ (uji otomatis & ukur kecepatan), backup/ (backup laptop), router.php & bagikan.bat (berbagi dari laptop)
+tools/           tests/ (uji otomatis & ukur kecepatan), release/ (paket update cPanel), backup/ (backup laptop), router.php & bagikan.bat (berbagi dari laptop)
 design-system/   panduan desain (MASTER.md)
 docs/            FITUR.md (aturan bisnis), ATURAN-AKSES.md (siapa melihat apa), OPERASIONAL.md (deploy, backup, troubleshooting),
                  RANCANGAN-PDC.md, templates/ (lembar keputusan)
