@@ -1,0 +1,63 @@
+<?php
+
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+require_once APPPATH.'libraries/Sales_period.php';
+
+/**
+ * Penjualan Primaderma Center (/pdc/penjualan, migrasi 073, keputusan 14 Des 2026): omzet, transaksi, customer, tren,
+ * barang terlaris, customer belanja terbesar & daftar transaksi POS Jubelio per periode, dibanding periode sebelumnya
+ * yang sama panjang (Sales_period). Lihat: pdc.sales (Admin, Admin & Supervisor PDC); ekspor: pdc.export (Admin & Admin PDC).
+ *
+ * @property Pdc_sales_model $pdc_sales_model
+ */
+class Pdc_penjualan extends MY_Controller {
+
+	const PERM        = 'pdc.sales';
+	const EXPORT_PERM = 'pdc.export';
+	const PAGE        = array('title' => 'Penjualan Primaderma Center', 'active' => 'pdc_penjualan');
+	const EXPORT_HEADER = array('Tanggal', 'Jam', 'No. Order', 'Kode Customer', 'Pembeli', 'Kode Barang', 'Nama Barang', 'Qty',
+		'Harga (Rp)', 'Diskon (Rp)', 'Jumlah (Rp)', 'Total Order (Rp)');
+
+	public function __construct()
+	{
+		parent::__construct();
+		$this->require_perm(self::PERM);
+		$this->load->model('pdc_sales_model');
+	}
+
+	public function index()
+	{
+		$p = $this->_period();
+		$m = $this->pdc_sales_model;
+		$now    = $m->totals($p['dari'], $p['sampai']);
+		$paging = $this->paginate($now['transaksi'], Pdc_sales_model::PER_PAGE);
+		$this->render('pdc/penjualan', array(
+			'period' => $p, 'now' => $now, 'prev' => $m->totals($p['prev_dari'], $p['prev_sampai']),
+			'trend'  => $m->trend($p['dari'], $p['sampai'], $p['grain']),
+			'items'  => $m->top_items($p['dari'], $p['sampai']), 'buyers' => $m->top_buyers($p['dari'], $p['sampai']),
+			'orders' => $m->orders($p['dari'], $p['sampai'], $paging['offset']),
+			'can_export' => $this->can(self::EXPORT_PERM),
+		) + $paging, self::PAGE);
+	}
+
+	/** Excel satu baris per barang, periode sama dengan halaman (tercatat di Log Ekspor) */
+	public function ekspor()
+	{
+		$this->require_perm(self::EXPORT_PERM);
+		$p    = $this->_period();
+		$rows = array_map(function ($r) {
+			return array(substr($r['tanggal'], 0, 10), substr($r['tanggal'], 11, 5), $r['salesorder_no'], (string) $r['kode'],
+				(string) $r['pembeli'], (string) $r['kode_barang'], (string) $r['nama_barang'], (float) $r['qty'], (int) $r['harga'],
+				(int) $r['diskon'], (int) $r['jumlah'], (int) $r['grand_total']);
+		}, $this->pdc_sales_model->export_rows($p['dari'], $p['sampai']));
+		$this->xlsx('penjualan_pdc_'.$p['dari'].'_'.$p['sampai'], self::EXPORT_HEADER, $rows, 'Penjualan Primaderma Center');
+	}
+
+	/** @return array periode dari ?periode=bulan|bulan-lalu|3-bulan|12-bulan|pilih (&dari=&sampai=) */
+	protected function _period()
+	{
+		$get = function ($k) { return input_str($this->input->get($k)); };
+		return Sales_period::resolve($get('periode'), $get('dari'), $get('sampai'), date('Y-m-d'));
+	}
+}

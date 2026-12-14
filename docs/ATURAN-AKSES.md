@@ -56,12 +56,14 @@ bila dibuka lewat alamat langsung.
 |---|---|---|---|---|
 | Beranda Primaderma Center (toko & tim PDC, kartu Jubelio) | Lihat | Lihat | Lihat | Lihat (unit Primaderma Center) |
 | Sinkron Jubelio sekarang | — | — | Ubah | Ubah |
+| **Penjualan** (`/pdc/penjualan`: omzet, transaksi, customer, barang terlaris, daftar transaksi POS) | — | Lihat | Lihat | Lihat |
+| Ekspor Excel penjualan PDC (tercatat di Log Ekspor) | — | — | Ya | Ya |
 | Peringatan sinkron Jubelio bermasalah | Lihat (kartu merah) | Lihat (kartu merah) | Lihat (kartu merah + notifikasi) | Lihat (kartu merah + notifikasi) |
 | **Data Customer** (semua customer, retail & PDC) | **Lihat** | **Lihat** | **Lihat** | **Ubah** |
 | Toko PDC (nama, kode, kota, retailer) | — | — | — | Ubah |
 | Semua fitur lapangan (LogBook, stok, permohonan, laporan, target, toko lapangan, penugasan BA, kunjungan TL, jadwal pabrik) | — | — | — | (lihat §2) |
 
-Fitur PDC berikutnya (pelanggan PDC, follow up WhatsApp, dashboard penjualan, LineVu PDC) ditambahkan ke tabel ini per tahap —
+Fitur PDC berikutnya (pelanggan PDC, follow up WhatsApp, kinerja per kasir/BA PDC, LineVu PDC) ditambahkan ke tabel ini per tahap —
 lihat [RANCANGAN-PDC.md](RANCANGAN-PDC.md).
 
 ## 4. Data Customer — rinciannya

@@ -52,6 +52,8 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'customer.edit',       'nama_fitur' => 'Ubah data customer (nama, no HP, gender, tanggal lahir, alamat)', 'modul' => 'Customer'),
 	array('kode_fitur' => 'pdc.toko',            'nama_fitur' => 'Kelola toko Primaderma Center',       'modul' => 'Primaderma Center'),   // Admin (068)
 	array('kode_fitur' => 'pdc.sync',            'nama_fitur' => 'Sinkron Jubelio sekarang',            'modul' => 'Primaderma Center'),   // Admin & Admin PDC (069)
+	array('kode_fitur' => 'pdc.sales',           'nama_fitur' => 'Lihat penjualan Primaderma Center',   'modul' => 'Primaderma Center'),   // Admin, Admin & Supervisor PDC (073)
+	array('kode_fitur' => 'pdc.export',          'nama_fitur' => 'Ekspor Excel penjualan Primaderma Center', 'modul' => 'Primaderma Center'),   // Admin & Admin PDC (073)
 );
 
 $config['role_permissions'] = array(
@@ -69,6 +71,6 @@ $config['role_permissions'] = array(
 	// Primaderma Center (migrasi 068): izin fitur PDC ditambahkan per tahap (docs/RANCANGAN-PDC.md); tanpa izin lapangan.
 	// Data Customer = buku customer bersama, hanya lihat (migrasi 071, keputusan 12 Des 2026); ubah data tetap Admin.
 	'ba_pdc'         => array('customer.view'),
-	'supervisor_pdc' => array('customer.view'),
-	'admin_pdc'      => array('pdc.sync', 'customer.view'),
+	'supervisor_pdc' => array('customer.view', 'pdc.sales'),
+	'admin_pdc'      => array('pdc.sync', 'customer.view', 'pdc.sales', 'pdc.export'),
 );

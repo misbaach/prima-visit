@@ -477,3 +477,21 @@ Keputusan 11 Des 2026 (migrasi 068, rancangan lengkap [RANCANGAN-PDC.md](RANCANG
   dipakai bersama, dan **Data Customer adalah buku bersama** yang dilihat semua peran (lapangan & PDC, hanya lihat — §12). Angka
   kunjungan & belanja dipisah per unit (retail di `customers`, PDC di `customer_toko` toko PDC). Daftar toko, stok, LogBook,
   laporan, dashboard & target tetap per unit. Barang PDC memakai kode & nama Jubelio, tidak ditautkan ke Master Produk retail.
+
+### Penjualan Primaderma Center (migrasi 073)
+
+Keputusan 14 Des 2026 ([lembar keputusan](keputusan/2026-12-14-penjualan-pdc.md)): menu **Penjualan** di unit Primaderma Center
+(`/pdc/penjualan`, `controllers/Pdc_penjualan.php`, `models/Pdc_sales_model.php`), dari transaksi POS Jubelio yang sudah disinkron.
+
+- **Siapa:** lihat = izin `pdc.sales` (Admin, Admin PDC, Supervisor PDC); BA PDC & peran lapangan tidak. Ekspor Excel = izin
+  `pdc.export` (Admin & Admin PDC), tercatat di Log Ekspor.
+- **Periode:** *Bulan ini* (bawaan), *Bulan lalu*, *3 bulan*, *12 bulan*, atau *Pilih tanggal* (maks. ±3 tahun; rentang tidak sah
+  kembali ke Bulan ini). Setiap angka dibanding **periode sebelumnya yang sama panjang** (`libraries/Sales_period.php`): preset
+  digeser per bulan (1–14 Des ↔ 1–14 Nov, bulan penuh ↔ bulan penuh), pilihan sendiri digeser sepanjang jumlah harinya.
+- **Isi:** Omzet (grand total order), Transaksi, Rata-rata per transaksi (masing-masing ▲/▼ % atau *belum ada pembanding*),
+  Customer (unik; *baru* = order PDC pertamanya jatuh di periode ini; transaksi tanpa customer = *pembeli umum*), grafik omzet
+  per hari (≤ 62 hari) atau per bulan, 10 barang terlaris (nilai & jumlah; kode & nama Jubelio), 5 customer belanja terbesar
+  (tautan ke profil), daftar transaksi 20 per halaman lengkap dengan barangnya.
+- **Ekspor:** satu baris per barang (order tanpa barang tetap satu baris): tanggal, jam, no. order, kode customer, pembeli,
+  kode & nama barang, qty, harga, diskon, jumlah, total order.
+- **Belum:** kinerja per kasir / BA PDC (nama kasir belum disimpan saat sinkron) — PR berikutnya.
