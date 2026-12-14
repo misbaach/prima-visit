@@ -30,7 +30,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ba.goto(B + '/logbook/tambah');
   ok((await crumbs(ba)).join(' › ') === 'Beranda↗ › Input LogBook' && await back(ba) === null, 'Halaman menu (Input LogBook): Beranda › judul, tanpa tombol Kembali');
   await ba.goto(B + '/customer');
-  ok((await crumbs(ba)).join(' › ') === 'Beranda↗ › Riwayat & Laporan › Data Customer', 'Desktop: nama grup menu ikut tampil (tanpa tautan)');
+  ok((await crumbs(ba)).join(' › ') === 'Beranda↗ › Data Bersama › Data Customer', 'Desktop: nama grup menu ikut tampil (tanpa tautan)');
   ok(await ba.locator('[data-breadcrumb] [aria-current="page"]').count() === 1 && (await ba.textContent('[data-breadcrumb] [aria-current="page"]')).trim() === 'Data Customer',
     'Hanya halaman ini yang bertanda aria-current (bukan nama grup)');
   const req = sql('SELECT id FROM stock_requests WHERE ba_id = 10 ORDER BY id LIMIT 1');
@@ -56,7 +56,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const code = sql(`SELECT kode FROM customers WHERE id = ${cust}`);
   await ba.goto(B + '/customer?q=' + encodeURIComponent(code));
   await Promise.all([ba.waitForNavigation(), ba.click(`a[href$="customer/lihat/${cust}"]`)]);
-  ok(await back(ba) === 'customer' && (await crumbs(ba)).join(' › ') === `Beranda↗ › Riwayat & Laporan › Data Customer↗ › ${code}`, 'Detail customer: jejak + Kembali');
+  ok(await back(ba) === 'customer' && (await crumbs(ba)).join(' › ') === `Beranda↗ › Data Bersama › Data Customer↗ › ${code}`, 'Detail customer: jejak + Kembali');
   await Promise.all([ba.waitForNavigation(), ba.click('[data-back]')]);
   ok(path(ba) === 'customer?q=' + encodeURIComponent(code), 'Kembali dari detail → daftar dengan filter pencarian yang tadi — ' + path(ba));
   const fresh = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
