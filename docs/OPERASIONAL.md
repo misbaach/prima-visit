@@ -276,7 +276,30 @@ mysql -uroot -h127.0.0.1 -e "CREATE DATABASE pf_restore CHARACTER SET utf8mb4 CO
 gzip -dc /c/laragon/backup/offline_primaderma/offline_primaderma_<tanggal>.sql.gz | mysql -uroot -h127.0.0.1 pf_restore
 ```
 
-Di server: buat database `…_restoretest` (beri akses user aplikasi) → phpMyAdmin → *Import* file `db-….sql.gz` → periksa → hapus. Pemulihan sungguhan: salin dulu database aktif (*Operations → Copy database to*), *Drop* semua tabel, lalu *Import* backup. Uji restore minimal tiap 3 bulan.
+Di server: buat database `…_restoretest` (beri akses user aplikasi) → phpMyAdmin → *Import* file `db-….sql.gz` → periksa → hapus. Pemulihan sungguhan: salin dulu database aktif (*Operations → Copy database to*), *Drop* semua tabel, lalu *Import* backup.
+
+### Uji pemulihan (laptop) — minimal sebulan sekali & sebelum update besar
+
+`tools\backup\uji-pulihkan.ps1` membuktikan backup **benar-benar bisa dipulihkan dan dipakai kode terbaru**, tanpa menyentuh
+database aplikasi: file diperiksa utuh (gzip & `-- Dump completed`) → dipulihkan ke database sementara
+`offline_primaderma_pulih_test` → dinaikkan ke versi kode sekarang (`migrate`, sama seperti saat update di server) →
+struktur (tabel, kolom, tipe, indeks) dibandingkan dengan database acuan yang dibuat dari nol (`migrate fresh`) dan harus
+identik → kedua database sementara dihapus. Yang ditampilkan hanya angka (versi, jumlah tabel & baris), tanpa isi data.
+Hasil di `C:\laragon\backup\offline_primaderma\uji-pulihkan.log`.
+
+```powershell
+# backup laptop terbaru
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\backup\uji-pulihkan.ps1
+# backup server (salinan rclone di Google Drive pribadi) — MariaDB dipulihkan ke MySQL 8 laptop
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\backup\uji-pulihkan.ps1 -File "G:\My Drive\Backup Prima Field - Server\db-<tanggal>.sql.gz"
+# arsip foto server: dibaca utuh & dihitung jumlah filenya
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\backup\uji-pulihkan.ps1 -File "G:\My Drive\Backup Prima Field - Server\foto-<tanggal>.tar.gz"
+```
+
+Hasil yang benar: `LULUS db-….sql.gz: dipulihkan (versi …); naik ke versi …; struktur identik dengan database yang dibuat
+dari nol`. `GAGAL …` = backup itu tidak bisa diandalkan — periksa cron backup server / `backup.log` laptop. Tambahan `-Keep`
+menyimpan database sementara untuk diperiksa (hapus sendiri sesudahnya). Uji pertama 14 Des 2026: backup laptop (versi 72→73)
+dan semua backup server yang ada (versi 67→73) lulus.
 
 ---
 
