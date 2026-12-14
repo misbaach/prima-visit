@@ -8,20 +8,24 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Uji otomatis memakai base file://<folder>/ berisi <path dengan "/" → "_">.json (mis. sales_orders_completed.json,
  * sales_orders_501.json), jadi tidak pernah memanggil API sungguhan. Sertifikat HTTPS selalu diperiksa.
  * Tanpa curl (hosting cPanel: curl_exec dinonaktifkan) → stream HTTPS bawaan PHP (allow_url_fopen), sama dengan Ufi_api.
+ * Galat sesaat (tidak bisa dihubungi / DNS / waktu habis, HTTP 429 / 502 / 503 / 504) dicoba ulang SEKALI setelah jeda
+ * (config retry_wait, detik); galat lain (mis. login salah) langsung dilaporkan.
  */
 class Jubelio_api {
 
 	const TIMEOUT   = 60;
 	const PAGE_SIZE = 100;
+	const RETRY_STATUS = array(429, 502, 503, 504);
 
-	/** @var array base_url, email, password */
+	/** @var array base_url, email, password, retry_wait */
 	protected $config;
 	/** @var string|NULL token login (berlaku selama satu sinkron) */
 	protected $token;
 
 	public function __construct(array $config = array())
 	{
-		$this->config = array_merge(array('base_url' => 'https://api2.jubelio.com/', 'email' => '', 'password' => ''), $config);
+		$defaults = array('base_url' => 'https://api2.jubelio.com/', 'email' => '', 'password' => '', 'retry_wait' => 5);
+		$this->config = array_merge($defaults, $config);
 	}
 
 	/** @return array jawaban JSON; RuntimeException bila gagal dihubungi atau bukan JSON */
@@ -92,19 +96,32 @@ class Jubelio_api {
 		return (string) file_get_contents($file);
 	}
 
-	/** @return array [kode status HTTP, isi jawaban] */
+	/** @return array [kode status HTTP, isi jawaban]; galat sesaat dicoba ulang sekali */
 	protected function _send($method, $url, array $headers, $body = NULL)
 	{
-		$headers[] = 'User-Agent: PrimaField-sinkron/1.0';
-		if (function_exists('curl_exec')) return $this->_send_curl($method, $url, $headers, $body);
-		return $this->_send_stream($method, $url, $headers, $body);
+		$curl = function_exists('curl_exec');
+		if ( ! $curl && ! filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN)){
+			throw new RuntimeException('Jubelio tidak bisa dihubungi: curl & allow_url_fopen nonaktif di PHP server.');
+		}
+		$args = array($method, $url, array_merge($headers, array('User-Agent: PrimaField-sinkron/1.0')), $body);
+		try{
+			$result = $this->_transport($curl, $args);
+			if ( ! in_array($result[0], self::RETRY_STATUS, TRUE)) return $result;
+		}
+		catch (RuntimeException $e){   // tidak bisa dihubungi (DNS, koneksi putus, waktu habis)
+		}
+		sleep((int) $this->config['retry_wait']);
+		return $this->_transport($curl, $args);
+	}
+
+	/** @param array $args method, url, headers, body */
+	protected function _transport($curl, array $args)
+	{
+		return $curl ? $this->_send_curl(...$args) : $this->_send_stream(...$args);
 	}
 
 	protected function _send_stream($method, $url, array $headers, $body)
 	{
-		if ( ! filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN)){
-			throw new RuntimeException('Jubelio tidak bisa dihubungi: curl & allow_url_fopen nonaktif di PHP server.');
-		}
 		$http = array('method' => $method, 'header' => implode("\r\n", $headers), 'timeout' => self::TIMEOUT, 'ignore_errors' => TRUE);
 		if ($body !== NULL) $http['content'] = $body;
 		$ctx = stream_context_create(array('http' => $http, 'ssl' => array('verify_peer' => TRUE, 'verify_peer_name' => TRUE)));
