@@ -3,8 +3,8 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Primaderma Center / PDC (migrasi 068, docs/RANCANGAN-PDC.md) — halaman Admin: toko PDC & tim PDC.
- * Akun berperan PDC melihat isi yang sama sebagai Dashboard (Dashboard::_pdc_home), tanpa form toko.
+ * Primaderma Center / PDC (migrasi 068, docs/RANCANGAN-PDC.md) — beranda unit Primaderma Center (Work_unit): toko & tim PDC.
+ * Dibuka akun ber-unit PDC (peran PDC & Admin); form toko hanya untuk izin pdc.toko (Admin).
  * Sinkron penjualan POS Jubelio (migrasi 069): status di halaman ini, tombol untuk pemegang izin pdc.sync.
  *
  * @property Pdc_model          $pdc_model
@@ -32,11 +32,12 @@ class Pdc extends MY_Controller {
 
 	public function index()
 	{
-		$this->require_perm(self::PERM);
+		if ( ! in_array(Work_unit::PDC, $this->units(), TRUE)) $this->require_perm(self::PERM);
 		$this->load->model('master_model');
-		$form = array('cities' => $this->master_model->cities(), 'retailers' => $this->master_model->retailers(TRUE), 'can_manage' => TRUE,
-			'can_sync' => $this->can(self::SYNC_PERM));
-		$this->render('pdc/index', $this->pdc_model->overview() + $form, self::PAGE);
+		$manage = $this->can(self::PERM);
+		$form   = $manage ? array('cities' => $this->master_model->cities(), 'retailers' => $this->master_model->retailers(TRUE)) : array();
+		$this->render('pdc/index', $this->pdc_model->overview() + $form
+			+ array('can_manage' => $manage, 'can_sync' => $this->can(self::SYNC_PERM)), self::PAGE);
 	}
 
 	public function simpan_toko()

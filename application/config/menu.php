@@ -2,6 +2,11 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+/*
+ * Menu per grup; item tampil bila akun memegang salah satu 'perm' (tanpa perm = semua). Grup milik satu unit kerja
+ * (group_units, core/Work_unit.php) hanya tampil di unit itu — Admin berpindah unit lewat pemilih di header; grup tanpa unit
+ * (Data Customer, Akun & Akses) tampil di kedua unit. Fitur Primaderma Center baru: grup 'Primaderma Center' & URL /pdc/...
+ */
 $config['groups'] = array(
 	'Utama' => array(
 		array('key' => 'dashboard',   'label' => 'Dashboard',          'short' => 'Beranda',    'icon' => 'home',     'url' => 'dashboard'),
@@ -14,7 +19,6 @@ $config['groups'] = array(
 	'Riwayat & Laporan' => array(
 		array('key' => 'pantau_tl',   'label' => 'Kunjungan TL',       'short' => 'Kunj. TL',   'icon' => 'map-pin',  'url' => 'kunjungan-tl/pantau', 'perm' => 'kunjungan_tl.view'),
 		array('key' => 'performa',    'label' => 'Performa BA',        'short' => 'Performa',   'icon' => 'users',    'url' => 'performa',          'perm' => 'performa.view'),
-		array('key' => 'customer',    'label' => 'Data Customer',      'short' => 'Customer',   'icon' => 'user',     'url' => 'customer',          'perm' => 'customer.view'),
 		array('key' => 'logbook',     'label' => 'Riwayat LogBook',    'short' => 'Riwayat',    'icon' => 'book',     'url' => 'logbook',           'perm' => array('logbook.view_own', 'logbook.view_all')),
 		array('key' => 'target',      'label' => 'Target & KPI',       'short' => 'Target',     'icon' => 'trend-up', 'url' => 'target',            'perm' => 'target.manage'),
 		array('key' => 'penjualan',   'label' => 'Laporan Penjualan',  'short' => 'Penjualan',  'icon' => 'chart',    'url' => 'laporan/penjualan', 'perm' => 'laporan.penjualan'),
@@ -31,7 +35,10 @@ $config['groups'] = array(
 		array('key' => 'm_ba',        'label' => 'Beauty Advisor',     'short' => 'BA',         'icon' => 'users',    'url' => 'master/ba',       'perm' => 'master.ba'),
 	),
 	'Primaderma Center' => array(
-		array('key' => 'pdc',         'label' => 'Primaderma Center',  'short' => 'PDC',        'icon' => 'store',    'url' => 'pdc',             'perm' => 'pdc.toko'),   // Admin (068); akun PDC: Dashboard
+		array('key' => 'pdc',         'label' => 'Beranda',            'short' => 'Beranda',    'icon' => 'home',     'url' => 'pdc'),   // toko, tim & Jubelio (068/069)
+	),
+	'Data Bersama' => array(
+		array('key' => 'customer',    'label' => 'Data Customer',      'short' => 'Customer',   'icon' => 'user',     'url' => 'customer',          'perm' => 'customer.view'),   // buku bersama (071)
 	),
 	'Akun & Akses' => array(
 		array('key' => 'pengguna',    'label' => 'Pengguna & Role',    'short' => 'Pengguna',   'icon' => 'user',     'url' => 'pengguna',   'perm' => 'akses.users'),
@@ -39,4 +46,12 @@ $config['groups'] = array(
 		array('key' => 'log_ekspor',  'label' => 'Log Ekspor',         'short' => 'Log Ekspor', 'icon' => 'download', 'url' => 'pengguna/log_ekspor', 'perm' => 'akses.users'),
 		array('key' => 'pengaturan',  'label' => 'Pengaturan',         'short' => 'Pengaturan', 'icon' => 'adjust',   'url' => 'pengaturan', 'perm' => 'akses.users'),
 	),
+);
+
+/** Unit kerja pemilik grup (Work_unit); grup yang tidak disebut tampil di semua unit */
+$config['group_units'] = array(
+	'Utama'             => Work_unit::RETAIL,
+	'Riwayat & Laporan' => Work_unit::RETAIL,
+	'Data Master'       => Work_unit::RETAIL,
+	'Primaderma Center' => Work_unit::PDC,
 );

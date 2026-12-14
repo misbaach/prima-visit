@@ -7,7 +7,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * "Perlu tindakan" (aksi) & "Informasi" (info), terbaru di atas. Item ditandai dibaca saat dibuka
  * (Notifikasi::buka) atau lewat "Tandai semua dibaca" (Notifikasi::baca).
  *
- * Item: key (unik; ganti kunci = muncul lagi sebagai belum dibaca), group, waktu (DATETIME|NULL), icon, color, url, html.
+ * Item: key (unik; ganti kunci = muncul lagi sebagai belum dibaca), group, waktu (DATETIME|NULL), icon, color, url, html,
+ * unit (opsional, Work_unit — label unit bagi akun dua unit; tanpa unit = Retail).
  *
  * @property Stock_model               $stock_model
  * @property Visit_model               $visit_model
@@ -43,7 +44,7 @@ class Notification_model extends MY_Model {
 			$can('permohonan.email') ? array_map(array($this, '_email_item'), $this->notification_feed_model->email_failures()) : array(),
 			$can('permohonan.create') ? $this->_ba_items($user['id']) : array(), $can('akses.users') ? $this->_daily_run_items() : array(),
 			$can('stok.verifikasi_selisih') ? $this->_selisih_items($user) : array(),
-			$can('pdc.sync') ? $this->_jubelio_items($can('pdc.toko') ? 'pdc' : 'dashboard') : array());
+			$can('pdc.sync') ? $this->_jubelio_items() : array());
 	}
 
 	/** @return array|NULL item milik pemakai dengan kunci ini (masih berlaku) */
@@ -206,22 +207,20 @@ class Notification_model extends MY_Model {
 		return array(array('key' => 'cron:'.($last ?: 'belum'), 'group' => 'aksi', 'waktu' => $last, 'icon' => 'clock', 'color' => 'text-red-500', 'url' => 'pengaturan', 'html' => $html));
 	}
 
-	/**
-	 * Admin & Admin PDC (pdc.sync): sinkron Jubelio bermasalah (sekali per masalah: kunci = sukses terakhir) atau baru pulih.
-	 * @param string $url halaman kartu Jubelio (Admin: pdc; Admin PDC: dashboard)
-	 */
-	protected function _jubelio_items($url)
+	/** Admin & Admin PDC (pdc.sync): sinkron Jubelio bermasalah (sekali per masalah: kunci = sukses terakhir) atau baru pulih */
+	protected function _jubelio_items()
 	{
+		$url = Work_unit::HOME[Work_unit::PDC];
 		$this->load->model('jubelio_sync_model');
 		$h = $this->jubelio_sync_model->health();
 		if ( ! $h['pantau'] || ($h['ok'] && ! $h['pulih'])) return array();
 		if ($h['ok']) return array(array('key' => 'jubelio-pulih:'.$h['pulih']['id'], 'group' => 'info', 'waktu' => $h['pulih']['selesai'],
-			'icon' => 'check-circle', 'color' => 'text-brand-mint-600', 'url' => $url,
+			'icon' => 'check-circle', 'color' => 'text-brand-mint-600', 'url' => $url, 'unit' => Work_unit::PDC,
 			'html' => 'Sinkron Jubelio '.self::b('kembali berjalan').' — order POS yang tertinggal ikut disusul.'));
 		$why = $h['gagal'] >= Jubelio_sync_model::FAIL_STREAK ? self::b('gagal '.$h['gagal'].' kali berturut-turut')
 			: ($h['sejak'] ? self::b('terakhir berhasil '.waktu_lalu($h['sejak'])) : self::b('belum pernah berhasil'));
 		return array(array('key' => 'jubelio:'.($h['sejak'] ?: 'belum'), 'group' => 'aksi', 'waktu' => $h['terakhir']['selesai'],
-			'icon' => 'refresh', 'color' => 'text-red-500', 'url' => $url,
+			'icon' => 'refresh', 'color' => 'text-red-500', 'url' => $url, 'unit' => Work_unit::PDC,
 			'html' => 'Sinkron Jubelio '.$why.' — order POS baru belum masuk. Lihat pesan galat di kartu Jubelio.'));
 	}
 
