@@ -268,6 +268,8 @@ Cakupan suite: alur surat permohonan (semua jalur), keamanan (login, brute force
 
 **Sebelum membuat Pull Request:** `run.sh methods`, `run.sh unit`, dan `run.sh e2e` harus lulus semua.
 
+**Di GitHub:** tiap push ke `main` dan tiap Pull Request otomatis diperiksa ([.github/workflows/cek.yml](.github/workflows/cek.yml)): sintaks semua berkas PHP di PHP 8.1 (laptop) & 8.3 (server), `unit`, dan `methods`. Tanda ✔/✘ muncul di halaman PR — jangan merge bila ✘. Uji E2E (butuh MySQL & browser) tetap dijalankan di laptop.
+
 ---
 
 ## Deploy

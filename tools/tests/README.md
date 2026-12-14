@@ -22,6 +22,8 @@ bash tools/tests/run.sh e2e smoke security   # hanya suite tertentu
 | `serve` | Nyalakan server uji (data demo baru) untuk dicoba manual di browser; Ctrl+C untuk berhenti. |
 | `clean` | Hapus database uji, hasil uji, dan berkas tanda tangan uji. |
 
+**GitHub Actions** ([.github/workflows/cek.yml](../../.github/workflows/cek.yml)) menjalankan `methods`, `unit`, dan `php -l` semua berkas PHP (PHP 8.1 & 8.3) di tiap push ke `main` & tiap PR — tanpa `run.sh` (yang mencari Laragon), tanpa database, tanpa akun sungguhan.
+
 **Alur saat mengubah kode:** `run.sh baseline` → ubah kode → `run.sh compare` (tampilan & ekspor tidak berubah tanpa disengaja) → `run.sh e2e`. Data demo dibuat relatif terhadap tanggal hari ini, jadi baseline & compare harus di hari yang sama.
 
 ## Keamanan data

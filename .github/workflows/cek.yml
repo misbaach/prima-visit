@@ -1,0 +1,63 @@
+# Pemeriksaan otomatis tiap push ke main & tiap PR — tanpa database, tanpa akun sungguhan.
+# Sama dengan di laptop: bash tools/tests/run.sh methods | unit (+ php -l). Uji E2E tetap dijalankan di laptop.
+name: Cek
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cek-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php:
+    name: PHP ${{ matrix.php }} — sintaks & unit test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.3']   # 8.1 = laptop (Laragon), 8.3 = server cPanel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, zip
+          coverage: none
+          tools: none
+
+      - name: Sintaks PHP (php -l semua berkas)
+        run: |
+          if ! git ls-files -z '*.php' | xargs -0 -n1 -P4 php -l > lint.log 2>&1; then
+            grep -v '^No syntax errors detected' lint.log
+            exit 1
+          fi
+          echo "$(grep -c '^No syntax errors detected' lint.log) berkas PHP tanpa galat sintaks"
+
+      - name: Unit test (tools/tests/unit)
+        run: |
+          code=0
+          for f in tools/tests/unit/*.php; do
+            echo "== $(basename "$f")"
+            php "$f" || code=1
+          done
+          exit $code
+
+  konvensi:
+    name: Konvensi kode — method ≤ 15 baris, baris ≤ 140 karakter
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: none
+      - run: php tools/tests/regression/method-stats.php --check application
