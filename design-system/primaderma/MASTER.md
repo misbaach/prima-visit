@@ -95,6 +95,8 @@ Bayangan **hanya** untuk elemen melayang (modal, dropdown, toast).
 
 Helper: `page_header()` (judul & subjudul **selalu di-escape**), `status_badge()`, `type_badge()`, `role_badge()`, `avatar()`, `empty_state()`.
 
+**Ubin angka KPI = `stat_tile($label, $value_html, $opsi)`** (16 Des 2026) — jangan tulis markup ubin sendiri. Label `text-sm ink-600` (di-escape; ikon/span lewat `label_html`), angka `text-2xl font-semibold tabular` (`size` untuk varian, `tone` untuk warna peringatan), satuan kecil `unit` (`ink-500`), subteks `sub` (string atau array baris, masing-masing `mt-1 text-xs ink-600`), `href` → wadah `<a>`, `extra` untuk bilah progres. Wadah bertanda `data-stat-tile` (dijaga uji `proporsi`: angka tabular & jarak subteks seragam). Pengecualian yang sengaja berbeda: ubin dasbor berikon/`sm:text-3xl` (Admin/TL/MR/BA), ringkasan Stok (ringkas `p-3` di HP), kartu periode Target (bilah waktu di tengah).
+
 ## 6. Pola interaksi
 - **Aksi:** primer di kanan; Tolak/Hapus = outline destruktif. Urutan dalam dialog: Batal, lalu aksi.
 - **Baris aksi header halaman** (`page_header` / `back_button()`): **Kembali** (otomatis, paling kiri) → aksi sekunder `UI_BTN` (Rekap, LogBook, **Ekspor Excel/PDF** — ekspor selalu sekunder, ikon `download`) → **satu** aksi utama `UI_BTN_PRIMARY` paling kanan (**Tambah …** / **Input …** / **Buat …** / **Impor …**, ikon `plus`/`upload`). Tiap tombol berikon. Tombol hanya ada bila halaman memang punya aksinya (mis. Ekspor hanya bila ada endpoint ekspor & izinnya) — jangan menambah tombol kosong demi keseragaman.
