@@ -495,3 +495,22 @@ Keputusan 14 Des 2026 ([lembar keputusan](keputusan/2026-12-14-penjualan-pdc.md)
 - **Ekspor:** satu baris per barang (order tanpa barang tetap satu baris): tanggal, jam, no. order, kode customer, pembeli,
   kode & nama barang, qty, harga, diskon, jumlah, total order.
 - **Belum:** kinerja per kasir / BA PDC (nama kasir belum disimpan saat sinkron) — PR berikutnya.
+
+### Pelanggan Primaderma Center (migrasi 074)
+
+Keputusan 15 Des 2026 ([lembar keputusan](keputusan/2026-12-15-pelanggan-pdc.md)): menu **Pelanggan** di unit Primaderma Center
+(`/pdc/pelanggan`, `controllers/Pdc_pelanggan.php`, `models/Pdc_customer_model.php`, `libraries/Rfm_segment.php`).
+
+- **Siapa:** izin `pdc.serve` — Admin, BA PDC, Supervisor PDC, Admin PDC; peran lapangan tidak (K6). Identitas pelanggan tetap
+  hanya diubah Admin (`customer.edit`) di Data Customer; Data Customer menampilkan tombol *Profil PDC* bagi pemegang `pdc.serve`.
+- **Daftar:** pembeli POS bernomor valid (pembeli umum tidak), terakhir belanja di atas, 20 per halaman, cari nama / HP / kode
+  (sama dengan Data Customer). Tab segmen dengan jumlahnya (ikut pencarian): *Setia* ≥ 3 hari belanja, *Potensial* 2, *Baru* 1 —
+  belanja terakhir ≤ 60 hari; *Perlu perhatian* 61–120, *Hampir hilang* 121–240, *Tidak aktif* > 240 hari. Hari belanja = tanggal
+  berbeda. Angka dihitung langsung dari `jubelio_orders`.
+- **Profil** (`/pdc/pelanggan/lihat/<id>`, juga customer yang belum pernah belanja di PDC — segmen *Belum pernah*):
+  *Ringkasan* (total belanja, transaksi & hari belanja, rata-rata, pertama/terakhir belanja, status kontak, profil, catatan,
+  5 barang paling sering dibeli), *Riwayat belanja* (transaksi POS + barangnya, 20 per halaman), *Analisis Kulit* (maks. 10 hasil
+  terbaru; impor LineVu PDC menyusul di Tahap 6). Tab = tautan `?tab=` (tanpa JS).
+- **Catatan** (`pdc_customer_notes`): bertanggal, penulis tercatat, maks. 500 karakter; dihapus penulisnya atau Admin / Admin PDC.
+- **Status kontak** (`pdc_customer_contact`): persetujuan WhatsApp & *jangan dihubungi*, masing-masing waktu + akun; *jangan
+  dihubungi* didahulukan di daftar. Dipakai Follow up WA (Tahap 4).

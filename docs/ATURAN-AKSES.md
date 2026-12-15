@@ -58,6 +58,9 @@ bila dibuka lewat alamat langsung.
 | Sinkron Jubelio sekarang | — | — | Ubah | Ubah |
 | **Penjualan** (`/pdc/penjualan`: omzet, transaksi, customer, barang terlaris, daftar transaksi POS) | — | Lihat | Lihat | Lihat |
 | Ekspor Excel penjualan PDC (tercatat di Log Ekspor) | — | — | Ya | Ya |
+| **Pelanggan** (`/pdc/pelanggan`: segmen, profil 3 tab — ringkasan belanja, riwayat, Analisis Kulit) | Lihat | Lihat | Lihat | Lihat |
+| Catatan pelanggan PDC (tidak terlihat tim retail) | Tulis · hapus miliknya | Tulis · hapus miliknya | Tulis · hapus semua | Tulis · hapus semua |
+| Persetujuan WhatsApp & tanda *jangan dihubungi* (waktu & akun dicatat) | Ubah | Ubah | Ubah | Ubah |
 | Peringatan sinkron Jubelio bermasalah | Lihat (kartu merah) | Lihat (kartu merah) | Lihat (kartu merah + notifikasi) | Lihat (kartu merah + notifikasi) |
 | **Data Customer** (semua customer, retail & PDC) | **Lihat** | **Lihat** | **Lihat** | **Ubah** |
 | Toko PDC (nama, kode, kota, retailer) | — | — | — | Ubah |
