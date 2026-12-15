@@ -4,7 +4,7 @@
 |---|---|
 | Tanggal | 15 Des 2026 |
 | Diputuskan oleh | Pemilik aplikasi |
-| Status | Disetujui — bagian 1 (manual + Tugas Hari Ini); bagian 2 (aturan otomatis) menyusul |
+| Status | Disetujui — bagian 1 (manual + Tugas Hari Ini); bagian 2 (aturan otomatis, atribusi & rekap) disetujui 16 Des 2026 |
 | Berlaku sejak | rilis berikutnya (migrasi 075) |
 
 ## 1. Masalah
@@ -69,4 +69,5 @@ Rincian aturan:
   (`pdc_wa_templates` berisi 4 template awal, `pdc_followups`, `pdc_followup_log`, `pdc_task_skips`).
 - Perlu diumumkan ke: BA PDC · Supervisor PDC · Admin PDC.
 - Baris di [ATURAN-AKSES.md](../ATURAN-AKSES.md) yang diubah: §3 (Tugas Hari Ini, Follow up, Template WA).
-- Menyusul (PR berikutnya): aturan otomatis "N hari setelah belanja" dan atribusi pembelian ≤ 14 hari setelah pesan terkirim.
+- Menyusul (PR berikutnya): aturan otomatis "N hari setelah belanja" dan atribusi pembelian ≤ 14 hari setelah pesan terkirim —
+  diputuskan 16 Des 2026: [bagian 2](2026-12-16-follow-up-otomatis-pdc.md).
