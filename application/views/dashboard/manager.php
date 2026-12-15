@@ -61,7 +61,7 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 <?php if (isset($kota_tanpa_tl)): ?>
 	<p class="mt-6 flex items-start gap-2 rounded-lg bg-brand-cream-50 px-4 py-3 text-sm text-ink-700">
 		<?= icon('info', 'mt-0.5 h-4 w-4 shrink-0 text-brand-cream-800') ?>
-		<span><?= $kota_tanpa_tl
+		<span class="max-w-2xl"><?= $kota_tanpa_tl
 			? 'Ringkasan BA di bawah hanya untuk kota yang belum punya Team Leader: <b class="font-medium text-ink-900">'.html_escape(implode(', ', $kota_tanpa_tl)).'</b>. Begitu kota punya Team Leader aktif, pemantauan BA-nya otomatis berpindah ke Team Leader tersebut.'
 			: 'Semua kota sudah punya Team Leader aktif, jadi pemantauan BA ditangani Team Leader. Pantau kerja Team Leader di menu <a href="'.site_url('kunjungan-tl/pantau').'" class="font-medium text-accent-strong underline">Kunjungan TL</a>.' ?></span>
 	</p>
@@ -96,168 +96,172 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 
 <div class="mt-6"><?php $this->load->view('dashboard/_ba_hari_ini', array('ba_today' => $ba_today, 'today' => $today)); ?></div>
 
-<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-
-	<section id="grafik" class="scroll-mt-24 rounded-lg border border-line-200 bg-white p-5  lg:col-span-2">
-		<div class="flex flex-wrap items-start justify-between gap-3">
-			<div>
-				<h2 class="text-base font-semibold text-ink-900">Entri LogBook per Hari</h2>
-				<p class="text-sm text-ink-600"><?= $periode ?> hari terakhir, <?= $wilayah ? "wilayah ".html_escape($wilayah["nama"] ?: "Anda") : "seluruh tim" ?></p>
-			</div>
-			<div class="flex rounded-lg bg-line-100 p-0.5 text-xs font-medium" role="group" aria-label="Periode">
-				<?php foreach (array(7, 30, 90) as $pd): ?>
-					<a href="<?= site_url('dashboard').'?periode='.$pd.'#grafik' ?>" class="inline-flex min-h-11 items-center rounded-md px-3 py-1 mouse:xl:min-h-0 xl:px-2.5 <?= $periode === $pd ? 'bg-white text-ink-900 ring-1 ring-line-300' : 'text-ink-600 hover:text-ink-700' ?>" <?= $periode === $pd ? 'aria-current="true"' : '' ?>><?= $pd ?> hari</a>
-				<?php endforeach; ?>
-			</div>
-		</div>
-
-		<div class="mt-6 flex gap-2">
-			<div class="relative h-56 w-7 shrink-0 text-right text-xs text-viz-muted tabular" aria-hidden="true">
-				<?php foreach ($axis_ticks as $t): ?>
-					<span class="absolute right-0 translate-y-1/2" style="bottom: <?= $t / $axis_max * 100 ?>%"><?= $t ?></span>
-				<?php endforeach; ?>
-			</div>
-
-			<div class="min-w-0 flex-1">
-				<div class="relative h-56">
-					<?php foreach ($axis_ticks as $t): ?>
-						<div class="absolute inset-x-0 border-t <?= $t === 0 ? 'border-viz-axis' : 'border-viz-grid' ?>" style="bottom: <?= $t / $axis_max * 100 ?>%"></div>
+<!-- Dua tumpukan kolom (kiri 2/3, kanan 1/3) di desktop: kartu tidak diregangkan setinggi pasangannya. Di HP/tablet
+     pembungkus "contents" → kartu ikut grid induk, urutan tampil lewat order-* (grafik, stok, LogBook, produk). -->
+<div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">
+	<div class="contents lg:col-span-2 lg:flex lg:flex-col lg:gap-6">
+		<section id="grafik" class="scroll-mt-24 rounded-lg border border-line-200 bg-white p-5 order-1">
+			<div class="flex flex-wrap items-start justify-between gap-3">
+				<div>
+					<h2 class="text-base font-semibold text-ink-900">Entri LogBook per Hari</h2>
+					<p class="text-sm text-ink-600"><?= $periode ?> hari terakhir, <?= $wilayah ? "wilayah ".html_escape($wilayah["nama"] ?: "Anda") : "seluruh tim" ?></p>
+				</div>
+				<div class="flex rounded-lg bg-line-100 p-0.5 text-xs font-medium" role="group" aria-label="Periode">
+					<?php foreach (array(7, 30, 90) as $pd): ?>
+						<a href="<?= site_url('dashboard').'?periode='.$pd.'#grafik' ?>" class="inline-flex min-h-11 items-center rounded-md px-3 py-1 mouse:xl:min-h-0 xl:px-2.5 <?= $periode === $pd ? 'bg-white text-ink-900 ring-1 ring-line-300' : 'text-ink-600 hover:text-ink-700' ?>" <?= $periode === $pd ? 'aria-current="true"' : '' ?>><?= $pd ?> hari</a>
 					<?php endforeach; ?>
+				</div>
+			</div>
 
-					<div class="absolute inset-0 flex items-end">
-						<?php foreach ($chart as $i => $d):
-							$is_today = ($i === count($chart) - 1);
-							$h = $d['value'] / $axis_max * 100; ?>
-							<div class="group relative flex h-full flex-1 cursor-default items-end justify-center rounded-md <?= $periode > 7 ? 'px-px' : '' ?> hover:bg-line-100/70" tabindex="0">
-								<div class="relative w-full max-w-[24px] rounded-t bg-viz-series" style="height: <?= $h ?>%">
-									<?php if ($is_today): ?>
-										<span class="absolute -top-5 left-1/2 -translate-x-1/2 text-xs font-semibold text-ink-900 tabular group-hover:invisible group-focus:invisible"><?= $d['value'] ?></span>
-									<?php endif; ?>
-									<div class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden w-40 -translate-x-1/2 rounded-lg border border-line-200 bg-white p-2.5 text-xs shadow-lg group-hover:block group-focus:block">
-										<p class="font-medium text-ink-900"><?= tanggal_indo($d['date']) ?></p>
-										<div class="mt-1.5 flex items-center justify-between text-ink-600">
-											<span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm bg-viz-series"></span>Entri</span>
-											<span class="font-semibold text-ink-900 tabular"><?= $d['value'] ?></span>
+			<div class="mt-6 flex gap-2">
+				<div class="relative h-56 w-7 shrink-0 text-right text-xs text-viz-muted tabular" aria-hidden="true">
+					<?php foreach ($axis_ticks as $t): ?>
+						<span class="absolute right-0 translate-y-1/2" style="bottom: <?= $t / $axis_max * 100 ?>%"><?= $t ?></span>
+					<?php endforeach; ?>
+				</div>
+
+				<div class="min-w-0 flex-1">
+					<div class="relative h-56">
+						<?php foreach ($axis_ticks as $t): ?>
+							<div class="absolute inset-x-0 border-t <?= $t === 0 ? 'border-viz-axis' : 'border-viz-grid' ?>" style="bottom: <?= $t / $axis_max * 100 ?>%"></div>
+						<?php endforeach; ?>
+
+						<div class="absolute inset-0 flex items-end">
+							<?php foreach ($chart as $i => $d):
+								$is_today = ($i === count($chart) - 1);
+								$h = $d['value'] / $axis_max * 100; ?>
+								<div class="group relative flex h-full flex-1 cursor-default items-end justify-center rounded-md <?= $periode > 7 ? 'px-px' : '' ?> hover:bg-line-100/70" tabindex="0">
+									<div class="relative w-full max-w-[24px] rounded-t bg-viz-series" style="height: <?= $h ?>%">
+										<?php if ($is_today): ?>
+											<span class="absolute -top-5 left-1/2 -translate-x-1/2 text-xs font-semibold text-ink-900 tabular group-hover:invisible group-focus:invisible"><?= $d['value'] ?></span>
+										<?php endif; ?>
+										<div class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden w-40 -translate-x-1/2 rounded-lg border border-line-200 bg-white p-2.5 text-xs shadow-lg group-hover:block group-focus:block">
+											<p class="font-medium text-ink-900"><?= tanggal_indo($d['date']) ?></p>
+											<div class="mt-1.5 flex items-center justify-between text-ink-600">
+												<span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-sm bg-viz-series"></span>Entri</span>
+												<span class="font-semibold text-ink-900 tabular"><?= $d['value'] ?></span>
+											</div>
 										</div>
 									</div>
 								</div>
+							<?php endforeach; ?>
+						</div>
+					</div>
+
+					<div class="mt-2 flex text-xs text-viz-muted" aria-hidden="true">
+						<?php $last = count($chart) - 1; foreach ($chart as $i => $d): $show = (($last - $i) % $label_step === 0); ?>
+							<div class="relative flex-1 text-center <?= $i === $last ? 'font-semibold text-ink-700' : '' ?>">
+								<?php if ($periode <= 7): ?>
+									<?= $i === $last ? 'Hari ini' : tanggal_indo($d['date'], 'day') ?>
+									<span class="hidden sm:block"><?= tanggal_indo($d['date'], 'short') ?></span>
+								<?php elseif ($show): ?>
+									<span class="absolute left-1/2 -translate-x-1/2 whitespace-nowrap"><?= $i === $last ? 'Hari ini' : tanggal_indo($d['date'], 'short') ?></span>&nbsp;
+								<?php endif; ?>
 							</div>
 						<?php endforeach; ?>
 					</div>
 				</div>
+			</div>
 
-				<div class="mt-2 flex text-xs text-viz-muted" aria-hidden="true">
-					<?php $last = count($chart) - 1; foreach ($chart as $i => $d): $show = (($last - $i) % $label_step === 0); ?>
-						<div class="relative flex-1 text-center <?= $i === $last ? 'font-semibold text-ink-700' : '' ?>">
-							<?php if ($periode <= 7): ?>
-								<?= $i === $last ? 'Hari ini' : tanggal_indo($d['date'], 'day') ?>
-								<span class="hidden sm:block"><?= tanggal_indo($d['date'], 'short') ?></span>
-							<?php elseif ($show): ?>
-								<span class="absolute left-1/2 -translate-x-1/2 whitespace-nowrap"><?= $i === $last ? 'Hari ini' : tanggal_indo($d['date'], 'short') ?></span>&nbsp;
-							<?php endif; ?>
-						</div>
+			<table class="sr-only">
+				<caption>Entri LogBook per hari, <?= $periode ?> hari terakhir</caption>
+				<thead><tr><th>Tanggal</th><th>Entri</th></tr></thead>
+				<tbody>
+					<?php foreach ($chart as $d): ?>
+						<tr><td><?= tanggal_indo($d['date']) ?></td><td><?= $d['value'] ?></td></tr>
 					<?php endforeach; ?>
+				</tbody>
+			</table>
+		</section>
+
+		<section class="rounded-lg border border-line-200 bg-white order-3" data-latest-logbook>
+			<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
+				<div>
+					<h2 class="text-base font-semibold text-ink-900">LogBook Terbaru</h2>
+				</div>
+				<a href="<?= site_url('logbook') ?>" class="-my-2 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Riwayat LogBook <?= icon('chevron-right', 'h-4 w-4') ?></a>
+			</div>
+			<?php if ( ! $latest): ?>
+				<p class="px-5 py-6 text-center text-sm text-ink-600">Belum ada LogBook.</p>
+			<?php endif; ?>
+			<ul class="divide-y divide-line-100">
+				<?php foreach ($latest as $p): ?>
+					<li class="px-5 py-4">
+						<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+							<p class="font-medium text-ink-900"><?= html_escape($p['customer']) ?></p>
+							<span class="inline-flex items-center gap-1 text-xs text-ink-600"><?= icon('phone', 'h-3.5 w-3.5') ?><?= html_escape($p['hp']) ?></span>
+							<?php if ($p['wilayah']): ?><span class="inline-flex items-center gap-1 text-xs text-ink-600"><?= icon('map-pin', 'h-3.5 w-3.5') ?><?= html_escape($p['wilayah']) ?></span><?php endif; ?>
+							<span class="text-xs text-ink-500">#<?= $p['id'] ?></span>
+						</div>
+						<p class="mt-0.5 text-sm text-ink-600"><?= html_escape($p['topik']) ?></p>
+						<div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-600">
+							<span class="inline-flex items-center gap-1"><?= icon('user', 'h-3.5 w-3.5') ?><?= html_escape($p['ba']) ?></span>
+							<span class="inline-flex items-center gap-1"><?= icon('store', 'h-3.5 w-3.5') ?><?= html_escape($p['toko']) ?></span>
+							<span class="inline-flex items-center gap-1 tabular"><?= icon('clock', 'h-3.5 w-3.5') ?><?= $p['tanggal'] === $today ? '' : tanggal_indo($p['tanggal'], 'short').' · ' ?><?= $p['jam'] ?></span>
+							<?php foreach ($p['items'] as $it): ?>
+								<span class="rounded bg-line-100 px-1.5 py-0.5 text-ink-600"><?= $it ?></span>
+							<?php endforeach; ?>
+						</div>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+		</section>
+	</div>
+	<div class="contents lg:flex lg:flex-col lg:gap-6">
+		<section id="stok" class="scroll-mt-24 rounded-lg border border-line-200 bg-white order-2">
+			<div class="flex items-center justify-between border-b border-line-200 px-5 py-4">
+				<div>
+					<h2 class="text-base font-semibold text-ink-900">Stok Menipis per Toko</h2>
+					<p class="text-sm text-ink-600">Produk jual &amp; sample ≤ batas minimum</p>
 				</div>
 			</div>
-		</div>
-
-		<table class="sr-only">
-			<caption>Entri LogBook per hari, <?= $periode ?> hari terakhir</caption>
-			<thead><tr><th>Tanggal</th><th>Entri</th></tr></thead>
-			<tbody>
-				<?php foreach ($chart as $d): ?>
-					<tr><td><?= tanggal_indo($d['date']) ?></td><td><?= $d['value'] ?></td></tr>
+			<?php if ( ! $low_stock): ?>
+				<p class="px-5 py-6 text-center text-sm text-ink-600">Semua stok produk jual &amp; sample aman.</p>
+			<?php endif; ?>
+			<ul class="divide-y divide-line-100">
+				<?php foreach ($low_stock as $s): ?>
+					<li class="flex items-center gap-3 px-5 py-3">
+						<div class="min-w-0 flex-1">
+							<p class="truncate text-sm font-medium text-ink-900" title="<?= html_escape($s['produk']) ?>"><?= html_escape($s['produk']) ?></p>
+							<p class="truncate text-xs text-ink-600"><?= $s['jenis'] === 'Sample' ? 'Sample · ' : '' ?><?= html_escape($s['toko']) ?> · sisa <span class="font-semibold tabular text-ink-700"><?= $s['stok'] ?></span> <?= html_escape($s['satuan']) ?></p>
+						</div>
+						<?= status_badge($s['stok'] === 0 ? 'Habis' : 'Menipis') ?>
+					</li>
 				<?php endforeach; ?>
-			</tbody>
-		</table>
-	</section>
-
-	<section id="stok" class="scroll-mt-24 rounded-lg border border-line-200 bg-white ">
-		<div class="flex items-center justify-between border-b border-line-200 px-5 py-4">
-			<div>
-				<h2 class="text-base font-semibold text-ink-900">Stok Menipis per Toko</h2>
-				<p class="text-sm text-ink-600">Produk jual &amp; sample ≤ batas minimum</p>
+			</ul>
+			<div class="border-t border-line-200 px-5 py-3">
+				<?php if ($can['stok']): ?><a href="<?= site_url('stok') ?>" class="<?= UI_LINK ?>"><?= icon('plus', 'h-4 w-4') ?> Tambah stok</a><?php elseif ($can['stok_view']): ?><a href="<?= site_url('stok') ?>" class="inline-flex min-h-11 mouse:lg:min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat stok <?= icon('chevron-right', 'h-4 w-4') ?></a><?php else: ?><p class="text-xs text-ink-600">Detail stok per toko dikelola Admin.</p><?php endif; ?>
 			</div>
-		</div>
-		<?php if ( ! $low_stock): ?>
-			<p class="px-5 py-6 text-center text-sm text-ink-600">Semua stok produk jual &amp; sample aman.</p>
-		<?php endif; ?>
-		<ul class="divide-y divide-line-100">
-			<?php foreach ($low_stock as $s): ?>
-				<li class="flex items-center gap-3 px-5 py-3">
-					<div class="min-w-0 flex-1">
-						<p class="truncate text-sm font-medium text-ink-900" title="<?= html_escape($s['produk']) ?>"><?= html_escape($s['produk']) ?></p>
-						<p class="truncate text-xs text-ink-600"><?= $s['jenis'] === 'Sample' ? 'Sample · ' : '' ?><?= html_escape($s['toko']) ?> · sisa <span class="font-semibold tabular text-ink-700"><?= $s['stok'] ?></span> <?= html_escape($s['satuan']) ?></p>
-					</div>
-					<?= status_badge($s['stok'] === 0 ? 'Habis' : 'Menipis') ?>
-				</li>
-			<?php endforeach; ?>
-		</ul>
-		<div class="border-t border-line-200 px-5 py-3">
-			<?php if ($can['stok']): ?><a href="<?= site_url('stok') ?>" class="<?= UI_LINK ?>"><?= icon('plus', 'h-4 w-4') ?> Tambah stok</a><?php elseif ($can['stok_view']): ?><a href="<?= site_url('stok') ?>" class="inline-flex min-h-11 mouse:lg:min-h-10 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Lihat stok <?= icon('chevron-right', 'h-4 w-4') ?></a><?php else: ?><p class="text-xs text-ink-600">Detail stok per toko dikelola Admin.</p><?php endif; ?>
-		</div>
-	</section>
+		</section>
 
-	<section class="rounded-lg border border-line-200 bg-white lg:col-span-2" data-latest-logbook>
-		<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
-			<div>
-				<h2 class="text-base font-semibold text-ink-900">LogBook Terbaru</h2>
-			</div>
-			<a href="<?= site_url('logbook') ?>" class="-my-2 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent-strong hover:text-brand-pink-800">Riwayat LogBook <?= icon('chevron-right', 'h-4 w-4') ?></a>
-		</div>
-		<?php if ( ! $latest): ?>
-			<p class="px-5 py-6 text-center text-sm text-ink-600">Belum ada LogBook.</p>
-		<?php endif; ?>
-		<ul class="divide-y divide-line-100">
-			<?php foreach ($latest as $p): ?>
-				<li class="px-5 py-4">
-					<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-						<p class="font-medium text-ink-900"><?= html_escape($p['customer']) ?></p>
-						<span class="inline-flex items-center gap-1 text-xs text-ink-600"><?= icon('phone', 'h-3.5 w-3.5') ?><?= html_escape($p['hp']) ?></span>
-						<?php if ($p['wilayah']): ?><span class="inline-flex items-center gap-1 text-xs text-ink-600"><?= icon('map-pin', 'h-3.5 w-3.5') ?><?= html_escape($p['wilayah']) ?></span><?php endif; ?>
-						<span class="text-xs text-ink-500">#<?= $p['id'] ?></span>
-					</div>
-					<p class="mt-0.5 text-sm text-ink-600"><?= html_escape($p['topik']) ?></p>
-					<div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-600">
-						<span class="inline-flex items-center gap-1"><?= icon('user', 'h-3.5 w-3.5') ?><?= html_escape($p['ba']) ?></span>
-						<span class="inline-flex items-center gap-1"><?= icon('store', 'h-3.5 w-3.5') ?><?= html_escape($p['toko']) ?></span>
-						<span class="inline-flex items-center gap-1 tabular"><?= icon('clock', 'h-3.5 w-3.5') ?><?= $p['tanggal'] === $today ? '' : tanggal_indo($p['tanggal'], 'short').' · ' ?><?= $p['jam'] ?></span>
-						<?php foreach ($p['items'] as $it): ?>
-							<span class="rounded bg-line-100 px-1.5 py-0.5 text-ink-600"><?= $it ?></span>
-						<?php endforeach; ?>
-					</div>
-				</li>
-			<?php endforeach; ?>
-		</ul>
-	</section>
-	<section class="rounded-lg border border-line-200 bg-white p-5 ">
-		<h2 class="text-base font-semibold text-ink-900">Produk Terlaris</h2>
-		<p class="text-sm text-ink-600">Unit terjual minggu ini dari LogBook</p>
+		<section class="rounded-lg border border-line-200 bg-white p-5 order-4">
+			<h2 class="text-base font-semibold text-ink-900">Produk Terlaris</h2>
+			<p class="text-sm text-ink-600">Unit terjual minggu ini dari LogBook</p>
 
-		<ul class="mt-5 space-y-4">
-			<?php foreach ($top_products as $tp): ?>
-				<li class="group">
-					<p class="truncate text-sm text-ink-700"><?= html_escape($tp['produk']) ?></p>
-					<div class="mt-1.5 flex items-center gap-2">
-						<div class="h-2.5 rounded-r bg-viz-series transition-opacity group-hover:opacity-80" style="width: <?= $tp['qty'] / $top_max * 85 ?>%"></div>
-						<span class="text-xs font-semibold text-ink-900 tabular"><?= $tp['qty'] ?></span>
-					</div>
-				</li>
-			<?php endforeach; ?>
-		</ul>
+			<ul class="mt-5 space-y-4">
+				<?php foreach ($top_products as $tp): ?>
+					<li class="group">
+						<p class="truncate text-sm text-ink-700"><?= html_escape($tp['produk']) ?></p>
+						<div class="mt-1.5 flex items-center gap-2">
+							<div class="h-2.5 rounded-r bg-viz-series transition-opacity group-hover:opacity-80" style="width: <?= $tp['qty'] / $top_max * 85 ?>%"></div>
+							<span class="text-xs font-semibold text-ink-900 tabular"><?= $tp['qty'] ?></span>
+						</div>
+					</li>
+				<?php endforeach; ?>
+			</ul>
 
-		<dl class="mt-6 grid grid-cols-2 gap-3 border-t border-line-200 pt-4">
-			<div>
-				<dt class="text-sm text-ink-600">Terjual hari ini</dt>
-				<dd class="mt-0.5 text-lg font-semibold text-ink-900"><?= $kpi['sales_today'] ?> <span class="text-sm font-normal text-ink-500">unit</span></dd>
-			</div>
-			<div>
-				<dt class="text-sm text-ink-600">Sample terpakai</dt>
-				<dd class="mt-0.5 text-lg font-semibold text-ink-900"><?= $kpi['sample_today'] ?> <span class="text-sm font-normal text-ink-500">sachet</span></dd>
-			</div>
-		</dl>
-	</section>
-
+			<dl class="mt-6 grid grid-cols-2 gap-3 border-t border-line-200 pt-4">
+				<div>
+					<dt class="text-sm text-ink-600">Terjual hari ini</dt>
+					<dd class="mt-0.5 text-lg font-semibold text-ink-900"><?= $kpi['sales_today'] ?> <span class="text-sm font-normal text-ink-500">unit</span></dd>
+				</div>
+				<div>
+					<dt class="text-sm text-ink-600">Sample terpakai</dt>
+					<dd class="mt-0.5 text-lg font-semibold text-ink-900"><?= $kpi['sample_today'] ?> <span class="text-sm font-normal text-ink-500">sachet</span></dd>
+				</div>
+			</dl>
+		</section>
+	</div>
 </div>
 
 <?php if ($is_admin && $can['master']): ?>
