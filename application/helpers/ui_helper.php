@@ -191,6 +191,29 @@ if ( ! function_exists('trend_persen')){
 	}
 }
 
+if ( ! function_exists('stat_tile')){
+	/**
+	 * Ubin angka ringkasan (KPI): label kecil, angka besar `tabular`, satuan & subteks opsional — jarak & warna seragam (audit proporsi).
+	 * $label = teks biasa (di-escape); $value_html = angka yang sudah diformat (HTML terpercaya). $o:
+	 * unit (teks satuan kecil), sub (HTML terpercaya; array = beberapa baris), label_html (label berikon/berspan), tone (warna angka),
+	 * size (ukuran angka, bawaan text-2xl), value_attr (atribut angka), href (wadah jadi <a>), class & attr (wadah), extra (HTML di dasar).
+	 * Wadah bertanda data-stat-tile (uji proporsi).
+	 */
+	function stat_tile($label, $value_html, array $o = array())
+	{
+		$o += array('unit' => '', 'sub' => array(), 'label_html' => html_escape($label), 'tone' => 'text-ink-900', 'size' => 'text-2xl',
+			'value_attr' => '', 'href' => '', 'class' => '', 'attr' => '', 'extra' => '');
+		$unit = $o['unit'] !== '' ? ' <span class="text-sm font-normal text-ink-500">'.html_escape($o['unit']).'</span>' : '';
+		$html = '<p class="text-sm text-ink-600">'.$o['label_html']."</p>\n"
+			.'<p class="mt-1 '.$o['size'].' font-semibold tabular '.$o['tone'].'" '.$o['value_attr'].'>'.$value_html.$unit."</p>\n";
+		foreach ((array) $o['sub'] as $line) $html .= '<p class="mt-1 text-xs text-ink-600">'.$line."</p>\n";
+		$tag = $o['href'] !== '' ? 'a' : 'div';
+		$href = $o['href'] !== '' ? ' href="'.$o['href'].'"' : '';
+		return '<'.$tag.$href.' class="'.UI_CARD.' block p-4 '.$o['class'].'" data-stat-tile '.$o['attr'].">\n"
+			.$html.$o['extra'].'</'.$tag.'>';
+	}
+}
+
 if ( ! function_exists('back_button')){
 	/** Tombol "Kembali" ke halaman induk (MY_Controller::render → page_back); kosong di halaman menu. JS memakai history.back() bila datang dari induk. */
 	function back_button()

@@ -10,21 +10,18 @@ $tgt = $m['target'];
 $served_when = $time['current'] ? 'sepanjang waktu' : 's.d. akhir '.tanggal_indo($periode, 'bulan');
 $vs = function ($now, $before) { return trend_poin($now, $before).' vs bulan lalu'; };
 
-$kpi = function ($label, $value, $sub, $metric = NULL, $warn = FALSE) use ($m, $tgt, $time) {
-	$p  = $metric ? $m['pct'][$metric] : NULL;
-	$tv = ($metric && $tgt) ? $tgt[$metric] : NULL;
-	$html = '<div class="'.UI_CARD.' p-4">'
-		.'<p class="text-sm text-ink-600">'.$label.'</p>'
-		.'<p class="mt-1 text-2xl font-semibold '.($warn ? 'text-brand-peach-800' : 'text-ink-900').'">'.$value.'</p>'
-		.'<p class="mt-0.5 text-xs text-ink-600">'.$sub.'</p>';
+$kpi = function ($label, $value, $sub, $metric = NULL) use ($m, $tgt, $time) {
+	$p   = $metric ? $m['pct'][$metric] : NULL;
+	$tv  = ($metric && $tgt) ? $tgt[$metric] : NULL;
+	$bar = '';
 	if ($p !== NULL)
 	{
-		$html .= '<div class="mt-2 flex items-center justify-between text-xs"><span class="text-ink-600">Target '.format_kpi($metric, $tv).'</span>'
+		$bar = '<div class="mt-2 flex items-center justify-between text-xs"><span class="text-ink-600">Target '.format_kpi($metric, $tv).'</span>'
 			.'<span class="tabular '.($p >= 100 ? 'font-semibold text-brand-mint-800' : 'text-ink-700').'">'.$p.'%</span></div>'
 			.'<div class="relative mt-1 h-1.5 rounded-full bg-line-100"><div class="h-1.5 rounded-full '.($p >= 100 ? 'bg-brand-mint-600' : 'bg-viz-series').'" style="width: '.min(100, $p).'%"></div>'
 			.($time['current'] && $metric !== 'konversi' ? '<span class="absolute -top-0.5 h-2.5 w-px bg-ink-600" style="left: '.$time['pct'].'%"></span>' : '').'</div>';
 	}
-	return $html.'</div>';
+	return stat_tile($label, $value, array('sub' => $sub, 'extra' => $bar));
 };
 
 $max_day  = max(1, max(array_column($daily, 'logbook')));

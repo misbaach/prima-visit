@@ -23,9 +23,9 @@ $actions = $can_import ? '<a href="'.site_url('penugasan-ba/templat').'" class="
 <?php endif; ?>
 
 <div class="mb-6 grid grid-cols-3 gap-4" data-ba-stats>
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Toko</p><p class="mt-1 text-2xl font-semibold tabular text-ink-900" data-stat="total"><?= count($stores) ?></p></div>
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Aktif (ada BA)</p><p class="mt-1 text-2xl font-semibold tabular text-ink-900" data-stat="aktif"><?= $active ?></p></div>
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Nonaktif</p><p class="mt-1 text-2xl font-semibold tabular text-ink-900" data-stat="nonaktif"><?= count($stores) - $active ?></p></div>
+	<?= stat_tile('Toko', count($stores), array('value_attr' => 'data-stat="total"')) ?>
+	<?= stat_tile('Aktif (ada BA)', $active, array('value_attr' => 'data-stat="aktif"')) ?>
+	<?= stat_tile('Nonaktif', count($stores) - $active, array('value_attr' => 'data-stat="nonaktif"')) ?>
 </div>
 
 <section class="<?= UI_CARD ?>">

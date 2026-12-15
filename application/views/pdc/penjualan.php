@@ -52,27 +52,16 @@ $custom   = $period['kode'] === Sales_period::CUSTOM;
 
 <!-- Angka utama -->
 <section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Ringkasan periode">
-	<div class="<?= UI_CARD ?> p-4" data-pdc-sales-kpi="omzet">
-		<p class="text-sm text-ink-600">Omzet</p>
-		<p class="mt-1 whitespace-nowrap text-2xl font-semibold tabular text-ink-900" title="<?= rupiah($now['omzet']) ?>"><?= rupiah_singkat($now['omzet']) ?></p>
-		<p class="mt-0.5 text-xs"><?= trend_persen($now['omzet'], $prev['omzet']) ?></p>
-	</div>
-	<div class="<?= UI_CARD ?> p-4" data-pdc-sales-kpi="transaksi">
-		<p class="text-sm text-ink-600">Transaksi</p>
-		<p class="mt-1 text-2xl font-semibold tabular text-ink-900"><?= angka($now['transaksi']) ?></p>
-		<p class="mt-0.5 text-xs"><?= trend_persen($now['transaksi'], $prev['transaksi']) ?></p>
-	</div>
-	<div class="<?= UI_CARD ?> p-4" data-pdc-sales-kpi="rata">
-		<p class="text-sm text-ink-600">Rata-rata per transaksi</p>
-		<p class="mt-1 whitespace-nowrap text-2xl font-semibold tabular text-ink-900" title="<?= rupiah($avg($now)) ?>"><?= rupiah_singkat($avg($now)) ?></p>
-		<p class="mt-0.5 text-xs"><?= trend_persen($avg($now), $avg($prev)) ?></p>
-	</div>
-	<div class="<?= UI_CARD ?> p-4" data-pdc-sales-kpi="customer">
-		<p class="text-sm text-ink-600">Customer</p>
-		<p class="mt-1 text-2xl font-semibold tabular text-ink-900"><?= angka($now['customer']) ?></p>
-		<p class="mt-0.5 text-xs text-ink-600"><span class="font-medium text-ink-900" data-pdc-sales-new><?= angka($now['baru']) ?></span> baru<?= $now['umum']
-			? ' · '.angka($now['umum']).' transaksi pembeli umum' : '' ?></p>
-	</div>
+	<?= stat_tile('Omzet', rupiah_singkat($now['omzet']), array('attr' => 'data-pdc-sales-kpi="omzet"', 'size' => 'whitespace-nowrap text-2xl',
+		'value_attr' => 'title="'.rupiah($now['omzet']).'"', 'sub' => trend_persen($now['omzet'], $prev['omzet']))) ?>
+	<?= stat_tile('Transaksi', angka($now['transaksi']), array('attr' => 'data-pdc-sales-kpi="transaksi"',
+		'sub' => trend_persen($now['transaksi'], $prev['transaksi']))) ?>
+	<?= stat_tile('Rata-rata per transaksi', rupiah_singkat($avg($now)), array('attr' => 'data-pdc-sales-kpi="rata"',
+		'size' => 'whitespace-nowrap text-2xl',
+		'value_attr' => 'title="'.rupiah($avg($now)).'"', 'sub' => trend_persen($avg($now), $avg($prev)))) ?>
+	<?= stat_tile('Customer', angka($now['customer']), array('attr' => 'data-pdc-sales-kpi="customer"',
+		'sub' => '<span class="font-medium text-ink-900" data-pdc-sales-new>'.angka($now['baru']).'</span> baru'
+			.($now['umum'] ? ' · '.angka($now['umum']).' transaksi pembeli umum' : ''))) ?>
 </section>
 
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">

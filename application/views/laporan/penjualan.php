@@ -40,12 +40,14 @@ $conv     = $kpi['logbook'] ? round($kpi['beli'] / $kpi['logbook'] * 100) : 0;
 
 <!-- KPI -->
 <section class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
-	<div class="<?= UI_CARD ?> col-span-2 p-4 lg:col-span-1"><p class="text-sm text-ink-600">Nilai penjualan</p><p class="mt-1 whitespace-nowrap text-xl font-semibold text-ink-900 tabular sm:text-2xl xl:text-xl" title="<?= rupiah($kpi['penjualan']) ?>"><?= rupiah_singkat($kpi['penjualan']) ?></p><p class="text-xs text-ink-600"><?= $kpi['beli'] ? 'Rata-rata '.rupiah_singkat($kpi['penjualan'] / $kpi['beli']).' per transaksi' : 'Belum ada transaksi' ?></p></div>
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Unit terjual</p><p class="mt-1 text-2xl font-semibold text-ink-900"><?= $kpi['terjual'] ?></p></div>
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Sample terpakai</p><p class="mt-1 text-2xl font-semibold text-ink-900"><?= $kpi['sample'] ?> <span class="text-sm font-normal text-ink-500">sachet</span></p></div>
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Tester dicobakan</p><p class="mt-1 text-2xl font-semibold text-ink-900"><?= $kpi['tester'] ?></p></div>
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Customer unik</p><p class="mt-1 text-2xl font-semibold text-ink-900"><?= $kpi['customer'] ?></p></div>
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Konversi beli</p><p class="mt-1 text-2xl font-semibold text-ink-900"><?= $conv ?>%</p><p class="text-xs text-ink-600"><?= $kpi['beli'] ?> dari <?= $kpi['logbook'] ?> LogBook</p></div>
+	<?= stat_tile('Nilai penjualan', rupiah_singkat($kpi['penjualan']), array('class' => 'col-span-2 lg:col-span-1',
+		'size' => 'whitespace-nowrap text-xl sm:text-2xl xl:text-xl', 'value_attr' => 'title="'.rupiah($kpi['penjualan']).'"',
+		'sub' => $kpi['beli'] ? 'Rata-rata '.rupiah_singkat($kpi['penjualan'] / $kpi['beli']).' per transaksi' : 'Belum ada transaksi')) ?>
+	<?= stat_tile('Unit terjual', $kpi['terjual']) ?>
+	<?= stat_tile('Sample terpakai', $kpi['sample'], array('unit' => 'sachet')) ?>
+	<?= stat_tile('Tester dicobakan', $kpi['tester']) ?>
+	<?= stat_tile('Customer unik', $kpi['customer']) ?>
+	<?= stat_tile('Konversi beli', $conv.'%', array('sub' => $kpi['beli'].' dari '.$kpi['logbook'].' LogBook')) ?>
 </section>
 
 <!-- Dua tumpukan kolom di desktop (kartu tidak diregangkan setinggi daftar produk yang panjang); HP/tablet: urutan lewat order-* -->

@@ -24,14 +24,13 @@ $actions = '<a href="'.site_url('stok/rekap-selisih/ekspor').'?'.http_build_quer
 </nav>
 
 <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" data-recap-stats>
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Kejadian</p><p class="mt-1 text-2xl font-semibold tabular text-ink-900" data-stat="kejadian"><?= angka($total['kejadian']) ?></p></div>
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Barang kurang</p><p class="mt-1 text-2xl font-semibold tabular text-ink-900" data-stat="pcs"><?= angka($total['pcs']) ?> <span class="text-sm font-normal text-ink-600">pcs</span></p></div>
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Nilai</p><p class="mt-1 text-2xl font-semibold tabular text-ink-900" data-stat="nilai"><?= rupiah($total['nilai']) ?></p></div>
-	<div class="<?= UI_CARD ?> p-4 <?= $total['tidak_sesuai'] ? 'border-brand-pink-700/40 bg-brand-pink-50' : '' ?>">
-		<p class="text-sm text-ink-600">Tidak sesuai saat dicek TL</p>
-		<p class="mt-1 text-2xl font-semibold tabular <?= $total['tidak_sesuai'] ? 'text-brand-pink-800' : 'text-ink-900' ?>" data-stat="tidak_sesuai"><?= angka($total['tidak_sesuai']) ?></p>
-		<?php if ($total['menunggu']): ?><p class="mt-0.5 text-xs text-ink-600"><?= angka($total['menunggu']) ?> masih menunggu dicek</p><?php endif; ?>
-	</div>
+	<?= stat_tile('Kejadian', angka($total['kejadian']), array('value_attr' => 'data-stat="kejadian"')) ?>
+	<?= stat_tile('Barang kurang', angka($total['pcs']), array('value_attr' => 'data-stat="pcs"', 'unit' => 'pcs')) ?>
+	<?= stat_tile('Nilai', rupiah($total['nilai']), array('value_attr' => 'data-stat="nilai"')) ?>
+	<?= stat_tile('Tidak sesuai saat dicek TL', angka($total['tidak_sesuai']), array('value_attr' => 'data-stat="tidak_sesuai"',
+		'class' => $total['tidak_sesuai'] ? 'border-brand-pink-700/40 bg-brand-pink-50' : '',
+		'tone' => $total['tidak_sesuai'] ? 'text-brand-pink-800' : 'text-ink-900',
+		'sub' => $total['menunggu'] ? angka($total['menunggu']).' masih menunggu dicek' : array())) ?>
 </div>
 
 <section class="<?= UI_CARD ?>">

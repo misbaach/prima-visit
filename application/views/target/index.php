@@ -66,11 +66,8 @@ $actions = $prev_count
 		<?php endif; ?>
 	</div>
 	<?php foreach ($metrics as $m => $def): $sm = $summary['metrics'][$m]; ?>
-		<div class="<?= UI_CARD ?> p-4">
-			<p class="text-sm text-ink-600"><?= $def['label'] ?></p>
-			<p class="mt-1 text-2xl font-semibold text-ink-900"><?= $sm['tercapai'] ?> <span class="text-sm font-normal text-ink-500">/ <?= $sm['target'] ?> tercapai</span></p>
-			<p class="mt-1 text-xs text-ink-600"><?= $sm['target'] ? $sm['target'].' '.$noun.' punya target' : 'Belum ada target' ?></p>
-		</div>
+		<?= stat_tile($def['label'], $sm['tercapai'], array('unit' => '/ '.$sm['target'].' tercapai',
+			'sub' => $sm['target'] ? $sm['target'].' '.$noun.' punya target' : 'Belum ada target')) ?>
 	<?php endforeach; ?>
 </section>
 

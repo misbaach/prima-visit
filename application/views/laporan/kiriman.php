@@ -34,15 +34,18 @@ $period  = tanggal_indo($f['bulan'].'-01', 'bulan');
 
 <!-- Ringkasan surat periode ini -->
 <section class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5" aria-label="Ringkasan surat <?= $period ?>" data-kiriman-summary>
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Surat dibuat</p><p class="mt-1 text-2xl font-semibold text-ink-900 tabular" data-sum="dibuat"><?= $summary['dibuat'] ?></p><p class="text-xs text-ink-600"><?= $summary['menunggu'] ?> masih menunggu persetujuan</p></div>
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Disetujui</p><p class="mt-1 text-2xl font-semibold text-ink-900 tabular" data-sum="disetujui"><?= $summary['disetujui'] ?></p><p class="text-xs text-ink-600"><?= $summary['ditolak'] ?> ditolak</p></div>
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Sudah diterima</p><p class="mt-1 text-2xl font-semibold text-ink-900 tabular" data-sum="diterima"><?= $summary['diterima'] ?> <span class="text-sm font-normal text-ink-500">/ <?= $summary['disetujui'] ?></span></p><p class="text-xs text-ink-600">dari surat yang disetujui</p></div>
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Rata-rata sampai diterima</p><p class="mt-1 text-2xl font-semibold text-ink-900 tabular"><?= $summary['rata']['kirim'] ? lama_proses($summary['rata']['kirim']['jam']) : '—' ?></p><p class="text-xs text-ink-600">sejak disetujui</p></div>
-	<a href="#belum-diterima" class="<?= UI_CARD ?> col-span-2 block p-4 transition-colors hover:bg-paper lg:col-span-1 <?= $late ? 'border-red-200 bg-red-50/40' : '' ?>">
-		<p class="text-sm text-ink-600">Terlambat ≥ <?= Shipment_report_model::LATE_DAYS ?> hari</p>
-		<p class="mt-1 text-2xl font-semibold tabular <?= $late ? 'text-red-700' : 'text-ink-900' ?>" data-sum="terlambat"><?= $late ?></p>
-		<p class="text-xs text-ink-600"><?= count($outstanding) ?> kiriman belum diterima (semua bulan)</p>
-	</a>
+	<?= stat_tile('Surat dibuat', $summary['dibuat'], array('value_attr' => 'data-sum="dibuat"',
+		'sub' => $summary['menunggu'].' masih menunggu persetujuan')) ?>
+	<?= stat_tile('Disetujui', $summary['disetujui'], array('value_attr' => 'data-sum="disetujui"',
+		'sub' => $summary['ditolak'].' ditolak')) ?>
+	<?= stat_tile('Sudah diterima', $summary['diterima'], array('value_attr' => 'data-sum="diterima"', 'unit' => '/ '.$summary['disetujui'],
+		'sub' => 'dari surat yang disetujui')) ?>
+	<?= stat_tile('Rata-rata sampai diterima', $summary['rata']['kirim'] ? lama_proses($summary['rata']['kirim']['jam']) : '—',
+		array('sub' => 'sejak disetujui')) ?>
+	<?= stat_tile('Terlambat ≥ '.Shipment_report_model::LATE_DAYS.' hari', $late, array('href' => '#belum-diterima',
+		'class' => 'col-span-2 transition-colors hover:bg-paper lg:col-span-1 '.($late ? 'border-red-200 bg-red-50/40' : ''),
+		'tone' => $late ? 'text-red-700' : 'text-ink-900', 'value_attr' => 'data-sum="terlambat"',
+		'sub' => count($outstanding).' kiriman belum diterima (semua bulan)')) ?>
 </section>
 
 <!-- Lama proses rata-rata per tahap -->
