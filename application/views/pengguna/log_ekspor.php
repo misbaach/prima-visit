@@ -22,9 +22,9 @@ $filter_text = function ($json) {
 					<th scope="col" class="<?= UI_TH ?>">Waktu</th>
 					<th scope="col" data-card="title" class="<?= UI_TH ?>">Pengguna</th>
 					<th scope="col" class="<?= UI_TH ?>">Data</th>
-					<th scope="col" class="<?= UI_TH ?>">Filter</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?>">Filter</th>
 					<th scope="col" class="<?= UI_TH ?> text-right">Baris</th>
-					<th scope="col" class="<?= UI_TH ?>">IP</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?>">IP</th>
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-line-100">

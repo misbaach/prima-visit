@@ -100,9 +100,9 @@ $period  = tanggal_indo($f['bulan'].'-01', 'bulan');
 					<thead><tr>
 						<th scope="col" class="<?= UI_TH ?>" data-card="title">Pengirim</th>
 						<th scope="col" class="<?= UI_TH ?> text-right">Surat</th>
-						<th scope="col" class="<?= UI_TH ?> text-right">Sesuai</th>
-						<th scope="col" class="<?= UI_TH ?> text-right">Kurang</th>
-						<th scope="col" class="<?= UI_TH ?> text-right">Rusak</th>
+						<th scope="col" data-card="more" class="<?= UI_TH ?> text-right">Sesuai</th>
+						<th scope="col" data-card="more" class="<?= UI_TH ?> text-right">Kurang</th>
+						<th scope="col" data-card="more" class="<?= UI_TH ?> text-right">Rusak</th>
 						<th scope="col" class="<?= UI_TH ?>">Bermasalah</th>
 						<th scope="col" class="<?= UI_TH ?> text-right">Lama kirim</th>
 					</tr></thead>

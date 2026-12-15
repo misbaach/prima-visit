@@ -52,10 +52,10 @@ if ( ! $all)
 				<tr>
 					<th scope="col" class="<?= UI_TH ?>">Waktu</th>
 					<th scope="col" data-card="title" class="<?= UI_TH ?>">Customer</th>
-					<?php if ($all): ?><th scope="col" class="<?= UI_TH ?>">Beauty Advisor</th><?php endif; ?>
+					<?php if ($all): ?><th scope="col" data-card="more" class="<?= UI_TH ?>">Beauty Advisor</th><?php endif; ?>
 					<th scope="col" class="<?= UI_TH ?>">Toko</th>
 					<th scope="col" class="<?= UI_TH ?>">Topik &amp; produk</th>
-					<th scope="col" class="<?= UI_TH ?>">Wilayah customer</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?>">Wilayah customer</th>
 					<th scope="col" data-card="actions" class="<?= UI_TH ?>"><span class="sr-only">Aksi</span></th>
 				</tr>
 			</thead>

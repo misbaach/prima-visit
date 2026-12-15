@@ -40,8 +40,8 @@ $actions = '<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#u
 					<th scope="col" data-card="title" class="<?= UI_TH ?>">Pengguna</th>
 					<th scope="col" class="<?= UI_TH ?>">Role</th>
 					<th scope="col" class="<?= UI_TH ?>">Wilayah</th>
-					<th scope="col" class="<?= UI_TH ?>">Pengecualian</th>
-					<th scope="col" class="<?= UI_TH ?>">Dibuat</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?>">Pengecualian</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?>">Dibuat</th>
 					<th scope="col" class="<?= UI_TH ?>">Aktif</th>
 					<th scope="col" data-card="actions" class="<?= UI_TH ?>"><span class="sr-only">Aksi</span></th>
 				</tr>

@@ -66,8 +66,8 @@ $actions = $can_export ? '<a href="'.site_url('customer/export').'?'.http_build_
 			<thead class="bg-paper">
 				<tr>
 					<th scope="col" data-card="title" class="<?= UI_TH ?>">Customer</th>
-					<th scope="col" class="<?= UI_TH ?>">Bergabung</th>
-					<th scope="col" class="<?= UI_TH ?> text-right">Kunjungan</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?>">Bergabung</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?> text-right">Kunjungan</th>
 					<th scope="col" class="<?= UI_TH ?> text-right">Total belanja</th>
 					<th scope="col" class="<?= UI_TH ?>">Terakhir datang</th>
 					<th scope="col" class="<?= UI_TH ?>">Status</th>

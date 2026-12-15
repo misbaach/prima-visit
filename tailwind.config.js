@@ -20,7 +20,7 @@ module.exports = {
 					500: '#E17274', 600: '#BF4B51', 700: '#9A3038', 800: '#7A1623', 900: '#5B0112',
 				},
 				'brand-peach': {
-					50: '#FFF4F0', 100: '#FFEAE0', 200: '#FFD8C6', 300: '#FFC5AA', 400: '#E9A586', // ★ 300
+					25: '#FFFBF9', 50: '#FFF4F0', 100: '#FFEAE0', 200: '#FFD8C6', 300: '#FFC5AA', 400: '#E9A586', // ★ 300 · 25 = 50 pada 40% di atas putih (baris tabel bertanda, padat agar kolom menempel tidak tembus)
 					500: '#C5876A', 600: '#A56546', 700: '#83492D', 800: '#663217', 900: '#4D1E02',
 				},
 				'brand-cream': {

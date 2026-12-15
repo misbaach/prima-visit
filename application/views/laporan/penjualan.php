@@ -120,10 +120,10 @@ $conv     = $kpi['logbook'] ? round($kpi['beli'] / $kpi['logbook'] * 100) : 0;
 				<thead class="bg-paper">
 					<tr>
 						<th scope="col" data-card="title" class="<?= UI_TH ?>">Beauty Advisor</th>
-						<th scope="col" class="<?= UI_TH ?> text-right">LogBook</th>
+						<th scope="col" data-card="more" class="<?= UI_TH ?> text-right">LogBook</th>
 						<th scope="col" class="<?= UI_TH ?> text-right">Nilai penjualan</th>
 						<th scope="col" class="<?= UI_TH ?> text-right">Unit terjual</th>
-						<th scope="col" class="<?= UI_TH ?> text-right">Sample</th>
+						<th scope="col" data-card="more" class="<?= UI_TH ?> text-right">Sample</th>
 						<th scope="col" class="<?= UI_TH ?> text-right">Konversi</th>
 					</tr>
 				</thead>

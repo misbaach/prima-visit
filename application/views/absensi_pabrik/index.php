@@ -61,10 +61,10 @@ $chips = array('total' => 'Total catatan', 'valid' => 'Valid', 'invalid' => 'Inv
 				<tr class="border-b border-line-200">
 					<th scope="col" class="<?= UI_TH ?>">Tanggal</th>
 					<th scope="col" data-card="title" class="<?= UI_TH ?>">Karyawan</th>
-					<th scope="col" class="<?= UI_TH ?>">Toko</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?>">Toko</th>
 					<th scope="col" class="<?= UI_TH ?>">Masuk</th>
 					<th scope="col" class="<?= UI_TH ?>">Pulang</th>
-					<th scope="col" class="<?= UI_TH ?>">Durasi</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?>">Durasi</th>
 					<th scope="col" class="<?= UI_TH ?>">Validasi</th>
 				</tr>
 			</thead>

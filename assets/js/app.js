@@ -125,12 +125,45 @@
 			[].forEach.call(tr.children, function (td, i) {
 				var h = heads[i];
 				if (!h || td.hasAttribute('colspan')) return;
-				if (!td.hasAttribute('data-label')) td.setAttribute('data-label', h.card ? '' : h.label);
+				if (!td.hasAttribute('data-label')) td.setAttribute('data-label', h.card && h.card !== 'more' ? '' : h.label);
 				if (h.card && !td.hasAttribute('data-card')) td.setAttribute('data-card', h.card);
 			});
+			cardToggle(tr);
 		});
 	}
 	window.cardLabels = cardLabels;
+
+	/* Kartu: kolom sekunder (<th data-card="more">) terlipat di HP/tablet — tombol "Info lainnya" per kartu, sebaris dengan
+	   tombol aksi bila ada (td[data-card="actions"]), jika tidak di sel sendiri (td[data-card="toggle"]). Gaya: app.css */
+	function cardToggle(tr) {
+		var more = $$(':scope > td[data-card="more"]', tr).length;
+		if (!more || $('[data-card-toggle]', tr)) return;
+		var host = $(':scope > td[data-card="actions"]', tr), btn = document.createElement('button');
+		var label = function (open) { btn.textContent = open ? 'Sembunyikan' : 'Info lainnya (' + more + ')'; };
+		btn.type = 'button';
+		btn.setAttribute('data-card-toggle', '');
+		btn.setAttribute('aria-expanded', 'false');
+		label(false);
+		if (!host) {
+			host = tr.appendChild(document.createElement('td'));
+			host.setAttribute('data-card', 'toggle');
+		}
+		host.insertBefore(btn, host.firstChild);
+		btn.addEventListener('click', function () {
+			var open = !tr.hasAttribute('data-card-open');
+			tr.toggleAttribute('data-card-open', open);
+			btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+			label(open);
+		});
+	}
+
+	/* Desktop: wadah tabel kartu yang lebih lebar dari layar → kolom pertama menempel & tepi memudar (app.css) */
+	function tableEdges(wrap) {
+		var max = wrap.scrollWidth - wrap.clientWidth;
+		wrap.toggleAttribute('data-overflow', max > 1);
+		wrap.toggleAttribute('data-more-left', max > 1 && wrap.scrollLeft > 1);
+		wrap.toggleAttribute('data-more-right', max > 1 && wrap.scrollLeft < max - 1);
+	}
 
 	/* ---------- Filter ringkas di HP: hanya [data-filter-main] + tombol, sisanya dibuka lewat "Filter" ---------- */
 	// Tombol dirender server (filter_toggle()) & filter tambahan terlipat lewat CSS sejak halaman tampil — tanpa lompatan
@@ -151,6 +184,12 @@
 	$$('table[data-cards]').forEach(function (t) {
 		cardLabels(t);
 		if (t.tBodies[0]) new MutationObserver(function () { cardLabels(t); }).observe(t.tBodies[0], { childList: true });
+		var wrap = t.parentElement;
+		if (!wrap || !window.ResizeObserver) return;
+		wrap.addEventListener('scroll', function () { tableEdges(wrap); }, { passive: true });
+		var ro = new ResizeObserver(function () { tableEdges(wrap); });
+		ro.observe(t);
+		ro.observe(wrap);
 	});
 
 	/* ---------- Dropdown ---------- */

@@ -63,8 +63,8 @@ $today = date('Y-m-d');
 					<?php if ( ! $is_ba): ?><th scope="col" class="<?= UI_TH ?>">Karyawan</th><?php endif; ?>
 					<th scope="col" class="<?= UI_TH ?>">Toko</th>
 					<th scope="col" class="<?= UI_TH ?>">Jadwal</th>
-					<th scope="col" class="<?= UI_TH ?>">Masuk</th>
-					<th scope="col" class="<?= UI_TH ?>">Pulang</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?>">Masuk</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?>">Pulang</th>
 					<th scope="col" class="<?= UI_TH ?>">Status</th>
 				</tr>
 			</thead>

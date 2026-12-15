@@ -28,9 +28,9 @@ $on   = $f['status'] === '' ? 'semua' : $f['status'];
 				<tr class="border-b border-line-200">
 					<th scope="col" data-card="title" class="<?= UI_TH ?>">Produk</th>
 					<th scope="col" class="<?= UI_TH ?>">Toko</th>
-					<th scope="col" class="<?= UI_TH ?>">Dicatat</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?>">Dicatat</th>
 					<th scope="col" class="<?= UI_TH ?>">Kurang</th>
-					<th scope="col" class="<?= UI_TH ?>">Alasan</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?>">Alasan</th>
 					<th scope="col" class="<?= UI_TH ?>">Status</th>
 					<th scope="col" data-card="actions" class="<?= UI_TH ?>"><span class="sr-only">Aksi</span></th>
 				</tr>

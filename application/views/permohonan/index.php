@@ -43,17 +43,17 @@ $tabs += array('' => 'Semua', Stock_request_model::PENDING => 'Diproses', Stock_
 				<thead class="bg-paper">
 					<tr>
 						<th scope="col" data-card="title" class="<?= UI_TH ?>">Nomor</th>
-						<th scope="col" class="<?= UI_TH ?>">Diajukan</th>
+						<th scope="col" data-card="more" class="<?= UI_TH ?>">Diajukan</th>
 						<?php if ( ! $own): ?><th scope="col" class="<?= UI_TH ?>">Beauty Advisor</th><?php endif; ?>
 						<th scope="col" class="<?= UI_TH ?>">Toko</th>
-						<th scope="col" class="<?= UI_TH ?> text-right">Produk</th>
+						<th scope="col" data-card="more" class="<?= UI_TH ?> text-right">Produk</th>
 						<th scope="col" class="<?= UI_TH ?>">Status</th>
 						<th scope="col" data-card="actions" class="<?= UI_TH ?>"><span class="sr-only">Aksi</span></th>
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-line-100">
 					<?php foreach ($rows as $r): $terima = $own && $r['status'] === Stock_request_model::APPROVED && ! $r['diterima_pada']; // BA: kiriman belum dicatat diterima ?>
-						<tr class="hover:bg-paper <?= $r['perlu_aksi'] || $terima ? 'bg-brand-peach-50/40' : '' ?>" data-row data-aksi="<?= $r['perlu_aksi'] ? '1' : '0' ?>"<?= $terima ? ' data-terima' : '' ?>>
+						<tr class="hover:bg-paper <?= $r['perlu_aksi'] || $terima ? 'bg-brand-peach-25' : '' ?>" data-row data-aksi="<?= $r['perlu_aksi'] ? '1' : '0' ?>"<?= $terima ? ' data-terima' : '' ?>>
 							<td class="<?= UI_TD ?> whitespace-nowrap">
 								<a href="<?= site_url('permohonan/lihat/'.$r['id']) ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($r['nomor']) ?></a>
 								<p class="text-xs text-ink-600"><?= $r['jalur'] === 'jual' ? 'Produk jual' : 'Tester & sample' ?><?php if ($r['nomor_asal']): ?> · <span class="font-medium text-brand-peach-800" data-susulan-dari="<?= html_escape($r['nomor_asal']) ?>">Susulan</span><?php endif; ?></p>
