@@ -36,6 +36,7 @@ $config['groups'] = array(
 	),
 	'Primaderma Center' => array(
 		array('key' => 'pdc',         'label' => 'Beranda',            'short' => 'Beranda',    'icon' => 'home',     'url' => 'pdc'),   // toko, tim & Jubelio (068/069)
+		array('key' => 'pdc_pelanggan', 'label' => 'Pelanggan',        'short' => 'Pelanggan',  'icon' => 'users',    'url' => 'pdc/pelanggan', 'perm' => 'pdc.serve'),   // profil & segmen (074)
 		array('key' => 'pdc_penjualan', 'label' => 'Penjualan',        'short' => 'Penjualan',  'icon' => 'chart',    'url' => 'pdc/penjualan', 'perm' => 'pdc.sales'),   // POS Jubelio (073)
 	),
 	'Data Bersama' => array(

@@ -71,7 +71,7 @@ Pemetaan dari Prima 360 (izin baru berawalan `pdc.`; dikelola lewat menu **Permi
 | Izin | BA PDC | Supervisor PDC | Admin PDC | Asal Prima 360 |
 |---|---|---|---|---|
 | `pdc.serve` — pelanggan & Tugas Hari Ini miliknya, follow up WA, catatan | ✓ | ✓ | ✓ | `serve` |
-| `pdc.customer_edit` — ubah data pelanggan | ✓ | ✓ | ✓ | `serve` |
+| ~~`pdc.customer_edit` — ubah data pelanggan~~ — **tidak dibuat** (keputusan 15 Des 2026: identitas tetap diubah Admin, `customer.edit`) | | | | `serve` |
 | `pdc.linevu` — impor & review LineVu | ✓ | ✓ | ✓ | `linevu.upload` |
 | `pdc.team` — tugas & kinerja semua BA PDC | | ✓ | ✓ | `team.all` |
 | `pdc.sales` — lihat penjualan PDC | | ✓ | ✓ | `sales.view` |
@@ -125,7 +125,7 @@ Riwayat lama ditarik **bertahap per batch** (batas waktu PHP hosting bersama), b
 |---|---|---|
 | **1. Fondasi PDC** | migrasi: `stores.unit`, 3 peran + izin `pdc.*`; `Role::PDC`; pemisahan data (§2.1) di daftar toko & customer; toko hari ini otomatis untuk BA PDC; **sinkron karyawan pabrik tidak mengubah akun berperan PDC**; grup menu "Primaderma Center" (dashboard PDC sederhana) | Admin bisa membuat toko PDC & akun PDC; akun PDC login tanpa melihat apa pun dari lapangan, dan sebaliknya |
 | 2. Sinkron Jubelio | §4 + kartu status di Pengaturan | data pelanggan & transaksi PDC masuk otomatis |
-| 3. Pelanggan PDC | daftar + profil 3 tab (Ringkasan, Riwayat, Analisis Kulit), catatan, "jangan dihubungi", persetujuan WA, segmen RFM | BA PDC melayani dengan riwayat belanja |
+| 3. Pelanggan PDC | daftar + profil 3 tab (Ringkasan, Riwayat, Analisis Kulit), catatan, "jangan dihubungi", persetujuan WA, segmen RFM — **selesai 15 Des 2026 (migrasi 074)**; ubah identitas tetap Admin | BA PDC melayani dengan riwayat belanja |
 | 4. Follow up WA | template (`{nama}`, `{produk}`, …), `wa.me`, status direncanakan→terkirim→dibalas→membeli/batal, aturan otomatis dari penjualan, **Tugas Hari Ini** | alur kerja harian BA PDC |
 | 5. Dashboard & penjualan PDC | omzet, transaksi, kinerja BA PDC (tautan penjual), ekspor Excel + log ekspor — **halaman Penjualan + ekspor selesai 14 Des 2026 (migrasi 073)**; kinerja BA PDC menyusul | Supervisor & Admin PDC memantau |
 | 6. LineVu PDC | buka kembali Analisis Kulit **khusus PDC** (impor masih diarsipkan untuk lapangan), terhubung ke profil | cek kulit tersimpan per pelanggan |

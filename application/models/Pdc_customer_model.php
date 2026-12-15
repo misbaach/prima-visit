@@ -1,0 +1,158 @@
+<?php
+
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+require_once APPPATH.'libraries/Rfm_segment.php';
+
+/**
+ * Pelanggan Primaderma Center (/pdc/pelanggan, migrasi 074): pembeli POS Jubelio bernomor valid (jubelio_orders.customer_id).
+ * Angka belanja dihitung langsung dari jubelio_orders (sumber kebenaran; hari belanja = tanggal berbeda) dan segmen RFM
+ * dari Rfm_segment. Catatan & status kontak (persetujuan WA, jangan dihubungi) milik modul PDC.
+ *
+ * @property Customer_model $customer_model
+ */
+class Pdc_customer_model extends MY_Model {
+
+	const PER_PAGE    = 20;
+	const ORDERS_PAGE = 20;
+	const TOP_ITEMS   = 5;
+	const ANALYSES    = 10;
+	const NOTE_MAX    = 500;
+	const CONTACT     = array('wa' => 'wa_setuju', 'jangan' => 'jangan_hubungi');   // kunci formulir → awalan kolom
+	const STATS_SQL   = '(SELECT customer_id, COUNT(DISTINCT DATE(tanggal)) hari, COUNT(*) transaksi, SUM(grand_total) belanja,
+		MIN(tanggal) pertama, MAX(tanggal) terakhir FROM jubelio_orders WHERE customer_id IS NOT NULL GROUP BY customer_id)';
+	const SINCE_SQL   = 'DATEDIFF(CURDATE(), DATE(s.terakhir))';
+
+	public function __construct()
+	{
+		parent::__construct();
+		$this->load->model('customer_model');   // pencarian nama/HP/kode sama dengan Data Customer
+	}
+
+	/**
+	 * @param array $f q (cari nama / HP / kode), segmen (kode Rfm_segment atau ''), offset
+	 * @return array id, kode, nama_customer, no_hp, hari, transaksi, belanja, pertama, terakhir, segmen,
+	 *               wa_setuju_pada, jangan_hubungi_pada
+	 */
+	public function search(array $f)
+	{
+		$this->_list($f)->select('c.id, c.kode, c.nama_customer, c.no_hp, s.hari, s.transaksi, s.belanja, s.pertama, s.terakhir,
+			k.wa_setuju_pada, k.jangan_hubungi_pada')->join('pdc_customer_contact k', 'k.customer_id = c.id', 'left');
+		return $this->db->order_by('s.terakhir DESC, c.id DESC')->limit(self::PER_PAGE, (int) $f['offset'])->get()->result_array();
+	}
+
+	public function search_count(array $f)
+	{
+		return $this->_list($f)->count_all_results();
+	}
+
+	/** @return array<string, int> jumlah pelanggan per segmen (pencarian ikut, filter segmen tidak) + '' = semua */
+	public function segment_counts($q)
+	{
+		$rows = $this->_list(array('q' => $q, 'segmen' => ''))->select('COUNT(*) n', FALSE)->group_by('segmen')->get()->result_array();
+		$counts = array_merge(array_fill_keys(array_keys(Rfm_segment::SEGMENTS), 0),
+			array_map('intval', array_column($rows, 'n', 'segmen')));
+		return array('' => array_sum($counts)) + $counts;
+	}
+
+	/** Query builder daftar: customer × ringkasan belanja POS, kolom segmen, pencarian & filter segmen */
+	protected function _list(array $f)
+	{
+		$segment = Rfm_segment::sql('s.hari', self::SINCE_SQL);
+		$this->db->select($segment.' segmen', FALSE)->from('customers c')
+			->join(self::STATS_SQL.' s', 's.customer_id = c.id', 'inner', FALSE);
+		if ($f['q'] !== '') $this->customer_model->filter_keyword($f['q']);
+		if ($f['segmen'] !== '') $this->db->where($segment.' = '.$this->db->escape($f['segmen']), NULL, FALSE);
+		return $this->db;
+	}
+
+	/**
+	 * Ringkasan belanja POS satu customer (nol bila belum pernah belanja di PDC) + segmen & rata-rata per transaksi.
+	 * @return array hari, transaksi, belanja, pertama, terakhir, rata, segmen (kode; NULL bila belum pernah)
+	 */
+	public function summary($customer_id)
+	{
+		$s = $this->db->select('COUNT(DISTINCT DATE(tanggal)) hari, COUNT(*) transaksi, COALESCE(SUM(grand_total), 0) belanja,
+			MIN(tanggal) pertama, MAX(tanggal) terakhir', FALSE)->where('customer_id', (int) $customer_id)
+			->get('jubelio_orders')->row_array();
+		$since = $s['terakhir'] ? (int) ((strtotime(date('Y-m-d')) - strtotime(substr($s['terakhir'], 0, 10))) / 86400) : NULL;
+		return array_merge($s, array('hari' => (int) $s['hari'], 'transaksi' => (int) $s['transaksi'], 'belanja' => (float) $s['belanja'],
+			'rata' => $s['transaksi'] ? $s['belanja'] / $s['transaksi'] : 0, 'sejak' => $since,
+			'segmen' => $since === NULL ? NULL : Rfm_segment::of((int) $s['hari'], $since)));
+	}
+
+	/** @return array salesorder_no, tanggal, grand_total, items[] — satu halaman transaksi, terbaru dulu */
+	public function orders($customer_id, $offset)
+	{
+		$orders = $this->db->select('salesorder_id, salesorder_no, tanggal, grand_total')->where('customer_id', (int) $customer_id)
+			->order_by('tanggal DESC, salesorder_id DESC')->limit(self::ORDERS_PAGE, (int) $offset)->get('jubelio_orders')->result_array();
+		if ( ! $orders) return array();
+		$items = $this->db->select('salesorder_id, kode_barang, nama_barang, qty, jumlah')->order_by('id')
+			->where_in('salesorder_id', array_column($orders, 'salesorder_id'))->get('jubelio_order_items')->result_array();
+		$by = array();
+		foreach ($items as $i) $by[$i['salesorder_id']][] = $i;
+		return array_map(function ($o) use ($by) {
+			return $o + array('items' => isset($by[$o['salesorder_id']]) ? $by[$o['salesorder_id']] : array());
+		}, $orders);
+	}
+
+	/** @return array kode, nama, qty, kali (transaksi), terakhir — barang PDC yang paling sering dibeli customer ini */
+	public function top_items($customer_id)
+	{
+		return $this->db->select("i.kode_barang kode, MAX(i.nama_barang) nama, SUM(i.qty) qty, COUNT(DISTINCT o.salesorder_id) kali,
+			MAX(o.tanggal) terakhir", FALSE)->from('jubelio_orders o')->join('jubelio_order_items i', 'i.salesorder_id = o.salesorder_id')
+			->where('o.customer_id', (int) $customer_id)->group_by("i.kode_barang, IF(i.kode_barang = '', i.nama_barang, '')", FALSE)
+			->order_by('kali DESC, qty DESC, terakhir DESC')->limit(self::TOP_ITEMS)->get()->result_array();
+	}
+
+	/** @return array tanggal_pemeriksaan, toko, tipe_kulit, usia_kulit, kelembapan_total — hasil Analisis Kulit, terbaru dulu */
+	public function analyses($customer_id)
+	{
+		return $this->db->select('a.tanggal_pemeriksaan, s.nama_toko toko, a.tipe_kulit, a.usia_kulit, a.kelembapan_total')
+			->from('skin_analyses a')->join('stores s', 's.id = a.store_id', 'left')->where('a.customer_id', (int) $customer_id)
+			->order_by('a.tanggal_pemeriksaan DESC, a.id DESC')->limit(self::ANALYSES)->get()->result_array();
+	}
+
+	/** @return array wa_setuju_pada, wa_oleh, jangan_hubungi_pada, jangan_oleh (nama akun) — kosong bila belum pernah diatur */
+	public function contact($customer_id)
+	{
+		$row = $this->db->select('k.wa_setuju_pada, w.nama_lengkap wa_oleh, k.jangan_hubungi_pada, j.nama_lengkap jangan_oleh')
+			->from('pdc_customer_contact k')->join('users w', 'w.id = k.wa_setuju_oleh', 'left')
+			->join('users j', 'j.id = k.jangan_hubungi_oleh', 'left')->where('k.customer_id', (int) $customer_id)->get()->row_array();
+		return $row ?: array_fill_keys(array('wa_setuju_pada', 'wa_oleh', 'jangan_hubungi_pada', 'jangan_oleh'), NULL);
+	}
+
+	/** @param string $key kunci CONTACT (wa | jangan); $on TRUE = catat waktu & akun sekarang, FALSE = kosongkan */
+	public function set_contact($customer_id, $key, $on, $user_id)
+	{
+		$col = self::CONTACT[$key];
+		$row = array('customer_id' => (int) $customer_id, $col.'_pada' => $on ? date('Y-m-d H:i:s') : NULL,
+			$col.'_oleh' => $on ? (int) $user_id : NULL);
+		$sql = $this->db->insert_string('pdc_customer_contact', $row);
+		$this->db->query($sql.' ON DUPLICATE KEY UPDATE '.$col.'_pada = VALUES('.$col.'_pada), '.$col.'_oleh = VALUES('.$col.'_oleh)');
+	}
+
+	/** @return array id, isi, dibuat_pada, dibuat_oleh, penulis — terbaru dulu */
+	public function notes($customer_id)
+	{
+		return $this->db->select('n.id, n.isi, n.dibuat_pada, n.dibuat_oleh, u.nama_lengkap penulis')->from('pdc_customer_notes n')
+			->join('users u', 'u.id = n.dibuat_oleh')->where('n.customer_id', (int) $customer_id)
+			->order_by('n.dibuat_pada DESC, n.id DESC')->get()->result_array();
+	}
+
+	public function note($id)
+	{
+		return $this->db->get_where('pdc_customer_notes', array('id' => (int) $id))->row_array() ?: NULL;
+	}
+
+	public function add_note($customer_id, $isi, $user_id)
+	{
+		$this->db->insert('pdc_customer_notes', array('customer_id' => (int) $customer_id,
+			'isi' => mb_substr(trim($isi), 0, self::NOTE_MAX), 'dibuat_oleh' => (int) $user_id, 'dibuat_pada' => date('Y-m-d H:i:s')));
+	}
+
+	public function delete_note($id)
+	{
+		$this->db->delete('pdc_customer_notes', array('id' => (int) $id));
+	}
+}
