@@ -3,6 +3,7 @@
  * Detail customer. Variabel: $c (Customer_model::find), $favorit, $toko (Customer_model::stores_of), $riwayat (Logbook_model::for_customer), $analisis (jumlah), $can_analysis,
  *           $pdc (Jubelio_order_model::for_customer — belanja POS Primaderma Center), $can_logbook (tautan Riwayat LogBook),
  *           $edit (Admin — izin customer.edit: data modal "Ubah data", NULL bila tidak berhak). Semua peran lain hanya melihat (migrasi 071).
+ *           $can_pdc (pdc.serve — tautan Profil PDC: catatan & status kontak, migrasi 074).
  */
 $fact = function ($label, $value) {
 	return '<div class="flex justify-between gap-4 py-2 text-sm"><dt class="shrink-0 text-ink-600">'.$label.'</dt><dd class="min-w-0 text-right font-medium text-ink-900">'.($value !== '' && $value !== NULL ? $value : '<span class="font-normal text-ink-500">—</span>').'</dd></div>';
@@ -30,6 +31,7 @@ $needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['k
 			<button type="button" class="<?= UI_BTN ?>" data-modal-open="#customer-edit-modal" data-customer-edit-open
 				data-fill="<?= json_attr(array('nama_customer' => $c['nama_customer'], 'no_hp' => format_hp($c['no_hp']), 'gender' => (string) $c['gender'], 'tanggal_lahir' => (string) $c['tanggal_lahir'], 'alamat' => (string) $c['alamat'])) ?>"><?= icon('pencil', 'h-4 w-4') ?> Ubah data</button>
 		<?php endif; ?>
+		<?php if ($can_pdc): ?><a href="<?= site_url('pdc/pelanggan/lihat/'.$c['id']) ?>" class="<?= UI_BTN ?>" data-customer-pdc-profile><?= icon('users', 'h-4 w-4') ?> Profil PDC</a><?php endif; ?>
 		<?= back_button() ?></div>
 </section>
 

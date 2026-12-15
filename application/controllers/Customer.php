@@ -39,7 +39,7 @@ class Customer extends MY_Controller {
 		$c = $this->customer_model->find($id);
 		if ( ! $c) show_404();
 		$can = array('can_analysis' => $this->can('analisis_kulit.view_all'),
-			'can_logbook' => $this->can('logbook.view_all') || $this->can('logbook.view_own'));
+			'can_logbook' => $this->can('logbook.view_all') || $this->can('logbook.view_own'), 'can_pdc' => $this->can('pdc.serve'));
 		$this->render('customer/lihat', array('c' => $c, 'edit' => $this->_edit_data($c)) + $can
 			+ $this->customer_model->overview($c['id']), array('title' => $c['nama_customer'], 'active' => 'customer', 'breadcrumbs' => array('Data Customer' => 'customer', $c['kode'] => NULL)));
 	}
