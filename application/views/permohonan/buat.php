@@ -17,7 +17,7 @@ $groups = array(
 	<?php if ($prefill): $what = $isi === 'Sample' ? 'sample' : 'produk jual'; ?>
 		<div class="flex gap-3 rounded-lg border border-brand-peach-200 bg-brand-peach-50 p-4 text-sm text-brand-peach-900" role="status" data-prefill-info>
 			<?= icon('info', 'h-5 w-5 shrink-0') ?>
-			<p><b class="font-semibold"><?= count($prefill) ?> <?= $what ?> yang menipis / habis sudah diisikan.</b> Jumlah usulan mengisi kembali sampai <?= Stock_model::RESTOCK_FACTOR ?>× batas minimum — periksa, ubah, atau hapus bila perlu, lalu lengkapi lampirannya.</p>
+			<p class="max-w-2xl"><b class="font-semibold"><?= count($prefill) ?> <?= $what ?> yang menipis / habis sudah diisikan.</b> Jumlah usulan mengisi kembali sampai <?= Stock_model::RESTOCK_FACTOR ?>× batas minimum — periksa, ubah, atau hapus bila perlu, lalu lengkapi lampirannya.</p>
 		</div>
 	<?php endif; ?>
 	<section class="<?= UI_CARD ?> p-5">

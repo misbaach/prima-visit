@@ -2,6 +2,7 @@
 /**
  * View CRUD generik untuk data master.
  * $cfg: title, subtitle, entity, columns[], fields[], rows[], filters[], stats[], wide, note, photo (produk: thumbnail = tombol foto untuk Admin)
+ * columns[]: key, label, type, more (TRUE = kolom sekunder — di kartu HP/tablet terlipat di balik "Info lainnya")
  */
 $entity  = $cfg['entity'];
 $actions = '<a href="'.site_url('master/export/'.$cfg['key']).'" class="'.UI_BTN.'">'.icon('download', 'h-4 w-4').' Ekspor Excel</a>'
@@ -92,7 +93,7 @@ $render_cell = function ($col, $row) use ($cfg) {
 			<thead class="bg-paper">
 				<tr>
 					<?php foreach ($cfg['columns'] as $col): ?>
-						<th scope="col" <?= in_array($col['type'], array('title', 'product'), TRUE) ? 'data-card="title"' : '' ?> class="<?= UI_TH ?> <?= $col['type'] === 'number' ? 'text-right' : '' ?>"><?= html_escape($col['label']) ?></th>
+						<th scope="col" <?= in_array($col['type'], array('title', 'product'), TRUE) ? 'data-card="title"' : ( ! empty($col['more']) ? 'data-card="more"' : '') ?> class="<?= UI_TH ?> <?= $col['type'] === 'number' ? 'text-right' : '' ?>"><?= html_escape($col['label']) ?></th>
 					<?php endforeach; ?>
 					<th scope="col" data-card="actions" class="<?= UI_TH ?>"><span class="sr-only">Aksi</span></th>
 				</tr>

@@ -44,7 +44,7 @@ $filter_link = function (array $extra) use ($f) { return site_url('kunjungan-tl/
 </div>
 
 <section class="<?= UI_CARD ?>">
-	<form method="get" action="<?= site_url('kunjungan-tl/pantau') ?>" data-filter-form class="grid grid-cols-2 gap-2 border-b border-line-200 p-4 md:grid-cols-3 xl:grid-cols-6">
+	<form method="get" action="<?= site_url('kunjungan-tl/pantau') ?>" data-filter-form class="grid grid-cols-2 gap-2 border-b border-line-200 p-4 md:grid-cols-3 xl:grid-cols-[repeat(5,minmax(0,1fr))_auto]">
 		<input type="date" name="dari" value="<?= $f['dari'] ?>" data-filter-main class="<?= UI_FILTER ?>" aria-label="Dari tanggal">
 		<input type="date" name="sampai" value="<?= $f['sampai'] ?>" data-filter-main class="<?= UI_FILTER ?>" aria-label="Sampai tanggal">
 		<select name="tl" class="<?= UI_FILTER ?>" aria-label="Team Leader">
@@ -59,7 +59,7 @@ $filter_link = function (array $extra) use ($f) { return site_url('kunjungan-tl/
 			<option value="">Semua status</option>
 			<?php foreach (Tl_visit_model::STATUSES as $s): ?><option <?= $f['status'] === $s ? 'selected' : '' ?>><?= $s ?></option><?php endforeach; ?>
 		</select>
-		<div class="col-span-2 flex flex-wrap gap-2 md:col-span-1" data-filter-actions>
+		<div class="col-span-2 flex flex-wrap gap-2 md:col-span-1 xl:flex-nowrap" data-filter-actions>
 			<?= filter_toggle() ?>
 			<a href="<?= site_url('kunjungan-tl/pantau') ?>" class="<?= UI_BTN ?> flex-1">Reset</a>
 			<button type="submit" class="<?= UI_BTN_PRIMARY ?> flex-1"><?= icon('filter', 'h-4 w-4') ?> Terapkan</button>

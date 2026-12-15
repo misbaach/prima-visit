@@ -90,12 +90,12 @@ class Product_entity extends Master_entity {
 	{
 		$stock = $region ? 'Stok (wilayah '.$region['nama'].')' : 'Stok (semua toko)';
 		return array(
-			array('key' => 'kode',   'label' => 'Kode', 'type' => 'code'),
+			array('key' => 'kode',   'label' => 'Kode', 'type' => 'code', 'more' => TRUE),
 			array('key' => 'nama',   'label' => 'Produk', 'type' => 'product'),
 			array('key' => 'jenis',  'label' => 'Jenis', 'type' => 'jenis'),
-			array('key' => 'harga',  'label' => 'HNA (harga jual)', 'type' => 'price'),
+			array('key' => 'harga',  'label' => 'HNA (harga jual)', 'type' => 'price', 'more' => TRUE),
 			array('key' => 'stok',   'label' => $stock, 'type' => 'stock_total'),
-			array('key' => 'min',    'label' => 'Batas min.', 'type' => 'number'),
+			array('key' => 'min',    'label' => 'Batas min.', 'type' => 'number', 'more' => TRUE),
 			array('key' => 'status', 'label' => 'Status', 'type' => 'status'),
 		);
 	}

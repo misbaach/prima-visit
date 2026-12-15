@@ -22,7 +22,7 @@ $chips = array('total' => 'Total catatan', 'valid' => 'Valid', 'invalid' => 'Inv
 </p>
 
 <section class="<?= UI_CARD ?>">
-	<form method="get" action="<?= site_url('absensi-pabrik') ?>" data-filter-form class="grid grid-cols-2 gap-2 border-b border-line-200 p-4 md:grid-cols-3 xl:grid-cols-5">
+	<form method="get" action="<?= site_url('absensi-pabrik') ?>" data-filter-form class="grid grid-cols-2 gap-2 border-b border-line-200 p-4 md:grid-cols-3 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]">
 		<input type="date" name="dari" value="<?= $f['dari'] ?>" data-filter-main class="<?= UI_FILTER ?>" aria-label="Dari tanggal">
 		<input type="date" name="sampai" value="<?= $f['sampai'] ?>" data-filter-main class="<?= UI_FILTER ?>" aria-label="Sampai tanggal">
 		<select name="validasi" class="<?= UI_FILTER ?>" aria-label="Validasi">
@@ -34,7 +34,7 @@ $chips = array('total' => 'Total catatan', 'valid' => 'Valid', 'invalid' => 'Inv
 			<option value="tertaut" <?= $f['tautan'] === 'tertaut' ? 'selected' : '' ?>>Sudah tertaut</option>
 			<option value="belum" <?= $f['tautan'] === 'belum' ? 'selected' : '' ?>>Belum tertaut</option>
 		</select>
-		<div class="col-span-2 flex flex-wrap gap-2 md:col-span-1" data-filter-actions>
+		<div class="col-span-2 flex flex-wrap gap-2 md:col-span-1 xl:flex-nowrap" data-filter-actions>
 			<?= filter_toggle() ?>
 			<a href="<?= site_url('absensi-pabrik') ?>" class="<?= UI_BTN ?> flex-1">Reset</a>
 			<button type="submit" class="<?= UI_BTN_PRIMARY ?> flex-1"><?= icon('filter', 'h-4 w-4') ?> Terapkan</button>
