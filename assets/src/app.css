@@ -151,11 +151,11 @@
 			clear: both;
 		}
 		/* Isi berupa blok/flex (angka + satuan + badge, bilah progres) ikut rata kanan & boleh turun baris */
-		table[data-cards] > tbody > tr > td:not([data-card]) > :is(div, p) {
+		table[data-cards] > tbody > tr > td:is(:not([data-card]), [data-card="more"]) > :is(div, p) {
 			margin-left: auto;
 		}
-		table[data-cards] > tbody > tr > td:not([data-card]) > .flex,
-		table[data-cards] > tbody > tr > td:not([data-card]) > .inline-flex {
+		table[data-cards] > tbody > tr > td:is(:not([data-card]), [data-card="more"]) > .flex,
+		table[data-cards] > tbody > tr > td:is(:not([data-card]), [data-card="more"]) > .inline-flex {
 			flex-wrap: wrap;
 			justify-content: flex-end;
 		}
@@ -224,12 +224,110 @@
 		table[data-cards] > tbody > tr > td[data-card="actions"]::after {
 			content: none;
 		}
+		/* Rincian (prioritas kolom): <th data-card="more"> = kolom sekunder, terlipat sampai tombol "Lihat rincian"
+		   (app.js, td[data-card="toggle"]) dibuka → kartu pendek, isi utama terbaca sekilas. Urutan kartu:
+		   judul · kolom utama · rincian · tombol rincian · aksi. Terlipat sejak halaman tampil (nth-child) → tanpa CLS. */
+		table[data-cards] > tbody > tr > td[data-card="more"] {
+			order: 1;
+		}
+		table[data-cards] > tbody > tr:not([data-card-open]) > td[data-card="more"],
+		table[data-cards]:has(> thead th:nth-child(1)[data-card="more"]) > tbody > tr:not([data-card-open]) > td:nth-child(1):not([colspan]),
+		table[data-cards]:has(> thead th:nth-child(2)[data-card="more"]) > tbody > tr:not([data-card-open]) > td:nth-child(2):not([colspan]),
+		table[data-cards]:has(> thead th:nth-child(3)[data-card="more"]) > tbody > tr:not([data-card-open]) > td:nth-child(3):not([colspan]),
+		table[data-cards]:has(> thead th:nth-child(4)[data-card="more"]) > tbody > tr:not([data-card-open]) > td:nth-child(4):not([colspan]),
+		table[data-cards]:has(> thead th:nth-child(5)[data-card="more"]) > tbody > tr:not([data-card-open]) > td:nth-child(5):not([colspan]),
+		table[data-cards]:has(> thead th:nth-child(6)[data-card="more"]) > tbody > tr:not([data-card-open]) > td:nth-child(6):not([colspan]),
+		table[data-cards]:has(> thead th:nth-child(7)[data-card="more"]) > tbody > tr:not([data-card-open]) > td:nth-child(7):not([colspan]),
+		table[data-cards]:has(> thead th:nth-child(8)[data-card="more"]) > tbody > tr:not([data-card-open]) > td:nth-child(8):not([colspan]),
+		table[data-cards]:has(> thead th:nth-child(9)[data-card="more"]) > tbody > tr:not([data-card-open]) > td:nth-child(9):not([colspan]),
+		table[data-cards]:has(> thead th:nth-child(10)[data-card="more"]) > tbody > tr:not([data-card-open]) > td:nth-child(10):not([colspan]) {
+			display: none;
+		}
+		table[data-cards] > tbody > tr > td[data-card="toggle"] {
+			order: 2;
+			display: flex;
+		}
+		table[data-cards] > tbody > tr > td[data-card="toggle"]::before,
+		table[data-cards] > tbody > tr > td[data-card="toggle"]::after {
+			content: none;
+		}
+		table[data-cards] > tbody > tr > td[data-card="actions"] {
+			order: 3;
+		}
+		[data-card-toggle] {
+			display: flex;
+			flex: 1 1 auto;
+			min-height: 2.75rem;
+			padding: 0 0.875rem;
+			align-items: center;
+			justify-content: center;
+			gap: 0.375rem;
+			border-radius: theme('borderRadius.md');
+			border: 1px dashed theme('colors.line.300');
+			font-size: 0.875rem;
+			font-weight: 500;
+			color: theme('colors.ink.700');
+			transition: background-color 150ms;
+		}
+		[data-card-toggle]:hover {
+			background-color: theme('colors.paper');
+		}
+		[data-card-toggle]::after {
+			content: "";
+			width: 0.5rem;
+			height: 0.5rem;
+			margin-top: -0.25rem;
+			border-right: 1.5px solid currentColor;
+			border-bottom: 1.5px solid currentColor;
+			transform: rotate(45deg);
+			transition: transform 150ms, margin 150ms;
+		}
+		[data-card-toggle][aria-expanded="true"]::after {
+			margin-top: 0.25rem;
+			transform: rotate(-135deg);
+		}
 		table[data-cards] > tbody > tr > td[colspan] {
 			display: block;
 			text-align: center;
 		}
 		table[data-cards] > tbody > tr > td:empty {
 			display: none;
+		}
+	}
+	/* HP: tombol aksi kartu selebar kartu — mudah dijangkau jempol */
+	@media (max-width: 767.98px) {
+		table[data-cards] > tbody > tr > td[data-card="actions"] > :is(a, button) {
+			flex: 1 1 auto;
+		}
+	}
+	/*
+	 * Desktop: tabel kartu lebih lebar dari wadahnya (layar 1280–1440, nama panjang) → digulir menyamping dengan kolom
+	 * pertama menempel dan tepi kanan memudar sebagai tanda masih ada kolom. Atribut wadah diisi app.js (tableEdges):
+	 * data-overflow (lebih lebar), data-more-left / data-more-right (masih ada isi di sisi itu).
+	 */
+	@media (min-width: 1280px) {
+		table[data-cards] > tbody > tr > td[data-card="toggle"],
+		[data-card-toggle] {
+			display: none;
+		}
+		[data-overflow] > table[data-cards] > tbody > tr {
+			background-color: theme('colors.white');
+		}
+		[data-overflow] > table[data-cards] > :is(thead, tbody) > tr > :first-child {
+			position: sticky;
+			left: 0;
+			z-index: 1;
+			background-color: inherit;
+		}
+		[data-overflow] > table[data-cards] > thead > tr > :first-child {
+			z-index: 11;
+			background-color: theme('colors.paper');
+		}
+		[data-more-left] > table[data-cards] > :is(thead, tbody) > tr > :first-child {
+			box-shadow: 1px 0 0 theme('colors.line.200'), 8px 0 8px -8px rgb(0 0 0 / 0.18);
+		}
+		[data-more-right] {
+			mask-image: linear-gradient(to left, transparent, #000 2.5rem);
 		}
 	}
 	/* Tablet: kartu dua kolom */
