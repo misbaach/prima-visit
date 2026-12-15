@@ -17,8 +17,8 @@ class City_entity extends Master_entity {
 	const COLUMNS = array(
 		array('key' => 'nama', 'label' => 'Nama kota', 'type' => 'title'),
 		array('key' => 'kode', 'label' => 'Kode', 'type' => 'code'),
-		array('key' => 'provinsi', 'label' => 'Provinsi', 'type' => 'text'),
-		array('key' => 'distributor', 'label' => 'Email distributor', 'type' => 'text'),
+		array('key' => 'provinsi', 'label' => 'Provinsi', 'type' => 'text', 'more' => TRUE),
+		array('key' => 'distributor', 'label' => 'Email distributor', 'type' => 'text', 'more' => TRUE),
 		array('key' => 'toko', 'label' => 'Toko', 'type' => 'number'),
 		array('key' => 'ba', 'label' => 'Beauty Advisor', 'type' => 'number'),
 	);

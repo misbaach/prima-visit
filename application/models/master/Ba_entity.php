@@ -18,9 +18,9 @@ class Ba_entity extends Regional_master_entity {
 
 	const COLUMNS = array(
 		array('key' => 'nama',      'label' => 'Nama', 'type' => 'person', 'sub' => 'email'),
-		array('key' => 'hp',        'label' => 'No. HP', 'type' => 'text'),
+		array('key' => 'hp',        'label' => 'No. HP', 'type' => 'text', 'more' => TRUE),
 		array('key' => 'kota',      'label' => 'Kota', 'type' => 'text'),
-		array('key' => 'toko',      'label' => 'Toko ditugaskan', 'type' => 'number'),
+		array('key' => 'toko',      'label' => 'Toko ditugaskan', 'type' => 'number', 'more' => TRUE),
 		array('key' => 'logbook',   'label' => 'LogBook bulan ini', 'type' => 'number'),
 		array('key' => 'status',    'label' => 'Status', 'type' => 'status'),
 	);

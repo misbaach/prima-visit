@@ -12,8 +12,8 @@ class Store_entity extends Regional_master_entity {
 	const TABLE      = 'stores';
 	const COLUMNS = array(
 		array('key' => 'nama',     'label' => 'Toko', 'type' => 'title', 'sub' => 'alamat'),
-		array('key' => 'kode',     'label' => 'Kode', 'type' => 'code'),
-		array('key' => 'retailer', 'label' => 'Retailer', 'type' => 'text'),
+		array('key' => 'kode',     'label' => 'Kode', 'type' => 'code', 'more' => TRUE),
+		array('key' => 'retailer', 'label' => 'Retailer', 'type' => 'text', 'more' => TRUE),
 		array('key' => 'kota',     'label' => 'Kota', 'type' => 'text'),
 		array('key' => 'ba',       'label' => 'BA bertugas', 'type' => 'text'),
 		array('key' => 'status',   'label' => 'Status', 'type' => 'status'),
