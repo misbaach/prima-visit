@@ -55,7 +55,7 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'pdc.sales',           'nama_fitur' => 'Lihat penjualan Primaderma Center',   'modul' => 'Primaderma Center'),   // Admin, Admin & Supervisor PDC (073)
 	array('kode_fitur' => 'pdc.export',          'nama_fitur' => 'Ekspor Excel penjualan Primaderma Center', 'modul' => 'Primaderma Center'),   // Admin & Admin PDC (073)
 	array('kode_fitur' => 'pdc.serve',           'nama_fitur' => 'Pelanggan Primaderma Center: profil, catatan & status kontak', 'modul' => 'Primaderma Center'),   // Admin & semua peran PDC (074)
-	array('kode_fitur' => 'pdc.settings',        'nama_fitur' => 'Kelola template pesan WhatsApp Primaderma Center', 'modul' => 'Primaderma Center'),   // Admin & Admin PDC (075)
+	array('kode_fitur' => 'pdc.settings',        'nama_fitur' => 'Kelola template pesan & aturan follow up WhatsApp Primaderma Center', 'modul' => 'Primaderma Center'),   // Admin & Admin PDC (075; aturan 076)
 );
 
 $config['role_permissions'] = array(
