@@ -70,7 +70,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- HP: nama grup disembunyikan, axe
   const hp = await login('bayu.tl@primaderma.id', { width: 390, height: 844 });
   await hp.goto(B + '/performa');
-  const ym = new Date().toISOString().slice(0, 7);
+  const ym = env.month();
   ok((await crumbs(hp)).join(' › ') === 'Beranda↗ › Performa BA' && await back(hp) === null, 'HP: nama grup menu disembunyikan; halaman menu tanpa Kembali');
   await hp.goto(B + `/performa/ba/10?periode=${ym}`);
   ok((await crumbs(hp)).join(' › ') === 'Beranda↗ › Performa BA↗ › Ayu Pratiwi' && /^performa\?periode=/.test(await back(hp)), 'HP: detail Performa BA → jejak + Kembali ke Performa periode yang sama');

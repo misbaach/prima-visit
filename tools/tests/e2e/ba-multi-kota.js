@@ -35,6 +35,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await admin.goto(B + '/pengguna');
   await admin.click(`[data-fill*='"email":"silvy.ba@primaderma.id"']`);
   await admin.waitForSelector('#user-modal:not(.hidden)');
+  await admin.waitForSelector('[data-kota-multi]:not(.hidden)', { timeout: 3000 }).catch(() => {});   // role diterapkan setelah modal terbuka
   ok(await admin.isVisible('[data-kota-multi]') && !(await admin.isVisible('[data-kota-field]')) && await admin.isVisible('[data-kota-help="ba"]')
     && await admin.isChecked(`[name="kota_ids[]"][value="${JOMBANG}"]`), 'Pengguna: BA memakai kotak centang kota (seperti TL), kota lama tercentang');
   let r = await api(admin, 'pengguna/simpan', Object.assign({ role: 'ba' }, silvy));

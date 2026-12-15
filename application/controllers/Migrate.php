@@ -308,7 +308,7 @@ class Migrate extends CI_Controller {
 		$testers = $this->db->select('s.id store_id, p.id produk_id, s.kota_id')->from('stores s')
 			->join('products p', "p.jenis = 'Tester' AND p.status_aktif = 1")->where('s.status_aktif', 1)
 			->order_by('s.id, p.id')->get()->result_array();
-		mt_srand(4242);
+		Dummy_data::seed('kondisi-tester');
 		$rows = array();
 		foreach ($testers as $i => $t){
 			$roll = mt_rand(0, 99);
@@ -324,7 +324,7 @@ class Migrate extends CI_Controller {
 	protected function _demo_permohonan($dd)
 	{
 		$this->load->library('signature');
-		mt_srand(crc32('permohonan-'.date('Y-m-d')));
+		Dummy_data::seed('permohonan');
 		$ttd = array();
 		foreach (array(1, 2, 4, 5, 7) as $uid){
 			$ttd[$uid] = $this->_demo_ttd($uid);

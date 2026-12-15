@@ -11,8 +11,8 @@ let failures = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failures++; };
 
 /** Tanggal WIB hari ini & awal bulan lalu (Y-m-d) — sama dengan date() PHP server (Asia/Jakarta) */
-const TODAY = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
-const PREV1 = (() => { const [y, m] = TODAY.split('-').map(Number); const d = new Date(Date.UTC(y, m - 2, 1)); return d.toISOString().slice(0, 10); })();
+const TODAY = env.today();
+const PREV1 = env.month(-1) + '-01';
 
 (async () => {
   const browser = await env.launch();

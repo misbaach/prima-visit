@@ -9,7 +9,7 @@ const sql = env.sql;
 let failures = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failures++; };
 
-const TODAY = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
+const TODAY = env.today();
 const d = n => new Date(Date.parse(TODAY + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 const FIX = path.join(__dirname, '..', 'fixtures', 'ufi');
 /** Folder API tiruan: store & employee dari fixtures/ufi, planning_store & visit_store dari argumen → env PF_UFI_API_BASE */

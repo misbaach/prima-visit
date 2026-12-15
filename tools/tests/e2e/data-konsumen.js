@@ -169,7 +169,7 @@ function expected() {
     'Konversi customer dilayani di baris BA = pernah membeli ÷ pernah dilayani');
   ok(/Konversi \d+(,\d)?% · (tetap|.*poin) vs bulan lalu/.test(await admin.textContent('[data-team-konversi]')) && /vs bulan lalu/.test(await admin.textContent('[data-team-konversi-dilayani]')),
     'Ringkasan tim: dua konversi (data konsumen & customer dilayani) + naik/turun dibanding bulan lalu');
-  const back2 = new Date(new Date().getFullYear(), new Date().getMonth() - 2, 1), ym2 = back2.getFullYear() + '-' + String(back2.getMonth() + 1).padStart(2, '0');
+  const ym2 = env.month(-2);
   await admin.goto(B + '/performa?periode=' + ym2);
   const [od] = served(silvy, `LAST_DAY('${ym2}-01')`);
   ok(+await admin.getAttribute(rowSel, 'data-v-dilayani') === od && od <= sd && /s\.d\. akhir/.test(await admin.textContent('main')),

@@ -58,7 +58,14 @@ bash tools/tests/run.sh e2e smoke security   # hanya suite tertentu
 | `PF_JUBELIO_BASE`, `PF_JUBELIO_LOCAL` | Selalu diatur `run.sh`: API Jubelio dibaca dari berkas tiruan di `.storage/jubelio/<path>.json` yang ditulis suite `pdc-jubelio.js`, akun dari berkas yang tidak ada — uji tidak pernah membaca `jubelio.local.php` atau memanggil Jubelio. |
 | `PF_UFI_API_BASE` | Selalu `file://…/fixtures/ufi/` di `run.sh`: sinkron data pabrik membaca berkas tiruan `<endpoint>.json`, tidak pernah memanggil API pabrik. Uji memakai folder lain lewat `env.ufiFixture('ufi-kosong')` dsb. |
 | `PF_EXPORT_STRICT` | Selalu `1` di `run.sh`: ekspor Excel gagal bila jumlah kolom suatu baris tidak sama dengan judulnya (`Exporter::_check_columns`). Di produksi tidak diset, sehingga ketidaksejajaran hanya dicatat ke log. |
+| `PF_DEMO_SEED` | Kosong = benih tetap `prima-field`: data demo/uji (`Dummy_data`, `migrate demo`) **sama setiap hari** — tanggal tetap relatif terhadap hari ini, tetapi pilihan acaknya (customer, barang, jumlah, permohonan, stok, kondisi tester) tidak berganti. Isi teks lain untuk sengaja mencoba data berbeda, mis. `PF_DEMO_SEED=coba-2 bash tools/tests/run.sh e2e` — uji yang gagal hanya dengan benih tertentu berarti bergantung pada kebetulan data. |
 
 ## Menambah suite
 
 Buat `e2e/<nama>.js` dengan pola yang sama (lihat `e2e/smoke.js`): `require('../lib/env')`, buka browser dengan `env.launch()` (mengikuti `PF_BROWSER`), cetak `PASS …` / `FAIL …` per cek, dan keluar dengan `process.exit(gagal ? 1 : 0)`. `run.sh e2e` otomatis menjalankannya.
+
+Tanggal di uji: pakai `env.today(n)` (Y-m-d WIB, `n` hari dari hari ini) dan `env.month(n)` (Y-m WIB), bukan
+`new Date().toISOString()` — itu UTC, sehingga uji yang dijalankan pukul 00.00–07.00 WIB menghitung tanggal (dan pada tanggal 1:
+bulan) yang berbeda dengan aplikasi. Di SQL cukup `CURDATE()` (MySQL lokal ber-WIB, sama dengan PHP).
+LogBook & pergerakan stok demo hari ini tidak pernah berjam di masa depan (dipotong ke jam data dibuat), jadi uji pagi dan sore
+melihat urutan & sisa stok yang sama; skenario kunjungan hari ini (check-in ±10.00) tetap jam tetap.

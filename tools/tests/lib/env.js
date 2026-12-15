@@ -49,6 +49,18 @@ const env = {
 env.sql = q => execFileSync(env.MYSQL, ['-u' + DB_USER, '-h127.0.0.1', DB, '-N', '-e', q],
   { stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, MYSQL_PWD: DB_PASS } }).toString().trim();
 
+/**
+ * Tanggal WIB (Y-m-d) `days` hari dari hari ini — sama dengan date() PHP server & CURDATE() (Asia/Jakarta), apa pun zona waktu
+ * komputer. Jangan pakai new Date().toISOString() (UTC): pukul 00.00–07.00 WIB tanggalnya masih kemarin.
+ */
+env.today = (days = 0) => new Date(Date.now() + 7 * 3600e3 + days * 86400e3).toISOString().slice(0, 10);
+
+/** Bulan WIB (Y-m) `months` bulan dari bulan ini (negatif = mundur) */
+env.month = (months = 0) => {
+  const [y, m] = env.today().split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 + months, 1)).toISOString().slice(0, 7);
+};
+
 /** Toko terakhir tempat BA mencatat LogBook = toko bawaan form BA (Visit_model::store_choice); email atau id BA */
 env.lastStore = ba => +env.sql(`SELECT v.store_id FROM visits v JOIN users u ON u.id = v.ba_id WHERE ${/@/.test(ba) ? `u.email = '${ba}'` : `u.id = ${+ba}`}
   ORDER BY v.tanggal DESC, v.id DESC LIMIT 1`);

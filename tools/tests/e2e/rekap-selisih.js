@@ -54,8 +54,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await rina.click('[data-recap-group="ba"]'); await rina.waitForLoadState('load');
   ok(await rina.locator('[data-recap-row]').count() === 2 && /Ayu Pratiwi[\s\S]*Kediri/i.test(await rina.textContent('[data-recap-row="10"]')), 'Per BA: Ayu & Keisha, dengan kota tugas');
   sql(`UPDATE stock_discrepancies SET dibuat_pada = DATE_SUB(dibuat_pada, INTERVAL 1 MONTH) WHERE store_id = ${SBY}`);
-  const lalu = new Date(); lalu.setDate(1); lalu.setMonth(lalu.getMonth() - 1);
-  const bulanLalu = lalu.getFullYear() + '-' + String(lalu.getMonth() + 1).padStart(2, '0');
+  const bulanLalu = env.month(-1);
   await rina.goto(B + '/stok/rekap-selisih?per=toko&bulan=' + bulanLalu);
   ok(await rina.locator('[data-recap-row]').count() === 1 && await rina.locator(`[data-recap-row="${SBY}"]`).count() === 1, 'Filter bulan: selisih bulan lalu hanya muncul di bulan lalu');
   await rina.goto(B + '/stok/rekap-selisih?per=toko&kota=1');

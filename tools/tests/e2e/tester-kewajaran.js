@@ -22,7 +22,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const bayu = await login('bayu.tl@primaderma.id');
   const sinta = await login('sinta.mr@primaderma.id');
   const STORE = env.lastStore(10);
-  const iso = d => new Date(Date.now() - d * 86400000).toISOString().slice(0, 10);
+  const iso = d => env.today(-d);
   // P: tester dengan riwayat di toko Ayu; Q: tester tanpa surat disetujui setahun terakhir (untuk pembanding buatan)
   const P = +sql('SELECT id FROM products WHERE jenis = "Tester" AND status_aktif = 1 ORDER BY id LIMIT 1');
   const Q = +sql(`SELECT p.id FROM products p WHERE p.jenis = 'Tester' AND p.status_aktif = 1 AND p.id <> ${P} AND NOT EXISTS (SELECT 1 FROM stock_request_items i JOIN stock_requests r ON r.id = i.request_id
