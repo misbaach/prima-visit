@@ -63,7 +63,7 @@ bila dibuka lewat alamat langsung.
 | Persetujuan WhatsApp & tanda *jangan dihubungi* (waktu & akun dicatat) | Ubah | Ubah | Ubah | Ubah |
 | **Tugas Hari Ini** (`/pdc/tugas`: follow up jatuh tempo, ulang tahun, pelanggan baru, perlu perhatian) — satu daftar tim | Lihat · lewati | Lihat · lewati | Lihat · lewati | Lihat · lewati |
 | **Follow up WhatsApp** (`/pdc/follow-up`: buat, buka WhatsApp, ubah status / batal — siapa & kapan dicatat) | Ubah (semua follow up tim) | Ubah (semua follow up tim) | Ubah (semua follow up tim) | Ubah (semua follow up tim) |
-| **Template WA** (`/pdc/template`: tambah, ubah, nonaktifkan; izin `pdc.settings`) | — (hanya memakai) | — (hanya memakai) | Ubah | Ubah |
+| **Template WA** (`/pdc/template`: template & aturan otomatis "N hari setelah belanja" — tambah, ubah, nonaktifkan; izin `pdc.settings`) | — (hanya memakai) | — (hanya memakai) | Ubah | Ubah |
 | Peringatan sinkron Jubelio bermasalah | Lihat (kartu merah) | Lihat (kartu merah) | Lihat (kartu merah + notifikasi) | Lihat (kartu merah + notifikasi) |
 | **Data Customer** (semua customer, retail & PDC) | **Lihat** | **Lihat** | **Lihat** | **Ubah** |
 | Toko PDC (nama, kode, kota, retailer) | — | — | — | Ubah |

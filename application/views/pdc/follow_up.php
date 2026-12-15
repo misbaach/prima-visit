@@ -1,7 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Follow up WhatsApp Primaderma Center (Pdc_follow_up, migrasi 075). Variabel: $f (tab, saya), $counts (per tab), $rows,
- * $total, $page_no, $pages, $per_page. Follow up dibuat dari profil pelanggan atau Tugas Hari Ini.
+ * $total, $page_no, $pages, $per_page, $recap (Pdc_followup_model::recap — 30 hari, migrasi 076). Follow up dibuat dari profil
+ * pelanggan atau Tugas Hari Ini.
  */
 $link = function (array $over) use ($f) {
 	$q = array_filter(array_merge(array('tab' => $f['tab'], 'saya' => $f['saya'] ? '1' : ''), $over), 'strlen');
@@ -10,6 +11,8 @@ $link = function (array $over) use ($f) {
 ?>
 
 <?= page_header('Follow up', 'Pesan WhatsApp ke pelanggan: buka WhatsApp, kirim sendiri, lalu tandai hasilnya. Satu daftar untuk seluruh tim.') ?>
+
+<?php if ((int) $recap['total']['terkirim']) $this->load->view('pdc/_follow_up_recap', array('recap' => $recap)); ?>
 
 <div class="mb-4 flex flex-wrap items-center gap-3">
 	<nav class="<?= UI_TABS ?>" aria-label="Status follow up" data-fu-tabs>

@@ -8,14 +8,16 @@ if ( ! function_exists('followup_button')){
 	/**
 	 * Tombol pembuka modal "Buat follow up" (views/pdc/_follow_up_modal.php, assets/js/pdc-follow-up.js).
 	 * @param array $c id, nama_customer, no_hp, wa_setuju_pada (opsional)
-	 * @param array $o sumber (manual | ulang_tahun | baru | perhatian), kunci, produk, terakhir (tanggal belanja terakhir), label, class
+	 * @param array $o sumber (manual | ulang_tahun | baru | perhatian | aturan), aturan_id & template (id template aturan),
+	 *                 kunci, produk, terakhir (tanggal belanja terakhir), label, class
 	 */
 	function followup_button(array $c, array $o = array())
 	{
-		$o += array('sumber' => 'manual', 'kunci' => '', 'produk' => '', 'terakhir' => NULL, 'label' => 'Follow up', 'class' => UI_BTN);
-		$fill = array('customer_id' => (int) $c['id'], 'sumber' => $o['sumber'], 'kunci' => (string) $o['kunci'],
-			'produk' => (string) $o['produk'], 'tanggal_rencana' => date('Y-m-d'));
-		$vars = array('nama' => Wa_message::panggilan($c['nama_customer']),
+		$o += array('sumber' => 'manual', 'aturan_id' => '', 'template' => '', 'kunci' => '', 'produk' => '', 'terakhir' => NULL,
+			'label' => 'Follow up', 'class' => UI_BTN);
+		$fill = array('customer_id' => (int) $c['id'], 'sumber' => $o['sumber'], 'aturan_id' => (string) $o['aturan_id'],
+			'kunci' => (string) $o['kunci'], 'produk' => (string) $o['produk'], 'tanggal_rencana' => date('Y-m-d'));
+		$vars = array('nama' => Wa_message::panggilan($c['nama_customer']), 'template' => (string) $o['template'],
 			'jenis' => $o['sumber'] === 'manual' ? 'pemakaian' : $o['sumber'],
 			'tanggal_belanja' => $o['terakhir'] ? tanggal_indo($o['terakhir'], 'short').' '.date('Y', strtotime($o['terakhir'])) : '');
 		$who = $c['nama_customer'].' · '.format_hp($c['no_hp']);

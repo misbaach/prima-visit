@@ -8,8 +8,10 @@ require_once APPPATH.'libraries/Wa_message.php';
  * Follow up WhatsApp Primaderma Center (/pdc/follow-up, migrasi 075, keputusan 15 Des 2026 —
  * docs/keputusan/2026-12-15-follow-up-wa-pdc.md). Satu daftar bersama tim PDC (filter "Milik saya"); izin pdc.serve.
  * BA membuka WhatsApp (wa.me, pesan terisi), menekan kirim sendiri, lalu menandai status. Persetujuan WA tidak wajib
- * (hanya peringatan); "jangan dihubungi" memblokir pembuatan & tanda terkirim.
+ * (hanya peringatan); "jangan dihubungi" memblokir pembuatan & tanda terkirim. Bagian 2 (migrasi 076): saat halaman dibuka,
+ * belanja PDC ≤ 14 hari setelah terkirim ditautkan (status membeli otomatis) dan rekap 30 hari ditampilkan.
  *
+ * @property Pdc_task_model     $pdc_task_model
  * @property Pdc_followup_model $pdc_followup_model
  * @property Customer_model     $customer_model
  * @property Pdc_customer_model $pdc_customer_model
@@ -22,7 +24,7 @@ class Pdc_follow_up extends MY_Controller {
 	{
 		parent::__construct();
 		$this->require_perm(self::PERM);
-		$this->load->model(array('pdc_followup_model', 'pdc_customer_model'));
+		$this->load->model(array('pdc_followup_model', 'pdc_customer_model', 'pdc_task_model'));
 		$this->load->helper('pdc');
 	}
 
@@ -32,14 +34,15 @@ class Pdc_follow_up extends MY_Controller {
 		$mine = $this->input->get('saya') === '1' ? (int) $this->user['id'] : 0;
 		$f    = array('tab' => isset(Pdc_followup_model::TABS[$tab]) ? $tab : 'jatuh_tempo', 'saya' => $mine);
 		$m    = $this->pdc_followup_model;
+		$m->attribute();
 		$total  = $m->search_count($f);
 		$paging = $this->paginate($total, Pdc_followup_model::PER_PAGE);
-		$this->render('pdc/follow_up', array('f' => $f, 'total' => $total, 'counts' => $m->tab_counts($mine),
+		$this->render('pdc/follow_up', array('f' => $f, 'total' => $total, 'counts' => $m->tab_counts($mine), 'recap' => $m->recap(),
 			'rows' => $m->search($f + array('offset' => $paging['offset']))) + $paging,
 			array('title' => 'Follow up WhatsApp', 'active' => 'pdc_follow_up'));
 	}
 
-	/** POST customer_id, sumber, kunci, template_id, produk, tanggal_rencana, pesan */
+	/** POST customer_id, sumber, aturan_id (sumber aturan), kunci, template_id, produk, tanggal_rencana, pesan */
 	public function simpan()
 	{
 		$this->require_post();
@@ -51,7 +54,9 @@ class Pdc_follow_up extends MY_Controller {
 		}
 		$post = $this->input->post(array('sumber', 'kunci', 'produk', 'pesan', 'tanggal_rencana'));
 		$template = (int) $this->input->post('template_id');
+		$rule = $post['sumber'] === 'aturan' ? (int) $this->input->post('aturan_id') : 0;
 		$this->pdc_followup_model->create(array('customer_id' => (int) $c['id'], 'template_id' => $template ?: NULL,
+			'aturan_id' => $rule ?: NULL,
 			'kunci' => $post['sumber'] === 'manual' ? '' : (string) $post['kunci'], 'produk' => trim((string) $post['produk']) ?: NULL,
 			'pesan' => trim($post['pesan'])) + $post, $this->user['id']);
 		$this->json_ok('Follow up direncanakan.', array('reload' => TRUE));
@@ -62,6 +67,7 @@ class Pdc_follow_up extends MY_Controller {
 		return array(
 			'customer_id'     => array('Pelanggan', 'required|is_natural_no_zero'),
 			'sumber'          => array('Sumber', 'required|in_list['.implode(',', array_keys(Pdc_followup_model::SOURCES)).']'),
+			'aturan_id'       => array('Aturan', 'callback__valid_rule'),
 			'kunci'           => array('Kunci tugas', 'regex_match[/^(\d{4}|\d{4}-\d{2}-\d{2})?$/]'),
 			'template_id'     => array('Template', 'callback__valid_template'),
 			'produk'          => array('Produk', 'trim|max_length[150]'),
@@ -74,6 +80,14 @@ class Pdc_follow_up extends MY_Controller {
 	{
 		if ((string) $id === '' || $this->pdc_followup_model->template($id)) return TRUE;
 		$this->form_validation->set_message('_valid_template', 'Template tidak ditemukan.');
+		return FALSE;
+	}
+
+	/** Sumber "aturan" wajib menunjuk aturan yang ada (boleh sudah dinonaktifkan setelah modal dibuka) */
+	public function _valid_rule($id)
+	{
+		if ($this->input->post('sumber') !== 'aturan' || $this->pdc_task_model->rule($id)) return TRUE;
+		$this->form_validation->set_message('_valid_rule', 'Aturan follow up tidak ditemukan. Muat ulang halaman.');
 		return FALSE;
 	}
 

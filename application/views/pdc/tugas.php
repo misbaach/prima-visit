@@ -1,7 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Tugas Hari Ini Primaderma Center (Pdc_tugas, migrasi 075). Variabel: $only (jenis yang dibuka penuh atau ''), $due & $due_total
- * (follow up jatuh tempo), $tasks (jenis => rows, total — Pdc_task_model), $fu_templates, $fu_ba (modal follow up)
+ * Tugas Hari Ini Primaderma Center (Pdc_tugas, migrasi 075 & 076). Variabel: $only (grup yang dibuka penuh atau ''), $due &
+ * $due_total (follow up jatuh tempo), $tasks (grup => rows, total, group [judul, keterangan, template_id] — Pdc_task_model;
+ * grup "aturan_<id>" = aturan N hari setelah belanja), $fu_templates, $fu_ba (modal follow up)
  */
 $days = function ($date) {
 	$d = (int) ((strtotime($date) - strtotime(date('Y-m-d'))) / 86400);
@@ -16,6 +17,7 @@ $info = function ($type, array $r) use ($days) {
 	return ($type === 'baru' ? 'Belanja pertama ' : 'Terakhir belanja ').$day.' · '.$days($r['tanggal']);
 };
 $empty = ! $due && ! array_filter(array_column($tasks, 'total'));
+$until = array('ulang_tahun' => ' sampai ulang tahun berikutnya', 'baru' => '');   // lainnya (aturan, perhatian): sampai belanja lagi
 ?>
 
 <?= page_header('Tugas Hari Ini', 'Siapa yang perlu dihubungi hari ini. Tugas yang sudah di-follow up atau dilewati tidak muncul lagi.') ?>
@@ -44,7 +46,8 @@ $empty = ! $due && ! array_filter(array_column($tasks, 'total'));
 	</section>
 	<?php endif; ?>
 
-	<?php foreach ($tasks as $type => $t): if ( ! $t['total']) continue; list($title, $hint) = Pdc_task_model::TYPES[$type]; ?>
+	<?php foreach ($tasks as $type => $t): if ( ! $t['total']) continue; list($title, $hint, $rule_tpl) = $t['group'];
+		$rule = strpos($type, 'aturan_') === 0 ? substr($type, 7) : ''; ?>
 	<section class="<?= UI_CARD ?><?= $only ? ' xl:col-span-2' : '' ?>" data-task-section="<?= $type ?>">
 		<div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line-200 px-5 py-4">
 			<div>
@@ -62,8 +65,9 @@ $empty = ! $due && ! array_filter(array_column($tasks, 'total'));
 						<?php if ( ! $r['wa_setuju_pada']): ?><p class="text-xs text-brand-peach-800">Belum tercatat setuju WhatsApp</p><?php endif; ?>
 					</div>
 					<div class="flex shrink-0 flex-wrap gap-2">
-						<?= followup_button($r, array('sumber' => $type, 'kunci' => $r['kunci'], 'produk' => (string) $r['produk'], 'terakhir' => $r['terakhir'])) ?>
-						<button type="button" class="<?= UI_BTN_TEXT ?> text-ink-600 hover:text-ink-900" data-confirm="Tugas ini tidak akan muncul lagi<?= array('ulang_tahun' => ' sampai ulang tahun berikutnya', 'perhatian' => ' sampai pelanggan belanja lagi', 'baru' => '')[$type] ?>."
+						<?= followup_button($r, array('sumber' => $rule ? 'aturan' : $type, 'aturan_id' => $rule, 'template' => (string) $rule_tpl,
+							'kunci' => $r['kunci'], 'produk' => (string) $r['produk'], 'terakhir' => $r['terakhir'])) ?>
+						<button type="button" class="<?= UI_BTN_TEXT ?> text-ink-600 hover:text-ink-900" data-confirm="Tugas ini tidak akan muncul lagi<?= isset($until[$type]) ? $until[$type] : ' sampai pelanggan belanja lagi' ?>."
 							data-confirm-title="Lewati tugas?" data-confirm-ok="Lewati" data-confirm-tone="primary" data-confirm-url="pdc/tugas/lewati"
 							data-confirm-data="<?= json_attr(array('customer_id' => $r['id'], 'jenis' => $type, 'kunci' => $r['kunci'])) ?>" data-task-skip>Lewati</button>
 					</div>

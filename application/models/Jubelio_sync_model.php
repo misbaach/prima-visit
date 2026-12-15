@@ -232,7 +232,7 @@ class Jubelio_sync_model extends MY_Model {
 	protected function _attempt()
 	{
 		try{
-			$text = $this->_sync();
+			$text = $this->_sync().$this->_attribute_followups();
 			$this->_finish('berhasil', $text);
 			return $text;
 		}
@@ -240,6 +240,14 @@ class Jubelio_sync_model extends MY_Model {
 			$this->_finish('gagal', $e->getMessage());
 			throw $e;
 		}
+	}
+
+	/** Atribusi follow up WA (migrasi 076): order baru bisa menjadi "membeli" untuk follow up yang terkirim ≤ 14 hari sebelumnya */
+	protected function _attribute_followups()
+	{
+		$this->load->model('pdc_followup_model');
+		$n = $this->pdc_followup_model->attribute();
+		return $n ? ' · '.$n.' follow up ditandai membeli' : '';
 	}
 
 	protected function _finish($status, $text)

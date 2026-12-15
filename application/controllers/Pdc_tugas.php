@@ -4,7 +4,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * Tugas Hari Ini Primaderma Center (/pdc/tugas, migrasi 075): follow up jatuh tempo + tugas otomatis (ulang tahun 7 hari,
- * sapa pelanggan baru, perlu perhatian 61–120 hari) untuk seluruh tim PDC. Tiap tugas: "Follow up" (modal pesan) atau
+ * sapa pelanggan baru, aturan "N hari setelah belanja" (migrasi 076), perlu perhatian 61–120 hari) untuk seluruh tim PDC.
+ * Tiap tugas: "Follow up" (modal pesan) atau
  * "Lewati" (tidak muncul lagi untuk kunci yang sama). Tiap bagian 5 teratas; ?bagian=<jenis> menampilkan semuanya.
  *
  * @property Pdc_followup_model $pdc_followup_model
@@ -25,13 +26,14 @@ class Pdc_tugas extends MY_Controller {
 
 	public function index()
 	{
-		$only = input_str($this->input->get('bagian'));
-		$only = isset(Pdc_task_model::TYPES[$only]) ? $only : '';
-		$tasks = array();
-		foreach (array_keys(Pdc_task_model::TYPES) as $type) {
+		$groups = $this->pdc_task_model->groups();
+		$only   = input_str($this->input->get('bagian'));
+		$only   = isset($groups[$only]) ? $only : '';
+		$tasks  = array();
+		foreach ($groups as $type => $g) {
 			if ($only && $only !== $type) continue;
 			$tasks[$type] = array('rows' => $this->pdc_task_model->of_type($type, $only ? NULL : Pdc_task_model::LIMIT),
-				'total' => $this->pdc_task_model->count_type($type));
+				'total' => $this->pdc_task_model->count_type($type), 'group' => $g);
 		}
 		$due = $only ? array() : $this->pdc_followup_model->due(self::DUE_LIMIT);
 		$this->render('pdc/tugas', array('only' => $only, 'tasks' => $tasks, 'due' => $due,
@@ -51,7 +53,7 @@ class Pdc_tugas extends MY_Controller {
 	{
 		$this->require_post();
 		$p = $this->input->post(array('customer_id', 'jenis', 'kunci'));
-		if ( ! isset(Pdc_task_model::TYPES[$p['jenis']]) || ! $this->pdc_task_model->exists($p['jenis'], $p['customer_id'], $p['kunci'])) {
+		if ( ! $this->pdc_task_model->valid($p['jenis']) || ! $this->pdc_task_model->exists($p['jenis'], $p['customer_id'], $p['kunci'])) {
 			return $this->json_error('Tugas ini sudah tidak ada. Muat ulang halaman.', array(), 409);
 		}
 		$this->pdc_task_model->skip($p['jenis'], $p['customer_id'], $p['kunci'], $this->user['id']);

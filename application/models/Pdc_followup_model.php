@@ -6,17 +6,21 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Follow up WhatsApp Primaderma Center (migrasi 075): satu daftar bersama tim PDC (keputusan 15 Des 2026), setiap status
  * dicatat di pdc_followup_log (siapa & kapan). Status: direncanakan → terkirim → dibalas → membeli | batal.
  * Pelanggan "jangan dihubungi" tidak bisa dibuatkan follow up dan tidak bisa ditandai terkirim.
+ * Bagian 2 (migrasi 076): atribusi — belanja PDC pertama ≤ 14 hari setelah ditandai terkirim dicatat (salesorder_id) dan follow up
+ * yang masih terbuka otomatis menjadi "membeli" (jejak tanpa akun); rekap 30 hari per template & per pengirim.
  */
 class Pdc_followup_model extends MY_Model {
 
 	const PER_PAGE = 20;
+	const ATTRIBUTION_DAYS = 14;
+	const RECAP_DAYS = 30;
 	const OPEN     = array('direncanakan', 'terkirim', 'dibalas');
 	const LABELS   = array('direncanakan' => 'Direncanakan', 'terkirim' => 'Terkirim', 'dibalas' => 'Dibalas', 'membeli' => 'Membeli',
 		'batal' => 'Batal');
 	const NEXT     = array('direncanakan' => array('terkirim', 'batal'), 'terkirim' => array('dibalas', 'membeli', 'batal'),
 		'dibalas' => array('membeli', 'batal'), 'membeli' => array(), 'batal' => array());
 	const SOURCES  = array('manual' => 'Manual', 'ulang_tahun' => 'Ulang tahun', 'baru' => 'Pelanggan baru',
-		'perhatian' => 'Perlu perhatian');
+		'perhatian' => 'Perlu perhatian', 'aturan' => 'Aturan otomatis');
 	/** kode tab => [label, keterangan] halaman Follow up */
 	const TABS = array(
 		'jatuh_tempo' => array('Jatuh tempo', 'Direncanakan hari ini atau sebelumnya'),
@@ -50,15 +54,66 @@ class Pdc_followup_model extends MY_Model {
 	{
 		$this->_transaction(function () use ($id, $status, $user_id) {
 			$now = date('Y-m-d H:i:s');
-			$this->db->where('id', (int) $id)->update('pdc_followups', array('status' => $status, 'diubah_pada' => $now));
+			$set = array('status' => $status, 'diubah_pada' => $now)
+				+ ($status === 'terkirim' ? array('terkirim_oleh' => (int) $user_id, 'terkirim_pada' => $now) : array());
+			$this->db->where('id', (int) $id)->update('pdc_followups', $set);
 			$this->_log($id, $status, $user_id, $now);
 		}, 'Gagal mengubah status follow up.');
 	}
 
+	/** $user_id NULL = otomatis (atribusi belanja) */
 	protected function _log($id, $status, $user_id, $now)
 	{
-		$this->db->insert('pdc_followup_log', array('followup_id' => (int) $id, 'status' => $status, 'oleh' => (int) $user_id,
-			'pada' => $now));
+		$this->db->insert('pdc_followup_log', array('followup_id' => (int) $id, 'status' => $status,
+			'oleh' => $user_id === NULL ? NULL : (int) $user_id, 'pada' => $now));
+	}
+
+	/**
+	 * Atribusi pembelian: follow up terkirim/dibalas/membeli tanpa order tertaut + belanja PDC pertama setelah waktu terkirim
+	 * (≤ ATTRIBUTION_DAYS hari) → salesorder_id; yang masih terbuka menjadi "membeli". Dipanggil setelah sinkron Jubelio & saat
+	 * halaman Follow up dibuka. @return int jumlah follow up yang berubah menjadi membeli
+	 */
+	public function attribute()
+	{
+		$rows = $this->db->query("SELECT f.id, f.status, (SELECT o.salesorder_id FROM jubelio_orders o WHERE o.customer_id = f.customer_id
+			AND o.tanggal > f.terkirim_pada AND o.tanggal <= f.terkirim_pada + INTERVAL ".self::ATTRIBUTION_DAYS." DAY
+			ORDER BY o.tanggal, o.salesorder_id LIMIT 1) so FROM pdc_followups f WHERE f.terkirim_pada IS NOT NULL
+			AND f.salesorder_id IS NULL AND f.status IN ('terkirim', 'dibalas', 'membeli') HAVING so IS NOT NULL")->result_array();
+		return array_sum(array_map(array($this, '_attribute_one'), $rows));
+	}
+
+	/** @return int 1 bila status berubah menjadi membeli (guard: status & order belum berubah sejak dibaca) */
+	protected function _attribute_one(array $r)
+	{
+		return $this->_transaction(function () use ($r) {
+			$now = date('Y-m-d H:i:s');
+			$buy = $r['status'] !== 'membeli';
+			$set = array('salesorder_id' => $r['so']) + ($buy ? array('status' => 'membeli', 'diubah_pada' => $now) : array());
+			$this->db->where(array('id' => (int) $r['id'], 'status' => $r['status']))->where('salesorder_id IS NULL', NULL, FALSE)
+				->update('pdc_followups', $set);
+			if ( ! $buy || ! $this->db->affected_rows()) return 0;
+			$this->_log($r['id'], 'membeli', NULL, $now);
+			return 1;
+		}, 'Gagal mencatat atribusi follow up.');
+	}
+
+	/** @return array total (terkirim, membeli, nilai) + per template & per pengirim — follow up terkirim RECAP_DAYS hari terakhir */
+	public function recap()
+	{
+		$by = function ($group, $label) {
+			return $this->_recap()->select($label.' nama', FALSE)->group_by($group)->order_by('terkirim DESC, nama')->get()->result_array();
+		};
+		return array('total' => $this->_recap()->get()->row_array(),
+			'template' => $by('t.id, t.nama', "COALESCE(t.nama, 'Tanpa template')"),
+			'ba' => $by('u.id, u.nama_lengkap', "COALESCE(u.nama_lengkap, 'Akun terhapus')"));
+	}
+
+	protected function _recap()
+	{
+		return $this->db->select("COUNT(*) terkirim, SUM(f.status = 'membeli') membeli, COALESCE(SUM(o.grand_total), 0) nilai", FALSE)
+			->from('pdc_followups f')->join('jubelio_orders o', 'o.salesorder_id = f.salesorder_id', 'left')
+			->join('pdc_wa_templates t', 't.id = f.template_id', 'left')->join('users u', 'u.id = f.terkirim_oleh', 'left')
+			->where('f.terkirim_pada >=', date('Y-m-d', strtotime('-'.(self::RECAP_DAYS - 1).' days')));
 	}
 
 	/** @param array $f tab (TABS), saya (user id atau 0), offset */
@@ -119,18 +174,21 @@ class Pdc_followup_model extends MY_Model {
 
 	protected function _select()
 	{
-		return $this->db->select('f.*, c.kode, c.nama_customer, c.no_hp, k.wa_setuju_pada, k.jangan_hubungi_pada, t.nama template')
+		return $this->db->select('f.*, c.kode, c.nama_customer, c.no_hp, k.wa_setuju_pada, k.jangan_hubungi_pada, t.nama template,
+			r.nama aturan, o.salesorder_no, o.tanggal belanja_pada, o.grand_total belanja_nilai')
 			->from('pdc_followups f')->join('customers c', 'c.id = f.customer_id')
 			->join('pdc_customer_contact k', 'k.customer_id = c.id', 'left')
-			->join('pdc_wa_templates t', 't.id = f.template_id', 'left');
+			->join('pdc_wa_templates t', 't.id = f.template_id', 'left')->join('pdc_followup_rules r', 'r.id = f.aturan_id', 'left')
+			->join('jubelio_orders o', 'o.salesorder_id = f.salesorder_id', 'left');
 	}
 
 	/** Tambah log[] (status, oleh, pada) ke setiap follow up */
 	protected function _with_log(array $rows)
 	{
 		if ( ! $rows) return array();
-		$log = $this->db->select('l.followup_id, l.status, l.pada, u.nama_lengkap oleh')->from('pdc_followup_log l')
-			->join('users u', 'u.id = l.oleh')->where_in('l.followup_id', array_column($rows, 'id'))->order_by('l.id')
+		$log = $this->db->select("l.followup_id, l.status, l.pada, IF(l.oleh IS NULL, 'otomatis', u.nama_lengkap) oleh", FALSE)
+			->from('pdc_followup_log l')->join('users u', 'u.id = l.oleh', 'left')
+			->where_in('l.followup_id', array_column($rows, 'id'))->order_by('l.id')
 			->get()->result_array();
 		$by = array();
 		foreach ($log as $l) $by[$l['followup_id']][] = $l;

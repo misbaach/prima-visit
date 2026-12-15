@@ -541,4 +541,16 @@ Keputusan 15 Des 2026 ([lembar keputusan](keputusan/2026-12-15-follow-up-wa-pdc.
 - **Jangan dihubungi:** follow up baru ditolak, follow up terbuka tanpa tombol WhatsApp & *Tandai terkirim* (hanya batal).
 - **Template** (`pdc_wa_templates`, 4 template awal): nama, *Dipakai untuk* (umum, tanya hasil pemakaian, ulang tahun, pelanggan
   baru, perlu perhatian), isi, aktif. Template nonaktif tidak bisa dipilih.
-- Menyusul: aturan otomatis "N hari setelah belanja" & atribusi pembelian ≤ 14 hari setelah pesan terkirim.
+- **Aturan otomatis** (bagian 2, migrasi 076, [lembar keputusan 16 Des](keputusan/2026-12-16-follow-up-otomatis-pdc.md);
+  tabel `pdc_followup_rules`, dikelola di halaman Template WA dengan izin `pdc.settings`): nama, *N hari setelah belanja*
+  (1–365), template (wajib aktif), aktif. Tiap aturan aktif = grup tugas sendiri di Tugas Hari Ini (antara *Sapa pelanggan
+  baru* dan *Perlu perhatian*): pelanggan yang belanja PDC **terakhirnya** N s.d. N+6 hari lalu; template aturan terpilih
+  otomatis di modal. Kunci = tanggal belanja terakhir — belanja lagi → hitungan mulai dari awal. Aturan awal: *Tanya hasil
+  pemakaian* 14 hari. Aturan tidak dihapus, hanya dinonaktifkan (grupnya hilang dari Tugas Hari Ini).
+- **Atribusi pembelian:** saat follow up ditandai *terkirim*, akun & waktunya disimpan (`terkirim_oleh`, `terkirim_pada`).
+  Belanja PDC pertama **setelah** waktu itu dan ≤ 14 hari sesudahnya ditautkan (`salesorder_id`); follow up yang masih
+  terkirim/dibalas otomatis menjadi *membeli* (jejak tanpa akun: "Membeli otomatis"), yang sudah ditandai membeli manual cukup
+  ditautkan. Berjalan setiap selesai sinkron Jubelio dan saat halaman Follow up dibuka. Follow up menampilkan *Belanja Rp… ·
+  tanggal · nomor order*.
+- **Rekap 30 hari** (atas halaman Follow up, tampil bila ada yang terkirim): terkirim, membeli, konversi, nilai belanja tertaut;
+  rincian per template & per pengirim (akun yang menandai terkirim).
