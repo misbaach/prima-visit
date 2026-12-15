@@ -514,3 +514,31 @@ Keputusan 15 Des 2026 ([lembar keputusan](keputusan/2026-12-15-pelanggan-pdc.md)
 - **Catatan** (`pdc_customer_notes`): bertanggal, penulis tercatat, maks. 500 karakter; dihapus penulisnya atau Admin / Admin PDC.
 - **Status kontak** (`pdc_customer_contact`): persetujuan WhatsApp & *jangan dihubungi*, masing-masing waktu + akun; *jangan
   dihubungi* didahulukan di daftar. Dipakai Follow up WA (Tahap 4).
+
+### Follow up WhatsApp & Tugas Hari Ini (migrasi 075)
+
+Keputusan 15 Des 2026 ([lembar keputusan](keputusan/2026-12-15-follow-up-wa-pdc.md)): menu **Tugas Hari Ini** (`/pdc/tugas`),
+**Follow up** (`/pdc/follow-up`) dan **Template WA** (`/pdc/template`) di unit Primaderma Center (`controllers/Pdc_tugas.php`,
+`Pdc_follow_up.php`, `Pdc_template.php`, `models/Pdc_followup_model.php`, `Pdc_task_model.php`, `libraries/Wa_message.php`).
+
+- **Siapa:** Tugas & Follow up — izin `pdc.serve` (Admin & semua peran PDC); satu daftar bersama tim, filter *Milik saya*.
+  Template — izin `pdc.settings` (Admin & Admin PDC).
+- **Buat follow up** (modal dari Tugas Hari Ini atau tombol *Follow up* di profil pelanggan): template (otomatis sesuai jenis
+  tugas; dari profil *Tanya hasil pemakaian*), tanggal rencana (hari ini s.d. setahun), produk (bawaan: barang terakhir dibeli),
+  pesan maks. 1.000 karakter yang masih bisa diubah. Variabel `{nama}`, `{produk}`, `{tanggal_belanja}`, `{nama_ba}`
+  (nama panggilan tanpa sapaan); variabel yang belum terisi ditolak saat simpan. Belum setuju WhatsApp → peringatan saja.
+- **Status:** direncanakan → terkirim → dibalas → membeli, atau batal selama belum selesai; tiap perubahan dicatat di
+  `pdc_followup_log` (akun & waktu). *Buka WhatsApp* = `wa.me/62…?text=` (nomor 08…/+62… dinormalkan; tanpa nomor valid tombol
+  tidak tampil). Aplikasi tidak mengirim pesan sendiri.
+- **Halaman Follow up:** tab *Jatuh tempo* (rencana ≤ hari ini, tanda *terlambat N hari*), *Terjadwal*, *Menunggu hasil*
+  (terkirim/dibalas), *Selesai* (membeli/batal), masing-masing dengan jumlahnya; 20 per halaman. Profil pelanggan punya tab
+  *Follow up*.
+- **Tugas Hari Ini:** follow up jatuh tempo (lencana menu = jumlahnya), *Ulang tahun* 7 hari ke depan, *Sapa pelanggan baru*
+  (belanja pertama ≤ 7 hari), *Perlu perhatian* (61–120 hari) — 5 per bagian, *Lihat semua* untuk sisanya. Tugas hilang setelah
+  dibuatkan follow up atau *Lewati* (`pdc_task_skips`), dicatat per kunci: tahun ulang tahun / tanggal belanja pertama / tanggal
+  belanja terakhir — jadi muncul lagi tahun depan atau setelah pelanggan belanja lagi. Pelanggan dengan follow up terbuka atau
+  *jangan dihubungi* tidak muncul.
+- **Jangan dihubungi:** follow up baru ditolak, follow up terbuka tanpa tombol WhatsApp & *Tandai terkirim* (hanya batal).
+- **Template** (`pdc_wa_templates`, 4 template awal): nama, *Dipakai untuk* (umum, tanya hasil pemakaian, ulang tahun, pelanggan
+  baru, perlu perhatian), isi, aktif. Template nonaktif tidak bisa dipilih.
+- Menyusul: aturan otomatis "N hari setelah belanja" & atribusi pembelian ≤ 14 hari setelah pesan terkirim.
