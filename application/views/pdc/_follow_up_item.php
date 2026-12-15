@@ -1,0 +1,53 @@
+<?php defined('BASEPATH') OR exit('No direct script access allowed');
+/**
+ * Satu follow up (migrasi 075) — dipakai Follow up, Tugas Hari Ini & tab Follow up di profil. Tombol status ditangani
+ * assets/js/pdc-follow-up.js ([data-fu-status]); Batal memakai dialog konfirmasi.
+ * Variabel: $fu (Pdc_followup_model::search / for_customer / due), $show_customer (tampilkan nama pelanggan)
+ */
+$open   = in_array($fu['status'], Pdc_followup_model::OPEN, TRUE);
+$late   = $fu['status'] === 'direncanakan' ? (int) ((strtotime(date('Y-m-d')) - strtotime($fu['tanggal_rencana'])) / 86400) : 0;
+$wa     = $open && ! $fu['jangan_hubungi_pada'] ? Wa_message::link($fu['no_hp'], $fu['pesan']) : NULL;
+$last   = end($fu['log']) ?: NULL;
+$first  = reset($fu['log']) ?: NULL;
+$labels = array('terkirim' => 'Tandai terkirim', 'dibalas' => 'Dibalas', 'membeli' => 'Membeli');
+?>
+<li class="px-5 py-4" data-fu-item="<?= $fu['id'] ?>" data-fu-state="<?= $fu['status'] ?>">
+	<div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+		<div class="min-w-0">
+			<?php if ($show_customer): ?>
+				<a href="<?= site_url('pdc/pelanggan/lihat/'.$fu['customer_id'].'?tab=followup') ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($fu['nama_customer']) ?></a>
+				<span class="text-xs text-ink-600"><?= format_hp($fu['no_hp']) ?></span>
+			<?php endif; ?>
+			<p class="text-sm text-ink-600">
+				<span class="font-medium text-ink-800">Rencana <?= tanggal_indo($fu['tanggal_rencana'], 'short') ?> <?= date('Y', strtotime($fu['tanggal_rencana'])) ?></span>
+				<?php if ($late > 0): ?><span class="font-semibold text-brand-pink-800" data-fu-late> · terlambat <?= angka($late) ?> hari</span><?php endif; ?>
+				<?php if ($fu['produk']): ?> · <?= html_escape($fu['produk']) ?><?php endif; ?>
+				<?php if ($fu['sumber'] !== 'manual'): ?> · <?= Pdc_followup_model::SOURCES[$fu['sumber']] ?><?php endif; ?>
+			</p>
+		</div>
+		<?= status_badge(Pdc_followup_model::LABELS[$fu['status']]) ?>
+	</div>
+	<p class="mt-2 whitespace-pre-line break-words rounded-md bg-paper px-3 py-2 text-sm text-ink-800" data-fu-message><?= html_escape($fu['pesan']) ?></p>
+	<?php if ($open && $fu['jangan_hubungi_pada']): ?>
+		<p class="mt-2 text-sm font-medium text-brand-pink-800" data-fu-blocked><?= icon('x-circle', 'inline h-4 w-4') ?> Pelanggan meminta tidak dihubungi — batalkan follow up ini.</p>
+	<?php elseif ($open && ! $fu['wa_setuju_pada']): ?>
+		<p class="mt-2 text-xs font-medium text-brand-peach-800" data-fu-no-consent>Belum tercatat setuju WhatsApp.</p>
+	<?php endif; ?>
+	<p class="mt-2 text-xs text-ink-600">
+		<?= $first ? 'Dibuat '.html_escape($first['oleh']).' · '.waktu_lalu($first['pada']) : '' ?>
+		<?= $last && $last !== $first ? ' · '.Pdc_followup_model::LABELS[$last['status']].' oleh '.html_escape($last['oleh']).' · '.waktu_lalu($last['pada']) : '' ?>
+	</p>
+	<?php if ($open): ?>
+	<div class="mt-3 flex flex-wrap gap-2">
+		<?php if ($wa): ?>
+			<a href="<?= html_escape($wa) ?>" target="_blank" rel="noopener" class="<?= UI_BTN_PRIMARY ?>" data-fu-wa><?= icon('chat', 'h-4 w-4') ?> Buka WhatsApp</a>
+		<?php endif; ?>
+		<?php foreach (Pdc_followup_model::NEXT[$fu['status']] as $to): if ($to === 'batal' || ($to === 'terkirim' && $fu['jangan_hubungi_pada'])) continue; ?>
+			<button type="button" class="<?= UI_BTN ?>" data-fu-status="<?= $to ?>" data-fu-url="pdc/follow-up/status/<?= $fu['id'] ?>"><?= $labels[$to] ?></button>
+		<?php endforeach; ?>
+		<button type="button" class="<?= UI_BTN_TEXT ?> text-ink-600 hover:text-red-700" data-confirm="Follow up ini dibatalkan dan tidak perlu dikirim lagi."
+			data-confirm-title="Batalkan follow up?" data-confirm-ok="Batalkan" data-confirm-url="pdc/follow-up/status/<?= $fu['id'] ?>"
+			data-confirm-data="<?= json_attr(array('status' => 'batal')) ?>" data-fu-cancel>Batal</button>
+	</div>
+	<?php endif; ?>
+</li>

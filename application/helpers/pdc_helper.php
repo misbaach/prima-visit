@@ -1,0 +1,27 @@
+<?php
+
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+require_once APPPATH.'libraries/Wa_message.php';
+
+if ( ! function_exists('followup_button')){
+	/**
+	 * Tombol pembuka modal "Buat follow up" (views/pdc/_follow_up_modal.php, assets/js/pdc-follow-up.js).
+	 * @param array $c id, nama_customer, no_hp, wa_setuju_pada (opsional)
+	 * @param array $o sumber (manual | ulang_tahun | baru | perhatian), kunci, produk, terakhir (tanggal belanja terakhir), label, class
+	 */
+	function followup_button(array $c, array $o = array())
+	{
+		$o += array('sumber' => 'manual', 'kunci' => '', 'produk' => '', 'terakhir' => NULL, 'label' => 'Follow up', 'class' => UI_BTN);
+		$fill = array('customer_id' => (int) $c['id'], 'sumber' => $o['sumber'], 'kunci' => (string) $o['kunci'],
+			'produk' => (string) $o['produk'], 'tanggal_rencana' => date('Y-m-d'));
+		$vars = array('nama' => Wa_message::panggilan($c['nama_customer']),
+			'jenis' => $o['sumber'] === 'manual' ? 'pemakaian' : $o['sumber'],
+			'tanggal_belanja' => $o['terakhir'] ? tanggal_indo($o['terakhir'], 'short').' '.date('Y', strtotime($o['terakhir'])) : '');
+		$who = $c['nama_customer'].' · '.format_hp($c['no_hp']);
+		return '<button type="button" class="'.$o['class'].'" data-modal-open="#followup-modal" data-fill="'.json_attr($fill)
+			.'" data-fu-vars="'.json_attr($vars).'" data-fu-customer="'.html_escape($who)
+			.'" data-fu-consent="'.(empty($c['wa_setuju_pada']) ? '0' : '1').'" data-fu-open="'.html_escape($o['sumber']).'">'
+			.icon('send', 'h-4 w-4').' '.html_escape($o['label']).'</button>';
+	}
+}

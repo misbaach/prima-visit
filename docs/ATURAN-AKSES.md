@@ -61,12 +61,15 @@ bila dibuka lewat alamat langsung.
 | **Pelanggan** (`/pdc/pelanggan`: segmen, profil 3 tab — ringkasan belanja, riwayat, Analisis Kulit) | Lihat | Lihat | Lihat | Lihat |
 | Catatan pelanggan PDC (tidak terlihat tim retail) | Tulis · hapus miliknya | Tulis · hapus miliknya | Tulis · hapus semua | Tulis · hapus semua |
 | Persetujuan WhatsApp & tanda *jangan dihubungi* (waktu & akun dicatat) | Ubah | Ubah | Ubah | Ubah |
+| **Tugas Hari Ini** (`/pdc/tugas`: follow up jatuh tempo, ulang tahun, pelanggan baru, perlu perhatian) — satu daftar tim | Lihat · lewati | Lihat · lewati | Lihat · lewati | Lihat · lewati |
+| **Follow up WhatsApp** (`/pdc/follow-up`: buat, buka WhatsApp, ubah status / batal — siapa & kapan dicatat) | Ubah (semua follow up tim) | Ubah (semua follow up tim) | Ubah (semua follow up tim) | Ubah (semua follow up tim) |
+| **Template WA** (`/pdc/template`: tambah, ubah, nonaktifkan; izin `pdc.settings`) | — (hanya memakai) | — (hanya memakai) | Ubah | Ubah |
 | Peringatan sinkron Jubelio bermasalah | Lihat (kartu merah) | Lihat (kartu merah) | Lihat (kartu merah + notifikasi) | Lihat (kartu merah + notifikasi) |
 | **Data Customer** (semua customer, retail & PDC) | **Lihat** | **Lihat** | **Lihat** | **Ubah** |
 | Toko PDC (nama, kode, kota, retailer) | — | — | — | Ubah |
 | Semua fitur lapangan (LogBook, stok, permohonan, laporan, target, toko lapangan, penugasan BA, kunjungan TL, jadwal pabrik) | — | — | — | (lihat §2) |
 
-Fitur PDC berikutnya (pelanggan PDC, follow up WhatsApp, kinerja per kasir/BA PDC, LineVu PDC) ditambahkan ke tabel ini per tahap —
+Fitur PDC berikutnya (aturan follow up otomatis, kinerja per kasir/BA PDC, LineVu PDC) ditambahkan ke tabel ini per tahap —
 lihat [RANCANGAN-PDC.md](RANCANGAN-PDC.md).
 
 ## 4. Data Customer — rinciannya

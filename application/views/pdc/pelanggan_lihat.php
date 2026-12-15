@@ -1,8 +1,9 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Profil pelanggan Primaderma Center (Pdc_pelanggan::lihat, migrasi 074). Variabel: $c (Customer_model::find), $tab, $sum
- * (Pdc_customer_model::summary). Tab ringkasan: $items, $contact, $notes, $user_id, $moderator. Tab riwayat: $orders, $page_no,
- * $pages, $per_page. Tab analisis: $analyses. Identitas hanya dibaca di sini (perbaikan oleh Admin di Data Customer).
+ * (Pdc_customer_model::summary), $contact, $items, $fu_templates & $fu_ba (modal follow up, migrasi 075). Tab ringkasan: $notes,
+ * $user_id, $moderator. Tab riwayat: $orders, $page_no, $pages, $per_page. Tab followup: $followups. Tab analisis: $analyses.
+ * Identitas hanya dibaca di sini (perbaikan oleh Admin di Data Customer).
  */
 $fact = function ($label, $value) {
 	return '<div class="flex justify-between gap-4 py-2 text-sm"><dt class="shrink-0 text-ink-600">'.$label.'</dt><dd class="min-w-0 text-right font-medium text-ink-900">'
@@ -26,6 +27,12 @@ $base = site_url('pdc/pelanggan/lihat/'.$c['id']);
 	</div>
 	<div class="flex shrink-0 flex-wrap items-center gap-2" data-pdc-profile-segment="<?= (string) $sum['segmen'] ?>">
 		<?= $sum['segmen'] ? status_badge(Rfm_segment::label($sum['segmen'])) : status_badge('Belum pernah') ?>
+		<?php if ($contact['jangan_hubungi_pada']): ?>
+			<span class="inline-flex items-center gap-1 text-sm font-semibold text-brand-pink-800" data-pdc-profile-dnc><?= icon('x-circle', 'h-4 w-4') ?> Jangan dihubungi</span>
+		<?php else: ?>
+			<?= followup_button($c + array('wa_setuju_pada' => $contact['wa_setuju_pada']), array('produk' => $items ? (string) $items[0]['nama'] : '',
+				'terakhir' => $sum['terakhir'], 'class' => UI_BTN_PRIMARY)) ?>
+		<?php endif; ?>
 		<a href="<?= site_url('customer/lihat/'.$c['id']) ?>" class="<?= UI_BTN ?>" title="Buku customer bersama: riwayat retail & PDC"><?= icon('user', 'h-4 w-4') ?> Data Customer</a>
 		<?= back_button() ?>
 	</div>
@@ -125,6 +132,21 @@ $base = site_url('pdc/pelanggan/lihat/'.$c['id']);
 	<?php endif; ?>
 </section>
 
+<?php elseif ($tab === 'followup'): ?>
+<section class="<?= UI_CARD ?>" data-pdc-profile-followups>
+	<div class="border-b border-line-200 px-5 py-4">
+		<h2 class="text-base font-semibold text-ink-900">Follow up WhatsApp</h2>
+		<p class="text-sm text-ink-600">Semua follow up pelanggan ini, terbaru di atas.</p>
+	</div>
+	<?php if ( ! $followups): ?>
+		<?= empty_state('Belum ada follow up', $contact['jangan_hubungi_pada'] ? 'Pelanggan meminta tidak dihubungi.' : 'Tekan "Follow up" di atas untuk menyiapkan pesan WhatsApp.', 'send') ?>
+	<?php else: ?>
+		<ul class="divide-y divide-line-100">
+			<?php foreach ($followups as $fu) $this->load->view('pdc/_follow_up_item', array('fu' => $fu, 'show_customer' => FALSE)); ?>
+		</ul>
+	<?php endif; ?>
+</section>
+
 <?php else: ?>
 <section class="<?= UI_CARD ?>" data-pdc-profile-analyses>
 	<div class="border-b border-line-200 px-5 py-4">
@@ -159,3 +181,6 @@ $base = site_url('pdc/pelanggan/lihat/'.$c['id']);
 	<?php endif; ?>
 </section>
 <?php endif; ?>
+
+<?php if ( ! $contact['jangan_hubungi_pada']) $this->load->view('pdc/_follow_up_modal'); ?>
+<?= page_script('pdc-follow-up') ?>
