@@ -134,7 +134,7 @@ $actions = $can_export
 			</thead>
 			<tbody class="divide-y divide-line-100">
 				<?php $rank = 0; foreach ($rows as $id => $r): $rank++; ?>
-					<tr class="hover:bg-paper" data-row data-v-nama="<?= html_escape($r['ba']['nama_lengkap']) ?>"
+					<tr class="align-top hover:bg-paper" data-row data-v-nama="<?= html_escape($r['ba']['nama_lengkap']) ?>"
 						data-v-konsumen="<?= $r['konsumen'] ?>" data-v-dilayani="<?= $r['dilayani'] ?>"
 						data-v-terjual="<?= $r['terjual'] ?>" data-v-penjualan="<?= round($r['penjualan']) ?>" data-v-konversi="<?= $r['konversi'] ?>"
 						data-v-target="<?= $r['target_score'] === NULL ? -1 : $r['target_score'] ?>">
@@ -175,13 +175,13 @@ $actions = $can_export
 			</tbody>
 		</table>
 	</div>
-	<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600">
+	<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600"><span class="block max-w-xl">
 		Data konsumen (bulan ini) = customer baru (pertama kali tercatat) + customer loyal (membeli untuk ke-2 kali atau lebih, dibanding seluruh riwayatnya), masing-masing 1× per bulan.
 		Customer dilayani = orang berbeda yang pernah dilayani BA sejak awal sampai akhir bulan yang dipilih (bulan berjalan = sepanjang waktu), dan berapa di antaranya pernah membeli.
 		Konversi konsumen = % data konsumen bulan ini yang membeli; konversi customer dilayani = % customer dilayani yang pernah membeli — naik/turun dibanding bulan sebelumnya.
 		Target = rata-rata pencapaian KPI yang punya target<?= $time['current'] ? '; garis tipis = posisi waktu berjalan ('.$time['pct'].'%)' : '' ?>.
 		Ditandai <?= icon('warning', 'inline h-3.5 w-3.5 text-brand-peach-600') ?> bila target tertinggal &gt; 20 poin dari waktu berjalan.
-	</p>
+	</span></p>
 	<?php endif; ?>
 </section>
 

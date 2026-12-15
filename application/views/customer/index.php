@@ -101,8 +101,8 @@ $actions = $can_export ? '<a href="'.site_url('customer/export').'?'.http_build_
 	<?php endif; ?>
 
 	<?php $this->load->view('partials/pagination', array('page_no' => $page_no, 'pages' => $pages, 'total' => $total, 'per_page' => Customer_model::PER_PAGE, 'base' => 'customer')); ?>
-	<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600">
+	<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600"><span class="block max-w-xl">
 		Baru = bergabung bulan ini · Aktif = datang (LogBook / analisis kulit) dalam <?= Customer_model::INACTIVE_DAYS ?> hari terakhir · Tidak aktif = lebih dari <?= Customer_model::INACTIVE_DAYS ?> hari tidak datang.
 		Asal bergabung dicatat sekali saat customer pertama tercatat dan tidak berubah. Filter kota/toko mencakup customer yang bergabung atau pernah datang ke sana.
-	</p>
+	</span></p>
 </section>

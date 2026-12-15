@@ -26,7 +26,7 @@ $fields = array(
 				<label for="<?= $id ?>" class="<?= UI_LABEL ?>"><?= $f['label'] ?></label>
 				<input id="<?= $id ?>" name="<?= $key ?>" type="text" inputmode="email" autocomplete="off" maxlength="500" class="<?= UI_INPUT ?>"
 					value="<?= html_escape($nilai[$key]) ?>" placeholder="<?= $f['placeholder'] ?>" aria-describedby="<?= $id ?>-help">
-				<p id="<?= $id ?>-help" class="mt-1 text-xs text-ink-600"><?= $f['help'] ?> Lebih dari satu: pisahkan dengan koma.</p>
+				<p id="<?= $id ?>-help" class="mt-1 max-w-xl text-xs text-ink-600"><?= $f['help'] ?> Lebih dari satu: pisahkan dengan koma.</p>
 				<?php if ($c && $c['diperbarui_pada']): ?>
 					<p class="mt-1 text-xs text-ink-500">Diubah <?= html_escape($c['nama_lengkap'] ?: 'Admin') ?> · <?= tanggal_indo(substr($c['diperbarui_pada'], 0, 10), 'short') ?> <?= substr($c['diperbarui_pada'], 11, 5) ?></p>
 				<?php endif; ?>
@@ -94,7 +94,7 @@ $fields = array(
 			</li>
 		<?php endforeach; ?>
 	</ul>
-	<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600">Toko & akun karyawan mengikuti sistem pabrik (nama, kota toko, alamat, peran, status aktif); retailer toko serta kota tugas BA/TL tetap diatur di Prima Field. Akun baru dibuat dengan kata sandi acak — bagikan lewat Pengguna → Reset sandi. Berjalan otomatis setiap jam lewat Cron cPanel — lihat panduan operasional.</p>
+	<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600"><span class="block max-w-xl">Toko & akun karyawan mengikuti sistem pabrik (nama, kota toko, alamat, peran, status aktif); retailer toko serta kota tugas BA/TL tetap diatur di Prima Field. Akun baru dibuat dengan kata sandi acak — bagikan lewat Pengguna → Reset sandi. Berjalan otomatis setiap jam lewat Cron cPanel — lihat panduan operasional.</span></p>
 </section>
 
 <!-- Tugas harian (Cron::harian): tutup kunjungan TL yang lupa check-out & cek stok -->

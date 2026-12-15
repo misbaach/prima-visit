@@ -36,7 +36,7 @@ $where = function ($s) {   // kartu: nama toko, kota, alamat (tanpa retailer); a
 	<form class="<?= UI_CARD ?>" action="<?= site_url('toko-hari-ini/pilih') ?>" data-ajax-form novalidate data-today-form>
 		<fieldset class="p-5" data-field>
 			<legend class="<?= UI_LABEL ?>">Toko tempatmu bertugas <span class="text-red-600">*</span></legend>
-			<p class="<?= UI_HELP ?>">Dipakai otomatis di LogBook, Stok, Permohonan, Analisis Kulit &amp; Kunjungan. Berlaku sampai hari ini berakhir — bisa diganti kapan saja.</p>
+			<p class="<?= UI_HELP ?> max-w-xl">Dipakai otomatis di LogBook, Stok, Permohonan, Analisis Kulit &amp; Kunjungan. Berlaku sampai hari ini berakhir — bisa diganti kapan saja.</p>
 			<?php if ($many): ?>
 				<label for="today-store" class="sr-only">Toko</label>
 				<select id="today-store" name="store_id" required class="<?= UI_INPUT ?>" data-combobox data-placeholder="Cari nama toko atau kota…">
