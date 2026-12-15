@@ -2,7 +2,14 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+/**
+ * Data demo & uji (`php index.php migrate demo`, tools/tests/run.sh). Tanggal relatif terhadap hari ini, tetapi pilihan
+ * acaknya TETAP (benih tidak bergantung tanggal): isi data uji sama setiap hari, jadi hasil uji bisa diulang. Env
+ * PF_DEMO_SEED mengganti benih untuk sengaja mencoba data lain (uji ketahanan — tools/tests/README.md).
+ */
 class Dummy_data {
+
+	const SEED = 'prima-field';
 
 	protected $built = FALSE;
 	public $users = array();
@@ -22,6 +29,12 @@ class Dummy_data {
 	public function __construct()
 	{
 		$this->_static();
+	}
+
+	/** Mulai urutan acak bagian data $part (mt_rand); sama setiap hari kecuali PF_DEMO_SEED diisi */
+	public static function seed($part)
+	{
+		mt_srand(crc32((getenv('PF_DEMO_SEED') ?: self::SEED).'|'.$part));
 	}
 
 	protected function _static()
@@ -129,7 +142,7 @@ class Dummy_data {
 		}
 		$this->built = TRUE;
 
-		mt_srand(crc32(date('Y-m-d')));
+		self::seed('kunjungan');
 		$today = date('Y-m-d');
 
 		for ($d = -35; $d <= 35; $d++){
@@ -251,6 +264,7 @@ class Dummy_data {
 			for ($i = 0; $i < $n; $i++){
 				$cust  = $this->customers[mt_rand(1, count($this->customers))];
 				$t     = $start + (int) (($end - $start) * ($i + 0.5) / $n);
+				if ($age === 0) $t = min($t, time() - 120 * ($n - $i));   // tak pernah di masa depan: uji pagi = uji sore
 				$items = array();
 
 				if (mt_rand(0, 9) < 7){
@@ -333,7 +347,7 @@ class Dummy_data {
 	 */
 	public function store_stock_seed()
 	{
-		mt_srand(crc32('stok-toko'));
+		self::seed('stok-toko');
 		$fixed = array(
 			'1-35' => 4, '1-36' => 12, '1-37' => 20, '1-38' => 0, '1-39' => 30, '1-40' => 25,
 			'1-23' => 2, '1-24' => 1, '1-25' => 0, '1-1' => 50, '1-2' => 18, '1-3' => 40, '1-4' => 30, '1-5' => 25, '1-6' => 22,
