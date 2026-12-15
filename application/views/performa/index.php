@@ -11,6 +11,10 @@ $pct_badge = function ($p) {
 	$cls = $p >= 100 ? 'text-brand-mint-800 font-semibold' : 'text-ink-600';
 	return '<span class="text-xs tabular '.$cls.'">'.$p.'%</span>';
 };
+$konversi_line = function ($attr, $now, $before) {   // baris "Konversi x% · ▲ y poin vs bulan lalu" di ubin ringkasan tim
+	return '<span '.$attr.'>Konversi <b class="font-semibold text-ink-900 tabular">'.angka($now, 1).'%</b> · '
+		.trend_poin($now, $before).' vs bulan lalu</span>';
+};
 $attention = array_filter($rows, function ($r) { return $r['issues']; });
 $served_when = $time['current'] ? 'sepanjang waktu' : 's.d. akhir '.tanggal_indo($periode, 'bulan');   // Customer dilayani kumulatif sampai akhir bulan dipilih
 
@@ -50,28 +54,15 @@ $actions = $can_export
 </div>
 
 <section class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-	<div class="<?= UI_CARD ?> p-4">
-		<p class="text-sm text-ink-600">Customer dilayani <span class="text-xs">(<?= $served_when ?>)</span></p>
-		<p class="mt-1 text-2xl font-semibold text-ink-900" data-team-dilayani><?= angka($team['dilayani']) ?></p>
-		<p class="mt-1 text-xs text-ink-600"><?= angka($team['pembeli']) ?> pernah membeli · <?= $team['ba'] ?> BA aktif</p>
-		<p class="mt-1 text-xs text-ink-600" data-team-konversi-dilayani>Konversi <b class="font-semibold text-ink-900 tabular"><?= angka($team['konversi_dilayani'], 1) ?>%</b> · <?= trend_poin($team['konversi_dilayani'], $prev['konversi_dilayani']) ?> vs bulan lalu</p>
-	</div>
-	<div class="<?= UI_CARD ?> p-4">
-		<p class="text-sm text-ink-600">Data konsumen</p>
-		<p class="mt-1 text-2xl font-semibold text-ink-900"><?= angka($team['konsumen']) ?></p>
-		<p class="mt-1 text-xs text-ink-600"><?= angka($team['konsumen_baru']) ?> baru · <?= angka($team['konsumen_loyal']) ?> loyal (beli ≥ 2×)</p>
-		<p class="mt-1 text-xs text-ink-600" data-team-konversi>Konversi <b class="font-semibold text-ink-900 tabular"><?= angka($team['konversi'], 1) ?>%</b> · <?= trend_poin($team['konversi'], $prev['konversi']) ?> vs bulan lalu</p>
-	</div>
-	<div class="<?= UI_CARD ?> p-4">
-		<p class="text-sm text-ink-600">Nilai penjualan</p>
-		<p class="mt-1 text-2xl font-semibold text-ink-900"><?= rupiah_singkat($team['penjualan']) ?></p>
-		<p class="mt-1 text-xs text-ink-600"><?= angka($team['terjual']) ?> unit terjual</p>
-	</div>
-	<div class="<?= UI_CARD ?> p-4">
-		<p class="text-sm text-ink-600">Target tercapai</p>
-		<p class="mt-1 text-2xl font-semibold text-ink-900"><?= $team['tercapai'] ?> <span class="text-sm font-normal text-ink-500">/ <?= $team['bertarget'] ?> BA</span></p>
-		<p class="mt-1 text-xs text-ink-600"><?= $team['ba'] - $team['bertarget'] ?> BA belum punya target</p>
-	</div>
+	<?= stat_tile('', angka($team['dilayani']), array('label_html' => 'Customer dilayani <span class="text-xs">('.$served_when.')</span>',
+		'value_attr' => 'data-team-dilayani', 'sub' => array(angka($team['pembeli']).' pernah membeli · '.$team['ba'].' BA aktif',
+		$konversi_line('data-team-konversi-dilayani', $team['konversi_dilayani'], $prev['konversi_dilayani'])))) ?>
+	<?= stat_tile('Data konsumen', angka($team['konsumen']), array('sub' => array(
+		angka($team['konsumen_baru']).' baru · '.angka($team['konsumen_loyal']).' loyal (beli ≥ 2×)',
+		$konversi_line('data-team-konversi', $team['konversi'], $prev['konversi'])))) ?>
+	<?= stat_tile('Nilai penjualan', rupiah_singkat($team['penjualan']), array('sub' => angka($team['terjual']).' unit terjual')) ?>
+	<?= stat_tile('Target tercapai', $team['tercapai'], array('unit' => '/ '.$team['bertarget'].' BA',
+		'sub' => ($team['ba'] - $team['bertarget']).' BA belum punya target')) ?>
 </section>
 
 <?php if ($attention): ?>
