@@ -25,12 +25,9 @@ $actions = $can_export ? '<a href="'.site_url('customer/export').'?'.http_build_
 <!-- Ringkasan status (sekaligus filter) -->
 <nav class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Filter status customer">
 	<?php foreach ($cards as $key => $card): $active = $f['status'] === $key; ?>
-		<a href="<?= $link(array('status' => $key)) ?>" class="<?= UI_CARD ?> block p-4 transition-colors hover:border-line-500 <?= $active ? 'ring-2 ring-accent ring-offset-1' : '' ?>"
-			<?= $active ? 'aria-current="true"' : '' ?> data-status-card="<?= $key ?: 'semua' ?>">
-			<p class="text-sm text-ink-600"><?= $card[0] ?></p>
-			<p class="mt-1 text-2xl font-semibold tabular text-ink-900"><?= angka($card[1]) ?></p>
-			<p class="mt-1 text-xs text-ink-600"><?= $card[2] ?></p>
-		</a>
+		<?= stat_tile($card[0], angka($card[1]), array('href' => $link(array('status' => $key)), 'sub' => $card[2],
+			'class' => 'transition-colors hover:border-line-500 '.($active ? 'ring-2 ring-accent ring-offset-1' : ''),
+			'attr' => ($active ? 'aria-current="true" ' : '').'data-status-card="'.($key ?: 'semua').'"')) ?>
 	<?php endforeach; ?>
 </nav>
 

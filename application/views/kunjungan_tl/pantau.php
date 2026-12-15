@@ -37,10 +37,11 @@ $filter_link = function (array $extra) use ($f) { return site_url('kunjungan-tl/
 </section>
 
 <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Kunjungan</p><p class="mt-1 text-2xl font-semibold text-ink-900"><?= $stats['total'] ?></p></div>
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Toko dikunjungi</p><p class="mt-1 text-2xl font-semibold text-ink-900"><?= $stats['toko'] ?></p></div>
-	<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600">Rata-rata durasi</p><p class="mt-1 text-2xl font-semibold text-ink-900"><?= $menit($stats['avg']) ?></p></div>
-	<div class="<?= UI_CARD ?> p-4"><p class="flex items-center gap-1.5 text-sm text-ink-600"><?= icon('refresh', 'h-4 w-4 text-brand-peach-600') ?> Lupa check-out</p><p class="mt-1 text-2xl font-semibold text-ink-900"><?= $stats['auto'] ?></p></div>
+	<?= stat_tile('Kunjungan', $stats['total']) ?>
+	<?= stat_tile('Toko dikunjungi', $stats['toko']) ?>
+	<?= stat_tile('Rata-rata durasi', $menit($stats['avg'])) ?>
+	<?= stat_tile('', $stats['auto'], array('label_html' => '<span class="inline-flex items-center gap-1.5">'
+		.icon('refresh', 'h-4 w-4 text-brand-peach-600').' Lupa check-out</span>')) ?>
 </div>
 
 <section class="<?= UI_CARD ?>">

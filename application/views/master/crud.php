@@ -68,7 +68,7 @@ $render_cell = function ($col, $row) use ($cfg) {
 <?php if ($cfg['stats']): ?>
 <div class="mb-6 grid gap-4 <?= count($cfg['stats']) === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3' ?>">
 	<?php foreach ($cfg['stats'] as $s): ?>
-		<div class="<?= UI_CARD ?> p-4"><p class="text-sm text-ink-600"><?= html_escape($s['label']) ?></p><p class="mt-1 text-2xl font-semibold text-ink-900"><?= $s['value'] ?></p></div>
+		<?= stat_tile($s['label'], $s['value']) ?>
 	<?php endforeach; ?>
 </div>
 <?php endif; ?>
