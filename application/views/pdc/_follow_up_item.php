@@ -2,7 +2,8 @@
 /**
  * Satu follow up (migrasi 075) — dipakai Follow up, Tugas Hari Ini & tab Follow up di profil. Tombol status ditangani
  * assets/js/pdc-follow-up.js ([data-fu-status]); Batal memakai dialog konfirmasi.
- * Variabel: $fu (Pdc_followup_model::search / for_customer / due), $show_customer (tampilkan nama pelanggan)
+ * Variabel: $fu (Pdc_followup_model::search / for_customer / due), $show_customer (tampilkan nama pelanggan).
+ * Migrasi 076: sumber aturan menampilkan nama aturannya; belanja yang tertaut (atribusi ≤ 14 hari) tampil di bawah pesan.
  */
 $open   = in_array($fu['status'], Pdc_followup_model::OPEN, TRUE);
 $late   = $fu['status'] === 'direncanakan' ? (int) ((strtotime(date('Y-m-d')) - strtotime($fu['tanggal_rencana'])) / 86400) : 0;
@@ -10,6 +11,8 @@ $wa     = $open && ! $fu['jangan_hubungi_pada'] ? Wa_message::link($fu['no_hp'],
 $last   = end($fu['log']) ?: NULL;
 $first  = reset($fu['log']) ?: NULL;
 $labels = array('terkirim' => 'Tandai terkirim', 'dibalas' => 'Dibalas', 'membeli' => 'Membeli');
+$source = $fu['sumber'] === 'aturan' && $fu['aturan'] ? 'Aturan: '.$fu['aturan'] : Pdc_followup_model::SOURCES[$fu['sumber']];
+$who    = function (array $l) { return $l['oleh'] === 'otomatis' ? ' otomatis' : ' oleh '.html_escape($l['oleh']); };
 ?>
 <li class="px-5 py-4" data-fu-item="<?= $fu['id'] ?>" data-fu-state="<?= $fu['status'] ?>">
 	<div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
@@ -22,12 +25,17 @@ $labels = array('terkirim' => 'Tandai terkirim', 'dibalas' => 'Dibalas', 'membel
 				<span class="font-medium text-ink-800">Rencana <?= tanggal_indo($fu['tanggal_rencana'], 'short') ?> <?= date('Y', strtotime($fu['tanggal_rencana'])) ?></span>
 				<?php if ($late > 0): ?><span class="font-semibold text-brand-pink-800" data-fu-late> · terlambat <?= angka($late) ?> hari</span><?php endif; ?>
 				<?php if ($fu['produk']): ?> · <?= html_escape($fu['produk']) ?><?php endif; ?>
-				<?php if ($fu['sumber'] !== 'manual'): ?> · <?= Pdc_followup_model::SOURCES[$fu['sumber']] ?><?php endif; ?>
+				<?php if ($fu['sumber'] !== 'manual'): ?> · <?= html_escape($source) ?><?php endif; ?>
 			</p>
 		</div>
 		<?= status_badge(Pdc_followup_model::LABELS[$fu['status']]) ?>
 	</div>
 	<p class="mt-2 whitespace-pre-line break-words rounded-md bg-paper px-3 py-2 text-sm text-ink-800" data-fu-message><?= html_escape($fu['pesan']) ?></p>
+	<?php if ($fu['salesorder_id'] && $fu['belanja_pada']): ?>
+		<p class="mt-2 flex items-center gap-1.5 text-sm font-medium text-brand-mint-800" data-fu-order>
+			<?= icon('check-circle', 'h-4 w-4 shrink-0') ?> Belanja <?= rupiah($fu['belanja_nilai']) ?> · <?= tanggal_indo($fu['belanja_pada'], 'short') ?>
+			<?= $fu['salesorder_no'] !== '' ? ' · '.html_escape($fu['salesorder_no']) : '' ?></p>
+	<?php endif; ?>
 	<?php if ($open && $fu['jangan_hubungi_pada']): ?>
 		<p class="mt-2 text-sm font-medium text-brand-pink-800" data-fu-blocked><?= icon('x-circle', 'inline h-4 w-4') ?> Pelanggan meminta tidak dihubungi — batalkan follow up ini.</p>
 	<?php elseif ($open && ! $fu['wa_setuju_pada']): ?>
@@ -35,7 +43,7 @@ $labels = array('terkirim' => 'Tandai terkirim', 'dibalas' => 'Dibalas', 'membel
 	<?php endif; ?>
 	<p class="mt-2 text-xs text-ink-600">
 		<?= $first ? 'Dibuat '.html_escape($first['oleh']).' · '.waktu_lalu($first['pada']) : '' ?>
-		<?= $last && $last !== $first ? ' · '.Pdc_followup_model::LABELS[$last['status']].' oleh '.html_escape($last['oleh']).' · '.waktu_lalu($last['pada']) : '' ?>
+		<?= $last && $last !== $first ? ' · '.Pdc_followup_model::LABELS[$last['status']].$who($last).' · '.waktu_lalu($last['pada']) : '' ?>
 	</p>
 	<?php if ($open): ?>
 	<div class="mt-3 flex flex-wrap gap-2">
