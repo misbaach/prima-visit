@@ -86,6 +86,20 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await desk.evaluate(() => getComputedStyle(document.querySelector('main tr[data-row] td')).verticalAlign === 'top'),
     'Desktop Performa: sel peringkat rata atas — angka bertingkat sejajar antar-kolom');
 
+  // Ubin KPI (stat_tile): angka selalu tabular, subteks berjarak sama di semua halaman
+  const tiles = [];
+  for (const url of ['/performa', '/laporan/penjualan', '/laporan/kiriman', '/penugasan-ba', '/stok/rekap-selisih', '/target', '/customer']) {
+    await desk.goto(B + url);
+    tiles.push(await desk.evaluate(u => [...document.querySelectorAll('main [data-stat-tile]')].map(t => {
+      const [, val, ...sub] = t.children;
+      const bad = !getComputedStyle(val).fontVariantNumeric.includes('tabular-nums')
+        || sub.some(s => s.tagName === 'P' && getComputedStyle(s).marginTop !== '4px');
+      return bad ? u + ' "' + t.innerText.trim().replace(/\s+/g, ' ').slice(0, 30) + '"' : '';
+    }).concat(document.querySelectorAll('main [data-stat-tile]').length ? [] : [u + ': tanpa ubin']), url));
+  }
+  const badTiles = tiles.flat().filter(Boolean);
+  ok(badTiles.length === 0, 'Ubin KPI di 7 halaman: angka tabular & jarak subteks seragam' + (badTiles.length ? ' — ' + badTiles.join(' | ') : ''));
+
   // ---------------------------------------------------------------- HP 390: urutan seksi tetap
   const phone = await login('rina.admin@primaderma.id', { width: 390, height: 844 }, { hasTouch: true, isMobile: true });
   await phone.goto(B + '/dashboard');
