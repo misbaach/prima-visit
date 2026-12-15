@@ -110,10 +110,10 @@ $filter_link = function (array $extra) use ($f) { return site_url('kunjungan-tl/
 					<th scope="col" data-card="title" class="<?= UI_TH ?>">Tanggal</th>
 					<th scope="col" class="<?= UI_TH ?>">Team Leader</th>
 					<th scope="col" class="<?= UI_TH ?>">Toko</th>
-					<th scope="col" class="<?= UI_TH ?>">Waktu</th>
-					<th scope="col" class="<?= UI_TH ?>">Durasi</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?>">Waktu</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?>">Durasi</th>
 					<th scope="col" class="<?= UI_TH ?>">Hasil</th>
-					<th scope="col" class="<?= UI_TH ?>">Catatan</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?>">Catatan</th>
 					<th scope="col" class="<?= UI_TH ?>">Status</th>
 					<th scope="col" data-card="actions" class="<?= UI_TH ?>"><span class="sr-only">Aksi</span></th>
 				</tr>

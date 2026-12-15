@@ -124,10 +124,10 @@ $actions = $can_export
 					<th scope="col" class="<?= UI_TH ?>" data-card-label="Peringkat">#</th>
 					<th scope="col" data-card="title" class="<?= UI_TH ?> cursor-pointer select-none hover:text-ink-700" data-sort="nama" data-sort-type="text">Beauty Advisor</th>
 					<th scope="col" class="<?= UI_TH ?> cursor-pointer select-none text-right hover:text-ink-700" data-sort="konsumen">Data<br>konsumen</th>
-					<th scope="col" class="<?= UI_TH ?> cursor-pointer select-none text-right hover:text-ink-700" data-sort="dilayani">Customer<br>dilayani</th>
-					<th scope="col" class="<?= UI_TH ?> cursor-pointer select-none text-right hover:text-ink-700" data-sort="terjual">Unit<br>terjual</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?> cursor-pointer select-none text-right hover:text-ink-700" data-sort="dilayani">Customer<br>dilayani</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?> cursor-pointer select-none text-right hover:text-ink-700" data-sort="terjual">Unit<br>terjual</th>
 					<th scope="col" class="<?= UI_TH ?> cursor-pointer select-none text-right hover:text-ink-700" data-sort="penjualan">Nilai<br>penjualan</th>
-					<th scope="col" class="<?= UI_TH ?> cursor-pointer select-none text-right hover:text-ink-700" data-sort="konversi">Konversi<br>konsumen</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?> cursor-pointer select-none text-right hover:text-ink-700" data-sort="konversi">Konversi<br>konsumen</th>
 					<th scope="col" class="<?= UI_TH ?> cursor-pointer select-none hover:text-ink-700" data-sort="target">Target</th>
 					<th scope="col" data-card="actions" class="<?= UI_TH ?>"><span class="sr-only">Detail</span></th>
 				</tr>

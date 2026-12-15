@@ -33,11 +33,11 @@ $actions = $can_import ? '<a href="'.site_url('analisis-kulit/tambah').'" class=
 				<tr>
 					<th scope="col" data-card="title" class="<?= UI_TH ?>">Customer</th>
 					<th scope="col" class="<?= UI_TH ?>">Pemeriksaan terakhir</th>
-						<th scope="col" class="<?= UI_TH ?> text-right">Jumlah cek</th>
+						<th scope="col" data-card="more" class="<?= UI_TH ?> text-right">Jumlah cek</th>
 					<th scope="col" class="<?= UI_TH ?> text-right">Usia kulit</th>
 					<th scope="col" class="<?= UI_TH ?>">Tipe kulit</th>
-					<th scope="col" class="<?= UI_TH ?>">Toko</th>
-					<th scope="col" class="<?= UI_TH ?>">Diinput oleh</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?>">Toko</th>
+					<th scope="col" data-card="more" class="<?= UI_TH ?>">Diinput oleh</th>
 					<th scope="col" data-card="actions" class="<?= UI_TH ?>"><span class="sr-only">Aksi</span></th>
 				</tr>
 			</thead>
