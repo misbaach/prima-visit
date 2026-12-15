@@ -36,8 +36,11 @@ $config['groups'] = array(
 	),
 	'Primaderma Center' => array(
 		array('key' => 'pdc',         'label' => 'Beranda',            'short' => 'Beranda',    'icon' => 'home',     'url' => 'pdc'),   // toko, tim & Jubelio (068/069)
+		array('key' => 'pdc_tugas',     'label' => 'Tugas Hari Ini',   'short' => 'Tugas',      'icon' => 'check-circle', 'url' => 'pdc/tugas', 'perm' => 'pdc.serve', 'badge' => 'pdc_followup_due'),   // 075
 		array('key' => 'pdc_pelanggan', 'label' => 'Pelanggan',        'short' => 'Pelanggan',  'icon' => 'users',    'url' => 'pdc/pelanggan', 'perm' => 'pdc.serve'),   // profil & segmen (074)
+		array('key' => 'pdc_follow_up', 'label' => 'Follow up',        'short' => 'Follow up',  'icon' => 'send',     'url' => 'pdc/follow-up', 'perm' => 'pdc.serve'),   // WhatsApp (075)
 		array('key' => 'pdc_penjualan', 'label' => 'Penjualan',        'short' => 'Penjualan',  'icon' => 'chart',    'url' => 'pdc/penjualan', 'perm' => 'pdc.sales'),   // POS Jubelio (073)
+		array('key' => 'pdc_template',  'label' => 'Template WA',      'short' => 'Template',   'icon' => 'chat',     'url' => 'pdc/template', 'perm' => 'pdc.settings'),   // 075
 	),
 	'Data Bersama' => array(
 		array('key' => 'customer',    'label' => 'Data Customer',      'short' => 'Customer',   'icon' => 'user',     'url' => 'customer',          'perm' => 'customer.view'),   // buku bersama (071)

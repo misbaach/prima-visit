@@ -11,19 +11,22 @@ require_once APPPATH.'libraries/Rfm_segment.php';
  * Admin (customer.edit) di Data Customer. Catatan dihapus penulisnya, atau Admin / Admin PDC.
  *
  * @property Pdc_customer_model $pdc_customer_model
+ * @property Pdc_followup_model $pdc_followup_model
  * @property Customer_model     $customer_model
  */
 class Pdc_pelanggan extends MY_Controller {
 
 	const PERM = 'pdc.serve';
-	const TABS = array('ringkasan' => 'Ringkasan', 'riwayat' => 'Riwayat belanja', 'analisis' => 'Analisis Kulit');
+	const TABS = array('ringkasan' => 'Ringkasan', 'riwayat' => 'Riwayat belanja', 'followup' => 'Follow up',
+		'analisis' => 'Analisis Kulit');
 	const NOTE_MODERATORS = array(Role::ADMIN, Role::ADMIN_PDC);
 
 	public function __construct()
 	{
 		parent::__construct();
 		$this->require_perm(self::PERM);
-		$this->load->model('pdc_customer_model');
+		$this->load->model(array('pdc_customer_model', 'pdc_followup_model'));
+		$this->load->helper('pdc');
 	}
 
 	public function index()
@@ -44,7 +47,10 @@ class Pdc_pelanggan extends MY_Controller {
 		if ( ! $c) show_404();
 		$tab  = input_str($this->input->get('tab'));
 		$tab  = isset(self::TABS[$tab]) ? $tab : 'ringkasan';
-		$data = array('c' => $c, 'tab' => $tab, 'sum' => $this->pdc_customer_model->summary($c['id'])) + $this->_tab_data($c['id'], $tab);
+		$m    = $this->pdc_customer_model;
+		$data = array('c' => $c, 'tab' => $tab, 'sum' => $m->summary($c['id']), 'contact' => $m->contact($c['id']),
+			'items' => $m->top_items($c['id']), 'fu_templates' => $this->pdc_followup_model->templates(TRUE),
+			'fu_ba' => Wa_message::panggilan($this->user['nama_lengkap'])) + $this->_tab_data($c['id'], $tab);
 		$this->render('pdc/pelanggan_lihat', $data, array('title' => $c['nama_customer'], 'active' => 'pdc_pelanggan',
 			'breadcrumbs' => array('Pelanggan' => 'pdc/pelanggan', $c['kode'] => NULL)));
 	}
@@ -54,9 +60,10 @@ class Pdc_pelanggan extends MY_Controller {
 	{
 		$m = $this->pdc_customer_model;
 		if ($tab === 'analisis') return array('analyses' => $m->analyses($id));
+		if ($tab === 'followup') return array('followups' => $this->pdc_followup_model->for_customer($id));
 		if ($tab === 'ringkasan') {
-			return array('items' => $m->top_items($id), 'contact' => $m->contact($id), 'notes' => $m->notes($id),
-				'user_id' => (int) $this->user['id'], 'moderator' => in_array($this->user['role'], self::NOTE_MODERATORS, TRUE));
+			return array('notes' => $m->notes($id), 'user_id' => (int) $this->user['id'],
+				'moderator' => in_array($this->user['role'], self::NOTE_MODERATORS, TRUE));
 		}
 		$paging = $this->paginate((int) $m->summary($id)['transaksi'], Pdc_customer_model::ORDERS_PAGE);
 		return array('orders' => $m->orders($id, $paging['offset'])) + $paging;

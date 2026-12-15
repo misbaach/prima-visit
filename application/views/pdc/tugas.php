@@ -1,0 +1,78 @@
+<?php defined('BASEPATH') OR exit('No direct script access allowed');
+/**
+ * Tugas Hari Ini Primaderma Center (Pdc_tugas, migrasi 075). Variabel: $only (jenis yang dibuka penuh atau ''), $due & $due_total
+ * (follow up jatuh tempo), $tasks (jenis => rows, total — Pdc_task_model), $fu_templates, $fu_ba (modal follow up)
+ */
+$days = function ($date) {
+	$d = (int) ((strtotime($date) - strtotime(date('Y-m-d'))) / 86400);
+	return $d === 0 ? 'hari ini' : ($d === 1 ? 'besok' : ($d > 0 ? $d.' hari lagi' : ($d === -1 ? 'kemarin' : angka(-$d).' hari lalu')));
+};
+$info = function ($type, array $r) use ($days) {
+	$day = tanggal_indo($r['tanggal'], 'short');
+	if ($type === 'ulang_tahun') {
+		$age = (int) substr($r['tanggal'], 0, 4) - (int) substr($r['tanggal_lahir'], 0, 4);
+		return 'Ulang tahun '.$day.' ('.$days($r['tanggal']).') · '.$age.' tahun';
+	}
+	return ($type === 'baru' ? 'Belanja pertama ' : 'Terakhir belanja ').$day.' · '.$days($r['tanggal']);
+};
+$empty = ! $due && ! array_filter(array_column($tasks, 'total'));
+?>
+
+<?= page_header('Tugas Hari Ini', 'Siapa yang perlu dihubungi hari ini. Tugas yang sudah di-follow up atau dilewati tidak muncul lagi.') ?>
+
+<?php if ($only): ?>
+	<p class="mb-4"><a href="<?= site_url('pdc/tugas') ?>" class="<?= UI_LINK ?>"><?= icon('arrow-left', 'h-4 w-4') ?> Semua tugas</a></p>
+<?php endif; ?>
+
+<?php if ($empty): ?>
+	<section class="<?= UI_CARD ?>"><?= empty_state('Tidak ada tugas hari ini', 'Follow up yang direncanakan & pengingat pelanggan akan muncul di sini.', 'check-circle') ?></section>
+<?php endif; ?>
+
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-2 xl:items-start">
+	<?php if ($due): ?>
+	<section class="<?= UI_CARD ?> xl:col-span-2" data-task-section="follow_up">
+		<div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line-200 px-5 py-4">
+			<div>
+				<h2 class="text-base font-semibold text-ink-900">Follow up jatuh tempo <span class="text-sm font-normal tabular text-ink-600">(<?= angka($due_total) ?>)</span></h2>
+				<p class="text-sm text-ink-600">Direncanakan hari ini atau terlambat — buka WhatsApp, kirim, lalu tandai terkirim.</p>
+			</div>
+			<?php if ($due_total > count($due)): ?><a href="<?= site_url('pdc/follow-up') ?>" class="<?= UI_LINK ?>">Lihat semua <?= icon('arrow-right', 'h-4 w-4') ?></a><?php endif; ?>
+		</div>
+		<ul class="divide-y divide-line-100">
+			<?php foreach ($due as $fu) $this->load->view('pdc/_follow_up_item', array('fu' => $fu, 'show_customer' => TRUE)); ?>
+		</ul>
+	</section>
+	<?php endif; ?>
+
+	<?php foreach ($tasks as $type => $t): if ( ! $t['total']) continue; list($title, $hint) = Pdc_task_model::TYPES[$type]; ?>
+	<section class="<?= UI_CARD ?><?= $only ? ' xl:col-span-2' : '' ?>" data-task-section="<?= $type ?>">
+		<div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line-200 px-5 py-4">
+			<div>
+				<h2 class="text-base font-semibold text-ink-900"><?= $title ?> <span class="text-sm font-normal tabular text-ink-600" data-task-total>(<?= angka($t['total']) ?>)</span></h2>
+				<p class="text-sm text-ink-600"><?= $hint ?></p>
+			</div>
+			<?php if ($t['total'] > count($t['rows'])): ?><a href="<?= site_url('pdc/tugas?bagian='.$type) ?>" class="<?= UI_LINK ?>" data-task-more>Lihat semua <?= icon('arrow-right', 'h-4 w-4') ?></a><?php endif; ?>
+		</div>
+		<ul class="divide-y divide-line-100">
+			<?php foreach ($t['rows'] as $r): ?>
+				<li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3" data-task="<?= $type ?>" data-task-customer="<?= $r['id'] ?>">
+					<div class="min-w-0">
+						<a href="<?= site_url('pdc/pelanggan/lihat/'.$r['id']) ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($r['nama_customer']) ?></a>
+						<p class="text-sm text-ink-600"><?= $info($type, $r) ?></p>
+						<?php if ( ! $r['wa_setuju_pada']): ?><p class="text-xs text-brand-peach-800">Belum tercatat setuju WhatsApp</p><?php endif; ?>
+					</div>
+					<div class="flex shrink-0 flex-wrap gap-2">
+						<?= followup_button($r, array('sumber' => $type, 'kunci' => $r['kunci'], 'produk' => (string) $r['produk'], 'terakhir' => $r['terakhir'])) ?>
+						<button type="button" class="<?= UI_BTN_TEXT ?> text-ink-600 hover:text-ink-900" data-confirm="Tugas ini tidak akan muncul lagi<?= array('ulang_tahun' => ' sampai ulang tahun berikutnya', 'perhatian' => ' sampai pelanggan belanja lagi', 'baru' => '')[$type] ?>."
+							data-confirm-title="Lewati tugas?" data-confirm-ok="Lewati" data-confirm-tone="primary" data-confirm-url="pdc/tugas/lewati"
+							data-confirm-data="<?= json_attr(array('customer_id' => $r['id'], 'jenis' => $type, 'kunci' => $r['kunci'])) ?>" data-task-skip>Lewati</button>
+					</div>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+	</section>
+	<?php endforeach; ?>
+</div>
+
+<?php $this->load->view('pdc/_follow_up_modal'); ?>
+<?= page_script('pdc-follow-up') ?>
