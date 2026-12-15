@@ -321,7 +321,7 @@ class Customer_model extends MY_Model {
 		if ( ! empty($f['dari'])) $this->db->where('c.bergabung_pada >=', $f['dari']);
 		if ( ! empty($f['sampai'])) $this->db->where('c.bergabung_pada <=', $f['sampai']);
 		$this->_filter_status(isset($f['status']) ? $f['status'] : '');
-		return isset($f['q']) && $f['q'] !== '' ? $this->_filter_keyword($f['q']) : $this->db;
+		return isset($f['q']) && $f['q'] !== '' ? $this->filter_keyword($f['q']) : $this->db;
 	}
 
 	/** Toko / kota: customer yang bergabung di sana ATAU pernah datang ke sana (customer_toko) */
@@ -349,8 +349,11 @@ class Customer_model extends MY_Model {
 		if ($status === 'tidak_aktif') $this->db->where('c.bergabung_pada <', $month)->where('c.terakhir_datang <', self::active_since());
 	}
 
-	/** Kode lengkap → cari pasti; nomor HP lengkap → awalan nomor (keduanya lewat indeks unik); selain itu nama/kode/HP mengandung kata */
-	protected function _filter_keyword($q)
+	/**
+	 * Kode lengkap → cari pasti; nomor HP lengkap → awalan nomor (keduanya lewat indeks unik); selain itu nama/kode/HP mengandung kata.
+	 * Dipakai juga Pdc_customer_model (alias tabel customers = c).
+	 */
+	public function filter_keyword($q)
 	{
 		$hp = normalize_hp($q);
 		if (preg_match('/^[A-Za-z0-9]+-[A-Za-z0-9]+-\d{6}$/', $q)) return $this->db->where('c.kode', strtoupper($q));
