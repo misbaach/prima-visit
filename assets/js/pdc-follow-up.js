@@ -33,7 +33,10 @@ document.addEventListener('DOMContentLoaded', function () {
 		vars.nama_ba = form.dataset.fuBa;
 		form.querySelector('[data-fu-customer-label]').textContent = t.dataset.fuCustomer || '';
 		form.querySelector('[data-fu-consent-warning]').classList.toggle('hidden', t.dataset.fuConsent === '1');
-		var pick = Array.prototype.filter.call(tpl.options, function (o) { return o.dataset.jenis === vars.jenis; })[0] || tpl.options[1] || tpl.options[0];
+		// Template aturan otomatis (migrasi 076) dipilih langsung; selain itu template sejenis tugas
+		var pick = Array.prototype.filter.call(tpl.options, function (o) {
+			return vars.template ? o.value === vars.template : o.dataset.jenis === vars.jenis;
+		})[0] || tpl.options[1] || tpl.options[0];
 		tpl.value = pick.value;
 		edited = false;
 		refresh();

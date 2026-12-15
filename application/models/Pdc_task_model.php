@@ -7,18 +7,22 @@ require_once APPPATH.'models/Pdc_customer_model.php';
 require_once APPPATH.'models/Pdc_followup_model.php';
 
 /**
- * Tugas otomatis Tugas Hari Ini Primaderma Center (migrasi 075), dihitung langsung dari data (tidak disimpan):
+ * Tugas otomatis Tugas Hari Ini Primaderma Center (migrasi 075 & 076), dihitung langsung dari data (tidak disimpan):
  * - ulang_tahun: pelanggan PDC berulang tahun 0–6 hari lagi (kunci = tahun ulang tahun berikutnya)
  * - baru: belanja PDC pertama dalam 7 hari terakhir (kunci = tanggal belanja pertama)
+ * - aturan_<id>: aturan "N hari setelah belanja" (pdc_followup_rules) — belanja terakhir N s.d. N+6 hari lalu
+ *   (kunci = tanggal belanja terakhir); template aturan terpilih otomatis
  * - perhatian: belanja terakhir 61–120 hari lalu, segmen Perlu perhatian (kunci = tanggal belanja terakhir)
  * Tidak tampil bila: jangan dihubungi, masih ada follow up terbuka untuk pelanggan itu, sudah di-follow up atau dilewati
  * untuk kunci yang sama. Kunci berganti (tahun depan / belanja baru) → tugas bisa muncul lagi.
+ * Grup = kunci di TYPES atau "aturan_<id>"; disimpan sebagai sumber/jenis + aturan_id (0 / NULL untuk tugas bawaan).
  */
 class Pdc_task_model extends MY_Model {
 
 	const LIMIT = 5;
 	const BIRTHDAY_DAYS = 7;
 	const NEW_DAYS = 7;
+	const RULE_DAYS = 7;
 	const NEXT_BIRTHDAY = "DATE_ADD(c.tanggal_lahir, INTERVAL (YEAR(CURDATE()) - YEAR(c.tanggal_lahir)
 		+ (DATE_FORMAT(c.tanggal_lahir, '%m%d') < DATE_FORMAT(CURDATE(), '%m%d'))) YEAR)";
 	/** jenis => [judul, keterangan] */
@@ -27,6 +31,57 @@ class Pdc_task_model extends MY_Model {
 		'baru'        => array('Sapa pelanggan baru', 'Belanja pertama dalam 7 hari terakhir'),
 		'perhatian'   => array('Perlu perhatian', 'Tidak belanja 61–120 hari — ajak kembali sebelum hilang'),
 	);
+
+	/** @var array|NULL aturan aktif per id (cache per permintaan) */
+	protected $active = NULL;
+
+	/** @return array grup => [judul, keterangan, template_id] — urut waktu: ulang tahun, baru, aturan (hari naik), perhatian */
+	public function groups()
+	{
+		$groups = array_map(function ($t) { return array($t[0], $t[1], NULL); }, self::TYPES);
+		$rules  = array();
+		foreach ($this->active_rules() as $r) {
+			$rules['aturan_'.$r['id']] = array($r['nama'], 'Belanja terakhir '.$r['hari'].'–'.($r['hari'] + self::RULE_DAYS - 1)
+				.' hari lalu', $r['template_id']);
+		}
+		$perhatian = array_pop($groups);
+		return $groups + $rules + array('perhatian' => $perhatian);
+	}
+
+	public function valid($group)
+	{
+		return $this->_parse($group) !== NULL;
+	}
+
+	/** @return array aturan aktif per id, urut hari */
+	public function active_rules()
+	{
+		if ($this->active === NULL) {
+			$rows = $this->db->where('aktif', 1)->order_by('hari, id')->get('pdc_followup_rules')->result_array();
+			$this->active = array_column($rows, NULL, 'id');
+		}
+		return $this->active;
+	}
+
+	/** @return array semua aturan + nama template (halaman Template WA) */
+	public function rules()
+	{
+		return $this->db->select('r.*, t.nama template, t.aktif template_aktif')->from('pdc_followup_rules r')
+			->join('pdc_wa_templates t', 't.id = r.template_id', 'left')->order_by('r.aktif DESC, r.hari, r.id')->get()->result_array();
+	}
+
+	public function rule($id)
+	{
+		return $this->db->get_where('pdc_followup_rules', array('id' => (int) $id))->row_array() ?: NULL;
+	}
+
+	/** @param array $r nama, hari, template_id, aktif; $id 0 = baru */
+	public function save_rule($id, array $r, $user_id)
+	{
+		$r += array('diubah_oleh' => (int) $user_id, 'diubah_pada' => date('Y-m-d H:i:s'));
+		if ($id) return $this->db->where('id', (int) $id)->update('pdc_followup_rules', $r);
+		$this->db->insert('pdc_followup_rules', $r);
+	}
 
 	/** @return array id, kode, nama_customer, no_hp, tanggal_lahir, tanggal (tanggal acuan), kunci, terakhir, produk, wa_setuju_pada */
 	public function of_type($type, $limit = NULL)
@@ -56,14 +111,16 @@ class Pdc_task_model extends MY_Model {
 
 	public function skip($type, $customer_id, $kunci, $user_id)
 	{
-		$row = array('customer_id' => (int) $customer_id, 'jenis' => $type, 'kunci' => (string) $kunci, 'dilewati_oleh' => (int) $user_id,
-			'dilewati_pada' => date('Y-m-d H:i:s'));
+		list($jenis, $rule) = $this->_parse($type);
+		$row = array('customer_id' => (int) $customer_id, 'jenis' => $jenis, 'aturan_id' => $rule, 'kunci' => (string) $kunci,
+			'dilewati_oleh' => (int) $user_id, 'dilewati_pada' => date('Y-m-d H:i:s'));
 		$this->db->query(str_replace('INSERT', 'INSERT IGNORE', $this->db->insert_string('pdc_task_skips', $row)));
 	}
 
 	/** @return array [ekspresi kunci, ekspresi tanggal acuan, urutan] */
 	protected function _type_sql($type)
 	{
+		if (strpos($type, 'aturan_') === 0) return array('DATE(s.terakhir)', 'DATE(s.terakhir)', 'tanggal DESC, c.id');
 		$sql = array(
 			'ulang_tahun' => array('YEAR('.self::NEXT_BIRTHDAY.')', self::NEXT_BIRTHDAY, 'tanggal, c.id'),
 			'baru'        => array('DATE(s.pertama)', 'DATE(s.pertama)', 'tanggal DESC, c.id'),
@@ -83,20 +140,32 @@ class Pdc_task_model extends MY_Model {
 			->join('pdc_customer_contact k', 'k.customer_id = c.id', 'left')->where('k.jangan_hubungi_pada IS NULL', NULL, FALSE)
 			->where($this->_condition($type), NULL, FALSE);
 		$open = "'".implode("', '", Pdc_followup_model::OPEN)."'";
-		$type = $this->db->escape($type);
+		list($jenis, $rule) = $this->_parse($type);
+		$jenis = $this->db->escape($jenis);
 		return $this->db->where("NOT EXISTS (SELECT 1 FROM pdc_followups f WHERE f.customer_id = c.id AND (f.status IN ($open)
-			OR (f.sumber = $type AND f.kunci = $kunci)))", NULL, FALSE)
-			->where("NOT EXISTS (SELECT 1 FROM pdc_task_skips t WHERE t.customer_id = c.id AND t.jenis = $type
-				AND t.kunci = $kunci)", NULL, FALSE);
+			OR (f.sumber = $jenis AND IFNULL(f.aturan_id, 0) = $rule AND f.kunci = $kunci)))", NULL, FALSE)
+			->where("NOT EXISTS (SELECT 1 FROM pdc_task_skips t WHERE t.customer_id = c.id AND t.jenis = $jenis
+				AND t.aturan_id = $rule AND t.kunci = $kunci)", NULL, FALSE);
 	}
 
 	protected function _condition($type)
 	{
+		list(, , $r) = $this->_parse($type);
+		if ($r) return Pdc_customer_model::SINCE_SQL.' BETWEEN '.(int) $r['hari'].' AND '.((int) $r['hari'] + self::RULE_DAYS - 1);
 		if ($type === 'ulang_tahun') {
 			return 'c.tanggal_lahir IS NOT NULL AND DATEDIFF('.self::NEXT_BIRTHDAY.', CURDATE()) BETWEEN 0 AND '.(self::BIRTHDAY_DAYS - 1);
 		}
 		if ($type === 'baru') return 'DATE(s.pertama) >= CURDATE() - INTERVAL '.(self::NEW_DAYS - 1).' DAY';
 		return 'DATEDIFF(CURDATE(), DATE(s.terakhir)) BETWEEN '.(Rfm_segment::ACTIVE_DAYS + 1).' AND '.Rfm_segment::WATCH_DAYS;
+	}
+
+	/** @return array|NULL [jenis/sumber, aturan_id (0 = tugas bawaan), aturan|NULL]; NULL = grup tidak dikenal / aturan nonaktif */
+	protected function _parse($group)
+	{
+		if (isset(self::TYPES[$group])) return array($group, 0, NULL);
+		$rules = $this->active_rules();
+		$id = preg_match('/^aturan_(\d+)$/', (string) $group, $m) ? (int) $m[1] : 0;
+		return isset($rules[$id]) ? array('aturan', $id, $rules[$id]) : NULL;
 	}
 
 	/** Nama barang dari transaksi terakhir pelanggan — isi bawaan {produk} */

@@ -15,7 +15,7 @@
 			<button type="button" class="<?= UI_ICON_BTN ?>" data-modal-close aria-label="Tutup"><?= icon('x', 'h-5 w-5') ?></button>
 		</div>
 		<div class="scrollbar-thin grid grid-cols-1 gap-4 overflow-y-auto px-5 py-4 sm:grid-cols-2">
-			<input type="hidden" name="customer_id"><input type="hidden" name="sumber"><input type="hidden" name="kunci">
+			<input type="hidden" name="customer_id"><input type="hidden" name="sumber"><input type="hidden" name="aturan_id"><input type="hidden" name="kunci">
 			<p class="hidden rounded-md border border-brand-peach-300 bg-brand-peach-50 px-3 py-2 text-sm text-brand-peach-800 sm:col-span-2" data-fu-consent-warning>
 				Pelanggan belum tercatat setuju menerima WhatsApp. Tanyakan dulu, lalu catat di profilnya.</p>
 			<div data-field>
