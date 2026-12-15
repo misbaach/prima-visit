@@ -31,7 +31,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     return Object.assign(j, { status: r.status(), ctype: r.headers()['content-type'] || '' });
   };
   const n = s => +sql(s);
-  const MONTH = new Date().toISOString().slice(0, 7);
+  const MONTH = env.month();
   const logs = () => n('SELECT COUNT(*) FROM export_logs');
 
   // customer yang hanya pernah tercatat di Bandung (data demo: semua customer pernah datang ke semua kota) — tidak boleh ikut ekspor TL Kediri
