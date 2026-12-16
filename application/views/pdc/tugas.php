@@ -2,7 +2,8 @@
 /**
  * Tugas Hari Ini Primaderma Center (Pdc_tugas, migrasi 075 & 076). Variabel: $only (grup yang dibuka penuh atau ''), $due &
  * $due_total (follow up jatuh tempo), $tasks (grup => rows, total, group [judul, keterangan, template_id] — Pdc_task_model;
- * grup "aturan_<id>" = aturan N hari setelah belanja; grup "lengkapi" = data belum lengkap, migrasi 077), $fu_templates, $fu_ba
+ * grup "aturan_<id>" = aturan N hari setelah belanja; grup "lengkapi" = data belum lengkap, migrasi 077; grup "habis" = barang
+ * hampir habis per pelanggan & barang, migrasi 080), $fu_templates, $fu_ba
  */
 $days = function ($date) {
 	$d = (int) ((strtotime($date) - strtotime(date('Y-m-d'))) / 86400);
@@ -14,11 +15,14 @@ $info = function ($type, array $r) use ($days) {
 		$age = (int) substr($r['tanggal'], 0, 4) - (int) substr($r['tanggal_lahir'], 0, 4);
 		return 'Ulang tahun '.$day.' ('.$days($r['tanggal']).') · '.$age.' tahun';
 	}
+	if ($type === 'habis') {
+		return html_escape($r['produk']).' · dibeli '.tanggal_indo($r['terakhir'], 'short').' · perkiraan habis '.$days($r['tanggal']);
+	}
 	$text = ($type === 'baru' ? 'Belanja pertama ' : 'Terakhir belanja ').$day.' · '.$days($r['tanggal']);
 	return $type === 'lengkapi' ? $text.' · belum ada '.implode(', ', Pdc_customer_model::missing($r, $r)) : $text;
 };
 $empty = ! $due && ! array_filter(array_column($tasks, 'total'));
-$until = array('ulang_tahun' => ' sampai ulang tahun berikutnya', 'baru' => '');   // lainnya (aturan, perhatian): sampai belanja lagi
+$until = array('ulang_tahun' => ' sampai ulang tahun berikutnya', 'baru' => '', 'habis' => ' sampai barang ini dibeli lagi');   // lainnya (aturan, perhatian): sampai belanja lagi
 ?>
 
 <?= page_header('Tugas Hari Ini', 'Siapa yang perlu dihubungi hari ini. Tugas yang sudah di-follow up atau dilewati tidak muncul lagi.') ?>
@@ -59,7 +63,7 @@ $until = array('ulang_tahun' => ' sampai ulang tahun berikutnya', 'baru' => '');
 		</div>
 		<ul class="divide-y divide-line-100">
 			<?php foreach ($t['rows'] as $r): ?>
-				<li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3" data-task="<?= $type ?>" data-task-customer="<?= $r['id'] ?>">
+				<li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3" data-task="<?= $type ?>" data-task-customer="<?= $r['id'] ?>" data-task-key="<?= html_escape($r['kunci']) ?>">
 					<div class="min-w-0">
 						<a href="<?= site_url('pdc/pelanggan/lihat/'.$r['id']) ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($r['nama_customer']) ?></a>
 						<p class="text-sm text-ink-600"><?= $info($type, $r) ?></p>

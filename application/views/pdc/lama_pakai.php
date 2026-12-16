@@ -1,0 +1,100 @@
+<?php defined('BASEPATH') OR exit('No direct script access allowed');
+/**
+ * Lama pakai barang Primaderma Center (Pdc_template::lama_pakai, migrasi 080 — izin pdc.settings). Variabel: $f (q, status),
+ * $rows (Pdc_item_model::search + saran [hari, data] | NULL), $page_no, $pages, $total, $per_page.
+ */
+$link = function (array $over) use ($f) { return site_url('pdc/template/lama-pakai').'?'.http_build_query(array_filter($over + $f, 'strlen')); };
+$day  = function ($date) { return $date ? tanggal_indo($date, 'short').' '.date('Y', strtotime($date)) : '—'; };
+?>
+
+<?= page_header('Lama pakai barang', 'Perkiraan berapa hari satu barang habis dipakai. Pelanggan muncul di Tugas Hari Ini '
+	.Pdc_task_model::DUE_DAYS.' hari sebelum perkiraan habis, sampai barang itu dibeli lagi.') ?>
+
+<nav class="<?= UI_TABS ?> mb-4" aria-label="Status lama pakai" data-item-filters>
+	<?php foreach (Pdc_item_model::FILTERS as $kode => $label): $on = $f['status'] === $kode; ?>
+		<a href="<?= $link(array('status' => $kode)) ?>" class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $on ? 'aria-current="true"' : '' ?>
+			data-item-filter="<?= $kode ?: 'semua' ?>"><?= $label ?></a>
+	<?php endforeach; ?>
+</nav>
+
+<section class="<?= UI_CARD ?>">
+	<form method="get" action="<?= site_url('pdc/template/lama-pakai') ?>" class="flex flex-wrap gap-2 border-b border-line-200 p-4" data-item-search>
+		<?php if ($f['status']): ?><input type="hidden" name="status" value="<?= html_escape($f['status']) ?>"><?php endif; ?>
+		<div class="relative min-w-0 flex-1 basis-64">
+			<span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-500"><?= icon('search', 'h-4 w-4') ?></span>
+			<input type="search" name="q" value="<?= html_escape($f['q']) ?>" placeholder="Cari nama atau kode barang…" class="<?= UI_FILTER ?> pl-9" aria-label="Cari barang">
+		</div>
+		<button type="submit" class="<?= UI_BTN_PRIMARY ?>"><?= icon('search', 'h-4 w-4') ?> Cari</button>
+		<?php if ($f['q']): ?><a href="<?= $link(array('q' => '')) ?>" class="<?= UI_BTN ?>">Hapus pencarian</a><?php endif; ?>
+	</form>
+
+	<?php if ( ! $rows): ?>
+		<?= empty_state('Tidak ada barang', $f['q'] || $f['status'] ? 'Coba ubah pencarian atau pilih filter lain.' : 'Barang muncul setelah sinkron Jubelio menarik transaksi pelanggan.', 'search') ?>
+	<?php else: ?>
+	<div class="<?= UI_TABLE_WRAP ?>">
+		<table data-cards class="min-w-full divide-y divide-line-100 text-sm" data-item-table>
+			<thead class="bg-paper">
+				<tr>
+					<th scope="col" data-card="title" class="<?= UI_TH ?>">Barang</th>
+					<th scope="col" class="<?= UI_TH ?> text-right">Pembeli</th>
+					<th scope="col" class="<?= UI_TH ?>">Terakhir terjual</th>
+					<th scope="col" class="<?= UI_TH ?>">Saran dari data</th>
+					<th scope="col" class="<?= UI_TH ?>">Lama pakai</th>
+					<th scope="col" data-card="actions" class="<?= UI_TH ?>"><span class="sr-only">Aksi</span></th>
+				</tr>
+			</thead>
+			<tbody class="divide-y divide-line-100">
+				<?php foreach ($rows as $r): $tip = $r['saran']; $set = $r['hari'] !== NULL; ?>
+					<tr class="align-top" data-item-row="<?= html_escape($r['kode_barang']) ?>">
+						<td class="<?= UI_TD ?>">
+							<span class="font-medium text-ink-900"><?= html_escape($r['nama_barang']) ?></span>
+							<p class="font-mono text-xs text-ink-600"><?= html_escape($r['kode_barang']) ?></p>
+						</td>
+						<td class="<?= UI_TD ?> text-right tabular"><?= angka($r['pembeli']) ?></td>
+						<td class="<?= UI_TD ?> text-ink-700"><?= $day($r['terakhir']) ?></td>
+						<td class="<?= UI_TD ?>" data-item-tip>
+							<?php if ($tip): ?><span class="tabular text-ink-900"><?= angka($tip['hari']) ?> hari</span>
+								<p class="text-xs text-ink-600">dari <?= angka($tip['data']) ?> kali beli ulang</p>
+							<?php else: ?><span class="text-ink-600">Data belum cukup</span><?php endif; ?>
+						</td>
+						<td class="<?= UI_TD ?>" data-item-days>
+							<?php if ($set): ?><span class="font-medium tabular text-ink-900"><?= angka($r['hari']) ?> hari</span>
+							<?php else: ?><span class="text-ink-600">Tanpa pengingat</span><?php endif; ?>
+							<?php if ($r['diubah_pada']): ?><p class="text-xs text-ink-600"><?= html_escape($r['diubah_oleh'] ?: 'Pengguna terhapus') ?> · <?= waktu_lalu($r['diubah_pada']) ?></p><?php endif; ?>
+						</td>
+						<td class="<?= UI_TD ?> text-right">
+							<button type="button" class="<?= UI_BTN ?>" data-modal-open="#item-modal" data-title="<?= html_escape('Lama pakai · '.$r['nama_barang']) ?>"
+								data-fill="<?= json_attr(array('kode_barang' => $r['kode_barang'], 'hari' => $set ? (int) $r['hari'] : ($tip ? $tip['hari'] : ''))) ?>"
+								data-item-edit><?= icon('pencil', 'h-4 w-4') ?> Atur</button>
+						</td>
+					</tr>
+				<?php endforeach; ?>
+			</tbody>
+		</table>
+	</div>
+	<?php $this->load->view('partials/pagination', array('page_no' => $page_no, 'pages' => $pages, 'total' => $total, 'per_page' => $per_page, 'base' => 'pdc/template/lama-pakai')); ?>
+	<?php endif; ?>
+</section>
+<p class="mt-3 <?= UI_HELP ?>">Saran = jarak tengah (median) antara dua pembelian barang yang sama oleh pelanggan yang sama; pembelian berjarak
+	kurang dari <?= Pdc_item_model::MIN_GAP ?> hari diabaikan, dan saran baru muncul setelah ada <?= Pdc_item_model::MIN_SAMPLES ?> kali beli ulang.</p>
+
+<div id="item-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-0 sm:items-center sm:p-4" data-modal role="dialog" aria-modal="true" aria-labelledby="item-title">
+	<form class="flex max-h-full w-full max-w-md flex-col rounded-t-lg bg-white shadow-xl sm:rounded-lg" action="<?= site_url('pdc/template/simpan_lama_pakai') ?>" data-ajax-form novalidate data-item-form>
+		<div class="flex items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
+			<h3 id="item-title" class="min-w-0 text-base font-semibold text-ink-900" data-modal-title>Lama pakai</h3>
+			<button type="button" class="<?= UI_ICON_BTN ?>" data-modal-close aria-label="Tutup"><?= icon('x', 'h-5 w-5') ?></button>
+		</div>
+		<div class="px-5 py-4">
+			<input type="hidden" name="kode_barang">
+			<div data-field>
+				<label for="it-hari" class="<?= UI_LABEL ?>">Lama pakai (hari)</label>
+				<input id="it-hari" name="hari" type="number" min="<?= Pdc_item_model::MIN_DAYS ?>" max="<?= Pdc_item_model::MAX_DAYS ?>" inputmode="numeric" class="<?= UI_INPUT ?>">
+				<p class="<?= UI_HELP ?>"><?= Pdc_item_model::MIN_DAYS ?>–<?= Pdc_item_model::MAX_DAYS ?> hari. Terisi saran bila belum diatur. Kosongkan untuk mematikan pengingat barang ini.</p>
+			</div>
+		</div>
+		<div class="flex justify-end gap-2 border-t border-line-200 px-5 py-4">
+			<button type="button" class="<?= UI_BTN ?>" data-modal-close>Batal</button>
+			<button type="submit" class="<?= UI_BTN_PRIMARY ?>"><?= icon('check', 'h-4 w-4') ?> Simpan</button>
+		</div>
+	</form>
+</div>

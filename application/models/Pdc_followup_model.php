@@ -8,6 +8,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Pelanggan "jangan dihubungi" tidak bisa dibuatkan follow up dan tidak bisa ditandai terkirim.
  * Bagian 2 (migrasi 076): atribusi — belanja PDC pertama ≤ 14 hari setelah ditandai terkirim dicatat (salesorder_id) dan follow up
  * yang masih terbuka otomatis menjadi "membeli" (jejak tanpa akun); rekap 30 hari per template & per pengirim.
+ * Migrasi 080: sumber 'habis' (tugas Hampir habis per barang; kunci "<id lama pakai>:<tanggal beli>").
  */
 class Pdc_followup_model extends MY_Model {
 
@@ -20,7 +21,7 @@ class Pdc_followup_model extends MY_Model {
 	const NEXT     = array('direncanakan' => array('terkirim', 'batal'), 'terkirim' => array('dibalas', 'membeli', 'batal'),
 		'dibalas' => array('membeli', 'batal'), 'membeli' => array(), 'batal' => array());
 	const SOURCES  = array('manual' => 'Manual', 'ulang_tahun' => 'Ulang tahun', 'baru' => 'Pelanggan baru',
-		'perhatian' => 'Perlu perhatian', 'aturan' => 'Aturan otomatis');
+		'perhatian' => 'Perlu perhatian', 'aturan' => 'Aturan otomatis', 'habis' => 'Hampir habis');
 	/** kode tab => [label, keterangan] halaman Follow up */
 	const TABS = array(
 		'jatuh_tempo' => array('Jatuh tempo', 'Direncanakan hari ini atau sebelumnya'),

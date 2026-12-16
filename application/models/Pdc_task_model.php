@@ -14,6 +14,8 @@ require_once APPPATH.'models/Pdc_followup_model.php';
  *   (kunci = tanggal belanja terakhir); template aturan terpilih otomatis
  * - lengkapi (migrasi 077): belanja terakhir ≤ 7 hari lalu & data belum lengkap (tanggal lahir, gender, status WhatsApp) —
  *   tindakan = buka profil, bukan follow up; tetap tampil walau ada follow up terbuka / jangan dihubungi (kunci = tgl belanja terakhir)
+ * - habis (migrasi 080): barang berlama pakai (pdc_item_durations) yang perkiraan habisnya ≤ 7 hari lagi atau sudah lewat,
+ *   sampai pelanggan membeli barang itu lagi; satu tugas per pelanggan & barang (kunci = "<id lama pakai>:<tanggal beli>")
  * - perhatian: belanja terakhir 61–120 hari lalu, segmen Perlu perhatian (kunci = tanggal belanja terakhir)
  * Tidak tampil bila: jangan dihubungi, masih ada follow up terbuka untuk pelanggan itu, sudah di-follow up atau dilewati
  * untuk kunci yang sama. Kunci berganti (tahun depan / belanja baru) → tugas bisa muncul lagi.
@@ -25,6 +27,12 @@ class Pdc_task_model extends MY_Model {
 	const BIRTHDAY_DAYS = 7;
 	const NEW_DAYS = 7;
 	const RULE_DAYS = 7;
+	const DUE_DAYS = 7;
+	/** per pelanggan & barang berlama pakai: tanggal beli terakhir & perkiraan habis (alias h) */
+	const DUE_SQL = '(SELECT o.customer_id, d.id durasi_id, d.nama_barang, MAX(DATE(o.tanggal)) beli,
+		MAX(DATE(o.tanggal)) + INTERVAL d.hari DAY habis FROM jubelio_orders o
+		JOIN jubelio_order_items i ON i.salesorder_id = o.salesorder_id JOIN pdc_item_durations d ON d.kode_barang = i.kode_barang
+		WHERE o.customer_id IS NOT NULL AND d.hari IS NOT NULL GROUP BY o.customer_id, d.id, d.nama_barang, d.hari)';
 	const NEXT_BIRTHDAY = "DATE_ADD(c.tanggal_lahir, INTERVAL (YEAR(CURDATE()) - YEAR(c.tanggal_lahir)
 		+ (DATE_FORMAT(c.tanggal_lahir, '%m%d') < DATE_FORMAT(CURDATE(), '%m%d'))) YEAR)";
 	/** jenis => [judul, keterangan] */
@@ -32,6 +40,7 @@ class Pdc_task_model extends MY_Model {
 		'ulang_tahun' => array('Ulang tahun', 'Berulang tahun dalam 7 hari ke depan'),
 		'baru'        => array('Sapa pelanggan baru', 'Belanja pertama dalam 7 hari terakhir'),
 		'lengkapi'    => array('Lengkapi data', 'Belanja 7 hari terakhir — tanggal lahir, gender, atau persetujuan WA belum tercatat'),
+		'habis'       => array('Hampir habis', 'Perkiraan habis 7 hari lagi atau sudah lewat — sampai barang itu dibeli lagi'),
 		'perhatian'   => array('Perlu perhatian', 'Tidak belanja 61–120 hari — ajak kembali sebelum hilang'),
 	);
 
@@ -90,9 +99,8 @@ class Pdc_task_model extends MY_Model {
 	public function of_type($type, $limit = NULL)
 	{
 		list($kunci, $tanggal, $order) = $this->_type_sql($type);
-		$this->_candidates($type, $kunci)->select("c.id, c.kode, c.nama_customer, c.no_hp, c.tanggal_lahir, c.gender, s.terakhir,
-			k.wa_setuju_pada, k.jangan_hubungi_pada, $tanggal tanggal, CAST($kunci AS CHAR) kunci, "
-			.self::_last_item_sql().' produk', FALSE)
+		$this->_candidates($type, $kunci)->select("c.id, c.kode, c.nama_customer, c.no_hp, c.tanggal_lahir, c.gender,
+			k.wa_setuju_pada, k.jangan_hubungi_pada, $tanggal tanggal, CAST($kunci AS CHAR) kunci, ".self::_detail_sql($type), FALSE)
 			->order_by($order, '', FALSE);
 		if ($limit) $this->db->limit((int) $limit);
 		return $this->db->get()->result_array();
@@ -125,6 +133,8 @@ class Pdc_task_model extends MY_Model {
 	protected function _type_sql($type)
 	{
 		if (strpos($type, 'aturan_') === 0) return array('DATE(s.terakhir)', 'DATE(s.terakhir)', 'tanggal DESC, c.id');
+		$near = 'ABS(DATEDIFF(h.habis, CURDATE())), c.id, h.durasi_id';   // perkiraan habis paling dekat hari ini dulu
+		if ($type === 'habis') return array("CONCAT(h.durasi_id, ':', h.beli)", 'h.habis', $near);
 		$sql = array(
 			'ulang_tahun' => array('YEAR('.self::NEXT_BIRTHDAY.')', self::NEXT_BIRTHDAY, 'tanggal, c.id'),
 			'baru'        => array('DATE(s.pertama)', 'DATE(s.pertama)', 'tanggal DESC, c.id'),
@@ -142,7 +152,9 @@ class Pdc_task_model extends MY_Model {
 	protected function _candidates($type, $kunci)
 	{
 		$this->db->from('customers c')->join(Pdc_customer_model::STATS_SQL.' s', 's.customer_id = c.id', 'inner', FALSE)
-			->join('pdc_customer_contact k', 'k.customer_id = c.id', 'left')->where($this->_condition($type), NULL, FALSE);
+			->join('pdc_customer_contact k', 'k.customer_id = c.id', 'left');
+		if ($type === 'habis') $this->db->join(self::DUE_SQL.' h', 'h.customer_id = c.id', 'inner', FALSE);
+		$this->db->where($this->_condition($type), NULL, FALSE);
 		list($jenis, $rule) = $this->_parse($type);
 		$jenis = $this->db->escape($jenis);
 		if ($type !== 'lengkapi') $this->_contactable($jenis, $rule, $kunci);
@@ -166,6 +178,7 @@ class Pdc_task_model extends MY_Model {
 		if ($type === 'ulang_tahun') {
 			return 'c.tanggal_lahir IS NOT NULL AND DATEDIFF('.self::NEXT_BIRTHDAY.', CURDATE()) BETWEEN 0 AND '.(self::BIRTHDAY_DAYS - 1);
 		}
+		if ($type === 'habis') return 'DATEDIFF(h.habis, CURDATE()) <= '.self::DUE_DAYS;
 		if ($type === 'baru') return 'DATE(s.pertama) >= CURDATE() - INTERVAL '.(self::NEW_DAYS - 1).' DAY';
 		if ($type === 'lengkapi') return 'DATE(s.terakhir) >= CURDATE() - INTERVAL '.(self::NEW_DAYS - 1).' DAY AND '
 			.Pdc_customer_model::INCOMPLETE_SQL;
@@ -181,7 +194,14 @@ class Pdc_task_model extends MY_Model {
 		return isset($rules[$id]) ? array('aturan', $id, $rules[$id]) : NULL;
 	}
 
-	/** Nama barang dari transaksi terakhir pelanggan — isi bawaan {produk} */
+	/** Kolom terakhir (tanggal belanja untuk {tanggal_belanja}) & produk (isi bawaan {produk}) */
+	protected static function _detail_sql($type)
+	{
+		if ($type === 'habis') return 'h.beli terakhir, h.nama_barang produk';
+		return 's.terakhir, '.self::_last_item_sql().' produk';
+	}
+
+	/** Nama barang dari transaksi terakhir pelanggan */
 	protected static function _last_item_sql()
 	{
 		return "(SELECT NULLIF(i.nama_barang, '') FROM jubelio_orders o JOIN jubelio_order_items i ON i.salesorder_id = o.salesorder_id
