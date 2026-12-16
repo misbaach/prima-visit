@@ -8,7 +8,8 @@ require_once APPPATH.'libraries/Rfm_segment.php';
  * Pelanggan Primaderma Center (/pdc/pelanggan, migrasi 074, keputusan 15 Des 2026 — docs/keputusan/2026-12-15-pelanggan-pdc.md):
  * daftar pembeli POS per segmen RFM + profil 3 tab (Ringkasan, Riwayat belanja, Analisis Kulit), catatan internal bertanggal,
  * persetujuan WhatsApp & "jangan dihubungi". Izin pdc.serve: Admin & semua peran PDC. Identitas customer tetap hanya diubah
- * Admin (customer.edit) di Data Customer. Catatan dihapus penulisnya, atau Admin / Admin PDC.
+ * Admin (customer.edit) di Data Customer — kecuali melengkapi tanggal lahir / gender yang MASIH KOSONG (migrasi 077, semua
+ * peran PDC, tercatat). Catatan dihapus penulisnya, atau Admin / Admin PDC.
  *
  * @property Pdc_customer_model $pdc_customer_model
  * @property Pdc_followup_model $pdc_followup_model
@@ -32,11 +33,12 @@ class Pdc_pelanggan extends MY_Controller {
 	public function index()
 	{
 		$m = $this->pdc_customer_model;
-		$f = array('q' => input_str($this->input->get('q')), 'segmen' => input_str($this->input->get('segmen')));
+		$f = array('q' => input_str($this->input->get('q')), 'segmen' => input_str($this->input->get('segmen')),
+			'kurang' => $this->input->get('kurang') === '1' ? '1' : '');
 		if ( ! isset(Rfm_segment::SEGMENTS[$f['segmen']])) $f['segmen'] = '';
 		$total  = $m->search_count($f);
 		$paging = $this->paginate($total, Pdc_customer_model::PER_PAGE);
-		$this->render('pdc/pelanggan', array('f' => $f, 'total' => $total, 'counts' => $m->segment_counts($f['q']),
+		$this->render('pdc/pelanggan', array('f' => $f, 'total' => $total, 'counts' => $m->segment_counts($f['q'], $f['kurang']),
 			'rows' => $m->search($f + array('offset' => $paging['offset']))) + $paging,
 			array('title' => 'Pelanggan Primaderma Center', 'active' => 'pdc_pelanggan'));
 	}
@@ -62,11 +64,40 @@ class Pdc_pelanggan extends MY_Controller {
 		if ($tab === 'analisis') return array('analyses' => $m->analyses($id));
 		if ($tab === 'followup') return array('followups' => $this->pdc_followup_model->for_customer($id));
 		if ($tab === 'ringkasan') {
-			return array('notes' => $m->notes($id), 'user_id' => (int) $this->user['id'],
+			return array('notes' => $m->notes($id), 'fills' => $m->fills($id), 'user_id' => (int) $this->user['id'],
 				'moderator' => in_array($this->user['role'], self::NOTE_MODERATORS, TRUE));
 		}
 		$paging = $this->paginate((int) $m->summary($id)['transaksi'], Pdc_customer_model::ORDERS_PAGE);
 		return array('orders' => $m->orders($id, $paging['offset'])) + $paging;
+	}
+
+	/** POST tanggal_lahir, gender — hanya kolom yang masih kosong yang diisi (mengubah yang terisi: Admin di Data Customer) */
+	public function lengkapi($id = 0)
+	{
+		$this->require_post();
+		if ( ! $this->customer_model->find($id)) show_404();
+		$rules = array(
+			'tanggal_lahir' => array('Tanggal lahir', 'callback__birth_date'),
+			'gender'        => array('Gender', 'in_list['.implode(',', Pdc_customer_model::GENDERS).']'),
+		);
+		if ( ! $this->validate($rules)) return;
+		$data = array_filter(array_map('strval', $this->input->post(array_keys(Pdc_customer_model::FILLABLE))), 'strlen');
+		if ( ! $data) return $this->json_error('Isi tanggal lahir atau gender dulu.');
+		$done = $this->pdc_customer_model->fill($id, $data, $this->user['id']);
+		if ( ! $done) return $this->json_error('Data ini sudah terisi. Perubahan dilakukan Admin di Data Customer.', array(), 409);
+		$this->json_ok('Data pelanggan dilengkapi.', array('reload' => TRUE));
+	}
+
+	/** Kosong boleh; tanggal sah, umur 10–100 tahun */
+	public function _birth_date($date)
+	{
+		if ((string) $date === '') return TRUE;
+		$ok = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)
+			&& checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4))
+			&& $date <= date('Y-m-d', strtotime('-10 years')) && $date >= date('Y-m-d', strtotime('-100 years'));
+		if ($ok) return TRUE;
+		$this->form_validation->set_message('_birth_date', 'Tanggal lahir tidak masuk akal (umur 10–100 tahun).');
+		return FALSE;
 	}
 
 	public function catatan($id = 0)

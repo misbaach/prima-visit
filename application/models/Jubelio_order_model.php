@@ -10,6 +10,8 @@ require_once APPPATH.'libraries/Jubelio_map.php';
  * barangnya (kode & nama dari Jubelio — katalog PDC berbeda dari Master Produk retail), dan ringkasan belanja customer di
  * toko PDC (customer_toko). Angka kunjungan/belanja di customers milik retail dan tidak disentuh (keputusan 12 Des 2026,
  * migrasi 070). Idempoten: sinkron ulang mengurangi hitungan lama (kolom dihitung) lalu menghitung ulang.
+ * Pembeli tanpa nomor valid (migrasi 077): kaitan manual di kontak (pelanggan | umum) atau di order tanpa kontak dipakai &
+ * dipertahankan sinkron; attach()/detach() dipakai antrean Pembeli tanpa nomor (Pdc_buyer_model).
  *
  * @property Customer_model $customer_model
  */
@@ -37,13 +39,14 @@ class Jubelio_order_model extends MY_Model {
 		return $this->db->get_where('jubelio_contacts', array('contact_id' => (int) $contact_id))->row_array() ?: NULL;
 	}
 
-	/** Simpan kontak hasil API (no_hp NULL bila tersamar / tidak valid) agar tidak diambil ulang */
+	/** Simpan kontak hasil API (no_hp NULL bila tersamar / tidak valid) agar tidak diambil ulang; customer & kaitan manual (077) tetap */
 	public function remember_contact($contact_id, array $c)
 	{
 		$nama = isset($c['nama_customer']) ? mb_substr($c['nama_customer'], 0, 150) : NULL;
 		$row  = array('contact_id' => (int) $contact_id, 'nama' => $nama, 'no_hp' => isset($c['no_hp']) ? $c['no_hp'] : NULL,
 			'diambil_pada' => date('Y-m-d H:i:s'));
-		$this->db->replace('jubelio_contacts', $row);
+		$this->db->query($this->db->insert_string('jubelio_contacts', $row)
+			.' ON DUPLICATE KEY UPDATE nama = VALUES(nama), no_hp = VALUES(no_hp), diambil_pada = VALUES(diambil_pada)');
 	}
 
 	/**
@@ -56,8 +59,8 @@ class Jubelio_order_model extends MY_Model {
 			$order = Jubelio_map::order($detail) + array('store_id' => (int) $store['id'], 'disinkron_pada' => date('Y-m-d H:i:s'));
 			$this->db->where('salesorder_id', $order['salesorder_id']);
 			$old  = $this->_get_for_update('jubelio_orders');
-			$cust = isset($buyer['no_hp']) ? $this->_customer($buyer) : NULL;
-			$this->_store_order($order + array('customer_id' => $cust ? $cust['id'] : NULL), $old);
+			list($cust, $extra) = isset($buyer['no_hp']) ? array($this->_customer($buyer), array()) : $this->_linked($buyer, $old);
+			$this->_store_order($order + array('customer_id' => $cust ? $cust['id'] : NULL) + $extra, $old);
 			$this->_recount($order, $old, $cust ? $cust['id'] : NULL, $store);
 			$this->_store_items($order['salesorder_id'], Jubelio_map::items($detail));
 			return array('status' => $old ? 'diubah' : 'baru', 'customer' => $cust ? ($cust['baru'] ? 'baru' : 'lama') : NULL);
@@ -73,6 +76,50 @@ class Jubelio_order_model extends MY_Model {
 		return $cust;
 	}
 
+	/**
+	 * Pembeli tanpa nomor valid: kaitan manual kontak, atau kaitan order ini sendiri (order tanpa kontak) dipertahankan.
+	 * @return array [customer (id, baru) | NULL, kolom tambahan order (kaitan diwarisi dari kontak agar ikut dibatalkan)]
+	 */
+	protected function _linked(array $buyer, $old)
+	{
+		$link = empty($buyer['contact_id']) ? NULL : $this->db->select('kaitan, customer_id')
+			->get_where('jubelio_contacts', array('contact_id' => (int) $buyer['contact_id']))->row_array();
+		$src  = $link && $link['kaitan'] ? $link : ($old && $old['kaitan'] ? $old : NULL);
+		if ( ! $src || ($src['kaitan'] === 'pelanggan' && ! $src['customer_id'])) return array(NULL, array());
+		$cust = $src['kaitan'] === 'pelanggan' ? array('id' => (int) $src['customer_id'], 'baru' => FALSE) : NULL;
+		return array($cust, $old && $old['kaitan'] ? array() : array('kaitan' => $src['kaitan']));
+	}
+
+	/** Kaitkan satu order (customer_id masih kosong) ke pelanggan: hitung kunjungan & belanja PDC-nya seperti sinkron */
+	public function attach($salesorder_id, $customer_id, array $link)
+	{
+		$this->db->where('salesorder_id', (int) $salesorder_id);
+		$row = $this->_get_for_update('jubelio_orders');
+		if ( ! $row || $row['customer_id']) return FALSE;
+		$this->db->where('salesorder_id', $row['salesorder_id'])
+			->update('jubelio_orders', array('customer_id' => (int) $customer_id) + $link);
+		$this->_recount($row, NULL, (int) $customer_id, $this->_store_of($row));
+		return TRUE;
+	}
+
+	/** Lepas kaitan manual satu order: hitungan belanja PDC dikurangi, order kembali tanpa pelanggan */
+	public function detach($salesorder_id)
+	{
+		$this->db->where('salesorder_id', (int) $salesorder_id);
+		$row = $this->_get_for_update('jubelio_orders');
+		if ( ! $row || ! $row['kaitan']) return FALSE;
+		if ($row['customer_id']) $this->_uncount($row);
+		$this->db->where('salesorder_id', $row['salesorder_id'])->update('jubelio_orders', array('customer_id' => NULL, 'dihitung' => 0,
+			'kaitan' => NULL, 'kaitan_oleh' => NULL, 'kaitan_pada' => NULL));
+		return TRUE;
+	}
+
+	protected function _store_of(array $order)
+	{
+		$store = $this->db->select('id, kota_id')->get_where('stores', array('id' => (int) $order['store_id']))->row_array();
+		return $store ?: $this->pdc_store();
+	}
+
 	protected function _store_order(array $order, $old)
 	{
 		if ($old) return $this->db->where('salesorder_id', $order['salesorder_id'])->update('jubelio_orders', $order);
@@ -82,6 +129,7 @@ class Jubelio_order_model extends MY_Model {
 	/** Hitungan lama dikurangi, lalu order dihitung lagi untuk customer sekarang (kunjungan +1 & belanja + total di toko PDC) */
 	protected function _recount(array $order, $old, $customer_id, array $store)
 	{
+		$this->load->model('customer_model');
 		if ($old && $old['customer_id']) $this->_uncount($old);
 		$counted = $customer_id ? $order['grand_total'] : 0;
 		$this->db->where('salesorder_id', $order['salesorder_id'])->update('jubelio_orders', array('dihitung' => $counted));

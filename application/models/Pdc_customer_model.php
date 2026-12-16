@@ -8,6 +8,8 @@ require_once APPPATH.'libraries/Rfm_segment.php';
  * Pelanggan Primaderma Center (/pdc/pelanggan, migrasi 074): pembeli POS Jubelio bernomor valid (jubelio_orders.customer_id).
  * Angka belanja dihitung langsung dari jubelio_orders (sumber kebenaran; hari belanja = tanggal berbeda) dan segmen RFM
  * dari Rfm_segment. Catatan & status kontak (persetujuan WA, jangan dihubungi) milik modul PDC.
+ * Lengkapi data (migrasi 077): peran PDC mengisi tanggal lahir / gender yang MASIH KOSONG (jejak di pdc_customer_fills);
+ * data lengkap = tanggal lahir, gender & status WhatsApp (setuju atau jangan dihubungi) tercatat.
  *
  * @property Customer_model $customer_model
  */
@@ -22,6 +24,10 @@ class Pdc_customer_model extends MY_Model {
 	const STATS_SQL   = '(SELECT customer_id, COUNT(DISTINCT DATE(tanggal)) hari, COUNT(*) transaksi, SUM(grand_total) belanja,
 		MIN(tanggal) pertama, MAX(tanggal) terakhir FROM jubelio_orders WHERE customer_id IS NOT NULL GROUP BY customer_id)';
 	const SINCE_SQL   = 'DATEDIFF(CURDATE(), DATE(s.terakhir))';
+	/** butuh alias c (customers) & k (pdc_customer_contact, LEFT JOIN) */
+	const INCOMPLETE_SQL = '(c.tanggal_lahir IS NULL OR c.gender IS NULL OR (k.wa_setuju_pada IS NULL AND k.jangan_hubungi_pada IS NULL))';
+	const FILLABLE    = array('tanggal_lahir' => 'tanggal lahir', 'gender' => 'gender');
+	const GENDERS     = array('Perempuan', 'Laki-laki');
 
 	public function __construct()
 	{
@@ -30,14 +36,14 @@ class Pdc_customer_model extends MY_Model {
 	}
 
 	/**
-	 * @param array $f q (cari nama / HP / kode), segmen (kode Rfm_segment atau ''), offset
+	 * @param array $f q (cari nama / HP / kode), segmen (kode Rfm_segment atau ''), kurang (1 = data belum lengkap), offset
 	 * @return array id, kode, nama_customer, no_hp, hari, transaksi, belanja, pertama, terakhir, segmen,
 	 *               wa_setuju_pada, jangan_hubungi_pada
 	 */
 	public function search(array $f)
 	{
-		$this->_list($f)->select('c.id, c.kode, c.nama_customer, c.no_hp, s.hari, s.transaksi, s.belanja, s.pertama, s.terakhir,
-			k.wa_setuju_pada, k.jangan_hubungi_pada')->join('pdc_customer_contact k', 'k.customer_id = c.id', 'left');
+		$this->_list($f)->select('c.id, c.kode, c.nama_customer, c.no_hp, c.tanggal_lahir, c.gender, s.hari, s.transaksi, s.belanja,
+			s.pertama, s.terakhir, k.wa_setuju_pada, k.jangan_hubungi_pada');
 		return $this->db->order_by('s.terakhir DESC, c.id DESC')->limit(self::PER_PAGE, (int) $f['offset'])->get()->result_array();
 	}
 
@@ -46,10 +52,11 @@ class Pdc_customer_model extends MY_Model {
 		return $this->_list($f)->count_all_results();
 	}
 
-	/** @return array<string, int> jumlah pelanggan per segmen (pencarian ikut, filter segmen tidak) + '' = semua */
-	public function segment_counts($q)
+	/** @return array<string, int> jumlah pelanggan per segmen (pencarian & filter data kurang ikut, segmen tidak) + '' = semua */
+	public function segment_counts($q, $kurang = '')
 	{
-		$rows = $this->_list(array('q' => $q, 'segmen' => ''))->select('COUNT(*) n', FALSE)->group_by('segmen')->get()->result_array();
+		$rows = $this->_list(array('q' => $q, 'segmen' => '', 'kurang' => $kurang))->select('COUNT(*) n', FALSE)->group_by('segmen')
+			->get()->result_array();
 		$counts = array_merge(array_fill_keys(array_keys(Rfm_segment::SEGMENTS), 0),
 			array_map('intval', array_column($rows, 'n', 'segmen')));
 		return array('' => array_sum($counts)) + $counts;
@@ -60,8 +67,10 @@ class Pdc_customer_model extends MY_Model {
 	{
 		$segment = Rfm_segment::sql('s.hari', self::SINCE_SQL);
 		$this->db->select($segment.' segmen', FALSE)->from('customers c')
-			->join(self::STATS_SQL.' s', 's.customer_id = c.id', 'inner', FALSE);
+			->join(self::STATS_SQL.' s', 's.customer_id = c.id', 'inner', FALSE)
+			->join('pdc_customer_contact k', 'k.customer_id = c.id', 'left');
 		if ($f['q'] !== '') $this->customer_model->filter_keyword($f['q']);
+		if ( ! empty($f['kurang'])) $this->db->where(self::INCOMPLETE_SQL, NULL, FALSE);
 		if ($f['segmen'] !== '') $this->db->where($segment.' = '.$this->db->escape($f['segmen']), NULL, FALSE);
 		return $this->db;
 	}
@@ -154,5 +163,41 @@ class Pdc_customer_model extends MY_Model {
 	public function delete_note($id)
 	{
 		$this->db->delete('pdc_customer_notes', array('id' => (int) $id));
+	}
+
+	/** @return string[] yang belum tercatat (tanggal lahir, gender, persetujuan WhatsApp) — kosong = data lengkap */
+	public static function missing(array $c, array $contact)
+	{
+		$miss = array();
+		foreach (self::FILLABLE as $k => $label) if (empty($c[$k])) $miss[] = $label;
+		if ( ! $contact['wa_setuju_pada'] && ! $contact['jangan_hubungi_pada']) $miss[] = 'persetujuan WhatsApp';
+		return $miss;
+	}
+
+	/**
+	 * Isi kolom identitas yang MASIH KOSONG (peran PDC; mengubah yang terisi tetap Admin di Data Customer).
+	 * @param array $d tanggal_lahir / gender (yang diisi saja) @return string[] kolom yang benar-benar terisi
+	 */
+	public function fill($customer_id, array $d, $user_id)
+	{
+		return $this->_transaction(function () use ($customer_id, $d, $user_id) {
+			$done = array();
+			foreach (array_intersect_key($d, self::FILLABLE) as $col => $val) {
+				$this->db->where('id', (int) $customer_id)->where($col.' IS NULL', NULL, FALSE)->update('customers', array($col => $val));
+				if ( ! $this->db->affected_rows()) continue;
+				$this->db->insert('pdc_customer_fills', array('customer_id' => (int) $customer_id, 'kolom' => $col, 'nilai' => $val,
+					'oleh' => (int) $user_id, 'pada' => date('Y-m-d H:i:s')));
+				$done[] = $col;
+			}
+			return $done;
+		}, 'Gagal menyimpan data pelanggan.');
+	}
+
+	/** @return array kolom, nilai, pada, oleh (nama) — jejak isian, terbaru dulu */
+	public function fills($customer_id)
+	{
+		return $this->db->select('f.kolom, f.nilai, f.pada, u.nama_lengkap oleh')->from('pdc_customer_fills f')
+			->join('users u', 'u.id = f.oleh', 'left')->where('f.customer_id', (int) $customer_id)->order_by('f.id DESC')
+			->get()->result_array();
 	}
 }
