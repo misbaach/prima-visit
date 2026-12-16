@@ -42,7 +42,7 @@ bila dibuka lewat alamat langsung.
 | Laporan penjualan & sample | — | Lihat + ekspor | — | Lihat + ekspor |
 | Jadwal & kehadiran (sistem pabrik) | Lihat — miliknya | Lihat — miliknya + BA di kotanya | Lihat — semua + log absensi | Lihat — semua + log absensi |
 | **Data Customer** | **Lihat** | **Lihat** (+ ekspor wilayahnya) | **Lihat** | **Ubah** (+ ekspor) |
-| Analisis Kulit (diarsipkan) | — | — | — | Lihat & hapus |
+| Analisis Kulit (diarsipkan; Primaderma Center punya sendiri — §3) | — | — | — | Lihat & hapus |
 | Data master: kota & retailer | — | — | Ubah | Ubah |
 | Data master: toko | — | — | Ubah | Ubah |
 | Penugasan BA ke toko | — | Ubah (kotanya) | Ubah (+ impor Excel) | Ubah (+ impor Excel) |
@@ -62,6 +62,8 @@ bila dibuka lewat alamat langsung.
 | Kinerja per penjual (bagian di *Penjualan*: omzet, transaksi, pelanggan, follow up per penjual/akun) | — | Lihat | Lihat | Lihat |
 | **Penjual Jubelio** (`/pdc/penjual`: tautkan penjual/kasir Jubelio ke akun PDC — siapa & kapan dicatat; izin `pdc.settings`) | — | — | Ubah | Ubah |
 | **Pelanggan** (`/pdc/pelanggan`: segmen, profil 3 tab — ringkasan belanja, riwayat, Analisis Kulit) | Lihat | Lihat | Lihat | Lihat |
+| **Analisis Kulit** (`/pdc/analisis-kulit`: impor laporan LineVu ke toko PDC; lihat & bandingkan semua hasil seorang customer; identitas customer lama tidak ditimpa; izin `pdc.linevu`) | Impor · lihat | Impor · lihat | Impor · lihat | Impor · lihat |
+| Hapus hasil Analisis Kulit PDC (beserta fotonya; izin `pdc.linevu_delete`) | — | — | Ya | Ya |
 | Catatan pelanggan PDC (tidak terlihat tim retail) | Tulis · hapus miliknya | Tulis · hapus miliknya | Tulis · hapus semua | Tulis · hapus semua |
 | Persetujuan WhatsApp & tanda *jangan dihubungi* (waktu & akun dicatat) | Ubah | Ubah | Ubah | Ubah |
 | Lengkapi data pelanggan: tanggal lahir & gender yang **masih kosong** (siapa & kapan dicatat; yang terisi → Admin di Data Customer) | Isi | Isi | Isi | Isi |
@@ -79,7 +81,7 @@ bila dibuka lewat alamat langsung.
 | Toko PDC (nama, kode, kota, retailer) | — | — | — | Ubah |
 | Semua fitur lapangan (LogBook, stok & tester toko lapangan, permohonan, laporan, target, toko lapangan, penugasan BA, kunjungan TL, jadwal pabrik) | — | — | — | (lihat §2) |
 
-Fitur PDC berikutnya (LineVu PDC, dst.) ditambahkan ke tabel ini per tahap —
+Fitur PDC berikutnya (formulir QR, hapus permanen pelanggan, dst.) ditambahkan ke tabel ini per tahap —
 lihat [RANCANGAN-PDC.md](RANCANGAN-PDC.md).
 
 ## 4. Data Customer — rinciannya

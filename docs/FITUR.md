@@ -380,7 +380,7 @@ Pengukuran kecepatan rutin (sebelum/sesudah optimasi) memakai `tools/tests/perf/
 
 ## 11. Analisis kulit (LineVu)
 
-> **Diarsipkan (fitur 8, migrasi 052, 18 Nov 2026):** alat LineVu belum siap, jadi **impor ditutup** — `Analisis_kulit::IMPORT_OPEN = FALSE`: menu & tombol impor hilang, halaman impor 404, simpan / cari customer 410 (*"Analisis Kulit diarsipkan …"*). Izin `analisis_kulit.import` dicabut dari semua role & akun (barisnya tetap, berlabel *diarsipkan*); baca & hapus hanya Admin (`analisis_kulit.view_all`, `analisis_kulit.delete`). Admin tetap membuka daftar (berlabel arsip), detail, perbandingan & foto data lama, serta tautan dari Data Customer. **Membuka kembali:** ubah `IMPORT_OPEN` ke TRUE, beri lagi izin impor (mis. BA) di halaman Permission, lalu jalankan uji di `tools/tests/arsip/` (dipindah dari `e2e/`). Uraian di bawah menjelaskan fitur saat masih aktif.
+> **Diarsipkan (fitur 8, migrasi 052, 18 Nov 2026):** alat LineVu belum siap, jadi **impor ditutup** — `Analisis_kulit::IMPORT_OPEN = FALSE`: menu & tombol impor hilang, halaman impor 404, simpan / cari customer 410 (*"Analisis Kulit diarsipkan …"*). Izin `analisis_kulit.import` dicabut dari semua role & akun (barisnya tetap, berlabel *diarsipkan*); baca & hapus hanya Admin (`analisis_kulit.view_all`, `analisis_kulit.delete`). Admin tetap membuka daftar (berlabel arsip), detail, perbandingan & foto data lama, serta tautan dari Data Customer. **Membuka kembali:** ubah `IMPORT_OPEN` ke TRUE, beri lagi izin impor (mis. BA) di halaman Permission, lalu jalankan uji di `tools/tests/arsip/` (dipindah dari `e2e/`). Uraian di bawah menjelaskan fitur saat masih aktif. **16 Des 2026 (migrasi 082):** Primaderma Center memakai mesin yang sama di `/pdc/analisis-kulit` — lihat §16 *Analisis Kulit (LineVu) Primaderma Center*.
 
 Hasil pemeriksaan mesin cek kulit **LineVu** disimpan per customer (migrasi 024–027). Menu *Analisis Kulit* di grup Utama.
 
@@ -658,3 +658,26 @@ Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-tester-pdc.md)): 
 - **Perlu tindakan** (`Pdc_tester_model::due_sql`): dipajang dan exp ≤ 30 hari (termasuk lewat), salah satu pilihan kondisi
   berbobot > 0, atau `dicek_pada` lebih dari 14 hari lalu. Urutan: perlu tindakan dulu, lalu exp terdekat. Tugas Hari Ini
   menampilkan 5 teratas di bagian *Tester perlu tindakan* (bagi yang berizin `pdc.tester`) dengan tautan ke daftar terfilter.
+
+### Analisis Kulit (LineVu) Primaderma Center (migrasi 082, Tahap 6)
+
+Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-linevu-pdc.md)): `controllers/Pdc_analisis.php` **mewarisi**
+`Analisis_kulit` (baca PDF di browser, 11 foto WebP, validasi, perbandingan, URL foto bertanda tangan) dan hanya menimpa yang
+berbeda — konstanta `IMPORT_OPEN`, `IMPORT_PERM`, `VIEW_PERMS`, `DELETE_PERM`, `KEEP_IDENTITY`, `BASE`, `PAGE` serta method
+`_scope`, `_list_scope`, `_store_choice`, `_chosen_store`, `_product_options`, `_products`. View `analisis_kulit/*` dipakai
+bersama lewat `$skin_base` (`analisis-kulit` | `pdc/analisis-kulit`). Impor lapangan tetap `Analisis_kulit::IMPORT_OPEN = FALSE`.
+
+- **Menu *Analisis Kulit*** (`/pdc/analisis-kulit`, izin `pdc.linevu`: Admin & semua peran PDC): daftar satu baris per customer
+  yang **pernah dicek di toko PDC** (cakupan `array('unit' => 'pdc')` di `Skin_analysis_model`), tombol *Impor laporan LineVu*.
+- **Impor** (`/pdc/analisis-kulit/tambah[?hp=]`): toko selalu toko PDC (`Jubelio_order_model::pdc_store`; belum ada → peringatan &
+  simpan ditolak), tanpa langkah *Produk yang dipakai* (kiriman `produk[]` diabaikan), nomor langkah 1–4. Customer baru → kode
+  `SDA-PDC-…`. Customer lama → `Customer_model::save_from_analysis` dengan `isi_kosong`: nama, gender, tanggal lahir
+  (`Customer_model::IDENTITY`) hanya diisi bila kosong (nama `NAMA_SEMENTARA` "PELANGGAN PDC" dianggap kosong); tipe kulit tetap
+  diperbarui. PDF ganda → 409 dengan tautan ke halaman PDC.
+- **Hasil** (`/pdc/analisis-kulit/lihat/<id>`, `/foto/<id>/<metrik>`, `/customer/<id>`): semua pemeriksaan customer terlihat
+  (termasuk arsip lapangan), perbandingan seperti lapangan. Kartu *Dibeli di Primaderma Center* bagi pemegang `pdc.linevu`:
+  `Pdc_customer_model::top_items($customer_id, $tanggal_cek)` — transaksi kasir sampai akhir hari cek.
+- **Hapus** hanya `pdc.linevu_delete` (Admin & Admin PDC); foto ikut terhapus, kembali ke daftar PDC / riwayat customer.
+- **Profil pelanggan** tab *Analisis Kulit*: tombol *Impor LineVu* (`?hp=` → nomor HP terisi setelah PDF dibaca) dan tanggal
+  tiap hasil bertautan ke halaman hasil PDC. **Data Customer**: tautan "lihat perkembangan" ke `analisis-kulit` (Admin) atau
+  `pdc/analisis-kulit` (akun PDC).
