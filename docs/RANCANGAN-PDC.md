@@ -12,7 +12,7 @@ tidak ada di repo ini). Semua fitur ditulis ulang di CodeIgniter 3 + MySQL; tida
 | K2 | Primaderma Center = **satu toko** di tabel `stores`; BA-nya akun yang ditugaskan ke toko itu. |
 | K3 | Peran **baru dan terpisah**: BA PDC, Supervisor PDC, Admin PDC. Pemegangnya orang yang berbeda dari BA/TL/MR/Admin lapangan. Super Admin Prima 360 = **Admin** Prima Field. |
 | K4 | Data customer **satu tabel** (`customers`), **1 nomor HP = 1 customer**. |
-| K5 | Penjualan PDC diambil dari **Jubelio POS** (hanya dibaca). BA PDC tidak memakai LogBook, Stok Toko, tester, surat permohonan, Target & KPI, Kunjungan TL, maupun jadwal/absensi pabrik. Toko hari ini otomatis. |
+| K5 | Penjualan PDC diambil dari **Jubelio POS** (hanya dibaca). BA PDC tidak memakai LogBook, Stok Toko, tester toko lapangan, surat permohonan, Target & KPI, Kunjungan TL, maupun jadwal/absensi pabrik. Toko hari ini otomatis. **16 Des 2026:** PDC memakai tester sendiri per barang Jubelio (exp, kondisi, tarik) — [keputusan](keputusan/2026-12-16-tester-pdc.md), migrasi 081. |
 | K6 | TL **tidak boleh** melihat customer/data PDC. |
 
 Aturan penyatuan customer (K4):
@@ -129,7 +129,7 @@ Riwayat lama ditarik **bertahap per batch** (batas waktu PHP hosting bersama), b
 | 4. Follow up WA | template (`{nama}`, `{produk}`, …), `wa.me`, status direncanakan→terkirim→dibalas→membeli/batal, **Tugas Hari Ini** — **bagian 1 selesai 15 Des 2026 (migrasi 075)**; **bagian 2 selesai 16 Des 2026 (migrasi 076)**: aturan "N hari setelah belanja", atribusi pembelian ≤ 14 hari, rekap 30 hari; **pengingat hampir habis per barang (lama pakai + saran data) selesai 16 Des 2026 (migrasi 080)** | alur kerja harian BA PDC |
 | 5. Dashboard & penjualan PDC | omzet, transaksi, kinerja BA PDC (tautan penjual), ekspor Excel + log ekspor — **halaman Penjualan + ekspor selesai 14 Des 2026 (migrasi 073)**; **kinerja per penjual + tautan penjual ↔ akun selesai 16 Des 2026 (migrasi 078)** | Supervisor & Admin PDC memantau |
 | 6. LineVu PDC | buka kembali Analisis Kulit **khusus PDC** (impor masih diarsipkan untuk lapangan), terhubung ke profil | cek kulit tersimpan per pelanggan |
-| 7. Kualitas data & lainnya | kualitas data — **lengkapi data (tanggal lahir & gender kosong) + antrean pembeli tanpa nomor selesai 16 Des 2026 (migrasi 077)**; **gabung pelanggan ganda (nomor lain, bisa dibatalkan) selesai 16 Des 2026 (migrasi 079)**; formulir QR publik (dengan batas & honeypot), hapus permanen pelanggan (UU PDP) | |
+| 7. Kualitas data & lainnya | kualitas data — **lengkapi data (tanggal lahir & gender kosong) + antrean pembeli tanpa nomor selesai 16 Des 2026 (migrasi 077)**; **gabung pelanggan ganda (nomor lain, bisa dibatalkan) selesai 16 Des 2026 (migrasi 079)**; **tester PDC (exp, kondisi, tarik, tugas perlu tindakan) selesai 16 Des 2026 (migrasi 081)**; formulir QR publik (dengan batas & honeypot), hapus permanen pelanggan (UU PDP) | |
 
 ## 6. Risiko & cara menjaganya
 

@@ -642,3 +642,19 @@ Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-pengingat-habis-p
   follow up (sumber `habis`) atau *Lewati* menutupnya. Urut perkiraan habis paling dekat hari ini. `{produk}` = nama barang,
   `{tanggal_belanja}` = tanggal beli barang itu, template berjenis `habis` terpilih otomatis (template awal *Pengingat hampir
   habis*).
+
+### Tester Primaderma Center (migrasi 081)
+
+Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-tester-pdc.md)): `controllers/Pdc_tester.php`,
+`models/Pdc_tester_model.php`, `views/pdc/tester.php`, `tester_lihat.php`, `_tester_kondisi.php`.
+
+- **Tester** (`/pdc/tester`, izin `pdc.tester`: Admin & semua peran PDC; menu dengan lencana jumlah perlu tindakan): tab
+  *Dipajang* / *Ditarik*, tombol filter *Perlu tindakan*, 20 per halaman. Tiap tester: barang Jubelio (nama terbaru dari
+  transaksi), exp, kondisi isi/wadah/kualitas (`Tester_condition_model::OPTIONS`), pengecek terakhir, dan tanda alasan.
+- **Pajang** (modal): barang dari `Pdc_tester_model::catalog` (semua kode barang di `jubelio_order_items`), exp ≥ hari ini,
+  kondisi bawaan tester baru. **Cek** (modal): exp & kondisi terakhir terisi, catatan; **Tarik** (modal): alasan wajib (3–255
+  karakter); tester ditarik → cek/tarik lagi ditolak 409. Setiap aksi menulis `pdc_tester_logs` (aksi, exp, kondisi, catatan,
+  akun, waktu); halaman riwayat `/pdc/tester/lihat/<id>`.
+- **Perlu tindakan** (`Pdc_tester_model::due_sql`): dipajang dan exp ≤ 30 hari (termasuk lewat), salah satu pilihan kondisi
+  berbobot > 0, atau `dicek_pada` lebih dari 14 hari lalu. Urutan: perlu tindakan dulu, lalu exp terdekat. Tugas Hari Ini
+  menampilkan 5 teratas di bagian *Tester perlu tindakan* (bagi yang berizin `pdc.tester`) dengan tautan ke daftar terfilter.
