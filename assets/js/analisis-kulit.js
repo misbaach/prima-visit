@@ -508,7 +508,8 @@
 		form.toggleAttribute('data-known-customer', !!c);
 		form.dispatchEvent(new CustomEvent('customer:lookup', { detail: c }));   // analisis-produk.js: saran produk yang pernah dibeli
 		if (!c) { applyCustomer(reportCustomer, true); updateNote(); return; }
-		found.textContent = 'Customer lama: ' + c.nama + (c.analisis ? ' · ' + c.analisis + ' analisis sebelumnya' : '') + '. Data di bawah diisi dari profilnya (boleh diperbarui). ';
+		found.textContent = 'Customer lama: ' + c.nama + (c.analisis ? ' · ' + c.analisis + ' analisis sebelumnya' : '') + '. Data di bawah diisi dari profilnya'
+			+ (CFG.keep ? ' (nama, gender & tanggal lahir tidak diubah). ' : ' (boleh diperbarui). ');
 		if (c.riwayat) {   // tab baru: hasil baca PDF di halaman ini tidak hilang
 			var link = document.createElement('a');
 			link.href = c.riwayat; link.target = '_blank'; link.rel = 'noopener';
@@ -549,6 +550,7 @@
 			form.hidden = false;
 			var bytes = r.analyses.reduce(function (s, a) { return s + a.photo.blob.size; }, 0);
 			setStatus('Selesai dibaca dalam ' + Math.round((performance.now() - t0) / 100) / 10 + ' detik (foto total ' + kb(bytes) + ', PDF ' + kb(file.size) + '). Lanjutkan dengan data customer di bawah.', 100);
+			if (CFG.hp && !phone.value) { phone.value = CFG.hp; lookup(CFG.hp); }   // dibuka dari profil pelanggan (?hp=)
 			phone.focus();
 		}).catch(function (e) {
 			setStatus('Gagal membaca laporan: ' + e.message, 0);

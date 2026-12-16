@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /** Satu baris per customer (pemeriksaan terakhir). Variabel: $rows, $f (q), $total (jumlah customer), $page_no, $pages, $can_import,
- *  $arsip (fitur 8: impor ditutup, data lama hanya dibaca) */
-$actions = $can_import ? '<a href="'.site_url('analisis-kulit/tambah').'" class="'.UI_BTN_PRIMARY.'">'.icon('upload', 'h-4 w-4').' Impor laporan LineVu</a>' : '';
+ *  $arsip (fitur 8: impor ditutup, data lama hanya dibaca), $skin_base (analisis-kulit | pdc/analisis-kulit, migrasi 082) */
+$actions = $can_import ? '<a href="'.site_url($skin_base.'/tambah').'" class="'.UI_BTN_PRIMARY.'">'.icon('upload', 'h-4 w-4').' Impor laporan LineVu</a>' : '';
 ?>
 
 <?= page_header('Analisis Kulit', $arsip ? 'Arsip hasil analisis kulit sebelumnya — hanya untuk dibaca.' : 'Kondisi kulit terakhir tiap customer. Buka untuk detail & perbandingan.', $actions) ?>
@@ -14,11 +14,11 @@ $actions = $can_import ? '<a href="'.site_url('analisis-kulit/tambah').'" class=
 <?php endif; ?>
 
 <section class="<?= UI_CARD ?>">
-	<form method="get" action="<?= site_url('analisis-kulit') ?>" class="flex flex-col gap-2 border-b border-line-200 p-4 sm:flex-row">
+	<form method="get" action="<?= site_url($skin_base) ?>" class="flex flex-col gap-2 border-b border-line-200 p-4 sm:flex-row">
 		<label for="q" class="sr-only">Cari customer</label>
 		<input id="q" type="search" name="q" value="<?= html_escape($f['q']) ?>" placeholder="Cari nama atau nomor HP customer" class="<?= UI_FILTER ?> sm:max-w-sm">
 		<div class="flex gap-2">
-			<?php if ($f['q'] !== ''): ?><a href="<?= site_url('analisis-kulit') ?>" class="<?= UI_BTN ?> flex-1">Reset</a><?php endif; ?>
+			<?php if ($f['q'] !== ''): ?><a href="<?= site_url($skin_base) ?>" class="<?= UI_BTN ?> flex-1">Reset</a><?php endif; ?>
 			<button type="submit" class="<?= UI_BTN_PRIMARY ?> flex-1"><?= icon('search', 'h-4 w-4') ?> Cari</button>
 		</div>
 	</form>
@@ -44,19 +44,19 @@ $actions = $can_import ? '<a href="'.site_url('analisis-kulit/tambah').'" class=
 			<tbody class="divide-y divide-line-100">
 				<?php foreach ($rows as $r): ?>
 					<tr class="hover:bg-paper">
-						<td class="<?= UI_TD ?> whitespace-nowrap"><a href="<?= site_url('analisis-kulit/lihat/'.$r['id']) ?>" class="font-medium text-ink-900 underline-offset-2 hover:text-accent-strong hover:underline"><?= html_escape($r['nama_customer']) ?></a><p class="text-xs tabular text-ink-500"><?= html_escape(format_hp($r['no_hp'])) ?></p></td>
+						<td class="<?= UI_TD ?> whitespace-nowrap"><a href="<?= site_url($skin_base.'/lihat/'.$r['id']) ?>" class="font-medium text-ink-900 underline-offset-2 hover:text-accent-strong hover:underline"><?= html_escape($r['nama_customer']) ?></a><p class="text-xs tabular text-ink-500"><?= html_escape(format_hp($r['no_hp'])) ?></p></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap tabular text-ink-700"><?= tanggal_indo($r['tanggal_pemeriksaan'], 'short') ?></td>
 						<td class="<?= UI_TD ?> text-right tabular text-ink-700"><?= (int) $r['jumlah'] ?>×</td>
 						<td class="<?= UI_TD ?> text-right font-medium tabular text-ink-900"><?= $r['usia_kulit'] !== NULL ? (int) $r['usia_kulit'] : '—' ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap text-ink-700"><?= html_escape($r['tipe_kulit'] ?: '—') ?></td>
 						<td class="<?= UI_TD ?> text-ink-700"><?= html_escape($r['nama_toko'] ?: '—') ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap text-ink-600"><?= html_escape($r['pembuat']) ?></td>
-						<td class="<?= UI_TD ?> whitespace-nowrap text-right"><a href="<?= site_url('analisis-kulit/lihat/'.$r['id']) ?>" class="<?= UI_BTN ?>"><?= icon('eye', 'h-4 w-4') ?> Lihat</a></td>
+						<td class="<?= UI_TD ?> whitespace-nowrap text-right"><a href="<?= site_url($skin_base.'/lihat/'.$r['id']) ?>" class="<?= UI_BTN ?>"><?= icon('eye', 'h-4 w-4') ?> Lihat</a></td>
 					</tr>
 				<?php endforeach; ?>
 			</tbody>
 		</table>
 	</div>
 	<?php endif; ?>
-	<?php $this->load->view('partials/pagination', array('page_no' => $page_no, 'pages' => $pages, 'total' => $total, 'per_page' => Skin_analysis_model::PER_PAGE, 'base' => 'analisis-kulit')); ?>
+	<?php $this->load->view('partials/pagination', array('page_no' => $page_no, 'pages' => $pages, 'total' => $total, 'per_page' => Skin_analysis_model::PER_PAGE, 'base' => $skin_base)); ?>
 </section>
