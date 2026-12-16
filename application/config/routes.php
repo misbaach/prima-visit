@@ -93,5 +93,7 @@ $route['pdc/follow-up']         = 'pdc_follow_up/index';
 $route['pdc/follow-up/(.+)']    = 'pdc_follow_up/$1';
 $route['pdc/template']          = 'pdc_template/index';     // template pesan WhatsApp (pdc.settings)
 $route['pdc/template/(.+)']     = 'pdc_template/$1';
+$route['pdc/tanpa-nomor']       = 'pdc_tanpa_nomor/index';  // antrean pembeli tanpa nomor (migrasi 077)
+$route['pdc/tanpa-nomor/(.+)']  = 'pdc_tanpa_nomor/$1';
 $route['toko-hari-ini']        = 'toko_hari_ini/index';
 $route['toko-hari-ini/(.+)']   = 'toko_hari_ini/$1';

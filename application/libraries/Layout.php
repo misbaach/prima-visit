@@ -177,6 +177,7 @@ class Layout {
 	{
 		if ($source === 'pending_selisih') return $this->_pending_selisih();
 		if ($source === 'pdc_followup_due') return $this->_pdc_followup_due();
+		if ($source === 'pdc_unlinked') return $this->_pdc_unlinked();
 		return $source === 'pending_requests' ? $this->_pending_requests() : 0;
 	}
 
@@ -193,6 +194,13 @@ class Layout {
 	{
 		$this->CI->load->model('pdc_followup_model');
 		return $this->CI->pdc_followup_model->due_count();
+	}
+
+	/** Kelompok pembeli PDC tanpa nomor yang belum dikaitkan / ditandai umum — migrasi 077 */
+	protected function _pdc_unlinked()
+	{
+		$this->CI->load->model('pdc_buyer_model');
+		return $this->CI->pdc_buyer_model->queue_count();
 	}
 
 	protected function _pending_requests()
