@@ -52,9 +52,10 @@ function Find-Binary([string]$Given, [string]$Pattern, [string]$Name) {
 	return $found.FullName
 }
 
-# Perintah SQL lewat klien mysql (root lokal Laragon); hasil = baris teks tanpa judul kolom
+# Perintah SQL lewat klien mysql (root lokal Laragon); hasil = baris teks tanpa judul kolom. --unbuffered: tanpa itu mysql.exe
+# sesekali keluar normal tanpa menulis output (hasil tampak kosong) - lihat tools/tests/lib/env.js
 function Invoke-Sql([string]$Sql, [string]$Db = '') {
-	$a = @('-u', 'root', '-h', '127.0.0.1', '-N', '-B', '--default-character-set=utf8mb4', '-e', $Sql)
+	$a = @('-u', 'root', '-h', '127.0.0.1', '-N', '-B', '--unbuffered', '--default-character-set=utf8mb4', '-e', $Sql)
 	if ($Db) { $a += $Db }
 	$ErrorActionPreference = 'Continue'
 	$out = & $script:MySqlExe @a 2>&1 | ForEach-Object { "$_" }
