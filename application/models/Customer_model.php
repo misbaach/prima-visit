@@ -21,6 +21,10 @@ class Customer_model extends MY_Model {
 	const COUNTED_VIA = array('LogBook', 'Jubelio');
 	/** Asal yang menambah angka retail di customers (kunjungan, total_belanja); belanja PDC dari customer_toko (migrasi 070) */
 	const RETAIL_COUNTED_VIA = 'LogBook';
+	/** Nama customer POS Jubelio yang belum diketahui namanya (migrasi 069) — dianggap kosong saat data dilengkapi */
+	const NAMA_SEMENTARA = 'PELANGGAN PDC';
+	/** Identitas yang tidak ditimpa impor LineVu Primaderma Center (migrasi 082): hanya diisi bila kosong; ubah lewat Admin */
+	const IDENTITY = array('nama_customer', 'gender', 'tanggal_lahir');
 	/** Kode customer yang bergabung di Primaderma Center (keputusan 11 Des 2026: SDA-PDC-000001, tidak dari kode kota) */
 	const PDC_CODE_PREFIX = 'SDA-PDC';
 	/** Angka PDC per customer (alias c) dari customer_toko toko Primaderma Center; %s = ekspresi agregat */
@@ -87,7 +91,8 @@ class Customer_model extends MY_Model {
 	/**
 	 * Customer dari form analisis kulit: dicari lewat no HP; hanya kolom yang diisi yang diperbarui
 	 * (alamat, kebutuhan kulit, dll. dari LogBook tidak tertimpa kosong).
-	 * @param array $entry no_hp, nama_customer, gender, tanggal_lahir, tipe_kulit
+	 * @param array $entry no_hp, nama_customer, gender, tanggal_lahir, tipe_kulit,
+	 *                     isi_kosong (TRUE = IDENTITY customer lama hanya diisi bila kosong)
 	 * @return int
 	 */
 	public function save_from_analysis(array $entry)
@@ -95,14 +100,23 @@ class Customer_model extends MY_Model {
 		$hp  = normalize_hp($entry['no_hp']);
 		$row = array_filter(array('nama_customer' => nama_besar($entry['nama_customer']), 'gender' => $entry['gender'],
 			'tanggal_lahir' => $entry['tanggal_lahir'], 'tipe_kulit' => $entry['tipe_kulit']), function ($v) { return $v !== NULL && $v !== ''; });
-		$this->_where_hp($hp)->select('id');
+		$this->_where_hp($hp)->select('id, '.implode(', ', self::IDENTITY));
 		$existing = $this->_get_for_update('customers');
 		if ($existing){
-			$this->db->where('id', $existing['id'])->update('customers', $row);
+			$set = empty($entry['isi_kosong']) ? $row : $this->_fill_blank_identity($existing, $row);
+			if ($set) $this->db->where('id', $existing['id'])->update('customers', $set);
 			return (int) $existing['id'];
 		}
 		$this->db->insert('customers', $row + array('no_hp' => $hp, 'dibuat_pada' => date('Y-m-d H:i:s')));
 		return (int) $this->db->insert_id();
+	}
+
+	/** Kolom IDENTITY hanya bila masih kosong (nama sementara POS dianggap kosong); kolom lain (tipe kulit) tetap diperbarui */
+	protected function _fill_blank_identity(array $existing, array $row)
+	{
+		return array_filter($row, function ($col) use ($existing) {
+			return ! in_array($col, self::IDENTITY, TRUE) || in_array((string) $existing[$col], array('', self::NAMA_SEMENTARA), TRUE);
+		}, ARRAY_FILTER_USE_KEY);
 	}
 
 	/**
@@ -117,7 +131,7 @@ class Customer_model extends MY_Model {
 		$this->_where_hp($c['no_hp'])->select('id, nama_customer, gender, tanggal_lahir');
 		$existing = $this->_get_for_update('customers');
 		if ( ! $existing){
-			$row = $data + array('nama_customer' => 'PELANGGAN PDC', 'no_hp' => $c['no_hp'], 'dibuat_pada' => date('Y-m-d H:i:s'));
+			$row = $data + array('nama_customer' => self::NAMA_SEMENTARA, 'no_hp' => $c['no_hp'], 'dibuat_pada' => date('Y-m-d H:i:s'));
 			$this->db->insert('customers', $row);
 			return array('id' => (int) $this->db->insert_id(), 'baru' => TRUE);
 		}

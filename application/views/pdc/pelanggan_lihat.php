@@ -2,7 +2,7 @@
 /**
  * Profil pelanggan Primaderma Center (Pdc_pelanggan::lihat, migrasi 074). Variabel: $c (Customer_model::find), $tab, $sum
  * (Pdc_customer_model::summary), $contact, $items, $fu_templates & $fu_ba (modal follow up, migrasi 075). Tab ringkasan: $notes,
- * $fills (migrasi 077), $user_id, $moderator. Tab riwayat: $orders, $page_no, $pages, $per_page. Tab followup: $followups. Tab analisis: $analyses.
+ * $fills (migrasi 077), $user_id, $moderator. Tab riwayat: $orders, $page_no, $pages, $per_page. Tab followup: $followups. Tab analisis: $analyses, $can_linevu (impor & buka hasil LineVu, migrasi 082).
  * $c['nomor_lain'] & $c['can_merge']: gabung pelanggan ganda (migrasi 079).
  * Identitas: yang masih kosong boleh diisi peran PDC (tanggal lahir, gender); mengubah yang terisi oleh Admin di Data Customer.
  */
@@ -146,12 +146,18 @@ $base = site_url('pdc/pelanggan/lihat/'.$c['id']);
 
 <?php else: ?>
 <section class="<?= UI_CARD ?>" data-pdc-profile-analyses>
-	<div class="border-b border-line-200 px-5 py-4">
-		<h2 class="text-base font-semibold text-ink-900">Analisis Kulit</h2>
-		<p class="text-sm text-ink-600">Hasil cek kulit yang tersimpan untuk customer ini (maks. <?= Pdc_customer_model::ANALYSES ?> terbaru).</p>
+	<div class="flex flex-col gap-3 border-b border-line-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+		<div>
+			<h2 class="text-base font-semibold text-ink-900">Analisis Kulit</h2>
+			<p class="text-sm text-ink-600">Hasil cek kulit yang tersimpan untuk customer ini (maks. <?= Pdc_customer_model::ANALYSES ?> terbaru).</p>
+		</div>
+		<?php if ($can_linevu): ?>
+			<a href="<?= site_url('pdc/analisis-kulit/tambah?hp='.rawurlencode($c['no_hp'])) ?>" class="<?= UI_BTN_PRIMARY ?> shrink-0" data-pdc-linevu-import>
+				<?= icon('upload', 'h-4 w-4') ?> Impor LineVu</a>
+		<?php endif; ?>
 	</div>
 	<?php if ( ! $analyses): ?>
-		<?= empty_state('Belum ada hasil Analisis Kulit', 'Impor hasil LineVu untuk Primaderma Center menyusul (Tahap 6).', 'sparkles') ?>
+		<?= empty_state('Belum ada hasil Analisis Kulit', $can_linevu ? 'Impor laporan PDF mesin LineVu lewat tombol di atas.' : 'Hasil cek kulit LineVu akan tampil di sini.', 'sparkles') ?>
 	<?php else: ?>
 		<div class="<?= UI_TABLE_WRAP ?>">
 			<table data-cards class="min-w-full divide-y divide-line-100 text-sm">
@@ -165,7 +171,9 @@ $base = site_url('pdc/pelanggan/lihat/'.$c['id']);
 				<tbody class="divide-y divide-line-100">
 					<?php foreach ($analyses as $a): ?>
 						<tr data-pdc-profile-analysis>
-							<td class="<?= UI_TD ?> whitespace-nowrap font-medium text-ink-900"><?= $day($a['tanggal_pemeriksaan']) ?></td>
+							<td class="<?= UI_TD ?> whitespace-nowrap font-medium text-ink-900"><?php if ($can_linevu): ?>
+								<a href="<?= site_url('pdc/analisis-kulit/lihat/'.(int) $a['id']) ?>" class="<?= UI_LINK ?>"><?= $day($a['tanggal_pemeriksaan']) ?></a>
+							<?php else: ?><?= $day($a['tanggal_pemeriksaan']) ?><?php endif; ?></td>
 							<td class="<?= UI_TD ?>"><?= html_escape((string) $a['toko']) ?: '—' ?></td>
 							<td class="<?= UI_TD ?>"><?= html_escape((string) $a['tipe_kulit']) ?: '—' ?></td>
 							<td class="<?= UI_TD ?> text-right tabular"><?= $a['usia_kulit'] !== NULL ? $a['usia_kulit'].' th' : '—' ?></td>

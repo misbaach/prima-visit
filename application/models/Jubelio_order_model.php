@@ -18,10 +18,10 @@ require_once APPPATH.'libraries/Jubelio_map.php';
  */
 class Jubelio_order_model extends MY_Model {
 
-	/** @return array|NULL toko Primaderma Center (id, kota_id) */
+	/** @return array|NULL toko Primaderma Center (id, kota_id, nama_toko) */
 	public function pdc_store()
 	{
-		$this->db->select('id, kota_id')->order_by('id')->limit(1);
+		$this->db->select('id, kota_id, nama_toko')->order_by('id')->limit(1);
 		return $this->db->get_where('stores', array('unit' => self::UNIT_PDC))->row_array() ?: NULL;
 	}
 

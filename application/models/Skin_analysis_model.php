@@ -4,7 +4,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * Hasil analisis kulit (mesin LineVu). Angka dibaca dari PDF di browser BA lalu ditinjau sebelum disimpan.
- * $scope: NULL = semua hasil (permission analisis_kulit.view_all); array(user_id, kota_id) = hasil di kota tsb + yang diinput user itu.
+ * $scope: NULL = semua hasil (permission analisis_kulit.view_all); array(user_id, kota_id) = hasil di kota tsb + yang diinput user itu;
+ *         array(unit) = hasil yang dicatat di toko unit tsb (daftar Analisis Kulit Primaderma Center, migrasi 082).
  * Penilaian membaik/memburuk hanya dari perubahan STATUS yang diberikan LineVu — aplikasi tidak menilai arah angka sendiri.
  *
  * @property Customer_model $customer_model
@@ -53,7 +54,8 @@ class Skin_analysis_model extends MY_Model {
 
 	/**
 	 * @param array $entry customer (lihat Customer_model::save_from_analysis), store_id, kota_id, dibuat_oleh, summary, metrics, photos (metrik => path),
-	 *                     products (produk_id => tanggal beli; produk Jual aktif yang dipakai customer)
+	 *                     products (produk_id => tanggal beli; produk Jual aktif yang dipakai customer),
+	 *                     lihat_url (awal URL halaman detail, untuk tautan pesan "PDF sudah pernah disimpan")
 	 * @return int id analisis
 	 */
 	public function create(array $entry)
@@ -64,7 +66,7 @@ class Skin_analysis_model extends MY_Model {
 
 	protected function _insert(array $entry)
 	{
-		$this->_reject_duplicate($entry['summary']['pdf_sha256']);
+		$this->_reject_duplicate($entry['summary']['pdf_sha256'], $entry['lihat_url']);
 		$customer_id = $this->customer_model->save_from_analysis($entry['customer']);
 		$this->db->insert('skin_analyses', $entry['summary'] + array('customer_id' => $customer_id, 'store_id' => $entry['store_id'], 'kota_id' => $entry['kota_id'],
 			'dibuat_oleh' => $entry['dibuat_oleh'], 'persetujuan_pada' => date('Y-m-d H:i:s'), 'dibuat_pada' => date('Y-m-d H:i:s')));
@@ -84,15 +86,16 @@ class Skin_analysis_model extends MY_Model {
 		if ($rows) $this->db->insert_batch('skin_analysis_products', $rows);
 	}
 
-	protected function _reject_duplicate($sha)
+	protected function _reject_duplicate($sha, $lihat_url)
 	{
 		$found = $sha ? $this->db->select('id')->get_where('skin_analyses', array('pdf_sha256' => $sha))->row('id') : NULL;
-		if ($found) throw new Domain_exception('Laporan PDF ini sudah pernah disimpan.', array(), array('url' => site_url('analisis-kulit/lihat/'.$found)), 409);
+		if ($found) throw new Domain_exception('Laporan PDF ini sudah pernah disimpan.', array(), array('url' => $lihat_url.$found), 409);
 	}
 
 	protected function _where_scope($scope)
 	{
 		if ($scope === NULL) return $this->db;
+		if (isset($scope['unit'])) return $this->db->where($this->_unit_sql('a', $scope['unit']), NULL, FALSE);
 		return $this->db->group_start()->where('a.dibuat_oleh', (int) $scope['user_id'])->or_where('a.kota_id', (int) $scope['kota_id'])->group_end();
 	}
 
@@ -161,7 +164,15 @@ class Skin_analysis_model extends MY_Model {
 	/** Syarat cakupan sebagai SQL mentah untuk subquery (alias tabel $alias) */
 	protected function _scope_sql($alias, $scope)
 	{
-		return $scope === NULL ? '' : ' AND ('.$alias.'.dibuat_oleh = '.(int) $scope['user_id'].' OR '.$alias.'.kota_id = '.(int) $scope['kota_id'].')';
+		if ($scope === NULL) return '';
+		if (isset($scope['unit'])) return ' AND '.$this->_unit_sql($alias, $scope['unit']);
+		return ' AND ('.$alias.'.dibuat_oleh = '.(int) $scope['user_id'].' OR '.$alias.'.kota_id = '.(int) $scope['kota_id'].')';
+	}
+
+	/** Pemeriksaan yang dicatat di toko unit $unit (lapangan | pdc) */
+	protected function _unit_sql($alias, $unit)
+	{
+		return $alias.'.store_id IN (SELECT id FROM stores WHERE unit = '.$this->db->escape($unit).')';
 	}
 
 	/* ---------- satu pemeriksaan & riwayat customer ---------- */

@@ -1,6 +1,6 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Detail customer. Variabel: $c (Customer_model::find), $favorit, $toko (Customer_model::stores_of), $riwayat (Logbook_model::for_customer), $analisis (jumlah), $can_analysis,
+ * Detail customer. Variabel: $c (Customer_model::find), $favorit, $toko (Customer_model::stores_of), $riwayat (Logbook_model::for_customer), $analisis (jumlah), $can_analysis, $skin_base (analisis-kulit | pdc/analisis-kulit),
  *           $pdc (Jubelio_order_model::for_customer — belanja POS Primaderma Center), $can_logbook (tautan Riwayat LogBook),
  *           $edit (Admin — izin customer.edit: data modal "Ubah data", NULL bila tidak berhak). Semua peran lain hanya melihat (migrasi 071).
  *           $can_pdc (pdc.serve — tautan Profil PDC: catatan & status kontak, migrasi 074).
@@ -60,7 +60,7 @@ $needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['k
 			<?= $fact('Terakhir datang', ($c['terakhir_datang'] ? tanggal_indo($c['terakhir_datang'], 'short') : '—').($c['toko_terakhir'] ? ' · '.html_escape($c['toko_terakhir']) : '')) ?>
 			<?= $fact('Toko yang didatangi', $toko ? count($toko).' toko'.(count(array_unique(array_column($toko, 'kota_id'))) > 1 ? ' · '.count(array_unique(array_column($toko, 'kota_id'))).' kota' : '') : '') ?>
 			<?php if ($can_analysis): ?>
-				<?= $fact('Analisis kulit', $analisis ? '<a href="'.site_url('analisis-kulit/customer/'.$c['id']).'" class="text-accent-strong hover:text-brand-pink-800">'.$analisis.'× — lihat perkembangan</a>' : '') ?>
+				<?= $fact('Analisis kulit', $analisis ? '<a href="'.site_url($skin_base.'/customer/'.$c['id']).'" class="text-accent-strong hover:text-brand-pink-800">'.$analisis.'× — lihat perkembangan</a>' : '') ?>
 			<?php endif; ?>
 		</dl>
 	</section>

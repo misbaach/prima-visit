@@ -15,10 +15,18 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class Analisis_kulit extends MY_Controller {
 
 	/** Arsip (fitur 8, migrasi 052): alat LineVu belum siap → impor ditutup, data lama hanya dibaca (izin analisis_kulit.view_all — Admin).
-	    Membuka kembali: ubah ke TRUE, beri izin analisis_kulit.import lagi, lalu jalankan uji di tools/tests/arsip/. */
+	    Membuka kembali: ubah ke TRUE, beri izin analisis_kulit.import lagi, lalu jalankan uji di tools/tests/arsip/.
+	    Primaderma Center memakai mesin yang sama lewat Pdc_analisis (migrasi 082) — konstanta & method di bawah sengaja dibaca
+	    lewat static:: agar turunan itu cukup menimpa bagian yang berbeda. */
 	const IMPORT_OPEN = FALSE;
 	const ARCHIVE_NOTE = 'Analisis Kulit diarsipkan — impor laporan dinonaktifkan sampai alat LineVu siap. Data lama tetap bisa dibaca Admin.';
+	const IMPORT_PERM = 'analisis_kulit.import';
 	const VIEW_PERMS = array('analisis_kulit.view_all');
+	const DELETE_PERM = 'analisis_kulit.delete';
+	/** TRUE = customer lama tidak ditimpa nama/gender/tanggal lahirnya (hanya kolom kosong diisi) */
+	const KEEP_IDENTITY = FALSE;
+	/** Awal URL halaman ini (dipakai view lewat $skin_base) */
+	const BASE = 'analisis-kulit';
 	const PAGE = array('title' => 'Analisis Kulit', 'active' => 'analisis_kulit');
 
 	protected $read_only_session = array('foto');
@@ -28,25 +36,28 @@ class Analisis_kulit extends MY_Controller {
 		parent::__construct();
 		$this->load->model(array('skin_analysis_model', 'customer_model', 'visit_model'));
 		$this->load->helper('analisis_kulit');
+		$this->load->vars('skin_base', static::BASE);
 	}
 
 	public function index()
 	{
-		$this->require_perm(self::VIEW_PERMS);
+		$this->require_perm(static::VIEW_PERMS);
 		$f     = array('q' => trim(input_str($this->input->get('q'))));
-		$total = $this->skin_analysis_model->count($f, $this->_scope());
+		$scope = $this->_list_scope();
+		$total = $this->skin_analysis_model->count($f, $scope);
 		$page  = $this->paginate($total, Skin_analysis_model::PER_PAGE);
-		$rows  = $this->skin_analysis_model->search($f, $this->_scope(), $page['offset']);
-		$this->render('analisis_kulit/index', compact('rows', 'f', 'total') + $page + array('can_import' => self::IMPORT_OPEN && $this->can('analisis_kulit.import'), 'arsip' => ! self::IMPORT_OPEN), self::PAGE);
+		$rows  = $this->skin_analysis_model->search($f, $scope, $page['offset']);
+		$flags = array('can_import' => static::IMPORT_OPEN && $this->can(static::IMPORT_PERM), 'arsip' => ! static::IMPORT_OPEN);
+		$this->render('analisis_kulit/index', compact('rows', 'f', 'total') + $page + $flags, static::PAGE);
 	}
 
 	public function tambah()
 	{
 		if ( ! $this->_import_allowed()) return;
-		$choice = $this->is_role(Role::BA) ? $this->visit_model->store_choice($this->user, $this->input->get('toko'))
-			: array('stores' => array(), 'store' => NULL);
-		$data   = array('vendor' => base_url('assets/vendor/'), 'tipe_kulit' => Customer_model::SKIN_TYPES, 'gender' => Customer_model::GENDERS, 'produk' => $this->_product_options());
-		$this->render('analisis_kulit/tambah', $choice + $data, array('title' => 'Impor Analisis Kulit') + self::PAGE);
+		$data = array('vendor' => base_url('assets/vendor/'), 'tipe_kulit' => Customer_model::SKIN_TYPES,
+			'gender' => Customer_model::GENDERS, 'produk' => $this->_product_options(), 'hp' => normalize_hp($this->input->get('hp')),
+			'keep_identity' => static::KEEP_IDENTITY, 'pdc_store' => FALSE);
+		$this->render('analisis_kulit/tambah', $this->_store_choice() + $data, array('title' => 'Impor Analisis Kulit') + static::PAGE);
 	}
 
 	public function simpan()
@@ -62,47 +73,51 @@ class Analisis_kulit extends MY_Controller {
 			array_map(array($this->skin_photo, 'delete'), $photos);
 			throw $e;
 		}
-		$this->json_ok('Hasil analisis '.$this->input->post('nama_customer').' tersimpan.', array('redirect' => site_url('analisis-kulit/lihat/'.$id)));
+		$saved = 'Hasil analisis '.$this->input->post('nama_customer').' tersimpan.';
+		$this->json_ok($saved, array('redirect' => site_url(static::BASE.'/lihat/'.$id)));
 	}
 
 	public function lihat($id = 0)
 	{
-		$this->require_perm(self::VIEW_PERMS);
+		$this->require_perm(static::VIEW_PERMS);
 		$a = $this->skin_analysis_model->find($id, $this->_scope());
 		if ( ! $a) return $this->_not_found();
 		$others = $this->skin_analysis_model->others_of($a['customer_id'], $a['id'], $this->_scope());
 		// Halaman selalu menampilkan pemeriksaan TERAKHIR; membuka pemeriksaan lama = terakhir dibandingkan dengan yang lama itu
-		if ($others && (int) Skin_analysis_model::chronological($a, $others[0])[1]['id'] !== (int) $a['id']) return redirect('analisis-kulit/lihat/'.$others[0]['id'].'?banding='.$a['id']);
+		$latest = $others ? Skin_analysis_model::chronological($a, $others[0])[1] : $a;
+		if ((int) $latest['id'] !== (int) $a['id']) return redirect(static::BASE.'/lihat/'.$latest['id'].'?banding='.$a['id']);
 		$b    = $this->_baseline($others);
-		$data = compact('a', 'others', 'b') + array('diff' => $b ? Skin_analysis_model::compare($b, $a) : NULL, 'can_delete' => $this->can('analisis_kulit.delete'));
-		$this->render('analisis_kulit/lihat', $data, array('title' => 'Analisis Kulit '.$a['nama_customer']) + self::PAGE);
+		$data = compact('a', 'others', 'b') + array('diff' => $b ? Skin_analysis_model::compare($b, $a) : NULL,
+			'can_delete' => $this->can(static::DELETE_PERM), 'pdc_items' => $this->_pdc_items($a));
+		$this->render('analisis_kulit/lihat', $data, array('title' => 'Analisis Kulit '.$a['nama_customer']) + static::PAGE);
 	}
 
 	/** Hapus satu pemeriksaan + fotonya (Admin); customer tetap. Kembali ke riwayat customer bila masih ada pemeriksaan lain. */
 	public function hapus($id = 0)
 	{
-		$this->require_perm('analisis_kulit.delete');
+		$this->require_perm(static::DELETE_PERM);
 		$this->require_post();
 		$this->load->library('skin_photo');
 		$done = $this->skin_analysis_model->delete($id);
 		array_map(array($this->skin_photo, 'delete'), $done['foto']);
-		$back = $this->skin_analysis_model->count_of_customer($done['customer_id']) ? 'analisis-kulit/customer/'.$done['customer_id'] : 'analisis-kulit';
+		$more = $this->skin_analysis_model->count_of_customer($done['customer_id']);
+		$back = $more ? static::BASE.'/customer/'.$done['customer_id'] : static::BASE;
 		$this->json_ok('Hasil analisis dihapus.', array('redirect' => site_url($back)));
 	}
 
 	/** Tautan lama "riwayat/perkembangan customer" → kondisi terakhir customer tsb (perbandingan ada di halaman lihat) */
 	public function customer($id = 0)
 	{
-		$this->require_perm(self::VIEW_PERMS);
+		$this->require_perm(static::VIEW_PERMS);
 		$history = $this->skin_analysis_model->history($id, $this->_scope());
 		if ( ! $history) return $this->_not_found();
-		redirect('analisis-kulit/lihat/'.array_key_last($history));
+		redirect(static::BASE.'/lihat/'.array_key_last($history));
 	}
 
 	/** Foto wajah per analisis — hanya bagi yang boleh melihat hasil analisis tsb */
 	public function foto($id = 0, $metrik = '')
 	{
-		$this->require_perm(self::VIEW_PERMS);
+		$this->require_perm(static::VIEW_PERMS);
 		$this->load->library('skin_photo');
 		$path = $this->skin_photo->path($this->skin_analysis_model->photo_of($id, $metrik, $this->_scope()));
 		if ( ! $path) return $this->_not_found();
@@ -120,7 +135,8 @@ class Analisis_kulit extends MY_Controller {
 	protected function _customer_history($hp, $customer_id)
 	{
 		$dates = $this->skin_analysis_model->dates_for_phone($hp, $this->_scope());
-		return array('analisis' => count($dates), 'tanggal' => $dates, 'riwayat' => $dates ? site_url('analisis-kulit/customer/'.$customer_id) : NULL,
+		return array('analisis' => count($dates), 'tanggal' => $dates,
+			'riwayat' => $dates ? site_url(static::BASE.'/customer/'.$customer_id) : NULL,
 			'produk' => $this->skin_analysis_model->product_suggestions($customer_id));
 	}
 
@@ -131,22 +147,43 @@ class Analisis_kulit extends MY_Controller {
 		return array_values(array_map(function ($p) { return array('id' => (int) $p['id'], 'kode' => $p['kode_barang'], 'nama' => nama_ringkas($p['nama_produk'])); }, $this->master_model->products('Jual', TRUE)));
 	}
 
-	/** NULL = semua hasil; selain itu hasil di kota user + yang diinputnya sendiri */
 	/** Impor terbuka & berizin? Arsip (IMPORT_OPEN = FALSE): halaman → 404, permintaan data → 410 dengan penjelasan */
 	protected function _import_allowed()
 	{
-		if (self::IMPORT_OPEN){
-			$this->require_perm('analisis_kulit.import');
+		if (static::IMPORT_OPEN){
+			$this->require_perm(static::IMPORT_PERM);
 			return TRUE;
 		}
-		if ($this->input->method() === 'post' || $this->input->is_ajax_request()) $this->json_error(self::ARCHIVE_NOTE, array(), 410);
+		if ($this->input->method() === 'post' || $this->input->is_ajax_request()) $this->json_error(static::ARCHIVE_NOTE, array(), 410);
 		else show_404();
 		return FALSE;
 	}
 
+	/** NULL = semua hasil; selain itu hasil di kota user + yang diinputnya sendiri */
 	protected function _scope()
 	{
 		return $this->can('analisis_kulit.view_all') ? NULL : array('user_id' => (int) $this->user['id'], 'kota_id' => (int) $this->user['kota_id']);
+	}
+
+	/** Cakupan daftar halaman index (bawaan = cakupan lihat) */
+	protected function _list_scope()
+	{
+		return $this->_scope();
+	}
+
+	/** Pilihan toko di form impor: BA memilih toko aktif di kotanya; selain BA tanpa toko */
+	protected function _store_choice()
+	{
+		if ( ! $this->is_role(Role::BA)) return array('stores' => array(), 'store' => NULL);
+		return $this->visit_model->store_choice($this->user, $this->input->get('toko'));
+	}
+
+	/** Barang Primaderma Center (POS Jubelio) yang dibeli customer s.d. tanggal pemeriksaan — hanya bagi pemegang izin LineVu PDC */
+	protected function _pdc_items(array $a)
+	{
+		if ( ! $this->can('pdc.linevu')) return array();
+		$this->load->model('pdc_customer_model');
+		return $this->pdc_customer_model->top_items($a['customer_id'], $a['tanggal_pemeriksaan']);
 	}
 
 	/** Pembanding pilihan BA (?banding=<id>, salah satu pemeriksaan lain customer ini); tanpa pilihan = tidak dibandingkan */
@@ -178,13 +215,15 @@ class Analisis_kulit extends MY_Controller {
 			'metrics'     => $this->_metrics((array) $this->input->post('metrik')),
 			'photos'      => $photos,
 			'products'    => $this->_products(),
+			'lihat_url'   => site_url(static::BASE.'/lihat/'),
 		);
 	}
 
 	protected function _customer()
 	{
 		return array('no_hp' => $this->input->post('no_hp'), 'nama_customer' => $this->input->post('nama_customer'), 'gender' => $this->input->post('gender'),
-			'tanggal_lahir' => $this->input->post('tanggal_lahir') ?: NULL, 'tipe_kulit' => $this->input->post('tipe_kulit') ?: NULL);
+			'tanggal_lahir' => $this->input->post('tanggal_lahir') ?: NULL, 'tipe_kulit' => $this->input->post('tipe_kulit') ?: NULL,
+			'isi_kosong' => static::KEEP_IDENTITY);
 	}
 
 	/** @return array produk_id => tanggal beli; produk yang sama digabung (tanggal terbaru), baris tanpa produk diabaikan */
