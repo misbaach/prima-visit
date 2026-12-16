@@ -12,6 +12,7 @@ require_once APPPATH.'libraries/Jubelio_map.php';
  * migrasi 070). Idempoten: sinkron ulang mengurangi hitungan lama (kolom dihitung) lalu menghitung ulang.
  * Pembeli tanpa nomor valid (migrasi 077): kaitan manual di kontak (pelanggan | umum) atau di order tanpa kontak dipakai &
  * dipertahankan sinkron; attach()/detach() dipakai antrean Pembeli tanpa nomor (Pdc_buyer_model).
+ * Penjual (migrasi 078): salesmen_id dari detail order + jubelio_salesmen; order lama disusul lewat set_salesman().
  *
  * @property Customer_model $customer_model
  */
@@ -60,11 +61,43 @@ class Jubelio_order_model extends MY_Model {
 			$this->db->where('salesorder_id', $order['salesorder_id']);
 			$old  = $this->_get_for_update('jubelio_orders');
 			list($cust, $extra) = isset($buyer['no_hp']) ? array($this->_customer($buyer), array()) : $this->_linked($buyer, $old);
+			$this->_remember_salesman(Jubelio_map::salesman($detail));
 			$this->_store_order($order + array('customer_id' => $cust ? $cust['id'] : NULL) + $extra, $old);
 			$this->_recount($order, $old, $cust ? $cust['id'] : NULL, $store);
 			$this->_store_items($order['salesorder_id'], Jubelio_map::items($detail));
 			return array('status' => $old ? 'diubah' : 'baru', 'customer' => $cust ? ($cust['baru'] ? 'baru' : 'lama') : NULL);
 		}, 'Gagal menyimpan order Jubelio.');
+	}
+
+	/** @return int[] order yang penjualnya belum dibaca (tersimpan sebelum migrasi 078), terbaru dulu */
+	public function unread_salesmen($limit)
+	{
+		$this->db->select('salesorder_id')->where('penjual_dibaca', 0)->order_by('tanggal DESC, salesorder_id DESC')->limit((int) $limit);
+		return array_map('intval', array_column($this->db->get('jubelio_orders')->result_array(), 'salesorder_id'));
+	}
+
+	public function unread_salesmen_count()
+	{
+		return $this->db->where('penjual_dibaca', 0)->count_all_results('jubelio_orders');
+	}
+
+	/** Susul penjual satu order lama dari detailnya ($detail NULL = order sudah tidak ada di Jubelio → ditandai dibaca tanpa penjual) */
+	public function set_salesman($salesorder_id, $detail)
+	{
+		$this->_transaction(function () use ($salesorder_id, $detail) {
+			$sm = $detail ? Jubelio_map::salesman($detail) : NULL;
+			$this->_remember_salesman($sm);
+			$this->db->where('salesorder_id', (int) $salesorder_id)
+				->update('jubelio_orders', array('salesmen_id' => $sm ? $sm['salesmen_id'] : NULL, 'penjual_dibaca' => 1));
+		}, 'Gagal menyimpan penjual order Jubelio.');
+	}
+
+	/** Penjual dari detail order: nama diperbarui, tautan ke akun (diatur Admin / Admin PDC) tidak disentuh */
+	protected function _remember_salesman($sm)
+	{
+		if ( ! $sm) return;
+		$this->db->query($this->db->insert_string('jubelio_salesmen', $sm + array('dilihat_pada' => date('Y-m-d H:i:s')))
+			.' ON DUPLICATE KEY UPDATE nama = VALUES(nama), dilihat_pada = GREATEST(dilihat_pada, VALUES(dilihat_pada))');
 	}
 
 	protected function _customer(array $buyer)

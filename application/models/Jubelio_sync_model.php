@@ -11,7 +11,7 @@ require_once APPPATH.'libraries/Jubelio_map.php';
  * lama terhenti (server mati, akun salah) disusul per 31 hari sehingga tidak ada order yang terlewat; (2) satu potong riwayat
  * lama (31 hari) mundur dari sinkron pertama sampai config jubelio.mulai — riwayat sejak awal memakai Jubelio tertarik
  * bertahap tanpa melewati batas waktu PHP hosting. Hanya order kanal config jubelio.kanal (JUBELIO-POS); marketplace tidak
- * ditarik (keputusan 11 Des 2026).
+ * ditarik (keputusan 11 Des 2026). (3) Penjual order lama (migrasi 078) disusul ≤ 100 order per sinkron.
  * Kunci MySQL GET_LOCK mencegah dua sinkron berjalan bersamaan; setiap sinkron tercatat di jubelio_sync_runs — juga bila
  * galat database (db_debug dimatikan selama sinkron) atau PHP berhenti mendadak (batas waktu, memori: record_abort).
  * Kesehatan (health): bermasalah bila sukses terakhir > 3 jam lalu atau 3 sinkron terakhir gagal → kartu merah & notifikasi.
@@ -30,6 +30,7 @@ class Jubelio_sync_model extends MY_Model {
 	const LATEST = 'terbaru_sampai';  // order terbaru sudah ditarik sampai waktu ini (maju)
 	const STALE_HOURS = 3;            // sukses terakhir lebih lama dari ini = bermasalah (Cron per jam berhenti / gagal terus)
 	const FAIL_STREAK = 3;            // sekian sinkron terakhir gagal berturut-turut = bermasalah
+	const SALESMEN_BATCH = 100;       // order lama yang penjualnya disusul per sinkron (migrasi 078)
 
 	/** @var array angka ringkasan sinkron yang sedang berjalan */
 	protected $sum = array();
@@ -116,7 +117,28 @@ class Jubelio_sync_model extends MY_Model {
 		$this->sum = array('baru' => 0, 'diubah' => 0, 'customer_baru' => 0, 'tanpa_customer' => 0, 'kontak_gagal' => 0);
 		$behind = $this->_recent();
 		$until  = $this->_backfill();
-		return $this->_summary($until, $behind);
+		return $this->_summary($until, $behind).$this->_salesmen();
+	}
+
+	/**
+	 * Susul penjual order lama (migrasi 078): detail ≤ SALESMEN_BATCH order dibaca ulang per sinkron, terbaru dulu. Order yang
+	 * sudah tidak ada (HTTP 404) ditandai tanpa penjual; galat lain menghentikan susulan saja — dicoba lagi sinkron berikutnya.
+	 */
+	protected function _salesmen()
+	{
+		$m = $this->jubelio_order_model;
+		$n = 0;
+		foreach ($m->unread_salesmen(self::SALESMEN_BATCH) as $id){
+			try{
+				$m->set_salesman($id, $this->_api()->get('sales/orders/'.$id));
+			}
+			catch (RuntimeException $e){
+				if (strpos($e->getMessage(), 'HTTP 404') === FALSE) return ' Susul penjual berhenti: '.$e->getMessage();
+				$m->set_salesman($id, NULL);
+			}
+			$n++;
+		}
+		return $n ? ' Penjual order lama disusul '.$n.', sisa '.$m->unread_salesmen_count().'.' : '';
 	}
 
 	/** @return string|NULL batas order terbaru yang sudah disusul bila masih tertinggal (> 31 hari), NULL bila sudah sampai sekarang */

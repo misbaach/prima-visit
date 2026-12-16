@@ -69,7 +69,17 @@ class Jubelio_map {
 			'tanggal'        => self::time(self::_get($d, 'transaction_date')),
 			'grand_total'    => (int) round((float) self::_get($d, 'grand_total')),
 			'diubah_jubelio' => self::time(self::_get($d, 'last_modified')),
+			'salesmen_id'    => self::salesman($d) ? self::salesman($d)['salesmen_id'] : NULL,
+			'penjual_dibaca' => 1,
 		);
+	}
+
+	/** @return array|NULL penjual order dari detail (salesmen_id, nama — migrasi 078); NULL bila kasir tidak memilih penjual */
+	public static function salesman(array $d)
+	{
+		$id   = (int) self::_get($d, 'salesmen_id');
+		$nama = trim(preg_replace('/\s+/', ' ', (string) self::_get($d, 'salesmen_name')));
+		return $id > 0 ? array('salesmen_id' => $id, 'nama' => mb_substr($nama !== '' ? $nama : 'Penjual #'.$id, 0, 150)) : NULL;
 	}
 
 	/** @return array[] kolom jubelio_order_items; jumlah dari qty_in_base */
