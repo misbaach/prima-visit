@@ -598,3 +598,30 @@ Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-kinerja-penjual-p
 - **Penjual Jubelio** (`/pdc/penjual`, izin `pdc.settings`: Admin & Admin PDC, tombol *Atur penjual* di bagian Kinerja): daftar
   penjual (transaksi, terakhir menjual) dan pilihan akun aktif peran PDC; satu akun boleh memegang beberapa penjual. Tautan
   mencatat siapa & kapan; akun yang dinonaktifkan ditandai agar dipilih ulang.
+
+### Gabung pelanggan ganda (migrasi 079)
+
+Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-gabung-pelanggan-pdc.md)): `controllers/Pdc_gabung.php`,
+`models/Customer_merge_model.php`, `views/pdc/gabung*.php`, `Customer_model` (`_where_hp`, `_hp_taken`).
+
+- **Pelanggan ganda** (`/pdc/gabung`, izin `pdc.merge`: Supervisor PDC, Admin PDC, Admin). Tab *Kandidat ganda*: kelompok
+  customer bernama sama persis dengan minimal satu pembeli PDC (maks. 60 kelompok), tiap anggota menampilkan nomor, transaksi
+  PDC, belanja terakhir, dan tanda *ada riwayat retail*. *Bukan orang yang sama* menyembunyikan kelompok
+  (`customer_merge_skips`, kunci = md5 id anggota terurut, jadi kelompok muncul lagi bila anggotanya berubah). Tombol
+  *Gabungkan* di profil pelanggan membuka pencarian nama / HP / kode (`/pdc/gabung/cari/<id>`).
+- **Bandingkan** (`/pdc/gabung/banding/<a>/<b>`): dua kartu berdampingan, yang bergabung lebih dulu di kiri; tombol *Pertahankan
+  data ini* di tiap kartu. Bila salah satu punya LogBook / analisis kulit, hanya Admin yang melihat tombolnya (API juga menolak
+  403).
+- **Gabung** (satu transaksi, kedua baris customers dikunci): baris `jubelio_orders`, `jubelio_contacts`, `logbooks`,
+  `skin_analyses`, `pdc_customer_notes`, `pdc_followups`, `pdc_customer_fills`, dan `customer_phones` pindah ke customer utama;
+  `customer_toko` dijumlahkan per toko; `pdc_customer_contact` diambil dari yang digabungkan bila utama belum punya catatan;
+  identitas kosong diisi, tanggal bergabung terawal, kunjungan terakhir terbaru. Nomor yang digabungkan masuk `customer_phones`
+  sebagai **nomor lain**, lalu baris customers-nya dihapus. Jejak di `customer_merges` (JSON sebelum & baris yang dipindah,
+  `sesudah_hash` ringkasan belanja utama).
+- **Nomor lain** dipakai semua pencocokan nomor (`Customer_model::_where_hp`): sinkron Jubelio, LogBook, analisis kulit, form
+  profil terkunci, dan pencarian HP lengkap di Data Customer. Nomor lain tidak boleh dipakai customer lain (`_hp_taken`); bila
+  Admin menjadikannya nomor utama, barisnya dihapus. Profil PDC menampilkan fakta *Nomor lain*.
+- **Batal** (tab *Riwayat gabung*, Admin & Admin PDC, 20 per halaman): customer yang digabungkan dimasukkan lagi dengan id & kode
+  yang sama, baris yang dipindah dikembalikan, `customer_toko` & `pdc_customer_contact` kedua customer dipulihkan dari jejak,
+  isian identitas yang belum diubah sejak digabung dikembalikan. Ditolak (409) bila ringkasan belanja utama berubah sejak digabung
+  atau customer utamanya sudah digabung lagi (batalkan yang lebih baru dulu).

@@ -39,6 +39,7 @@ $config['groups'] = array(
 		array('key' => 'pdc_tugas',     'label' => 'Tugas Hari Ini',   'short' => 'Tugas',      'icon' => 'check-circle', 'url' => 'pdc/tugas', 'perm' => 'pdc.serve', 'badge' => 'pdc_followup_due'),   // 075
 		array('key' => 'pdc_pelanggan', 'label' => 'Pelanggan',        'short' => 'Pelanggan',  'icon' => 'users',    'url' => 'pdc/pelanggan', 'perm' => 'pdc.serve'),   // profil & segmen (074)
 		array('key' => 'pdc_tanpa_nomor', 'label' => 'Pembeli tanpa nomor', 'short' => 'Tanpa nomor', 'icon' => 'phone', 'url' => 'pdc/tanpa-nomor', 'perm' => 'pdc.serve', 'badge' => 'pdc_unlinked'),   // 077
+		array('key' => 'pdc_gabung', 'label' => 'Pelanggan ganda', 'short' => 'Ganda', 'icon' => 'users', 'url' => 'pdc/gabung', 'perm' => 'pdc.merge'),   // 079
 		array('key' => 'pdc_follow_up', 'label' => 'Follow up',        'short' => 'Follow up',  'icon' => 'send',     'url' => 'pdc/follow-up', 'perm' => 'pdc.serve'),   // WhatsApp (075)
 		array('key' => 'pdc_penjualan', 'label' => 'Penjualan',        'short' => 'Penjualan',  'icon' => 'chart',    'url' => 'pdc/penjualan', 'perm' => 'pdc.sales'),   // POS Jubelio (073)
 		array('key' => 'pdc_template',  'label' => 'Template WA',      'short' => 'Template',   'icon' => 'chat',     'url' => 'pdc/template', 'perm' => 'pdc.settings'),   // 075

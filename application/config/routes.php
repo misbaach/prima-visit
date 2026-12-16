@@ -97,5 +97,7 @@ $route['pdc/template']          = 'pdc_template/index';     // template pesan Wh
 $route['pdc/template/(.+)']     = 'pdc_template/$1';
 $route['pdc/tanpa-nomor']       = 'pdc_tanpa_nomor/index';  // antrean pembeli tanpa nomor (migrasi 077)
 $route['pdc/tanpa-nomor/(.+)']  = 'pdc_tanpa_nomor/$1';
+$route['pdc/gabung']            = 'pdc_gabung/index';       // pelanggan ganda (migrasi 079)
+$route['pdc/gabung/(.+)']       = 'pdc_gabung/$1';
 $route['toko-hari-ini']        = 'toko_hari_ini/index';
 $route['toko-hari-ini/(.+)']   = 'toko_hari_ini/$1';

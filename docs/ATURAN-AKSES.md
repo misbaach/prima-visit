@@ -70,6 +70,8 @@ bila dibuka lewat alamat langsung.
 | **Template WA** (`/pdc/template`: template & aturan otomatis "N hari setelah belanja" — tambah, ubah, nonaktifkan; izin `pdc.settings`) | — (hanya memakai) | — (hanya memakai) | Ubah | Ubah |
 | **Pembeli tanpa nomor** (`/pdc/tanpa-nomor`: kaitkan ke pelanggan, buat pelanggan baru, tandai pembeli umum — siapa & kapan dicatat) | Ubah | Ubah | Ubah | Ubah |
 | Batalkan kaitan pembeli tanpa nomor | — | — | Ya | Ya |
+| **Pelanggan ganda** (`/pdc/gabung`: kandidat nama sama, cari dari profil, bandingkan & gabungkan — siapa & kapan dicatat; izin `pdc.merge`) | — | Ubah (tanpa riwayat retail) | Ubah (tanpa riwayat retail) | Ubah (termasuk customer dengan LogBook / analisis kulit) |
+| Batalkan penggabungan pelanggan (selama belum ada belanja baru) | — | — | Ya | Ya |
 | Peringatan sinkron Jubelio bermasalah | Lihat (kartu merah) | Lihat (kartu merah) | Lihat (kartu merah + notifikasi) | Lihat (kartu merah + notifikasi) |
 | **Data Customer** (semua customer, retail & PDC) | **Lihat** | **Lihat** | **Lihat** | **Ubah** |
 | Toko PDC (nama, kode, kota, retailer) | — | — | — | Ubah |

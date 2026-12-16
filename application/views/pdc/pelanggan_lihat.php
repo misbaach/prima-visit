@@ -3,6 +3,7 @@
  * Profil pelanggan Primaderma Center (Pdc_pelanggan::lihat, migrasi 074). Variabel: $c (Customer_model::find), $tab, $sum
  * (Pdc_customer_model::summary), $contact, $items, $fu_templates & $fu_ba (modal follow up, migrasi 075). Tab ringkasan: $notes,
  * $fills (migrasi 077), $user_id, $moderator. Tab riwayat: $orders, $page_no, $pages, $per_page. Tab followup: $followups. Tab analisis: $analyses.
+ * $c['nomor_lain'] & $c['can_merge']: gabung pelanggan ganda (migrasi 079).
  * Identitas: yang masih kosong boleh diisi peran PDC (tanggal lahir, gender); mengubah yang terisi oleh Admin di Data Customer.
  */
 $fact = function ($label, $value) {
@@ -34,6 +35,9 @@ $base = site_url('pdc/pelanggan/lihat/'.$c['id']);
 				'terakhir' => $sum['terakhir'], 'class' => UI_BTN_PRIMARY)) ?>
 		<?php endif; ?>
 		<a href="<?= site_url('customer/lihat/'.$c['id']) ?>" class="<?= UI_BTN ?>" title="Buku customer bersama: riwayat retail & PDC"><?= icon('user', 'h-4 w-4') ?> Data Customer</a>
+		<?php if ($c['can_merge']): ?>
+			<a href="<?= site_url('pdc/gabung/cari/'.$c['id']) ?>" class="<?= UI_BTN ?>" data-pdc-merge-link><?= icon('users', 'h-4 w-4') ?> Gabungkan</a>
+		<?php endif; ?>
 		<?= back_button() ?>
 	</div>
 </section>
