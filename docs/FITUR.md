@@ -580,3 +580,21 @@ Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-lengkapi-data-pdc
   agar kaitan tidak terhapus.
 - **Batalkan** (Admin & Admin PDC, tab *Sudah diproses*): semua order berkaitan manual kembali tanpa pelanggan (`dihitung` 0,
   belanja PDC dikurangi), kontak dikosongkan. Tanggal bergabung & kode customer yang sempat terisi tidak dikembalikan.
+
+### Kinerja per penjual (migrasi 078)
+
+Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-kinerja-penjual-pdc.md)): `controllers/Pdc_penjual.php`,
+`models/Pdc_salesman_model.php`, `views/pdc/_penjualan_kinerja.php`, `Jubelio_map::salesman`, `Jubelio_order_model`
+(`set_salesman`, `unread_salesmen`), `Jubelio_sync_model::_salesmen`.
+
+- **Penjual** dari detail order Jubelio (`salesmen_id`, `salesmen_name`) disimpan di `jubelio_salesmen` dan
+  `jubelio_orders.salesmen_id` setiap sinkron. Order yang tersimpan sebelum 078 (`penjual_dibaca` = 0) disusul ≤ 100 per sinkron,
+  terbaru dulu; HTTP 404 → ditandai tanpa penjual; galat lain menghentikan susulan saja (sinkron tetap berhasil). Ringkasan sinkron:
+  *"Penjual order lama disusul N, sisa M"*.
+- **Kinerja per penjual** di halaman *Penjualan* (izin `pdc.sales`), mengikuti periode halaman: omzet (persen dari omzet toko +
+  perubahan dibanding periode sebelumnya), transaksi, rata-rata, pelanggan unik & baru (belanja PDC pertamanya dilayani penjual
+  itu), follow up terkirim & membeli (ditandai terkirim oleh akun yang ditautkan, di periode itu). Baris digabung per akun bila
+  penjualnya ditautkan; akun yang hanya mengirim follow up tetap tampil; *Tanpa penjual* di baris terakhir.
+- **Penjual Jubelio** (`/pdc/penjual`, izin `pdc.settings`: Admin & Admin PDC, tombol *Atur penjual* di bagian Kinerja): daftar
+  penjual (transaksi, terakhir menjual) dan pilihan akun aktif peran PDC; satu akun boleh memegang beberapa penjual. Tautan
+  mencatat siapa & kapan; akun yang dinonaktifkan ditandai agar dipilih ulang.
