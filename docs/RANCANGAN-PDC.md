@@ -129,7 +129,7 @@ Riwayat lama ditarik **bertahap per batch** (batas waktu PHP hosting bersama), b
 | 4. Follow up WA | template (`{nama}`, `{produk}`, …), `wa.me`, status direncanakan→terkirim→dibalas→membeli/batal, **Tugas Hari Ini** — **bagian 1 selesai 15 Des 2026 (migrasi 075)**; **bagian 2 selesai 16 Des 2026 (migrasi 076)**: aturan "N hari setelah belanja", atribusi pembelian ≤ 14 hari, rekap 30 hari | alur kerja harian BA PDC |
 | 5. Dashboard & penjualan PDC | omzet, transaksi, kinerja BA PDC (tautan penjual), ekspor Excel + log ekspor — **halaman Penjualan + ekspor selesai 14 Des 2026 (migrasi 073)**; kinerja BA PDC menyusul | Supervisor & Admin PDC memantau |
 | 6. LineVu PDC | buka kembali Analisis Kulit **khusus PDC** (impor masih diarsipkan untuk lapangan), terhubung ke profil | cek kulit tersimpan per pelanggan |
-| 7. Kualitas data & lainnya | kualitas data, formulir QR publik (dengan batas & honeypot), hapus permanen pelanggan (UU PDP) | |
+| 7. Kualitas data & lainnya | kualitas data — **lengkapi data (tanggal lahir & gender kosong) + antrean pembeli tanpa nomor selesai 16 Des 2026 (migrasi 077)**; formulir QR publik (dengan batas & honeypot), hapus permanen pelanggan (UU PDP) | |
 
 ## 6. Risiko & cara menjaganya
 

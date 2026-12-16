@@ -554,3 +554,29 @@ Keputusan 15 Des 2026 ([lembar keputusan](keputusan/2026-12-15-follow-up-wa-pdc.
   tanggal · nomor order*.
 - **Rekap 30 hari** (atas halaman Follow up, tampil bila ada yang terkirim): terkirim, membeli, konversi, nilai belanja tertaut;
   rincian per template & per pengirim (akun yang menandai terkirim).
+
+### Lengkapi data & pembeli tanpa nomor (migrasi 077)
+
+Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-lengkapi-data-pdc.md)): `controllers/Pdc_pelanggan.php`
+(`lengkapi`), `Pdc_tanpa_nomor.php`, `models/Pdc_customer_model.php` (`fill`, `missing`), `Pdc_buyer_model.php`,
+`Jubelio_order_model.php` (`attach`, `detach`).
+
+- **Lengkapi data** (izin `pdc.serve`): kartu *Profil* di profil pelanggan PDC memuat form untuk **tanggal lahir** (umur 10–100
+  tahun) dan **gender** yang masih kosong. Hanya kolom yang `NULL` yang diisi; kirim ulang ke kolom terisi → 409. Tiap isian
+  dicatat di `pdc_customer_fills` (kolom, nilai, akun, waktu) dan tampil di bawah kartu. Mengubah yang terisi tetap Admin di
+  Data Customer.
+- **Data belum lengkap** = tanggal lahir, gender, atau persetujuan WhatsApp belum tercatat (`Pdc_customer_model::INCOMPLETE_SQL`):
+  lencana di kartu Profil, filter *Data belum lengkap* (`?kurang=1`) di daftar Pelanggan, dan bagian **Lengkapi data** di Tugas
+  Hari Ini (belanja terakhir ≤ 7 hari; tombol *Lengkapi* ke profil `#lengkapi`; tidak dikecualikan oleh *jangan dihubungi* /
+  follow up terbuka; *Lewati* sampai belanja lagi — kunci = tanggal belanja terakhir).
+- **Pembeli tanpa nomor** (`/pdc/tanpa-nomor`, izin `pdc.serve`, lencana menu = jumlah antrean): order POS tanpa pelanggan,
+  dikelompokkan per kontak Jubelio (kunci `k<contact_id>`) atau per order bila tanpa kontak (`o<salesorder_id>`). Tab *Belum
+  dikaitkan* / *Sudah diproses*, 20 per halaman. Halaman *Kaitkan* menampilkan transaksi & barangnya, lalu tiga tindakan:
+  kaitkan ke pelanggan (cari nama / HP / kode, maks. 10 hasil), buat pelanggan baru (nama HURUF BESAR, nomor dinormalkan, nomor
+  terdaftar → pemiliknya), tandai pembeli umum.
+- **Kaitan** disimpan di `jubelio_contacts` & `jubelio_orders` (`kaitan` pelanggan | umum, `kaitan_oleh`, `kaitan_pada`). Order
+  yang dikaitkan dihitung ke belanja PDC pelanggan (`customer_toko`, `dihitung`) seperti hasil sinkron. Sinkron Jubelio memakai
+  kaitan kontak untuk order berikutnya dan mempertahankannya saat order diubah; kontak dibaca ulang dengan upsert (bukan REPLACE)
+  agar kaitan tidak terhapus.
+- **Batalkan** (Admin & Admin PDC, tab *Sudah diproses*): semua order berkaitan manual kembali tanpa pelanggan (`dihitung` 0,
+  belanja PDC dikurangi), kontak dikosongkan. Tanggal bergabung & kode customer yang sempat terisi tidak dikembalikan.

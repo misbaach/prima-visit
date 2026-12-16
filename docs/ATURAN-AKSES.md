@@ -18,7 +18,8 @@ bila dibuka lewat alamat langsung.
    unit yang dipilih, setelah login Admin masuk ke unit terakhir ([keputusan 14 Des 2026](keputusan/2026-12-14-pemilih-unit.md)).
    Peran satu unit tidak melihat pemilih. Data Customer, Pengguna & Role, Permission, Log Ekspor & Pengaturan ada di kedua unit.
 2. **Satu buku customer bersama.** Satu nomor HP = satu customer. **Data Customer** dilihat semua peran, dari kedua unit, termasuk
-   riwayat kunjungan retail dan belanja PDC. Hanya **Admin** yang boleh mengubah data customer.
+   riwayat kunjungan retail dan belanja PDC. Hanya **Admin** yang boleh mengubah data customer (pengecualian: peran PDC boleh
+   mengisi tanggal lahir & gender yang **masih kosong** — §3).
 3. **Angka per unit.** Kunjungan & belanja customer tidak pernah digabung: angka retail dari LogBook, angka PDC dari kasir Jubelio.
 4. **Wilayah.** Peran retail dibatasi kota (lihat §4). Akun tanpa kota tidak melihat data apa pun (*fail-closed*), bukan semua data.
 5. **Izin bisa disesuaikan per akun.** Admin dapat menambah/mencabut izin satu akun di menu **Permission**. Tabel di bawah adalah
@@ -61,15 +62,18 @@ bila dibuka lewat alamat langsung.
 | **Pelanggan** (`/pdc/pelanggan`: segmen, profil 3 tab — ringkasan belanja, riwayat, Analisis Kulit) | Lihat | Lihat | Lihat | Lihat |
 | Catatan pelanggan PDC (tidak terlihat tim retail) | Tulis · hapus miliknya | Tulis · hapus miliknya | Tulis · hapus semua | Tulis · hapus semua |
 | Persetujuan WhatsApp & tanda *jangan dihubungi* (waktu & akun dicatat) | Ubah | Ubah | Ubah | Ubah |
-| **Tugas Hari Ini** (`/pdc/tugas`: follow up jatuh tempo, ulang tahun, pelanggan baru, perlu perhatian) — satu daftar tim | Lihat · lewati | Lihat · lewati | Lihat · lewati | Lihat · lewati |
+| Lengkapi data pelanggan: tanggal lahir & gender yang **masih kosong** (siapa & kapan dicatat; yang terisi → Admin di Data Customer) | Isi | Isi | Isi | Isi |
+| **Tugas Hari Ini** (`/pdc/tugas`: follow up jatuh tempo, ulang tahun, pelanggan baru, lengkapi data, perlu perhatian) — satu daftar tim | Lihat · lewati | Lihat · lewati | Lihat · lewati | Lihat · lewati |
 | **Follow up WhatsApp** (`/pdc/follow-up`: buat, buka WhatsApp, ubah status / batal — siapa & kapan dicatat) | Ubah (semua follow up tim) | Ubah (semua follow up tim) | Ubah (semua follow up tim) | Ubah (semua follow up tim) |
 | **Template WA** (`/pdc/template`: template & aturan otomatis "N hari setelah belanja" — tambah, ubah, nonaktifkan; izin `pdc.settings`) | — (hanya memakai) | — (hanya memakai) | Ubah | Ubah |
+| **Pembeli tanpa nomor** (`/pdc/tanpa-nomor`: kaitkan ke pelanggan, buat pelanggan baru, tandai pembeli umum — siapa & kapan dicatat) | Ubah | Ubah | Ubah | Ubah |
+| Batalkan kaitan pembeli tanpa nomor | — | — | Ya | Ya |
 | Peringatan sinkron Jubelio bermasalah | Lihat (kartu merah) | Lihat (kartu merah) | Lihat (kartu merah + notifikasi) | Lihat (kartu merah + notifikasi) |
 | **Data Customer** (semua customer, retail & PDC) | **Lihat** | **Lihat** | **Lihat** | **Ubah** |
 | Toko PDC (nama, kode, kota, retailer) | — | — | — | Ubah |
 | Semua fitur lapangan (LogBook, stok, permohonan, laporan, target, toko lapangan, penugasan BA, kunjungan TL, jadwal pabrik) | — | — | — | (lihat §2) |
 
-Fitur PDC berikutnya (aturan follow up otomatis, kinerja per kasir/BA PDC, LineVu PDC) ditambahkan ke tabel ini per tahap —
+Fitur PDC berikutnya (kinerja per kasir/BA PDC, LineVu PDC) ditambahkan ke tabel ini per tahap —
 lihat [RANCANGAN-PDC.md](RANCANGAN-PDC.md).
 
 ## 4. Data Customer — rinciannya
@@ -107,7 +111,8 @@ kota dan lintas unit). Batas wilayah hanya berlaku untuk ekspornya (TL).
   `wilayah.nasional`.
 - Toko Primaderma Center tidak muncul di daftar toko retail mana pun (pilih toko, stok, penugasan BA, kunjungan TL, laporan,
   Data Master Toko) dan tidak bisa diubah lewat jalur lapangan.
-- Selain Admin, tidak ada yang bisa mengubah data customer — termasuk Admin PDC.
+- Selain Admin, tidak ada yang bisa mengubah data customer — termasuk Admin PDC. Satu-satunya pengecualian: peran PDC mengisi
+  tanggal lahir & gender yang masih kosong (mengubah yang sudah terisi tetap ditolak).
 - Barang PDC tidak ditautkan ke Master Produk retail (katalog & kode barang berbeda).
 - Angka kunjungan & belanja retail tidak pernah ditambah transaksi PDC, dan sebaliknya.
 
