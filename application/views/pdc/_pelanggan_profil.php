@@ -18,6 +18,7 @@ $label = array_combine(array_keys(Pdc_customer_model::FILLABLE), array('Tanggal 
 <dl class="mt-2 divide-y divide-line-100">
 	<?= $fact('Tanggal lahir', $c['tanggal_lahir'] ? $day($c['tanggal_lahir']).($c['umur'] !== NULL ? ' · '.$c['umur'].' th' : '') : '') ?>
 	<?= $fact('Gender', html_escape((string) $c['gender'])) ?>
+	<?php if ( ! empty($c['nomor_lain'])): ?><?= $fact('Nomor lain', '<span data-pdc-alias>'.implode(', ', array_map('format_hp', $c['nomor_lain'])).'</span>') ?><?php endif; ?>
 	<?= $fact('Tipe kulit', html_escape((string) $c['tipe_kulit'])) ?>
 	<?= $fact('Alamat', html_escape(implode(' — ', array_filter(array((string) $c['alamat'], $c['wilayah']))))) ?>
 	<?= $fact('Bergabung', $c['bergabung_pada'] ? $day($c['bergabung_pada']).' · '.html_escape((string) $c['bergabung_via']) : '') ?>

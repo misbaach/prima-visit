@@ -72,7 +72,7 @@ class Customer_model extends MY_Model {
 	{
 		$hp  = normalize_hp($entry['no_hp']);
 		$row = array('nama_customer' => nama_besar($entry['nama_customer'])) + $entry['profile'];
-		$this->db->select('id')->where('no_hp', $hp);
+		$this->_where_hp($hp)->select('id');
 		$existing = $this->_get_for_update('customers');
 		if ( ! $existing)
 		{
@@ -95,7 +95,7 @@ class Customer_model extends MY_Model {
 		$hp  = normalize_hp($entry['no_hp']);
 		$row = array_filter(array('nama_customer' => nama_besar($entry['nama_customer']), 'gender' => $entry['gender'],
 			'tanggal_lahir' => $entry['tanggal_lahir'], 'tipe_kulit' => $entry['tipe_kulit']), function ($v) { return $v !== NULL && $v !== ''; });
-		$this->db->select('id')->where('no_hp', $hp);
+		$this->_where_hp($hp)->select('id');
 		$existing = $this->_get_for_update('customers');
 		if ($existing){
 			$this->db->where('id', $existing['id'])->update('customers', $row);
@@ -114,7 +114,7 @@ class Customer_model extends MY_Model {
 	public function save_from_jubelio(array $c)
 	{
 		$data = array_intersect_key($c, array_flip(array('nama_customer', 'gender', 'tanggal_lahir')));
-		$this->db->select('id, nama_customer, gender, tanggal_lahir')->where('no_hp', $c['no_hp']);
+		$this->_where_hp($c['no_hp'])->select('id, nama_customer, gender, tanggal_lahir');
 		$existing = $this->_get_for_update('customers');
 		if ( ! $existing){
 			$row = $data + array('nama_customer' => 'PELANGGAN PDC', 'no_hp' => $c['no_hp'], 'dibuat_pada' => date('Y-m-d H:i:s'));
@@ -133,7 +133,8 @@ class Customer_model extends MY_Model {
 	 */
 	public function locked_input($hp)
 	{
-		$c = $this->db->select('nama_customer, gender, tanggal_lahir, alamat, kecamatan_kode')->get_where('customers', array('no_hp' => normalize_hp($hp)))->row_array();
+		$this->_where_hp(normalize_hp($hp))->select('nama_customer, gender, tanggal_lahir, alamat, kecamatan_kode');
+		$c = $this->db->get('customers')->row_array();
 		if ( ! $c) return array();
 		$this->load->model('area_model');
 		$area = $c['kecamatan_kode'] ? $this->area_model->district($c['kecamatan_kode']) : NULL;
@@ -149,10 +150,13 @@ class Customer_model extends MY_Model {
 	public function update_profile($id, array $p)
 	{
 		$hp = normalize_hp($p['no_hp']);
-		if ($this->db->where('no_hp', $hp)->where('id !=', (int) $id)->count_all_results('customers')) throw new Domain_exception('Nomor HP ini sudah dipakai customer lain.', array('no_hp' => 'Nomor HP ini sudah dipakai customer lain.'));
+		$taken = 'Nomor HP ini sudah dipakai customer lain.';
+		if ($this->_hp_taken($hp, $id)) throw new Domain_exception($taken, array('no_hp' => $taken));
 		$row = array('nama_customer' => nama_besar($p['nama_customer']), 'no_hp' => $hp, 'gender' => self::_text($p, 'gender'), 'tanggal_lahir' => self::_text($p, 'tanggal_lahir'),
 			'alamat' => self::_text($p, 'alamat'), 'kecamatan_kode' => self::_text($p, 'kecamatan_kode'));
 		$this->_transaction(function () use ($id, $row) {
+			// nomor lain yang dijadikan nomor utama tidak lagi tercatat sebagai nomor lain
+			$this->db->where(array('no_hp' => $row['no_hp'], 'customer_id' => (int) $id))->delete('customer_phones');
 			$this->db->where('id', (int) $id)->update('customers', $row);
 			$this->db->where('customer_id', (int) $id)->update('logbooks', array('nama_customer' => $row['nama_customer'], 'no_hp' => $row['no_hp']));
 		}, 'Gagal menyimpan data customer.');
@@ -349,6 +353,20 @@ class Customer_model extends MY_Model {
 		if ($status === 'tidak_aktif') $this->db->where('c.bergabung_pada <', $month)->where('c.terakhir_datang <', self::active_since());
 	}
 
+	/** Nomor HP dipakai customer lain — sebagai nomor utama atau nomor lain hasil gabung (customer_phones, migrasi 079) */
+	protected function _hp_taken($hp, $id)
+	{
+		if ($this->db->where('no_hp', $hp)->where('id !=', (int) $id)->count_all_results('customers')) return TRUE;
+		return (bool) $this->db->where('no_hp', $hp)->where('customer_id !=', (int) $id)->count_all_results('customer_phones');
+	}
+
+	/** Query builder: customer dengan nomor utama $hp atau nomor lain $hp (customer yang digabung, migrasi 079) */
+	protected function _where_hp($hp)
+	{
+		$e = $this->db->escape((string) $hp);
+		return $this->db->where("(no_hp = $e OR id = (SELECT customer_id FROM customer_phones WHERE no_hp = $e))", NULL, FALSE);
+	}
+
 	/**
 	 * Kode lengkap → cari pasti; nomor HP lengkap → awalan nomor (keduanya lewat indeks unik); selain itu nama/kode/HP mengandung kata.
 	 * Dipakai juga Pdc_customer_model (alias tabel customers = c).
@@ -357,7 +375,10 @@ class Customer_model extends MY_Model {
 	{
 		$hp = normalize_hp($q);
 		if (preg_match('/^[A-Za-z0-9]+-[A-Za-z0-9]+-\d{6}$/', $q)) return $this->db->where('c.kode', strtoupper($q));
-		if (strlen($hp) >= 10 && ! preg_match('/[A-Za-z]/', $q)) return $this->db->like('c.no_hp', $hp, 'after');
+		if (strlen($hp) >= 10 && ! preg_match('/[A-Za-z]/', $q)){
+			$alias = 'SELECT customer_id FROM customer_phones WHERE no_hp LIKE '.$this->db->escape($this->db->escape_like_str($hp).'%');
+			return $this->db->group_start()->like('c.no_hp', $hp, 'after')->or_where("c.id IN ($alias)", NULL, FALSE)->group_end();
+		}
 		$this->db->group_start()->like('c.nama_customer', $q)->or_like('c.kode', strtoupper($q));
 		if (strlen($hp) >= 4) $this->db->or_like('c.no_hp', $hp);
 		return $this->db->group_end();
@@ -400,13 +421,14 @@ class Customer_model extends MY_Model {
 	/** Data dasar untuk mengisi form analisis kulit otomatis (tanpa riwayat belanja) */
 	public function basic($hp)
 	{
-		$c = $this->db->select('id, nama_customer, gender, tanggal_lahir, tipe_kulit')->get_where('customers', array('no_hp' => normalize_hp($hp)))->row_array();
+		$this->_where_hp(normalize_hp($hp))->select('id, nama_customer, gender, tanggal_lahir, tipe_kulit');
+		$c = $this->db->get('customers')->row_array();
 		return $c ? array('id' => (int) $c['id'], 'nama' => $c['nama_customer'], 'gender' => (string) $c['gender'], 'tanggal_lahir' => (string) $c['tanggal_lahir'], 'tipe_kulit' => (string) $c['tipe_kulit']) : NULL;
 	}
 
 	public function lookup($hp)
 	{
-		$customer = $this->db->get_where('customers', array('no_hp' => normalize_hp($hp)))->row_array();
+		$customer = $this->_where_hp(normalize_hp($hp))->get('customers')->row_array();
 		if ( ! $customer) return NULL;
 		$this->load->model('logbook_model');
 		$history = $this->logbook_model->for_customer((int) $customer['id'], self::HISTORY_SIZE);

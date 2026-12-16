@@ -47,6 +47,8 @@ class Pdc_pelanggan extends MY_Controller {
 	{
 		$c = $this->customer_model->find($id);
 		if ( ! $c) show_404();
+		$this->load->model('customer_merge_model');
+		$c   += array('nomor_lain' => $this->customer_merge_model->aliases($c['id']), 'can_merge' => $this->can('pdc.merge'));
 		$tab  = input_str($this->input->get('tab'));
 		$tab  = isset(self::TABS[$tab]) ? $tab : 'ringkasan';
 		$m    = $this->pdc_customer_model;
