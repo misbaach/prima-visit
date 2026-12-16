@@ -625,3 +625,20 @@ Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-gabung-pelanggan-
   yang sama, baris yang dipindah dikembalikan, `customer_toko` & `pdc_customer_contact` kedua customer dipulihkan dari jejak,
   isian identitas yang belum diubah sejak digabung dikembalikan. Ditolak (409) bila ringkasan belanja utama berubah sejak digabung
   atau customer utamanya sudah digabung lagi (batalkan yang lebih baru dulu).
+
+### Pengingat hampir habis per barang (migrasi 080)
+
+Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-pengingat-habis-pdc.md)): `models/Pdc_item_model.php`,
+`Pdc_template::lama_pakai` & `simpan_lama_pakai`, `views/pdc/lama_pakai.php`, `Pdc_task_model` (jenis `habis`, `DUE_SQL`).
+
+- **Lama pakai barang** (`/pdc/template/lama-pakai`, izin `pdc.settings`, dibuka dari kartu *Pengingat hampir habis* di Template
+  WA): semua kode barang Jubelio yang pernah dibeli pelanggan (pembeli terbanyak dulu, 20 per halaman, cari nama/kode, filter
+  *Sudah diatur* / *Belum diatur*), tiap barang dengan pembeli, terakhir terjual, saran, lama pakai, dan pengubah terakhir.
+  Disimpan di `pdc_item_durations` (14–365 hari; kosong = `hari` NULL, baris tetap agar id dalam kunci tugas tidak berubah).
+- **Saran** (`Pdc_item_model::suggestions`): median jarak beli ulang per pelanggan & barang (tanggal unik), jarak < 7 hari
+  diabaikan, tampil bila ≥ 3 jarak. Modal *Atur* terisi saran bila barang belum diatur.
+- **Tugas Hampir habis** (Tugas Hari Ini, semua peran PDC): per pelanggan & barang berlama pakai, tanggal beli terakhir +
+  lama pakai − hari ini ≤ 7 (termasuk yang sudah lewat), sampai barang itu dibeli lagi. Kunci = `<id lama pakai>:<tanggal beli>`;
+  follow up (sumber `habis`) atau *Lewati* menutupnya. Urut perkiraan habis paling dekat hari ini. `{produk}` = nama barang,
+  `{tanggal_belanja}` = tanggal beli barang itu, template berjenis `habis` terpilih otomatis (template awal *Pengingat hampir
+  habis*).
