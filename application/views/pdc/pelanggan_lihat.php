@@ -2,8 +2,8 @@
 /**
  * Profil pelanggan Primaderma Center (Pdc_pelanggan::lihat, migrasi 074). Variabel: $c (Customer_model::find), $tab, $sum
  * (Pdc_customer_model::summary), $contact, $items, $fu_templates & $fu_ba (modal follow up, migrasi 075). Tab ringkasan: $notes,
- * $user_id, $moderator. Tab riwayat: $orders, $page_no, $pages, $per_page. Tab followup: $followups. Tab analisis: $analyses.
- * Identitas hanya dibaca di sini (perbaikan oleh Admin di Data Customer).
+ * $fills (migrasi 077), $user_id, $moderator. Tab riwayat: $orders, $page_no, $pages, $per_page. Tab followup: $followups. Tab analisis: $analyses.
+ * Identitas: yang masih kosong boleh diisi peran PDC (tanggal lahir, gender); mengubah yang terisi oleh Admin di Data Customer.
  */
 $fact = function ($label, $value) {
 	return '<div class="flex justify-between gap-4 py-2 text-sm"><dt class="shrink-0 text-ink-600">'.$label.'</dt><dd class="min-w-0 text-right font-medium text-ink-900">'
@@ -66,16 +66,9 @@ $base = site_url('pdc/pelanggan/lihat/'.$c['id']);
 		<?php $this->load->view('pdc/_pelanggan_kontak', array('c' => $c, 'contact' => $contact, 'day' => $day)); ?>
 	</section>
 
-	<!-- Profil -->
-	<section class="<?= UI_CARD ?> p-5" data-pdc-profile-identity>
-		<h2 class="text-base font-semibold text-ink-900">Profil</h2>
-		<dl class="mt-2 divide-y divide-line-100">
-			<?= $fact('Tanggal lahir', $c['tanggal_lahir'] ? $day($c['tanggal_lahir']) : '') ?>
-			<?= $fact('Tipe kulit', html_escape((string) $c['tipe_kulit'])) ?>
-			<?= $fact('Alamat', html_escape(implode(' — ', array_filter(array((string) $c['alamat'], $c['wilayah']))))) ?>
-			<?= $fact('Bergabung', $c['bergabung_pada'] ? $day($c['bergabung_pada']).' · '.html_escape((string) $c['bergabung_via']) : '') ?>
-		</dl>
-		<p class="<?= UI_HELP ?>">Data salah? Tulis di catatan — perbaikan identitas dilakukan Admin di Data Customer.</p>
+	<!-- Profil (+ lengkapi data yang masih kosong, migrasi 077) -->
+	<section id="lengkapi" class="<?= UI_CARD ?> p-5" data-pdc-profile-identity>
+		<?php $this->load->view('pdc/_pelanggan_profil', array('c' => $c, 'contact' => $contact, 'fills' => $fills, 'fact' => $fact, 'day' => $day)); ?>
 	</section>
 
 	<!-- Catatan -->

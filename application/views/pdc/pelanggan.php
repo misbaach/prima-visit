@@ -1,10 +1,10 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Pelanggan Primaderma Center (Pdc_pelanggan, migrasi 074). Variabel: $f (q, segmen), $counts (Pdc_customer_model::segment_counts),
+ * Pelanggan Primaderma Center (Pdc_pelanggan, migrasi 074). Variabel: $f (q, segmen, kurang — migrasi 077), $counts (Pdc_customer_model::segment_counts),
  * $rows (Pdc_customer_model::search), $total, $page_no, $pages, $per_page
  */
-$link = function ($segmen) use ($f) {
-	$q = array_filter(array('q' => $f['q'], 'segmen' => $segmen), 'strlen');
+$link = function ($segmen, array $over = array()) use ($f) {
+	$q = array_filter($over + array('q' => $f['q'], 'segmen' => $segmen, 'kurang' => $f['kurang']), 'strlen');
 	return site_url('pdc/pelanggan').($q ? '?'.http_build_query($q) : '');
 };
 $tabs = array('' => array('Semua', 'Semua pembeli POS bernomor HP')) + Rfm_segment::SEGMENTS;
@@ -28,16 +28,20 @@ $ago  = function ($date) {
 <section class="<?= UI_CARD ?>">
 	<form method="get" action="<?= site_url('pdc/pelanggan') ?>" class="flex flex-wrap gap-2 border-b border-line-200 p-4" data-pdc-customer-search>
 		<?php if ($f['segmen']): ?><input type="hidden" name="segmen" value="<?= html_escape($f['segmen']) ?>"><?php endif; ?>
+		<?php if ($f['kurang']): ?><input type="hidden" name="kurang" value="1"><?php endif; ?>
 		<div class="relative min-w-0 flex-1 basis-64">
 			<span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-500"><?= icon('search', 'h-4 w-4') ?></span>
 			<input type="search" name="q" value="<?= html_escape($f['q']) ?>" placeholder="Cari nama, no. HP, atau kode customer…" class="<?= UI_FILTER ?> pl-9" aria-label="Cari pelanggan">
 		</div>
 		<button type="submit" class="<?= UI_BTN_PRIMARY ?>"><?= icon('search', 'h-4 w-4') ?> Cari</button>
-		<?php if ($f['q']): ?><a href="<?= site_url('pdc/pelanggan').($f['segmen'] ? '?segmen='.rawurlencode($f['segmen']) : '') ?>" class="<?= UI_BTN ?>">Hapus pencarian</a><?php endif; ?>
+		<?php if ($f['q']): ?><a href="<?= $link($f['segmen'], array('q' => '')) ?>" class="<?= UI_BTN ?>">Hapus pencarian</a><?php endif; ?>
+		<a href="<?= $link($f['segmen'], array('kurang' => $f['kurang'] ? '' : '1')) ?>" class="<?= UI_BTN ?> <?= $f['kurang'] ? 'border-accent bg-accent-soft text-accent-strong' : '' ?>"
+			<?= $f['kurang'] ? 'aria-pressed="true"' : 'aria-pressed="false"' ?> role="button" data-pdc-incomplete-filter
+			title="Tanggal lahir, gender, atau persetujuan WhatsApp belum tercatat"><?= icon('filter', 'h-4 w-4') ?> Data belum lengkap</a>
 	</form>
 
 	<?php if ( ! $rows): ?>
-		<?= empty_state('Tidak ada pelanggan', $f['q'] || $f['segmen'] ? 'Coba ubah pencarian atau pilih segmen lain.' : 'Pelanggan muncul setelah sinkron Jubelio menarik transaksi kasir.', 'users') ?>
+		<?= empty_state('Tidak ada pelanggan', $f['q'] || $f['segmen'] || $f['kurang'] ? 'Coba ubah pencarian atau pilih segmen lain.' : 'Pelanggan muncul setelah sinkron Jubelio menarik transaksi kasir.', 'users') ?>
 	<?php else: ?>
 	<div class="<?= UI_TABLE_WRAP ?>">
 		<table data-cards class="min-w-full divide-y divide-line-100 text-sm" data-pdc-customer-table>
