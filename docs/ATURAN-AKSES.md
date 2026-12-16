@@ -65,9 +65,10 @@ bila dibuka lewat alamat langsung.
 | Catatan pelanggan PDC (tidak terlihat tim retail) | Tulis · hapus miliknya | Tulis · hapus miliknya | Tulis · hapus semua | Tulis · hapus semua |
 | Persetujuan WhatsApp & tanda *jangan dihubungi* (waktu & akun dicatat) | Ubah | Ubah | Ubah | Ubah |
 | Lengkapi data pelanggan: tanggal lahir & gender yang **masih kosong** (siapa & kapan dicatat; yang terisi → Admin di Data Customer) | Isi | Isi | Isi | Isi |
-| **Tugas Hari Ini** (`/pdc/tugas`: follow up jatuh tempo, ulang tahun, pelanggan baru, lengkapi data, perlu perhatian) — satu daftar tim | Lihat · lewati | Lihat · lewati | Lihat · lewati | Lihat · lewati |
+| **Tugas Hari Ini** (`/pdc/tugas`: follow up jatuh tempo, ulang tahun, pelanggan baru, lengkapi data, hampir habis per barang, perlu perhatian) — satu daftar tim | Lihat · lewati | Lihat · lewati | Lihat · lewati | Lihat · lewati |
 | **Follow up WhatsApp** (`/pdc/follow-up`: buat, buka WhatsApp, ubah status / batal — siapa & kapan dicatat) | Ubah (semua follow up tim) | Ubah (semua follow up tim) | Ubah (semua follow up tim) | Ubah (semua follow up tim) |
 | **Template WA** (`/pdc/template`: template & aturan otomatis "N hari setelah belanja" — tambah, ubah, nonaktifkan; izin `pdc.settings`) | — (hanya memakai) | — (hanya memakai) | Ubah | Ubah |
+| Lama pakai barang (`/pdc/template/lama-pakai`: lama pakai per barang Jubelio + saran dari data, dasar tugas *Hampir habis* — siapa & kapan dicatat; izin `pdc.settings`) | — | — | Ubah | Ubah |
 | **Pembeli tanpa nomor** (`/pdc/tanpa-nomor`: kaitkan ke pelanggan, buat pelanggan baru, tandai pembeli umum — siapa & kapan dicatat) | Ubah | Ubah | Ubah | Ubah |
 | Batalkan kaitan pembeli tanpa nomor | — | — | Ya | Ya |
 | **Pelanggan ganda** (`/pdc/gabung`: kandidat nama sama, cari dari profil, bandingkan & gabungkan — siapa & kapan dicatat; izin `pdc.merge`) | — | Ubah (tanpa riwayat retail) | Ubah (tanpa riwayat retail) | Ubah (termasuk customer dengan LogBook / analisis kulit) |

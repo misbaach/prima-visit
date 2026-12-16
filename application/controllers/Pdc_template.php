@@ -8,29 +8,30 @@ require_once APPPATH.'libraries/Wa_message.php';
  * Template pesan WhatsApp Primaderma Center (/pdc/template, migrasi 075): Admin & Admin PDC (izin pdc.settings).
  * Template tidak dihapus — dinonaktifkan supaya follow up lama tetap menunjuk ke templatenya. Di halaman yang sama: aturan
  * otomatis "N hari setelah belanja" (migrasi 076) — grup tugas di Tugas Hari Ini dengan template terpilih; juga dinonaktifkan,
- * bukan dihapus.
+ * bukan dihapus. Lama pakai barang Jubelio (migrasi 080, /pdc/template/lama-pakai): dasar tugas "Hampir habis".
  *
  * @property Pdc_followup_model $pdc_followup_model
  * @property Pdc_task_model     $pdc_task_model
+ * @property Pdc_item_model     $pdc_item_model
  */
 class Pdc_template extends MY_Controller {
 
 	const PERM  = 'pdc.settings';
 	const MAX_DAYS = 365;
 	const JENIS = array('umum' => 'Umum', 'pemakaian' => 'Tanya hasil pemakaian', 'ulang_tahun' => 'Ulang tahun',
-		'baru' => 'Sapa pelanggan baru', 'perhatian' => 'Perlu perhatian');
+		'baru' => 'Sapa pelanggan baru', 'perhatian' => 'Perlu perhatian', 'habis' => 'Pengingat hampir habis');
 
 	public function __construct()
 	{
 		parent::__construct();
 		$this->require_perm(self::PERM);
-		$this->load->model(array('pdc_followup_model', 'pdc_task_model'));
+		$this->load->model(array('pdc_followup_model', 'pdc_task_model', 'pdc_item_model'));
 	}
 
 	public function index()
 	{
 		$this->render('pdc/template', array('rows' => $this->pdc_followup_model->templates(FALSE),
-			'rules' => $this->pdc_task_model->rules()),
+			'rules' => $this->pdc_task_model->rules(), 'items' => $this->pdc_item_model->summary()),
 			array('title' => 'Template pesan WhatsApp', 'active' => 'pdc_template'));
 	}
 
@@ -67,6 +68,33 @@ class Pdc_template extends MY_Controller {
 			'template_id' => (int) $this->input->post('template_id'), 'aktif' => $this->input->post('aktif') ? 1 : 0);
 		$this->pdc_task_model->save_rule($id, $r, $this->user['id']);
 		$this->json_ok($id ? 'Aturan diperbarui.' : 'Aturan ditambahkan.', array('reload' => TRUE));
+	}
+
+	/** Daftar barang Jubelio yang pernah dibeli pelanggan + lama pakai & saran; GET q, status (Pdc_item_model::FILTERS) */
+	public function lama_pakai()
+	{
+		$f = array('q' => input_str($this->input->get('q')), 'status' => (string) $this->input->get('status'));
+		$f['status'] = isset(Pdc_item_model::FILTERS[$f['status']]) ? $f['status'] : '';
+		$total = $this->pdc_item_model->count($f);
+		$pager = $this->paginate($total, Pdc_item_model::PER_PAGE) + array('total' => $total);
+		$this->render('pdc/lama_pakai', array('f' => $f, 'rows' => $this->pdc_item_model->search($f, $pager['offset'])) + $pager,
+			array('title' => 'Lama pakai barang', 'active' => 'pdc_template',
+				'breadcrumbs' => array('Template WA' => 'pdc/template', 'Lama pakai barang' => NULL)));
+	}
+
+	/** POST kode_barang, hari (kosong = tanpa pengingat) */
+	public function simpan_lama_pakai()
+	{
+		$this->require_post();
+		$kode = (string) $this->input->post('kode_barang');
+		$nama = $this->pdc_item_model->sold($kode);
+		if ($kode === '' || $nama === NULL) return $this->json_error('Barang tidak ditemukan di transaksi Jubelio.', array(), 404);
+		$range = 'is_natural_no_zero|greater_than_equal_to['.Pdc_item_model::MIN_DAYS.']|less_than_equal_to['.Pdc_item_model::MAX_DAYS.']';
+		if ( ! $this->validate(array('hari' => array('Lama pakai', 'trim|'.$range)))) return;
+		$hari = trim((string) $this->input->post('hari'));
+		$item = array('kode_barang' => $kode, 'nama_barang' => $nama, 'hari' => $hari === '' ? NULL : (int) $hari);
+		$this->pdc_item_model->save($item, $this->user['id']);
+		$this->json_ok($hari === '' ? 'Pengingat barang ini dimatikan.' : 'Lama pakai disimpan.', array('reload' => TRUE));
 	}
 
 	public function _active_template($id)

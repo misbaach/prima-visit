@@ -68,7 +68,7 @@ class Pdc_follow_up extends MY_Controller {
 			'customer_id'     => array('Pelanggan', 'required|is_natural_no_zero'),
 			'sumber'          => array('Sumber', 'required|in_list['.implode(',', array_keys(Pdc_followup_model::SOURCES)).']'),
 			'aturan_id'       => array('Aturan', 'callback__valid_rule'),
-			'kunci'           => array('Kunci tugas', 'regex_match[/^(\d{4}|\d{4}-\d{2}-\d{2})?$/]'),
+			'kunci'           => array('Kunci tugas', 'regex_match[/^(\d{4}|\d{4}-\d{2}-\d{2}|\d{1,10}:\d{4}-\d{2}-\d{2})?$/]'),
 			'template_id'     => array('Template', 'callback__valid_template'),
 			'produk'          => array('Produk', 'trim|max_length[150]'),
 			'tanggal_rencana' => array('Tanggal follow up', 'required|callback__plan_date'),

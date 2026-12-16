@@ -8,7 +8,7 @@ if ( ! function_exists('followup_button')){
 	/**
 	 * Tombol pembuka modal "Buat follow up" (views/pdc/_follow_up_modal.php, assets/js/pdc-follow-up.js).
 	 * @param array $c id, nama_customer, no_hp, wa_setuju_pada (opsional)
-	 * @param array $o sumber (manual | ulang_tahun | baru | perhatian | aturan), aturan_id & template (id template aturan),
+	 * @param array $o sumber (manual | ulang_tahun | baru | perhatian | aturan | habis), aturan_id & template (id template aturan),
 	 *                 kunci, produk, terakhir (tanggal belanja terakhir), label, class
 	 */
 	function followup_button(array $c, array $o = array())
