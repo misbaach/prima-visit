@@ -196,6 +196,8 @@ per 31 hari pada sinkron berikutnya — ringkasannya menyebut *"Sinkron sempat t
 keduanya tersimpan di `jubelio_cursors` (`terbaru_sampai`, `riwayat_sampai`). Setiap jalan tercatat di `jubelio_sync_runs`;
 kunci MySQL mencegah dua sinkron berjalan bersamaan. Status & tombol **Sinkron Jubelio sekarang** (izin `pdc.sync`: Admin &
 Admin PDC) ada di halaman **Primaderma Center**. Syarat: toko Primaderma Center sudah dibuat.
+Sejak migrasi 078 sinkron juga menyimpan **penjual** tiap order; order lama disusul ≤ 100 per sinkron (ringkasan: *"Penjual order
+lama disusul N, sisa M"*) — di database yang sudah berisi ±1.160 order, susulan selesai setelah ±12 sinkron.
 
 **Kesehatan sinkron** (`Jubelio_sync_model::health`), aktif setelah sinkron pertama dicoba: kartu Jubelio **merah** bila sinkron
 sukses terakhir lebih dari **3 jam** lalu (Cron berhenti / gagal terus) atau **3 sinkron terakhir gagal** berturut-turut. Admin &

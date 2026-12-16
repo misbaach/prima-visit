@@ -8,13 +8,16 @@ require_once APPPATH.'libraries/Sales_period.php';
  * Penjualan Primaderma Center (/pdc/penjualan, migrasi 073, keputusan 14 Des 2026): omzet, transaksi, customer, tren,
  * barang terlaris, customer belanja terbesar & daftar transaksi POS Jubelio per periode, dibanding periode sebelumnya
  * yang sama panjang (Sales_period). Lihat: pdc.sales (Admin, Admin & Supervisor PDC); ekspor: pdc.export (Admin & Admin PDC).
+ * Kinerja per penjual (migrasi 078): omzet, transaksi, pelanggan & follow up per penjual Jubelio / akun yang ditautkan.
  *
- * @property Pdc_sales_model $pdc_sales_model
+ * @property Pdc_sales_model    $pdc_sales_model
+ * @property Pdc_salesman_model $pdc_salesman_model
  */
 class Pdc_penjualan extends MY_Controller {
 
 	const PERM        = 'pdc.sales';
 	const EXPORT_PERM = 'pdc.export';
+	const LINK_PERM   = 'pdc.settings';   // tautan penjual Jubelio ↔ akun (/pdc/penjual, migrasi 078)
 	const PAGE        = array('title' => 'Penjualan Primaderma Center', 'active' => 'pdc_penjualan');
 	const EXPORT_HEADER = array('Tanggal', 'Jam', 'No. Order', 'Kode Customer', 'Pembeli', 'Kode Barang', 'Nama Barang', 'Qty',
 		'Harga (Rp)', 'Diskon (Rp)', 'Jumlah (Rp)', 'Total Order (Rp)');
@@ -32,12 +35,14 @@ class Pdc_penjualan extends MY_Controller {
 		$m = $this->pdc_sales_model;
 		$now    = $m->totals($p['dari'], $p['sampai']);
 		$paging = $this->paginate($now['transaksi'], Pdc_sales_model::PER_PAGE);
+		$this->load->model('pdc_salesman_model');
 		$this->render('pdc/penjualan', array(
 			'period' => $p, 'now' => $now, 'prev' => $m->totals($p['prev_dari'], $p['prev_sampai']),
 			'trend'  => $m->trend($p['dari'], $p['sampai'], $p['grain']),
 			'items'  => $m->top_items($p['dari'], $p['sampai']), 'buyers' => $m->top_buyers($p['dari'], $p['sampai']),
 			'orders' => $m->orders($p['dari'], $p['sampai'], $paging['offset']),
-			'can_export' => $this->can(self::EXPORT_PERM),
+			'kinerja' => $this->pdc_salesman_model->performance($p),
+			'can_export' => $this->can(self::EXPORT_PERM), 'can_link' => $this->can(self::LINK_PERM),
 		) + $paging, self::PAGE);
 	}
 

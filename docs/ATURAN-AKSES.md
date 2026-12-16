@@ -59,6 +59,8 @@ bila dibuka lewat alamat langsung.
 | Sinkron Jubelio sekarang | — | — | Ubah | Ubah |
 | **Penjualan** (`/pdc/penjualan`: omzet, transaksi, customer, barang terlaris, daftar transaksi POS) | — | Lihat | Lihat | Lihat |
 | Ekspor Excel penjualan PDC (tercatat di Log Ekspor) | — | — | Ya | Ya |
+| Kinerja per penjual (bagian di *Penjualan*: omzet, transaksi, pelanggan, follow up per penjual/akun) | — | Lihat | Lihat | Lihat |
+| **Penjual Jubelio** (`/pdc/penjual`: tautkan penjual/kasir Jubelio ke akun PDC — siapa & kapan dicatat; izin `pdc.settings`) | — | — | Ubah | Ubah |
 | **Pelanggan** (`/pdc/pelanggan`: segmen, profil 3 tab — ringkasan belanja, riwayat, Analisis Kulit) | Lihat | Lihat | Lihat | Lihat |
 | Catatan pelanggan PDC (tidak terlihat tim retail) | Tulis · hapus miliknya | Tulis · hapus miliknya | Tulis · hapus semua | Tulis · hapus semua |
 | Persetujuan WhatsApp & tanda *jangan dihubungi* (waktu & akun dicatat) | Ubah | Ubah | Ubah | Ubah |
@@ -73,7 +75,7 @@ bila dibuka lewat alamat langsung.
 | Toko PDC (nama, kode, kota, retailer) | — | — | — | Ubah |
 | Semua fitur lapangan (LogBook, stok, permohonan, laporan, target, toko lapangan, penugasan BA, kunjungan TL, jadwal pabrik) | — | — | — | (lihat §2) |
 
-Fitur PDC berikutnya (kinerja per kasir/BA PDC, LineVu PDC) ditambahkan ke tabel ini per tahap —
+Fitur PDC berikutnya (LineVu PDC, dst.) ditambahkan ke tabel ini per tahap —
 lihat [RANCANGAN-PDC.md](RANCANGAN-PDC.md).
 
 ## 4. Data Customer — rinciannya

@@ -55,5 +55,13 @@ check('Kontak: id positif dipakai; 0 / -1 (pembeli umum) / kosong → tanpa kont
 	&& Jubelio_map::contact_id(array('contact_id' => -1)) === NULL && Jubelio_map::contact_id(array('contact_id' => 0)) === NULL
 	&& Jubelio_map::contact_id(array()) === NULL && Jubelio_map::order(array('salesorder_id' => 1, 'contact_id' => -1))['contact_id'] === NULL);
 
+$sm = Jubelio_map::salesman(array('salesmen_id' => '12', 'salesmen_name' => ' Rani   Kasir '));
+check('Penjual: id & nama dirapikan; order membawa salesmen_id & penjual_dibaca', $sm === array('salesmen_id' => 12, 'nama' => 'Rani Kasir')
+	&& Jubelio_map::order(array('salesorder_id' => 1, 'salesmen_id' => 12))['salesmen_id'] === 12
+	&& Jubelio_map::order(array('salesorder_id' => 1))['penjual_dibaca'] === 1);
+check('Penjual kosong / 0 → NULL; tanpa nama → "Penjual #id"', Jubelio_map::salesman(array('salesmen_id' => 0, 'salesmen_name' => 'X')) === NULL
+	&& Jubelio_map::salesman(array()) === NULL && Jubelio_map::order(array('salesorder_id' => 1))['salesmen_id'] === NULL
+	&& Jubelio_map::salesman(array('salesmen_id' => 5))['nama'] === 'Penjual #5');
+
 echo $failures ? $failures.' FAILED'.PHP_EOL : 'ALL PASSED'.PHP_EOL;
 exit($failures ? 1 : 0);
