@@ -63,7 +63,7 @@ class Pdc_pelanggan extends MY_Controller {
 	protected function _tab_data($id, $tab)
 	{
 		$m = $this->pdc_customer_model;
-		if ($tab === 'analisis') return array('analyses' => $m->analyses($id));
+		if ($tab === 'analisis') return array('analyses' => $m->analyses($id), 'can_linevu' => $this->can('pdc.linevu'));
 		if ($tab === 'followup') return array('followups' => $this->pdc_followup_model->for_customer($id));
 		if ($tab === 'ringkasan') {
 			return array('notes' => $m->notes($id), 'fills' => $m->fills($id), 'user_id' => (int) $this->user['id'],

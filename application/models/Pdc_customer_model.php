@@ -105,19 +105,23 @@ class Pdc_customer_model extends MY_Model {
 		}, $orders);
 	}
 
-	/** @return array kode, nama, qty, kali (transaksi), terakhir — barang PDC yang paling sering dibeli customer ini */
-	public function top_items($customer_id)
+	/**
+	 * @param string|NULL $until tanggal Y-m-d — hanya belanja s.d. hari itu (barang yang dibeli sebelum pemeriksaan LineVu, migrasi 082)
+	 * @return array kode, nama, qty, kali (transaksi), terakhir — barang PDC yang paling sering dibeli customer ini
+	 */
+	public function top_items($customer_id, $until = NULL)
 	{
+		if ($until) $this->db->where('o.tanggal <', date('Y-m-d', strtotime($until.' +1 day')));
 		return $this->db->select("i.kode_barang kode, MAX(i.nama_barang) nama, SUM(i.qty) qty, COUNT(DISTINCT o.salesorder_id) kali,
 			MAX(o.tanggal) terakhir", FALSE)->from('jubelio_orders o')->join('jubelio_order_items i', 'i.salesorder_id = o.salesorder_id')
 			->where('o.customer_id', (int) $customer_id)->group_by("i.kode_barang, IF(i.kode_barang = '', i.nama_barang, '')", FALSE)
 			->order_by('kali DESC, qty DESC, terakhir DESC')->limit(self::TOP_ITEMS)->get()->result_array();
 	}
 
-	/** @return array tanggal_pemeriksaan, toko, tipe_kulit, usia_kulit, kelembapan_total — hasil Analisis Kulit, terbaru dulu */
+	/** @return array id, tanggal_pemeriksaan, toko, tipe_kulit, usia_kulit, kelembapan_total — hasil Analisis Kulit, terbaru dulu */
 	public function analyses($customer_id)
 	{
-		return $this->db->select('a.tanggal_pemeriksaan, s.nama_toko toko, a.tipe_kulit, a.usia_kulit, a.kelembapan_total')
+		return $this->db->select('a.id, a.tanggal_pemeriksaan, s.nama_toko toko, a.tipe_kulit, a.usia_kulit, a.kelembapan_total')
 			->from('skin_analyses a')->join('stores s', 's.id = a.store_id', 'left')->where('a.customer_id', (int) $customer_id)
 			->order_by('a.tanggal_pemeriksaan DESC, a.id DESC')->limit(self::ANALYSES)->get()->result_array();
 	}
