@@ -45,8 +45,13 @@ const env = {
   FIXTURES: TESTS + '/fixtures',
 };
 
-/** Jalankan SQL di database uji; hasil kolom-kolom dipisah tab, baris dipisah newline */
-env.sql = q => execFileSync(env.MYSQL, ['-u' + DB_USER, '-h127.0.0.1', DB, '-N', '-e', q],
+/**
+ * Jalankan SQL di database uji; hasil kolom-kolom dipisah tab, baris dipisah newline.
+ * --unbuffered wajib: tanpa itu mysql.exe di Windows sesekali (±0,25% panggilan) keluar dengan status 0 tanpa menulis apa pun
+ * ke stdout, sehingga SELECT tampak kosong padahal barisnya ada — penyebab kegagalan acak suite (uji tekan 16 Des 2026:
+ * 10 kosong dari 4.000 tanpa opsi ini, 0 dari 3.000 dengan opsi ini).
+ */
+env.sql = q => execFileSync(env.MYSQL, ['-u' + DB_USER, '-h127.0.0.1', DB, '-N', '--unbuffered', '-e', q],
   { stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, MYSQL_PWD: DB_PASS } }).toString().trim();
 
 /**
