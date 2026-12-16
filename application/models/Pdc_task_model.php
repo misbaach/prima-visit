@@ -12,6 +12,8 @@ require_once APPPATH.'models/Pdc_followup_model.php';
  * - baru: belanja PDC pertama dalam 7 hari terakhir (kunci = tanggal belanja pertama)
  * - aturan_<id>: aturan "N hari setelah belanja" (pdc_followup_rules) — belanja terakhir N s.d. N+6 hari lalu
  *   (kunci = tanggal belanja terakhir); template aturan terpilih otomatis
+ * - lengkapi (migrasi 077): belanja terakhir ≤ 7 hari lalu & data belum lengkap (tanggal lahir, gender, status WhatsApp) —
+ *   tindakan = buka profil, bukan follow up; tetap tampil walau ada follow up terbuka / jangan dihubungi (kunci = tgl belanja terakhir)
  * - perhatian: belanja terakhir 61–120 hari lalu, segmen Perlu perhatian (kunci = tanggal belanja terakhir)
  * Tidak tampil bila: jangan dihubungi, masih ada follow up terbuka untuk pelanggan itu, sudah di-follow up atau dilewati
  * untuk kunci yang sama. Kunci berganti (tahun depan / belanja baru) → tugas bisa muncul lagi.
@@ -29,6 +31,7 @@ class Pdc_task_model extends MY_Model {
 	const TYPES = array(
 		'ulang_tahun' => array('Ulang tahun', 'Berulang tahun dalam 7 hari ke depan'),
 		'baru'        => array('Sapa pelanggan baru', 'Belanja pertama dalam 7 hari terakhir'),
+		'lengkapi'    => array('Lengkapi data', 'Belanja 7 hari terakhir — tanggal lahir, gender, atau persetujuan WA belum tercatat'),
 		'perhatian'   => array('Perlu perhatian', 'Tidak belanja 61–120 hari — ajak kembali sebelum hilang'),
 	);
 
@@ -87,8 +90,9 @@ class Pdc_task_model extends MY_Model {
 	public function of_type($type, $limit = NULL)
 	{
 		list($kunci, $tanggal, $order) = $this->_type_sql($type);
-		$this->_candidates($type, $kunci)->select("c.id, c.kode, c.nama_customer, c.no_hp, c.tanggal_lahir, s.terakhir,
-			k.wa_setuju_pada, $tanggal tanggal, CAST($kunci AS CHAR) kunci, ".self::_last_item_sql().' produk', FALSE)
+		$this->_candidates($type, $kunci)->select("c.id, c.kode, c.nama_customer, c.no_hp, c.tanggal_lahir, c.gender, s.terakhir,
+			k.wa_setuju_pada, k.jangan_hubungi_pada, $tanggal tanggal, CAST($kunci AS CHAR) kunci, "
+			.self::_last_item_sql().' produk', FALSE)
 			->order_by($order, '', FALSE);
 		if ($limit) $this->db->limit((int) $limit);
 		return $this->db->get()->result_array();
@@ -124,6 +128,7 @@ class Pdc_task_model extends MY_Model {
 		$sql = array(
 			'ulang_tahun' => array('YEAR('.self::NEXT_BIRTHDAY.')', self::NEXT_BIRTHDAY, 'tanggal, c.id'),
 			'baru'        => array('DATE(s.pertama)', 'DATE(s.pertama)', 'tanggal DESC, c.id'),
+			'lengkapi'    => array('DATE(s.terakhir)', 'DATE(s.terakhir)', 'tanggal DESC, c.id'),
 			'perhatian'   => array('DATE(s.terakhir)', 'DATE(s.terakhir)', 'tanggal DESC, c.id'),
 		);
 		return $sql[$type];
@@ -137,15 +142,21 @@ class Pdc_task_model extends MY_Model {
 	protected function _candidates($type, $kunci)
 	{
 		$this->db->from('customers c')->join(Pdc_customer_model::STATS_SQL.' s', 's.customer_id = c.id', 'inner', FALSE)
-			->join('pdc_customer_contact k', 'k.customer_id = c.id', 'left')->where('k.jangan_hubungi_pada IS NULL', NULL, FALSE)
-			->where($this->_condition($type), NULL, FALSE);
-		$open = "'".implode("', '", Pdc_followup_model::OPEN)."'";
+			->join('pdc_customer_contact k', 'k.customer_id = c.id', 'left')->where($this->_condition($type), NULL, FALSE);
 		list($jenis, $rule) = $this->_parse($type);
 		$jenis = $this->db->escape($jenis);
-		return $this->db->where("NOT EXISTS (SELECT 1 FROM pdc_followups f WHERE f.customer_id = c.id AND (f.status IN ($open)
-			OR (f.sumber = $jenis AND IFNULL(f.aturan_id, 0) = $rule AND f.kunci = $kunci)))", NULL, FALSE)
-			->where("NOT EXISTS (SELECT 1 FROM pdc_task_skips t WHERE t.customer_id = c.id AND t.jenis = $jenis
-				AND t.aturan_id = $rule AND t.kunci = $kunci)", NULL, FALSE);
+		if ($type !== 'lengkapi') $this->_contactable($jenis, $rule, $kunci);
+		return $this->db->where("NOT EXISTS (SELECT 1 FROM pdc_task_skips t WHERE t.customer_id = c.id AND t.jenis = $jenis
+			AND t.aturan_id = $rule AND t.kunci = $kunci)", NULL, FALSE);
+	}
+
+	/** Tugas menghubungi: bukan "jangan dihubungi", tanpa follow up terbuka, belum di-follow up untuk tugas & kunci ini */
+	protected function _contactable($jenis, $rule, $kunci)
+	{
+		$open = "'".implode("', '", Pdc_followup_model::OPEN)."'";
+		$this->db->where('k.jangan_hubungi_pada IS NULL', NULL, FALSE)
+			->where("NOT EXISTS (SELECT 1 FROM pdc_followups f WHERE f.customer_id = c.id AND (f.status IN ($open)
+			OR (f.sumber = $jenis AND IFNULL(f.aturan_id, 0) = $rule AND f.kunci = $kunci)))", NULL, FALSE);
 	}
 
 	protected function _condition($type)
@@ -156,6 +167,8 @@ class Pdc_task_model extends MY_Model {
 			return 'c.tanggal_lahir IS NOT NULL AND DATEDIFF('.self::NEXT_BIRTHDAY.', CURDATE()) BETWEEN 0 AND '.(self::BIRTHDAY_DAYS - 1);
 		}
 		if ($type === 'baru') return 'DATE(s.pertama) >= CURDATE() - INTERVAL '.(self::NEW_DAYS - 1).' DAY';
+		if ($type === 'lengkapi') return 'DATE(s.terakhir) >= CURDATE() - INTERVAL '.(self::NEW_DAYS - 1).' DAY AND '
+			.Pdc_customer_model::INCOMPLETE_SQL;
 		return 'DATEDIFF(CURDATE(), DATE(s.terakhir)) BETWEEN '.(Rfm_segment::ACTIVE_DAYS + 1).' AND '.Rfm_segment::WATCH_DAYS;
 	}
 
