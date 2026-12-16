@@ -7,6 +7,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * sapa pelanggan baru, aturan "N hari setelah belanja" (migrasi 076), perlu perhatian 61–120 hari) untuk seluruh tim PDC.
  * Tiap tugas: "Follow up" (modal pesan) atau
  * "Lewati" (tidak muncul lagi untuk kunci yang sama). Tiap bagian 5 teratas; ?bagian=<jenis> menampilkan semuanya.
+ * Migrasi 081: bagian "Tester perlu tindakan" (izin pdc.tester) — tindakannya di halaman Tester.
  *
  * @property Pdc_followup_model $pdc_followup_model
  * @property Pdc_task_model     $pdc_task_model
@@ -37,8 +38,19 @@ class Pdc_tugas extends MY_Controller {
 		}
 		$due = $only ? array() : $this->pdc_followup_model->due(self::DUE_LIMIT);
 		$this->render('pdc/tugas', array('only' => $only, 'tasks' => $tasks, 'due' => $due,
-			'due_total' => $only ? 0 : $this->pdc_followup_model->due_count()) + $this->_form(),
+			'due_total' => $only ? 0 : $this->pdc_followup_model->due_count(),
+			'testers' => $only ? NULL : $this->_testers()) + $this->_form(),
 			array('title' => 'Tugas Hari Ini', 'active' => 'pdc_tugas'));
+	}
+
+	/** @return array|NULL rows (5 teratas) & total tester perlu tindakan; NULL bila tanpa izin pdc.tester */
+	protected function _testers()
+	{
+		if ( ! $this->can('pdc.tester')) return NULL;
+		$this->load->model('pdc_tester_model');
+		$f = array('status' => 'dipajang', 'perlu' => TRUE);
+		return array('rows' => $this->pdc_tester_model->search($f, 0, Pdc_task_model::LIMIT),
+			'total' => $this->pdc_tester_model->due_count());
 	}
 
 	/** Data modal follow up (template aktif & nama panggilan akun ini) */

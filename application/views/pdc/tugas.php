@@ -3,7 +3,8 @@
  * Tugas Hari Ini Primaderma Center (Pdc_tugas, migrasi 075 & 076). Variabel: $only (grup yang dibuka penuh atau ''), $due &
  * $due_total (follow up jatuh tempo), $tasks (grup => rows, total, group [judul, keterangan, template_id] — Pdc_task_model;
  * grup "aturan_<id>" = aturan N hari setelah belanja; grup "lengkapi" = data belum lengkap, migrasi 077; grup "habis" = barang
- * hampir habis per pelanggan & barang, migrasi 080), $fu_templates, $fu_ba
+ * hampir habis per pelanggan & barang, migrasi 080), $testers (rows & total tester perlu tindakan, migrasi 081; NULL = tanpa izin),
+ * $fu_templates, $fu_ba
  */
 $days = function ($date) {
 	$d = (int) ((strtotime($date) - strtotime(date('Y-m-d'))) / 86400);
@@ -21,7 +22,7 @@ $info = function ($type, array $r) use ($days) {
 	$text = ($type === 'baru' ? 'Belanja pertama ' : 'Terakhir belanja ').$day.' · '.$days($r['tanggal']);
 	return $type === 'lengkapi' ? $text.' · belum ada '.implode(', ', Pdc_customer_model::missing($r, $r)) : $text;
 };
-$empty = ! $due && ! array_filter(array_column($tasks, 'total'));
+$empty = ! $due && ! array_filter(array_column($tasks, 'total')) && empty($testers['total']);
 $until = array('ulang_tahun' => ' sampai ulang tahun berikutnya', 'baru' => '', 'habis' => ' sampai barang ini dibeli lagi');   // lainnya (aturan, perhatian): sampai belanja lagi
 ?>
 
@@ -47,6 +48,26 @@ $until = array('ulang_tahun' => ' sampai ulang tahun berikutnya', 'baru' => '', 
 		</div>
 		<ul class="divide-y divide-line-100">
 			<?php foreach ($due as $fu) $this->load->view('pdc/_follow_up_item', array('fu' => $fu, 'show_customer' => TRUE)); ?>
+		</ul>
+	</section>
+	<?php endif; ?>
+
+	<?php if ( ! empty($testers['total'])): ?>
+	<section class="<?= UI_CARD ?>" data-task-section="tester">
+		<div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line-200 px-5 py-4">
+			<div>
+				<h2 class="text-base font-semibold text-ink-900">Tester perlu tindakan <span class="text-sm font-normal tabular text-ink-600" data-task-total>(<?= angka($testers['total']) ?>)</span></h2>
+				<p class="text-sm text-ink-600">Exp ≤ <?= Pdc_tester_model::EXP_DAYS ?> hari, kondisi bermasalah, atau belum dicek <?= Pdc_tester_model::CHECK_DAYS ?> hari.</p>
+			</div>
+			<a href="<?= site_url('pdc/tester?perlu=1') ?>" class="<?= UI_LINK ?>" data-task-more>Buka Tester <?= icon('arrow-right', 'h-4 w-4') ?></a>
+		</div>
+		<ul class="divide-y divide-line-100">
+			<?php foreach ($testers['rows'] as $tr): ?>
+				<li class="px-5 py-3" data-task="tester" data-task-tester="<?= (int) $tr['id'] ?>">
+					<a href="<?= site_url('pdc/tester/lihat/'.$tr['id']) ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($tr['nama_barang']) ?></a>
+					<p class="text-sm text-ink-600"><?= html_escape(implode(' · ', $tr['alasan'])) ?></p>
+				</li>
+			<?php endforeach; ?>
 		</ul>
 	</section>
 	<?php endif; ?>
