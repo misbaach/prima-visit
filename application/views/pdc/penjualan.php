@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Penjualan Primaderma Center (Pdc_penjualan, migrasi 073). Variabel: $period (Sales_period::resolve), $now & $prev
- * (Pdc_sales_model::totals), $trend, $items, $buyers, $orders, $can_export, $page_no, $pages
+ * (Pdc_sales_model::totals), $trend, $items, $buyers, $orders, $can_export, $page_no, $pages; $kinerja & $can_link (078)
  */
 $query = $period['kode'] === Sales_period::CUSTOM
 	? array('periode' => Sales_period::CUSTOM, 'dari' => $period['dari'], 'sampai' => $period['sampai'])
@@ -120,6 +120,9 @@ $custom   = $period['kode'] === Sales_period::CUSTOM;
 			<?php endforeach; ?>
 		</ol>
 	</section>
+
+	<!-- Kinerja per penjual (migrasi 078) -->
+	<?php $this->load->view('pdc/_penjualan_kinerja', array('kinerja' => $kinerja, 'now' => $now, 'can_link' => $can_link)); ?>
 
 	<!-- Daftar transaksi -->
 	<section class="<?= UI_CARD ?> lg:col-span-2" aria-labelledby="pdc-orders-title">
