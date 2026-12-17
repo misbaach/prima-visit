@@ -140,7 +140,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(!(await ids('perhatian')).includes(A), 'A tidak muncul lagi di Perlu perhatian untuk belanja yang sama');
 
   // ---------------------------------------------------------------- profil, "Milik saya", jangan dihubungi & batal
-  await ba.goto(B + '/pdc/pelanggan/lihat/' + Bc);
+  await ba.goto(B + '/customer/lihat/' + Bc);
   await ba.click('[data-pdc-profile-head] [data-fu-open]');
   await ba.waitForSelector('#followup-modal:not(.hidden)');
   ok(await ba.$eval('[data-fu-template]', s => s.options[s.selectedIndex].text) === 'Tanya hasil pemakaian', 'Profil: tombol Follow up memakai template Tanya hasil pemakaian');
@@ -154,7 +154,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const all = await ba.locator('[data-fu-item]').count();
   await ba.goto(B + '/pdc/follow-up?saya=1');
   ok(all === 2 && await ba.locator('[data-fu-item]').count() === 1 && await ba.locator(`[data-fu-item="${fB}"]`).count() === 1, 'Satu daftar bersama (2); "Milik saya" hanya buatan sendiri (1)');
-  await ba.goto(B + '/pdc/pelanggan/lihat/' + Bc + '?tab=followup');
+  await ba.goto(B + '/customer/lihat/' + Bc + '?tab=followup');
   ok(await ba.locator(`[data-pdc-profile-followups] [data-fu-item="${fB}"]`).count() === 1, 'Tab Follow up di profil');
   sql(`INSERT INTO pdc_customer_contact (customer_id, jangan_hubungi_pada, jangan_hubungi_oleh) VALUES (${Bc}, NOW(), ${baId})`);
   await ba.reload();
@@ -180,14 +180,14 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await apdc.uncheck('[data-template-form] [name="aktif"]');
   await clickReload(apdc, '[data-template-form] button[type=submit]');
   ok(sql(`SELECT aktif FROM pdc_wa_templates WHERE id = ${T}`) === '0' && /Nonaktif/.test(await text(apdc, `[data-template="${T}"]`)), 'Nonaktifkan template');
-  await ba.goto(B + '/pdc/pelanggan/lihat/' + C);
+  await ba.goto(B + '/customer/lihat/' + C);
   ok(await ba.locator('[data-fu-template] option', { hasText: 'Promo akhir tahun' }).count() === 0, 'Template nonaktif tidak bisa dipilih BA');
   r = await env.api(ba, 'pdc/template/simpan', { nama: 'x', jenis: 'umum', isi: 'x', aktif: 1 });
   ok(!r.ok && sql("SELECT COUNT(*) FROM pdc_wa_templates WHERE nama = 'x'") === '0', 'BA PDC tidak bisa menyimpan template');
 
   // ---------------------------------------------------------------- HP: aksesibilitas & tanpa geser horizontal
   const phone = await login('ba.pdc@primaderma.id', { width: 390, height: 844 });
-  for (const url of ['/pdc/tugas', '/pdc/follow-up?tab=selesai', '/pdc/pelanggan/lihat/' + C + '?tab=followup']) {
+  for (const url of ['/pdc/tugas', '/pdc/follow-up?tab=selesai', '/customer/lihat/' + C + '?tab=followup']) {
     await phone.goto(B + url);
     await phone.evaluate(AXE);
     const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(x => x.id + ' ' + x.nodes[0].target.join(' ')));

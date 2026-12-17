@@ -1,6 +1,6 @@
 // Lengkapi data & pembeli tanpa nomor PDC (migrasi 077, keputusan 16 Des 2026 — docs/keputusan/2026-12-16-lengkapi-data-pdc.md):
 // semua peran PDC mengisi tanggal lahir / gender yang MASIH KOSONG (tercatat siapa & kapan; yang terisi tetap Admin); "data belum
-// lengkap" di profil, Tugas Hari Ini (belanja ≤ 7 hari) & filter Pelanggan. Antrean order POS bernomor tersamar: kaitkan ke
+// lengkap" di profil, Tugas Hari Ini (belanja ≤ 7 hari) & filter Data Customer. Antrean order POS bernomor tersamar: kaitkan ke
 // pelanggan / buat pelanggan baru / tandai umum, per kontak Jubelio (order berikutnya ikut); batalkan hanya Admin & Admin PDC.
 const fs = require('fs');
 const env = require('../lib/env');
@@ -63,19 +63,19 @@ const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 864000
   ok((await ids('lengkapi')).includes(F) && !(await ids('lengkapi')).includes(X), 'Tugas "Lengkapi data": F (belanja 2 hari lalu) ada, X (10 hari) tidak');
   const row = `[data-task="lengkapi"][data-task-customer="${F}"]`;
   ok(/belum ada tanggal lahir, gender, persetujuan WhatsApp/.test(await ba.textContent(row))
-    && (await ba.getAttribute(`${row} [data-task-fill]`, 'href')).endsWith(`/pdc/pelanggan/lihat/${F}#lengkapi`)
+    && (await ba.getAttribute(`${row} [data-task-fill]`, 'href')).endsWith(`/customer/lihat/${F}#lengkapi`)
     && await ba.locator(`${row} [data-fu-open]`).count() === 0,
     'Baris tugas menyebut data yang kurang & tombol "Lengkapi" ke profil (bukan modal follow up)');
 
-  // ---------------------------------------------------------------- Pelanggan: filter Data belum lengkap
-  await ba.goto(B + '/pdc/pelanggan');
+  // ---------------------------------------------------------------- Data Customer: filter Data belum lengkap
+  await ba.goto(B + '/customer');
   await Promise.all([ba.waitForNavigation(), ba.click('[data-pdc-incomplete-filter]')]);
   const listed = () => ba.$$eval('[data-pdc-customer-row]', rs => rs.map(r => r.dataset.pdcCustomerRow));
   ok(/kurang=1/.test(ba.url()) && (await listed()).includes(F) && await ba.getAttribute('[data-pdc-incomplete-filter]', 'aria-pressed') === 'true',
     'Filter "Data belum lengkap" aktif (kurang=1) dan memuat F');
 
   // ---------------------------------------------------------------- Profil: isi yang kosong saja
-  await ba.goto(B + `/pdc/pelanggan/lihat/${F}#lengkapi`);
+  await ba.goto(B + `/customer/lihat/${F}#lengkapi`);
   ok(await ba.locator('[data-pdc-incomplete]').count() === 1 && await ba.locator('[data-pdc-fill-form] [name=tanggal_lahir]').count() === 1
     && await ba.locator('[data-pdc-fill-form] [name=gender]').count() === 2 && await ba.locator('[data-pdc-fill-consent]').count() === 1,
     'Profil: lencana "Data belum lengkap", form tanggal lahir + gender, pengingat persetujuan WA');
@@ -101,7 +101,7 @@ const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 864000
   sql(`INSERT INTO pdc_customer_contact (customer_id, wa_setuju_pada, wa_setuju_oleh) VALUES (${F}, NOW(), ${BA_ID})`);
   await ba.reload();
   ok(!(await ids('lengkapi')).includes(F), 'Data lengkap (lahir, gender, persetujuan WA) → F keluar dari tugas');
-  await ba.goto(B + '/pdc/pelanggan?kurang=1');
+  await ba.goto(B + '/customer?daftar=pdc&kurang=1');
   ok(!(await listed()).includes(F), 'Data lengkap → F tidak lagi di filter "Data belum lengkap"');
 
   // ---------------------------------------------------------------- antrean pembeli tanpa nomor (data sinkron tiruan)
@@ -200,7 +200,7 @@ const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 864000
   sql(`UPDATE customers SET tanggal_lahir = NULL, gender = NULL WHERE id = ${X}`);
   order(X, 1);
   const phone = await login('ba.pdc@primaderma.id', { width: 390, height: 844 });
-  for (const url of ['/pdc/tanpa-nomor', '/pdc/tanpa-nomor?tab=diproses', '/pdc/tanpa-nomor/kaitkan/k601?q=gita', `/pdc/pelanggan/lihat/${X}`, '/pdc/tugas', '/pdc/pelanggan?kurang=1']) {
+  for (const url of ['/pdc/tanpa-nomor', '/pdc/tanpa-nomor?tab=diproses', '/pdc/tanpa-nomor/kaitkan/k601?q=gita', `/customer/lihat/${X}`, '/pdc/tugas', '/customer?daftar=pdc&kurang=1']) {
     await phone.goto(B + url);
     await phone.evaluate(AXE);
     const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(x => x.id + ' ' + x.nodes[0].target.join(' ')));
