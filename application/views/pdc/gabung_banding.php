@@ -23,7 +23,7 @@ $fact = function ($label, $value) {
 	<?php foreach ($pair as $i => $c): $other = $pair[1 - $i]; ?>
 		<section class="<?= UI_CARD ?> flex flex-col p-5" data-merge-side="<?= (int) $c['id'] ?>">
 			<p class="text-xs font-medium uppercase tracking-wide text-ink-600"><?= $i === 0 ? 'Bergabung lebih dulu' : 'Bergabung kemudian' ?></p>
-			<h2 class="mt-1 text-lg font-semibold text-ink-900"><a href="<?= site_url('pdc/pelanggan/lihat/'.$c['id']) ?>" class="hover:text-accent-strong"><?= html_escape($c['nama_customer']) ?></a></h2>
+			<h2 class="mt-1 text-lg font-semibold text-ink-900"><a href="<?= site_url('customer/lihat/'.$c['id']) ?>" class="hover:text-accent-strong"><?= html_escape($c['nama_customer']) ?></a></h2>
 			<p class="font-mono text-sm text-ink-700"><?= html_escape((string) $c['kode']) ?></p>
 			<dl class="mt-3 flex-1 divide-y divide-line-100">
 				<?= $fact('Nomor HP', format_hp($c['no_hp'])) ?>

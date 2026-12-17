@@ -53,7 +53,7 @@ $kind = function ($kunci) { return $kunci[0] === 'k' ? 'Kontak Jubelio' : 'Tanpa
 						<?php if ($tab === 'diproses'): ?>
 							<td class="<?= UI_TD ?>" data-buyer-result="<?= html_escape((string) $r['kaitan']) ?>">
 								<?php if ($r['kaitan'] === 'pelanggan' && $r['customer_id']): ?>
-									<a href="<?= site_url('pdc/pelanggan/lihat/'.$r['customer_id']) ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($r['nama_customer']) ?></a>
+									<a href="<?= site_url('customer/lihat/'.$r['customer_id']) ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($r['nama_customer']) ?></a>
 								<?php else: ?>
 									<span class="font-medium text-ink-900">Pembeli umum</span>
 								<?php endif; ?>

@@ -36,7 +36,7 @@ $day = function ($date) { return $date ? tanggal_indo($date, 'short').' '.date('
 					<?php foreach ($g['anggota'] as $i => $m): ?>
 						<li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm" data-merge-member="<?= (int) $m['id'] ?>">
 							<div class="min-w-0">
-								<a href="<?= site_url('pdc/pelanggan/lihat/'.$m['id']) ?>" class="font-mono text-ink-900 hover:text-accent-strong"><?= html_escape((string) $m['kode']) ?></a>
+								<a href="<?= site_url('customer/lihat/'.$m['id']) ?>" class="font-mono text-ink-900 hover:text-accent-strong"><?= html_escape((string) $m['kode']) ?></a>
 								<p class="text-xs text-ink-600"><?= format_hp($m['no_hp']) ?> · <?= angka($m['transaksi']) ?> transaksi PDC · terakhir <?= $day($m['terakhir'] ?: $m['terakhir_datang']) ?><?= $m['retail'] ? ' · <span class="font-medium text-ink-800">ada riwayat retail</span>' : '' ?></p>
 							</div>
 							<?php if ($i > 0): ?>
@@ -69,7 +69,7 @@ $day = function ($date) { return $date ? tanggal_indo($date, 'short').' '.date('
 						<tr class="align-top" data-merge-row="<?= (int) $r['id'] ?>">
 							<td class="<?= UI_TD ?>">
 								<?php if ($r['utama_id']): ?>
-									<a href="<?= site_url('pdc/pelanggan/lihat/'.$r['utama_id']) ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($r['utama_nama']) ?></a>
+									<a href="<?= site_url('customer/lihat/'.$r['utama_id']) ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($r['utama_nama']) ?></a>
 									<p class="font-mono text-xs text-ink-600"><?= html_escape((string) $r['utama_kode']) ?></p>
 								<?php else: ?><span class="text-ink-600">Sudah digabung lagi</span><?php endif; ?>
 							</td>

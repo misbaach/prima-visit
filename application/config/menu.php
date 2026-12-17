@@ -37,7 +37,6 @@ $config['groups'] = array(
 	'Primaderma Center' => array(
 		array('key' => 'pdc',         'label' => 'Beranda',            'short' => 'Beranda',    'icon' => 'home',     'url' => 'pdc'),   // toko, tim & Jubelio (068/069)
 		array('key' => 'pdc_tugas',     'label' => 'Tugas Hari Ini',   'short' => 'Tugas',      'icon' => 'check-circle', 'url' => 'pdc/tugas', 'perm' => 'pdc.serve', 'badge' => 'pdc_followup_due'),   // 075
-		array('key' => 'pdc_pelanggan', 'label' => 'Pelanggan',        'short' => 'Pelanggan',  'icon' => 'users',    'url' => 'pdc/pelanggan', 'perm' => 'pdc.serve'),   // profil & segmen (074)
 		array('key' => 'pdc_tanpa_nomor', 'label' => 'Pembeli tanpa nomor', 'short' => 'Tanpa nomor', 'icon' => 'phone', 'url' => 'pdc/tanpa-nomor', 'perm' => 'pdc.serve', 'badge' => 'pdc_unlinked'),   // 077
 		array('key' => 'pdc_gabung', 'label' => 'Pelanggan ganda', 'short' => 'Ganda', 'icon' => 'users', 'url' => 'pdc/gabung', 'perm' => 'pdc.merge'),   // 079
 		array('key' => 'pdc_analisis', 'label' => 'Analisis Kulit', 'short' => 'Analisis', 'icon' => 'sparkles', 'url' => 'pdc/analisis-kulit', 'perm' => 'pdc.linevu'),   // LineVu (082)
@@ -47,7 +46,7 @@ $config['groups'] = array(
 		array('key' => 'pdc_template',  'label' => 'Template WA',      'short' => 'Template',   'icon' => 'chat',     'url' => 'pdc/template', 'perm' => 'pdc.settings'),   // 075
 	),
 	'Data Bersama' => array(
-		array('key' => 'customer',    'label' => 'Data Customer',      'short' => 'Customer',   'icon' => 'user',     'url' => 'customer',          'perm' => 'customer.view'),   // buku bersama (071)
+		array('key' => 'customer',    'label' => 'Data Customer',      'short' => 'Customer',   'icon' => 'user',     'url' => 'customer',          'perm' => 'customer.view'),   // buku bersama (071); + Pelanggan PDC (16 Des 2026)
 	),
 	'Akun & Akses' => array(
 		array('key' => 'pengguna',    'label' => 'Pengguna & Role',    'short' => 'Pengguna',   'icon' => 'user',     'url' => 'pengguna',   'perm' => 'akses.users'),

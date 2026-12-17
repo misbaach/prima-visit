@@ -61,7 +61,7 @@ bila dibuka lewat alamat langsung.
 | Ekspor Excel penjualan PDC (tercatat di Log Ekspor) | — | — | Ya | Ya |
 | Kinerja per penjual (bagian di *Penjualan*: omzet, transaksi, pelanggan, follow up per penjual/akun) | — | Lihat | Lihat | Lihat |
 | **Penjual Jubelio** (`/pdc/penjual`: tautkan penjual/kasir Jubelio ke akun PDC — siapa & kapan dicatat; izin `pdc.settings`) | — | — | Ubah | Ubah |
-| **Pelanggan** (`/pdc/pelanggan`: segmen, profil 3 tab — ringkasan belanja, riwayat, Analisis Kulit) | Lihat | Lihat | Lihat | Lihat |
+| **Pembeli PDC di Data Customer** (`/customer?daftar=pdc`: segmen; profil `/customer/lihat` + bagian PDC — belanja kasir, riwayat belanja, follow up; menu *Pelanggan* digabung 16 Des 2026; izin `pdc.serve`) | Lihat | Lihat | Lihat | Lihat |
 | **Analisis Kulit** (`/pdc/analisis-kulit`: impor laporan LineVu ke toko PDC; lihat & bandingkan semua hasil seorang customer; identitas customer lama tidak ditimpa; izin `pdc.linevu`) | Impor · lihat | Impor · lihat | Impor · lihat | Impor · lihat |
 | Hapus hasil Analisis Kulit PDC (beserta fotonya; izin `pdc.linevu_delete`) | — | — | Ya | Ya |
 | Catatan pelanggan PDC (tidak terlihat tim retail) | Tulis · hapus miliknya | Tulis · hapus miliknya | Tulis · hapus semua | Tulis · hapus semua |
@@ -77,7 +77,7 @@ bila dibuka lewat alamat langsung.
 | **Pelanggan ganda** (`/pdc/gabung`: kandidat nama sama, cari dari profil, bandingkan & gabungkan — siapa & kapan dicatat; izin `pdc.merge`) | — | Ubah (tanpa riwayat retail) | Ubah (tanpa riwayat retail) | Ubah (termasuk customer dengan LogBook / analisis kulit) |
 | Batalkan penggabungan pelanggan (selama belum ada belanja baru) | — | — | Ya | Ya |
 | Peringatan sinkron Jubelio bermasalah | Lihat (kartu merah) | Lihat (kartu merah) | Lihat (kartu merah + notifikasi) | Lihat (kartu merah + notifikasi) |
-| **Data Customer** (semua customer, retail & PDC) | **Lihat** | **Lihat** | **Lihat** | **Ubah** |
+| **Data Customer** (semua customer, retail & PDC; akun PDC mulai di daftar *Pembeli Primaderma Center*) | **Lihat** | **Lihat** | **Lihat** | **Ubah** |
 | Toko PDC (nama, kode, kota, retailer) | — | — | — | Ubah |
 | Semua fitur lapangan (LogBook, stok & tester toko lapangan, permohonan, laporan, target, toko lapangan, penugasan BA, kunjungan TL, jadwal pabrik) | — | — | — | (lihat §2) |
 

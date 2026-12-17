@@ -5,7 +5,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 require_once APPPATH.'libraries/Rfm_segment.php';
 
 /**
- * Pelanggan Primaderma Center (/pdc/pelanggan, migrasi 074): pembeli POS Jubelio bernomor valid (jubelio_orders.customer_id).
+ * Pelanggan Primaderma Center (migrasi 074; sejak 16 Des 2026 tampil di Data Customer — daftar "Pembeli Primaderma Center" &
+ * kartu PDC di profil): pembeli POS Jubelio bernomor valid (jubelio_orders.customer_id).
  * Angka belanja dihitung langsung dari jubelio_orders (sumber kebenaran; hari belanja = tanggal berbeda) dan segmen RFM
  * dari Rfm_segment. Catatan & status kontak (persetujuan WA, jangan dihubungi) milik modul PDC.
  * Lengkapi data (migrasi 077): peran PDC mengisi tanggal lahir / gender yang MASIH KOSONG (jejak di pdc_customer_fills);
@@ -20,6 +21,8 @@ class Pdc_customer_model extends MY_Model {
 	const TOP_ITEMS   = 5;
 	const ANALYSES    = 10;
 	const NOTE_MAX    = 500;
+	/** Peran yang boleh menghapus catatan siapa pun (selain penulisnya) */
+	const NOTE_MODERATORS = array(Role::ADMIN, Role::ADMIN_PDC);
 	const CONTACT     = array('wa' => 'wa_setuju', 'jangan' => 'jangan_hubungi');   // kunci formulir → awalan kolom
 	const STATS_SQL   = '(SELECT customer_id, COUNT(DISTINCT DATE(tanggal)) hari, COUNT(*) transaksi, SUM(grand_total) belanja,
 		MIN(tanggal) pertama, MAX(tanggal) terakhir FROM jubelio_orders WHERE customer_id IS NOT NULL GROUP BY customer_id)';

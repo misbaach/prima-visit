@@ -83,7 +83,7 @@ const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 864000
   ok(new RegExp(`/pdc/gabung/banding/${A}/${Bc}$`).test(spv.url()) && await spv.locator('[data-merge-side]').first().getAttribute('data-merge-side') === A
     && await spv.locator('[data-merge-keep]').count() === 2, 'Bandingkan: A (bergabung lebih dulu) di kiri, dua tombol "Pertahankan"');
   await confirmNav(spv, `[data-merge-keep="${A}"]`);
-  ok(new RegExp(`/pdc/pelanggan/lihat/${A}$`).test(spv.url()) && sql(`SELECT COUNT(*) FROM customers WHERE id = ${Bc}`) === '0'
+  ok(new RegExp(`/customer/lihat/${A}$`).test(spv.url()) && sql(`SELECT COUNT(*) FROM customers WHERE id = ${Bc}`) === '0'
     && state() === `${A}:2/150000` && sql('SELECT customer_id FROM jubelio_orders WHERE salesorder_id = 9302') === A
     && sql('SELECT customer_id FROM jubelio_contacts WHERE contact_id = 802') === A,
     'Gabung: B terhapus, order & kontak B pindah ke A, belanja PDC A = 2×150rb');
@@ -152,13 +152,13 @@ const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 864000
     '"Bukan orang yang sama" menyembunyikan kelompok');
 
   // ---------------------------------------------------------------- dari profil: cari
-  await spv.goto(B + `/pdc/pelanggan/lihat/${C1}`);
+  await spv.goto(B + `/customer/lihat/${C1}`);
   await Promise.all([spv.waitForNavigation(), spv.click('[data-pdc-merge-link]')]);
   await spv.fill('[data-merge-search] [name=q]', 'nama kembar');
   await Promise.all([spv.waitForNavigation(), spv.click('[data-merge-search] button[type=submit]')]);
   ok(await spv.locator(`[data-merge-found="${C2}"]`).count() === 1 && await spv.locator(`[data-merge-found="${C1}"]`).count() === 0,
     'Profil → Gabungkan → cari: menemukan pelanggan lain, tanpa dirinya sendiri');
-  await ba.goto(B + `/pdc/pelanggan/lihat/${C1}`);
+  await ba.goto(B + `/customer/lihat/${C1}`);
   ok(await ba.locator('[data-pdc-merge-link]').count() === 0, 'BA PDC: tanpa tombol Gabungkan di profil');
 
   // ---------------------------------------------------------------- berantai: C2 → C1, lalu C1 → C3; batal dari yang terbaru

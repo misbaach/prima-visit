@@ -1,11 +1,12 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Pelanggan Primaderma Center (Pdc_pelanggan, migrasi 074). Variabel: $f (q, segmen, kurang — migrasi 077), $counts (Pdc_customer_model::segment_counts),
- * $rows (Pdc_customer_model::search), $total, $page_no, $pages, $per_page
+ * Data Customer — daftar Pembeli Primaderma Center (Customer::_pdc_index; dulu /pdc/pelanggan, migrasi 074; digabung 16 Des 2026).
+ * Variabel: $f (q, segmen, kurang — migrasi 077), $counts (Pdc_customer_model::segment_counts), $rows (Pdc_customer_model::search),
+ * $total, $page_no, $pages, $per_page, $lists (pilihan daftar)
  */
 $link = function ($segmen, array $over = array()) use ($f) {
 	$q = array_filter($over + array('q' => $f['q'], 'segmen' => $segmen, 'kurang' => $f['kurang']), 'strlen');
-	return site_url('pdc/pelanggan').($q ? '?'.http_build_query($q) : '');
+	return site_url('customer').'?'.http_build_query(array('daftar' => 'pdc') + $q);
 };
 $tabs = array('' => array('Semua', 'Semua pembeli POS bernomor HP')) + Rfm_segment::SEGMENTS;
 $ago  = function ($date) {
@@ -14,7 +15,8 @@ $ago  = function ($date) {
 };
 ?>
 
-<?= page_header('Pelanggan', 'Pembeli kasir (POS) Primaderma Center dari Jubelio, dikelompokkan menurut kebiasaan belanjanya.') ?>
+<?= page_header('Data Customer', 'Pembeli kasir (POS) Primaderma Center dari Jubelio, dikelompokkan menurut kebiasaan belanjanya.') ?>
+<?php $this->load->view('customer/_daftar', array('lists' => $lists, 'on' => 'pdc')); ?>
 
 <!-- Segmen (sekaligus filter) -->
 <nav class="<?= UI_TABS ?> mb-4" aria-label="Segmen pelanggan" data-pdc-segments>
@@ -26,7 +28,8 @@ $ago  = function ($date) {
 </nav>
 
 <section class="<?= UI_CARD ?>">
-	<form method="get" action="<?= site_url('pdc/pelanggan') ?>" class="flex flex-wrap gap-2 border-b border-line-200 p-4" data-pdc-customer-search>
+	<form method="get" action="<?= site_url('customer') ?>" class="flex flex-wrap gap-2 border-b border-line-200 p-4" data-pdc-customer-search>
+		<input type="hidden" name="daftar" value="pdc">
 		<?php if ($f['segmen']): ?><input type="hidden" name="segmen" value="<?= html_escape($f['segmen']) ?>"><?php endif; ?>
 		<?php if ($f['kurang']): ?><input type="hidden" name="kurang" value="1"><?php endif; ?>
 		<div class="relative min-w-0 flex-1 basis-64">
@@ -56,7 +59,7 @@ $ago  = function ($date) {
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-line-100">
-				<?php foreach ($rows as $c): $url = site_url('pdc/pelanggan/lihat/'.$c['id']); ?>
+				<?php foreach ($rows as $c): $url = site_url('customer/lihat/'.$c['id']); ?>
 					<tr class="hover:bg-paper" data-pdc-customer-row="<?= $c['id'] ?>">
 						<td class="<?= UI_TD ?> whitespace-nowrap">
 							<a href="<?= $url ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($c['nama_customer']) ?></a>
@@ -88,7 +91,7 @@ $ago  = function ($date) {
 	</div>
 	<?php endif; ?>
 
-	<?php $this->load->view('partials/pagination', array('page_no' => $page_no, 'pages' => $pages, 'total' => $total, 'per_page' => $per_page, 'base' => 'pdc/pelanggan')); ?>
+	<?php $this->load->view('partials/pagination', array('page_no' => $page_no, 'pages' => $pages, 'total' => $total, 'per_page' => $per_page, 'base' => 'customer')); ?>
 	<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600" data-pdc-segment-help>
 		Segmen dari belanja kasir: <strong class="font-medium text-ink-700">Setia</strong> ≥ 3 hari belanja,
 		<strong class="font-medium text-ink-700">Potensial</strong> 2 hari, <strong class="font-medium text-ink-700">Baru</strong> sekali — ketiganya belanja terakhir ≤ <?= Rfm_segment::ACTIVE_DAYS ?> hari.

@@ -1,7 +1,9 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
-/** Data Customer. Variabel: $rows, $f (filter), $total, $counts (total, baru, aktif, tidak_aktif), $page_no, $pages, $cities, $stores, $can_export */
+/** Data Customer. Variabel: $rows, $f (filter), $total, $counts (total, baru, aktif, tidak_aktif), $page_no, $pages, $cities, $stores, $can_export,
+ *  $lists (pilihan daftar Pembeli Primaderma Center | Semua customer bagi pemegang pdc.serve, keputusan 16 Des 2026 — NULL bila tidak) */
 $q = $_GET;
 unset($q['page']);
+if ($lists) $q['daftar'] = 'semua';   // tetap di daftar ini saat filter / status diganti (bawaan akun PDC = pembeli PDC)
 $link = function (array $over) use ($q) { $p = array_filter(array_merge($q, $over), 'strlen'); unset($p['page']); return site_url('customer').($p ? '?'.http_build_query($p) : ''); };
 $cards = array(
 	''            => array('Semua customer', $counts['total'], 'Sesuai filter'),
@@ -21,6 +23,7 @@ $actions = $can_export ? '<a href="'.site_url('customer/export').'?'.http_build_
 ?>
 
 <?= page_header('Data Customer', 'Customer se-Indonesia — retail & Primaderma Center — dan toko yang didatanginya. Kode = KOTA-TOKO-NOMOR.', $actions) ?>
+<?php $this->load->view('customer/_daftar', array('lists' => $lists, 'on' => 'semua')); ?>
 
 <!-- Ringkasan status (sekaligus filter) -->
 <nav class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Filter status customer">
@@ -34,6 +37,7 @@ $actions = $can_export ? '<a href="'.site_url('customer/export').'?'.http_build_
 <section class="<?= UI_CARD ?>">
 	<form method="get" action="<?= site_url('customer') ?>" data-filter-form class="grid grid-cols-2 gap-2 border-b border-line-200 p-4 md:grid-cols-3 xl:grid-cols-6">
 		<?php if ($f['status']): ?><input type="hidden" name="status" value="<?= $f['status'] ?>"><?php endif; ?>
+		<?php if ($lists): ?><input type="hidden" name="daftar" value="semua"><?php endif; ?>
 		<div class="relative col-span-2 md:col-span-3 xl:col-span-2" data-filter-main>
 			<span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-500"><?= icon('search', 'h-4 w-4') ?></span>
 			<input type="search" name="q" value="<?= html_escape($f['q']) ?>" placeholder="Cari nama, no. HP, atau kode customer…" class="<?= UI_FILTER ?> pl-9" aria-label="Cari customer">
@@ -50,7 +54,7 @@ $actions = $can_export ? '<a href="'.site_url('customer/export').'?'.http_build_
 		<input type="date" name="sampai" value="<?= $f['sampai'] ?>" class="<?= UI_FILTER ?>" aria-label="Bergabung sampai tanggal" title="Bergabung sampai tanggal">
 		<div class="col-span-2 flex flex-wrap gap-2 md:col-span-3 xl:col-span-full xl:justify-end" data-filter-actions>
 			<?= filter_toggle() ?>
-			<a href="<?= site_url('customer') ?>" class="<?= UI_BTN ?>">Reset</a>
+			<a href="<?= site_url('customer').($lists ? '?daftar=semua' : '') ?>" class="<?= UI_BTN ?>">Reset</a>
 			<button type="submit" class="<?= UI_BTN_PRIMARY ?>"><?= icon('filter', 'h-4 w-4') ?> Terapkan</button>
 		</div>
 	</form>

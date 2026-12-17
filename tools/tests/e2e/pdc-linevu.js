@@ -173,7 +173,7 @@ function payload(over) {
     'Membuka pemeriksaan lama → pemeriksaan terakhir dibandingkan dengan yang lama (tetap di URL PDC)');
 
   // ---------------------------------------------------------------- profil pelanggan & Data Customer
-  await open(ba, '/pdc/pelanggan/lihat/' + c2[0] + '?tab=analisis');
+  await open(ba, '/customer/lihat/' + c2[0] + '?tab=analisis');
   const imp = await ba.getAttribute('[data-pdc-linevu-import]', 'href');
   const links = await ba.$$eval('[data-pdc-profile-analysis] a', as => as.map(a => a.getAttribute('href')));
   ok(/\/pdc\/analisis-kulit\/tambah\?hp=081266660002$/.test(imp) && links.length === 2 && links.every(h => /\/pdc\/analisis-kulit\/lihat\/\d+$/.test(h)),
