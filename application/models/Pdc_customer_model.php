@@ -19,11 +19,11 @@ class Pdc_customer_model extends MY_Model {
 	const PER_PAGE    = 20;
 	const ORDERS_PAGE = 20;
 	const TOP_ITEMS   = 5;
-	const ANALYSES    = 10;
 	const NOTE_MAX    = 500;
 	/** Peran yang boleh menghapus catatan siapa pun (selain penulisnya) */
 	const NOTE_MODERATORS = array(Role::ADMIN, Role::ADMIN_PDC);
-	const CONTACT     = array('wa' => 'wa_setuju', 'jangan' => 'jangan_hubungi');   // kunci formulir → awalan kolom
+	/** Status kontak (keputusan 17 Des 2026): Setuju = boleh di-WA; Tidak = jangan dihubungi (follow up & tugas diblokir) */
+	const CONTACT     = array('setuju' => 'Setuju', 'tidak' => 'Tidak');
 	const STATS_SQL   = '(SELECT customer_id, COUNT(DISTINCT DATE(tanggal)) hari, COUNT(*) transaksi, SUM(grand_total) belanja,
 		MIN(tanggal) pertama, MAX(tanggal) terakhir FROM jubelio_orders WHERE customer_id IS NOT NULL GROUP BY customer_id)';
 	const SINCE_SQL   = 'DATEDIFF(CURDATE(), DATE(s.terakhir))';
@@ -121,14 +121,6 @@ class Pdc_customer_model extends MY_Model {
 			->order_by('kali DESC, qty DESC, terakhir DESC')->limit(self::TOP_ITEMS)->get()->result_array();
 	}
 
-	/** @return array id, tanggal_pemeriksaan, toko, tipe_kulit, usia_kulit, kelembapan_total — hasil Analisis Kulit, terbaru dulu */
-	public function analyses($customer_id)
-	{
-		return $this->db->select('a.id, a.tanggal_pemeriksaan, s.nama_toko toko, a.tipe_kulit, a.usia_kulit, a.kelembapan_total')
-			->from('skin_analyses a')->join('stores s', 's.id = a.store_id', 'left')->where('a.customer_id', (int) $customer_id)
-			->order_by('a.tanggal_pemeriksaan DESC, a.id DESC')->limit(self::ANALYSES)->get()->result_array();
-	}
-
 	/** @return array wa_setuju_pada, wa_oleh, jangan_hubungi_pada, jangan_oleh (nama akun) — kosong bila belum pernah diatur */
 	public function contact($customer_id)
 	{
@@ -138,14 +130,25 @@ class Pdc_customer_model extends MY_Model {
 		return $row ?: array_fill_keys(array('wa_setuju_pada', 'wa_oleh', 'jangan_hubungi_pada', 'jangan_oleh'), NULL);
 	}
 
-	/** @param string $key kunci CONTACT (wa | jangan); $on TRUE = catat waktu & akun sekarang, FALSE = kosongkan */
-	public function set_contact($customer_id, $key, $on, $user_id)
+	/**
+	 * Satu status kontak: setuju → persetujuan WA dicatat & tanda jangan dihubungi dihapus; tidak → sebaliknya. Waktu & akun dicatat.
+	 * @param string $status kunci CONTACT (setuju | tidak)
+	 */
+	public function set_contact($customer_id, $status, $user_id)
 	{
-		$col = self::CONTACT[$key];
-		$row = array('customer_id' => (int) $customer_id, $col.'_pada' => $on ? date('Y-m-d H:i:s') : NULL,
-			$col.'_oleh' => $on ? (int) $user_id : NULL);
-		$sql = $this->db->insert_string('pdc_customer_contact', $row);
-		$this->db->query($sql.' ON DUPLICATE KEY UPDATE '.$col.'_pada = VALUES('.$col.'_pada), '.$col.'_oleh = VALUES('.$col.'_oleh)');
+		$on  = array('wa_setuju' => $status === 'setuju', 'jangan_hubungi' => $status === 'tidak');
+		$row = array('customer_id' => (int) $customer_id);
+		foreach ($on as $col => $yes) {
+			$row += array($col.'_pada' => $yes ? date('Y-m-d H:i:s') : NULL, $col.'_oleh' => $yes ? (int) $user_id : NULL);
+		}
+		$cols = array_map(function ($k) { return "$k = VALUES($k)"; }, array_slice(array_keys($row), 1));
+		$this->db->query($this->db->insert_string('pdc_customer_contact', $row).' ON DUPLICATE KEY UPDATE '.implode(', ', $cols));
+	}
+
+	/** @return string|NULL setuju | tidak | NULL (belum dicatat) — "tidak" didahulukan bila data lama memuat keduanya */
+	public static function contact_status(array $contact)
+	{
+		return $contact['jangan_hubungi_pada'] ? 'tidak' : ($contact['wa_setuju_pada'] ? 'setuju' : NULL);
 	}
 
 	/** @return array id, isi, dibuat_pada, dibuat_oleh, penulis — terbaru dulu */

@@ -91,21 +91,15 @@ class Pdc_pelanggan extends MY_Controller {
 		$this->json_ok('Catatan dihapus.', array('reload' => TRUE));
 	}
 
-	/** POST jenis = wa | jangan, nilai = 1 (catat sekarang) | 0 (batalkan) */
+	/** POST status = setuju (boleh di-WA) | tidak (jangan dihubungi) — keputusan 17 Des 2026 */
 	public function kontak($id = 0)
 	{
 		$this->require_post();
 		if ( ! $this->customer_model->find($id)) show_404();
-		$key = (string) $this->input->post('jenis');
-		if ( ! isset(Pdc_customer_model::CONTACT[$key])) return $this->json_error('Jenis status kontak tidak dikenal.');
-		$on = $this->input->post('nilai') === '1';
-		$this->pdc_customer_model->set_contact($id, $key, $on, $this->user['id']);
-		$this->json_ok(self::_contact_message($key, $on), array('reload' => TRUE));
-	}
-
-	protected static function _contact_message($key, $on)
-	{
-		if ($key === 'wa') return $on ? 'Persetujuan WhatsApp dicatat.' : 'Persetujuan WhatsApp dibatalkan.';
-		return $on ? 'Ditandai jangan dihubungi.' : 'Tanda jangan dihubungi dihapus.';
+		$status = (string) $this->input->post('status');
+		if ( ! isset(Pdc_customer_model::CONTACT[$status])) return $this->json_error('Status kontak tidak dikenal.');
+		$this->pdc_customer_model->set_contact($id, $status, $this->user['id']);
+		$done = $status === 'setuju' ? 'Pelanggan setuju dihubungi lewat WhatsApp.' : 'Ditandai jangan dihubungi.';
+		$this->json_ok($done, array('reload' => TRUE));
 	}
 }

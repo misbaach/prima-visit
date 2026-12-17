@@ -1,30 +1,26 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Status kontak pelanggan PDC (migrasi 074): persetujuan WhatsApp & "jangan dihubungi" — dicatat waktu & akunnya.
- * Variabel: $c, $contact (Pdc_customer_model::contact), $day (format tanggal). Tombol memakai dialog konfirmasi (data-confirm).
+ * Status kontak pelanggan PDC (migrasi 074; dua tombol sejak keputusan 17 Des 2026): Setuju = boleh di-WA, Tidak = jangan dihubungi
+ * (follow up diblokir). Waktu & akun dicatat. Variabel: $c, $contact (Pdc_customer_model::contact), $day (format tanggal).
  */
-$url  = 'pdc/pelanggan/kontak/'.$c['id'];
-$rows = array(
-	'wa' => array('Persetujuan WhatsApp', $contact['wa_setuju_pada'], $contact['wa_oleh'], 'Setuju', 'Belum',
-		array('Catat persetujuan', 'Catat persetujuan WhatsApp', 'Pelanggan sudah menyetujui menerima pesan WhatsApp dari Primaderma Center? Waktu & nama Anda dicatat.', 'primary'),
-		array('Batalkan', 'Batalkan persetujuan', 'Pelanggan menarik persetujuannya? Pesan WhatsApp tidak akan disarankan lagi.', 'danger')),
-	'jangan' => array('Jangan dihubungi', $contact['jangan_hubungi_pada'], $contact['jangan_oleh'], 'Ya', 'Tidak',
-		array('Tandai', 'Tandai jangan dihubungi', 'Pelanggan meminta tidak dihubungi? Pelanggan ini tidak akan dihubungi lewat WhatsApp maupun telepon.', 'danger'),
-		array('Hapus tanda', 'Hapus tanda jangan dihubungi', 'Pelanggan sudah boleh dihubungi lagi?', 'primary')),
+$now  = Pdc_customer_model::contact_status($contact);
+$when = $now === 'setuju' ? array($contact['wa_setuju_pada'], $contact['wa_oleh']) : array($contact['jangan_hubungi_pada'], $contact['jangan_oleh']);
+$ask  = array(
+	'setuju' => array('Pelanggan setuju di-WhatsApp?', 'Pelanggan bersedia menerima pesan WhatsApp dari Primaderma Center. Waktu & nama Anda dicatat.', 'primary'),
+	'tidak'  => array('Pelanggan tidak mau dihubungi?', 'Pelanggan ini tidak akan dihubungi lewat WhatsApp maupun telepon. Waktu & nama Anda dicatat.', 'danger'),
 );
 ?>
-<dl class="mt-2 divide-y divide-line-100">
-	<?php foreach ($rows as $key => $r): $on = (bool) $r[1]; $act = $on ? $r[6] : $r[5]; ?>
-		<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 text-sm" data-pdc-contact="<?= $key ?>" data-pdc-contact-on="<?= $on ? '1' : '0' ?>">
-			<dt class="text-ink-600"><?= $r[0] ?></dt>
-			<dd class="flex flex-wrap items-center justify-end gap-2">
-				<span class="font-medium <?= $on ? ($key === 'jangan' ? 'text-brand-pink-800' : 'text-brand-mint-800') : 'text-ink-700' ?>"><?= $on ? $r[3] : $r[4] ?></span>
-				<button type="button" class="<?= UI_BTN_TEXT ?> text-accent-strong hover:text-brand-pink-800" data-confirm="<?= html_escape($act[2]) ?>"
-					data-confirm-title="<?= html_escape($act[1]) ?>" data-confirm-ok="<?= html_escape($act[0]) ?>" data-confirm-tone="<?= $act[3] ?>"
-					data-confirm-url="<?= $url ?>" data-confirm-data="<?= json_attr(array('jenis' => $key, 'nilai' => $on ? '0' : '1')) ?>" data-pdc-contact-toggle="<?= $key ?>"><?= $act[0] ?></button>
-				<?php if ($on): ?><span class="w-full text-right text-xs text-ink-600">Sejak <?= $day($r[1]) ?> <?= date('H.i', strtotime($r[1])) ?><?= $r[2] ? ' · dicatat '.html_escape($r[2]) : '' ?></span><?php endif; ?>
-			</dd>
-		</div>
+<div class="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Status kontak WhatsApp" data-pdc-contact="<?= (string) $now ?>">
+	<?php foreach (Pdc_customer_model::CONTACT as $key => $label): $on = $now === $key; ?>
+		<button type="button" aria-pressed="<?= $on ? 'true' : 'false' ?>" data-pdc-contact-set="<?= $key ?>"
+			class="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold transition mouse:lg:min-h-9 <?= $on
+				? ($key === 'setuju' ? 'border-brand-mint-600 bg-brand-mint-50 text-brand-mint-800' : 'border-brand-pink-600 bg-brand-pink-50 text-brand-pink-800')
+				: 'border-line-300 bg-white text-ink-700 hover:bg-paper' ?>"
+			<?php if ( ! $on): ?>data-confirm-title="<?= html_escape($ask[$key][0]) ?>" data-confirm="<?= html_escape($ask[$key][1]) ?>" data-confirm-ok="<?= $label ?>"
+				data-confirm-tone="<?= $ask[$key][2] ?>" data-confirm-url="pdc/pelanggan/kontak/<?= (int) $c['id'] ?>" data-confirm-data="<?= json_attr(array('status' => $key)) ?>"<?php endif; ?>>
+			<?= icon($key === 'setuju' ? 'check' : 'x-circle', 'h-4 w-4') ?> <?= $label ?></button>
 	<?php endforeach; ?>
-</dl>
-<p class="<?= UI_HELP ?>">"Jangan dihubungi" selalu didahulukan, walaupun pelanggan pernah setuju WhatsApp.</p>
+</div>
+<?php if ($now): ?>
+	<p class="mt-2 text-xs text-ink-600" data-pdc-contact-log><?= $day($when[0]) ?> <?= date('H.i', strtotime($when[0])) ?><?= $when[1] ? ' · '.html_escape($when[1]) : '' ?></p>
+<?php endif; ?>
