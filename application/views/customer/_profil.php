@@ -18,9 +18,9 @@ $label = $can_pdc ? array_combine(array_keys(Pdc_customer_model::FILLABLE), arra
 			data-pdc-incomplete>Data belum lengkap</span>
 	<?php endif; ?>
 </div>
-<dl class="mt-2 divide-y divide-line-100">
-	<?= $fact('Tanggal lahir', $c['tanggal_lahir'] ? $day($c['tanggal_lahir']).($c['umur'] !== NULL ? ' · '.$c['umur'].' th' : '') : '') ?>
-	<?= $fact('Gender', html_escape((string) $c['gender'])) ?>
+<!-- Gender & umur tampil di kepala profil (revisi UI 17 Des 2026) -->
+<dl class="mt-3 divide-y divide-line-100 border-t border-line-100">
+	<?= $fact('Tanggal lahir', $day($c['tanggal_lahir'])) ?>
 	<?php if ( ! empty($c['nomor_lain'])): ?><?= $fact('Nomor lain', '<span data-pdc-alias>'.implode(', ', array_map('format_hp', $c['nomor_lain'])).'</span>') ?><?php endif; ?>
 	<?= $fact('Tipe kulit', html_escape((string) $c['tipe_kulit'])) ?>
 	<?= $fact('Kebutuhan terakhir', html_escape(implode(', ', $needs))) ?>

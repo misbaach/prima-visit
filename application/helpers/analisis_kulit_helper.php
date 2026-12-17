@@ -26,8 +26,8 @@ if ( ! function_exists('skin_status_badge')){
 }
 
 if ( ! function_exists('skin_verdict_chip')){
-	/** Hasil Skin_analysis_model::verdict(): membaik | memburuk | tetap | berubah */
-	function skin_verdict_chip($verdict)
+	/** Hasil Skin_analysis_model::verdict(): membaik | memburuk | tetap | berubah; $note (opsional) mis. "skor turun 3" */
+	function skin_verdict_chip($verdict, $note = '')
 	{
 		$map = array(
 			'membaik'  => array('trend-up', 'Membaik', 'bg-brand-mint-50 text-brand-mint-900 ring-brand-mint-300'),
@@ -36,7 +36,9 @@ if ( ! function_exists('skin_verdict_chip')){
 			'berubah'  => array('refresh', 'Berubah', 'bg-brand-peach-50 text-brand-peach-900 ring-brand-peach-200'),
 		);
 		list($ic, $text, $c) = $map[$verdict];
-		return '<span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset '.$c.'">'.icon($ic, 'h-3.5 w-3.5').$text.'</span>';
+		$text .= $note !== '' ? ', '.html_escape($note) : '';
+		$box   = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ';
+		return '<span class="'.$box.$c.'">'.icon($ic, 'h-3.5 w-3.5').$text.'</span>';
 	}
 }
 

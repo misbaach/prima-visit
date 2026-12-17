@@ -13,12 +13,17 @@ const CHART_TONES = array(
 	'peach' => array('stroke-brand-peach-600', 'fill-brand-peach-700', 'bg-brand-peach-600'),
 	'ink'   => array('stroke-ink-500', 'fill-ink-600', 'bg-ink-500'),
 );
-const CHART_BOX = array(44, 22, 556, 166);   // kiri, atas, lebar, tinggi area plot (viewBox 640 × 220; sisa kanan untuk label tepi)
+const CHART_BOX = array(60, 22, 540, 166);   // kiri, atas, lebar, tinggi area plot (viewBox 640 × 220; sisa kanan untuk label tepi)
+const CHART_EDGE = 100;                        // lebar viewBox − lebar area plot (label sumbu Y kiri + label tepi kanan)
 
 if ( ! function_exists('line_chart')){
-	/** @param string[] $labels label sumbu X @param array[] $series @param string $title judul untuk pembaca layar */
-	function line_chart(array $labels, array $series, $title)
+	/**
+	 * @param string[] $labels label sumbu X @param array[] $series @param string $title judul untuk pembaca layar
+	 * @param int $width lebar viewBox — grafik selebar kartu memakai 960, kartu setengah lebar 520, agar huruf tetap seukuran
+	 */
+	function line_chart(array $labels, array $series, $title, $width = 640)
 	{
+		chart_box($width);
 		$max = chart_max($series);
 		$svg = chart_grid($max).chart_x_labels($labels);
 		foreach ($series as $i => $s) {
@@ -27,8 +32,10 @@ if ( ! function_exists('line_chart')){
 		}
 		$wrap = '<div class="overflow-x-auto rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"'
 			.' tabindex="0">';
-		$open = '<svg viewBox="0 0 640 220" class="h-auto w-full min-w-[520px]" role="img" aria-label="'.html_escape($title).'">';
-		return $wrap.$open.$svg.'</svg></div>'.chart_legend($series);
+		$min  = $width < 640 ? 'min-w-[400px]' : 'min-w-[520px]';
+		$open = '<svg viewBox="0 0 '.(int) $width.' 220" class="h-auto w-full '.$min.'" role="img"'
+			.' aria-label="'.html_escape($title).'">';
+		return $wrap.$open.$svg.'</svg></div>'.(count($series) > 1 ? chart_legend($series) : '');
 	}
 }
 
@@ -43,11 +50,21 @@ if ( ! function_exists('chart_max')){
 	}
 }
 
+if ( ! function_exists('chart_box')){
+	/** Area plot grafik yang sedang digambar: line_chart() mengatur lebarnya, chart_point() & chart_grid() membacanya */
+	function chart_box($width = NULL)
+	{
+		static $box = CHART_BOX;
+		if ($width !== NULL) $box[2] = (int) $width - CHART_EDGE;
+		return $box;
+	}
+}
+
 if ( ! function_exists('chart_point')){
 	/** @return float[] x, y titik ke-$i dari $n untuk nilai $v */
 	function chart_point($i, $n, array $v)
 	{
-		list($l, $t, $w, $h) = CHART_BOX;
+		list($l, $t, $w, $h) = chart_box();
 		$x = $n > 1 ? $l + $i * $w / ($n - 1) : $l + $w / 2;
 		return array(round($x, 1), round($t + $h - $v[0] / $v[1] * $h, 1));
 	}
@@ -56,12 +73,12 @@ if ( ! function_exists('chart_point')){
 if ( ! function_exists('chart_grid')){
 	function chart_grid($max)
 	{
-		list($l, $t, $w, $h) = CHART_BOX;
+		list($l, $t, $w, $h) = chart_box();
 		$out = '';
 		foreach (array(0, 0.5, 1) as $f) {
 			$y = round($t + $h - $f * $h, 1);
 			$out .= '<line x1="'.$l.'" x2="'.($l + $w).'" y1="'.$y.'" y2="'.$y.'" class="stroke-line-200" stroke-dasharray="3 3"/>'
-				.'<text x="'.($l - 6).'" y="'.($y + 4).'" text-anchor="end" class="fill-ink-600 text-[13px]">'.angka($max * $f).'</text>';
+				.'<text x="'.($l - 18).'" y="'.($y + 4).'" text-anchor="end" class="fill-ink-600 text-[13px]">'.angka($max * $f).'</text>';
 		}
 		return $out;
 	}

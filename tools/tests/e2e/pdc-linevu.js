@@ -180,10 +180,22 @@ function payload(over) {
     'Profil pelanggan tab Analisis Kulit: tombol Impor LineVu (nomor HP terisi) & 2 hasil bertautan ke halaman PDC');
   await open(ba, '/pdc/analisis-kulit/tambah?hp=0812-6666-0002');
   ok((await ba.evaluate(() => JSON.parse(document.getElementById('linevu-config').textContent))).hp === '081266660002', 'Impor dari profil: nomor HP ikut terbawa ke form');
-  await open(ba, '/customer/lihat/' + c2[0] + '?tab=analisis&metrik=wrinkles');
-  ok(await ba.locator('[data-skin-age] svg').count() === 1 && await ba.locator('[data-skin-metric="wrinkles"] svg').count() === 1
-    && await ba.locator('[data-skin-compare] [data-skin-side] img').count() === 2 && await ba.locator('#skin-sebelum option').count() === 2,
+  await open(ba, '/customer/lihat/' + c2[0] + '?tab=analisis&grafik=wrinkles&metrik=wrinkles');
+  const shown = sel => ba.locator(sel + ' [data-skin-panel]:not([hidden])');   // kartu grafik: 2 panel per metrik (judul & grafik)
+  ok(await ba.locator('[data-skin-age] svg').count() === 1 && await ba.locator('[data-skin-metric="wrinkles"]').count() === 1
+    && await shown('[data-skin-metric]').locator('svg').count() === 1 && await shown('[data-skin-compare]').locator('[data-skin-side] img').count() === 2
+    && await ba.locator('#skin-sebelum option').count() === 2,
     'Tab Analisis Kulit: grafik usia kulit & kelembapan, metrik terpilih vs kelompok usia, pembanding dua tanggal (2 foto)');
+  // Revisi 17 Des 2026: dropdown metrik grafik & Bandingkan saling lepas dan tanpa memuat ulang
+  await ba.evaluate(() => { window.__noReload = 1; });
+  await ba.selectOption('#skin-chart-metric', 'pores');
+  ok(await ba.evaluate(() => window.__noReload) === 1 && await ba.locator('[data-skin-metric="pores"]').count() === 1
+    && await shown('[data-skin-metric]').first().getAttribute('data-skin-panel') === 'pores' && await shown('[data-skin-compare]').first().getAttribute('data-skin-panel') === 'wrinkles'
+    && /grafik=pores/.test(ba.url()) && await ba.inputValue('[data-skin-keep="grafik"]') === 'pores',
+    'Ganti metrik grafik → grafik Pori-pori tanpa memuat ulang; kartu Bandingkan tetap Kerutan');
+  await ba.selectOption('#skin-compare-metric', 'pores');
+  ok(await ba.evaluate(() => window.__noReload) === 1 && await shown('[data-skin-compare]').first().getAttribute('data-skin-panel') === 'pores'
+    && /metrik=pores/.test(ba.url()), 'Ganti metrik Bandingkan → panel Pori-pori tanpa memuat ulang');
   await open(ba, '/pdc/analisis-kulit/customer/' + c2[0]);
   ok(new RegExp('/pdc/analisis-kulit/lihat/' + id2 + '$').test(ba.url()), 'Tautan perkembangan → hasil terakhir customer');
 

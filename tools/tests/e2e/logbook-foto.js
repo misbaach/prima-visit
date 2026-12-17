@@ -70,8 +70,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await tl.click(`[data-lb-row="${+withPhoto - 1}"] [data-lb-open]`);
   await tl.waitForTimeout(300);
   ok(await tl.isHidden('[data-lb-section="foto"]'), 'Detail LogBook tanpa foto: bagian foto disembunyikan');
-  await ayu.goto(B + '/customer/lihat/' + c[2]);
-  ok(await ayu.locator(`[data-customer-stores] [data-history-photo] img[src$="/logbook/foto/${withPhoto}"]`).count() === 1, 'Data Customer: foto tampil di riwayat kunjungan');
+  // Data Customer tidak lagi menampilkan kunjungan per toko (revisi UI 17 Des 2026) — foto cukup di detail LogBook
 
   // ---------------------------------------------------------------- form
   const big = env.out('foto_besar.jpg');

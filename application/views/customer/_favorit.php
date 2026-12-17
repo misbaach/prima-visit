@@ -9,11 +9,11 @@
 	<?php if ( ! $produk): ?>
 		<p class="mt-2 text-sm text-ink-600">Belum pernah membeli produk.</p>
 	<?php else: ?>
-		<ol class="mt-2 divide-y divide-line-100">
+		<ol class="mt-3 divide-y divide-line-100 border-t border-line-100">
 			<?php foreach ($produk as $p): ?>
-				<li class="flex items-baseline justify-between gap-3 py-2 text-sm" data-customer-product="<?= html_escape(implode(',', $p['sumber'])) ?>">
-					<span class="min-w-0 text-ink-900"><?= html_escape($p['nama']) ?></span>
-					<span class="shrink-0 text-xs tabular text-ink-600"><?= angka($p['kali']) ?>× · terakhir <?= tanggal_indo($p['terakhir'], 'short') ?></span>
+				<li class="flex items-baseline justify-between gap-3 py-3 text-sm" data-customer-product="<?= html_escape(implode(',', $p['sumber'])) ?>">
+					<span class="min-w-0 text-ink-900" title="<?= html_escape($p['nama']) ?>"><?= html_escape(nama_ringkas($p['nama'])) ?></span>
+					<span class="shrink-0 tabular text-ink-700"><?= angka($p['kali']) ?> kali · <?= tanggal_indo($p['terakhir'], 'short') ?></span>
 				</li>
 			<?php endforeach; ?>
 		</ol>

@@ -153,6 +153,7 @@ const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 864000
 
   // ---------------------------------------------------------------- dari profil: cari
   await spv.goto(B + `/customer/lihat/${C1}`);
+  await spv.click('[data-customer-more]');   // Gabungkan ada di menu ⋯ kepala profil (revisi UI 17 Des 2026)
   await Promise.all([spv.waitForNavigation(), spv.click('[data-pdc-merge-link]')]);
   await spv.fill('[data-merge-search] [name=q]', 'nama kembar');
   await Promise.all([spv.waitForNavigation(), spv.click('[data-merge-search] button[type=submit]')]);
