@@ -113,6 +113,21 @@ class Jubelio_map {
 		return array_filter($data, function ($v) { return $v !== NULL && $v !== ''; });
 	}
 
+	/**
+	 * Ringkasan sinkron (Jubelio_sync_model::_summary) dalam satu kalimat singkat untuk bilah status Beranda PDC,
+	 * mis. "1 order diperbarui, tidak ada order atau customer baru." Teks lain (pesan galat) dikembalikan apa adanya.
+	 */
+	public static function readable_summary($text)
+	{
+		if ( ! preg_match('/Order POS baru (\d+), diperbarui (\d+), customer baru (\d+)/', (string) $text, $m)) return (string) $text;
+		list($new, $changed, $people) = array_map('intval', array_slice($m, 1));
+		$done = array_filter(array($new ? $new.' order baru' : '', $changed ? $changed.' order diperbarui' : '',
+			$people ? $people.' customer baru' : ''));
+		$none = array_filter(array($new ? '' : 'order', $people ? '' : 'customer'));
+		if ($none) $done[] = 'tidak ada '.implode(' atau ', $none).' baru';
+		return ucfirst(implode(', ', $done)).'.';
+	}
+
 	protected static function _get(array $a, $key)
 	{
 		return isset($a[$key]) ? $a[$key] : NULL;
