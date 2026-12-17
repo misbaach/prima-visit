@@ -105,12 +105,13 @@ $add = '<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#templ
 
 <section class="<?= UI_CARD ?> mt-6 flex flex-wrap items-center justify-between gap-3 px-5 py-4" data-item-summary>
 	<div class="min-w-0">
-		<h2 class="text-base font-semibold text-ink-900">Pengingat hampir habis</h2>
-		<p class="max-w-2xl text-sm text-ink-600">Atur lama pakai tiap barang. Pelanggan muncul di Tugas Hari Ini
+		<h2 class="text-base font-semibold text-ink-900">Barang Jubelio: lama pakai & produk Master</h2>
+		<p class="max-w-2xl text-sm text-ink-600">Atur lama pakai tiap barang dan tautkan ke Master Produk (agar belanja retail & PDC
+			tergabung di Data Customer). Pelanggan muncul di Tugas Hari Ini
 			<?= Pdc_task_model::DUE_DAYS ?> hari sebelum perkiraan barangnya habis, sampai barang itu dibeli lagi.
 			<span class="font-medium tabular text-ink-800" data-item-count><?= angka($items['diatur']) ?> dari <?= angka($items['barang']) ?> barang</span> sudah diatur.</p>
 	</div>
-	<a href="<?= site_url('pdc/template/lama-pakai') ?>" class="<?= UI_BTN ?>" data-item-open><?= icon('clock', 'h-4 w-4') ?> Atur lama pakai</a>
+	<a href="<?= site_url('pdc/template/lama-pakai') ?>" class="<?= UI_BTN ?>" data-item-open><?= icon('clock', 'h-4 w-4') ?> Barang Jubelio</a>
 </section>
 
 <div id="rule-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-0 sm:items-center sm:p-4" data-modal role="dialog" aria-modal="true" aria-labelledby="rule-title">

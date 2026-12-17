@@ -51,6 +51,9 @@ class Skin_analysis_model extends MY_Model {
 	const PER_PAGE = 20;
 	const MAX_PRODUCTS = 20;   // produk yang dipakai per pemeriksaan (migrasi 035)
 	const SUGGESTIONS  = 6;
+	/** Kelompok usia 10 tahunan (usia customer saat cek); rata-rata kelompok baru ditampilkan bila ada ≥ AGE_GROUP_MIN hasil */
+	const AGE_GROUP_YEARS = 10;
+	const AGE_GROUP_MIN   = 3;
 
 	/**
 	 * @param array $entry customer (lihat Customer_model::save_from_analysis), store_id, kota_id, dibuat_oleh, summary, metrics, photos (metrik => path),
@@ -237,6 +240,21 @@ class Skin_analysis_model extends MY_Model {
 		if ( ! $rows) return array();
 		foreach ($this->_where_ids('analysis_id', array_keys($rows))->get('skin_analysis_results')->result_array() as $r) $rows[$r['analysis_id']]['results'][$r['metrik']] = $r;
 		return $rows;
+	}
+
+	/**
+	 * Rata-rata tiap metrik per kelompok usia dari semua hasil di aplikasi (customer bertanggal lahir) — pembanding di Data Customer.
+	 * @return array kelompok (usia div AGE_GROUP_YEARS) => metrik => [rata, n]
+	 */
+	public function age_group_averages()
+	{
+		$rows = $this->db->query('SELECT FLOOR(TIMESTAMPDIFF(YEAR, c.tanggal_lahir, a.tanggal_pemeriksaan) / ?) kelompok, r.metrik,
+			AVG(r.rata_rata) rata, COUNT(*) n FROM skin_analysis_results r JOIN skin_analyses a ON a.id = r.analysis_id
+			JOIN customers c ON c.id = a.customer_id WHERE c.tanggal_lahir IS NOT NULL AND r.rata_rata IS NOT NULL
+			GROUP BY kelompok, r.metrik', array(self::AGE_GROUP_YEARS))->result_array();
+		$out = array();
+		foreach ($rows as $r) $out[(int) $r['kelompok']][$r['metrik']] = array('rata' => (float) $r['rata'], 'n' => (int) $r['n']);
+		return $out;
 	}
 
 	/** Tanggal pemeriksaan customer (no HP) yang terlihat oleh $scope — untuk form impor */

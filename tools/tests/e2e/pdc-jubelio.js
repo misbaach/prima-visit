@@ -150,16 +150,18 @@ const ANI = '081270000001', TIGA = '081270000007';
   async function readOnlyBook(p, who) {
     // akun PDC mulai di daftar Pembeli PDC (keputusan 16 Des 2026 Satu Data Customer) → buku bersama = ?daftar=semua
     ok(await row(p, '/customer?daftar=semua&q=' + ANI) === 1 && await row(p, '/customer?daftar=semua&q=' + lamaKode, LAMA) === 1
-      && await p.locator(`[data-customer-row="${LAMA}"] [data-pdc-num]`).count() === 2,
-      who + ': Data Customer memuat customer PDC & retail; angka PDC tampil terpisah (kunjungan & belanja)');
+      && await p.locator(`[data-customer-row="${LAMA}"] [data-pdc-num]`).count() === 0
+      && (await p.textContent(`[data-customer-row="${LAMA}"] [data-customer-visits]`)).trim() === sql(`SELECT c.kunjungan + (SELECT COALESCE(SUM(ct.kunjungan), 0) FROM customer_toko ct JOIN stores s ON s.id = ct.store_id
+        AND s.unit = 'pdc' WHERE ct.customer_id = c.id) FROM customers c WHERE c.id = ${LAMA}`) + '×',
+      who + ': Data Customer memuat customer PDC & retail; kunjungan retail + PDC jadi satu angka');
     const d = await seen(p, '/customer/lihat/' + ani[0]);
-    const pdc = /PDC/.test(who);   // akun PDC: kartu Belanja PDC + tab Riwayat belanja; lapangan: blok Belanja terakhir PDC
-    const orders = pdc ? (await seen(p, '/customer/lihat/' + ani[0] + '?tab=riwayat')).html : d.html;
-    ok(d.status === 200 && (pdc ? /data-pdc-profile-spend/.test(d.html) && /data-pdc-profile-order="SO-9002"/.test(orders)
-      : /data-customer-pdc-history/.test(d.html) && /data-pdc-order="SO-9002"/.test(orders))
+    const pdc = /PDC/.test(who);   // semua: kartu Total Belanja + kunjungan per toko; akun PDC juga tab Riwayat belanja
+    const orders = pdc ? (await seen(p, '/customer/lihat/' + ani[0] + '?tab=riwayat')).html : '';
+    ok(d.status === 200 && /data-customer-total/.test(d.html) && /data-store-visit="pdc" data-pdc-order="SO-9002"/.test(d.html)
+      && (!pdc || /data-pdc-profile-order="SO-9002"/.test(orders))
       && !/data-customer-edit-open/.test(d.html), who + ': detail customer PDC terbuka (belanja PDC), tanpa tombol Ubah data');
     const l = await seen(p, '/customer/lihat/' + LAMA);
-    ok(l.status === 200 && l.html.includes('PRIMADERMA CENTER') && /data-customer-history/.test(l.html) && /data-customer-pdc="/.test(l.html),
+    ok(l.status === 200 && l.html.includes('PRIMADERMA CENTER') && (l.html.match(/data-store-item="/g) || []).length >= 2,
       who + ': customer retail yang belanja di PDC — riwayat toko retail & PDC terbaca');
     r = await env.api(p, 'customer/ubah/' + ani[0], { nama_customer: 'GANTI', no_hp: ANI });
     ok(!r.ok && sql(`SELECT nama_customer FROM customers WHERE id = ${ani[0]}`) === 'ANI PDC', who + ': tidak bisa mengubah data customer');

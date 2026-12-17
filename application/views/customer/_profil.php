@@ -56,10 +56,6 @@ $label = $can_pdc ? array_combine(array_keys(Pdc_customer_model::FILLABLE), arra
 </form>
 <?php endif; ?>
 
-<?php if (in_array('persetujuan WhatsApp', $miss, TRUE)): ?>
-	<p class="<?= UI_HELP ?> mt-3" data-pdc-fill-consent>Persetujuan WhatsApp belum dicatat — tanyakan, lalu catat di kartu Status kontak.</p>
-<?php endif; ?>
-
 <?php if ($fills): ?>
 	<ul class="mt-3 space-y-1 border-t border-line-100 pt-3 text-xs text-ink-600" data-pdc-fill-log>
 		<?php foreach ($fills as $f): ?>
@@ -67,5 +63,4 @@ $label = $can_pdc ? array_combine(array_keys(Pdc_customer_model::FILLABLE), arra
 		<?php endforeach; ?>
 	</ul>
 <?php endif; ?>
-<?php if ($can_pdc): ?><p class="<?= UI_HELP ?> mt-3">Data salah? Tulis di catatan — perbaikan identitas dilakukan Admin (Ubah data).</p><?php endif; ?>
 </section>

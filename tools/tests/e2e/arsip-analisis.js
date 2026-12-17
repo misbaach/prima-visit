@@ -49,7 +49,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     'Admin: daftar berlabel arsip, tanpa tombol impor');
   ok((await rina.goto(B + '/analisis-kulit/lihat/' + aid)).status() === 200 && (await rina.goto(B + '/analisis-kulit/tambah')).status() === 404, 'Admin: detail hasil lama terbuka; halaman impor 404');
   await rina.goto(B + '/customer/lihat/' + cust);
-  ok(await rina.locator('a[href$="analisis-kulit/customer/' + cust + '"]').count() === 1, 'Data Customer (Admin): tautan ke hasil analisis lama');
+  ok(await rina.locator('[data-pdc-profile-tab="analisis"]').count() === 1, 'Data Customer (Admin): tab Analisis Kulit untuk hasil lama');
+  await rina.goto(B + '/customer/lihat/' + cust + '?tab=analisis');
+  ok(await rina.locator('[data-skin-recap] a[href$="analisis-kulit/lihat/' + aid + '"]').count() === 1, 'Tab Analisis Kulit (Admin): rekap bertautan ke hasil lama');
   await rina.goto(B + '/permission');
   ok(/Impor laporan analisis kulit \(LineVu\) — diarsipkan/.test(await rina.textContent('main')), 'Halaman Permission: izin impor berlabel "diarsipkan"');
 

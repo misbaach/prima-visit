@@ -77,8 +77,8 @@ const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 864000
   // ---------------------------------------------------------------- Profil: isi yang kosong saja
   await ba.goto(B + `/customer/lihat/${F}#lengkapi`);
   ok(await ba.locator('[data-pdc-incomplete]').count() === 1 && await ba.locator('[data-pdc-fill-form] [name=tanggal_lahir]').count() === 1
-    && await ba.locator('[data-pdc-fill-form] [name=gender]').count() === 2 && await ba.locator('[data-pdc-fill-consent]').count() === 1,
-    'Profil: lencana "Data belum lengkap", form tanggal lahir + gender, pengingat persetujuan WA');
+    && await ba.locator('[data-pdc-fill-form] [name=gender]').count() === 2 && await ba.locator('[data-pdc-fill-consent]').count() === 0,
+    'Profil: lencana "Data belum lengkap", form tanggal lahir + gender (tanpa teks pengingat, keputusan 17 Des 2026)');
   let r = await env.api(ba, `pdc/pelanggan/lengkapi/${F}`, {});
   ok(!r.ok && /Isi tanggal lahir atau gender/.test(r.message), 'Kirim kosong ditolak: "Isi tanggal lahir atau gender dulu."');
   r = await env.api(ba, `pdc/pelanggan/lengkapi/${F}`, { tanggal_lahir: env.today(-365) });

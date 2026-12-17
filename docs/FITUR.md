@@ -408,8 +408,8 @@ Hasil pemeriksaan mesin cek kulit **LineVu** disimpan per customer (migrasi 024�
 ## 12. Data customer
 
 Menu **Data Customer** (permission `customer.view`, **semua role** termasuk BA PDC, Supervisor PDC & Admin PDC; migrasi 032, 034 & 071). Cakupan: **buku customer bersama** — semua customer se-Indonesia, dari toko retail maupun Primaderma Center, untuk semua role, termasuk BA (nomor HP utuh) — customer bisa belanja di beberapa toko, lintas kota. **Hanya lihat**; mengubah data hanya Admin. Filter kota & toko juga berisi semua kota/toko (di luar batas wilayah login).
-- **Angka per unit** (migrasi 070/071): kolom *Kunjungan* & *Total belanja* menampilkan angka retail (LogBook); bila customer pernah belanja di Primaderma Center, angka PDC tampil di baris terpisah (*Retail …* / *PDC …*). Ekspor: kolom Kunjungan/Belanja Retail & Kunjungan/Belanja PDC. *Terakhir datang* & status Aktif/Tidak aktif = aktivitas terakhir di unit mana pun.
-- **Detail**: riwayat toko (retail & PDC), *Kunjungan terakhir di toko retail* (LogBook; tautan Riwayat LogBook hanya bagi yang berizin LogBook) dan *Belanja terakhir di Primaderma Center* (10 transaksi kasir Jubelio terakhir, barang = kode & nama Jubelio).
+- **Angka gabungan** (migrasi 070/071; satu angka sejak 17 Des 2026, [lembar keputusan](keputusan/2026-12-17-perbaikan-ui-data-customer.md)): kolom *Kunjungan* & *Total belanja* = retail (LogBook) + Primaderma Center. Ekspor tetap merinci: kolom Kunjungan/Belanja Retail & Kunjungan/Belanja PDC. *Terakhir datang* & status Aktif/Tidak aktif = aktivitas terakhir di unit mana pun.
+- **Detail** (tata letak 17 Des 2026, [lembar keputusan](keputusan/2026-12-17-perbaikan-ui-data-customer.md)): kartu *Total Belanja* (retail + PDC: total, transaksi, rata-rata, pertama & terakhir datang), *Profil*, *Produk yang sering dibeli* (retail + PDC jadi satu daftar; barang Jubelio yang ditautkan ke Master Produk dihitung bersama produknya — migrasi 083), *Asal bergabung*, dan *Toko & kunjungan* (satu kartu: toko teratas terbuka, toko lain diketuk untuk melihat kunjungan terakhirnya — LogBook atau kasir PDC, dari 10 terbaru; tautan Riwayat LogBook hanya bagi yang berizin LogBook). Lencana status bertumpuk di kepala profil. Tab *Analisis Kulit* (Admin & `pdc.linevu`): rekap skin check, grafik usia kulit & kelembapan, per metrik vs rata-rata kelompok usia 10 tahunan (≥ 3 hasil), pembanding dua tanggal (foto, rata-rata, Baik/Normal/Buruk) — grafik SVG dari server (`helpers/chart_helper.php`).
 - **Ubah data customer** (Admin, izin `customer.edit`, migrasi 050): tombol *Ubah data* di halaman detail customer membuka modal nama, nomor HP, gender, tanggal lahir, wilayah berantai (provinsi → kota/kabupaten → kecamatan) & detail alamat (`POST customer/ubah/<id>`). Nomor HP milik customer lain & kecamatan tidak dikenal ditolak per kolom. **Nama & nomor HP ikut diperbarui di riwayat LogBook** customer itu; alamat di LogBook lama tetap seperti saat dicatat.
 
 - **Kode customer** `KOTA-KODETOKO-NOMOR` (mis. `KDR-ANGGUN-000123`): kode kota & "Kode singkat" toko dari Data Master (huruf besar & angka saja, maks. 10 karakter), nomor urut **per toko** tempat bergabung (tabel `customer_urut`, aman untuk input bersamaan). Customer tanpa toko (mis. analisis kulit oleh Admin) → `KOTA-UMUM-…` dengan nomor per kota. Kode **tidak pernah berubah** walau nama/kode toko diganti atau customer pindah toko.
@@ -419,7 +419,7 @@ Menu **Data Customer** (permission `customer.view`, **semua role** termasuk BA P
 - **Toko yang pernah didatangi** (migrasi 034, tabel `customer_toko`, satu baris per customer × toko): kunjungan & total belanja dari LogBook, tanggal pertama & terakhir datang (analisis kulit ikut mencatat tanggal datang tanpa menambah kunjungan). Ditulis `Customer_model::record_activity`; data lama diisi migrasi 034 (dan `Migrate::demo`).
 - **Daftar**: cari nama / no. HP / kode (atau nomornya saja), filter **kota & toko = bergabung di sana ATAU pernah datang ke sana** (customer yang belanja di 2 toko muncul di filter kedua toko), rentang tanggal bergabung; urut terakhir datang. Customer yang pernah ke lebih dari satu toko diberi keterangan "*n* toko". Pilihan toko mengikuti kota terpilih (toko di luar kota itu diabaikan). **Ekspor Excel** butuh `laporan.export` (BA tidak); kolom terakhir *Toko yang Pernah Didatangi* ("Toko (Kota); …", kunjungan terbanyak dulu).
 - **Satu halaman untuk retail & PDC** (keputusan 16 Des 2026, [lembar keputusan](keputusan/2026-12-16-satu-data-customer.md)): pemegang `pdc.serve` melihat pilihan **Pembeli Primaderma Center | Semua customer** (`?daftar=pdc|semua`; awal mengikuti unit aktif) dan bagian PDC di profil (§16 *Pelanggan Primaderma Center*). Tim lapangan tidak melihat pilihan maupun bagian PDC.
-- **Detail** `customer/lihat/<id>`: identitas & kode, asal bergabung, aktivitas (jumlah toko & kota yang didatangi, tautan perkembangan analisis kulit), profil kulit & alamat, **daftar semua toko yang pernah didatangi** (kota, kunjungan, belanja, pertama & terakhir datang; penanda *Tempat bergabung* & *Paling sering*), 10 kunjungan terakhir, produk yang sering dibeli.
+- **Detail** `customer/lihat/<id>`: identitas & kode, asal bergabung, total belanja, profil kulit & alamat, **semua toko yang pernah didatangi** (kota, kunjungan, belanja, pertama & terakhir datang; penanda *Tempat bergabung* & *Paling sering*) beserta kunjungan terakhirnya, produk yang sering dibeli.
 - Kode & asal bergabung juga tampil di **form LogBook** (saat nomor HP dikenali, kode tertaut ke profil), **detail LogBook**, dan **ekspor LogBook** (kolom Kode Customer, Bergabung, Toko & Kota Bergabung).
 
 ## 13. Navigasi halaman
@@ -512,14 +512,14 @@ data tetap di `controllers/Pdc_pelanggan.php`.
   (sama dengan Data Customer). Tab segmen dengan jumlahnya (ikut pencarian): *Setia* ≥ 3 hari belanja, *Potensial* 2, *Baru* 1 —
   belanja terakhir ≤ 60 hari; *Perlu perhatian* 61–120, *Hampir hilang* 121–240, *Tidak aktif* > 240 hari. Hari belanja = tanggal
   berbeda. Angka dihitung langsung dari `jubelio_orders`.
-- **Profil** (`/customer/lihat/<id>`, juga customer yang belum pernah belanja di PDC — keterangan *Belum pernah belanja di
-  Primaderma Center*): *Ringkasan* (kartu PDC lebih dulu: total belanja, transaksi & hari belanja, rata-rata, pertama/terakhir
-  belanja, status kontak, profil, catatan, 5 barang paling sering dibeli di PDC; lalu bagian bersama Data Customer), *Riwayat
-  belanja* (transaksi POS + barangnya, 20 per halaman), *Follow up*, *Analisis Kulit* (maks. 10 hasil terbaru, impor LineVu PDC).
-  Tab = tautan `?tab=` (tanpa JS).
+- **Profil** (`/customer/lihat/<id>`, juga customer yang belum pernah belanja di PDC): *Ringkasan* (Total Belanja gabungan,
+  status kontak, profil, catatan, produk yang sering dibeli, asal bergabung, toko & kunjungan — §12), *Riwayat belanja*
+  (transaksi POS ringkas — tanggal, jumlah barang, total — diketuk untuk jam, nomor order & barang; 20 per halaman), *Follow up*,
+  *Analisis Kulit* (semua skin check + grafik & pembanding, impor LineVu PDC). Tab = tautan `?tab=` (tanpa JS).
 - **Catatan** (`pdc_customer_notes`): bertanggal, penulis tercatat, maks. 500 karakter; dihapus penulisnya atau Admin / Admin PDC.
-- **Status kontak** (`pdc_customer_contact`): persetujuan WhatsApp & *jangan dihubungi*, masing-masing waktu + akun; *jangan
-  dihubungi* didahulukan di daftar. Dipakai Follow up WA (Tahap 4).
+- **Status kontak** (`pdc_customer_contact`; dua tombol sejak 17 Des 2026): *Setuju* = persetujuan WhatsApp dicatat & tanda
+  jangan dihubungi dihapus; *Tidak* = *jangan dihubungi* (persetujuan dihapus). Waktu + akun dicatat; data lama yang memuat
+  keduanya dibaca *Tidak*. Dipakai Follow up WA (Tahap 4).
 
 ### Follow up WhatsApp & Tugas Hari Ini (migrasi 075)
 
@@ -637,9 +637,11 @@ Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-gabung-pelanggan-
 Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-pengingat-habis-pdc.md)): `models/Pdc_item_model.php`,
 `Pdc_template::lama_pakai` & `simpan_lama_pakai`, `views/pdc/lama_pakai.php`, `Pdc_task_model` (jenis `habis`, `DUE_SQL`).
 
-- **Lama pakai barang** (`/pdc/template/lama-pakai`, izin `pdc.settings`, dibuka dari kartu *Pengingat hampir habis* di Template
-  WA): semua kode barang Jubelio yang pernah dibeli pelanggan (pembeli terbanyak dulu, 20 per halaman, cari nama/kode, filter
-  *Sudah diatur* / *Belum diatur*), tiap barang dengan pembeli, terakhir terjual, saran, lama pakai, dan pengubah terakhir.
+- **Barang Jubelio** (dulu *Lama pakai barang*; `/pdc/template/lama-pakai`, izin `pdc.settings`, dibuka dari kartu *Barang
+  Jubelio* di Template WA): semua kode barang Jubelio yang pernah dibeli pelanggan (pembeli terbanyak dulu, 20 per halaman, cari
+  nama/kode, filter lama pakai diatur / belum / *Belum ditautkan ke produk*), tiap barang dengan pembeli, terakhir terjual, saran,
+  lama pakai, **produk Master** (migrasi 083, `produk_id`; saran = produk jual bernama sama setelah dirapikan,
+  `Pdc_item_model::name_key`), dan pengubah terakhir. Modal *Atur* menyimpan lama pakai & tautan produk sekaligus.
   Disimpan di `pdc_item_durations` (14–365 hari; kosong = `hari` NULL, baris tetap agar id dalam kunci tugas tidak berubah).
 - **Saran** (`Pdc_item_model::suggestions`): median jarak beli ulang per pelanggan & barang (tanggal unik), jarak < 7 hari
   diabaikan, tampil bila ≥ 3 jarak. Modal *Atur* terisi saran bila barang belum diatur.

@@ -180,9 +180,10 @@ function payload(over) {
     'Profil pelanggan tab Analisis Kulit: tombol Impor LineVu (nomor HP terisi) & 2 hasil bertautan ke halaman PDC');
   await open(ba, '/pdc/analisis-kulit/tambah?hp=0812-6666-0002');
   ok((await ba.evaluate(() => JSON.parse(document.getElementById('linevu-config').textContent))).hp === '081266660002', 'Impor dari profil: nomor HP ikut terbawa ke form');
-  await open(ba, '/customer/lihat/' + c2[0]);
-  const skinLink = await ba.getAttribute('a[href*="analisis-kulit/customer/"]', 'href');
-  ok(/\/pdc\/analisis-kulit\/customer\/\d+$/.test(skinLink), 'Data Customer (akun PDC): tautan perkembangan analisis ke halaman PDC');
+  await open(ba, '/customer/lihat/' + c2[0] + '?tab=analisis&metrik=wrinkles');
+  ok(await ba.locator('[data-skin-age] svg').count() === 1 && await ba.locator('[data-skin-metric="wrinkles"] svg').count() === 1
+    && await ba.locator('[data-skin-compare] [data-skin-side] img').count() === 2 && await ba.locator('#skin-sebelum option').count() === 2,
+    'Tab Analisis Kulit: grafik usia kulit & kelembapan, metrik terpilih vs kelompok usia, pembanding dua tanggal (2 foto)');
   await open(ba, '/pdc/analisis-kulit/customer/' + c2[0]);
   ok(new RegExp('/pdc/analisis-kulit/lihat/' + id2 + '$').test(ba.url()), 'Tautan perkembangan → hasil terakhir customer');
 
