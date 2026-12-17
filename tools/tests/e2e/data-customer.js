@@ -151,12 +151,12 @@ const CODE = /^[A-Z0-9]{1,10}-[A-Z0-9]{1,10}-\d{6}$/;
   await ayu.goto(B + '/customer/lihat/' + newId);
   const join = await ayu.textContent('[data-customer-join]'), act = await ayu.textContent('[data-customer-total]');
   ok((await ayu.textContent('[data-customer-head] [data-customer-code]')) === code && join.includes(sql(`SELECT nama_toko FROM stores WHERE id = ${store}`)) && /AYU PRATIWI/.test(join)
-    && /Transaksi\s*2 kali/.test(act) && await ayu.locator('[data-customer-stores] [data-store-visit="logbook"]').count() === 2,
-    'Detail: kode, asal bergabung (toko & BA), Total Belanja 2 transaksi & kunjungan LogBook di kartu toko');
-  const storeRows = await ayu.$$eval('[data-customer-stores] [data-store-item]', rs => rs.map(r => r.dataset.storeItem + ':' + (/Tempat bergabung/.test(r.textContent) ? 'B' : '')));
-  ok(storeRows.length === 2 && storeRows.includes(store + ':B') && storeRows.includes(other + ':'), 'Detail: satu kartu 2 toko yang pernah didatangi, toko bergabung ditandai');
-  ok(await ayu.locator('[data-customer-stores] details').count() === 2 && await ayu.locator('[data-customer-stores] details[open]').count() === 0,
-    'Kartu Toko yang dikunjungi: baris ringkas tertutup, diketuk untuk melihat kunjungan');
+    && /Transaksi\s*2 kali/.test(act), 'Detail: kode, asal bergabung (toko & BA), Total Belanja 2 transaksi');
+  // Toko yang dikunjungi (revisi UI 17 Des 2026): cukup nama toko & "N kali · Rp total", tanpa daftar kunjungan
+  const storeRows = await ayu.$$eval('[data-customer-stores] [data-store-item]', rs => rs.map(r => r.dataset.storeItem + ':' + r.textContent.replace(/\s+/g, ' ').trim()));
+  ok(storeRows.length === 2 && storeRows.some(r => r.startsWith(store + ':')) && storeRows.some(r => r.startsWith(other + ':'))
+    && storeRows.every(r => /\d+ kali · Rp/.test(r)) && await ayu.locator('[data-customer-stores] details, [data-customer-stores] img').count() === 0,
+    'Detail: satu kartu 2 toko yang pernah didatangi — nama & "N kali · Rp total" saja');
 
   // ---------------------------------------------------------------- form LogBook & ekspor
   await ayu.goto(B + '/logbook/tambah');
