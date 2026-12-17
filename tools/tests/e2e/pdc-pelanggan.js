@@ -127,7 +127,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     'Total Belanja A: satu angka retail + PDC, tanpa keterangan segmen — ' + spend);
   const items = await ba.$$eval('[data-customer-product*="pdc"]', ls => ls.map(l => l.textContent.replace(/\s+/g, ' ').trim()));
   const nProducts = await ba.locator('[data-customer-product]').count();   // maks. 5 — TONER bisa tergeser produk retail yang lebih sering
-  ok(/^SERUM UJI 3×/.test(items[0]) && (items.length === 2 ? /^TONER UJI 2×/.test(items[1]) : nProducts === 5),
+  ok(/^SERUM UJI 3 kali/.test(items[0]) && (items.length === 2 ? /^TONER UJI 2 kali/.test(items[1]) : nProducts === 5),
     'Produk yang sering dibeli (bagian PDC): SERUM (3 transaksi) lalu TONER — ' + items.join(' | '));
   // Tautan barang Jubelio ↔ Master Produk (migrasi 083): dihitung bersama produk retailnya
   const PROD = sql(`SELECT li.produk_id FROM logbook_items li JOIN logbooks l ON l.id = li.logbook_id WHERE l.customer_id = ${A} AND li.jenis_item = 'Purchase' LIMIT 1`)
@@ -139,14 +139,14 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(r.ok && sql("SELECT produk_id FROM pdc_item_durations WHERE kode_barang = 'PDC-SERUM'") === PROD, 'Admin menautkan barang Jubelio ke Master Produk');
   await ba.goto(B + '/customer/lihat/' + A);
   const linked = await ba.$$eval('[data-customer-product]', ls => ls.map(l => [l.dataset.customerProduct, l.textContent.replace(/\s+/g, ' ').trim()]));
-  const merged = linked.find(([src, t]) => src.includes('pdc') && (!retailKali || src.includes('retail')) && t.includes(' ' + (3 + retailKali) + '× '));
+  const merged = linked.find(([src, t]) => src.includes('pdc') && (!retailKali || src.includes('retail')) && t.includes(' ' + (3 + retailKali) + ' kali '));
   ok(merged && !linked.some(([, t]) => /^SERUM UJI/.test(t)),
     'Setelah ditautkan: SERUM UJI digabung dengan produk Master (' + (3 + retailKali) + ' transaksi) — ' + JSON.stringify(linked));
   ok(await ba.locator('[data-pdc-profile-tab="riwayat"]').innerText().then(t => /4/.test(t)), 'Tab Riwayat menunjukkan jumlah transaksi');
   ok(await ba.locator('[data-customer-edit-open], [data-modal-open="#customer-edit-modal"]').count() === 0, 'Profil PDC tanpa tombol ubah identitas (tetap Admin di Data Customer)');
   await ba.goto(B + '/customer/lihat/' + A + '?tab=riwayat');
   ok((await attrs(ba, '[data-pdc-profile-order]', 'data-pdc-profile-order')).join(',') === 'SO-80001,SO-80003,SO-80002,SO-80004'
-    && /2 barang/.test(await text(ba, '[data-pdc-profile-order="SO-80002"] summary')) && !(await ba.isVisible('[data-pdc-profile-order="SO-80002"] [data-pdc-order-detail]')),
+    && /2 produk/.test(await text(ba, '[data-pdc-profile-order="SO-80002"] summary')) && !(await ba.isVisible('[data-pdc-profile-order="SO-80002"] [data-pdc-order-detail]')),
     'Riwayat: terbaru dulu (jam ikut urutan), ringkas per transaksi (jumlah barang), detail tersembunyi');
   await ba.click('[data-pdc-profile-order="SO-80002"] summary');
   ok(/SO-80002/.test(await text(ba, '[data-pdc-profile-order="SO-80002"] [data-pdc-order-detail]'))
