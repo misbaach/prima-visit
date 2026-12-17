@@ -71,7 +71,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await tl.waitForTimeout(300);
   ok(await tl.isHidden('[data-lb-section="foto"]'), 'Detail LogBook tanpa foto: bagian foto disembunyikan');
   await ayu.goto(B + '/customer/lihat/' + c[2]);
-  ok(await ayu.locator(`[data-customer-history] [data-history-photo] img[src$="/logbook/foto/${withPhoto}"]`).count() === 1, 'Data Customer: foto tampil di riwayat kunjungan');
+  ok(await ayu.locator(`[data-customer-stores] [data-history-photo] img[src$="/logbook/foto/${withPhoto}"]`).count() === 1, 'Data Customer: foto tampil di riwayat kunjungan');
 
   // ---------------------------------------------------------------- form
   const big = env.out('foto_besar.jpg');

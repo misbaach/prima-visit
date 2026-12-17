@@ -149,11 +149,13 @@ const CODE = /^[A-Z0-9]{1,10}-[A-Z0-9]{1,10}-\d{6}$/;
 
   // ---------------------------------------------------------------- detail
   await ayu.goto(B + '/customer/lihat/' + newId);
-  const join = await ayu.textContent('[data-customer-join]'), act = await ayu.textContent('[data-customer-activity]');
+  const join = await ayu.textContent('[data-customer-join]'), act = await ayu.textContent('[data-customer-total]');
   ok((await ayu.textContent('[data-customer-head] [data-customer-code]')) === code && join.includes(sql(`SELECT nama_toko FROM stores WHERE id = ${store}`)) && /AYU PRATIWI/.test(join)
-    && /2×/.test(act) && await ayu.locator('[data-customer-history] li').count() === 2, 'Detail: kode, asal bergabung (toko & BA), 2 kunjungan & riwayat LogBook');
-  const storeRows = await ayu.$$eval('[data-customer-stores] [data-store-row]', rs => rs.map(r => r.dataset.storeRow + ':' + (/Tempat bergabung/.test(r.textContent) ? 'B' : '')));
-  ok(storeRows.length === 2 && storeRows.includes(store + ':B') && storeRows.includes(other + ':') && /2 toko/.test(act), 'Detail: daftar 2 toko yang pernah didatangi, toko bergabung ditandai');
+    && /Transaksi\s*2×/.test(act) && await ayu.locator('[data-customer-stores] [data-store-visit="logbook"]').count() === 2,
+    'Detail: kode, asal bergabung (toko & BA), Total Belanja 2 transaksi & kunjungan LogBook di kartu toko');
+  const storeRows = await ayu.$$eval('[data-customer-stores] [data-store-item]', rs => rs.map(r => r.dataset.storeItem + ':' + (/Tempat bergabung/.test(r.textContent) ? 'B' : '')));
+  ok(storeRows.length === 2 && storeRows.includes(store + ':B') && storeRows.includes(other + ':'), 'Detail: satu kartu 2 toko yang pernah didatangi, toko bergabung ditandai');
+  ok(await ayu.locator('[data-customer-stores] details[open]').count() === 1, 'Kartu toko: toko teratas terbuka, lainnya diketuk untuk melihat kunjungan');
 
   // ---------------------------------------------------------------- form LogBook & ekspor
   await ayu.goto(B + '/logbook/tambah');
