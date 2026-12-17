@@ -465,13 +465,15 @@ Keputusan 11 Des 2026 (migrasi 068, rancangan lengkap [RANCANGAN-PDC.md](RANCANG
 ### Penjualan POS dari Jubelio (migrasi 069, Tahap 2)
 
 - **Sumber:** hanya transaksi kasir **JUBELIO-POS** (order selesai); marketplace tidak ditarik. Cron per jam + tombol *Sinkron
-  Jubelio sekarang* (izin `pdc.sync`: Admin & Admin PDC); riwayat lama ditarik bertahap 31 hari per jalan sampai awal memakai
+  sekarang* (izin `pdc.sync`: Admin & Admin PDC); riwayat lama ditarik bertahap 31 hari per jalan sampai awal memakai
   Jubelio. Rincian & pemasangan: [OPERASIONAL.md §5](OPERASIONAL.md).
 - **Customer** (aturan C1–C6): nomor dinormalisasi ke 08…, nomor tersamar/tidak valid bukan customer, 1 nomor = 1 customer,
   customer lama hanya dilengkapi kolom kosong, nama HURUF BESAR. Kode customer baru **SDA-PDC-000001** dst. (tetap, tidak dari
   kode kota); customer retail yang belanja di PDC tetap memakai kode retailnya.
-- **Beranda Primaderma Center** (`/pdc`, semua akun unit PDC): kartu *Penjualan POS dari Jubelio* — jumlah order, customer baru,
-  transaksi terakhir, posisi riwayat, sinkron terakhir. Kartu **merah** bila sinkron sukses terakhir > 3 jam lalu atau 3 kali
+- **Beranda Primaderma Center** (`/pdc`, semua akun unit PDC; tata letak 17 Des 2026, [lembar keputusan](keputusan/2026-12-17-revisi-ui-beranda-pdc.md)):
+  kartu *Penjualan POS dari Jubelio* di atas — bilah sinkron terakhir dalam satu kalimat (mint berhasil, merah gagal), 4 angka
+  (order POS tersimpan, customer dari Jubelio, transaksi terakhir, data tersedia sejak), *Cara kerja sinkronisasi* dilipat;
+  di bawahnya *Informasi toko* (form toko Admin dilipat di *Ubah data toko*) dan *Tim (N akun)* berdampingan. Kartu **merah** bila sinkron sukses terakhir > 3 jam lalu atau 3 kali
   gagal berturut-turut; Admin & Admin PDC mendapat notifikasi sekali per masalah dan saat pulih. Galat sesaat Jubelio (HTTP
   502/503/504/429, tidak bisa dihubungi) dicoba ulang sekali ([OPERASIONAL.md §5](OPERASIONAL.md)).
 - **Pemisahan** (migrasi 070 & 071, 12 Des 2026 — *satu identitas, aktivitas terpisah*): identitas customer & Analisis Kulit

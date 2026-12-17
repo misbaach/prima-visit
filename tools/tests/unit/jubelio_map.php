@@ -63,5 +63,12 @@ check('Penjual kosong / 0 → NULL; tanpa nama → "Penjual #id"', Jubelio_map::
 	&& Jubelio_map::salesman(array()) === NULL && Jubelio_map::order(array('salesorder_id' => 1))['salesmen_id'] === NULL
 	&& Jubelio_map::salesman(array('salesmen_id' => 5))['nama'] === 'Penjual #5');
 
+$sum = function ($baru, $ubah, $cust) { return Jubelio_map::readable_summary("Order POS baru $baru, diperbarui $ubah, customer baru $cust,"
+	.' tanpa nomor HP valid 0. Riwayat lengkap sejak 1 Jul 2025.'); };
+check('Ringkasan mudah dibaca: hanya diperbarui / semua nol / ada yang baru', $sum(0, 1, 0) === '1 order diperbarui, tidak ada order atau customer baru.'
+	&& $sum(0, 0, 0) === 'Tidak ada order atau customer baru.' && $sum(2, 0, 1) === '2 order baru, 1 customer baru.'
+	&& $sum(3, 1, 0) === '3 order baru, 1 order diperbarui, tidak ada customer baru.');
+check('Ringkasan bukan format sinkron (pesan galat) → apa adanya', Jubelio_map::readable_summary('HTTP 401 dari Jubelio.') === 'HTTP 401 dari Jubelio.');
+
 echo $failures ? $failures.' FAILED'.PHP_EOL : 'ALL PASSED'.PHP_EOL;
 exit($failures ? 1 : 0);
