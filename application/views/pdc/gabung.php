@@ -1,46 +1,68 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Pelanggan ganda Primaderma Center (Pdc_gabung::index, migrasi 079). Variabel: $tab (kandidat | riwayat), $groups
- * (Customer_merge_model::candidates), $rows (history), $can_undo (Admin / Admin PDC), $page_no, $pages, $per_page, $total
+ * Pelanggan ganda Primaderma Center (Pdc_gabung::index, migrasi 079; revisi UI 17 Des 2026). Variabel: $tab (kandidat | riwayat),
+ * $q (cari kandidat), $groups (Customer_merge_model::candidates — paling mungkin dulu), $rows (history), $can_undo (Admin / Admin PDC),
+ * $page_no, $pages, $per_page, $total
  */
-$day = function ($date) { return $date ? tanggal_indo($date, 'short').' '.date('Y', strtotime($date)) : '—'; };
+$day  = function ($date) { return $date ? tanggal_indo($date, 'short').' '.date('Y', strtotime($date)) : ''; };
+$chip = function ($gap) {
+	$pink = 'border-brand-pink-300 bg-brand-pink-100 text-brand-pink-800';
+	if ($gap === 0) return array('Nomor HP sama', $pink);
+	if ($gap !== NULL && $gap <= 2) return array('Nomor mirip, beda '.$gap.' digit', $pink);
+	return array('Hanya nama sama', 'border-line-300 bg-line-100 text-ink-700');
+};
 ?>
 
-<?= page_header('Pelanggan ganda', 'Gabungkan dua data pelanggan yang sebenarnya orang yang sama, mis. karena ganti nomor HP.') ?>
+<?= page_header('Pelanggan ganda', 'Gabungkan data milik orang yang sama. Kandidat paling mungkin ada di atas.') ?>
 
-<nav class="<?= UI_TABS ?> mb-4" aria-label="Pelanggan ganda" data-merge-tabs>
+<nav class="mb-6 flex gap-6 overflow-x-auto border-b border-line-200 px-1 text-sm font-medium" aria-label="Pelanggan ganda" data-merge-tabs>
 	<?php foreach (Pdc_gabung::TABS as $kode => $label): $on = $tab === $kode; ?>
-		<a href="<?= site_url('pdc/gabung').($kode === 'kandidat' ? '' : '?tab='.$kode) ?>" class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>"
-			<?= $on ? 'aria-current="page"' : '' ?> data-merge-tab="<?= $kode ?>"><?= $label ?></a>
+		<a href="<?= site_url('pdc/gabung').($kode === 'kandidat' ? '' : '?tab='.$kode) ?>" <?= $on ? 'aria-current="page"' : '' ?> data-merge-tab="<?= $kode ?>"
+			class="-mb-px flex min-h-11 items-center whitespace-nowrap border-b-2 transition-colors <?= $on ? 'border-accent font-semibold text-accent-strong' : 'border-transparent text-ink-600 hover:border-line-300 hover:text-ink-900' ?>"><?= $label ?></a>
 	<?php endforeach; ?>
 </nav>
 
 <?php if ($tab === 'kandidat'): ?>
+	<form method="get" action="<?= site_url('pdc/gabung') ?>" role="search" class="mb-5 max-w-xl" data-merge-filter>
+		<label for="merge-q" class="<?= UI_LABEL ?>">Cari nama, kode, atau nomor HP</label>
+		<div class="mt-1.5 flex items-center gap-3">
+			<div class="relative min-w-0 flex-1">
+				<?= icon('search', 'pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500') ?>
+				<input type="search" id="merge-q" name="q" value="<?= html_escape($q) ?>" class="<?= UI_FILTER ?> pl-9" autocomplete="off">
+			</div>
+			<?php if ($q !== ''): ?><a href="<?= site_url('pdc/gabung') ?>" class="<?= UI_LINK ?> shrink-0">Hapus</a><?php endif; ?>
+		</div>
+	</form>
 	<?php if ( ! $groups): ?>
-		<section class="<?= UI_CARD ?>"><?= empty_state('Tidak ada kandidat', 'Tidak ada nama pelanggan yang dipakai lebih dari satu data. Pelanggan lain bisa digabung dari profilnya.', 'check-circle') ?></section>
+		<section class="<?= UI_CARD ?>"><?= $q !== ''
+			? empty_state('Tidak ada kandidat yang cocok', 'Tidak ada kelompok nama sama yang memuat "'.$q.'". Pelanggan lain bisa digabung dari profilnya.', 'search')
+			: empty_state('Tidak ada kandidat', 'Tidak ada nama pelanggan yang dipakai lebih dari satu data. Pelanggan lain bisa digabung dari profilnya.', 'check-circle') ?></section>
 	<?php endif; ?>
-	<div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-		<?php foreach ($groups as $g): $first = $g['anggota'][0]; ?>
+	<div class="space-y-4">
+		<?php foreach ($groups as $g): $first = $g['anggota'][0]; list($chip_text, $chip_class) = $chip($g['gap']); ?>
 			<section class="<?= UI_CARD ?>" data-merge-group="<?= $g['kunci'] ?>">
-				<div class="flex flex-wrap items-start justify-between gap-2 border-b border-line-200 px-5 py-3">
-					<div class="min-w-0">
-						<h2 class="truncate text-base font-semibold text-ink-900"><?= html_escape($g['nama']) ?></h2>
-						<p class="text-xs text-ink-600"><?= count($g['anggota']) ?> data dengan nama sama</p>
+				<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line-200 px-5 py-3">
+					<div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+						<h2 class="min-w-0 break-words text-base font-semibold text-ink-900"><?= html_escape($g['nama']) ?></h2>
+						<span class="inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium <?= $chip_class ?>" data-merge-chip><?= $chip_text ?></span>
 					</div>
-					<button type="button" class="<?= UI_BTN_TEXT ?> text-ink-600 hover:text-ink-900" data-confirm-title="Bukan orang yang sama?"
-						data-confirm="Kelompok ini disembunyikan dari kandidat. Muncul lagi bila ada data baru dengan nama yang sama." data-confirm-ok="Sembunyikan"
-						data-confirm-tone="primary" data-confirm-url="pdc/gabung/lewati" data-confirm-data="<?= json_attr(array('kunci' => $g['kunci'], 'nama' => $g['nama'])) ?>"
-						data-merge-skip>Bukan orang yang sama</button>
+					<button type="button" class="inline-flex min-h-11 items-center text-sm text-ink-700 underline underline-offset-4 transition-colors hover:text-ink-900 mouse:lg:min-h-9"
+						data-confirm-title="Bukan orang yang sama?" data-confirm="Kelompok ini disembunyikan dari kandidat. Muncul lagi bila ada data baru dengan nama yang sama."
+						data-confirm-ok="Sembunyikan" data-confirm-tone="primary" data-confirm-url="pdc/gabung/lewati"
+						data-confirm-data="<?= json_attr(array('kunci' => $g['kunci'], 'nama' => $g['nama'])) ?>" data-merge-skip>Bukan orang yang sama</button>
 				</div>
 				<ul class="divide-y divide-line-100">
-					<?php foreach ($g['anggota'] as $i => $m): ?>
-						<li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm" data-merge-member="<?= (int) $m['id'] ?>">
-							<div class="min-w-0">
-								<a href="<?= site_url('customer/lihat/'.$m['id']) ?>" class="font-mono text-ink-900 hover:text-accent-strong"><?= html_escape((string) $m['kode']) ?></a>
-								<p class="text-xs text-ink-600"><?= format_hp($m['no_hp']) ?> · <?= angka($m['transaksi']) ?> transaksi PDC · terakhir <?= $day($m['terakhir'] ?: $m['terakhir_datang']) ?><?= $m['retail'] ? ' · <span class="font-medium text-ink-800">ada riwayat retail</span>' : '' ?></p>
+					<?php foreach ($g['anggota'] as $i => $m): $last = $m['terakhir'] ?: $m['terakhir_datang']; ?>
+						<li class="flex items-center justify-between gap-4 px-5 py-3 text-sm" data-merge-member="<?= (int) $m['id'] ?>">
+							<div class="grid min-w-0 flex-1 gap-x-6 gap-y-0.5 sm:grid-cols-[12rem_9rem_minmax(0,1fr)] sm:items-center">
+								<a href="<?= site_url('customer/lihat/'.$m['id']) ?>" class="break-words tabular font-semibold text-ink-900 hover:text-accent-strong"><?= html_escape((string) $m['kode']) ?></a>
+								<span class="tabular text-ink-700"><?= format_hp($m['no_hp']) ?: '—' ?></span>
+								<span class="text-ink-600"><?= angka($m['transaksi']) ?> transaksi<?= $last ? ', terakhir '.$day($last) : '' ?><?= $m['retail'] ? ' · <span class="font-medium text-ink-800">ada riwayat retail</span>' : '' ?></span>
 							</div>
-							<?php if ($i > 0): ?>
-								<a href="<?= site_url('pdc/gabung/banding/'.$first['id'].'/'.$m['id']) ?>" class="<?= UI_BTN ?>" data-merge-compare><?= icon('users', 'h-4 w-4') ?> Bandingkan</a>
+							<?php if ($i === 0): ?>
+								<span class="shrink-0 text-xs text-ink-600" data-merge-ref>Data acuan</span>
+							<?php else: ?>
+								<a href="<?= site_url('pdc/gabung/banding/'.$first['id'].'/'.$m['id']) ?>" class="<?= UI_BTN_ACCENT_OUTLINE ?> shrink-0" data-merge-compare>Bandingkan</a>
 							<?php endif; ?>
 						</li>
 					<?php endforeach; ?>
@@ -48,7 +70,9 @@ $day = function ($date) { return $date ? tanggal_indo($date, 'short').' '.date('
 			</section>
 		<?php endforeach; ?>
 	</div>
-	<p class="mt-4 text-xs text-ink-600">Kandidat = nama sama persis. Nama sama belum tentu orang yang sama: bandingkan nomor, riwayat belanja, dan tanyakan langsung bila ragu.</p>
+	<?php if ($groups): ?>
+		<p class="mt-4 text-xs text-ink-600">Kandidat = nama sama persis. Nama sama belum tentu orang yang sama: bandingkan nomor, riwayat belanja, dan tanyakan langsung bila ragu.</p>
+	<?php endif; ?>
 <?php else: ?>
 	<section class="<?= UI_CARD ?>">
 		<?php if ( ! $rows): ?>
