@@ -18,7 +18,7 @@ $who    = function (array $l) { return $l['oleh'] === 'otomatis' ? ' otomatis' :
 	<div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
 		<div class="min-w-0">
 			<?php if ($show_customer): ?>
-				<a href="<?= site_url('pdc/pelanggan/lihat/'.$fu['customer_id'].'?tab=followup') ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($fu['nama_customer']) ?></a>
+				<a href="<?= site_url('customer/lihat/'.$fu['customer_id'].'?tab=followup') ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($fu['nama_customer']) ?></a>
 				<span class="text-xs text-ink-600"><?= format_hp($fu['no_hp']) ?></span>
 			<?php endif; ?>
 			<p class="text-sm text-ink-600">

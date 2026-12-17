@@ -61,7 +61,7 @@ class Pdc_gabung extends MY_Controller {
 		$this->render('pdc/gabung_cari', array('c' => $c, 'q' => $q,
 			'found' => array_values(array_filter($found, function ($r) use ($id) { return (int) $r['id'] !== (int) $id; }))),
 			array('title' => 'Cari pelanggan ganda', 'active' => 'pdc_gabung',
-				'breadcrumbs' => array('Pelanggan' => 'pdc/pelanggan', $c['nama_customer'] => 'pdc/pelanggan/lihat/'.$c['id'],
+				'breadcrumbs' => array('Data Customer' => 'customer', $c['nama_customer'] => 'customer/lihat/'.$c['id'],
 					'Gabung' => NULL)));
 	}
 
@@ -76,7 +76,7 @@ class Pdc_gabung extends MY_Controller {
 		}
 		$m->merge($u, $g, $this->user['id']);
 		$this->json_ok('Pelanggan digabung. Nomor lamanya kini tercatat sebagai nomor lain.',
-			array('redirect' => site_url('pdc/pelanggan/lihat/'.$u)));
+			array('redirect' => site_url('customer/lihat/'.$u)));
 	}
 
 	/** POST id — Admin & Admin PDC */

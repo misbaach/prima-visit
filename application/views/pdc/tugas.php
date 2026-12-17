@@ -86,13 +86,13 @@ $until = array('ulang_tahun' => ' sampai ulang tahun berikutnya', 'baru' => '', 
 			<?php foreach ($t['rows'] as $r): ?>
 				<li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3" data-task="<?= $type ?>" data-task-customer="<?= $r['id'] ?>" data-task-key="<?= html_escape($r['kunci']) ?>">
 					<div class="min-w-0">
-						<a href="<?= site_url('pdc/pelanggan/lihat/'.$r['id']) ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($r['nama_customer']) ?></a>
+						<a href="<?= site_url('customer/lihat/'.$r['id']) ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($r['nama_customer']) ?></a>
 						<p class="text-sm text-ink-600"><?= $info($type, $r) ?></p>
 						<?php if ( ! $r['wa_setuju_pada'] && $type !== 'lengkapi'): ?><p class="text-xs text-brand-peach-800">Belum tercatat setuju WhatsApp</p><?php endif; ?>
 					</div>
 					<div class="flex shrink-0 flex-wrap gap-2">
 						<?php if ($type === 'lengkapi'): ?>
-							<a href="<?= site_url('pdc/pelanggan/lihat/'.$r['id']) ?>#lengkapi" class="<?= UI_BTN ?>" data-task-fill><?= icon('pencil', 'h-4 w-4') ?> Lengkapi</a>
+							<a href="<?= site_url('customer/lihat/'.$r['id']) ?>#lengkapi" class="<?= UI_BTN ?>" data-task-fill><?= icon('pencil', 'h-4 w-4') ?> Lengkapi</a>
 						<?php else: ?>
 							<?= followup_button($r, array('sumber' => $rule ? 'aturan' : $type, 'aturan_id' => $rule, 'template' => (string) $rule_tpl,
 								'kunci' => $r['kunci'], 'produk' => (string) $r['produk'], 'terakhir' => $r['terakhir'])) ?>
