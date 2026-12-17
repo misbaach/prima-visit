@@ -1,6 +1,7 @@
 /* Impor analisis kulit (views/analisis_kulit/tambah.php): baca laporan PDF LineVu di browser lalu isi form untuk ditinjau BA.
  * Halaman PDF LineVu = gambar penuh (tanpa teks), tata letak tetap → semua posisi memakai template.
- * Satuan template: halaman dirender selebar 952 px (tinggi 1235) — diskalakan ke resolusi render sebenarnya.
+ * Satuan template: halaman dirender selebar 952 px (tinggi 1235) — diskalakan ke resolusi render sebenarnya. Laporan yang
+ * disimpan ulang dengan kertas/skala lain (mis. A4) ditangani placement(): templat mengikuti letak isi laporan di halaman.
  * PDF tidak diunggah: yang dikirim hanya angka (setelah ditinjau) + 11 foto WebP + sidik SHA-256 PDF (cegah impor ganda).
  * Nilai per zona wajah sengaja tidak dibaca/disimpan. Akurasi diuji terhadap laporan contoh (semua angka & centang benar);
  * angka dengan keyakinan OCR < 80% dan centang yang tidak jelas ditandai oranye.
@@ -20,6 +21,8 @@
 	var UNIT = 952;               // lebar halaman pada satuan template
 	var PHOTO_MAX = 720;          // sisi terpanjang foto yang disimpan
 	var PHOTO_QUALITY = 0.7;      // kualitas WebP (resampling createImageBitmap lebih tajam; 0,7 ≈ ukuran 0,75 cara lama)
+	var PT_PER_UNIT = 612 / UNIT; // PDF LineVu asli: halaman Letter 612 pt = 952 satuan template
+	var CONTENT = [66, 39.84, 480]; // isi laporan (gabungan pita gambar) di PDF asli: kiri, atas, lebar — pt dari kiri-atas halaman
 
 	var PHOTO = [125, 245, 522, 779];                       // foto wajah, halaman 4–14
 	var AVG_BOX = [622, 434, 735, 455];                     // kotak "Avg."
@@ -56,10 +59,11 @@
 	}
 
 	/* ---------- PDF.js: dimuat sekali, dipanaskan saat halaman dibuka (lihat bagian bawah) ---------- */
-	var pdfjsReady;
+	var pdfjsReady, OP_NAMES = {};
 	function pdfjsLib() {
 		pdfjsReady = pdfjsReady || import(CFG.vendor + 'pdfjs/pdf.min.js').then(function (lib) {
 			lib.GlobalWorkerOptions.workerSrc = CFG.vendor + 'pdfjs/pdf.worker.min.js';
+			Object.keys(lib.OPS).forEach(function (k) { OP_NAMES[lib.OPS[k]] = k; });
 			return { lib: lib, worker: new lib.PDFWorker() };   // worker PDF.js ikut dimulai lebih awal & dipakai ulang
 		}).catch(function (e) { pdfjsReady = null; throw e; });
 		return pdfjsReady;
@@ -74,10 +78,11 @@
 	 * biaya terbesar (±70 ms per halaman penuh); offset dibulatkan ke piksel utuh sehingga grid pikselnya identik dengan
 	 * render satu halaman penuh — potongan untuk OCR tidak berubah sedikit pun. canvas.k = piksel per satuan template,
 	 * canvas.ox/oy = titik awal area (satuan template). */
-	async function renderPage(pdf, n, region) {
+	async function renderPage(pdf, n, region, fit) {
 		var page = await pdf.getPage(n), k = RENDER_WIDTH / UNIT;
 		var x0 = Math.floor(region[0] * k), y0 = Math.floor(region[1] * k);
-		var viewport = page.getViewport({ scale: RENDER_WIDTH / page.getViewport({ scale: 1 }).width, offsetX: -x0, offsetY: -y0 });
+		var scale = fit ? k / (PT_PER_UNIT * fit.s) : RENDER_WIDTH / page.getViewport({ scale: 1 }).width;
+		var viewport = page.getViewport({ scale: scale, offsetX: -x0 - (fit ? fit.dx * scale : 0), offsetY: -y0 - (fit ? fit.dy * scale : 0) });
 		var canvas = document.createElement('canvas');
 		canvas.width = Math.ceil(region[2] * k) - x0;
 		canvas.height = Math.ceil(region[3] * k) - y0;
@@ -85,6 +90,44 @@
 		await page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise;
 		page.cleanup();
 		return canvas;
+	}
+
+	/* Letak isi laporan di halaman ini dibanding PDF LineVu asli. Laporan yang dicetak/disimpan ulang dengan kertas atau skala
+	 * lain (mis. "Simpan sebagai PDF" ukuran A4 di perangkat lain) menggeser & mengecilkan isinya, sehingga kotak angka templat
+	 * meleset (nama acak, angka kosong, foto berpita putih). Isi = gabungan semua gambar di halaman (operator list PDF.js);
+	 * templat diikutkan: pt = dx + satuan × PT_PER_UNIT × s. null = sama dengan asli (render persis seperti semula).
+	 * Diukur sekali di halaman 1 (satu PDF dicetak dengan pengaturan sama; membongkar tiap halaman dua kali menambah ±2 dtk). */
+	async function placement(page) {
+		var box = imageBox(await page.getOperatorList(), page.view);
+		if (!box) return null;
+		var s = box[2] / CONTENT[2];
+		if (Math.abs(box[0] - CONTENT[0]) < 0.5 && Math.abs(box[1] - CONTENT[1]) < 0.5 && Math.abs(s - 1) < 0.002) return null;
+		if (s < 0.3 || s > 3) return null;   // bukan tata letak LineVu yang dikenal: biarkan templat asli
+		return { s: s, dx: box[0] - CONTENT[0] * s, dy: box[1] - CONTENT[1] * s };
+	}
+
+	/* Kotak gabungan semua gambar (pt dari kiri-atas halaman): [kiri, atas, lebar] — null bila tanpa gambar.
+	 * Matriks transformasi diikuti lewat save/restore/transform & form XObject (= cara PDF.js menggambar). */
+	function imageBox(ops, view) {
+		var m = [1, 0, 0, 1, 0, 0], stack = [], b = [Infinity, Infinity, -Infinity, -Infinity];
+		ops.fnArray.forEach(function (fn, i) {
+			var name = OP_NAMES[fn], a = ops.argsArray[i];
+			if (name === 'save') stack.push(m);
+			else if (name === 'restore') m = stack.pop() || m;
+			else if (name === 'transform') m = multiply(m, a);
+			else if (name === 'paintFormXObjectBegin') { stack.push(m); if (a && a[0]) m = multiply(m, a[0]); }
+			else if (name === 'paintFormXObjectEnd') m = stack.pop() || m;
+			else if (/Image|Jpeg/.test(name)) [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (c) {
+				var x = m[0] * c[0] + m[2] * c[1] + m[4] - view[0], y = view[3] - (m[1] * c[0] + m[3] * c[1] + m[5]);
+				b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)];
+			});
+		});
+		return b[0] === Infinity ? null : [b[0], b[1], b[2] - b[0]];
+	}
+
+	function multiply(a, b) {
+		return [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3],
+			a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
 	}
 
 	/* Salin area dari canvas halaman ke canvas CPU kecil secara ASINKRON (createImageBitmap). Pembacaan piksel sinkron
@@ -317,10 +360,10 @@
 		var pdf = await openPdf(bytes);
 		try {
 			if (pdf.numPages !== PAGES.length - 1) throw new Error('Laporan berisi ' + pdf.numPages + ' halaman — format LineVu yang dikenal 14 halaman.');
-			var parts = [], ready = [];
+			var parts = [], ready = [], fit = await placement(await pdf.getPage(1));
 			for (var n = 1; n < PAGES.length; n++) {
 				setStatus('Membaca halaman ' + n + ' dari ' + (PAGES.length - 1) + '…', n / (PAGES.length - 1) * 90);
-				ready.push({ n: n, canvas: await renderPage(pdf, n, REGIONS[n]) });
+				ready.push({ n: n, canvas: await renderPage(pdf, n, REGIONS[n], fit) });
 				// Piksel halaman baru dibaca LOOKAHEAD halaman kemudian: GPU sudah sempat men-decode & menggambarnya
 				if (ready.length > LOOKAHEAD) { var r = ready.shift(); parts.push(PAGES[r.n](r.canvas)); }
 			}
