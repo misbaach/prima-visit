@@ -418,6 +418,7 @@ Menu **Data Customer** (permission `customer.view`, **semua role** termasuk BA P
 - **Status**: *Baru* = bergabung bulan ini; *Aktif* = datang (LogBook/analisis) dalam **90 hari** terakhir; *Tidak aktif* = lebih dari 90 hari (konstanta `Customer_model::INACTIVE_DAYS`). Kartu status di atas daftar sekaligus filter.
 - **Toko yang pernah didatangi** (migrasi 034, tabel `customer_toko`, satu baris per customer × toko): kunjungan & total belanja dari LogBook, tanggal pertama & terakhir datang (analisis kulit ikut mencatat tanggal datang tanpa menambah kunjungan). Ditulis `Customer_model::record_activity`; data lama diisi migrasi 034 (dan `Migrate::demo`).
 - **Daftar**: cari nama / no. HP / kode (atau nomornya saja), filter **kota & toko = bergabung di sana ATAU pernah datang ke sana** (customer yang belanja di 2 toko muncul di filter kedua toko), rentang tanggal bergabung; urut terakhir datang. Customer yang pernah ke lebih dari satu toko diberi keterangan "*n* toko". Pilihan toko mengikuti kota terpilih (toko di luar kota itu diabaikan). **Ekspor Excel** butuh `laporan.export` (BA tidak); kolom terakhir *Toko yang Pernah Didatangi* ("Toko (Kota); …", kunjungan terbanyak dulu).
+- **Satu halaman untuk retail & PDC** (keputusan 16 Des 2026, [lembar keputusan](keputusan/2026-12-16-satu-data-customer.md)): pemegang `pdc.serve` melihat pilihan **Pembeli Primaderma Center | Semua customer** (`?daftar=pdc|semua`; awal mengikuti unit aktif) dan bagian PDC di profil (§16 *Pelanggan Primaderma Center*). Tim lapangan tidak melihat pilihan maupun bagian PDC.
 - **Detail** `customer/lihat/<id>`: identitas & kode, asal bergabung, aktivitas (jumlah toko & kota yang didatangi, tautan perkembangan analisis kulit), profil kulit & alamat, **daftar semua toko yang pernah didatangi** (kota, kunjungan, belanja, pertama & terakhir datang; penanda *Tempat bergabung* & *Paling sering*), 10 kunjungan terakhir, produk yang sering dibeli.
 - Kode & asal bergabung juga tampil di **form LogBook** (saat nomor HP dikenali, kode tertaut ke profil), **detail LogBook**, dan **ekspor LogBook** (kolom Kode Customer, Bergabung, Toko & Kota Bergabung).
 
@@ -498,19 +499,24 @@ Keputusan 14 Des 2026 ([lembar keputusan](keputusan/2026-12-14-penjualan-pdc.md)
 
 ### Pelanggan Primaderma Center (migrasi 074)
 
-Keputusan 15 Des 2026 ([lembar keputusan](keputusan/2026-12-15-pelanggan-pdc.md)): menu **Pelanggan** di unit Primaderma Center
-(`/pdc/pelanggan`, `controllers/Pdc_pelanggan.php`, `models/Pdc_customer_model.php`, `libraries/Rfm_segment.php`).
+Keputusan 15 Des 2026 ([lembar keputusan](keputusan/2026-12-15-pelanggan-pdc.md)): pembeli kasir per segmen, catatan & status
+kontak (`models/Pdc_customer_model.php`, `libraries/Rfm_segment.php`). **Sejak 16 Des 2026 menyatu di Data Customer**
+([lembar keputusan](keputusan/2026-12-16-satu-data-customer.md)): daftar `/customer?daftar=pdc` (`Customer::_pdc_index`,
+`views/customer/pdc_list.php`), profil `/customer/lihat/<id>` (`views/customer/lihat.php` + `_ringkasan`, `_profil`, `_tab_*`).
+Menu *Pelanggan* dihapus; `/pdc/pelanggan[/lihat/<id>]` dialihkan (filter & tab ikut); aksi catatan, status kontak & lengkapi
+data tetap di `controllers/Pdc_pelanggan.php`.
 
 - **Siapa:** izin `pdc.serve` — Admin, BA PDC, Supervisor PDC, Admin PDC; peran lapangan tidak (K6). Identitas pelanggan tetap
-  hanya diubah Admin (`customer.edit`) di Data Customer; Data Customer menampilkan tombol *Profil PDC* bagi pemegang `pdc.serve`.
+  hanya diubah Admin (`customer.edit`) di Data Customer. Tim lapangan membuka profil yang sama tanpa bagian PDC.
 - **Daftar:** pembeli POS bernomor valid (pembeli umum tidak), terakhir belanja di atas, 20 per halaman, cari nama / HP / kode
   (sama dengan Data Customer). Tab segmen dengan jumlahnya (ikut pencarian): *Setia* ≥ 3 hari belanja, *Potensial* 2, *Baru* 1 —
   belanja terakhir ≤ 60 hari; *Perlu perhatian* 61–120, *Hampir hilang* 121–240, *Tidak aktif* > 240 hari. Hari belanja = tanggal
   berbeda. Angka dihitung langsung dari `jubelio_orders`.
-- **Profil** (`/pdc/pelanggan/lihat/<id>`, juga customer yang belum pernah belanja di PDC — segmen *Belum pernah*):
-  *Ringkasan* (total belanja, transaksi & hari belanja, rata-rata, pertama/terakhir belanja, status kontak, profil, catatan,
-  5 barang paling sering dibeli), *Riwayat belanja* (transaksi POS + barangnya, 20 per halaman), *Analisis Kulit* (maks. 10 hasil
-  terbaru; impor LineVu PDC menyusul di Tahap 6). Tab = tautan `?tab=` (tanpa JS).
+- **Profil** (`/customer/lihat/<id>`, juga customer yang belum pernah belanja di PDC — keterangan *Belum pernah belanja di
+  Primaderma Center*): *Ringkasan* (kartu PDC lebih dulu: total belanja, transaksi & hari belanja, rata-rata, pertama/terakhir
+  belanja, status kontak, profil, catatan, 5 barang paling sering dibeli di PDC; lalu bagian bersama Data Customer), *Riwayat
+  belanja* (transaksi POS + barangnya, 20 per halaman), *Follow up*, *Analisis Kulit* (maks. 10 hasil terbaru, impor LineVu PDC).
+  Tab = tautan `?tab=` (tanpa JS).
 - **Catatan** (`pdc_customer_notes`): bertanggal, penulis tercatat, maks. 500 karakter; dihapus penulisnya atau Admin / Admin PDC.
 - **Status kontak** (`pdc_customer_contact`): persetujuan WhatsApp & *jangan dihubungi*, masing-masing waktu + akun; *jangan
   dihubungi* didahulukan di daftar. Dipakai Follow up WA (Tahap 4).
@@ -566,7 +572,7 @@ Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-lengkapi-data-pdc
   dicatat di `pdc_customer_fills` (kolom, nilai, akun, waktu) dan tampil di bawah kartu. Mengubah yang terisi tetap Admin di
   Data Customer.
 - **Data belum lengkap** = tanggal lahir, gender, atau persetujuan WhatsApp belum tercatat (`Pdc_customer_model::INCOMPLETE_SQL`):
-  lencana di kartu Profil, filter *Data belum lengkap* (`?kurang=1`) di daftar Pelanggan, dan bagian **Lengkapi data** di Tugas
+  lencana di kartu Profil, filter *Data belum lengkap* (`?kurang=1`) di daftar Pembeli PDC (Data Customer), dan bagian **Lengkapi data** di Tugas
   Hari Ini (belanja terakhir ≤ 7 hari; tombol *Lengkapi* ke profil `#lengkapi`; tidak dikecualikan oleh *jangan dihubungi* /
   follow up terbuka; *Lewati* sampai belanja lagi — kunci = tanggal belanja terakhir).
 - **Pembeli tanpa nomor** (`/pdc/tanpa-nomor`, izin `pdc.serve`, lencana menu = jumlah antrean): order POS tanpa pelanggan,
@@ -620,7 +626,7 @@ Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-gabung-pelanggan-
   `sesudah_hash` ringkasan belanja utama).
 - **Nomor lain** dipakai semua pencocokan nomor (`Customer_model::_where_hp`): sinkron Jubelio, LogBook, analisis kulit, form
   profil terkunci, dan pencarian HP lengkap di Data Customer. Nomor lain tidak boleh dipakai customer lain (`_hp_taken`); bila
-  Admin menjadikannya nomor utama, barisnya dihapus. Profil PDC menampilkan fakta *Nomor lain*.
+  Admin menjadikannya nomor utama, barisnya dihapus. Profil di Data Customer menampilkan fakta *Nomor lain* bagi akun PDC.
 - **Batal** (tab *Riwayat gabung*, Admin & Admin PDC, 20 per halaman): customer yang digabungkan dimasukkan lagi dengan id & kode
   yang sama, baris yang dipindah dikembalikan, `customer_toko` & `pdc_customer_contact` kedua customer dipulihkan dari jejak,
   isian identitas yang belum diubah sejak digabung dikembalikan. Ditolak (409) bila ringkasan belanja utama berubah sejak digabung

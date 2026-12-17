@@ -6,6 +6,7 @@
 | Diputuskan oleh | Pemilik aplikasi |
 | Status | Disetujui |
 | Berlaku sejak | rilis berikutnya (migrasi 074) |
+| Diubah oleh | [Satu Data Customer](2026-12-16-satu-data-customer.md) — menu & profil terpisah digabung ke Data Customer |
 
 ## 1. Masalah
 
