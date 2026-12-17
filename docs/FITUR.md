@@ -612,13 +612,19 @@ Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-kinerja-penjual-p
 Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-gabung-pelanggan-pdc.md)): `controllers/Pdc_gabung.php`,
 `models/Customer_merge_model.php`, `views/pdc/gabung*.php`, `Customer_model` (`_where_hp`, `_hp_taken`).
 
-- **Pelanggan ganda** (`/pdc/gabung`, izin `pdc.merge`: Supervisor PDC, Admin PDC, Admin). Tab *Kandidat ganda*: kelompok
-  customer bernama sama persis dengan minimal satu pembeli PDC (maks. 60 kelompok), tiap anggota menampilkan nomor, transaksi
-  PDC, belanja terakhir, dan tanda *ada riwayat retail*. *Bukan orang yang sama* menyembunyikan kelompok
+- **Pelanggan ganda** (`/pdc/gabung`, izin `pdc.merge`: Supervisor PDC, Admin PDC, Admin; tata letak revisi UI 17 Des 2026,
+  [lembar keputusan](keputusan/2026-12-17-revisi-ui-pelanggan-ganda.md)). Tab *Kandidat ganda*: kelompok customer bernama sama
+  persis dengan minimal satu pembeli PDC (maks. 60 kelompok), **paling mungkin dulu** — selisih nomor HP antaranggota terkecil
+  (`hp_gap`, chip *Nomor mirip, beda N digit* untuk ≤ 2 digit, selain itu *Hanya nama sama*), lalu nama. Kotak *Cari nama, kode,
+  atau nomor HP* (`?q=`) menyaring kelompok. Tiap anggota menampilkan kode, nomor, transaksi PDC, belanja terakhir, dan tanda *ada
+  riwayat retail*; anggota pertama = *Data acuan*, lainnya tombol *Bandingkan*. *Bukan orang yang sama* menyembunyikan kelompok
   (`customer_merge_skips`, kunci = md5 id anggota terurut, jadi kelompok muncul lagi bila anggotanya berubah). Tombol
   *Gabungkan* di profil pelanggan membuka pencarian nama / HP / kode (`/pdc/gabung/cari/<id>`).
-- **Bandingkan** (`/pdc/gabung/banding/<a>/<b>`): dua kartu berdampingan, yang bergabung lebih dulu di kiri; tombol *Pertahankan
-  data ini* di tiap kartu. Bila salah satu punya LogBook / analisis kulit, hanya Admin yang melihat tombolnya (API juga menolak
+- **Bandingkan** (`/pdc/gabung/banding/<a>/<b>`): tabel satu kolom per pelanggan, yang bergabung lebih dulu di kiri dan terpilih
+  *Pertahankan*; isi yang berbeda berlatar kuning, data yang kosong di keduanya diringkas di kaki tabel. Nomor HP yang hanya beda
+  satu digit memunculkan peringatan salah ketik (`Pdc_gabung::phone_hint`). Kartu *Hasil setelah digabung* (kode, nomor utama,
+  nomor lain, total belanja, bergabung) mengikuti pilihan tanpa memuat ulang (`assets/js/pdc-gabung.js`); *Gabungkan data* minta
+  konfirmasi. Bila salah satu punya LogBook / analisis kulit, hanya Admin yang melihat pilihan & tombolnya (API juga menolak
   403).
 - **Gabung** (satu transaksi, kedua baris customers dikunci): baris `jubelio_orders`, `jubelio_contacts`, `logbooks`,
   `skin_analyses`, `pdc_customer_notes`, `pdc_followups`, `pdc_customer_fills`, dan `customer_phones` pindah ke customer utama;

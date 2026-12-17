@@ -212,10 +212,32 @@ class Customer_merge_model extends MY_Model {
 	// ---------------------------------------------------------------- kandidat & riwayat
 
 	/**
-	 * Kelompok nama sama (≥ 2 customer, minimal satu pembeli PDC) yang belum ditandai "bukan orang yang sama".
-	 * @return array[] kunci, nama, anggota[] (id, kode, nama_customer, no_hp, bergabung_pada, transaksi, belanja, terakhir, retail)
+	 * Kelompok nama sama (≥ 2 customer, minimal satu pembeli PDC) yang belum ditandai "bukan orang yang sama", disaring ?q= (nama,
+	 * kode, nomor HP); paling mungkin dulu: selisih nomor HP terkecil (hp_gap), lalu nama.
+	 * @return array[] kunci, nama, gap (int|NULL), anggota[] (id, kode, nama_customer, no_hp, bergabung_pada, transaksi, belanja,
+	 *                 terakhir, retail)
 	 */
-	public function candidates()
+	public function candidates($q = '')
+	{
+		$out  = array_filter($this->_groups(), function ($g) use ($q) { return $q === '' || self::_matches($g, $q); });
+		$rank = function ($g) { return array($g['gap'] === NULL ? PHP_INT_MAX : $g['gap'], $g['nama']); };
+		usort($out, function ($x, $y) use ($rank) { return $rank($x) <=> $rank($y); });
+		return array_slice($out, 0, self::MAX_GROUPS);
+	}
+
+	/** @param array[] $members anggota kelompok (no_hp) @return int|NULL selisih nomor HP terkecil antaranggota (hp_gap) */
+	public static function group_gap(array $members)
+	{
+		$gaps = array();
+		foreach (array_values($members) as $i => $x){
+			foreach (array_slice($members, $i + 1) as $y) $gaps[] = hp_gap($x['no_hp'], $y['no_hp']);
+		}
+		$gaps = array_filter($gaps, 'is_int');
+		return $gaps ? min($gaps) : NULL;
+	}
+
+	/** @return array[] semua kelompok kandidat yang tidak dilewati (lihat candidates) */
+	protected function _groups()
 	{
 		$names = 'SELECT nama_customer FROM customers GROUP BY nama_customer HAVING COUNT(*) > 1
 			AND SUM(id IN (SELECT customer_id FROM jubelio_orders WHERE customer_id IS NOT NULL)) > 0';
@@ -227,9 +249,21 @@ class Customer_merge_model extends MY_Model {
 		$out = array();
 		foreach ($groups as $nama => $members){
 			$key = self::group_key($members);
-			if ( ! isset($skips[$key])) $out[] = array('kunci' => $key, 'nama' => $nama, 'anggota' => $members);
+			if (isset($skips[$key])) continue;
+			$out[] = array('kunci' => $key, 'nama' => $nama, 'gap' => self::group_gap($members), 'anggota' => $members);
 		}
-		return array_slice($out, 0, self::MAX_GROUPS);
+		return $out;
+	}
+
+	/** Kelompok cocok dengan pencarian: nama / kode salah satu anggota memuat $q, atau nomor HP-nya memuat angka $q (≥ 3 digit) */
+	protected static function _matches(array $g, $q)
+	{
+		$hp = normalize_hp($q);
+		foreach ($g['anggota'] as $m){
+			if (stripos($m['nama_customer'].' '.$m['kode'], $q) !== FALSE) return TRUE;
+			if (strlen($hp) >= 3 && strpos(normalize_hp($m['no_hp']), $hp) !== FALSE) return TRUE;
+		}
+		return FALSE;
 	}
 
 	/** @param array[] $members anggota kelompok (id) @return string kunci kelompok = md5 id terurut */

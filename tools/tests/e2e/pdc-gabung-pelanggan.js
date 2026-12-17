@@ -79,10 +79,29 @@ const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 864000
   await spv.goto(B + '/pdc/gabung');
   const group = spv.locator('[data-merge-group]', { has: spv.locator(`[data-merge-member="${Bc}"]`) });
   ok(await group.count() === 1 && await group.locator(`[data-merge-member="${A}"]`).count() === 1, 'Kandidat: kelompok "SITI SAMA" memuat A & B');
+  ok(/beda 1 digit/.test(await group.locator('[data-merge-chip]').textContent()) && await group.locator(`[data-merge-member="${A}"] [data-merge-ref]`).count() === 1
+    && await group.locator('[data-merge-compare]').count() === 1, 'Kandidat: chip "Nomor mirip, beda 1 digit", A = Data acuan, satu tombol Bandingkan');
+  await spv.goto(B + '/pdc/gabung?q=' + HP_B.slice(-6));
+  ok(await spv.locator('[data-merge-group]').count() === 1 && await group.count() === 1, 'Cari kandidat menurut potongan nomor HP');
+  await spv.goto(B + '/pdc/gabung?q=tidak-ada-zzz');
+  ok(await spv.locator('[data-merge-group]').count() === 0, 'Cari kandidat tanpa hasil');
+  await spv.goto(B + '/pdc/gabung');
   await Promise.all([spv.waitForNavigation(), group.locator('[data-merge-compare]').first().click()]);
   ok(new RegExp(`/pdc/gabung/banding/${A}/${Bc}$`).test(spv.url()) && await spv.locator('[data-merge-side]').first().getAttribute('data-merge-side') === A
-    && await spv.locator('[data-merge-keep]').count() === 2, 'Bandingkan: A (bergabung lebih dulu) di kiri, dua tombol "Pertahankan"');
-  await confirmNav(spv, `[data-merge-keep="${A}"]`);
+    && await spv.locator('[data-merge-keep]').count() === 2 && await spv.isChecked(`[data-merge-keep="${A}"]`),
+    'Bandingkan: A (bergabung lebih dulu) di kiri, dua pilihan "Pertahankan", A terpilih');
+  // Revisi UI 17 Des 2026: nomor beda satu digit di akhir → peringatan; isi berbeda bertanda kuning; hasil gabung ikut pilihan
+  ok(/beda satu digit di akhir/.test(await spv.textContent('[data-merge-hint]'))
+    && await spv.locator('tr[data-merge-diff]', { hasText: 'Nomor HP' }).count() === 1
+    && /nomor lain/.test(await spv.textContent('[data-merge-blank]')),
+    'Bandingkan: peringatan nomor mirip, baris Nomor HP bertanda beda, "Kosong di keduanya" memuat nomor lain');
+  await spv.check(`[data-merge-keep="${Bc}"]`);
+  const shown = async id => spv.locator(`[data-merge-result="${id}"]`).isVisible();
+  ok(await shown(Bc) && !(await shown(A)) && /2 transaksi/.test(await spv.textContent(`[data-merge-result="${Bc}"]`)),
+    'Pilih B: panel hasil B tampil (2 transaksi), panel A tersembunyi');
+  await spv.check(`[data-merge-keep="${A}"]`);
+  ok(await shown(A) && !(await shown(Bc)), 'Pilih A lagi: panel hasil A tampil');
+  await confirmNav(spv, `[data-merge-submit="${A}"]`);
   ok(new RegExp(`/customer/lihat/${A}$`).test(spv.url()) && sql(`SELECT COUNT(*) FROM customers WHERE id = ${Bc}`) === '0'
     && state() === `${A}:2/150000` && sql('SELECT customer_id FROM jubelio_orders WHERE salesorder_id = 9302') === A
     && sql('SELECT customer_id FROM jubelio_contacts WHERE contact_id = 802') === A,

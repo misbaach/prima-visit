@@ -28,10 +28,10 @@ class Pdc_gabung extends MY_Controller {
 	public function index()
 	{
 		$tab = $this->input->get('tab') === 'riwayat' ? 'riwayat' : 'kandidat';
-		$m   = $this->customer_merge_model;
+		list($m, $q) = array($this->customer_merge_model, input_str($this->input->get('q')));
 		$total  = $tab === 'riwayat' ? $m->history_count() : 0;
 		$paging = $this->paginate($total, Customer_merge_model::PER_PAGE) + array('total' => $total);
-		$this->render('pdc/gabung', array('tab' => $tab, 'groups' => $tab === 'kandidat' ? $m->candidates() : array(),
+		$this->render('pdc/gabung', array('tab' => $tab, 'q' => $q, 'groups' => $tab === 'kandidat' ? $m->candidates($q) : array(),
 			'rows' => $tab === 'riwayat' ? $m->history($paging['offset']) : array(), 'can_undo' => $this->_can_undo()) + $paging,
 			array('title' => 'Pelanggan ganda', 'active' => 'pdc_gabung'));
 	}
@@ -44,7 +44,7 @@ class Pdc_gabung extends MY_Controller {
 		$order = function ($c) { return array((string) $c['bergabung_pada'], (int) $c['id']); };
 		usort($pair, function ($x, $y) use ($order) { return $order($x) <=> $order($y); });
 		$retail = $pair[0]['retail'] || $pair[1]['retail'];
-		$this->render('pdc/gabung_banding', array('pair' => $pair, 'retail' => (bool) $retail,
+		$this->render('pdc/gabung_banding', array('pair' => $pair, 'retail' => (bool) $retail, 'hint' => self::phone_hint($pair),
 			'can_merge' => ! $retail || Role::is($this->user, Role::ADMIN)),
 			array('title' => 'Bandingkan pelanggan', 'active' => 'pdc_gabung',
 				'breadcrumbs' => array('Pelanggan ganda' => 'pdc/gabung', 'Bandingkan' => NULL)));
@@ -96,6 +96,15 @@ class Pdc_gabung extends MY_Controller {
 		if ( ! preg_match('/^[a-f0-9]{32}$/', $kunci)) return $this->json_error('Kelompok tidak valid.', array(), 422);
 		$this->customer_merge_model->skip($kunci, input_str($this->input->post('nama')), $this->user['id']);
 		$this->json_ok('Ditandai bukan orang yang sama.', array('reload' => TRUE));
+	}
+
+	/** @param array[] $pair dua pelanggan (no_hp) @return string|NULL peringatan bila nomor HP-nya hanya beda satu digit */
+	public static function phone_hint(array $pair)
+	{
+		list($a, $b) = array($pair[0]['no_hp'], $pair[1]['no_hp']);
+		if (hp_gap($a, $b) !== 1) return NULL;
+		return 'Nomor HP hanya beda satu digit'.(hp_gap_at_end($a, $b) ? ' di akhir' : '')
+			.', kemungkinan salah ketik. Konfirmasi nomor yang aktif sebelum menggabungkan.';
 	}
 
 	protected function _can_undo()
