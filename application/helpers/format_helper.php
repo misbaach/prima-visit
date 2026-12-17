@@ -117,6 +117,24 @@ if ( ! function_exists('format_hp')){
 	}
 }
 
+if ( ! function_exists('hp_gap')){
+	/** Jumlah digit berbeda dua nomor HP (levenshtein angka ternormalisasi) — pelanggan ganda; NULL bila salah satu kosong */
+	function hp_gap($a, $b)
+	{
+		list($a, $b) = array(normalize_hp($a), normalize_hp($b));
+		return $a === '' || $b === '' ? NULL : levenshtein($a, $b);
+	}
+}
+
+if ( ! function_exists('hp_gap_at_end')){
+	/** Beda dua nomor HP ada di 4 digit terakhir (awalannya sama) — kemungkinan salah ketik */
+	function hp_gap_at_end($a, $b)
+	{
+		list($a, $b) = array(normalize_hp($a), normalize_hp($b));
+		return $a !== '' && $b !== '' && strspn($a ^ $b, "\0") >= min(strlen($a), strlen($b)) - 4;
+	}
+}
+
 if ( ! function_exists('nama_ringkas')){
 	function nama_ringkas($nama)
 	{
