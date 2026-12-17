@@ -3,9 +3,10 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Lama pakai barang Jubelio Primaderma Center (migrasi 080): dasar pengingat "hampir habis" di Tugas Hari Ini.
- * Saran = median jarak beli ulang barang yang sama oleh pelanggan yang sama (jarak < 7 hari diabaikan — stok sekaligus,
- * bukan pemakaian); baru disarankan bila ada ≥ 3 jarak.
+ * Barang Jubelio Primaderma Center: lama pakai (migrasi 080) — dasar pengingat "hampir habis" di Tugas Hari Ini — dan tautan
+ * ke Master Produk (migrasi 083) — dasar kartu "Produk yang sering dibeli" gabungan retail & PDC di Data Customer.
+ * Saran lama pakai = median jarak beli ulang barang yang sama oleh pelanggan yang sama (jarak < 7 hari diabaikan — stok sekaligus,
+ * bukan pemakaian); baru disarankan bila ada ≥ 3 jarak. Saran tautan = produk Master yang namanya sama setelah dirapikan.
  */
 class Pdc_item_model extends MY_Model {
 
@@ -14,7 +15,10 @@ class Pdc_item_model extends MY_Model {
 	const MAX_DAYS    = 365;
 	const MIN_GAP     = 7;
 	const MIN_SAMPLES = 3;
-	const FILTERS     = array('' => 'Semua barang', 'diatur' => 'Sudah diatur', 'belum' => 'Belum diatur');
+	const FILTERS     = array('' => 'Semua barang', 'diatur' => 'Lama pakai diatur', 'belum' => 'Lama pakai belum diatur',
+		'tanpa_produk' => 'Belum ditautkan ke produk');
+	/** Kata yang diabaikan saat mencocokkan nama barang Jubelio dengan Master Produk */
+	const NAME_NOISE  = array('PRIMADERMA');
 
 	/** @param array $f q, status (FILTERS) @return int */
 	public function count(array $f)
@@ -22,16 +26,37 @@ class Pdc_item_model extends MY_Model {
 		return (int) $this->db->query('SELECT COUNT(*) n FROM ('.$this->_items_sql($f).') x')->row('n');
 	}
 
-	/** @return array[] kode_barang, nama_barang, pembeli, terakhir, id, hari, diubah_pada, diubah_oleh — paling banyak pembeli dulu */
+	/**
+	 * @return array[] kode_barang, nama_barang, pembeli, terakhir, id, hari, produk_id, produk, diubah_pada, diubah_oleh, saran (lama
+	 *                 pakai), saran_produk (id produk bernama sama | NULL) — paling banyak pembeli dulu
+	 */
 	public function search(array $f, $offset)
 	{
 		$rows = $this->db->query($this->_items_sql($f).' ORDER BY pembeli DESC, kode_barang LIMIT '.self::PER_PAGE.' OFFSET '
 			.(int) $offset)->result_array();
-		$tips = $this->suggestions(array_column($rows, 'kode_barang'));
-		return array_map(function ($r) use ($tips) {
-			return $r + array('saran' => isset($tips[$r['kode_barang']]) ? $tips[$r['kode_barang']] : NULL);
+		$tips  = $this->suggestions(array_column($rows, 'kode_barang'));
+		$names = array_flip(array_map(array(__CLASS__, 'name_key'), $this->products()));
+		return array_map(function ($r) use ($tips, $names) {
+			$key = self::name_key($r['nama_barang']);
+			return $r + array('saran' => isset($tips[$r['kode_barang']]) ? $tips[$r['kode_barang']] : NULL,
+				'saran_produk' => isset($names[$key]) ? (int) $names[$key] : NULL);
 		}, $rows);
 	}
+
+	/** @return array id => nama — produk jual di Master Produk (pilihan tautan) */
+	public function products()
+	{
+		$rows = $this->db->select('id, nama_produk')->where('jenis', 'Jual')->order_by('nama_produk')->get('products')->result_array();
+		return array_column($rows, 'nama_produk', 'id');
+	}
+
+	/** Nama untuk dicocokkan: huruf besar, tanpa tanda baca & kata NAME_NOISE, spasi tunggal */
+	public static function name_key($name)
+	{
+		$words = preg_split('/[^A-Z0-9.]+/', strtoupper((string) $name), -1, PREG_SPLIT_NO_EMPTY);
+		return implode(' ', array_diff($words, self::NAME_NOISE));
+	}
+
 
 	/** @return array ringkasan: diatur (barang dengan lama pakai), barang (semua kode yang pernah terjual ke pelanggan) */
 	public function summary()
@@ -47,14 +72,18 @@ class Pdc_item_model extends MY_Model {
 			->get('jubelio_order_items')->row('nama_barang');
 	}
 
-	/** @param array $item kode_barang, nama_barang, hari (NULL = tanpa pengingat; baris dipertahankan agar id kunci tugas tetap) */
+	/**
+	 * @param array $item kode_barang, nama_barang, hari (NULL = tanpa pengingat; baris dipertahankan agar id kunci tugas tetap),
+	 *                    produk_id (NULL = belum ditautkan ke Master Produk)
+	 */
 	public function save(array $item, $user_id)
 	{
 		$row = array('kode_barang' => (string) $item['kode_barang'], 'nama_barang' => mb_substr((string) $item['nama_barang'], 0, 255),
-			'hari' => $item['hari'], 'diubah_oleh' => (int) $user_id, 'diubah_pada' => date('Y-m-d H:i:s'));
+			'hari' => $item['hari'], 'produk_id' => $item['produk_id'], 'diubah_oleh' => (int) $user_id,
+			'diubah_pada' => date('Y-m-d H:i:s'));
 		$sql = $this->db->insert_string('pdc_item_durations', $row)
-			.' ON DUPLICATE KEY UPDATE nama_barang = VALUES(nama_barang), hari = VALUES(hari), diubah_oleh = VALUES(diubah_oleh),'
-			.' diubah_pada = VALUES(diubah_pada)';
+			.' ON DUPLICATE KEY UPDATE nama_barang = VALUES(nama_barang), hari = VALUES(hari), produk_id = VALUES(produk_id),'
+			.' diubah_oleh = VALUES(diubah_oleh), diubah_pada = VALUES(diubah_pada)';
 		return $this->db->query($sql);
 	}
 
@@ -94,13 +123,15 @@ class Pdc_item_model extends MY_Model {
 			$like  = $this->db->escape('%'.$this->db->escape_like_str($f['q']).'%');
 			$where = " AND (i.kode_barang LIKE $like OR i.nama_barang LIKE $like)";
 		}
-		$status = array('diatur' => ' HAVING hari IS NOT NULL', 'belum' => ' HAVING hari IS NULL');
+		$status = array('diatur' => ' HAVING hari IS NOT NULL', 'belum' => ' HAVING hari IS NULL',
+			'tanpa_produk' => ' HAVING produk_id IS NULL');
 		return "SELECT i.kode_barang, MAX(i.nama_barang) nama_barang, COUNT(DISTINCT o.customer_id) pembeli, MAX(o.tanggal) terakhir,
-			d.id, d.hari, d.diubah_pada, u.nama_lengkap diubah_oleh
+			d.id, d.hari, d.produk_id, p.nama_produk produk, d.diubah_pada, u.nama_lengkap diubah_oleh
 			FROM jubelio_order_items i JOIN jubelio_orders o ON o.salesorder_id = i.salesorder_id
 			LEFT JOIN pdc_item_durations d ON d.kode_barang = i.kode_barang LEFT JOIN users u ON u.id = d.diubah_oleh
+			LEFT JOIN products p ON p.id = d.produk_id
 			WHERE o.customer_id IS NOT NULL AND i.kode_barang <> ''$where
-			GROUP BY i.kode_barang, d.id, d.hari, d.diubah_pada, u.nama_lengkap"
+			GROUP BY i.kode_barang, d.id, d.hari, d.produk_id, p.nama_produk, d.diubah_pada, u.nama_lengkap"
 			.(isset($status[$f['status']]) ? $status[$f['status']] : '');
 	}
 }

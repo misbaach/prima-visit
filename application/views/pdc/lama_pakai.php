@@ -1,16 +1,17 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Lama pakai barang Primaderma Center (Pdc_template::lama_pakai, migrasi 080 — izin pdc.settings). Variabel: $f (q, status),
- * $rows (Pdc_item_model::search + saran [hari, data] | NULL), $page_no, $pages, $total, $per_page.
+ * Barang Jubelio Primaderma Center (Pdc_template::lama_pakai — izin pdc.settings): lama pakai (migrasi 080) & tautan ke Master
+ * Produk (migrasi 083). Variabel: $f (q, status), $rows (Pdc_item_model::search: + saran [hari, data] | NULL, saran_produk),
+ * $products (id => nama produk jual), $page_no, $pages, $total, $per_page.
  */
 $link = function (array $over) use ($f) { return site_url('pdc/template/lama-pakai').'?'.http_build_query(array_filter($over + $f, 'strlen')); };
 $day  = function ($date) { return $date ? tanggal_indo($date, 'short').' '.date('Y', strtotime($date)) : '—'; };
 ?>
 
-<?= page_header('Lama pakai barang', 'Perkiraan berapa hari satu barang habis dipakai. Pelanggan muncul di Tugas Hari Ini '
-	.Pdc_task_model::DUE_DAYS.' hari sebelum perkiraan habis, sampai barang itu dibeli lagi.') ?>
+<?= page_header('Barang Jubelio', 'Lama pakai: pelanggan muncul di Tugas Hari Ini '.Pdc_task_model::DUE_DAYS
+	.' hari sebelum perkiraan habis, sampai barang itu dibeli lagi. Produk Master: pembelian di kasir PDC & toko retail digabung di Data Customer.') ?>
 
-<nav class="<?= UI_TABS ?> mb-4" aria-label="Status lama pakai" data-item-filters>
+<nav class="<?= UI_TABS ?> mb-4 max-w-full overflow-x-auto" aria-label="Saring barang" data-item-filters>
 	<?php foreach (Pdc_item_model::FILTERS as $kode => $label): $on = $f['status'] === $kode; ?>
 		<a href="<?= $link(array('status' => $kode)) ?>" class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $on ? 'aria-current="true"' : '' ?>
 			data-item-filter="<?= $kode ?: 'semua' ?>"><?= $label ?></a>
@@ -40,11 +41,12 @@ $day  = function ($date) { return $date ? tanggal_indo($date, 'short').' '.date(
 					<th scope="col" class="<?= UI_TH ?>">Terakhir terjual</th>
 					<th scope="col" class="<?= UI_TH ?>">Saran dari data</th>
 					<th scope="col" class="<?= UI_TH ?>">Lama pakai</th>
+					<th scope="col" class="<?= UI_TH ?>">Produk Master</th>
 					<th scope="col" data-card="actions" class="<?= UI_TH ?>"><span class="sr-only">Aksi</span></th>
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-line-100">
-				<?php foreach ($rows as $r): $tip = $r['saran']; $set = $r['hari'] !== NULL; ?>
+				<?php foreach ($rows as $r): $tip = $r['saran']; $set = $r['hari'] !== NULL; $pick = $r['produk_id'] ?: $r['saran_produk']; ?>
 					<tr class="align-top" data-item-row="<?= html_escape($r['kode_barang']) ?>">
 						<td class="<?= UI_TD ?>">
 							<span class="font-medium text-ink-900"><?= html_escape($r['nama_barang']) ?></span>
@@ -62,9 +64,14 @@ $day  = function ($date) { return $date ? tanggal_indo($date, 'short').' '.date(
 							<?php else: ?><span class="text-ink-600">Tanpa pengingat</span><?php endif; ?>
 							<?php if ($r['diubah_pada']): ?><p class="text-xs text-ink-600"><?= html_escape($r['diubah_oleh'] ?: 'Pengguna terhapus') ?> · <?= waktu_lalu($r['diubah_pada']) ?></p><?php endif; ?>
 						</td>
+						<td class="<?= UI_TD ?>" data-item-product="<?= (int) $r['produk_id'] ?>">
+							<?php if ($r['produk_id']): ?><span class="font-medium text-ink-900"><?= html_escape(nama_ringkas($r['produk'])) ?></span>
+							<?php elseif ($r['saran_produk']): ?><span class="text-ink-600">Saran: <?= html_escape(nama_ringkas($products[$r['saran_produk']])) ?></span>
+							<?php else: ?><span class="text-ink-600">Belum ditautkan</span><?php endif; ?>
+						</td>
 						<td class="<?= UI_TD ?> text-right">
-							<button type="button" class="<?= UI_BTN ?>" data-modal-open="#item-modal" data-title="<?= html_escape('Lama pakai · '.$r['nama_barang']) ?>"
-								data-fill="<?= json_attr(array('kode_barang' => $r['kode_barang'], 'hari' => $set ? (int) $r['hari'] : ($tip ? $tip['hari'] : ''))) ?>"
+							<button type="button" class="<?= UI_BTN ?>" data-modal-open="#item-modal" data-title="<?= html_escape($r['nama_barang']) ?>"
+								data-fill="<?= json_attr(array('kode_barang' => $r['kode_barang'], 'hari' => $set ? (int) $r['hari'] : ($tip ? $tip['hari'] : ''), 'produk_id' => $pick ? (string) $pick : '')) ?>"
 								data-item-edit><?= icon('pencil', 'h-4 w-4') ?> Atur</button>
 						</td>
 					</tr>
@@ -90,6 +97,14 @@ $day  = function ($date) { return $date ? tanggal_indo($date, 'short').' '.date(
 				<label for="it-hari" class="<?= UI_LABEL ?>">Lama pakai (hari)</label>
 				<input id="it-hari" name="hari" type="number" min="<?= Pdc_item_model::MIN_DAYS ?>" max="<?= Pdc_item_model::MAX_DAYS ?>" inputmode="numeric" class="<?= UI_INPUT ?>">
 				<p class="<?= UI_HELP ?>"><?= Pdc_item_model::MIN_DAYS ?>–<?= Pdc_item_model::MAX_DAYS ?> hari. Terisi saran bila belum diatur. Kosongkan untuk mematikan pengingat barang ini.</p>
+			</div>
+			<div class="mt-4" data-field>
+				<label for="it-produk" class="<?= UI_LABEL ?>">Sama dengan produk (Master Produk)</label>
+				<select id="it-produk" name="produk_id" class="<?= UI_INPUT ?>">
+					<option value="">— Belum ditautkan —</option>
+					<?php foreach ($products as $id => $nama): ?><option value="<?= (int) $id ?>"><?= html_escape(nama_ringkas($nama)) ?></option><?php endforeach; ?>
+				</select>
+				<p class="<?= UI_HELP ?>">Terisi saran (nama sama) bila belum ditautkan. Pembelian barang ini digabung dengan produk tersebut di Data Customer.</p>
 			</div>
 		</div>
 		<div class="flex justify-end gap-2 border-t border-line-200 px-5 py-4">

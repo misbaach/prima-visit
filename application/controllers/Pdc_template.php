@@ -8,7 +8,8 @@ require_once APPPATH.'libraries/Wa_message.php';
  * Template pesan WhatsApp Primaderma Center (/pdc/template, migrasi 075): Admin & Admin PDC (izin pdc.settings).
  * Template tidak dihapus — dinonaktifkan supaya follow up lama tetap menunjuk ke templatenya. Di halaman yang sama: aturan
  * otomatis "N hari setelah belanja" (migrasi 076) — grup tugas di Tugas Hari Ini dengan template terpilih; juga dinonaktifkan,
- * bukan dihapus. Lama pakai barang Jubelio (migrasi 080, /pdc/template/lama-pakai): dasar tugas "Hampir habis".
+ * bukan dihapus. Barang Jubelio (/pdc/template/lama-pakai): lama pakai (migrasi 080) — dasar tugas "Hampir habis" — dan tautan ke
+ * Master Produk (migrasi 083) — dasar "Produk yang sering dibeli" gabungan retail & PDC di Data Customer.
  *
  * @property Pdc_followup_model $pdc_followup_model
  * @property Pdc_task_model     $pdc_task_model
@@ -70,19 +71,20 @@ class Pdc_template extends MY_Controller {
 		$this->json_ok($id ? 'Aturan diperbarui.' : 'Aturan ditambahkan.', array('reload' => TRUE));
 	}
 
-	/** Daftar barang Jubelio yang pernah dibeli pelanggan + lama pakai & saran; GET q, status (Pdc_item_model::FILTERS) */
+	/** Daftar barang Jubelio yang pernah dibeli pelanggan + lama pakai, tautan produk & saran; GET q, status (Pdc_item_model::FILTERS) */
 	public function lama_pakai()
 	{
 		$f = array('q' => input_str($this->input->get('q')), 'status' => (string) $this->input->get('status'));
 		$f['status'] = isset(Pdc_item_model::FILTERS[$f['status']]) ? $f['status'] : '';
 		$total = $this->pdc_item_model->count($f);
 		$pager = $this->paginate($total, Pdc_item_model::PER_PAGE) + array('total' => $total);
-		$this->render('pdc/lama_pakai', array('f' => $f, 'rows' => $this->pdc_item_model->search($f, $pager['offset'])) + $pager,
-			array('title' => 'Lama pakai barang', 'active' => 'pdc_template',
-				'breadcrumbs' => array('Template WA' => 'pdc/template', 'Lama pakai barang' => NULL)));
+		$data  = array('f' => $f, 'rows' => $this->pdc_item_model->search($f, $pager['offset']),
+			'products' => $this->pdc_item_model->products());
+		$this->render('pdc/lama_pakai', $data + $pager, array('title' => 'Barang Jubelio', 'active' => 'pdc_template',
+			'breadcrumbs' => array('Template WA' => 'pdc/template', 'Barang Jubelio' => NULL)));
 	}
 
-	/** POST kode_barang, hari (kosong = tanpa pengingat) */
+	/** POST kode_barang, hari (kosong = tanpa pengingat), produk_id (kosong = belum ditautkan ke Master Produk) */
 	public function simpan_lama_pakai()
 	{
 		$this->require_post();
@@ -90,11 +92,21 @@ class Pdc_template extends MY_Controller {
 		$nama = $this->pdc_item_model->sold($kode);
 		if ($kode === '' || $nama === NULL) return $this->json_error('Barang tidak ditemukan di transaksi Jubelio.', array(), 404);
 		$range = 'is_natural_no_zero|greater_than_equal_to['.Pdc_item_model::MIN_DAYS.']|less_than_equal_to['.Pdc_item_model::MAX_DAYS.']';
-		if ( ! $this->validate(array('hari' => array('Lama pakai', 'trim|'.$range)))) return;
+		$rules = array('hari' => array('Lama pakai', 'trim|'.$range), 'produk_id' => array('Produk', 'trim|callback__product'));
+		if ( ! $this->validate($rules)) return;
 		$hari = trim((string) $this->input->post('hari'));
-		$item = array('kode_barang' => $kode, 'nama_barang' => $nama, 'hari' => $hari === '' ? NULL : (int) $hari);
+		$item = array('kode_barang' => $kode, 'nama_barang' => $nama, 'hari' => $hari === '' ? NULL : (int) $hari,
+			'produk_id' => (int) $this->input->post('produk_id') ?: NULL);
 		$this->pdc_item_model->save($item, $this->user['id']);
-		$this->json_ok($hari === '' ? 'Pengingat barang ini dimatikan.' : 'Lama pakai disimpan.', array('reload' => TRUE));
+		$this->json_ok('Barang disimpan.', array('reload' => TRUE));
+	}
+
+	/** Produk tautan: kosong boleh; bila diisi harus produk jual di Master Produk */
+	public function _product($id)
+	{
+		if ((string) $id === '' || isset($this->pdc_item_model->products()[(int) $id])) return TRUE;
+		$this->form_validation->set_message('_product', 'Pilih produk dari Master Produk.');
+		return FALSE;
 	}
 
 	public function _active_template($id)
