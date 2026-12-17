@@ -1,13 +1,16 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Kartu Profil pelanggan PDC + lengkapi data (migrasi 077, docs/keputusan/2026-12-16-lengkapi-data-pdc.md): tanggal lahir & gender
- * yang MASIH KOSONG boleh diisi semua peran PDC (dicatat siapa & kapan); mengubah yang terisi tetap Admin di Data Customer.
- * Variabel: $c, $contact, $fills (Pdc_customer_model::fills), $fact & $day (pembantu pelanggan_lihat)
+ * Kartu Profil Data Customer (satu kartu untuk semua peran, keputusan 16 Des 2026): identitas, profil kulit & alamat. Pemegang
+ * pdc.serve ($can_pdc) juga melihat tanda "Data belum lengkap" & form lengkapi data (migrasi 077, docs/keputusan/
+ * 2026-12-16-lengkapi-data-pdc.md): tanggal lahir & gender yang MASIH KOSONG boleh diisi peran PDC (dicatat siapa & kapan);
+ * mengubah yang terisi tetap Admin (Ubah data). Variabel: $c, $can_pdc, PDC: $contact, $fills; $fact & $day (pembantu lihat.php)
  */
-$miss  = Pdc_customer_model::missing($c, $contact);
-$empty = array_keys(array_filter(Pdc_customer_model::FILLABLE, function ($k) use ($c) { return empty($c[$k]); }, ARRAY_FILTER_USE_KEY));
-$label = array_combine(array_keys(Pdc_customer_model::FILLABLE), array('Tanggal lahir', 'Gender'));
+$needs = array_filter(array($c['kebutuhan_kulit'] ? str_replace(',', ', ', $c['kebutuhan_kulit']) : '', $c['kebutuhan_lain'] ? '"'.$c['kebutuhan_lain'].'"' : ''));
+$miss  = $can_pdc ? Pdc_customer_model::missing($c, $contact) : array();
+$empty = $can_pdc ? array_keys(array_filter(Pdc_customer_model::FILLABLE, function ($k) use ($c) { return empty($c[$k]); }, ARRAY_FILTER_USE_KEY)) : array();
+$label = $can_pdc ? array_combine(array_keys(Pdc_customer_model::FILLABLE), array('Tanggal lahir', 'Gender')) : array();
 ?>
+<section id="lengkapi" class="<?= UI_CARD ?> p-5" data-customer-profile data-pdc-profile-identity>
 <div class="flex items-center justify-between gap-2">
 	<h2 class="text-base font-semibold text-ink-900">Profil</h2>
 	<?php if ($miss): ?>
@@ -20,8 +23,9 @@ $label = array_combine(array_keys(Pdc_customer_model::FILLABLE), array('Tanggal 
 	<?= $fact('Gender', html_escape((string) $c['gender'])) ?>
 	<?php if ( ! empty($c['nomor_lain'])): ?><?= $fact('Nomor lain', '<span data-pdc-alias>'.implode(', ', array_map('format_hp', $c['nomor_lain'])).'</span>') ?><?php endif; ?>
 	<?= $fact('Tipe kulit', html_escape((string) $c['tipe_kulit'])) ?>
+	<?= $fact('Kebutuhan terakhir', html_escape(implode(', ', $needs))) ?>
+	<?= $fact('Skincare sebelumnya', html_escape((string) $c['skincare_sebelumnya'])) ?>
 	<?= $fact('Alamat', html_escape(implode(' — ', array_filter(array((string) $c['alamat'], $c['wilayah']))))) ?>
-	<?= $fact('Bergabung', $c['bergabung_pada'] ? $day($c['bergabung_pada']).' · '.html_escape((string) $c['bergabung_via']) : '') ?>
 </dl>
 
 <?php if ($empty): ?>
@@ -63,4 +67,5 @@ $label = array_combine(array_keys(Pdc_customer_model::FILLABLE), array('Tanggal 
 		<?php endforeach; ?>
 	</ul>
 <?php endif; ?>
-<p class="<?= UI_HELP ?> mt-3">Data salah? Tulis di catatan — perbaikan identitas dilakukan Admin di Data Customer.</p>
+<?php if ($can_pdc): ?><p class="<?= UI_HELP ?> mt-3">Data salah? Tulis di catatan — perbaikan identitas dilakukan Admin (Ubah data).</p><?php endif; ?>
+</section>

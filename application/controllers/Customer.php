@@ -2,14 +2,32 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+require_once APPPATH.'libraries/Rfm_segment.php';
+
 /**
  * Data Customer (migrasi 032 & 034): kode customer, asal bergabung, toko yang pernah didatangi, status (Baru / Aktif / Tidak aktif) & riwayat.
  * Buku customer bersama (migrasi 071): semua role (customer.view) — lapangan maupun Primaderma Center — melihat semua customer
  * se-Indonesia, termasuk riwayat retail & PDC; hanya lihat, ubah data hanya Admin (customer.edit). Kunjungan & belanja per unit.
- * @property Customer_model $customer_model
- * @property Master_model   $master_model
+ * Satu Data Customer (keputusan 16 Des 2026, docs/keputusan/2026-12-16-satu-data-customer.md): halaman Pelanggan PDC digabung ke
+ * sini — pemegang pdc.serve mendapat daftar "Pembeli Primaderma Center" (segmen, data kurang, kontak; bawaan bila unit aktif PDC)
+ * dan, di profil, kartu PDC (belanja, status kontak, catatan, lengkapi data) + tab Riwayat belanja & Follow up. Tim lapangan tidak
+ * melihat bagian PDC itu. Aksi PDC (catatan, kontak, lengkapi) tetap di Pdc_pelanggan.
+ *
+ * @property Customer_model     $customer_model
+ * @property Master_model       $master_model
+ * @property Pdc_customer_model $pdc_customer_model
+ * @property Pdc_followup_model $pdc_followup_model
  */
 class Customer extends MY_Controller {
+
+	const PDC_PERM = 'pdc.serve';
+	/** Daftar yang bisa dipilih pemegang pdc.serve (?daftar=) */
+	const LISTS = array('pdc' => 'Pembeli Primaderma Center', 'semua' => 'Semua customer');
+	/** Tab profil; riwayat & followup hanya pdc.serve, analisis bagi yang boleh membuka Analisis Kulit */
+	const TABS = array('ringkasan' => 'Ringkasan', 'riwayat' => 'Riwayat belanja', 'followup' => 'Follow up',
+		'analisis' => 'Analisis Kulit');
+	/** Tab yang hanya untuk pemegang pdc.serve */
+	const PDC_TABS = array('riwayat', 'followup');
 
 	const EXPORT_HEADER = array('Kode', 'Nama', 'No. HP', 'Status', 'Tanggal Bergabung', 'Toko Bergabung', 'Kota Bergabung', 'BA yang Mencatat', 'Lewat',
 		'Kunjungan Retail', 'Belanja Retail (Rp)', 'Kunjungan PDC', 'Belanja PDC (Rp)', 'Terakhir Datang', 'Toko Terakhir',
@@ -24,25 +42,115 @@ class Customer extends MY_Controller {
 
 	public function index()
 	{
+		if ($this->_list() === 'pdc') return $this->_pdc_index();
 		$f      = $this->_filters();
 		$opts   = $this->_options($f);
 		if ( ! isset($opts['stores'][$f['toko']])) $f['toko'] = 0;   // toko di luar kota terpilih diabaikan
 		$total  = $this->customer_model->search_count($f);
 		$paging = $this->paginate($total, Customer_model::PER_PAGE);
 		$rows   = $this->customer_model->search($f + array('offset' => $paging['offset']));
-		$this->render('customer/index', array('rows' => $rows, 'f' => $f, 'total' => $total, 'counts' => $this->customer_model->status_counts($f))
-			+ $paging + $opts, array('title' => 'Data Customer', 'active' => 'customer'));
+		$data = array('rows' => $rows, 'f' => $f, 'total' => $total, 'counts' => $this->customer_model->status_counts($f),
+			'lists' => $this->_list_links());
+		$this->render('customer/index', $data + $paging + $opts, array('title' => 'Data Customer', 'active' => 'customer'));
+	}
+
+	/** Daftar yang dibuka: 'pdc' | 'semua'; tanpa ?daftar= → pembeli PDC bila unit aktif Primaderma Center */
+	protected function _list()
+	{
+		if ( ! $this->can(self::PDC_PERM)) return 'semua';
+		$pick = input_str($this->input->get('daftar'));
+		if (isset(self::LISTS[$pick])) return $pick;
+		return Work_unit::active($this->units(), NULL, $this->user['unit_terakhir']) === Work_unit::PDC ? 'pdc' : 'semua';
+	}
+
+	/** @return array|NULL label => URL pilihan daftar (hanya pemegang pdc.serve) */
+	protected function _list_links()
+	{
+		if ( ! $this->can(self::PDC_PERM)) return NULL;
+		$links = array();
+		foreach (self::LISTS as $key => $label) $links[$key] = array($label, site_url('customer?daftar='.$key));
+		return $links;
+	}
+
+	/** Pembeli kasir Primaderma Center per segmen RFM (dulu /pdc/pelanggan, migrasi 074 & 077) */
+	protected function _pdc_index()
+	{
+		$this->load->model('pdc_customer_model');
+		$m = $this->pdc_customer_model;
+		$f = array('q' => input_str($this->input->get('q')), 'segmen' => input_str($this->input->get('segmen')),
+			'kurang' => $this->input->get('kurang') === '1' ? '1' : '');
+		if ( ! isset(Rfm_segment::SEGMENTS[$f['segmen']])) $f['segmen'] = '';
+		$total  = $m->search_count($f);
+		$paging = $this->paginate($total, Pdc_customer_model::PER_PAGE);
+		$data   = array('f' => $f, 'total' => $total, 'counts' => $m->segment_counts($f['q'], $f['kurang']),
+			'lists' => $this->_list_links(), 'rows' => $m->search($f + array('offset' => $paging['offset'])));
+		$this->render('customer/pdc_list', $data + $paging, array('title' => 'Data Customer', 'active' => 'customer'));
 	}
 
 	public function lihat($id = 0)
 	{
 		$c = $this->customer_model->find($id);
 		if ( ! $c) show_404();
+		$base = $this->_profile_base($c);
+		$tab  = input_str($this->input->get('tab'));
+		$tab  = isset($base['tabs'][$tab]) ? $tab : 'ringkasan';
+		$data = $base + array('tab' => $tab) + $this->_pdc_head($c) + $this->_tab_data($c, $tab);
+		$this->render('customer/lihat', $data, array('title' => $c['nama_customer'], 'active' => 'customer',
+			'breadcrumbs' => array('Data Customer' => 'customer', $c['kode'] => NULL)));
+	}
+
+	/** Data profil untuk semua tab: customer, izin, tab yang tersedia */
+	protected function _profile_base(array $c)
+	{
+		$pdc  = $this->can(self::PDC_PERM);
 		$skin = $this->can('analisis_kulit.view_all') ? 'analisis-kulit' : ($this->can('pdc.linevu') ? 'pdc/analisis-kulit' : NULL);
-		$can  = array('can_analysis' => $skin !== NULL, 'skin_base' => $skin,
-			'can_logbook' => $this->can('logbook.view_all') || $this->can('logbook.view_own'), 'can_pdc' => $this->can('pdc.serve'));
-		$this->render('customer/lihat', array('c' => $c, 'edit' => $this->_edit_data($c)) + $can
-			+ $this->customer_model->overview($c['id']), array('title' => $c['nama_customer'], 'active' => 'customer', 'breadcrumbs' => array('Data Customer' => 'customer', $c['kode'] => NULL)));
+		$hide = array_merge($pdc ? array() : self::PDC_TABS, $skin ? array() : array('analisis'));
+		$tabs = array_diff_key(self::TABS, array_flip($hide));
+		if ($pdc){
+			$this->load->model('customer_merge_model');
+			$c += array('nomor_lain' => $this->customer_merge_model->aliases($c['id']));
+		}
+		return array('c' => $c, 'tabs' => $tabs, 'can_pdc' => $pdc, 'can_merge' => $this->can('pdc.merge'),
+			'can_analysis' => $skin !== NULL, 'skin_base' => $skin, 'can_linevu' => $this->can('pdc.linevu'),
+			'edit' => $this->_edit_data($c), 'can_logbook' => $this->can('logbook.view_all') || $this->can('logbook.view_own'));
+	}
+
+	/** Kepala profil PDC (segmen, status kontak, barang favorit untuk tombol Follow up); kosong bagi tim lapangan */
+	protected function _pdc_head(array $c)
+	{
+		if ( ! $this->can(self::PDC_PERM)) return array();
+		$this->load->model(array('pdc_customer_model', 'pdc_followup_model'));
+		$this->load->helper('pdc');
+		$m = $this->pdc_customer_model;
+		return array('sum' => $m->summary($c['id']), 'contact' => $m->contact($c['id']), 'items' => $m->top_items($c['id']),
+			'fu_templates' => $this->pdc_followup_model->templates(TRUE), 'fu_ba' => Wa_message::panggilan($this->user['nama_lengkap']));
+	}
+
+	/** Isi tab yang dibuka saja (tanpa JS, tab = tautan ?tab=) */
+	protected function _tab_data(array $c, $tab)
+	{
+		if ($tab === 'analisis') return array('analyses' => $this->_analyses($c['id']));
+		if ($tab === 'followup') return array('followups' => $this->pdc_followup_model->for_customer($c['id']));
+		if ($tab === 'riwayat') return $this->_orders($c['id']);
+		$data = $this->customer_model->overview($c['id']);
+		if ( ! $this->can(self::PDC_PERM)) return $data;
+		$m = $this->pdc_customer_model;
+		return $data + array('notes' => $m->notes($c['id']), 'fills' => $m->fills($c['id']), 'user_id' => (int) $this->user['id'],
+			'moderator' => in_array($this->user['role'], Pdc_customer_model::NOTE_MODERATORS, TRUE));
+	}
+
+	protected function _analyses($customer_id)
+	{
+		$this->load->model('pdc_customer_model');
+		return $this->pdc_customer_model->analyses($customer_id);
+	}
+
+	/** Riwayat belanja kasir PDC, per halaman */
+	protected function _orders($customer_id)
+	{
+		$m      = $this->pdc_customer_model;
+		$paging = $this->paginate((int) $m->summary($customer_id)['transaksi'], Pdc_customer_model::ORDERS_PAGE);
+		return array('orders' => $m->orders($customer_id, $paging['offset'])) + $paging;
 	}
 
 	/** Perbaikan data customer oleh Admin (fitur 6): nama, no HP, gender, tanggal lahir, alamat — di form LogBook terkunci */
