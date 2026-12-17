@@ -18,6 +18,10 @@ class Pdc_customer_model extends MY_Model {
 
 	const PER_PAGE    = 20;
 	const ORDERS_PAGE = 20;
+	/** Periode filter tab Riwayat belanja (revisi UI 17 Des 2026): jumlah hari ke belakang => label; '' = semua */
+	const ORDER_PERIODS = array('' => 'Semua waktu', '30' => '30 hari terakhir', '90' => '3 bulan terakhir', '180' => '6 bulan terakhir',
+		'365' => '12 bulan terakhir');
+	const ORDERS_MAX  = 500;   // batas "Tampilkan transaksi lainnya" per halaman
 	const TOP_ITEMS   = 5;
 	const NOTE_MAX    = 500;
 	/** Peran yang boleh menghapus catatan siapa pun (selain penulisnya) */
@@ -93,12 +97,35 @@ class Pdc_customer_model extends MY_Model {
 			'segmen' => $since === NULL ? NULL : Rfm_segment::of((int) $s['hari'], $since)));
 	}
 
-	/** @return array salesorder_no, tanggal, grand_total, items[] — satu halaman transaksi, terbaru dulu */
-	public function orders($customer_id, $offset)
+	/** @param array $f q (nama/kode barang), hari (kunci ORDER_PERIODS) @return int transaksi kasir yang cocok */
+	public function order_count($customer_id, array $f)
 	{
-		$orders = $this->db->select('salesorder_id, salesorder_no, tanggal, grand_total')->where('customer_id', (int) $customer_id)
-			->order_by('tanggal DESC, salesorder_id DESC')->limit(self::ORDERS_PAGE, (int) $offset)->get('jubelio_orders')->result_array();
-		if ( ! $orders) return array();
+		$this->_order_filter($customer_id, $f);
+		return $this->db->count_all_results('jubelio_orders');
+	}
+
+	/** @param array $f lihat order_count @return array salesorder_no, tanggal, grand_total, items[] — $limit terbaru dulu */
+	public function orders($customer_id, array $f, $limit)
+	{
+		$this->_order_filter($customer_id, $f);
+		$orders = $this->db->select('salesorder_id, salesorder_no, tanggal, grand_total')->order_by('tanggal DESC, salesorder_id DESC')
+			->limit((int) $limit)->get('jubelio_orders')->result_array();
+		return $orders ? $this->_with_items($orders) : array();
+	}
+
+	protected function _order_filter($customer_id, array $f)
+	{
+		$this->db->where('customer_id', (int) $customer_id);
+		if ($f['hari'] !== '') $this->db->where('tanggal >=', date('Y-m-d', strtotime('-'.(int) $f['hari'].' days')));
+		if ($f['q'] === '') return;
+		$like = $this->db->escape('%'.$this->db->escape_like_str($f['q']).'%')." ESCAPE '!'";
+		$this->db->where('EXISTS (SELECT 1 FROM jubelio_order_items i WHERE i.salesorder_id = jubelio_orders.salesorder_id'
+			." AND (i.nama_barang LIKE $like OR i.kode_barang LIKE $like))", NULL, FALSE);
+	}
+
+	/** @return array transaksi + items[] (barang per transaksi, urutan input) */
+	protected function _with_items(array $orders)
+	{
 		$items = $this->db->select('salesorder_id, kode_barang, nama_barang, qty, jumlah')->order_by('id')
 			->where_in('salesorder_id', array_column($orders, 'salesorder_id'))->get('jubelio_order_items')->result_array();
 		$by = array();
