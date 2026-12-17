@@ -129,7 +129,7 @@ class Customer extends MY_Controller {
 	/** Isi tab yang dibuka saja (tanpa JS, tab = tautan ?tab=) */
 	protected function _tab_data(array $c, $tab)
 	{
-		if ($tab === 'analisis') return array('analyses' => $this->_analyses($c['id']));
+		if ($tab === 'analisis') return $this->_skin_progress($c['id']);
 		if ($tab === 'followup') return array('followups' => $this->pdc_followup_model->for_customer($c['id']));
 		if ($tab === 'riwayat') return $this->_orders($c['id']);
 		$data = $this->customer_model->overview($c['id']);
@@ -139,10 +139,24 @@ class Customer extends MY_Controller {
 			'moderator' => in_array($this->user['role'], Pdc_customer_model::NOTE_MODERATORS, TRUE));
 	}
 
-	protected function _analyses($customer_id)
+	/**
+	 * Tab Analisis Kulit (keputusan 17 Des 2026): rekap semua skin check, grafik, metrik vs kelompok usia, pembanding dua tanggal.
+	 * GET metrik (Skin_analysis_model::METRICS, bawaan pori-pori), sebelum & sesudah (id pemeriksaan; bawaan pertama & terakhir).
+	 */
+	protected function _skin_progress($customer_id)
 	{
-		$this->load->model('pdc_customer_model');
-		return $this->pdc_customer_model->analyses($customer_id);
+		$this->load->model('skin_analysis_model');
+		$this->load->helper(array('analisis_kulit', 'chart'));
+		$history = $this->skin_analysis_model->history($customer_id, NULL);   // tab hanya untuk yang boleh melihat semua hasil
+		$metric  = input_str($this->input->get('metrik'));
+		$pick    = function ($key, $fallback) use ($history) {
+			$id = (int) $this->input->get($key);
+			return isset($history[$id]) ? $id : $fallback;
+		};
+		$ids     = array_keys($history);
+		return array('history' => $history, 'metric' => isset(Skin_analysis_model::METRICS[$metric]) ? $metric : 'pores',
+			'before' => $pick('sebelum', reset($ids)), 'after' => $pick('sesudah', end($ids)),
+			'groups' => $history ? $this->skin_analysis_model->age_group_averages() : array());
 	}
 
 	/** Riwayat belanja kasir PDC, per halaman */

@@ -188,7 +188,8 @@ class Jubelio_order_model extends MY_Model {
 	 */
 	public function for_customer($customer_id, $limit)
 	{
-		$orders = $this->db->select('salesorder_id, salesorder_no, tanggal, grand_total')->where('customer_id', (int) $customer_id)
+		$orders = $this->db->select('salesorder_id, salesorder_no, store_id, tanggal, grand_total')
+			->where('customer_id', (int) $customer_id)
 			->order_by('tanggal DESC, salesorder_id DESC')->limit((int) $limit)->get('jubelio_orders')->result_array();
 		if ( ! $orders) return array();
 		$items = $this->db->select('salesorder_id, kode_barang, nama_barang, qty')->order_by('id')

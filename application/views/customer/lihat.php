@@ -29,11 +29,16 @@ $dnc  = $can_pdc && $contact['jangan_hubungi_pada'];
 			<?php if ($c['gender']): ?><span><?= html_escape($c['gender']) ?><?= $c['umur'] !== NULL ? ' · '.$c['umur'].' tahun' : '' ?></span><?php endif; ?>
 		</p>
 	</div>
-	<div class="flex shrink-0 flex-wrap items-center gap-2">
+	<!-- Status bertumpuk (keputusan 17 Des 2026): status customer di atas, segmen belanja PDC di bawah -->
+	<div class="flex shrink-0 flex-col items-start gap-1" data-customer-badges>
 		<?= status_badge($c['status']) ?>
 		<?php if ($can_pdc): ?>
 			<span class="contents" data-pdc-profile-segment="<?= (string) $sum['segmen'] ?>" title="Segmen belanja di Primaderma Center">
 				<?= $sum['segmen'] ? status_badge(Rfm_segment::label($sum['segmen'])) : '' ?></span>
+		<?php endif; ?>
+	</div>
+	<div class="flex shrink-0 flex-wrap items-center gap-2">
+		<?php if ($can_pdc): ?>
 			<?php if ($dnc): ?>
 				<span class="inline-flex items-center gap-1 text-sm font-semibold text-brand-pink-800" data-pdc-profile-dnc><?= icon('x-circle', 'h-4 w-4') ?> Jangan dihubungi</span>
 			<?php else: ?>

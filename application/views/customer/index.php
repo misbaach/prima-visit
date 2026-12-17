@@ -11,13 +11,8 @@ $cards = array(
 	'aktif'       => array('Aktif', $counts['aktif'], 'Datang ≤ '.Customer_model::INACTIVE_DAYS.' hari terakhir'),
 	'tidak_aktif' => array('Tidak aktif', $counts['tidak_aktif'], 'Tidak datang > '.Customer_model::INACTIVE_DAYS.' hari'),
 );
-/* Kunjungan & belanja per unit (buku customer bersama, migrasi 071): angka PDC tampil bila customer pernah belanja di PDC */
-$per_unit = function ($retail, $pdc, callable $fmt) {
-	if ((int) $pdc === 0) return '<p class="text-ink-900">'.$fmt($retail).'</p>';
-	$line = function ($unit, $v, $attr) use ($fmt) { return '<p class="whitespace-nowrap text-ink-900"'.$attr.'><span class="text-xs text-ink-600">'.$unit.'</span> '.$fmt($v).'</p>'; };
-	return $line('Retail', $retail, '').$line('PDC', $pdc, ' data-pdc-num');
-};
-$times = function ($n) { return angka($n).'×'; };
+/* Kunjungan & belanja = retail + Primaderma Center jadi satu angka (keputusan 17 Des 2026) */
+$sum = function ($c, $retail, $pdc) { return (int) $c[$retail] + (int) $c[$pdc]; };
 $actions = $can_export ? '<a href="'.site_url('customer/export').'?'.http_build_query($q).'" class="'.UI_BTN.'" title="'.($wilayah ? 'Berisi customer yang bergabung atau pernah datang di wilayah Anda' : 'Semua customer sesuai filter').'" data-export>'
 	.icon('download', 'h-4 w-4').($wilayah ? ' Ekspor (wilayah Anda)' : ' Ekspor Excel').'</a>' : '';
 ?>
@@ -86,8 +81,8 @@ $actions = $can_export ? '<a href="'.site_url('customer/export').'?'.http_build_
 							<p class="text-ink-900"><?= tanggal_indo($c['bergabung_pada'], 'short') ?></p>
 							<p class="text-xs text-ink-600"><?= html_escape(implode(' · ', array_filter(array($c['toko_bergabung'], $c['kota_bergabung'])))) ?: '—' ?></p>
 						</td>
-						<td class="<?= UI_TD ?> text-right tabular" data-customer-visits><?= $per_unit($c['kunjungan'], $c['pdc_kunjungan'], $times) ?></td>
-						<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular" title="<?= rupiah($c['total_belanja']).($c['pdc_belanja'] > 0 ? ' · PDC '.rupiah($c['pdc_belanja']) : '') ?>" data-customer-spend><?= $per_unit($c['total_belanja'], $c['pdc_belanja'], 'rupiah_singkat') ?></td>
+						<td class="<?= UI_TD ?> text-right tabular text-ink-900" data-customer-visits><?= angka($sum($c, 'kunjungan', 'pdc_kunjungan')) ?>×</td>
+						<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-900" data-customer-spend><?= rupiah_singkat($sum($c, 'total_belanja', 'pdc_belanja')) ?></td>
 						<td class="<?= UI_TD ?> min-w-[9rem]">
 							<p class="text-ink-900"><?= $c['terakhir_datang'] ? tanggal_indo($c['terakhir_datang'], 'short') : '—' ?></p>
 							<p class="text-xs text-ink-600"><?= html_escape($c['toko_terakhir'] ?: '—') ?><?php if ($c['n_toko'] > 1): ?> · <span class="font-medium text-ink-700" data-n-toko><?= $c['n_toko'] ?> toko</span><?php endif; ?></p>

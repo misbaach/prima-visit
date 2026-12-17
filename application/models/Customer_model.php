@@ -14,6 +14,7 @@ class Customer_model extends MY_Model {
 	const SKIN_NEEDS = array('Jerawat', 'Bekas jerawat', 'Mencerahkan', 'Kulit kusam', 'Flek hitam', 'Melembapkan',
 		'Minyak berlebih', 'Pori-pori besar', 'Anti-aging', 'Kemerahan / sensitif', 'Perlindungan UV');
 	const HISTORY_SIZE = 5;
+	const TOP_PRODUCTS = 5;
 	const INACTIVE_DAYS = 90;   // status "Tidak aktif" bila tidak datang lebih dari sekian hari
 	const STATUSES = array('baru' => 'Baru', 'aktif' => 'Aktif', 'tidak_aktif' => 'Tidak aktif');
 	const PER_PAGE = 20;
@@ -413,12 +414,12 @@ class Customer_model extends MY_Model {
 		return $area ? Area_model::label($area['kecamatan'], $area['kabupaten'], $area['provinsi']) : '';
 	}
 
-	/** Ringkasan untuk halaman detail: produk favorit, semua toko yang pernah didatangi, riwayat LogBook & belanja POS PDC */
+	/** Ringkasan untuk halaman detail: produk yang sering dibeli, semua toko yang pernah didatangi, riwayat LogBook & belanja POS PDC */
 	public function overview($customer_id)
 	{
 		$this->load->model(array('logbook_model', 'jubelio_order_model'));
 		$id = (int) $customer_id;
-		return array('favorit' => $this->_favorites($id), 'toko' => $this->stores_of($id),
+		return array('produk' => $this->top_products($id), 'toko' => $this->stores_of($id),
 			'riwayat' => $this->logbook_model->for_customer($id, 10), 'pdc' => $this->jubelio_order_model->for_customer($id, 10),
 			'analisis' => $this->db->where('customer_id', $id)->count_all_results('skin_analyses'));
 	}
@@ -527,6 +528,45 @@ class Customer_model extends MY_Model {
 			return array('id' => (int) $f['id'], 'kode' => $f['kode_barang'], 'nama' => nama_ringkas($f['nama_produk']), 'satuan' => $f['satuan'],
 				'qty' => (int) $f['qty'], 'kali' => (int) $f['kali'], 'terakhir' => tanggal_indo($f['terakhir'], 'short'));
 		}, $rows);
+	}
+
+	/**
+	 * Produk yang sering dibeli — retail (LogBook) & kasir PDC (Jubelio) jadi satu daftar (keputusan 17 Des 2026). Barang Jubelio yang
+	 * sudah ditautkan ke Master Produk (migrasi 083) digabung dengan produknya; yang belum tetap baris sendiri (nama Jubelio).
+	 * @return array[] nama, kali (transaksi), terakhir (Y-m-d), sumber (retail | pdc, bisa keduanya) — paling sering dulu, maks. 5
+	 */
+	public function top_products($customer_id)
+	{
+		$all = array();
+		foreach (array_merge($this->_retail_products($customer_id), $this->_pdc_products($customer_id)) as $r){
+			$key = $r['produk_id'] ? 'p'.$r['produk_id'] : 'j'.$r['kode'].'|'.$r['nama'];
+			$old = isset($all[$key]) ? $all[$key] : array('nama' => $r['nama'], 'kali' => 0, 'terakhir' => '', 'sumber' => array());
+			$all[$key] = array('nama' => $old['nama'], 'kali' => $old['kali'] + (int) $r['kali'],
+				'terakhir' => max($old['terakhir'], $r['terakhir']),
+				'sumber' => array_unique(array_merge($old['sumber'], array($r['sumber']))));
+		}
+		usort($all, function ($x, $y) { return array($y['kali'], $y['terakhir']) <=> array($x['kali'], $x['terakhir']); });
+		return array_slice($all, 0, self::TOP_PRODUCTS);
+	}
+
+	protected function _retail_products($customer_id)
+	{
+		$rows = $this->_purchases_of($customer_id)->select("p.id produk_id, '' kode, p.nama_produk nama, COUNT(DISTINCT l.id) kali,
+			MAX(v.tanggal) terakhir, 'retail' sumber", FALSE)->join('visits v', 'v.id = l.visit_id')->group_by('p.id, p.nama_produk')
+			->get()->result_array();
+		return array_map(function ($r) { return array('nama' => nama_ringkas($r['nama'])) + $r; }, $rows);
+	}
+
+	/** Barang kasir PDC; nama = produk Master bila ditautkan */
+	protected function _pdc_products($customer_id)
+	{
+		$rows = $this->db->select("d.produk_id, i.kode_barang kode, COALESCE(MAX(p.nama_produk), MAX(i.nama_barang)) nama,
+			COUNT(DISTINCT o.salesorder_id) kali, DATE(MAX(o.tanggal)) terakhir, 'pdc' sumber", FALSE)
+			->from('jubelio_orders o')->join('jubelio_order_items i', 'i.salesorder_id = o.salesorder_id')
+			->join('pdc_item_durations d', "d.kode_barang = i.kode_barang AND i.kode_barang <> ''", 'left')
+			->join('products p', 'p.id = d.produk_id', 'left')->where('o.customer_id', (int) $customer_id)
+			->group_by("d.produk_id, i.kode_barang, IF(i.kode_barang = '', i.nama_barang, '')", FALSE)->get()->result_array();
+		return array_map(function ($r) { return array('nama' => $r['produk_id'] ? nama_ringkas($r['nama']) : $r['nama']) + $r; }, $rows);
 	}
 
 	protected function _purchases_of($customer_id)
