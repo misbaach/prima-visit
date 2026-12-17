@@ -4,7 +4,7 @@
  * docs/keputusan/2026-12-17-revisi-ui-data-customer.md). Deret angka: Total belanja, Transaksi, Rata-rata, Terakhir datang (retail +
  * PDC jadi satu). Kolom kiri: Catatan (pdc.serve), Produk yang sering dibeli, Toko yang dikunjungi. Kolom kanan: Boleh dihubungi?
  * (pdc.serve), Profil, Asal bergabung.
- * Variabel: $c, $produk, $toko, $riwayat, $pdc (Customer_model::overview), $can_pdc, $can_logbook; PDC: $contact, $notes, $fills,
+ * Variabel: $c, $produk, $toko (Customer_model::overview), $can_pdc, $can_logbook; PDC: $contact, $notes, $fills,
  * $user_id, $moderator. $fact, $day, $ago: pembantu dari lihat.php.
  */
 $total = (int) $c['total_belanja'] + (int) $c['pdc_belanja'];
@@ -28,8 +28,7 @@ $this->load->view('customer/_stat_strip', array('attr' => 'data-customer-total',
 
 		<?php $this->load->view('customer/_favorit', array('produk' => $produk)); ?>
 
-		<?php $this->load->view('customer/_toko', array('c' => $c, 'toko' => $toko, 'riwayat' => $riwayat, 'pdc' => $pdc, 'can_pdc' => $can_pdc,
-			'can_logbook' => $can_logbook, 'day' => $day)); ?>
+		<?php $this->load->view('customer/_toko', array('c' => $c, 'toko' => $toko, 'can_pdc' => $can_pdc, 'can_logbook' => $can_logbook)); ?>
 	</div>
 
 	<div class="space-y-6">

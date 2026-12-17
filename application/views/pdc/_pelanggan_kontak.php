@@ -14,7 +14,7 @@ $ask  = array(
 	<?php foreach (Pdc_customer_model::CONTACT as $key => $label): $on = $now === $key; ?>
 		<button type="button" aria-pressed="<?= $on ? 'true' : 'false' ?>" data-pdc-contact-set="<?= $key ?>"
 			class="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold transition mouse:lg:min-h-10 <?= $on
-				? 'border-ink-900 bg-ink-900 text-white' : 'border-line-500 bg-white text-ink-800 hover:bg-paper' ?>"
+				? 'border-accent bg-accent text-white' : 'border-line-500 bg-white text-ink-800 hover:bg-paper' ?>"
 			<?php if ( ! $on): ?>data-confirm-title="<?= html_escape($ask[$key][0]) ?>" data-confirm="<?= html_escape($ask[$key][1]) ?>" data-confirm-ok="<?= $label ?>"
 				data-confirm-tone="<?= $ask[$key][2] ?>" data-confirm-url="pdc/pelanggan/kontak/<?= (int) $c['id'] ?>" data-confirm-data="<?= json_attr(array('status' => $key)) ?>"<?php endif; ?>>
 			<?= $on ? icon('check', 'h-4 w-4') : '' ?> <?= $label ?></button>

@@ -3,8 +3,8 @@
  * Tab Analisis kulit (Admin & pemegang pdc.linevu; isi keputusan 17 Des 2026, tata letak revisi UI 17 Des 2026 —
  * docs/keputusan/2026-12-17-revisi-ui-data-customer.md): rekap skin check, grafik Usia kulit | Kelembapan, grafik metrik terpilih
  * vs rata-rata kelompok usia (selebar kartu), Bandingkan dua tanggal (foto, skor rata-rata, kondisi Baik/Normal/Buruk dari LineVu).
- * Metrik dipilih di kartu Bandingkan dan berlaku juga untuk grafik metrik.
- * Variabel: $c, $history (Skin_analysis_model::history — terlama dulu), $metric, $before, $after (id), $groups
+ * Grafik metrik & kartu Bandingkan punya pilihan metrik sendiri (grafik / metrik) yang ditukar tanpa memuat ulang (revisi 17 Des 2026).
+ * Variabel: $c, $history (Skin_analysis_model::history — terlama dulu), $metric (Bandingkan), $chart (grafik), $before, $after (id), $groups
  * (Skin_analysis_model::age_group_averages), $can_linevu, $skin_base, $day
  */
 $M      = Skin_analysis_model::METRICS;
@@ -13,7 +13,7 @@ $age_at = function ($a) { return $a['tanggal_lahir'] ? (int) date_diff(date_crea
 $labels = array_map(function ($a) { return date('d/m/y', strtotime($a['tanggal_pemeriksaan'])); }, array_values($history));
 $last   = $history ? end($history) : NULL;
 $first  = $history ? reset($history) : NULL;
-$keep   = array('tab' => 'analisis', 'metrik' => $metric, 'sebelum' => $before, 'sesudah' => $after);
+$keep   = array('tab' => 'analisis', 'metrik' => $metric, 'grafik' => $chart, 'sebelum' => $before, 'sesudah' => $after);
 $hidden = function (array $skip) use ($keep) {
 	$out = '';
 	foreach (array_diff_key($keep, array_flip($skip)) as $k => $v) $out .= '<input type="hidden" name="'.$k.'" value="'.html_escape((string) $v).'">';
@@ -89,40 +89,66 @@ $moist_note = 'Terakhir '.skin_value($last['kelembapan_total'], '%').($move === 
 	</section>
 </div>
 
-<!-- Metrik terpilih vs rata-rata kelompok usia -->
+<!-- Grafik per metrik vs rata-rata kelompok usia: semua metrik dirender, dropdown hanya menukar yang tampil (tanpa memuat ulang,
+     revisi 17 Des 2026); pilihan grafik tidak mengubah kartu Bandingkan (param grafik, bukan metrik) -->
 <?php
-$group = array();
-foreach ($history as $a) {
-	$g = $age_at($a) === NULL ? NULL : intdiv($age_at($a), Skin_analysis_model::AGE_GROUP_YEARS);
-	$group[] = $g !== NULL && isset($groups[$g][$metric]) && $groups[$g][$metric]['n'] >= Skin_analysis_model::AGE_GROUP_MIN ? $groups[$g][$metric]['rata'] : NULL;
-}
-$band   = $real === NULL ? NULL : intdiv($real, Skin_analysis_model::AGE_GROUP_YEARS) * Skin_analysis_model::AGE_GROUP_YEARS;
-$series = array(array('label' => 'Skor pelanggan', 'values' => array_map(function ($a) use ($metric) { return $a['results'][$metric]['rata_rata'] ?? NULL; }, array_values($history)), 'tone' => 'pink'));
-$has_group = (bool) array_filter($group, 'is_numeric');
-if ($has_group) $series[] = array('label' => 'Rata-rata kelompok usia', 'values' => $group, 'tone' => 'ink', 'dash' => TRUE);
-$group_now = $has_group ? end($group) : NULL;
-$metric_note = $has_group ? 'Garis putus: rata-rata usia '.($band !== NULL ? $band.'–'.($band + 9) : 'sekelompok').($group_now !== NULL ? ' ('.angka(round($group_now)).')' : '')
-	: 'Skor rata-rata per tanggal cek.';
+$metric_chart = function ($k) use ($history, $groups, $age_at, $real, $labels, $M) {
+	$group = array();
+	foreach ($history as $a) {
+		$g = $age_at($a) === NULL ? NULL : intdiv($age_at($a), Skin_analysis_model::AGE_GROUP_YEARS);
+		$group[] = $g !== NULL && isset($groups[$g][$k]) && $groups[$g][$k]['n'] >= Skin_analysis_model::AGE_GROUP_MIN ? $groups[$g][$k]['rata'] : NULL;
+	}
+	$series = array(array('label' => 'Skor pelanggan', 'values' => array_map(function ($a) use ($k) { return $a['results'][$k]['rata_rata'] ?? NULL; }, array_values($history)), 'tone' => 'pink'));
+	$has    = (bool) array_filter($group, 'is_numeric');
+	if ($has) $series[] = array('label' => 'Rata-rata kelompok usia', 'values' => $group, 'tone' => 'ink', 'dash' => TRUE);
+	$band = $real === NULL ? NULL : intdiv($real, Skin_analysis_model::AGE_GROUP_YEARS) * Skin_analysis_model::AGE_GROUP_YEARS;
+	$now  = $has ? end($group) : NULL;
+	$note = $has ? 'Garis putus: rata-rata usia '.($band !== NULL ? $band.'–'.($band + 9) : 'sekelompok').($now !== NULL ? ' ('.angka(round($now)).')' : '')
+		: 'Rata-rata kelompok usia muncul setelah ada '.Skin_analysis_model::AGE_GROUP_MIN.' hasil dari customer seusia (tanggal lahir terisi).';
+	return array($note, line_chart($labels, $series, 'Grafik '.$M[$k]['label'].' pelanggan dibanding rata-rata kelompok usia', 960), $has);
+};
+$metric_options = function ($selected) use ($M) {
+	$out = '';
+	foreach ($M as $k => $m) $out .= '<option value="'.$k.'"'.($k === $selected ? ' selected' : '').'>'.html_escape($m['label']).'</option>';
+	return $out;
+};
 ?>
-<section class="<?= UI_CARD ?> mb-6 p-5" aria-labelledby="skin-metric" data-skin-metric="<?= $metric ?>">
-	<?= $card_head('skin-metric', html_escape($short($metric)), $metric_note) ?>
-	<div class="mt-4"><?= line_chart($labels, $series, 'Grafik '.$M[$metric]['label'].' pelanggan dibanding rata-rata kelompok usia', 960) ?></div>
-	<?php if ( ! $has_group): ?><p class="mt-2 text-xs text-ink-600" data-skin-group-empty>Rata-rata kelompok usia muncul setelah ada <?= Skin_analysis_model::AGE_GROUP_MIN ?> hasil dari customer seusia (tanggal lahir terisi).</p><?php endif; ?>
+<section class="<?= UI_CARD ?> mb-6 p-5" aria-labelledby="skin-metric-label" data-skin-metric="<?= $chart ?>" data-skin-scope="grafik">
+	<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+		<?php foreach ($M as $k => $m): list($note, , $has) = $chart_data[$k] = $metric_chart($k); ?>
+			<div data-skin-panel="<?= $k ?>" <?= $k === $chart ? '' : 'hidden' ?>>
+				<h2 class="text-base font-semibold text-ink-900"><?= html_escape($short($k)) ?></h2>
+				<p class="mt-0.5 text-sm text-ink-600"<?= $has ? '' : ' data-skin-group-empty' ?>><?= $note ?></p>
+			</div>
+		<?php endforeach; ?>
+		<div class="shrink-0 sm:w-60">
+			<label id="skin-metric-label" for="skin-chart-metric" class="sr-only">Metrik grafik</label>
+			<select id="skin-chart-metric" class="<?= UI_INPUT ?> !mt-0" data-skin-pick><?= $metric_options($chart) ?></select>
+		</div>
+	</div>
+	<?php foreach ($M as $k => $m): ?>
+		<div class="mt-4" data-skin-panel="<?= $k ?>" <?= $k === $chart ? '' : 'hidden' ?>><?= $chart_data[$k][1] ?></div>
+	<?php endforeach; ?>
 </section>
 
-<!-- Bandingkan dua tanggal -->
+<!-- Bandingkan dua tanggal: ganti tanggal memuat ulang (kembali ke kartu ini), ganti metrik hanya menukar panel (tanpa memuat ulang) -->
 <?php
 $pair  = array('Sebelum' => $history[$before], 'Sesudah' => $history[$after]);
-$score = function ($a) use ($metric) { return isset($a['results'][$metric]['rata_rata']) && is_numeric($a['results'][$metric]['rata_rata']) ? (float) $a['results'][$metric]['rata_rata'] : NULL; };
-$both  = isset($pair['Sebelum']['results'][$metric], $pair['Sesudah']['results'][$metric]) && $before !== $after;
-$verdict = $both ? Skin_analysis_model::verdict($pair['Sebelum']['results'][$metric]['status'], $pair['Sesudah']['results'][$metric]['status'], $M[$metric]['skala']) : NULL;
-$delta = $both && $score($pair['Sebelum']) !== NULL && $score($pair['Sesudah']) !== NULL ? (int) round($score($pair['Sesudah']) - $score($pair['Sebelum'])) : NULL;
-$delta_note = $delta === NULL ? '' : ($delta === 0 ? 'skor sama' : 'skor '.($delta < 0 ? 'turun ' : 'naik ').abs($delta));
+$score = function ($a, $k) { return isset($a['results'][$k]['rata_rata']) && is_numeric($a['results'][$k]['rata_rata']) ? (float) $a['results'][$k]['rata_rata'] : NULL; };
+$compare = function ($k) use ($pair, $before, $after, $score, $M) {
+	$both = isset($pair['Sebelum']['results'][$k], $pair['Sesudah']['results'][$k]) && $before !== $after;
+	if ( ! $both) return array(NULL, '');
+	$verdict = Skin_analysis_model::verdict($pair['Sebelum']['results'][$k]['status'], $pair['Sesudah']['results'][$k]['status'], $M[$k]['skala']);
+	$s0 = $score($pair['Sebelum'], $k); $s1 = $score($pair['Sesudah'], $k);
+	$delta = $s0 === NULL || $s1 === NULL ? NULL : (int) round($s1 - $s0);
+	return array($verdict, $delta === NULL ? '' : ($delta === 0 ? 'skor sama' : 'skor '.($delta < 0 ? 'turun ' : 'naik ').abs($delta)));
+};
 ?>
-<section class="<?= UI_CARD ?> p-5" aria-labelledby="skin-compare" data-skin-compare>
+<section class="<?= UI_CARD ?> scroll-mt-4 p-5" id="skin-compare-card" aria-labelledby="skin-compare" data-skin-compare data-skin-scope="banding">
 	<h2 id="skin-compare" class="text-base font-semibold text-ink-900">Bandingkan dua tanggal</h2>
-	<form method="get" action="<?= site_url('customer/lihat/'.$c['id']) ?>" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-		<?= $hidden(array('sebelum', 'sesudah', 'metrik')) ?>
+	<form method="get" action="<?= site_url('customer/lihat/'.$c['id']) ?>#skin-compare-card" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+		<?= $hidden(array('sebelum', 'sesudah', 'metrik', 'grafik')) ?>
+		<input type="hidden" name="grafik" value="<?= $chart ?>" data-skin-keep="grafik">
 		<?php foreach (array('sebelum' => $before, 'sesudah' => $after) as $name => $sel): ?>
 			<div>
 				<label for="skin-<?= $name ?>" class="<?= UI_LABEL ?>"><?= ucfirst($name) ?></label>
@@ -133,31 +159,34 @@ $delta_note = $delta === NULL ? '' : ($delta === 0 ? 'skor sama' : 'skor '.($del
 		<?php endforeach; ?>
 		<div>
 			<label for="skin-compare-metric" class="<?= UI_LABEL ?>">Metrik</label>
-			<select id="skin-compare-metric" name="metrik" class="<?= UI_INPUT ?>" data-autosubmit>
-				<?php foreach ($M as $k => $m): ?><option value="<?= $k ?>" <?= $k === $metric ? 'selected' : '' ?>><?= html_escape($m['label']) ?></option><?php endforeach; ?>
-			</select>
+			<select id="skin-compare-metric" name="metrik" class="<?= UI_INPUT ?>" data-skin-pick><?= $metric_options($metric) ?></select>
 		</div>
 	</form>
-	<?php if ($verdict): ?>
-		<p class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-600" data-skin-verdict="<?= $verdict ?>"><?= skin_verdict_chip($verdict, $delta_note) ?>
-			<?php if ($M[$metric]['skala'] === 'status'): ?><span>Membaik atau memburuk menurut kondisi Baik/Normal/Buruk dari LineVu.</span><?php endif; ?></p>
-	<?php endif; ?>
-	<div class="mx-auto mt-4 grid max-w-3xl grid-cols-2 gap-3 lg:gap-6">
-		<?php foreach ($pair as $label => $a): $r = $a['results'][$metric] ?? NULL; ?>
-			<figure class="min-w-0" data-skin-side="<?= strtolower($label) ?>">
-				<figcaption class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-					<span class="font-semibold text-ink-900"><?= $day($a['tanggal_pemeriksaan']) ?></span>
-					<?= $r ? skin_status_badge($r['status']) : '' ?>
-					<span class="text-ink-600">Skor <span class="tabular text-ink-900"><?= $r ? skin_value($r['rata_rata']) : '—' ?></span></span>
-				</figcaption>
-				<div class="aspect-[3/4] overflow-hidden rounded-lg bg-line-100">
-					<?php if ($r && $r['foto']): ?>
-						<img src="<?= html_escape(skin_photo_src($r['foto'])) ?>" alt="Foto <?= html_escape($M[$metric]['label'].' '.$label.' '.$day($a['tanggal_pemeriksaan'])) ?>" loading="lazy" decoding="async" class="h-full w-full object-contain">
-					<?php else: ?>
-						<p class="grid h-full place-items-center px-4 text-center text-sm text-ink-500">Foto tidak tersedia</p>
-					<?php endif; ?>
-				</div>
-			</figure>
-		<?php endforeach; ?>
-	</div>
+	<?php foreach ($M as $k => $m): list($verdict, $delta_note) = $compare($k); ?>
+		<div data-skin-panel="<?= $k ?>" <?= $k === $metric ? '' : 'hidden' ?>>
+			<?php if ($verdict): ?>
+				<p class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-600" data-skin-verdict="<?= $verdict ?>"><?= skin_verdict_chip($verdict, $delta_note) ?>
+					<?php if ($m['skala'] === 'status'): ?><span>Membaik atau memburuk menurut kondisi Baik/Normal/Buruk dari LineVu.</span><?php endif; ?></p>
+			<?php endif; ?>
+			<div class="mx-auto mt-4 grid max-w-3xl grid-cols-2 gap-3 lg:gap-6">
+				<?php foreach ($pair as $label => $a): $r = $a['results'][$k] ?? NULL; ?>
+					<figure class="min-w-0" data-skin-side="<?= strtolower($label) ?>">
+						<figcaption class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+							<span class="font-semibold text-ink-900"><?= $day($a['tanggal_pemeriksaan']) ?></span>
+							<?= $r ? skin_status_badge($r['status']) : '' ?>
+							<span class="text-ink-600">Skor <span class="tabular text-ink-900"><?= $r ? skin_value($r['rata_rata']) : '—' ?></span></span>
+						</figcaption>
+						<div class="aspect-[3/4] overflow-hidden rounded-lg bg-line-100">
+							<?php if ($r && $r['foto']): ?>
+								<img src="<?= html_escape(skin_photo_src($r['foto'])) ?>" alt="Foto <?= html_escape($m['label'].' '.$label.' '.$day($a['tanggal_pemeriksaan'])) ?>" loading="lazy" decoding="async" class="h-full w-full object-contain">
+							<?php else: ?>
+								<p class="grid h-full place-items-center px-4 text-center text-sm text-ink-500">Foto tidak tersedia</p>
+							<?php endif; ?>
+						</div>
+					</figure>
+				<?php endforeach; ?>
+			</div>
+		</div>
+	<?php endforeach; ?>
 </section>
+<?= page_script('customer-analisis') ?>
