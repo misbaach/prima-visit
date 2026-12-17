@@ -16,9 +16,9 @@ Aksi: **Kembali**, **Follow up** (utama), **Ubah data**, dan menu **⋯** berisi
 *Riwayat LogBook* (izin LogBook). Tab bergaya garis bawah: Ringkasan · Riwayat belanja (N) · Follow up · Analisis kulit.
 
 **Ringkasan**: deret angka Total belanja · Transaksi · Rata-rata · Terakhir datang (retail + PDC). Kolom kiri: Catatan (PDC),
-Produk yang sering dibeli ("N kali · tanggal", nama tanpa awalan PRIMADERMA), **Toko yang dikunjungi** (baris ringkas
-"N kali · Rp total", semua tertutup — diketuk untuk melihat kunjungan; tautan *Lihat semua transaksi*). Kolom kanan:
-**Boleh dihubungi?** (Setuju | Tidak, pilihan aktif berwarna gelap, "Diubah … oleh …"), Profil (gender & umur pindah ke kepala;
+Produk yang sering dibeli ("N kali · tanggal", nama tanpa awalan PRIMADERMA), **Toko yang dikunjungi** (cukup nama toko &
+"N kali · Rp total" — tanpa daftar kunjungan/foto; tautan *Lihat semua transaksi* & *Semua di Riwayat LogBook*). Kolom kanan:
+**Boleh dihubungi?** (Setuju | Tidak, pilihan aktif berwarna merah aksen, "Diubah … oleh …"), Profil (gender & umur pindah ke kepala;
 kolom kosong ditulis "Belum diisi"), Asal bergabung.
 
 **Riwayat belanja** (PDC): deret angka Total belanja · Transaksi · Rata-rata di kasir PDC, filter **Cari produk** (nama/kode
@@ -26,9 +26,14 @@ barang) & **Periode** (semua waktu, 30 hari, 3/6/12 bulan), transaksi dikelompok
 diketuk → pukul, nota, barang), tombol **Tampilkan N transaksi lainnya** (+20 per ketuk, maks. 500) menggantikan nomor halaman.
 
 **Analisis kulit**: kartu ringkas + Impor LineVu, Rekap skin check (kelembapan total saja — T/U di tooltip; *Perlu perhatian*
-berupa chip), grafik **Usia kulit** | **Kelembapan** berdampingan dengan kalimat perubahan, grafik metrik terpilih selebar kartu
-("Garis putus: rata-rata usia 20–29 (n)"), **Bandingkan dua tanggal** (Sebelum, Sesudah, Metrik — metrik juga mengganti grafik;
-chip "Membaik, skor turun 3"; foto dengan kondisi & skor).
+berupa chip), grafik **Usia kulit** | **Kelembapan** berdampingan dengan kalimat perubahan, grafik metrik selebar kartu dengan
+**dropdown metrik sendiri** ("Garis putus: rata-rata usia 20–29 (n)"), **Bandingkan dua tanggal** (Sebelum, Sesudah, Metrik;
+chip "Membaik, skor turun 3"; foto dengan kondisi & skor). Mengganti metrik — di grafik maupun di Bandingkan — **tidak memuat
+ulang** halaman dan tidak mengubah kartu lainnya (`?grafik=` & `?metrik=` terpisah); mengganti tanggal banding memuat ulang dan
+kembali ke kartu Bandingkan.
+
+Revisi pengguna setelah commit pertama (17 Des 2026): Toko yang dikunjungi tanpa rincian kunjungan, tombol Setuju merah aksen,
+grafik metrik bisa dipilih sendiri tanpa memuat ulang.
 
 ## Catatan
 
