@@ -414,13 +414,11 @@ class Customer_model extends MY_Model {
 		return $area ? Area_model::label($area['kecamatan'], $area['kabupaten'], $area['provinsi']) : '';
 	}
 
-	/** Ringkasan untuk halaman detail: produk yang sering dibeli, semua toko yang pernah didatangi, riwayat LogBook & belanja POS PDC */
+	/** Ringkasan untuk halaman detail: produk yang sering dibeli & semua toko yang pernah didatangi (revisi UI 17 Des 2026) */
 	public function overview($customer_id)
 	{
-		$this->load->model(array('logbook_model', 'jubelio_order_model'));
 		$id = (int) $customer_id;
 		return array('produk' => $this->top_products($id), 'toko' => $this->stores_of($id),
-			'riwayat' => $this->logbook_model->for_customer($id, 10), 'pdc' => $this->jubelio_order_model->for_customer($id, 10),
 			'analisis' => $this->db->where('customer_id', $id)->count_all_results('skin_analyses'));
 	}
 

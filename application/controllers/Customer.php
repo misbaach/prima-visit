@@ -141,20 +141,24 @@ class Customer extends MY_Controller {
 
 	/**
 	 * Tab Analisis Kulit (keputusan 17 Des 2026): rekap semua skin check, grafik, metrik vs kelompok usia, pembanding dua tanggal.
-	 * GET metrik (Skin_analysis_model::METRICS, bawaan pori-pori), sebelum & sesudah (id pemeriksaan; bawaan pertama & terakhir).
+	 * GET metrik (kartu Bandingkan) & grafik (grafik metrik) — Skin_analysis_model::METRICS, bawaan pori-pori; keduanya juga ditukar
+	 * di browser tanpa memuat ulang. sebelum & sesudah (id pemeriksaan; bawaan pertama & terakhir).
 	 */
 	protected function _skin_progress($customer_id)
 	{
 		$this->load->model('skin_analysis_model');
 		$this->load->helper(array('analisis_kulit', 'chart'));
 		$history = $this->skin_analysis_model->history($customer_id, NULL);   // tab hanya untuk yang boleh melihat semua hasil
-		$metric  = input_str($this->input->get('metrik'));
+		$metric  = function ($key) {
+			$m = input_str($this->input->get($key));
+			return isset(Skin_analysis_model::METRICS[$m]) ? $m : 'pores';
+		};
 		$pick    = function ($key, $fallback) use ($history) {
 			$id = (int) $this->input->get($key);
 			return isset($history[$id]) ? $id : $fallback;
 		};
 		$ids     = array_keys($history);
-		return array('history' => $history, 'metric' => isset(Skin_analysis_model::METRICS[$metric]) ? $metric : 'pores',
+		return array('history' => $history, 'metric' => $metric('metrik'), 'chart' => $metric('grafik'),
 			'before' => $pick('sebelum', reset($ids)), 'after' => $pick('sesudah', end($ids)),
 			'groups' => $history ? $this->skin_analysis_model->age_group_averages() : array());
 	}
