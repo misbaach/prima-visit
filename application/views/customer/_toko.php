@@ -1,8 +1,11 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Toko & kunjungan — satu kartu (keputusan 17 Des 2026): semua toko yang pernah didatangi (retail & PDC), kunjungan terbanyak di
- * atas; ketuk satu toko untuk melihat kunjungan terakhirnya (LogBook retail / transaksi kasir PDC, dari 10 terbaru masing-masing).
- * Variabel: $c, $toko (Customer_model::stores_of), $riwayat (LogBook), $pdc (Jubelio_order_model::for_customer), $can_logbook, $day
+ * Toko yang dikunjungi — satu kartu (keputusan 17 Des 2026; tata letak revisi UI 17 Des 2026): semua toko yang pernah didatangi
+ * (retail & PDC), kunjungan terbanyak di atas, baris ringkas "N kali · Rp total"; ketuk satu toko untuk melihat kunjungan terakhirnya
+ * (LogBook retail / transaksi kasir PDC, dari 10 terbaru masing-masing). Tautan bawah: Lihat semua transaksi (tab Riwayat belanja,
+ * pdc.serve) & Riwayat LogBook (izin LogBook).
+ * Variabel: $c, $toko (Customer_model::stores_of), $riwayat (LogBook), $pdc (Jubelio_order_model::for_customer), $can_pdc,
+ * $can_logbook, $day
  */
 $tags = function (array $t, $i) use ($c, $toko) {
 	$out = (int) $t['store_id'] === (int) $c['bergabung_store_id'] ? ' <span class="rounded bg-brand-mint-50 px-1.5 py-0.5 font-medium text-brand-mint-800">Tempat bergabung</span>' : '';
@@ -10,23 +13,18 @@ $tags = function (array $t, $i) use ($c, $toko) {
 };
 $chip = function ($text, $title = '') { return '<span class="rounded bg-line-100 px-1.5 py-0.5 text-sm text-ink-700" title="'.html_escape($title).'">'.$text.'</span>'; };
 ?>
-<section class="<?= UI_CARD ?> lg:col-span-2" aria-labelledby="toko-title" data-customer-stores>
-	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
-		<h2 id="toko-title" class="text-base font-semibold text-ink-900">Toko & kunjungan</h2>
-		<?php if ($can_logbook && $riwayat): ?>
-			<a href="<?= site_url('logbook').'?'.http_build_query(array('q' => $c['no_hp'], 'dari' => $c['bergabung_pada'])) ?>" class="<?= UI_LINK ?>">Semua di Riwayat LogBook</a>
-		<?php endif; ?>
-	</div>
+<section class="<?= UI_CARD ?> p-5" aria-labelledby="toko-title" data-customer-stores>
+	<h2 id="toko-title" class="text-base font-semibold text-ink-900">Toko yang dikunjungi</h2>
 	<?php if ( ! $toko): ?>
-		<p class="px-5 py-6 text-sm text-ink-600">Belum ada kunjungan ke toko.</p>
+		<p class="mt-2 text-sm text-ink-600">Belum ada kunjungan ke toko.</p>
 	<?php else: ?>
-	<ul class="divide-y divide-line-100">
+	<ul class="-mx-5 mt-3 divide-y divide-line-100 border-y border-line-100">
 		<?php foreach ($toko as $i => $t):
 			$sid    = (int) $t['store_id'];
 			$visits = array_filter($riwayat, function ($lb) use ($sid) { return (int) $lb['store_id'] === $sid; });
 			$orders = array_filter($pdc, function ($o) use ($sid) { return (int) $o['store_id'] === $sid; }); ?>
 			<li data-store-item="<?= $sid ?>">
-				<details class="group" <?= $i === 0 ? 'open' : '' ?>>
+				<details class="group">
 					<summary class="flex min-h-11 cursor-pointer list-none items-start justify-between gap-3 px-5 py-3 hover:bg-paper [&::-webkit-details-marker]:hidden">
 						<span class="flex min-w-0 items-start gap-2">
 							<span class="mt-0.5 text-ink-500 transition group-open:rotate-90"><?= icon('chevron-right', 'h-4 w-4') ?></span>
@@ -36,7 +34,7 @@ $chip = function ($text, $title = '') { return '<span class="rounded bg-line-100
 							</span>
 						</span>
 						<span class="shrink-0 text-right text-sm">
-							<span class="block font-medium tabular text-ink-900"><?= angka($t['kunjungan']) ?>× · <?= rupiah($t['total_belanja']) ?></span>
+							<span class="block tabular text-ink-900"><?= angka($t['kunjungan']) ?> kali · <?= rupiah($t['total_belanja']) ?></span>
 							<span class="block text-xs tabular text-ink-600"><?= tanggal_indo($t['pertama_datang'], 'short') ?> – <?= tanggal_indo($t['terakhir_datang'], 'short') ?></span>
 						</span>
 					</summary>
@@ -79,5 +77,12 @@ $chip = function ($text, $title = '') { return '<span class="rounded bg-line-100
 			</li>
 		<?php endforeach; ?>
 	</ul>
+	<?php endif; ?>
+	<?php $all = $can_pdc && $pdc; $lb = $can_logbook && $riwayat; ?>
+	<?php if ($all || $lb): ?>
+		<p class="mt-3 flex flex-wrap gap-x-5">
+			<?php if ($all): ?><a href="<?= site_url('customer/lihat/'.$c['id'].'?tab=riwayat') ?>" class="<?= UI_LINK ?> underline underline-offset-2" data-customer-all-orders>Lihat semua transaksi</a><?php endif; ?>
+			<?php if ($lb): ?><a href="<?= site_url('logbook').'?'.http_build_query(array('q' => $c['no_hp'], 'dari' => $c['bergabung_pada'])) ?>" class="<?= UI_LINK ?> underline underline-offset-2">Semua di Riwayat LogBook</a><?php endif; ?>
+		</p>
 	<?php endif; ?>
 </section>
