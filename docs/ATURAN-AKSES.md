@@ -65,12 +65,12 @@ bila dibuka lewat alamat langsung.
 | **Analisis Kulit** (`/pdc/analisis-kulit`: impor laporan LineVu ke toko PDC; lihat & bandingkan semua hasil seorang customer; identitas customer lama tidak ditimpa; izin `pdc.linevu`) | Impor · lihat | Impor · lihat | Impor · lihat | Impor · lihat |
 | Hapus hasil Analisis Kulit PDC (beserta fotonya; izin `pdc.linevu_delete`) | — | — | Ya | Ya |
 | Catatan pelanggan PDC (tidak terlihat tim retail) | Tulis · hapus miliknya | Tulis · hapus miliknya | Tulis · hapus semua | Tulis · hapus semua |
-| Persetujuan WhatsApp & tanda *jangan dihubungi* (waktu & akun dicatat) | Ubah | Ubah | Ubah | Ubah |
+| Status kontak: dua tombol *Setuju* (boleh di-WA) / *Tidak* (= jangan dihubungi) — waktu & akun dicatat (17 Des 2026) | Ubah | Ubah | Ubah | Ubah |
 | Lengkapi data pelanggan: tanggal lahir & gender yang **masih kosong** (siapa & kapan dicatat; yang terisi → Admin di Data Customer) | Isi | Isi | Isi | Isi |
 | **Tugas Hari Ini** (`/pdc/tugas`: follow up jatuh tempo, ulang tahun, pelanggan baru, lengkapi data, hampir habis per barang, perlu perhatian; *Tester perlu tindakan*) — satu daftar tim | Lihat · lewati | Lihat · lewati | Lihat · lewati | Lihat · lewati |
 | **Follow up WhatsApp** (`/pdc/follow-up`: buat, buka WhatsApp, ubah status / batal — siapa & kapan dicatat) | Ubah (semua follow up tim) | Ubah (semua follow up tim) | Ubah (semua follow up tim) | Ubah (semua follow up tim) |
 | **Template WA** (`/pdc/template`: template & aturan otomatis "N hari setelah belanja" — tambah, ubah, nonaktifkan; izin `pdc.settings`) | — (hanya memakai) | — (hanya memakai) | Ubah | Ubah |
-| Lama pakai barang (`/pdc/template/lama-pakai`: lama pakai per barang Jubelio + saran dari data, dasar tugas *Hampir habis* — siapa & kapan dicatat; izin `pdc.settings`) | — | — | Ubah | Ubah |
+| **Barang Jubelio** (`/pdc/template/lama-pakai`: lama pakai per barang + saran, dasar tugas *Hampir habis*; tautan ke Master Produk, dasar *Produk yang sering dibeli* gabungan di Data Customer, migrasi 083 — siapa & kapan dicatat; izin `pdc.settings`) | — | — | Ubah | Ubah |
 | **Pembeli tanpa nomor** (`/pdc/tanpa-nomor`: kaitkan ke pelanggan, buat pelanggan baru, tandai pembeli umum — siapa & kapan dicatat) | Ubah | Ubah | Ubah | Ubah |
 | Batalkan kaitan pembeli tanpa nomor | — | — | Ya | Ya |
 | **Tester** (`/pdc/tester`: pajang per barang Jubelio, cek kondisi & exp, tarik dengan alasan, riwayat — siapa & kapan dicatat; izin `pdc.tester`) | Ubah | Ubah | Ubah | Ubah |
