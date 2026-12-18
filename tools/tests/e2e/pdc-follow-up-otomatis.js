@@ -19,7 +19,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     return p;
   }
   const text = async (p, sel) => (await p.locator(sel).first().innerText()).replace(/\s+/g, ' ').trim();
-  const confirm = async (p, sel) => { await p.click(sel); await Promise.all([p.waitForNavigation(), p.click('[data-confirm-accept]')]); };
+  // Lewati tanpa memuat ulang (revisi UI 17 Des 2026): baris dilepas dari tabel
+  const skip = async (p, sel) => { await p.click(sel); await p.waitForSelector(sel, { state: 'detached' }); };
   const clickReload = async (p, sel) => Promise.all([p.waitForNavigation(), p.click(sel)]);
   const fu = where => sql(`SELECT id FROM pdc_followups WHERE ${where} ORDER BY id DESC LIMIT 1`);
 
@@ -75,7 +76,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     'Follow up tersimpan dengan sumber aturan, aturan_id, kunci & template');
   ok(!(await ids(RG)).includes(G), 'G hilang dari grup aturan setelah dibuatkan follow up');
 
-  await confirm(ba, `[data-task="${RG}"][data-task-customer="${J}"] [data-task-skip]`);
+  await skip(ba, `[data-task="${RG}"][data-task-customer="${J}"] [data-task-skip]`);
   ok(!(await ids(RG)).includes(J) && sql(`SELECT COUNT(*) FROM pdc_task_skips WHERE customer_id = ${J} AND jenis = 'aturan' AND aturan_id = ${R1} AND kunci = '${env.today(-16)}'`) === '1',
     'Lewati J: tercatat per aturan & tanggal belanja terakhir');
   let r = await env.api(ba, 'pdc/follow-up/simpan', { customer_id: H, sumber: 'aturan', aturan_id: 99999, kunci: env.today(-10), template_id: '',

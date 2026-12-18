@@ -62,7 +62,7 @@ const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 864000
   const ids = g => ba.$$eval(`[data-task="${g}"]`, ls => ls.map(l => l.dataset.taskCustomer));
   ok((await ids('lengkapi')).includes(F) && !(await ids('lengkapi')).includes(X), 'Tugas "Lengkapi data": F (belanja 2 hari lalu) ada, X (10 hari) tidak');
   const row = `[data-task="lengkapi"][data-task-customer="${F}"]`;
-  ok(/belum ada tanggal lahir, gender, persetujuan WhatsApp/.test(await ba.textContent(row))
+  ok(/Tanggal lahir\s*Gender\s*Izin WA/.test(await ba.textContent(`${row} [data-task-status]`))
     && (await ba.getAttribute(`${row} [data-task-fill]`, 'href')).endsWith(`/customer/lihat/${F}#lengkapi`)
     && await ba.locator(`${row} [data-fu-open]`).count() === 0,
     'Baris tugas menyebut data yang kurang & tombol "Lengkapi" ke profil (bukan modal follow up)');

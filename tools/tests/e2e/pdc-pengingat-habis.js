@@ -20,7 +20,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   }
   const status = async (p, url) => (await p.request.get(B + url)).status();
   const text = async (p, sel) => (await p.locator(sel).first().innerText()).replace(/\s+/g, ' ').trim();
-  const confirm = async (p, sel) => { await p.click(sel); await Promise.all([p.waitForNavigation(), p.click('[data-confirm-accept]')]); };
+  // Lewati tanpa memuat ulang (revisi UI 17 Des 2026): baris dilepas dari tabel
+  const skip = async (p, sel) => { await p.click(sel); await p.waitForSelector(sel, { state: 'detached' }); };
   const clickReload = async (p, sel) => Promise.all([p.waitForNavigation(), p.click(sel)]);
 
   // ---------------------------------------------------------------- migrasi 080
@@ -99,7 +100,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const KP = `${DUR}:${env.today(-40)}`, KQ = `${DUR}:${env.today(-60)}`;
   ok((await rows()).join() === `${P}@${KP},${Q}@${KQ}`,
     'Hampir habis: P (habis 5 hari lagi) lalu Q (lewat 15 hari); R (TONER habis 10 hari lagi) & S (jangan dihubungi) tidak — ' + (await rows()).join());
-  ok(/SERUM HABIS UJI · dibeli .* · perkiraan habis 5 hari lagi/.test(await text(ba, `[data-task="habis"][data-task-customer="${P}"]`)),
+  ok(/SERUM HABIS UJI · dibeli .* 5 hari lagi/.test(await text(ba, `[data-task="habis"][data-task-customer="${P}"]`)),
     'Baris tugas: nama barang, tanggal beli, perkiraan habis');
   await ba.click(`[data-task="habis"][data-task-customer="${P}"] [data-fu-open]`);
   await ba.waitForSelector('#followup-modal:not(.hidden)');
@@ -110,7 +111,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await clickReload(ba, '[data-fu-form] button[type=submit]');
   ok(sql(`SELECT CONCAT(sumber, '|', kunci, '|', template_id) FROM pdc_followups WHERE customer_id = ${P} ORDER BY id DESC LIMIT 1`) === `habis|${KP}|${THABIS}`
     && !(await rows()).some(x => x.startsWith(P + '@')), 'Follow up tersimpan (sumber habis, kunci) dan P hilang dari Hampir habis');
-  await confirm(ba, `[data-task="habis"][data-task-customer="${Q}"] [data-task-skip]`);
+  await skip(ba, `[data-task="habis"][data-task-customer="${Q}"] [data-task-skip]`);
   ok((await rows()).length === 0 && sql(`SELECT COUNT(*) FROM pdc_task_skips WHERE customer_id = ${Q} AND jenis = 'habis' AND kunci = '${KQ}'`) === '1',
     'Lewati Q: tercatat per barang & tanggal beli');
 

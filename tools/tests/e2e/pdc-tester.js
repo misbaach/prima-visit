@@ -102,7 +102,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- Tugas Hari Ini
   await ba.goto(B + '/pdc/tugas');
-  ok(await ba.locator('[data-task="tester"]').count() === 3 && /\(3\)/.test(await text(ba, '[data-task-section="tester"] h2'))
+  ok(await ba.locator('[data-task="tester"]').count() === 3 && await text(ba, '[data-task-tile="tester"] [data-task-total]') === '3'
     && /Exp 10 hari lagi/.test(await text(ba, `[data-task-tester="${T2}"]`)),
     'Tugas Hari Ini: bagian "Tester perlu tindakan" (3) dengan alasannya');
 

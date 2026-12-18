@@ -21,6 +21,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const status = async (p, url) => (await p.request.get(B + url)).status();
   const text = async (p, sel) => (await p.locator(sel).first().innerText()).replace(/\s+/g, ' ').trim();
   const confirm = async (p, sel) => { await p.click(sel); await Promise.all([p.waitForNavigation(), p.click('[data-confirm-accept]')]); };
+  // Lewati tanpa memuat ulang (revisi UI 17 Des 2026): baris dilepas dari tabel
+  const skip = async (p, sel) => { await p.click(sel); await p.waitForSelector(sel, { state: 'detached' }); };
   const clickReload = async (p, sel) => Promise.all([p.waitForNavigation(), p.click(sel)]);
   const fu = where => sql(`SELECT id FROM pdc_followups WHERE ${where} ORDER BY id DESC LIMIT 1`);
 
@@ -71,7 +73,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ba.goto(B + '/pdc/tugas')
   const ids = type => ba.$$eval(`[data-task="${type}"]`, ls => ls.map(l => l.dataset.taskCustomer));
   ok((await ids('ulang_tahun')).join() === C, 'Ulang tahun 7 hari: hanya C (F bukan pembeli PDC)');
-  ok(/\(3 hari lagi\) · 30 tahun/.test(await text(ba, `[data-task="ulang_tahun"][data-task-customer="${C}"]`)), 'Ulang tahun: "3 hari lagi · 30 tahun"');
+  ok(/3 hari lagi · 30 tahun/.test(await text(ba, `[data-task="ulang_tahun"][data-task-customer="${C}"]`)), 'Ulang tahun: "3 hari lagi · 30 tahun"');
   ok((await ids('baru')).join() === Bc, 'Sapa pelanggan baru: B (belanja pertama 2 hari lalu)');
   ok((await ids('perhatian')).join() === [A, E].join(), 'Perlu perhatian: A (70 hari) lalu E (90 hari); D jangan dihubungi tidak muncul');
   ok(await ba.locator('[data-task-section="follow_up"]').count() === 0, 'Belum ada follow up jatuh tempo');
@@ -102,9 +104,16 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(/1/.test(await text(ba, 'nav a[href$="/pdc/tugas"]')), 'Badge menu Tugas Hari Ini = 1');
 
   // lewati E
-  await confirm(ba, `[data-task-customer="${E}"] [data-task-skip]`);
-  ok(!(await ids('perhatian')).includes(E) && sql(`SELECT COUNT(*) FROM pdc_task_skips WHERE customer_id = ${E} AND jenis = 'perhatian' AND kunci = '${env.today(-90)}'`) === '1',
-    'Lewati: E hilang dari Perlu perhatian (dicatat per tanggal belanja terakhir)');
+  const skipsE = () => sql(`SELECT COUNT(*) FROM pdc_task_skips WHERE customer_id = ${E} AND jenis = 'perhatian' AND kunci = '${env.today(-90)}'`);
+  await skip(ba, `[data-task-customer="${E}"] [data-task-skip]`);
+  ok(!(await ids('perhatian')).includes(E) && skipsE() === '1' && /^Tugas dilewati\.\s*Urungkan$/.test(await text(ba, '[data-toast-body]')),
+    'Lewati: E hilang dari Perlu diajak kembali tanpa memuat ulang (dicatat per tanggal belanja terakhir), toast "Urungkan"');
+  await ba.click('[data-toast-body] button');
+  await ba.waitForSelector(`[data-task-customer="${E}"]`);
+  ok((await ids('perhatian')).includes(E) && skipsE() === '0', 'Urungkan: E kembali ke daftar, catatan lewati dihapus');
+  ok(!(await env.api(ba, 'pdc/tugas/urungkan', { customer_id: E, jenis: 'perhatian', kunci: env.today(-90) })).ok, 'Urungkan tanpa lewati ditolak');
+  await skip(ba, `[data-task-customer="${E}"] [data-task-skip]`);
+  ok(skipsE() === '1', 'Lewati lagi: tercatat');
   let r = await env.api(ba, 'pdc/tugas/lewati', { customer_id: E, jenis: 'perhatian', kunci: env.today(-90) });
   ok(!r.ok, 'Lewati tugas yang sudah tidak tampil ditolak');
 
