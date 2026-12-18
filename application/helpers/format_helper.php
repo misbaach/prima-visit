@@ -41,6 +41,18 @@ if ( ! function_exists('tanggal_indo')){
 	}
 }
 
+if ( ! function_exists('rentang_tanggal')){
+	/** Rentang tanggal ringkas (Y-m-d): "1–17 Des 2026", "1 Okt – 17 Des 2026", "1 Des 2025 – 17 Des 2026", satu hari "17 Des 2026" */
+	function rentang_tanggal($dari, $sampai)
+	{
+		$end = tanggal_indo($sampai, 'short').' '.substr($sampai, 0, 4);
+		if ($dari === $sampai) return $end;
+		if (substr($dari, 0, 7) === substr($sampai, 0, 7)) return date('j', strtotime($dari)).'–'.$end;
+		$year = substr($dari, 0, 4) !== substr($sampai, 0, 4) ? ' '.substr($dari, 0, 4) : '';
+		return tanggal_indo($dari, 'short').$year.' – '.$end;
+	}
+}
+
 if ( ! function_exists('waktu_lalu')){
 	/** Waktu relatif ringkas untuk notifikasi: "baru saja", "5 menit lalu", "3 jam lalu", "kemarin 14.20", "12 Nov 09.15" (beda tahun: "12 Nov 2025 09.15") */
 	function waktu_lalu($datetime, $now = NULL)

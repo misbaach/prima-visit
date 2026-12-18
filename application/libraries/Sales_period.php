@@ -75,4 +75,50 @@ class Sales_period {
 		$grain = self::days($dari, $sampai) <= self::DAILY_MAX ? 'hari' : 'bulan';
 		return compact('kode', 'dari', 'sampai', 'prev_dari', 'prev_sampai', 'grain');
 	}
+
+	/**
+	 * Kalimat ringkas perubahan omzet dibanding periode sebelumnya, diurai jadi jumlah transaksi × rata-rata belanja:
+	 * "Omzet turun 10% terutama karena rata-rata belanja turun 13%. Jumlah transaksi masih naik 3%."
+	 * @param array $now  omzet, transaksi (Pdc_sales_model::totals)
+	 * @return array|NULL text, tone (naik | turun | tetap); NULL bila periode sebelumnya tanpa transaksi
+	 */
+	public static function insight(array $now, array $prev)
+	{
+		if ($prev['omzet'] <= 0 || $prev['transaksi'] <= 0) return NULL;
+		$o = self::change($now['omzet'], $prev['omzet']);
+		if ($o === 0) return array('tone' => 'tetap', 'text' => 'Omzet sama dengan periode sebelumnya.');
+		$dir   = $o > 0 ? 'naik' : 'turun';
+		$text  = 'Omzet '.$dir.' '.abs($o).'%';
+		$parts = self::_insight_parts($now, $prev);
+		$same  = array_filter($parts, function ($v) use ($o) { return $v * $o > 0; });
+		if ( ! $same) return array('tone' => $dir, 'text' => $text.'.');
+		uasort($same, function ($a, $b) { return abs($b) <=> abs($a); });
+		$main  = key($same);
+		$other = array_diff_key($parts, array($main => 0));
+		return array('tone' => $dir, 'text' => $text.' terutama karena '.$main.' '.$dir.' '.abs($same[$main]).'%. '
+			.self::_insight_other(key($other), current($other), $o));
+	}
+
+	/** Omzet = jumlah transaksi × rata-rata belanja: perubahan (%) masing-masing */
+	protected static function _insight_parts(array $now, array $prev)
+	{
+		$avg = function (array $t) { return $t['transaksi'] ? $t['omzet'] / $t['transaksi'] : 0; };
+		return array('jumlah transaksi' => self::change($now['transaksi'], $prev['transaksi']),
+			'rata-rata belanja' => self::change($avg($now), $avg($prev)));
+	}
+
+	/** @return int perubahan dalam persen bulat; 0 bila pembanding 0 */
+	public static function change($now, $prev)
+	{
+		return $prev > 0 ? (int) round(($now - $prev) / $prev * 100) : 0;
+	}
+
+	/** Kalimat kedua: faktor lainnya tetap / searah ("juga") / berlawanan ("masih naik" saat omzet turun, "justru turun") */
+	protected static function _insight_other($label, $v, $o)
+	{
+		$label = ucfirst($label);
+		if ($v === 0) return $label.' tetap.';
+		if ($v * $o > 0) return $label.' juga '.($v > 0 ? 'naik' : 'turun').' '.abs($v).'%.';
+		return $label.($v > 0 ? ' masih naik ' : ' justru turun ').abs($v).'%.';
+	}
 }

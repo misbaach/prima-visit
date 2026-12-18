@@ -50,6 +50,18 @@ if ( ! function_exists('chart_max')){
 	}
 }
 
+if ( ! function_exists('chart_ticks')){
+	/** Garis bantu sumbu Y dengan langkah rapi (1 / 2 / 2,5 / 5 × 10ⁿ) yang mencakup $top: 703 rb → 0, 250, 500, 750 rb */
+	function chart_ticks($top, $lines = 3)
+	{
+		$raw  = max((float) $top, 1) / $lines;
+		$mag  = pow(10, floor(log10($raw)));
+		$step = $mag * 10;
+		foreach (array(1, 2, 2.5, 5) as $f) if ($f * $mag >= $raw) { $step = $f * $mag; break; }
+		return range(0, ceil(max((float) $top, 1) / $step) * $step, $step);
+	}
+}
+
 if ( ! function_exists('chart_box')){
 	/** Area plot grafik yang sedang digambar: line_chart() mengatur lebarnya, chart_point() & chart_grid() membacanya */
 	function chart_box($width = NULL)

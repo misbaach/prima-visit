@@ -52,4 +52,17 @@ check('Geser bulan: 29 Feb 2028 mundur 12 → 28 Feb 2027', Sales_period::shift_
 check('Sumbu bulan melewati tahun', Sales_period::months('2025-11-20', '2026-02-03') === array('2025-11', '2025-12', '2026-01', '2026-02'));
 check('Jumlah hari termasuk kedua ujung (melewati pergantian jam musim tidak berpengaruh)', Sales_period::days('2026-03-01', '2026-03-31') === 31);
 
+$t = function ($omzet, $trx) { return array('omzet' => $omzet, 'transaksi' => $trx); };
+$say = function ($now, $prev) { $r = Sales_period::insight($now, $prev); return $r ? $r['tone'].' | '.$r['text'] : 'NULL'; };
+check('Ringkasan: omzet turun karena rata-rata turun, transaksi masih naik (contoh 35 vs 34 transaksi)',
+	$say($t(4030000, 35), $t(4477778, 34)) === 'turun | Omzet turun 10% terutama karena rata-rata belanja turun 13%. Jumlah transaksi masih naik 3%.');
+check('Ringkasan: omzet naik karena transaksi, rata-rata justru turun',
+	$say($t(1200000, 12), $t(1000000, 8)) === 'naik | Omzet naik 20% terutama karena jumlah transaksi naik 50%. Rata-rata belanja justru turun 20%.');
+check('Ringkasan: keduanya searah → "juga"; faktor terbesar disebut dulu',
+	$say($t(600000, 9), $t(1000000, 10)) === 'turun | Omzet turun 40% terutama karena rata-rata belanja turun 33%. Jumlah transaksi juga turun 10%.');
+check('Ringkasan: transaksi sama → "tetap"', $say($t(1100000, 10), $t(1000000, 10))
+	=== 'naik | Omzet naik 10% terutama karena rata-rata belanja naik 10%. Jumlah transaksi tetap.');
+check('Ringkasan: omzet sama', $say($t(1000000, 10), $t(1000000, 10)) === 'tetap | Omzet sama dengan periode sebelumnya.');
+check('Ringkasan: tanpa pembanding → NULL', $say($t(1000000, 10), $t(0, 0)) === 'NULL');
+
 exit($failures ? 1 : 0);

@@ -12,7 +12,7 @@ require_once APPPATH.'libraries/Sales_period.php';
 class Pdc_sales_model extends MY_Model {
 
 	const PER_PAGE  = 20;
-	const TOP_ITEMS = 10;
+	const TOP_ITEMS = 5;
 	const TOP_BUYERS = 5;
 
 	/** @return array omzet, transaksi, customer (unik), baru (order PDC pertamanya di periode ini), umum (transaksi tanpa customer) */
@@ -26,6 +26,12 @@ class Pdc_sales_model extends MY_Model {
 			->row('n');
 		return array('omzet' => (float) $r['omzet'], 'transaksi' => (int) $r['transaksi'], 'customer' => (int) $r['customer'],
 			'baru' => (int) $baru, 'umum' => (int) $r['umum']);
+	}
+
+	/** @return string|NULL waktu transaksi POS terakhir yang tersimpan (subjudul halaman Penjualan) */
+	public function last_order()
+	{
+		return $this->db->select_max('tanggal')->get('jubelio_orders')->row('tanggal');
 	}
 
 	/**

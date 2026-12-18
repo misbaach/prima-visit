@@ -1,41 +1,47 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Penjualan Primaderma Center (Pdc_penjualan, migrasi 073). Variabel: $period (Sales_period::resolve), $now & $prev
- * (Pdc_sales_model::totals), $trend, $items, $buyers, $orders, $can_export, $page_no, $pages; $kinerja & $can_link (078)
+ * Penjualan Primaderma Center (Pdc_penjualan, migrasi 073; revisi UI 17 Des 2026). Variabel: $period (Sales_period::resolve),
+ * $query (query string periode), $now & $prev (Pdc_sales_model::totals), $last (transaksi terakhir), $insight
+ * (Sales_period::insight), $trend, $items, $buyers, $orders (5 terbaru), $can_export; $kinerja & $can_link (078)
  */
-$query = $period['kode'] === Sales_period::CUSTOM
-	? array('periode' => Sales_period::CUSTOM, 'dari' => $period['dari'], 'sampai' => $period['sampai'])
-	: array('periode' => $period['kode']);
-$range = function ($a, $b) {
-	$year = date('Y', strtotime($a)) !== date('Y', strtotime($b)) ? ' '.date('Y', strtotime($a)) : '';
-	return tanggal_indo($a, 'short').$year.' – '.tanggal_indo($b, 'short').' '.date('Y', strtotime($b));
-};
-$avg  = function (array $t) { return $t['transaksi'] ? $t['omzet'] / $t['transaksi'] : 0; };
-$actions = $can_export ? '<a href="'.site_url('pdc/penjualan/ekspor').'?'.http_build_query($query).'" class="'.UI_BTN.'" data-pdc-sales-export>'
+$avg    = function (array $t) { return $t['transaksi'] ? $t['omzet'] / $t['transaksi'] : 0; };
+$custom = $period['kode'] === Sales_period::CUSTOM;
+$daily  = $period['grain'] === 'hari';
+$actions = $can_export ? '<a href="'.site_url('pdc/penjualan/ekspor').'?'.http_build_query($query).'" class="'.UI_BTN_ACCENT_OUTLINE.'" data-pdc-sales-export>'
 	.icon('download', 'h-4 w-4').' Ekspor Excel</a>' : '';
+$synced = $last ? 'terakhir '.tanggal_indo($last, 'short').(substr($last, 0, 4) !== date('Y') ? ' '.substr($last, 0, 4) : '').' '.date('H.i', strtotime($last))
+	: 'belum ada transaksi tersimpan';
 
-$axis_max = max(1, max($trend));
-$ticks    = array(0, $axis_max / 2, $axis_max);
-$every    = (int) ceil(count($trend) / 16);   // label sumbu X: maks. ±16 supaya terbaca di tablet
+$top      = max($trend ?: array(0));
+$ticks    = chart_ticks(max(1000, $top));
+$axis_max = end($ticks);
+$peak     = $top > 0 ? array_search($top, $trend) : NULL;   // label angka di atas batang tertinggi
+$every    = (int) ceil(count($trend) / 16);   // label sumbu X di layar sempit: maks. ±16; layar lebar: semua (≤ 31)
+$axis_lbl = function ($v) { return $v > 0 ? str_replace('Rp ', '', rupiah_singkat($v)) : '0'; };
+$one_month = substr($period['dari'], 0, 7) === substr($period['sampai'], 0, 7);
 $item_max = $items ? max(1, (float) $items[0]['nilai']) : 1;
-$custom   = $period['kode'] === Sales_period::CUSTOM;
+$tones = array(
+	'turun' => array('border-brand-pink-300 bg-brand-pink-50 text-brand-pink-900', 'trend-down', 'text-accent'),
+	'naik'  => array('border-brand-mint-300 bg-brand-mint-50 text-brand-mint-900', 'trend-up', 'text-brand-mint-800'),
+	'tetap' => array('border-line-200 bg-white text-ink-700', 'info', 'text-ink-500'),
+);
 ?>
 
-<?= page_header('Penjualan', 'Transaksi kasir (POS) Primaderma Center dari Jubelio, dibanding periode sebelumnya yang sama panjang.', $actions) ?>
+<?= page_header('Penjualan', 'Transaksi kasir dari Jubelio, '.$synced.'.', $actions) ?>
 
 <!-- Periode -->
-<div class="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2" data-pdc-sales-period="<?= html_escape($period['kode']) ?>">
-	<nav class="<?= UI_TABS ?>" aria-label="Periode">
+<div class="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3" data-pdc-sales-period="<?= html_escape($period['kode']) ?>">
+	<nav class="flex flex-wrap gap-2" aria-label="Periode">
 		<?php foreach (Sales_period::PRESETS as $kode => $preset): $on = $period['kode'] === $kode; ?>
-			<a href="<?= site_url('pdc/penjualan').'?periode='.$kode ?>" class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $on ? 'aria-current="true"' : '' ?>><?= $preset[0] ?></a>
+			<a href="<?= site_url('pdc/penjualan').'?periode='.$kode ?>" class="<?= $on ? UI_BTN_PRIMARY : UI_BTN ?>" <?= $on ? 'aria-current="true"' : '' ?>><?= $preset[0] ?></a>
 		<?php endforeach; ?>
 		<?php // tanpa JS (CSP script-src 'self'): membuka rentang yang sedang tampil sebagai "pilih sendiri", formnya langsung terbuka ?>
 		<a href="<?= site_url('pdc/penjualan').'?'.http_build_query(array('periode' => Sales_period::CUSTOM, 'dari' => $period['dari'], 'sampai' => $period['sampai'])) ?>"
-			class="<?= $custom ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $custom ? 'aria-current="true"' : '' ?> data-pdc-sales-custom-tab><?= icon('calendar', 'h-4 w-4') ?> Pilih tanggal</a>
+			class="<?= $custom ? UI_BTN_PRIMARY : UI_BTN ?>" <?= $custom ? 'aria-current="true"' : '' ?> data-pdc-sales-custom-tab><?= icon('calendar', 'h-4 w-4') ?> Pilih tanggal</a>
 	</nav>
 	<p class="text-sm text-ink-600">
-		<span class="font-medium text-ink-900" data-pdc-sales-range><?= $range($period['dari'], $period['sampai']) ?></span>
-		<span class="whitespace-nowrap">· dibanding <?= $range($period['prev_dari'], $period['prev_sampai']) ?></span>
+		<span class="font-semibold text-ink-900" data-pdc-sales-range><?= rentang_tanggal($period['dari'], $period['sampai']) ?></span>
+		<span class="whitespace-nowrap">dibanding <?= rentang_tanggal($period['prev_dari'], $period['prev_sampai']) ?></span>
 	</p>
 	<?php if ($custom): ?>
 		<form method="get" action="<?= site_url('pdc/penjualan') ?>" class="flex w-full flex-wrap items-end gap-3 rounded-lg border border-line-200 bg-white p-4" data-pdc-sales-custom-form>
@@ -50,36 +56,45 @@ $custom   = $period['kode'] === Sales_period::CUSTOM;
 	<?php endif; ?>
 </div>
 
+<?php if ($insight): list($tone_cls, $tone_icon, $icon_cls) = $tones[$insight['tone']]; ?>
+	<p class="mb-5 flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm <?= $tone_cls ?>" data-pdc-sales-insight="<?= $insight['tone'] ?>">
+		<?= icon($tone_icon, 'mt-0.5 h-4 w-4 shrink-0 '.$icon_cls) ?><span><?= html_escape($insight['text']) ?></span>
+	</p>
+<?php endif; ?>
+
 <!-- Angka utama -->
 <section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Ringkasan periode">
 	<?= stat_tile('Omzet', rupiah_singkat($now['omzet']), array('attr' => 'data-pdc-sales-kpi="omzet"', 'size' => 'whitespace-nowrap text-2xl',
-		'value_attr' => 'title="'.rupiah($now['omzet']).'"', 'sub' => trend_persen($now['omzet'], $prev['omzet']))) ?>
+		'value_attr' => 'title="'.rupiah($now['omzet']).'"', 'sub' => trend_persen($now['omzet'], $prev['omzet'], 'kata'))) ?>
 	<?= stat_tile('Transaksi', angka($now['transaksi']), array('attr' => 'data-pdc-sales-kpi="transaksi"',
-		'sub' => trend_persen($now['transaksi'], $prev['transaksi']))) ?>
+		'sub' => trend_persen($now['transaksi'], $prev['transaksi'], 'kata'))) ?>
 	<?= stat_tile('Rata-rata per transaksi', rupiah_singkat($avg($now)), array('attr' => 'data-pdc-sales-kpi="rata"',
 		'size' => 'whitespace-nowrap text-2xl',
-		'value_attr' => 'title="'.rupiah($avg($now)).'"', 'sub' => trend_persen($avg($now), $avg($prev)))) ?>
+		'value_attr' => 'title="'.rupiah($avg($now)).'"', 'sub' => trend_persen($avg($now), $avg($prev), 'kata'))) ?>
 	<?= stat_tile('Customer', angka($now['customer']), array('attr' => 'data-pdc-sales-kpi="customer"',
-		'sub' => '<span class="font-medium text-ink-900" data-pdc-sales-new>'.angka($now['baru']).'</span> baru'
-			.($now['umum'] ? ' · '.angka($now['umum']).' transaksi pembeli umum' : ''))) ?>
+		'sub' => '<span data-pdc-sales-new>'.angka($now['baru']).'</span> baru'
+			.($now['umum'] ? ', '.angka($now['umum']).' transaksi umum' : ''))) ?>
 </section>
 
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
 	<!-- Tren omzet -->
 	<section class="<?= UI_CARD ?> p-5 lg:col-span-2" data-pdc-sales-trend="<?= $period['grain'] ?>">
 		<h2 class="text-base font-semibold text-ink-900">Omzet per <?= $period['grain'] ?></h2>
-		<p class="text-sm text-ink-600">Ketuk batang untuk melihat angkanya.</p>
-		<div class="mt-6 flex gap-2">
-			<div class="relative h-52 w-14 shrink-0 text-right text-xs text-viz-muted tabular" aria-hidden="true">
-				<?php foreach ($ticks as $t): ?><span class="absolute right-0 translate-y-1/2" style="bottom: <?= $t / $axis_max * 100 ?>%"><?= str_replace('Rp ', '', rupiah_singkat($t)) ?></span><?php endforeach; ?>
+		<p class="text-sm text-ink-600"><?= $one_month ? tanggal_indo($period['dari'], 'bulan') : rentang_tanggal($period['dari'], $period['sampai']) ?>.
+			Arahkan kursor atau ketuk batang untuk melihat angkanya.</p>
+		<div class="mt-8 flex gap-2">
+			<div class="relative h-52 w-12 shrink-0 text-right text-xs text-viz-muted tabular" aria-hidden="true">
+				<?php foreach ($ticks as $t): ?><span class="absolute right-0 translate-y-1/2 whitespace-nowrap" style="bottom: <?= $t / $axis_max * 100 ?>%"><?= $axis_lbl($t) ?></span><?php endforeach; ?>
 			</div>
 			<div class="min-w-0 flex-1">
 				<div class="relative h-52">
 					<?php foreach ($ticks as $t): ?><div class="absolute inset-x-0 border-t <?= $t == 0 ? 'border-viz-axis' : 'border-viz-grid' ?>" style="bottom: <?= $t / $axis_max * 100 ?>%"></div><?php endforeach; ?>
-					<div class="absolute inset-0 flex items-end">
-						<?php foreach ($trend as $k => $v): $label = $period['grain'] === 'hari' ? tanggal_indo($k, 'day').', '.tanggal_indo($k, 'short') : tanggal_indo($k.'-01', 'bulan'); ?>
+					<div class="absolute inset-0 flex items-end gap-px">
+						<?php foreach ($trend as $k => $v): $label = $daily ? tanggal_indo($k, 'day').', '.tanggal_indo($k, 'short') : tanggal_indo($k.'-01', 'bulan'); ?>
 							<div class="group relative flex h-full flex-1 items-end justify-center rounded-md hover:bg-line-100/70 focus:bg-line-100/70 focus:outline-none" tabindex="0">
-								<div class="relative w-full max-w-[28px] rounded-t bg-viz-series" style="height: <?= $v / $axis_max * 100 ?>%"></div>
+								<div class="relative w-full max-w-[28px] rounded-t bg-viz-series" style="height: <?= $v / $axis_max * 100 ?>%">
+									<?php if ($k === $peak): ?><span class="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap text-xs font-semibold text-ink-900 tabular" aria-hidden="true" data-pdc-sales-peak><?= $axis_lbl($v) ?></span><?php endif; ?>
+								</div>
 								<div class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden w-44 -translate-x-1/2 rounded-lg border border-line-200 bg-white p-2 text-xs shadow-lg group-hover:block group-focus:block">
 									<p class="font-medium text-ink-900"><?= $label ?></p>
 									<p class="mt-1 flex justify-between text-ink-600"><span>Omzet</span><span class="font-semibold text-ink-900 tabular"><?= rupiah($v) ?></span></p>
@@ -88,9 +103,9 @@ $custom   = $period['kode'] === Sales_period::CUSTOM;
 						<?php endforeach; ?>
 					</div>
 				</div>
-				<div class="mt-2 flex text-xs text-viz-muted" aria-hidden="true">
-					<?php $i = 0; foreach ($trend as $k => $v): ?>
-						<div class="flex-1 text-center <?= $i++ % $every ? 'invisible' : '' ?>"><?= $period['grain'] === 'hari' ? date('j', strtotime($k)) : substr(tanggal_indo($k.'-01', 'short'), -3) ?></div>
+				<div class="mt-2 flex gap-px text-xs text-viz-muted tabular" aria-hidden="true">
+					<?php $i = 0; foreach ($trend as $k => $v): $skip = $i++ % $every; ?>
+						<div class="flex-1 text-center <?= $skip ? 'invisible' : '' ?> <?= $skip && count($trend) <= 31 ? 'lg:visible' : '' ?>"><?= $daily ? date('j', strtotime($k)) : substr(tanggal_indo($k.'-01', 'short'), -3) ?></div>
 					<?php endforeach; ?>
 				</div>
 			</div>
@@ -98,23 +113,25 @@ $custom   = $period['kode'] === Sales_period::CUSTOM;
 		<table class="sr-only">
 			<caption>Omzet per <?= $period['grain'] ?></caption>
 			<tr><th>Periode</th><th>Omzet</th></tr>
-			<?php foreach ($trend as $k => $v): ?><tr><td><?= $period['grain'] === 'hari' ? tanggal_indo($k) : tanggal_indo($k.'-01', 'bulan') ?></td><td><?= rupiah($v) ?></td></tr><?php endforeach; ?>
+			<?php foreach ($trend as $k => $v): ?><tr><td><?= $daily ? tanggal_indo($k) : tanggal_indo($k.'-01', 'bulan') ?></td><td><?= rupiah($v) ?></td></tr><?php endforeach; ?>
 		</table>
 	</section>
 
 	<!-- Barang terlaris -->
 	<section class="<?= UI_CARD ?> p-5" aria-labelledby="pdc-items-title">
 		<h2 id="pdc-items-title" class="text-base font-semibold text-ink-900">Barang terlaris</h2>
-		<p class="text-sm text-ink-600">Nilai penjualan · jumlah</p>
+		<p class="text-sm text-ink-600">Diurutkan dari nilai penjualan</p>
 		<?php if ( ! $items): ?><p class="mt-6 text-sm text-ink-600">Belum ada penjualan di periode ini.</p><?php endif; ?>
-		<ol class="mt-5 space-y-4">
+		<ol class="mt-5 space-y-5">
 			<?php foreach ($items as $it): ?>
 				<li data-pdc-sales-item="<?= html_escape($it['kode']) ?>">
-					<p class="truncate text-sm text-ink-700" title="<?= html_escape($it['kode'].' '.$it['nama']) ?>"><?= html_escape($it['nama'] ?: $it['kode']) ?></p>
-					<div class="mt-1.5 flex items-center gap-2">
-						<div class="h-2.5 rounded-r bg-viz-series" style="width: <?= max(1, $it['nilai'] / $item_max * 60) ?>%"></div>
-						<span class="text-xs font-semibold tabular text-ink-900"><?= rupiah_singkat($it['nilai']) ?></span>
-						<span class="ml-auto text-xs tabular text-ink-600"><?= angka((float) $it['qty']) ?> pcs</span>
+					<p class="truncate text-sm font-medium text-ink-900" title="<?= html_escape($it['kode'].' '.$it['nama']) ?>"><?= html_escape(nama_ringkas($it['nama'] ?: $it['kode'])) ?></p>
+					<div class="mt-2 flex items-center gap-3">
+						<div class="h-2 flex-1 overflow-hidden rounded-full bg-line-100" aria-hidden="true">
+							<div class="h-full rounded-full bg-viz-series" style="width: <?= max(2, $it['nilai'] / $item_max * 100) ?>%"></div>
+						</div>
+						<span class="w-16 shrink-0 text-right text-sm font-semibold tabular text-ink-900" title="<?= rupiah($it['nilai']) ?>"><?= rupiah_singkat($it['nilai']) ?></span>
+						<span class="w-12 shrink-0 text-right text-xs tabular text-ink-600"><?= angka((float) $it['qty']) ?> pcs</span>
 					</div>
 				</li>
 			<?php endforeach; ?>
@@ -124,73 +141,40 @@ $custom   = $period['kode'] === Sales_period::CUSTOM;
 	<!-- Kinerja per penjual (migrasi 078) -->
 	<?php $this->load->view('pdc/_penjualan_kinerja', array('kinerja' => $kinerja, 'now' => $now, 'can_link' => $can_link)); ?>
 
-	<!-- Daftar transaksi -->
+	<!-- Transaksi terbaru -->
 	<section class="<?= UI_CARD ?> lg:col-span-2" aria-labelledby="pdc-orders-title">
 		<div class="border-b border-line-200 px-5 py-4">
-			<h2 id="pdc-orders-title" class="text-base font-semibold text-ink-900">Transaksi</h2>
-			<p class="text-sm text-ink-600">Terbaru di atas, lengkap dengan barangnya.</p>
+			<h2 id="pdc-orders-title" class="text-base font-semibold text-ink-900">Transaksi terbaru</h2>
 		</div>
 		<?php if ( ! $orders): ?>
-			<?= empty_state('Belum ada transaksi', 'Tidak ada transaksi POS Primaderma Center di periode ini.', 'chart') ?>
+			<?= empty_state('Belum ada transaksi', 'Tidak ada transaksi kasir Primaderma Center di periode ini.', 'chart') ?>
 		<?php else: ?>
-		<div class="<?= UI_TABLE_WRAP ?>">
-			<table data-cards class="min-w-full divide-y divide-line-100 text-sm">
-				<thead class="bg-paper">
-					<tr>
-						<th scope="col" class="<?= UI_TH ?>">Waktu</th>
-						<th scope="col" data-card="title" class="<?= UI_TH ?>">Pembeli</th>
-						<th scope="col" class="<?= UI_TH ?>">Barang</th>
-						<th scope="col" class="<?= UI_TH ?> text-right">Total</th>
-					</tr>
-				</thead>
-				<tbody class="divide-y divide-line-100">
-					<?php foreach ($orders as $o): ?>
-						<tr class="align-top" data-pdc-sales-order="<?= html_escape($o['no']) ?>">
-							<td class="<?= UI_TD ?> whitespace-nowrap tabular text-ink-700"><?= tanggal_indo($o['tanggal'], 'short') ?> <?= date('Y', strtotime($o['tanggal'])) ?>
-								<span class="block text-xs text-ink-600"><?= date('H.i', strtotime($o['tanggal'])) ?> · <?= html_escape($o['no']) ?></span></td>
-							<td class="<?= UI_TD ?>">
-								<?php if ($o['customer_id']): ?>
-									<a href="<?= site_url('customer/lihat/'.$o['customer_id']) ?>" class="font-medium text-ink-900 underline-offset-2 hover:underline"><?= html_escape($o['nama_customer']) ?></a>
-									<span class="block font-mono text-xs text-ink-600"><?= html_escape($o['kode']) ?></span>
-								<?php else: ?>
-									<span class="text-ink-700"><?= html_escape($o['nama_pembeli'] ?: 'Tanpa nama') ?></span>
-									<span class="block text-xs text-ink-600">Pembeli umum</span>
-								<?php endif; ?>
-							</td>
-							<td class="<?= UI_TD ?>">
-								<div class="flex flex-wrap gap-1.5">
-									<?php foreach ($o['items'] as $it): ?>
-										<span class="rounded bg-line-100 px-1.5 py-0.5 text-ink-700" title="<?= html_escape($it['kode_barang']) ?>"><?= (float) $it['qty'] ? angka((float) $it['qty']).'× ' : '' ?><?= html_escape($it['nama_barang'] ?: $it['kode_barang']) ?></span>
-									<?php endforeach; ?>
-									<?php if ( ! $o['items']): ?><span class="text-ink-500">—</span><?php endif; ?>
-								</div>
-							</td>
-							<td class="<?= UI_TD ?> whitespace-nowrap text-right font-medium tabular text-ink-900"><?= rupiah($o['total']) ?></td>
-						</tr>
-					<?php endforeach; ?>
-				</tbody>
-			</table>
-		</div>
-		<?php $this->load->view('partials/pagination', array('page_no' => $page_no, 'pages' => $pages, 'total' => $now['transaksi'],
-			'per_page' => Pdc_sales_model::PER_PAGE, 'base' => 'pdc/penjualan')); ?>
+			<?php $this->load->view('pdc/_penjualan_orders', array('orders' => $orders)); ?>
+			<?php if ($now['transaksi'] > count($orders)): ?>
+				<div class="border-t border-line-200 px-5 py-3">
+					<a href="<?= site_url('pdc/penjualan/transaksi').'?'.http_build_query($query) ?>" class="<?= UI_LINK ?>" data-pdc-sales-all>
+						Lihat semua <?= angka($now['transaksi']) ?> transaksi <?= icon('chevron-right', 'h-4 w-4') ?></a>
+				</div>
+			<?php endif; ?>
 		<?php endif; ?>
 	</section>
 
 	<!-- Customer belanja terbesar -->
 	<section class="<?= UI_CARD ?>" aria-labelledby="pdc-buyers-title">
 		<div class="border-b border-line-200 px-5 py-4">
-			<h2 id="pdc-buyers-title" class="text-base font-semibold text-ink-900">Customer belanja terbesar</h2>
-			<p class="text-sm text-ink-600">Ketuk nama untuk membuka profil customer.</p>
+			<h2 id="pdc-buyers-title" class="text-base font-semibold text-ink-900">Belanja terbesar</h2>
+			<p class="text-sm text-ink-600">Customer dengan nilai belanja tertinggi</p>
 		</div>
 		<?php if ( ! $buyers): ?><p class="px-5 py-4 text-sm text-ink-600">Belum ada customer di periode ini.</p><?php endif; ?>
 		<ol class="divide-y divide-line-100">
 			<?php foreach ($buyers as $b): ?>
-				<li data-pdc-sales-buyer="<?= html_escape($b['kode']) ?>">
-					<a href="<?= site_url('customer/lihat/'.$b['id']) ?>" class="flex min-h-11 items-center justify-between gap-3 px-5 py-3 text-sm hover:bg-paper">
-						<span class="min-w-0"><span class="block truncate font-medium text-ink-900"><?= html_escape($b['nama']) ?></span>
-							<span class="block text-xs text-ink-600"><span class="font-mono"><?= html_escape($b['kode']) ?></span> · <?= angka($b['transaksi']) ?> transaksi</span></span>
-						<span class="shrink-0 font-semibold tabular text-ink-900" title="<?= rupiah($b['nilai']) ?>"><?= rupiah_singkat($b['nilai']) ?></span>
-					</a>
+				<li class="flex items-center justify-between gap-3 px-5 py-1.5 text-sm mouse:lg:py-3" data-pdc-sales-buyer="<?= html_escape($b['kode']) ?>">
+					<a href="<?= site_url('customer/lihat/'.$b['id']) ?>" class="flex min-h-11 min-w-0 items-center font-medium text-accent-strong underline underline-offset-2 hover:text-brand-pink-800 mouse:lg:min-h-0"
+						title="<?= html_escape($b['kode']) ?>"><span class="truncate"><?= html_escape($b['nama']) ?></span></a>
+					<span class="flex shrink-0 items-baseline gap-3 tabular">
+						<span class="text-xs text-ink-600"><?= angka($b['transaksi']) ?> transaksi</span>
+						<span class="font-semibold text-ink-900" title="<?= rupiah($b['nilai']) ?>"><?= rupiah_singkat($b['nilai']) ?></span>
+					</span>
 				</li>
 			<?php endforeach; ?>
 		</ol>

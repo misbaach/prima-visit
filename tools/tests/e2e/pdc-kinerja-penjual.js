@@ -85,22 +85,27 @@ const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 864000
 
   // ---------------------------------------------------------------- Penjualan: Kinerja per penjual (Supervisor PDC)
   const spv = await login('spv.pdc@primaderma.id');
+  // [transaksi, omzet (title), "pelanggan (baru)", follow up — NULL bila kolomnya tidak tampil (belum ada penjual tertaut)]
   const perf = async p => {
     await p.goto(B + '/pdc/penjualan?periode=bulan');
-    return p.$$eval('[data-pdc-perf-row]', rs => Object.fromEntries(rs.map(r => [r.dataset.pdcPerfRow,
-      [r.querySelector('[data-pdc-perf-trx]').textContent.trim(), r.querySelector('[data-pdc-perf-omzet]').title,
-        r.querySelector('[data-pdc-perf-customer]').textContent.replace(/\s+/g, ' ').trim(), r.querySelector('[data-pdc-perf-fu]').textContent.replace(/\s+/g, ' ').trim()]])));
+    return p.$$eval('[data-pdc-perf-row]', rs => {
+      const cell = (r, k) => { const c = r.querySelector(`[data-pdc-perf-${k}]`); return c ? c.textContent.replace(/\s+/g, ' ').trim() : null; };
+      return Object.fromEntries(rs.map(r => [r.dataset.pdcPerfRow,
+        [cell(r, 'trx'), r.querySelector('[data-pdc-perf-omzet]').title, cell(r, 'customer'), cell(r, 'fu')]]));
+    });
   };
   // periode "bulan ini" — order 1–4 hari lalu bisa jatuh di bulan lalu pada awal bulan; tanggal digeser ke hari ini bila perlu
   sql(`UPDATE jubelio_orders SET tanggal = GREATEST(tanggal, DATE_FORMAT(CURDATE(), '%Y-%m-01 08:00:00'))`);
   let k = await perf(spv);
   // pelanggan baru = belanja PDC pertamanya dilayani penjual itu: C1 pertama kali di order lama 83002 (tanpa penjual), C2 di 9202 (Budi)
-  ok(k.s11 && k.s11[0] === '2' && /130\.000/.test(k.s11[1]) && k.s11[2] === '1 0 baru' && k.s11[3] === '—'
-    && k.s12 && k.s12[0] === '2' && /90\.000/.test(k.s12[1]) && k.s12[2] === '2 1 baru'
-    && k['-'] && k['-'][0] === '2' && /35\.000/.test(k['-'][1]) && k['-'][2] === '1 1 baru' && Object.keys(k)[Object.keys(k).length - 1] === '-',
+  ok(k.s11 && k.s11[0] === '2' && /130\.000/.test(k.s11[1]) && k.s11[2] === '1 (0)' && k.s11[3] === null
+    && k.s12 && k.s12[0] === '2' && /90\.000/.test(k.s12[1]) && k.s12[2] === '2 (1)'
+    && k['-'] && k['-'][0] === '2' && /35\.000/.test(k['-'][1]) && k['-'][2] === '1 (1)' && Object.keys(k)[Object.keys(k).length - 1] === '-',
     'Kinerja: Rani 2 trx Rp130rb, Budi 2 trx Rp90rb (1 pelanggan baru), "Tanpa penjual" di baris terakhir — ' + JSON.stringify(k));
+  ok(await spv.locator('[data-pdc-perf-unlinked="2"]').count() === 1 && /2 penjual belum ditautkan ke akun/.test(await spv.textContent('[data-pdc-perf-unlinked]')),
+    'Peringatan: 2 penjual belum ditautkan ke akun, kolom Follow up belum tampil');
   ok(await spv.locator('[data-pdc-perf-link]').count() === 0 && await status(spv, '/pdc/penjual') === 403,
-    'Supervisor PDC: tanpa tombol "Atur penjual", halaman tautan ditolak (403)');
+    'Supervisor PDC: tanpa tombol "Tautkan akun", halaman tautan ditolak (403)');
   const ba = await login('ba.pdc@primaderma.id');
   ok(await status(ba, '/pdc/penjual') === 403 && (await env.api(ba, 'pdc/penjual/simpan', { salesmen_id: 11, user_id: BA_ID })).ok !== true,
     'BA PDC: halaman & simpan tautan ditolak');
@@ -111,7 +116,7 @@ const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 864000
   await Promise.all([adm.waitForNavigation(), adm.click('[data-pdc-perf-link]')]);
   ok(/\/pdc\/penjual$/.test(adm.url()) && await adm.locator('[data-salesman-row]').count() === 2
     && await adm.locator(`[data-salesman-row="11"] option[value="${RINA_ID}"]`).count() === 0,
-    'Admin PDC: "Atur penjual" membuka daftar 2 penjual; akun non-PDC tidak bisa dipilih');
+    'Admin PDC: "Tautkan akun" membuka daftar 2 penjual; akun non-PDC tidak bisa dipilih');
   await adm.selectOption('[data-salesman-row="11"] select', BA_ID);
   await Promise.all([adm.waitForNavigation(), adm.click('[data-salesman-row="11"] button[type=submit]')]);
   ok(sql('SELECT CONCAT(user_id, "|", ditautkan_oleh) FROM jubelio_salesmen WHERE salesmen_id = 11') === BA_ID + '|' + ADMIN_ID
@@ -129,7 +134,7 @@ const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 864000
   fu(BA_ID, 'terkirim'); fu(BA_ID, 'membeli'); fu(ADMIN_ID, 'dibalas');
   k = await perf(spv);
   const U = 'u' + BA_ID, A = 'u' + ADMIN_ID;
-  ok(k[U] && k[U][0] === '4' && /220\.000/.test(k[U][1]) && k[U][2] === '2 1 baru' && k[U][3] === '2 terkirim 1 membeli' && !k.s11 && !k.s12
+  ok(k[U] && k[U][0] === '4' && /220\.000/.test(k[U][1]) && k[U][2] === '2 (1)' && k[U][3] === '2 terkirim 1 membeli' && !k.s11 && !k.s12
     && /Jubelio: Budi Kasir, Rani Kasir/.test(await spv.textContent(`[data-pdc-perf-row="${U}"]`)),
     'Kinerja: dua penjual tergabung di baris akun BA (4 trx, Rp220rb, 2 pelanggan unik) + follow up 2 terkirim 1 membeli');
   ok(k[A] && k[A][0] === '0' && k[A][3] === '1 terkirim 0 membeli' && /Belum ada penjual Jubelio/.test(await spv.textContent(`[data-pdc-perf-row="${A}"]`)),

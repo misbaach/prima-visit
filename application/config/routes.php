@@ -85,6 +85,7 @@ $route['analisis-kulit/(.+)']   = 'analisis_kulit/$1';
 // Toko hari ini BA (wajib dipilih sekali per hari, Session_guard::require_today_store)
 $route['pdc/penjualan']         = 'pdc_penjualan/index';    // Penjualan Primaderma Center (POS Jubelio, migrasi 073)
 $route['pdc/penjualan/ekspor']  = 'pdc_penjualan/ekspor';
+$route['pdc/penjualan/transaksi'] = 'pdc_penjualan/transaksi';   // semua transaksi periode (revisi UI 17 Des 2026)
 $route['pdc/penjual']           = 'pdc_penjual/index';      // tautan penjual Jubelio ↔ akun (migrasi 078)
 $route['pdc/penjual/simpan']    = 'pdc_penjual/simpan';
 $route['pdc/pelanggan']         = 'pdc_pelanggan/index';    // dialihkan ke Data Customer (16 Des 2026); aksi catatan, status kontak, lengkapi tetap di sini

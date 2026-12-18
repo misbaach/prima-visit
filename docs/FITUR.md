@@ -491,10 +491,14 @@ Keputusan 14 Des 2026 ([lembar keputusan](keputusan/2026-12-14-penjualan-pdc.md)
 - **Periode:** *Bulan ini* (bawaan), *Bulan lalu*, *3 bulan*, *12 bulan*, atau *Pilih tanggal* (maks. ±3 tahun; rentang tidak sah
   kembali ke Bulan ini). Setiap angka dibanding **periode sebelumnya yang sama panjang** (`libraries/Sales_period.php`): preset
   digeser per bulan (1–14 Des ↔ 1–14 Nov, bulan penuh ↔ bulan penuh), pilihan sendiri digeser sepanjang jumlah harinya.
-- **Isi:** Omzet (grand total order), Transaksi, Rata-rata per transaksi (masing-masing ▲/▼ % atau *belum ada pembanding*),
-  Customer (unik; *baru* = order PDC pertamanya jatuh di periode ini; transaksi tanpa customer = *pembeli umum*), grafik omzet
-  per hari (≤ 62 hari) atau per bulan, 10 barang terlaris (nilai & jumlah; kode & nama Jubelio), 5 customer belanja terbesar
-  (tautan ke profil), daftar transaksi 20 per halaman lengkap dengan barangnya.
+- **Isi:** Omzet (grand total order), Transaksi, Rata-rata per transaksi (masing-masing ▲ Naik / ▼ Turun % atau *belum ada
+  pembanding*), Customer (unik; *baru* = order PDC pertamanya jatuh di periode ini; transaksi tanpa customer = *transaksi umum*),
+  grafik omzet per hari (≤ 62 hari) atau per bulan, 5 barang terlaris (nilai & jumlah), 5 customer belanja terbesar (tautan ke
+  profil), 5 transaksi terbaru + *Lihat semua N transaksi* (`/pdc/penjualan/transaksi`, 20 per halaman, periode ikut).
+- **Tata letak** (revisi UI 17 Des 2026, [lembar keputusan](keputusan/2026-12-17-revisi-ui-penjualan-pdc.md)): subjudul waktu
+  transaksi terakhir, periode berupa tombol pil + "1–17 Des 2026 dibanding 1–17 Nov 2026", **ringkasan perubahan** satu kalimat
+  (`Sales_period::insight`: omzet diurai jadi jumlah transaksi × rata-rata belanja; merah muda turun, mint naik), sumbu grafik
+  dengan langkah rapi (`chart_ticks`) dan angka di batang tertinggi, *Kinerja per penjual* selebar halaman.
 - **Ekspor:** satu baris per barang (order tanpa barang tetap satu baris): tanggal, jam, no. order, kode customer, pembeli,
   kode & nama barang, qty, harga, diskon, jumlah, total order.
 - **Belum:** kinerja per kasir / BA PDC (nama kasir belum disimpan saat sinkron) — PR berikutnya.
@@ -602,8 +606,10 @@ Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-kinerja-penjual-p
 - **Kinerja per penjual** di halaman *Penjualan* (izin `pdc.sales`), mengikuti periode halaman: omzet (persen dari omzet toko +
   perubahan dibanding periode sebelumnya), transaksi, rata-rata, pelanggan unik & baru (belanja PDC pertamanya dilayani penjual
   itu), follow up terkirim & membeli (ditandai terkirim oleh akun yang ditautkan, di periode itu). Baris digabung per akun bila
-  penjualnya ditautkan; akun yang hanya mengirim follow up tetap tampil; *Tanpa penjual* di baris terakhir.
-- **Penjual Jubelio** (`/pdc/penjual`, izin `pdc.settings`: Admin & Admin PDC, tombol *Atur penjual* di bagian Kinerja): daftar
+  penjualnya ditautkan; akun yang hanya mengirim follow up tetap tampil; *Tanpa penjual* di baris terakhir. Revisi UI 17 Des
+  2026: kolom Penjual | Omzet | Porsi | Perubahan | Transaksi | Rata-rata | Pelanggan (baru); kolom Follow up hanya bila ada
+  penjual tertaut; peringatan kuning "N penjual belum ditautkan ke akun…" dengan tombol *Tautkan akun*.
+- **Penjual Jubelio** (`/pdc/penjual`, izin `pdc.settings`: Admin & Admin PDC, tombol *Tautkan akun* / *Atur penjual* di bagian Kinerja): daftar
   penjual (transaksi, terakhir menjual) dan pilihan akun aktif peran PDC; satu akun boleh memegang beberapa penjual. Tautan
   mencatat siapa & kapan; akun yang dinonaktifkan ditandai agar dipilih ulang.
 
