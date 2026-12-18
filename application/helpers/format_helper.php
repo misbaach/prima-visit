@@ -101,6 +101,16 @@ if ( ! function_exists('durasi')){
 	}
 }
 
+if ( ! function_exists('jam_menit')){
+	/** Durasi dari detik → "2j 05m", "45m", "< 1m", "0m" (live selling PDC) */
+	function jam_menit($detik)
+	{
+		$m = (int) floor((int) $detik / 60);
+		if ($m < 1) return (int) $detik > 0 ? '< 1m' : '0m';
+		return $m >= 60 ? intdiv($m, 60).'j '.sprintf('%02d', $m % 60).'m' : $m.'m';
+	}
+}
+
 if ( ! function_exists('nama_besar')){
 	/** Nama customer / pengguna / toko disimpan HURUF BESAR dengan spasi dirapikan (fitur 7, migrasi 051) */
 	function nama_besar($nama)
