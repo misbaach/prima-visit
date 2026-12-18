@@ -124,9 +124,18 @@ const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 864000
 
   await ba.goto(B + '/pdc/tanpa-nomor');
   const queue = () => ba.$$eval('[data-buyer-row]', rs => rs.map(r => r.dataset.buyerRow));
-  ok((await queue()).sort().join() === ['k601', 'k602', 'k603', 'o9103'].sort().join() && /2 transaksi/.test(await ba.textContent('[data-buyer-row="k601"]')),
+  ok((await queue()).sort().join() === ['k601', 'k602', 'k603', 'o9103'].sort().join() && (await ba.textContent('[data-buyer-row="k601"] [data-buyer-count]')).trim() === '2',
     'Antrean: per kontak (k601 = 2 transaksi, k602, k603) + order tanpa kontak (o9103)');
   ok(/\b4\b/.test(await ba.textContent('#sidebar a[href$="pdc/tanpa-nomor"]')), 'Lencana menu "Pembeli tanpa nomor" = 4');
+  // revisi UI 17 Des 2026: urut total belanja (bawaan), cari nama, Tandai umum di daftar untuk tanpa kontak / bernama "umum"
+  ok((await queue()).join() === 'k601,k602,k603,o9103', 'Urutan bawaan: total belanja terbesar — ' + (await queue()).join());
+  ok(await ba.locator('[data-buyer-row="o9103"] [data-buyer-row-general]').count() === 1 && await ba.locator('[data-buyer-row="k603"] [data-buyer-row-general]').count() === 1
+    && await ba.locator('[data-buyer-row="k601"] [data-buyer-row-general]').count() === 0, '"Tandai umum" di daftar: tanpa kontak & nama "Samar Umum" saja');
+  await ba.selectOption('[data-buyer-filter] select[name=urut]', 'terakhir');
+  await ba.waitForURL(/urut=terakhir/);
+  ok((await queue())[0] === 'o9103' && await ba.inputValue('[data-buyer-filter] select[name=urut]') === 'terakhir', 'Urutkan terakhir belanja: o9103 (2 hari lalu) teratas');
+  await ba.goto(B + '/pdc/tanpa-nomor?q=samar%20d');
+  ok((await queue()).join() === 'k602' && /\(4\)/.test(await ba.textContent('[data-buyer-tab="antrean"]')), 'Cari nama "samar d": hanya k602; jumlah tab tetap 4');
 
   // kaitkan k601 ke pelanggan yang sudah ada
   const visits = () => sql(`SELECT CONCAT(kunjungan, '|', total_belanja) FROM customer_toko WHERE customer_id = ${G} AND store_id = ${PDC}`);
@@ -134,7 +143,10 @@ const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 864000
   await ba.goto(B + '/pdc/tanpa-nomor/kaitkan/k601?q=gita kaitan');
   ok(await ba.locator('[data-buyer-order]').count() === 2 && await ba.locator(`[data-buyer-candidate="${G}"]`).count() === 1,
     'Halaman Kaitkan: 2 transaksi kontak & calon pelanggan hasil pencarian nama');
-  await confirmNav(ba, `[data-buyer-candidate="${G}"] [data-buyer-link]`);
+  await ba.check(`[data-buyer-candidate="${G}"] input[type=radio]`);
+  ok(await ba.isVisible(`[data-buyer-candidate="${G}"] [data-buyer-effect]`) && /2 transaksi \(Rp 100\.000\) akan masuk ke pelanggan ini, begitu juga transaksi berikutnya/
+    .test(await ba.textContent(`[data-buyer-candidate="${G}"] [data-buyer-effect]`)), 'Kartu terpilih: akibat kaitan tertulis');
+  await Promise.all([ba.waitForNavigation(), ba.click(`[data-buyer-candidate="${G}"] [data-buyer-link]`)]);
   ok(sql(`SELECT GROUP_CONCAT(CONCAT(customer_id, kaitan, kaitan_oleh) ORDER BY salesorder_id) FROM jubelio_orders WHERE contact_id = 601`)
       === [G + 'pelanggan' + BA_ID, G + 'pelanggan' + BA_ID].join()
     && sql('SELECT CONCAT(customer_id, kaitan) FROM jubelio_contacts WHERE contact_id = 601') === G + 'pelanggan',
@@ -156,6 +168,7 @@ const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 864000
   r = await env.api(ba, 'pdc/tanpa-nomor/baru', { kunci: 'k602', nama_customer: 'dua uji', no_hp: '0812' });
   ok(!r.ok && r.errors && r.errors.no_hp, 'Buat baru: nomor HP tidak valid ditolak di kolomnya');
   await ba.goto(B + '/pdc/tanpa-nomor/kaitkan/k602');
+  await ba.click('[data-buyer-new] summary');
   await ba.fill('[data-buyer-new-form] [name=nama_customer]', 'dua  uji baru');
   await ba.fill('[data-buyer-new-form] [name=no_hp]', '+62 812-9999-0602');
   await Promise.all([ba.waitForNavigation(), ba.click('[data-buyer-new-form] button[type=submit]')]);
