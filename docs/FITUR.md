@@ -592,6 +592,12 @@ Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-lengkapi-data-pdc
   dikaitkan* / *Sudah diproses*, 20 per halaman. Halaman *Kaitkan* menampilkan transaksi & barangnya, lalu tiga tindakan:
   kaitkan ke pelanggan (cari nama / HP / kode, maks. 10 hasil), buat pelanggan baru (nama HURUF BESAR, nomor dinormalkan, nomor
   terdaftar → pemiliknya), tandai pembeli umum.
+- **Tata letak** (revisi UI 17 Des 2026, [lembar keputusan](keputusan/2026-12-17-revisi-ui-tanpa-nomor-pdc.md)): daftar dengan
+  *Cari nama* (nama di kasir) & *Urutkan* (total belanja terbesar — bawaan, terakhir belanja, transaksi terbanyak, nama A–Z),
+  kolom Nama di kasir | Total belanja | Transaksi | Terakhir belanja | Aksi (*Kaitkan*, plus *Tandai umum* untuk pembeli tanpa
+  kontak / bernama "umum"). Halaman Kaitkan: kiri cari pelanggan (kartu pilihan; kartu terpilih menulis "N transaksi (Rp …) akan
+  masuk ke pelanggan ini…" dan tombol *Kaitkan ke pelanggan ini* tanpa dialog), *Tidak ketemu? Buat pelanggan baru* (terlipat,
+  terbuka bila pencarian kosong), *Tandai pembeli umum*; kanan *Cocokkan transaksi* (tanggal, total, daftar barang).
 - **Kaitan** disimpan di `jubelio_contacts` & `jubelio_orders` (`kaitan` pelanggan | umum, `kaitan_oleh`, `kaitan_pada`). Order
   yang dikaitkan dihitung ke belanja PDC pelanggan (`customer_toko`, `dihitung`) seperti hasil sinkron. Sinkron Jubelio memakai
   kaitan kontak untuk order berikutnya dan mempertahankannya saat order diubah; kontak dibaca ulang dengan upsert (bukan REPLACE)
