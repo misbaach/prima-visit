@@ -76,11 +76,16 @@ const PREV1 = env.month(-1) + '-01';
   ok(await spv.locator('nav a[href$="/pdc/penjualan"]').count() > 0, 'Supervisor PDC: menu Penjualan tampil');
   await spv.goto(B + '/pdc/penjualan');
   ok(await spv.locator('[data-pdc-sales-period="bulan"]').count() === 1, 'Bawaan: periode Bulan ini');
-  ok(/^Omzet Rp 490 rb naik 145%$/.test(await text(spv, '[data-pdc-sales-kpi="omzet"]'))
+  ok(/^Omzet Rp 490 rb ▲ Naik 145%$/.test(await text(spv, '[data-pdc-sales-kpi="omzet"]'))
     && await spv.locator('[data-pdc-sales-kpi="omzet"] [data-trend="145"]').count() === 1, 'Omzet Rp 490 rb, naik 145% dari Rp 200 rb — ' + await text(spv, '[data-pdc-sales-kpi="omzet"]'));
   ok(/Transaksi 24 /.test(await text(spv, '[data-pdc-sales-kpi="transaksi"]')), 'Transaksi 24 (termasuk pembeli umum)');
-  ok(/^Customer 2 1 baru · 21 transaksi pembeli umum$/.test(await text(spv, '[data-pdc-sales-kpi="customer"]')),
+  ok(/^Customer 2 1 baru, 21 transaksi umum$/.test(await text(spv, '[data-pdc-sales-kpi="customer"]')),
     'Customer 2: 1 baru (B; A sudah belanja bulan lalu), 21 transaksi pembeli umum — ' + await text(spv, '[data-pdc-sales-kpi="customer"]'));
+  // ringkasan: omzet naik 145% karena transaksi naik (1 → 24), rata-rata belanja justru turun
+  ok(/^Omzet naik 145% terutama karena jumlah transaksi naik 2300%\. Rata-rata belanja justru turun 90%\.$/.test(await text(spv, '[data-pdc-sales-insight="naik"]')),
+    'Ringkasan perubahan omzet — ' + await text(spv, '[data-pdc-sales-insight]'));
+  ok(/Transaksi kasir dari Jubelio, terakhir \d+ \w{3} 12\.00\./.test(await text(spv, 'main')), 'Subjudul: waktu transaksi terakhir (12.00)');
+  ok(await spv.locator('[data-pdc-sales-peak]').count() === 1, 'Grafik: label angka di batang tertinggi');
   const days = +TODAY.slice(8, 10);
   ok(await spv.locator('[data-pdc-sales-trend="hari"] .group').count() === days, `Grafik per hari: ${days} batang (1 s.d. hari ini)`);
   const items = await spv.$$eval('[data-pdc-sales-item]', ls => ls.map(l => l.dataset.pdcSalesItem));
@@ -89,17 +94,24 @@ const PREV1 = env.month(-1) + '-01';
   const buyers = await spv.$$eval('[data-pdc-sales-buyer]', ls => ls.map(l => l.dataset.pdcSalesBuyer));
   ok(buyers.join(',') === [B_KODE, A_KODE].join(','), 'Customer belanja terbesar: B lalu A — ' + buyers.join(','));
   ok(await spv.locator(`[data-pdc-sales-buyer="${B_KODE}"] a[href$="/customer/lihat/${B_}"]`).count() === 1, 'Nama customer membuka profilnya');
-  ok(await spv.locator('[data-pdc-sales-order]').count() === 20 && await spv.locator('[data-pdc-sales-order]').first().getAttribute('data-pdc-sales-order') === 'SO-70005',
-    'Transaksi: 20 per halaman, terbaru di atas');
+  ok(await spv.locator('[data-pdc-sales-order]').count() === 5 && await spv.locator('[data-pdc-sales-order]').first().getAttribute('data-pdc-sales-order') === 'SO-70005',
+    'Transaksi terbaru: 5, terbaru di atas');
   ok(/IBU TANPA NOMOR Pembeli umum/.test(await text(spv, '[data-pdc-sales-order="SO-70005"]')), 'Transaksi tanpa customer: nama dari Jubelio + "Pembeli umum"');
   ok(/1× TONER UJI/.test(await text(spv, '[data-pdc-sales-order="SO-70005"]')), 'Transaksi memuat barangnya');
-  await spv.goto(B + '/pdc/penjualan?periode=bulan&page=2');
+  ok(/^Lihat semua 24 transaksi$/.test(await text(spv, '[data-pdc-sales-all]')), 'Tautan "Lihat semua 24 transaksi"');
+  await Promise.all([spv.waitForNavigation(), spv.click('[data-pdc-sales-all]')]);
+  ok(/\/pdc\/penjualan\/transaksi\?periode=bulan$/.test(spv.url()) && await spv.locator('[data-pdc-sales-list="bulan"] [data-pdc-sales-order]').count() === 20
+    && await spv.locator('nav[aria-label="Breadcrumb"] a[href$="/pdc/penjualan?periode=bulan"]').count() > 0
+    && await spv.locator('[data-back][href$="/pdc/penjualan?periode=bulan"]').count() === 1, 'Semua transaksi: 20 per halaman, jejak & Kembali ke Penjualan periode yang sama');
+  await spv.goto(B + '/pdc/penjualan/transaksi?periode=bulan&page=2');
   ok(await spv.locator('[data-pdc-sales-order]').count() === 4, 'Halaman 2: 4 transaksi sisanya');
+  ok(await status(ba, '/pdc/penjualan/transaksi') === 403, 'BA PDC: daftar transaksi ditolak (403)');
   ok(await spv.locator('[data-pdc-sales-export]').count() === 0 && await status(spv, '/pdc/penjualan/ekspor') === 403, 'Supervisor PDC: tanpa ekspor (403)');
 
   await spv.goto(B + '/pdc/penjualan?periode=bulan-lalu');
-  ok(/Omzet Rp 200 rb belum ada pembanding/.test(await text(spv, '[data-pdc-sales-kpi="omzet"]')) && /^Customer 1 1 baru$/.test(await text(spv, '[data-pdc-sales-kpi="customer"]')),
-    'Bulan lalu: Rp 200 rb, belum ada pembanding, A = customer baru saat itu');
+  ok(/Omzet Rp 200 rb belum ada pembanding/.test(await text(spv, '[data-pdc-sales-kpi="omzet"]')) && /^Customer 1 1 baru$/.test(await text(spv, '[data-pdc-sales-kpi="customer"]'))
+    && await spv.locator('[data-pdc-sales-insight]').count() === 0 && await spv.locator('[data-pdc-sales-all]').count() === 0,
+    'Bulan lalu: Rp 200 rb, belum ada pembanding (tanpa ringkasan), A = customer baru saat itu, 1 transaksi tanpa "Lihat semua"');
   await spv.goto(B + `/pdc/penjualan?periode=pilih&dari=${TODAY}&sampai=${TODAY}`);
   ok(await spv.locator('[data-pdc-sales-period="pilih"]').count() === 1 && await spv.locator('[data-pdc-sales-custom-form]').count() === 1
     && /Transaksi 24 /.test(await text(spv, '[data-pdc-sales-kpi="transaksi"]')), 'Pilih tanggal: hari ini saja, form rentang terbuka');
