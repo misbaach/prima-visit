@@ -9,12 +9,12 @@ if ( ! function_exists('followup_button')){
 	 * Tombol pembuka modal "Buat follow up" (views/pdc/_follow_up_modal.php, assets/js/pdc-follow-up.js).
 	 * @param array $c id, nama_customer, no_hp, wa_setuju_pada (opsional)
 	 * @param array $o sumber (manual | ulang_tahun | baru | perhatian | aturan | habis), aturan_id & template (id template aturan),
-	 *                 kunci, produk, terakhir (tanggal belanja terakhir), label, class
+	 *                 kunci, produk, terakhir (tanggal belanja terakhir), label, class, icon ('' = tanpa ikon)
 	 */
 	function followup_button(array $c, array $o = array())
 	{
 		$o += array('sumber' => 'manual', 'aturan_id' => '', 'template' => '', 'kunci' => '', 'produk' => '', 'terakhir' => NULL,
-			'label' => 'Follow up', 'class' => UI_BTN);
+			'label' => 'Follow up', 'class' => UI_BTN, 'icon' => 'send');
 		$fill = array('customer_id' => (int) $c['id'], 'sumber' => $o['sumber'], 'aturan_id' => (string) $o['aturan_id'],
 			'kunci' => (string) $o['kunci'], 'produk' => (string) $o['produk'], 'tanggal_rencana' => date('Y-m-d'));
 		$vars = array('nama' => Wa_message::panggilan($c['nama_customer']), 'template' => (string) $o['template'],
@@ -24,6 +24,6 @@ if ( ! function_exists('followup_button')){
 		return '<button type="button" class="'.$o['class'].'" data-modal-open="#followup-modal" data-fill="'.json_attr($fill)
 			.'" data-fu-vars="'.json_attr($vars).'" data-fu-customer="'.html_escape($who)
 			.'" data-fu-consent="'.(empty($c['wa_setuju_pada']) ? '0' : '1').'" data-fu-open="'.html_escape($o['sumber']).'">'
-			.icon('send', 'h-4 w-4').' '.html_escape($o['label']).'</button>';
+			.($o['icon'] ? icon($o['icon'], 'h-4 w-4').' ' : '').html_escape($o['label']).'</button>';
 	}
 }
