@@ -4,7 +4,7 @@
 |---|---|
 | Tanggal | 18 Des 2026 |
 | Disusun bersama | Pemilik aplikasi |
-| Status | **Tahap 1 dibangun 18 Des 2026 (migrasi 084, lihat §10)**; Tahap 2–3 menunggu keputusan §8 |
+| Status | **Tahap 1 dibangun 18 Des 2026 (migrasi 084, lihat §10)**; §8 no. 1–2 diputuskan 18 Des 2026 → Tahap 2 bisa mulai; Tahap 3 menunggu rumus insentif |
 | Menyentuh | [RANCANGAN-PDC.md](../RANCANGAN-PDC.md) — menu baru di Primaderma Center, terpisah dari Penjualan PDC (Jubelio POS) |
 
 ## 1. Masalah
@@ -28,7 +28,9 @@ mengubah apa. Hasil live juga tidak bisa diambil dari Jubelio, karena:
 | Pencatatan harian | Setiap selesai live, BA mengisi **laporan sesi + foto layar "Live Berakhir"** dari aplikasi |
 | Angka final | **File ekspor bulanan dari Seller Center** (Shopee / TikTok), diunggah BA pada **tanggal kunci** bulan berikutnya. BA diberi **sub-akun khusus live** dengan hak terbatas pada data live |
 | Pembelian setelah live selesai | Tetap dihitung sebagai hasil live **sesuai atribusi platform** (mis. masuk keranjang saat live, bayar sesudahnya). Prima Field tidak menghitung atribusi sendiri; angka diambil apa adanya dari ekspor platform |
-| Omzet untuk insentif | Omzet **setelah dikurangi batal dan retur** (cara mengambilnya lihat §4.6 dan §8) |
+| Omzet untuk insentif | Omzet **setelah dikurangi batal dan retur** (cara mengambilnya lihat §4.6) |
+| Kolom omzet final | Shopee **`Penjualan(Pesanan Siap Dikirim)`**; TikTok **`Attributed GMV`** (satu-satunya kolom omzet di ekspor TikTok) — diputuskan 18 Des 2026 |
+| Tanggal kunci | **Tanggal 15 bulan berikutnya** — ekspor bulan X diambil & diunggah mulai 15 bulan X+1 — diputuskan 18 Des 2026 |
 | Jadwal | BA boleh live **kapan saja** |
 | Durasi minimum | **Total per hari, berbeda per BA** (mis. ada yang 5 jam, ada yang 2 jam per hari) |
 | Durasi kurang | Hanya ditandai **peringatan**; akibatnya belum diputuskan eksekutif |
@@ -122,8 +124,9 @@ Diisi setiap selesai live, satu laporan per sesi (sehari boleh beberapa sesi):
 
 ### 4.4 Ekspor bulanan (BA, pada tanggal kunci)
 
-1. Setelah bulan berganti dan **tanggal kunci** tiba (§8), BA mengunduh ekspor bulan sebelumnya dari Seller Center untuk
-   setiap akun live, lalu mengunggahnya: pilih akun + bulan, unggah CSV.
+1. Mulai **tanggal 15 bulan berikutnya** (tanggal kunci), BA mengunduh ekspor bulan sebelumnya dari Seller Center untuk
+   setiap akun live, lalu mengunggahnya: pilih akun + bulan, unggah CSV. Unggahan sebelum tanggal 15 ditolak, karena data
+   TikTok untuk live akhir bulan baru stabil ±14 hari kemudian.
 2. Sistem memeriksa: format cocok dengan platform akun, User Id cocok (Shopee), periode = bulan yang dipilih (Shopee: bulan
    penuh; TikTok: semua sesi berada di bulan itu), angka & durasi terbaca.
 3. Sistem menampilkan **pratinjau**: ringkasan angka, hasil pencocokan (§4.5), dan baris yang ditolak beserta alasannya.
@@ -149,7 +152,7 @@ usulan awal dan bisa diubah.
 
 ### 4.6 Omzet final
 
-Omzet dasar insentif diambil **hanya dari ekspor bulanan** pada tanggal kunci (usulan, menunggu persetujuan §8):
+Omzet dasar insentif diambil **hanya dari ekspor bulanan** pada tanggal kunci (diputuskan 18 Des 2026):
 - **Shopee:** `Penjualan(Pesanan Siap Dikirim)` — sudah tanpa pesanan batal sebelum dikirim; retur belum dikurangi.
 - **TikTok:** `Attributed GMV` — data TikTok baru stabil sekitar 14 hari setelah live, karena itu ekspor menunggu tanggal kunci.
 
@@ -207,8 +210,8 @@ Admin (super) memiliki semua izin seperti biasa. Peran lapangan (BA/TL/MR) tidak
 
 | No | Pertanyaan | Pengaruh |
 |---|---|---|
-| 1 | **Angka omzet insentif:** setuju Shopee `Pesanan Siap Dikirim` dan TikTok `Attributed GMV` dari ekspor bulanan? | Kolom yang dipakai rekap & insentif |
-| 2 | **Tanggal kunci** ekspor bulanan: tanggal berapa di bulan berikutnya (usulan: tanggal 15, agar data TikTok ±14 hari sudah stabil untuk live akhir bulan)? | Kapan BA mengekspor & Supervisor memverifikasi |
+| 1 | ~~Angka omzet insentif~~ — **diputuskan 18 Des 2026:** Shopee `Pesanan Siap Dikirim`, TikTok `Attributed GMV` | Kolom yang dipakai rekap & insentif |
+| 2 | ~~Tanggal kunci ekspor bulanan~~ — **diputuskan 18 Des 2026:** tanggal 15 bulan berikutnya | Kapan BA mengekspor & Supervisor memverifikasi |
 | 3 | **Batas waktu laporan harian:** perlu batas (mis. paling lambat H+1), atau cukup terlihat waktu inputnya? | Peringatan "terlambat lapor" |
 | 4 | **Rumus insentif** (per jam, persen omzet, target bertingkat, beda per toko/platform?) | Kolom insentif di rekap (Tahap 3) |
 | 5 | **Akibat durasi kurang** | Saat ini hanya peringatan |
@@ -218,7 +221,7 @@ Admin (super) memiliki semua izin seperti biasa. Peran lapangan (BA/TL/MR) tidak
 | Tahap | Isi | Bisa mulai |
 |---|---|---|
 | **1. Laporan harian** | akun live & penanggung jawab, target durasi, laporan sesi + foto, pantauan durasi harian & peringatan | **sekarang** (tidak menunggu §8) |
-| **2. Ekspor bulanan & verifikasi** | unggah ekspor TikTok & Shopee + pratinjau, pencocokan, ajukan/verifikasi/kunci bulan, rekap & ekspor Excel | setelah §8 no. 1–2 |
+| **2. Ekspor bulanan & verifikasi** | unggah ekspor TikTok & Shopee + pratinjau, pencocokan, ajukan/verifikasi/kunci bulan, rekap & ekspor Excel | **sekarang** (§8 no. 1–2 diputuskan 18 Des 2026) |
 | **3. Insentif** | rumus insentif berlaku-sejak, kolom insentif di rekap & ekspor | setelah rumus diputuskan eksekutif |
 
 Pengujian memakai **file contoh rekaan** dengan format yang sama; file ekspor asli toko tidak dimasukkan ke repo.
