@@ -16,6 +16,10 @@ class Pdc_buyer_model extends MY_Model {
 	const PER_PAGE = 20;
 	const KEY_SQL  = "IF(o.contact_id IS NULL, CONCAT('o', o.salesorder_id), CONCAT('k', o.contact_id))";
 	const TABS     = array('antrean' => 'Belum dikaitkan', 'diproses' => 'Sudah diproses');
+	/** urutan antrean (revisi UI 17 Des 2026): kode => [label, ORDER BY]; tab Sudah diproses selalu terbaru diproses */
+	const SORTS    = array('belanja' => array('Total belanja terbesar', 'belanja DESC, terakhir DESC'),
+		'terakhir' => array('Terakhir belanja terbaru', 'terakhir DESC'),
+		'transaksi' => array('Transaksi terbanyak', 'transaksi DESC, belanja DESC'), 'nama' => array('Nama A–Z', 'nama, terakhir DESC'));
 
 	public function __construct()
 	{
@@ -23,21 +27,27 @@ class Pdc_buyer_model extends MY_Model {
 		$this->load->model(array('jubelio_order_model', 'customer_model'));
 	}
 
-	/** @return array kunci, nama, transaksi, belanja, pertama, terakhir, kaitan, customer_id, nama_customer, kode, oleh, pada */
-	public function search($tab, $offset)
+	/**
+	 * @param array $f q (nama di kasir), urut (kunci SORTS; antrean saja)
+	 * @return array kunci, nama, transaksi, belanja, pertama, terakhir, kaitan, customer_id, nama_customer, kode, oleh, pada
+	 */
+	public function search($tab, $offset, array $f = array())
 	{
-		return $this->_list($tab)->order_by($tab === 'diproses' ? 'pada DESC' : 'terakhir DESC', '', FALSE)
-			->limit(self::PER_PAGE, (int) $offset)->get()->result_array();
+		$sort = isset($f['urut'], self::SORTS[$f['urut']]) ? $f['urut'] : 'belanja';
+		$this->_list($tab, $f)->order_by($tab === 'diproses' ? 'pada DESC' : self::SORTS[$sort][1], '', FALSE);
+		return $this->db->limit(self::PER_PAGE, (int) $offset)->get()->result_array();
 	}
 
-	public function count($tab)
+	public function count($tab, array $f = array())
 	{
-		return (int) $this->db->query('SELECT COUNT(*) n FROM ('.$this->_list($tab)->get_compiled_select().') x')->row('n');
+		return (int) $this->db->query('SELECT COUNT(*) n FROM ('.$this->_list($tab, $f)->get_compiled_select().') x')->row('n');
 	}
 
 	/** Query builder kelompok pembeli: antrean = belum ada pelanggan & belum ditandai; diproses = punya kaitan manual; lain = semua */
-	protected function _list($tab)
+	protected function _list($tab, array $f = array())
 	{
+		if ( ! empty($f['q'])) $this->db->where('COALESCE(jc.nama, o.nama_pembeli) LIKE '
+			.$this->db->escape('%'.$this->db->escape_like_str($f['q']).'%')." ESCAPE '!'", NULL, FALSE);
 		$this->db->select(self::KEY_SQL." kunci, MAX(COALESCE(jc.nama, o.nama_pembeli)) nama, COUNT(*) transaksi,
 			SUM(o.grand_total) belanja, MIN(o.tanggal) pertama, MAX(o.tanggal) terakhir, MAX(COALESCE(jc.kaitan, o.kaitan)) kaitan,
 			MAX(o.customer_id) customer_id, MAX(c.nama_customer) nama_customer, MAX(c.kode) kode,

@@ -7,6 +7,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * docs/keputusan/2026-12-16-lengkapi-data-pdc.md): order POS yang nomor pembelinya tersamar / tidak valid. Semua peran PDC
  * (pdc.serve) mengaitkannya ke pelanggan yang ada, membuat pelanggan baru dengan nomor asli, atau menandai pembeli umum.
  * Kaitan per kontak Jubelio berlaku juga untuk order berikutnya. Membatalkan kaitan: Admin & Admin PDC.
+ * Revisi UI 17 Des 2026: cari nama & urutan di antrean, Tandai umum langsung dari daftar untuk pembeli tanpa kontak.
  *
  * @property Pdc_buyer_model $pdc_buyer_model
  * @property Customer_model  $customer_model
@@ -28,13 +29,14 @@ class Pdc_tanpa_nomor extends MY_Controller {
 	public function index()
 	{
 		$tab = $this->input->get('tab') === 'diproses' ? 'diproses' : 'antrean';
+		$f   = array('q' => input_str($this->input->get('q')), 'urut' => input_str($this->input->get('urut')));
 		$m   = $this->pdc_buyer_model;
-		$total  = $m->count($tab);
+		$total  = $m->count($tab, $f);
 		$paging = $this->paginate($total, Pdc_buyer_model::PER_PAGE);
-		$this->render('pdc/tanpa_nomor', array('tab' => $tab, 'total' => $total, 'rows' => $m->search($tab, $paging['offset']),
-			'counts' => array('antrean' => $tab === 'antrean' ? $total : $m->count('antrean'),
-				'diproses' => $tab === 'diproses' ? $total : $m->count('diproses')), 'can_unlink' => $this->_can_unlink()) + $paging,
-			array('title' => 'Pembeli tanpa nomor', 'active' => 'pdc_tanpa_nomor'));
+		$this->render('pdc/tanpa_nomor', array('tab' => $tab, 'f' => $f, 'total' => $total,
+			'rows' => $m->search($tab, $paging['offset'], $f),
+			'counts' => array('antrean' => $m->count('antrean'), 'diproses' => $m->count('diproses')),
+			'can_unlink' => $this->_can_unlink()) + $paging, array('title' => 'Pembeli tanpa nomor', 'active' => 'pdc_tanpa_nomor'));
 	}
 
 	/** Halaman satu kelompok pembeli: transaksinya, cari pelanggan untuk dikaitkan (?q=), atau buat pelanggan baru */
