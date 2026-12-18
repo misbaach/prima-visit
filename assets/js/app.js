@@ -24,18 +24,25 @@
 	};
 
 	/* ---------- Toast ---------- */
-	window.showToast = function (message, isError) {
+	// action (opsional): {label, run} — tombol di dalam toast, mis. "Urungkan" (Tugas Hari Ini PDC); toast bertahan lebih lama
+	window.showToast = function (message, isError, action) {
 		var body = $('[data-toast-body]');
+		function hide() { body.classList.add('hidden'); body.classList.remove('flex'); }
 		body.textContent = message;
+		if (action) {
+			var b = document.createElement('button');
+			b.type = 'button';
+			b.className = 'pointer-events-auto -my-2 ml-4 min-h-11 font-semibold underline underline-offset-2';
+			b.textContent = action.label;
+			b.addEventListener('click', function () { clearTimeout(window.__toastTimer); hide(); action.run(); });
+			body.appendChild(b);
+		}
 		body.classList.toggle('bg-red-700', !!isError);
 		body.classList.toggle('bg-ink-900', !isError);
 		body.classList.remove('hidden');
 		body.classList.add('flex');
 		clearTimeout(window.__toastTimer);
-		window.__toastTimer = setTimeout(function () {
-			body.classList.add('hidden');
-			body.classList.remove('flex');
-		}, isError ? 5000 : 3200);
+		window.__toastTimer = setTimeout(hide, isError ? 5000 : (action ? 8000 : 3200));
 	};
 	var flash = document.getElementById('flash-data');
 	if (flash) showToast(JSON.parse(flash.textContent));

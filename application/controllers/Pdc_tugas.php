@@ -8,6 +8,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Tiap tugas: "Follow up" (modal pesan) atau
  * "Lewati" (tidak muncul lagi untuk kunci yang sama). Tiap bagian 5 teratas; ?bagian=<jenis> menampilkan semuanya.
  * Migrasi 081: bagian "Tester perlu tindakan" (izin pdc.tester) — tindakannya di halaman Tester.
+ * Revisi UI 17 Des 2026: 3 teratas per bagian, "Lewati" tanpa memuat ulang + toast "Urungkan" (POST urungkan).
  *
  * @property Pdc_followup_model $pdc_followup_model
  * @property Pdc_task_model     $pdc_task_model
@@ -30,17 +31,30 @@ class Pdc_tugas extends MY_Controller {
 		$groups = $this->pdc_task_model->groups();
 		$only   = input_str($this->input->get('bagian'));
 		$only   = isset($groups[$only]) ? $only : '';
-		$tasks  = array();
+		$data   = array('only' => $only, 'tasks' => $this->_tasks($groups, $only),
+			'due' => $only ? array() : $this->pdc_followup_model->due(self::DUE_LIMIT),
+			'due_total' => $only ? 0 : $this->pdc_followup_model->due_count(), 'testers' => $only ? NULL : $this->_testers());
+		$this->render('pdc/tugas', $data + $this->_form(), self::_page($only ? $groups[$only][0] : ''));
+	}
+
+	/** @return array grup => rows (3 teratas, atau semua untuk ?bagian=), total, group */
+	protected function _tasks(array $groups, $only)
+	{
+		$tasks = array();
 		foreach ($groups as $type => $g) {
 			if ($only && $only !== $type) continue;
 			$tasks[$type] = array('rows' => $this->pdc_task_model->of_type($type, $only ? NULL : Pdc_task_model::LIMIT),
 				'total' => $this->pdc_task_model->count_type($type), 'group' => $g);
 		}
-		$due = $only ? array() : $this->pdc_followup_model->due(self::DUE_LIMIT);
-		$this->render('pdc/tugas', array('only' => $only, 'tasks' => $tasks, 'due' => $due,
-			'due_total' => $only ? 0 : $this->pdc_followup_model->due_count(),
-			'testers' => $only ? NULL : $this->_testers()) + $this->_form(),
-			array('title' => 'Tugas Hari Ini', 'active' => 'pdc_tugas'));
+		return $tasks;
+	}
+
+	/** Judul & jejak: satu bagian (?bagian=) berada di bawah Tugas Hari Ini, jadi punya tombol Kembali */
+	protected static function _page($title)
+	{
+		$page = array('title' => 'Tugas Hari Ini', 'active' => 'pdc_tugas');
+		if ($title === '') return $page;
+		return array('title' => $title, 'breadcrumbs' => array('Tugas Hari Ini' => 'pdc/tugas', $title => NULL)) + $page;
 	}
 
 	/** @return array|NULL rows (5 teratas) & total tester perlu tindakan; NULL bila tanpa izin pdc.tester */
@@ -69,6 +83,18 @@ class Pdc_tugas extends MY_Controller {
 			return $this->json_error('Tugas ini sudah tidak ada. Muat ulang halaman.', array(), 409);
 		}
 		$this->pdc_task_model->skip($p['jenis'], $p['customer_id'], $p['kunci'], $this->user['id']);
-		$this->json_ok('Tugas dilewati.', array('reload' => TRUE));
+		$this->json_ok('Tugas dilewati.');
+	}
+
+	/** POST customer_id, jenis, kunci — batalkan "Lewati" yang dilakukan akun ini (toast Urungkan) */
+	public function urungkan()
+	{
+		$this->require_post();
+		$p = $this->input->post(array('customer_id', 'jenis', 'kunci'));
+		$m = $this->pdc_task_model;
+		if ( ! $m->valid($p['jenis']) || ! $m->unskip($p['jenis'], $p['customer_id'], $p['kunci'], $this->user['id'])) {
+			return $this->json_error('Tugas ini tidak bisa dikembalikan. Muat ulang halaman.', array(), 409);
+		}
+		$this->json_ok('Tugas dikembalikan.');
 	}
 }

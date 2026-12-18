@@ -546,10 +546,16 @@ Keputusan 15 Des 2026 ([lembar keputusan](keputusan/2026-12-15-follow-up-wa-pdc.
   (terkirim/dibalas), *Selesai* (membeli/batal), masing-masing dengan jumlahnya; 20 per halaman. Profil pelanggan punya tab
   *Follow up*.
 - **Tugas Hari Ini:** follow up jatuh tempo (lencana menu = jumlahnya), *Ulang tahun* 7 hari ke depan, *Sapa pelanggan baru*
-  (belanja pertama ≤ 7 hari), *Perlu perhatian* (61–120 hari) — 5 per bagian, *Lihat semua* untuk sisanya. Tugas hilang setelah
-  dibuatkan follow up atau *Lewati* (`pdc_task_skips`), dicatat per kunci: tahun ulang tahun / tanggal belanja pertama / tanggal
-  belanja terakhir — jadi muncul lagi tahun depan atau setelah pelanggan belanja lagi. Pelanggan dengan follow up terbuka atau
-  *jangan dihubungi* tidak muncul.
+  (belanja pertama ≤ 7 hari), *Perlu diajak kembali* (61–120 hari; dulu *Perlu perhatian*) — 3 per bagian, *Lihat semua (N)*
+  untuk sisanya. Tugas hilang setelah dibuatkan follow up atau *Lewati* (`pdc_task_skips`), dicatat per kunci: tahun ulang tahun /
+  tanggal belanja pertama / tanggal belanja terakhir — jadi muncul lagi tahun depan atau setelah pelanggan belanja lagi. Pelanggan
+  dengan follow up terbuka atau *jangan dihubungi* tidak muncul.
+- **Tata letak Tugas Hari Ini** (revisi UI 17 Des 2026, [lembar keputusan](keputusan/2026-12-17-revisi-ui-tugas-pdc.md)):
+  subjudul "N tugas, diurutkan dari yang paling perlu dikerjakan dulu.", kotak angka per bagian (menuju bagiannya), catatan kuning
+  izin WhatsApp, satu tabel per bagian (Pelanggan | tanggal acuan + "N hari lalu" | Status *Belum ada izin WA* / *Sudah izin WA*
+  atau *Belum diisi* | Follow up / Lengkapi + Lewati). Urutan: follow up jatuh tempo, ulang tahun, pelanggan baru, hampir habis,
+  aturan otomatis, perlu diajak kembali, lengkapi data, tester. **Lewati** langsung tanpa konfirmasi & tanpa memuat ulang; toast
+  *Urungkan* (8 detik) membatalkannya (`POST pdc/tugas/urungkan`, hanya lewati milik akun itu).
 - **Jangan dihubungi:** follow up baru ditolak, follow up terbuka tanpa tombol WhatsApp & *Tandai terkirim* (hanya batal).
 - **Template** (`pdc_wa_templates`, 4 template awal): nama, *Dipakai untuk* (umum, tanya hasil pemakaian, ulang tahun, pelanggan
   baru, perlu perhatian), isi, aktif. Template nonaktif tidak bisa dipilih.
