@@ -60,6 +60,9 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'pdc.merge',           'nama_fitur' => 'Gabung pelanggan ganda (Primaderma Center)', 'modul' => 'Primaderma Center'),   // Admin, Admin & Supervisor PDC (079)
 	array('kode_fitur' => 'pdc.linevu',          'nama_fitur' => 'Analisis Kulit Primaderma Center: impor LineVu & lihat hasil', 'modul' => 'Primaderma Center'),   // Admin & semua peran PDC (082)
 	array('kode_fitur' => 'pdc.linevu_delete',   'nama_fitur' => 'Hapus hasil Analisis Kulit Primaderma Center', 'modul' => 'Primaderma Center'),   // Admin & Admin PDC (082)
+	array('kode_fitur' => 'pdc.live',            'nama_fitur' => 'Live selling: lapor sesi live & lihat laporan sendiri', 'modul' => 'Primaderma Center'),   // Admin & semua peran PDC (084)
+	array('kode_fitur' => 'pdc.live_verify',     'nama_fitur' => 'Live selling: pantau laporan semua BA PDC', 'modul' => 'Primaderma Center'),   // Admin, Admin & Supervisor PDC (084)
+	array('kode_fitur' => 'pdc.live_settings',   'nama_fitur' => 'Live selling: kelola akun live, BA penanggung jawab & target durasi', 'modul' => 'Primaderma Center'),   // Admin & Admin PDC (084)
 );
 
 $config['role_permissions'] = array(
@@ -76,8 +79,8 @@ $config['role_permissions'] = array(
 	                          'jadwal_pabrik.view', 'penugasan.ba', 'stok.verifikasi_selisih'),
 	// Primaderma Center (migrasi 068): izin fitur PDC ditambahkan per tahap (docs/RANCANGAN-PDC.md); tanpa izin lapangan.
 	// Data Customer = buku customer bersama, hanya lihat (migrasi 071, keputusan 12 Des 2026); ubah data tetap Admin.
-	'ba_pdc'         => array('customer.view', 'pdc.serve', 'pdc.tester', 'pdc.linevu'),
-	'supervisor_pdc' => array('customer.view', 'pdc.sales', 'pdc.serve', 'pdc.merge', 'pdc.tester', 'pdc.linevu'),
+	'ba_pdc'         => array('customer.view', 'pdc.serve', 'pdc.tester', 'pdc.linevu', 'pdc.live'),
+	'supervisor_pdc' => array('customer.view', 'pdc.sales', 'pdc.serve', 'pdc.merge', 'pdc.tester', 'pdc.linevu', 'pdc.live', 'pdc.live_verify'),
 	'admin_pdc'      => array('pdc.sync', 'customer.view', 'pdc.sales', 'pdc.export', 'pdc.serve', 'pdc.settings', 'pdc.merge', 'pdc.tester',
-	                          'pdc.linevu', 'pdc.linevu_delete'),
+	                          'pdc.linevu', 'pdc.linevu_delete', 'pdc.live', 'pdc.live_verify', 'pdc.live_settings'),
 );
