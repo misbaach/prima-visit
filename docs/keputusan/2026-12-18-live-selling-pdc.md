@@ -1,0 +1,224 @@
+# Rancangan — Pencatatan Live Selling BA PDC
+
+| | |
+|---|---|
+| Tanggal | 18 Des 2026 |
+| Disusun bersama | Pemilik aplikasi |
+| Status | **Rancangan** — belum dibangun; beberapa hal masih menunggu keputusan (lihat §8) |
+| Menyentuh | [RANCANGAN-PDC.md](../RANCANGAN-PDC.md) — menu baru di Primaderma Center, terpisah dari Penjualan PDC (Jubelio POS) |
+
+## 1. Masalah
+
+BA PDC juga melakukan **live selling** di Shopee dan TikTok, tidak hanya untuk toko Primaderma Official tetapi juga untuk
+toko **mitra** yang bekerja sama langsung dengan Primaderma. Hasil live menjadi dasar **insentif** BA.
+
+Saat ini pencatatannya manual di spreadsheet: angka diketik ulang dari aplikasi, sulit diperiksa, dan tidak ada riwayat siapa
+mengubah apa. Hasil live juga tidak bisa diambil dari Jubelio, karena:
+- order dari live tidak bisa dibedakan dari order marketplace biasa;
+- toko mitra tidak ada di Jubelio;
+- Prima Field hanya menarik penjualan kasir (JUBELIO-POS) untuk PDC.
+
+## 2. Yang sudah disepakati
+
+| Hal | Keputusan |
+|---|---|
+| Pemilik toko live | Primaderma Official dan toko **mitra** yang bekerja sama langsung dengan Primaderma |
+| BA per toko | Untuk saat ini **1 toko = 1 BA PDC** |
+| Siapa mengisi | **BA sendiri**, lalu **diverifikasi Supervisor PDC** |
+| Pencatatan harian | Setiap selesai live, BA mengisi **laporan sesi + foto layar "Live Berakhir"** dari aplikasi |
+| Angka final | **File ekspor bulanan dari Seller Center** (Shopee / TikTok), diunggah BA pada **tanggal kunci** bulan berikutnya. BA diberi **sub-akun khusus live** dengan hak terbatas pada data live |
+| Pembelian setelah live selesai | Tetap dihitung sebagai hasil live **sesuai atribusi platform** (mis. masuk keranjang saat live, bayar sesudahnya). Prima Field tidak menghitung atribusi sendiri; angka diambil apa adanya dari ekspor platform |
+| Omzet untuk insentif | Omzet **setelah dikurangi batal dan retur** (cara mengambilnya lihat §4.6 dan §8) |
+| Jadwal | BA boleh live **kapan saja** |
+| Durasi minimum | **Total per hari, berbeda per BA** (mis. ada yang 5 jam, ada yang 2 jam per hari) |
+| Durasi kurang | Hanya ditandai **peringatan**; akibatnya belum diputuskan eksekutif |
+| Rumus insentif | **Masih dibahas dengan eksekutif** — rancangan ini tidak bergantung pada rumusnya |
+
+## 3. Sumber data
+
+### 3.1 Foto layar setelah live (harian)
+
+| | Shopee ("Live Streaming Berakhir") | TikTok ("Selamat!") |
+|---|---|---|
+| Durasi | jam:menit:detik | menit |
+| Omzet | Penjualan, Pesanan Dibuat | GMV Teratribusi (**dibulatkan**, mis. "Rp113,6rb") |
+| Lainnya | Penonton Aktif, Dilihat, Komentar, Masukkan ke Keranjang | Produk terjual teratribusi, Tayangan, Komentar, Pengikut baru |
+
+Angka di layar ini **sementara**: Shopee menulis "Terakhir Diperbarui …" dan TikTok menyebut "teratribusi" — pembelian yang
+masuk setelah live dan pesanan batal belum (seluruhnya) tercermin. Karena itu foto dipakai sebagai **bukti sesi & durasi**,
+bukan dasar insentif.
+
+### 3.2 Ekspor TikTok — satu baris per sesi live
+
+| Kolom ekspor | Dipakai untuk |
+|---|---|
+| `Room ID` | kunci unik sesi — unggah ulang memperbarui, tidak menggandakan |
+| `Room Title` | judul live |
+| `Start Time`, `End Time` | jam mulai & selesai (sampai detik) → durasi, tanggal, pencocokan dengan laporan harian |
+| `Attributed GMV` | omzet live |
+| `Attributed orders`, `Attributed items sold`, `Customers` | pesanan, produk terjual, pembeli |
+| `Views`, `Comments`, `New followers` | penonton, komentar, pengikut baru (pelengkap) |
+
+Catatan format: angka bergaya Inggris (`Rp75,400.00`), durasi `0h59m`, baris 1 berisi periode, judul kolom di baris 3.
+**Nama toko tidak tercantum** di file, jadi BA memilih toko saat mengunggah.
+
+### 3.3 Ekspor Shopee — satu baris rekap untuk periode yang dipilih (sebulan penuh)
+
+| Kolom ekspor | Dipakai untuk |
+|---|---|
+| `Periode Data` | harus tepat satu bulan kalender (mis. `01-11-2026 - 30-11-2026`) |
+| `User Id` | mencocokkan file dengan toko yang dipilih |
+| `Penjualan(Pesanan Dibuat)` / `Penjualan(Pesanan Siap Dikirim)` | omzet kotor / omzet tanpa pesanan batal sebelum dikirim |
+| `Pesanan(...)`, `Produk Terjual(...)` | pesanan & produk terjual (versi Dibuat dan Siap Dikirim) |
+| `Jumlah Livestream`, `Jumlah Durasi Livestream` | banyak sesi & total durasi sebulan → pencocokan dengan laporan harian |
+| `Penonton`, `Komentar`, `Tambah ke Keranjang` | pelengkap |
+
+Catatan format: angka bergaya Indonesia (`Rp6.044.900`), durasi `37j56m59d` (jam, menit, detik), kolom berkelompok (Transaksi,
+Kunjungan, Konversi, Interaksi, Promosi) dengan judul di baris 2. **Tidak ada rincian per sesi atau per hari** — karena itu
+durasi harian Shopee bersumber dari laporan harian BA.
+
+## 4. Rancangan alur
+
+| Kapan | BA | Sistem | Supervisor PDC |
+|---|---|---|---|
+| Setiap selesai live | isi laporan sesi + foto (§4.3) | jumlahkan durasi per hari, beri peringatan bila di bawah target | memantau harian |
+| Tanggal kunci bulan berikutnya | unggah ekspor bulanan per toko (§4.4) | cocokkan ekspor dengan laporan harian, tandai yang berbeda (§4.5) | verifikasi per BA, kunci bulan (§4.7) |
+
+### 4.1 Akun live (diatur Admin PDC)
+
+- Platform (Shopee / TikTok), nama toko, pemilik (**Primaderma Official** atau **mitra** + nama mitra), dan untuk Shopee
+  **User Id** toko.
+- **BA penanggung jawab dengan tanggal mulai berlaku.** Jika BA berganti, hasil sebelum tanggal itu tetap milik BA lama.
+- Akun bisa dinonaktifkan tanpa menghapus riwayat. BA hanya bisa melapor untuk akun yang sedang menjadi tanggung jawabnya.
+
+### 4.2 Target durasi per BA (diatur Admin PDC)
+
+- Contoh: "BA A minimal 5 jam per hari mulai 1 Jan 2027". Target berlaku sejak tanggal tertentu, sehingga perubahan target
+  tidak mengubah penilaian hari-hari sebelumnya.
+- Durasi semua sesi BA pada satu tanggal (semua toko & platform) dijumlahkan. Bila kurang dari target → hari itu ditandai
+  **peringatan**. Tidak ada akibat lain sampai eksekutif memutuskan.
+- Sesi dihitung pada **tanggal mulainya** (sesi yang melewati tengah malam tidak dibelah).
+- Setelah ekspor TikTok diunggah, durasi sesi TikTok yang cocok memakai angka ekspor (lebih tepat, sampai detik);
+  durasi Shopee tetap dari laporan harian.
+
+### 4.3 Laporan sesi harian (BA)
+
+Diisi setiap selesai live, satu laporan per sesi (sehari boleh beberapa sesi):
+
+| Isian | Wajib | Catatan |
+|---|---|---|
+| Akun live | ✓ | pilihan dari akun yang menjadi tanggung jawab BA |
+| Tanggal & jam mulai | ✓ | tidak boleh di masa depan; dipakai mencocokkan dengan ekspor TikTok |
+| Durasi | ✓ | diketik dari layar (jam:menit:detik atau menit); lebih dari 0 dan paling lama 24 jam |
+| Foto layar "Live Berakhir" | ✓ | dikompres & disimpan di luar folder publik |
+| Omzet sementara | | untuk pantauan saja, bukan dasar insentif |
+| Catatan | | mis. live terputus lalu disambung |
+
+- Sistem **tidak membaca angka dari foto**; foto adalah bukti yang dicocokkan Supervisor dengan isian bila perlu.
+- Laporan yang jam mulainya hampir sama dengan laporan lain di akun yang sama (selisih ≤ 5 menit) diberi peringatan
+  "mungkin ganda" sebelum disimpan.
+- BA boleh mengubah/menghapus laporannya selama bulan itu **belum diajukan atau disetujui**. Waktu input tercatat, sehingga
+  laporan yang diisi jauh setelah live terlihat oleh Supervisor.
+
+### 4.4 Ekspor bulanan (BA, pada tanggal kunci)
+
+1. Setelah bulan berganti dan **tanggal kunci** tiba (§8), BA mengunduh ekspor bulan sebelumnya dari Seller Center untuk
+   setiap akun live, lalu mengunggahnya: pilih akun + bulan, unggah CSV.
+2. Sistem memeriksa: format cocok dengan platform akun, User Id cocok (Shopee), periode = bulan yang dipilih (Shopee: bulan
+   penuh; TikTok: semua sesi berada di bulan itu), angka & durasi terbaca.
+3. Sistem menampilkan **pratinjau**: ringkasan angka, hasil pencocokan (§4.5), dan baris yang ditolak beserta alasannya.
+4. BA menekan **Simpan**. File asli disimpan privat sebagai bukti, bersama siapa & kapan mengunggah.
+
+Unggah ulang untuk akun + bulan yang sama **menggantikan** ekspor sebelumnya (riwayat unggahan tetap tersimpan). Bulan yang
+sudah disetujui tidak bisa diubah lewat unggahan.
+
+### 4.5 Pencocokan ekspor dengan laporan harian
+
+**TikTok** (per sesi) — sesi ekspor dipasangkan dengan laporan harian pada akun yang sama bila jam mulainya selisih
+**≤ 15 menit** (usulan). Sistem menandai:
+- sesi di ekspor **tanpa laporan harian** (BA lupa melapor);
+- laporan harian **tanpa sesi di ekspor** (mungkin salah akun/jam, atau sesi tidak tercatat platform);
+- durasi laporan berbeda **> 10 menit** dari ekspor.
+
+**Shopee** (rekap sebulan) — dibandingkan dengan total laporan harian bulan itu pada akun yang sama. Sistem menandai bila:
+- `Jumlah Livestream` ≠ jumlah laporan;
+- `Jumlah Durasi Livestream` berbeda **> 5%** dari total durasi laporan (usulan).
+
+Tanda **tidak memblokir** penyimpanan; Supervisor yang memutuskan saat verifikasi. Ambang (15 menit, 10 menit, 5%) adalah
+usulan awal dan bisa diubah.
+
+### 4.6 Omzet final
+
+Omzet dasar insentif diambil **hanya dari ekspor bulanan** pada tanggal kunci (usulan, menunggu persetujuan §8):
+- **Shopee:** `Penjualan(Pesanan Siap Dikirim)` — sudah tanpa pesanan batal sebelum dikirim; retur belum dikurangi.
+- **TikTok:** `Attributed GMV` — data TikTok baru stabil sekitar 14 hari setelah live, karena itu ekspor menunggu tanggal kunci.
+
+Omzet sementara di laporan harian hanya untuk pantauan. Bila eksekutif meminta potongan retur yang persis, perlu sumber
+tambahan (laporan pesanan/retur per order) — dibahas terpisah.
+
+### 4.7 Verifikasi (Supervisor PDC)
+
+- Diverifikasi **per BA per bulan**, bukan per sesi (contoh TikTok: puluhan sesi sebulan untuk satu toko).
+- BA **mengajukan** bulan setelah semua ekspor akunnya diunggah. Supervisor melihat: durasi per hari vs target (hari
+  peringatan ditandai), hasil pencocokan §4.5, foto laporan, omzet final per toko & platform, dan file ekspor.
+- **Setujui** → bulan itu terkunci untuk BA tersebut. **Kembalikan** → wajib catatan; BA memperbaiki laporan atau unggah ulang.
+- Membuka kunci yang sudah disetujui hanya oleh Admin PDC, dengan alasan, dan tercatat.
+
+### 4.8 Rekap & ekspor
+
+- **Bulan berjalan:** pantauan dari laporan harian — durasi per hari vs target, jumlah sesi, omzet sementara.
+- **Bulan disetujui:** rekap per BA, per toko, per platform — durasi, hari peringatan, sesi, omzet final, pesanan.
+- Ekspor Excel untuk keuangan (tercatat di log ekspor seperti ekspor PDC lain).
+- Kolom **insentif** ditambahkan setelah rumus diputuskan; rumus akan diatur Admin PDC dengan **tanggal mulai berlaku** agar
+  perubahan rumus tidak mengubah bulan yang sudah ditutup.
+
+## 5. Hak akses (usulan)
+
+| Izin | BA PDC | Supervisor PDC | Admin PDC |
+|---|---|---|---|
+| `pdc.live` — laporan sesi, unggah ekspor, ajukan bulan, lihat hasil live **miliknya** | ✓ | ✓ | ✓ |
+| `pdc.live_verify` — lihat semua BA, setujui / kembalikan bulan | | ✓ | ✓ |
+| `pdc.live_settings` — akun live, target durasi, buka kunci bulan | | | ✓ |
+
+Admin (super) memiliki semua izin seperti biasa. Peran lapangan (BA/TL/MR) tidak melihat menu ini.
+
+## 6. Data yang disimpan (gambaran)
+
+| Data | Isi pokok |
+|---|---|
+| Akun live | platform, nama toko, pemilik/mitra, User Id Shopee, aktif |
+| Penanggung jawab akun | akun, BA, berlaku sejak |
+| Target durasi | BA, menit per hari, berlaku sejak |
+| Laporan sesi | akun, BA, mulai, durasi detik, foto (privat), omzet sementara, catatan, waktu input |
+| Unggahan ekspor | akun, bulan, file (privat), pengunggah, waktu, ringkasan pratinjau, aktif/digantikan |
+| Sesi ekspor TikTok | unggahan, Room ID, judul, mulai, selesai, durasi detik, GMV, pesanan, produk terjual, pembeli, penonton, komentar, laporan sesi pasangannya |
+| Rekap ekspor Shopee | unggahan, omzet (Dibuat & Siap Dikirim), pesanan, produk terjual, jumlah live, total durasi, penonton, komentar, keranjang |
+| Verifikasi bulan | BA, bulan, status (terbuka / diajukan / disetujui / dikembalikan), pemeriksa, catatan, riwayat |
+
+## 7. Di luar cakupan
+
+- Hasil live **tidak** dijumlahkan ke halaman Penjualan PDC (Jubelio POS), Laporan Penjualan, atau KPI lapangan.
+- **Tidak** memakai API Shopee/TikTok (butuh izin aplikasi resmi dari platform); cukup foto + file ekspor.
+- **Tidak** membaca angka dari foto layar secara otomatis.
+- Hadiah/gift live TikTok dan pengeluaran iklan tidak dicatat.
+- Pembeli live tidak masuk buku customer PDC (file ekspor tidak memuat data pembeli).
+
+## 8. Yang belum diputuskan
+
+| No | Pertanyaan | Pengaruh |
+|---|---|---|
+| 1 | **Angka omzet insentif:** setuju Shopee `Pesanan Siap Dikirim` dan TikTok `Attributed GMV` dari ekspor bulanan? | Kolom yang dipakai rekap & insentif |
+| 2 | **Tanggal kunci** ekspor bulanan: tanggal berapa di bulan berikutnya (usulan: tanggal 15, agar data TikTok ±14 hari sudah stabil untuk live akhir bulan)? | Kapan BA mengekspor & Supervisor memverifikasi |
+| 3 | **Batas waktu laporan harian:** perlu batas (mis. paling lambat H+1), atau cukup terlihat waktu inputnya? | Peringatan "terlambat lapor" |
+| 4 | **Rumus insentif** (per jam, persen omzet, target bertingkat, beda per toko/platform?) | Kolom insentif di rekap (Tahap 3) |
+| 5 | **Akibat durasi kurang** | Saat ini hanya peringatan |
+
+## 9. Tahapan kerja
+
+| Tahap | Isi | Bisa mulai |
+|---|---|---|
+| **1. Laporan harian** | akun live & penanggung jawab, target durasi, laporan sesi + foto, pantauan durasi harian & peringatan | **sekarang** (tidak menunggu §8) |
+| **2. Ekspor bulanan & verifikasi** | unggah ekspor TikTok & Shopee + pratinjau, pencocokan, ajukan/verifikasi/kunci bulan, rekap & ekspor Excel | setelah §8 no. 1–2 |
+| **3. Insentif** | rumus insentif berlaku-sejak, kolom insentif di rekap & ekspor | setelah rumus diputuskan eksekutif |
+
+Pengujian memakai **file contoh rekaan** dengan format yang sama; file ekspor asli toko tidak dimasukkan ke repo.
