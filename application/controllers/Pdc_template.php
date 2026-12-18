@@ -20,7 +20,7 @@ class Pdc_template extends MY_Controller {
 	const PERM  = 'pdc.settings';
 	const MAX_DAYS = 365;
 	const JENIS = array('umum' => 'Umum', 'pemakaian' => 'Tanya hasil pemakaian', 'ulang_tahun' => 'Ulang tahun',
-		'baru' => 'Sapa pelanggan baru', 'perhatian' => 'Perlu perhatian', 'habis' => 'Pengingat hampir habis');
+		'baru' => 'Sapa pelanggan baru', 'perhatian' => 'Perlu diajak kembali', 'habis' => 'Pengingat hampir habis');
 
 	public function __construct()
 	{

@@ -20,10 +20,11 @@ require_once APPPATH.'models/Pdc_followup_model.php';
  * Tidak tampil bila: jangan dihubungi, masih ada follow up terbuka untuk pelanggan itu, sudah di-follow up atau dilewati
  * untuk kunci yang sama. Kunci berganti (tahun depan / belanja baru) → tugas bisa muncul lagi.
  * Grup = kunci di TYPES atau "aturan_<id>"; disimpan sebagai sumber/jenis + aturan_id (0 / NULL untuk tugas bawaan).
+ * Revisi UI 17 Des 2026: 3 teratas per bagian, urut dari yang paling perlu dikerjakan (Lengkapi data paling akhir), Lewati bisa diurungkan.
  */
 class Pdc_task_model extends MY_Model {
 
-	const LIMIT = 5;
+	const LIMIT = 3;
 	const BIRTHDAY_DAYS = 7;
 	const NEW_DAYS = 7;
 	const RULE_DAYS = 7;
@@ -35,19 +36,19 @@ class Pdc_task_model extends MY_Model {
 		WHERE o.customer_id IS NOT NULL AND d.hari IS NOT NULL GROUP BY o.customer_id, d.id, d.nama_barang, d.hari)';
 	const NEXT_BIRTHDAY = "DATE_ADD(c.tanggal_lahir, INTERVAL (YEAR(CURDATE()) - YEAR(c.tanggal_lahir)
 		+ (DATE_FORMAT(c.tanggal_lahir, '%m%d') < DATE_FORMAT(CURDATE(), '%m%d'))) YEAR)";
-	/** jenis => [judul, keterangan] */
+	/** jenis => [judul, keterangan]; dua terakhir ditaruh sesudah aturan otomatis (groups) */
 	const TYPES = array(
 		'ulang_tahun' => array('Ulang tahun', 'Berulang tahun dalam 7 hari ke depan'),
 		'baru'        => array('Sapa pelanggan baru', 'Belanja pertama dalam 7 hari terakhir'),
-		'lengkapi'    => array('Lengkapi data', 'Belanja 7 hari terakhir — tanggal lahir, gender, atau persetujuan WA belum tercatat'),
-		'habis'       => array('Hampir habis', 'Perkiraan habis 7 hari lagi atau sudah lewat — sampai barang itu dibeli lagi'),
-		'perhatian'   => array('Perlu perhatian', 'Tidak belanja 61–120 hari — ajak kembali sebelum hilang'),
+		'habis'       => array('Hampir habis', 'Perkiraan habis 7 hari lagi atau sudah lewat'),
+		'perhatian'   => array('Perlu diajak kembali', 'Tidak belanja 61–120 hari'),
+		'lengkapi'    => array('Lengkapi data', 'Belanja dalam 7 hari terakhir'),
 	);
 
 	/** @var array|NULL aturan aktif per id (cache per permintaan) */
 	protected $active = NULL;
 
-	/** @return array grup => [judul, keterangan, template_id] — urut waktu: ulang tahun, baru, aturan (hari naik), perhatian */
+	/** @return array grup => [judul, keterangan, template_id] — ulang tahun, baru, hampir habis, aturan (hari naik), perhatian, lengkapi */
 	public function groups()
 	{
 		$groups = array_map(function ($t) { return array($t[0], $t[1], NULL); }, self::TYPES);
@@ -56,8 +57,7 @@ class Pdc_task_model extends MY_Model {
 			$rules['aturan_'.$r['id']] = array($r['nama'], 'Belanja terakhir '.$r['hari'].'–'.($r['hari'] + self::RULE_DAYS - 1)
 				.' hari lalu', $r['template_id']);
 		}
-		$perhatian = array_pop($groups);
-		return $groups + $rules + array('perhatian' => $perhatian);
+		return array_slice($groups, 0, -2, TRUE) + $rules + array_slice($groups, -2, NULL, TRUE);
 	}
 
 	public function valid($group)
@@ -127,6 +127,15 @@ class Pdc_task_model extends MY_Model {
 		$row = array('customer_id' => (int) $customer_id, 'jenis' => $jenis, 'aturan_id' => $rule, 'kunci' => (string) $kunci,
 			'dilewati_oleh' => (int) $user_id, 'dilewati_pada' => date('Y-m-d H:i:s'));
 		$this->db->query(str_replace('INSERT', 'INSERT IGNORE', $this->db->insert_string('pdc_task_skips', $row)));
+	}
+
+	/** Batalkan "Lewati" milik akun ini (toast Urungkan) @return bool ada yang dibatalkan */
+	public function unskip($type, $customer_id, $kunci, $user_id)
+	{
+		list($jenis, $rule) = $this->_parse($type);
+		$this->db->where(array('customer_id' => (int) $customer_id, 'jenis' => $jenis, 'aturan_id' => $rule,
+			'kunci' => (string) $kunci, 'dilewati_oleh' => (int) $user_id))->delete('pdc_task_skips');
+		return $this->db->affected_rows() > 0;
 	}
 
 	/** @return array [ekspresi kunci, ekspresi tanggal acuan, urutan] */
