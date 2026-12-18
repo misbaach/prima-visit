@@ -693,6 +693,32 @@ Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-tester-pdc.md)): 
   berbobot > 0, atau `dicek_pada` lebih dari 14 hari lalu. Urutan: perlu tindakan dulu, lalu exp terdekat. Tugas Hari Ini
   menampilkan 5 teratas di bagian *Tester perlu tindakan* (bagi yang berizin `pdc.tester`) dengan tautan ke daftar terfilter.
 
+### Live selling BA PDC — Tahap 1 laporan harian (migrasi 084)
+
+Rancangan 18 Des 2026 ([lembar rancangan](keputusan/2026-12-18-live-selling-pdc.md)): `controllers/Pdc_live.php`,
+`Pdc_live_pengaturan.php`, `models/Pdc_live_model.php`, `Pdc_live_setting_model.php`, `views/pdc/live.php`, `live_tim.php`,
+`live_pengaturan.php`, `_live_form.php`, `assets/js/pdc-live.js`. Hasil live **tidak** dijumlahkan ke Penjualan PDC.
+
+- **Pengaturan** (`/pdc/live/pengaturan`, izin `pdc.live_settings`: Admin & Admin PDC): akun live (platform Shopee/TikTok, nama
+  toko unik per platform, pemilik Primaderma Official atau mitra + nama mitra, User Id Shopee opsional, aktif); **BA
+  penanggung jawab** per akun dan **target durasi harian** per BA (jam + menit, 0 = tanpa target) — keduanya *berlaku sejak*
+  tanggal hari ini atau sebelumnya (`pdc_live_hosts`, `pdc_live_targets`; tanggal sama ditimpa). Hanya akun berperan BA PDC.
+- **Lapor sesi** (`/pdc/live`, izin `pdc.live`, modal): akun (yang dipegang hari ini), tanggal & jam mulai, durasi
+  jam/menit/detik, **foto layar "Live Berakhir"** (wajib; dikompres browser, WebP di `<PF_UPLOAD_DIR>/live/`), omzet sementara
+  (titik/koma dibuang), catatan. Ditolak: durasi 0 atau > 24 jam, jam mulai + durasi melewati sekarang (+10 menit), akun
+  nonaktif atau bukan milik BA **pada tanggal sesi**. Jam mulai ≤ 5 menit dari laporan lain di akun yang sama → peringatan
+  *mungkin ganda*; simpan sekali lagi (`tetap=1`) untuk tetap menyimpan (tidak dicek ulang saat mengubah tanpa mengganti akun
+  / jam). Ubah & hapus hanya laporan sendiri; foto lama dihapus saat diganti / laporan dihapus. Foto `/pdc/live/foto/<id>`:
+  pelapor & pemegang `pdc.live_verify`.
+- **Halaman BA** per bulan (13 bulan terakhir): ringkasan total durasi, hari live, hari kurang target, omzet sementara; tabel
+  *Durasi per hari* (semua sesi pada tanggal mulai dijumlahkan; target yang berlaku pada tanggal itu; *Kurang* = peringatan,
+  kekurangan dibulatkan ke atas per menit; hari tanpa laporan tidak dinilai); tabel *Sesi live* (laporan > 1 hari setelah live
+  ditandai *Dilaporkan N hari kemudian*).
+- **Supervisor & Admin PDC** (`pdc.live_verify`): `/pdc/live` = ringkasan per BA (semua BA PDC aktif + siapa pun yang melapor
+  di bulan itu): target hari ini, hari live & sesi, total durasi, hari kurang target, omzet sementara; `?ba=` membuka halaman
+  BA tanpa tombol ubah (breadcrumbs *Live selling*). BA biasa: `?ba=` diabaikan.
+- Akun pengguna yang sudah punya laporan live tidak bisa dihapus permanen (`User_model::has_history`).
+
 ### Analisis Kulit (LineVu) Primaderma Center (migrasi 082, Tahap 6)
 
 Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-linevu-pdc.md)): `controllers/Pdc_analisis.php` **mewarisi**

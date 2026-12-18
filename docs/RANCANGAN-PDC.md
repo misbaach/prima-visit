@@ -80,6 +80,9 @@ Pemetaan dari Prima 360 (izin baru berawalan `pdc.`; dikelola lewat menu **Permi
 | `pdc.settings` — template WA, aturan otomatis | | | ✓ | `settings.edit` |
 | `pdc.sync` — Sinkron Jubelio sekarang | | | ✓ | `sync.run` |
 | `pdc.linevu_delete` — hapus hasil LineVu | | | ✓ | `linevu.delete` |
+| `pdc.live` — lapor sesi live selling (akun yang dipegang) — **18 Des 2026, migrasi 084** | ✓ | ✓ | ✓ | — (baru) |
+| `pdc.live_verify` — pantau laporan live semua BA PDC | | ✓ | ✓ | — (baru) |
+| `pdc.live_settings` — akun live, BA penanggung jawab, target durasi | | | ✓ | — (baru) |
 | Akun & peran, tautan BA ↔ penjual Jubelio, hapus permanen pelanggan | | | | → **Admin** (`akses.users`, dst.) |
 
 Tidak ada: `wilayah.nasional`, izin lapangan apa pun (LogBook, stok, surat, target, kunjungan, jadwal pabrik).
@@ -129,7 +132,7 @@ Riwayat lama ditarik **bertahap per batch** (batas waktu PHP hosting bersama), b
 | 4. Follow up WA | template (`{nama}`, `{produk}`, …), `wa.me`, status direncanakan→terkirim→dibalas→membeli/batal, **Tugas Hari Ini** — **bagian 1 selesai 15 Des 2026 (migrasi 075)**; **bagian 2 selesai 16 Des 2026 (migrasi 076)**: aturan "N hari setelah belanja", atribusi pembelian ≤ 14 hari, rekap 30 hari; **pengingat hampir habis per barang (lama pakai + saran data) selesai 16 Des 2026 (migrasi 080)** | alur kerja harian BA PDC |
 | 5. Dashboard & penjualan PDC | omzet, transaksi, kinerja BA PDC (tautan penjual), ekspor Excel + log ekspor — **halaman Penjualan + ekspor selesai 14 Des 2026 (migrasi 073)**; **kinerja per penjual + tautan penjual ↔ akun selesai 16 Des 2026 (migrasi 078)** | Supervisor & Admin PDC memantau |
 | 6. LineVu PDC | buka kembali Analisis Kulit **khusus PDC** (impor masih diarsipkan untuk lapangan), terhubung ke profil — **selesai 16 Des 2026 (migrasi 082)**: `/pdc/analisis-kulit`, toko selalu PDC, tanpa langkah produk (barang PDC dari Jubelio s.d. hari cek), identitas customer lama tidak ditimpa — [keputusan](keputusan/2026-12-16-linevu-pdc.md) | cek kulit tersimpan per pelanggan |
-| 7. Kualitas data & lainnya | kualitas data — **lengkapi data (tanggal lahir & gender kosong) + antrean pembeli tanpa nomor selesai 16 Des 2026 (migrasi 077)**; **gabung pelanggan ganda (nomor lain, bisa dibatalkan) selesai 16 Des 2026 (migrasi 079)**; **tester PDC (exp, kondisi, tarik, tugas perlu tindakan) selesai 16 Des 2026 (migrasi 081)**; formulir QR publik (dengan batas & honeypot), hapus permanen pelanggan (UU PDP) | |
+| 7. Kualitas data & lainnya | kualitas data — **lengkapi data (tanggal lahir & gender kosong) + antrean pembeli tanpa nomor selesai 16 Des 2026 (migrasi 077)**; **gabung pelanggan ganda (nomor lain, bisa dibatalkan) selesai 16 Des 2026 (migrasi 079)**; **tester PDC (exp, kondisi, tarik, tugas perlu tindakan) selesai 16 Des 2026 (migrasi 081)**; **live selling Tahap 1 — laporan harian BA (Shopee/TikTok, foto layar, durasi vs target) selesai 18 Des 2026 (migrasi 084)** — [rancangan](keputusan/2026-12-18-live-selling-pdc.md); formulir QR publik (dengan batas & honeypot), hapus permanen pelanggan (UU PDP) | |
 
 ## 6. Risiko & cara menjaganya
 

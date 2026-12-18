@@ -74,6 +74,8 @@ bila dibuka lewat alamat langsung.
 | **Pembeli tanpa nomor** (`/pdc/tanpa-nomor`: kaitkan ke pelanggan, buat pelanggan baru, tandai pembeli umum — siapa & kapan dicatat) | Ubah | Ubah | Ubah | Ubah |
 | Batalkan kaitan pembeli tanpa nomor | — | — | Ya | Ya |
 | **Tester** (`/pdc/tester`: pajang per barang Jubelio, cek kondisi & exp, tarik dengan alasan, riwayat — siapa & kapan dicatat; izin `pdc.tester`) | Ubah | Ubah | Ubah | Ubah |
+| **Live selling** (`/pdc/live`: lapor sesi live — akun, jam mulai, durasi, foto layar "Live Berakhir", omzet sementara — hanya untuk akun yang dipegang pada tanggal sesi; durasi harian vs target; izin `pdc.live`) | Lapor · ubah/hapus miliknya | Lihat semua BA + foto (`pdc.live_verify`) | Lihat semua BA + foto | Lihat semua BA + foto |
+| Pengaturan live selling (`/pdc/live/pengaturan`: akun live Shopee/TikTok, BA penanggung jawab & target durasi harian berlaku sejak tanggal tertentu; izin `pdc.live_settings`) | — | — | Ubah | Ubah |
 | **Pelanggan ganda** (`/pdc/gabung`: kandidat nama sama, cari dari profil, bandingkan & gabungkan — siapa & kapan dicatat; izin `pdc.merge`) | — | Ubah (tanpa riwayat retail) | Ubah (tanpa riwayat retail) | Ubah (termasuk customer dengan LogBook / analisis kulit) |
 | Batalkan penggabungan pelanggan (selama belum ada belanja baru) | — | — | Ya | Ya |
 | Peringatan sinkron Jubelio bermasalah | Lihat (kartu merah) | Lihat (kartu merah) | Lihat (kartu merah + notifikasi) | Lihat (kartu merah + notifikasi) |

@@ -4,7 +4,7 @@
 |---|---|
 | Tanggal | 18 Des 2026 |
 | Disusun bersama | Pemilik aplikasi |
-| Status | **Rancangan** — belum dibangun; beberapa hal masih menunggu keputusan (lihat §8) |
+| Status | **Tahap 1 dibangun 18 Des 2026 (migrasi 084, lihat §10)**; Tahap 2–3 menunggu keputusan §8 |
 | Menyentuh | [RANCANGAN-PDC.md](../RANCANGAN-PDC.md) — menu baru di Primaderma Center, terpisah dari Penjualan PDC (Jubelio POS) |
 
 ## 1. Masalah
@@ -222,3 +222,19 @@ Admin (super) memiliki semua izin seperti biasa. Peran lapangan (BA/TL/MR) tidak
 | **3. Insentif** | rumus insentif berlaku-sejak, kolom insentif di rekap & ekspor | setelah rumus diputuskan eksekutif |
 
 Pengujian memakai **file contoh rekaan** dengan format yang sama; file ekspor asli toko tidak dimasukkan ke repo.
+
+## 10. Tahap 1 — yang dibangun (18 Des 2026, migrasi 084)
+
+Sesuai §4.1–4.3 dan §5 (`pdc.live`, `pdc.live_verify` — sementara untuk memantau, `pdc.live_settings`). Keputusan rinci yang
+diambil saat membangun:
+
+| Hal | Keputusan |
+|---|---|
+| Hari tanpa laporan | **Tidak dinilai** (bisa libur); peringatan hanya untuk hari yang ada laporannya tetapi totalnya kurang dari target |
+| Target belum diatur | Ditulis "Belum diatur", hari tidak dinilai; target 0 = "Tanpa target" |
+| Kekurangan durasi | Dibulatkan ke atas per menit (kurang 1 menit 17 detik → "Kurang 2m") |
+| Berlaku sejak | Hari ini atau **tanggal mundur** (BA sudah live sebelum diatur); tanggal masa depan ditolak agar perubahan langsung terlihat |
+| Penanggung jawab berganti | Laporan lama tetap milik BA pelapor; BA lama masih bisa melapor sesi pada tanggal saat ia memegang akun |
+| Laporan terlambat | Belum dibatasi (§8 no. 3); laporan yang diisi lebih dari 1 hari setelah live ditandai "Dilaporkan N hari kemudian" |
+| Mungkin ganda saat mengubah | Tidak dicek ulang bila akun & jam mulai tidak diganti |
+| Ubah & hapus | Hanya laporan sendiri, selama belum ada kunci bulan (kunci bulan datang di Tahap 2) |
