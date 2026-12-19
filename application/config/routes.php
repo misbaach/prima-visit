@@ -106,6 +106,7 @@ $route['pdc/analisis-kulit/(.+)'] = 'pdc_analisis/$1';
 $route['pdc/live']                    = 'pdc_live/index';              // live selling BA PDC (migrasi 084)
 $route['pdc/live/pengaturan']         = 'pdc_live_pengaturan/index';
 $route['pdc/live/pengaturan/(.+)']    = 'pdc_live_pengaturan/$1';
+$route['pdc/live/ekspor/(.+)']        = 'pdc_live_ekspor/$1';        // ekspor bulanan Seller Center (migrasi 085)
 $route['pdc/live/(.+)']               = 'pdc_live/$1';
 $route['pdc/gabung']            = 'pdc_gabung/index';       // pelanggan ganda (migrasi 079)
 $route['pdc/gabung/(.+)']       = 'pdc_gabung/$1';

@@ -75,6 +75,7 @@ bila dibuka lewat alamat langsung.
 | Batalkan kaitan pembeli tanpa nomor | — | — | Ya | Ya |
 | **Tester** (`/pdc/tester`: pajang per barang Jubelio, cek kondisi & exp, tarik dengan alasan, riwayat — siapa & kapan dicatat; izin `pdc.tester`) | Ubah | Ubah | Ubah | Ubah |
 | **Live selling** (`/pdc/live`: lapor sesi live — akun, jam mulai, durasi, foto layar "Live Berakhir", omzet sementara — hanya untuk akun yang dipegang pada tanggal sesi; durasi harian vs target; izin `pdc.live`) | Lapor · ubah/hapus miliknya | Lihat semua BA + foto (`pdc.live_verify`) | Lihat semua BA + foto | Lihat semua BA + foto |
+| Ekspor bulanan live selling (`/pdc/live/ekspor`: unggah CSV Seller Center per akun per bulan mulai tgl 15 bulan berikutnya, pratinjau & pencocokan, rincian, unduh file asli; izin `pdc.live`) | Unggah · lihat akun yang dipegang di bulan itu | Lihat semua (`pdc.live_verify`) | Unggah untuk BA (`pdc.live_settings`) · lihat semua | Unggah · lihat semua |
 | Pengaturan live selling (`/pdc/live/pengaturan`: akun live Shopee/TikTok, BA penanggung jawab & target durasi harian berlaku sejak tanggal tertentu; izin `pdc.live_settings`) | — | — | Ubah | Ubah |
 | **Pelanggan ganda** (`/pdc/gabung`: kandidat nama sama, cari dari profil, bandingkan & gabungkan — siapa & kapan dicatat; izin `pdc.merge`) | — | Ubah (tanpa riwayat retail) | Ubah (tanpa riwayat retail) | Ubah (termasuk customer dengan LogBook / analisis kulit) |
 | Batalkan penggabungan pelanggan (selama belum ada belanja baru) | — | — | Ya | Ya |

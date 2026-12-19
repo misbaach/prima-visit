@@ -4,7 +4,7 @@
 |---|---|
 | Tanggal | 18 Des 2026 |
 | Disusun bersama | Pemilik aplikasi |
-| Status | **Tahap 1 dibangun 18 Des 2026 (migrasi 084, lihat §10)**; §8 no. 1–2 diputuskan 18 Des 2026 → Tahap 2 bisa mulai; Tahap 3 menunggu rumus insentif |
+| Status | **Tahap 1 dibangun 18 Des 2026 (migrasi 084, §10)**; §8 no. 1–2 diputuskan 18 Des 2026; **Tahap 2a ekspor bulanan dibangun 18 Des 2026 (migrasi 085, §11)**; Tahap 2b verifikasi & rekap berikutnya; Tahap 3 menunggu rumus insentif |
 | Menyentuh | [RANCANGAN-PDC.md](../RANCANGAN-PDC.md) — menu baru di Primaderma Center, terpisah dari Penjualan PDC (Jubelio POS) |
 
 ## 1. Masalah
@@ -241,3 +241,21 @@ diambil saat membangun:
 | Laporan terlambat | Belum dibatasi (§8 no. 3); laporan yang diisi lebih dari 1 hari setelah live ditandai "Dilaporkan N hari kemudian" |
 | Mungkin ganda saat mengubah | Tidak dicek ulang bila akun & jam mulai tidak diganti |
 | Ubah & hapus | Hanya laporan sendiri, selama belum ada kunci bulan (kunci bulan datang di Tahap 2) |
+
+## 11. Tahap 2a — ekspor bulanan (18 Des 2026, migrasi 085)
+
+Tahap 2 dibagi dua: **2a** unggah ekspor + pratinjau + pencocokan (§4.4–4.6), **2b** ajukan / verifikasi / kunci bulan
+(§4.7), rekap & ekspor Excel (§4.8), dan durasi sesi TikTok dari ekspor untuk penilaian harian (§4.2). Keputusan rinci 2a:
+
+| Hal | Keputusan |
+|---|---|
+| Siapa mengunggah | BA yang memegang akun pada **minimal satu hari** di bulan itu; Admin PDC (`pdc.live_settings`) boleh membantu |
+| Tanggal kunci | Unggahan bulan X ditolak sebelum **tgl 15 bulan X+1**; bulan berjalan tidak bisa diunggah |
+| Pratinjau | Kiriman pertama hanya memeriksa file; **Simpan** pada kiriman kedua — tanpa file sementara di server |
+| Periode | Shopee harus tepat satu bulan kalender (ditolak bila tidak). TikTok: sesi di luar bulan ditolak per baris; periode file yang tidak sebulan penuh hanya **peringatan** (batas rentang ekspor TikTok belum diketahui) |
+| Salah pilih akun | Shopee: User Id file harus sama dengan User Id akun (akun tanpa User Id → minta Admin PDC mengisi). TikTok: Room ID yang sudah ada di ekspor aktif akun lain → ditolak |
+| File dibuka di Excel | Room ID berubah jadi `1,00E+18` → baris ditolak dengan pesan "file mungkin pernah dibuka & disimpan ulang di Excel" |
+| Durasi sesi TikTok | Dari `End Time − Start Time` (sampai detik), bukan kolom `Duration` yang hanya jam & menit |
+| Unggah ulang | Menggantikan ekspor aktif; unggahan & file lama tetap tersimpan dan bisa dibuka (bertanda "sudah digantikan") |
+| Pencocokan | Dihitung saat ditampilkan, sehingga laporan harian yang ditambah setelah unggah ikut dicocokkan |
+| Ekspor tanpa sesi | TikTok tanpa sesi (BA tidak live di akun itu) tetap sah sebagai bukti |

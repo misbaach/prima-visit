@@ -80,8 +80,17 @@ class Pdc_live extends MY_Controller {
 		if ( ! $own) $page['breadcrumbs'] = array('Live selling' => 'pdc/live?bulan='.$month, $name => NULL);
 		$this->render('pdc/live', $this->_base($month) + array('ba' => array('id' => $ba, 'nama' => $name), 'own' => $own,
 			'days' => $this->pdc_live_model->days($ba, $month), 'sessions' => $this->pdc_live_model->sessions($ba, $month),
-			'target' => $this->pdc_live_setting_model->target_now($ba),
+			'target' => $this->pdc_live_setting_model->target_now($ba), 'exports' => $this->_exports($ba, $month),
+			'can_upload' => $own || $this->can('pdc.live_settings'),
 			'accounts' => $own ? $this->pdc_live_setting_model->accounts_of($ba) : array()), $page);
+	}
+
+	/** Ekspor bulanan per akun (Tahap 2a, migrasi 085) — hanya untuk bulan yang sudah lewat; NULL untuk bulan berjalan */
+	protected function _exports($ba, $month)
+	{
+		if ($month >= date('Y-m')) return NULL;
+		$this->load->model('pdc_live_export_model');
+		return $this->pdc_live_export_model->overview($ba, $month);
 	}
 
 	protected function _base($month)

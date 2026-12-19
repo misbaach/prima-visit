@@ -719,6 +719,36 @@ Rancangan 18 Des 2026 ([lembar rancangan](keputusan/2026-12-18-live-selling-pdc.
   BA tanpa tombol ubah (breadcrumbs *Live selling*). BA biasa: `?ba=` diabaikan.
 - Akun pengguna yang sudah punya laporan live tidak bisa dihapus permanen (`User_model::has_history`).
 
+### Live selling BA PDC — Tahap 2a ekspor bulanan (migrasi 085)
+
+Keputusan 18 Des 2026 (§8 no. 1–2 [lembar rancangan](keputusan/2026-12-18-live-selling-pdc.md)): `controllers/Pdc_live_ekspor.php`,
+`models/Pdc_live_export_model.php`, `libraries/Live_export_parser.php`, `Live_export_match.php`, `Live_export_file.php`,
+`views/pdc/_live_ekspor.php`, `_live_ekspor_pratinjau.php`, `_live_ekspor_ringkasan.php`, `live_ekspor.php`,
+`assets/js/pdc-live-ekspor.js`.
+
+- **Bagian *Ekspor bulanan Seller Center*** di halaman BA untuk bulan yang sudah lewat: akun yang dipegang BA pada minimal satu
+  hari di bulan itu (`Pdc_live_setting_model::accounts_in_month`), status *Belum diunggah* / *Cocok* / *N tanda*, omzet final per
+  akun & jumlahnya. **Tanggal kunci**: ekspor bulan X baru bisa diunggah mulai **tgl 15 bulan X+1**
+  (`Pdc_live_export_model::unlock_date`); sebelum itu tampil catatan & tanpa tombol.
+- **Unggah** (`/pdc/live/ekspor/unggah`, modal): kiriman pertama hanya memeriksa file & menampilkan **pratinjau** (ringkasan,
+  hasil pencocokan, baris ditolak, peringatan); tombol menjadi *Simpan ekspor* (`simpan=1`). Boleh: BA yang memegang akun di bulan
+  itu, atau pemegang `pdc.live_settings`. Ditolak: bulan berjalan/belum tanggal kunci, bukan `.csv` / > 1 MB / format tak dikenal
+  / kolom hilang, platform file ≠ akun, Shopee: User Id akun belum diisi atau berbeda, periode bukan tepat satu bulan kalender;
+  TikTok: tidak ada sesi di bulan itu, atau Room ID sudah ada di ekspor aktif akun lain (salah pilih akun).
+- **Pembaca** (`Live_export_parser`): pemisah `,`/`;`, BOM, teks non-UTF-8. TikTok: periode baris 1, satu baris per sesi (Room
+  ID, judul, jam mulai/selesai → durasi sampai detik, Attributed GMV gaya Inggris dibulatkan, pesanan, produk, pembeli,
+  penonton, komentar, pengikut); Room ID rusak (dibuka di Excel), ganda, atau jam tak terbaca → baris ditolak; sesi di luar
+  bulan ditolak; periode file tidak sebulan penuh → peringatan. Shopee: satu baris rekap — omzet final **Penjualan(Pesanan Siap
+  Dikirim)**, Pesanan Dibuat ikut dicatat, durasi `37j56m59d`, `-` = 0. Omzet final TikTok = jumlah **Attributed GMV**.
+- **Simpan** (`pdc_live_exports`, `pdc_live_export_sessions`): satu ekspor aktif per akun per bulan; unggah ulang
+  menonaktifkan yang lama (riwayat & file tetap). File asli disimpan privat di `<PF_UPLOAD_DIR>/live-ekspor/<uuid>.csv`.
+- **Pencocokan** (`Live_export_match`, dihitung saat ditampilkan sehingga laporan yang ditambah kemudian ikut): TikTok per sesi —
+  dipasangkan bila jam mulai selisih ≤ 15 menit (terdekat dulu); tanda *Tanpa laporan BA*, *Tidak ada di ekspor*, *Durasi
+  berbeda* (> 10 menit). Shopee — jumlah live ≠ jumlah laporan, total durasi beda > 5 %. Tanda tidak memblokir.
+- **Rincian** (`/pdc/live/ekspor/lihat/<id>`): ringkasan, tabel sesi ekspor ↔ laporan (TikTok), riwayat unggahan; unggahan lama
+  bertanda *sudah digantikan*. Unduh file asli `/pdc/live/ekspor/berkas/<id>`. Lihat & unduh: BA pemegang akun di bulan itu atau
+  `pdc.live_verify`; lainnya 404.
+
 ### Analisis Kulit (LineVu) Primaderma Center (migrasi 082, Tahap 6)
 
 Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-linevu-pdc.md)): `controllers/Pdc_analisis.php` **mewarisi**
