@@ -2,7 +2,8 @@
 /**
  * Laporan live selling satu BA per bulan (Pdc_live::index / _detail, migrasi 084). Variabel: $bulan (Y-m), $months, $ba (id, nama),
  * $own (laporan sendiri → boleh lapor/ubah/hapus), $days (Pdc_live_model::days), $sessions (Pdc_live_model::sessions),
- * $target (menit hari ini | NULL), $accounts (akun yang dipegang hari ini), $can_settings.
+ * $target (menit hari ini | NULL), $accounts (akun yang dipegang hari ini), $can_settings, $exports (ekspor bulanan per akun —
+ * NULL di bulan berjalan, migrasi 085), $can_upload.
  */
 $platform = Pdc_live_setting_model::PLATFORMS;
 $total    = array_sum(array_column($days, 'detik'));
@@ -43,6 +44,8 @@ $fill = function ($s) {
 		'sub' => 'Hanya peringatan')) ?>
 	<?= stat_tile('Omzet sementara', rupiah($omzet), array('value_attr' => 'data-sum="omzet"', 'sub' => 'Dari layar live, belum final')) ?>
 </section>
+
+<?php if ($exports !== NULL) $this->load->view('pdc/_live_ekspor', array('exports' => $exports, 'bulan' => $bulan, 'can_upload' => $can_upload)); ?>
 
 <section class="<?= UI_CARD ?> mb-6" aria-labelledby="live-days-title">
 	<div class="border-b border-line-200 px-5 py-4">
