@@ -108,6 +108,56 @@ class Pdc_live_export_model extends MY_Model {
 		}, $accounts);
 	}
 
+	/**
+	 * Durasi sesi TikTok menurut ekspor untuk laporan harian yang berpasangan (§4.2) — lebih tepat, sampai detik.
+	 * @return int[] [id laporan => durasi detik ekspor] di bulan $month
+	 */
+	public function durations($month)
+	{
+		$exports = $this->_base()->where(array('e.bulan' => $month, 'e.aktif' => 1, 'a.platform' => 'tiktok'))->get()->result_array();
+		$map = array();
+		foreach ($exports as $e) foreach ($this->match($e) as $r){
+			if ($r['ekspor'] && $r['laporan']) $map[(int) $r['laporan']['id']] = (int) $r['ekspor']['durasi_detik'];
+		}
+		return $map;
+	}
+
+	/**
+	 * Omzet final bulan $month per BA mengikuti penanggung jawab akun: TikTok per sesi menurut tanggal mulainya, Shopee (rekap
+	 * sebulan) milik penanggung jawab di hari terakhir bulan. Kunci 0 = sesi/akun tanpa penanggung jawab.
+	 * @return array[] [user_id => shopee, tiktok, total, pesanan, akun (nama toko[])]
+	 */
+	public function final_by_ba($month)
+	{
+		$this->load->model('pdc_live_setting_model');
+		$end   = date('Y-m-t', strtotime($month.'-01'));
+		$hosts = $this->pdc_live_setting_model->host_rows($end);
+		$out   = array();
+		foreach ($this->_base()->where(array('e.bulan' => $month, 'e.aktif' => 1))->get()->result_array() as $e){
+			$parts = $e['platform'] === 'shopee' ? array($end => $e) : $this->_sessions_by_day($e['id']);
+			foreach ($parts as $day => $p) self::_credit($out, (int) Pdc_live_setting_model::holder_on($hosts, $e['akun_id'], $day),
+				array('platform' => $e['platform'], 'toko' => $e['nama_toko'], 'omzet' => $p['omzet'], 'pesanan' => $p['pesanan']));
+		}
+		return $out;
+	}
+
+	/** @return array[] [Y-m-d => omzet (GMV), pesanan] sesi ekspor TikTok per tanggal mulai */
+	protected function _sessions_by_day($ekspor_id)
+	{
+		$rows = $this->db->select('DATE(mulai) tgl, SUM(gmv) omzet, SUM(pesanan) pesanan', FALSE)->where('ekspor_id', (int) $ekspor_id)
+			->group_by('DATE(mulai)')->get('pdc_live_export_sessions')->result_array();
+		return array_column($rows, NULL, 'tgl');
+	}
+
+	protected static function _credit(array &$out, $user_id, array $c)
+	{
+		if ( ! isset($out[$user_id])) $out[$user_id] = array('shopee' => 0, 'tiktok' => 0, 'total' => 0, 'pesanan' => 0, 'akun' => array());
+		$out[$user_id][$c['platform']] += (int) $c['omzet'];
+		$out[$user_id]['total']        += (int) $c['omzet'];
+		$out[$user_id]['pesanan']      += (int) $c['pesanan'];
+		if ( ! in_array($c['toko'], $out[$user_id]['akun'], TRUE)) $out[$user_id]['akun'][] = $c['toko'];
+	}
+
 	protected static function _row(array $x)
 	{
 		$row = array_intersect_key($x, array_flip(array('akun_id', 'bulan', 'berkas', 'nama_berkas', 'diunggah_oleh')));

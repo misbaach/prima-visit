@@ -44,7 +44,7 @@ class Notification_model extends MY_Model {
 			$can('permohonan.email') ? array_map(array($this, '_email_item'), $this->notification_feed_model->email_failures()) : array(),
 			$can('permohonan.create') ? $this->_ba_items($user['id']) : array(), $can('akses.users') ? $this->_daily_run_items() : array(),
 			$can('stok.verifikasi_selisih') ? $this->_selisih_items($user) : array(),
-			$can('pdc.sync') ? $this->_jubelio_items() : array());
+			$can('pdc.sync') ? $this->_jubelio_items() : array(), $can('pdc.live') ? $this->_live_items($user['id'], $can) : array());
 	}
 
 	/** @return array|NULL item milik pemakai dengan kunci ini (masih berlaku) */
@@ -222,6 +222,36 @@ class Notification_model extends MY_Model {
 		return array(array('key' => 'jubelio:'.($h['sejak'] ?: 'belum'), 'group' => 'aksi', 'waktu' => $h['terakhir']['selesai'],
 			'icon' => 'refresh', 'color' => 'text-red-500', 'url' => $url, 'unit' => Work_unit::PDC,
 			'html' => 'Sinkron Jubelio '.$why.' — order POS baru belum masuk. Lihat pesan galat di kartu Jubelio.'));
+	}
+
+	/** Live selling (migrasi 086): Supervisor — bulan BA lain menunggu verifikasi; BA — keputusan atas bulannya (14 hari) */
+	protected function _live_items($user_id, callable $can)
+	{
+		$this->load->model('pdc_live_review_model');
+		$waiting = $can('pdc.live_verify') ? array_filter($this->pdc_live_review_model->waiting(), function ($r) use ($user_id) {
+			return (int) $r['user_id'] !== (int) $user_id;
+		}) : array();
+		return array_merge(array_map(array($this, '_live_waiting_item'), array_values($waiting)),
+			array_map(array($this, '_live_decision_item'), $this->pdc_live_review_model->decisions($user_id, 14)));
+	}
+
+	protected function _live_waiting_item(array $r)
+	{
+		return array('key' => 'live-ajukan:'.$r['user_id'].':'.$r['bulan'].':'.$r['pada'], 'group' => 'aksi', 'waktu' => $r['pada'],
+			'icon' => 'play', 'color' => 'text-accent', 'unit' => Work_unit::PDC,
+			'url' => 'pdc/live?'.http_build_query(array('ba' => $r['user_id'], 'bulan' => $r['bulan'])),
+			'html' => 'Live selling '.self::b($r['nama_lengkap']).' '.html_escape(tanggal_indo($r['bulan'].'-01', 'bulan'))
+				.' '.self::b('menunggu verifikasi').' Anda.');
+	}
+
+	protected function _live_decision_item(array $r)
+	{
+		$verdict = array('setujui' => 'disetujui', 'kembalikan' => 'dikembalikan', 'buka' => 'dibuka kuncinya');
+		return array('key' => 'live-review:'.$r['id'], 'group' => $r['aksi'] === 'setujui' ? 'info' : 'aksi', 'waktu' => $r['pada'],
+			'icon' => $r['aksi'] === 'setujui' ? 'check-circle' : 'warning', 'unit' => Work_unit::PDC,
+			'color' => $r['aksi'] === 'setujui' ? 'text-brand-mint-600' : 'text-brand-peach-600', 'url' => 'pdc/live?bulan='.$r['bulan'],
+			'html' => 'Live selling '.html_escape(tanggal_indo($r['bulan'].'-01', 'bulan')).' '.self::b($verdict[$r['aksi']])
+				.($r['pelaku'] ? ' oleh '.html_escape($r['pelaku']) : '').($r['catatan'] ? ': '.html_escape($r['catatan']) : '.'));
 	}
 
 	public static function b($text)
