@@ -31,7 +31,7 @@ bila dibuka lewat alamat langsung.
 |---|---|---|---|---|
 | Pilih toko hari ini | Ubah (wajib sebelum bekerja) | — | — | — |
 | Input LogBook customer | Ubah | — | — | — |
-| Riwayat LogBook | Lihat — miliknya sendiri | Lihat — kota yang dipegangnya | Lihat — BA di kota **tanpa** TL | Lihat — semua |
+| Riwayat LogBook (termasuk foto bersama customer — [keputusan 19 Des 2026](keputusan/2026-12-19-akses-foto.md)) | Lihat — miliknya sendiri | Lihat — kota yang dipegangnya | Lihat — BA di kota **tanpa** TL | Lihat — semua |
 | Stok toko | Lihat; catat kondisi tester & stok opname (toko di kotanya) | Lihat | — | Lihat; penyesuaian stok |
 | Selisih stok opname | — | Ubah (verifikasi) | Ubah (verifikasi) | Ubah (verifikasi) |
 | Surat permohonan produk | Ubah (buat) | Ubah (validasi tahap TL) | Ubah (validasi tahap MR) | Ubah (semua tahap, kirim ulang email, catat penerimaan) |
@@ -122,6 +122,9 @@ kota dan lintas unit). Batas wilayah hanya berlaku untuk ekspornya (TL).
 
 - Akun PDC tidak melihat toko, stok, LogBook, laporan atau target retail — walau Admin memberinya izin lapangan atau
   `wilayah.nasional`.
+- Foto LogBook tidak ikut aturan Data Customer: BA lain, TL wilayah lain dan peran PDC tidak bisa membukanya walau tahu alamatnya.
+  Foto unggahan (selain foto produk) tidak disimpan lama di browser dan simpanan browser dikosongkan saat keluar
+  ([keputusan 19 Des 2026](keputusan/2026-12-19-akses-foto.md)).
 - Toko Primaderma Center tidak muncul di daftar toko retail mana pun (pilih toko, stok, penugasan BA, kunjungan TL, laporan,
   Data Master Toko) dan tidak bisa diubah lewat jalur lapangan.
 - Selain Admin, tidak ada yang bisa mengubah data customer — termasuk Admin PDC. Satu-satunya pengecualian: peran PDC mengisi
