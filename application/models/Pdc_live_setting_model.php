@@ -72,13 +72,34 @@ class Pdc_live_setting_model extends MY_Model {
 	/** @return array[] akun yang dipegang $user_id pada minimal satu hari di bulan $month (Y-m) — ekspor bulanan BA */
 	public function accounts_in_month($user_id, $month)
 	{
-		$from = $month.'-01';
-		$rows = $this->db->select('akun_id, user_id, berlaku_sejak')->where('berlaku_sejak <=', date('Y-m-t', strtotime($from)))
-			->order_by('akun_id, berlaku_sejak')->get('pdc_live_hosts')->result_array();
 		$ids = array();
-		foreach (self::host_periods($rows) as $p) if ($p['user_id'] === (int) $user_id && $p['sampai'] >= $from) $ids[] = $p['akun_id'];
+		foreach ($this->_month_periods($month) as $p) if ($p['user_id'] === (int) $user_id) $ids[] = $p['akun_id'];
 		if ( ! $ids) return array();
 		return $this->db->where_in('id', array_unique($ids))->order_by('platform, nama_toko')->get('pdc_live_accounts')->result_array();
+	}
+
+	/** @return int[] BA yang memegang akun $akun_id pada minimal satu hari di bulan $month — kunci bulan saat unggah ekspor */
+	public function holders_in_month($akun_id, $month)
+	{
+		$ids = array();
+		foreach ($this->_month_periods($month) as $p) if ($p['akun_id'] === (int) $akun_id && $p['user_id']) $ids[] = $p['user_id'];
+		return array_values(array_unique($ids));
+	}
+
+	/** @return array[] riwayat penanggung jawab semua akun yang berlaku sejak ≤ $until, urut akun lalu tanggal */
+	public function host_rows($until)
+	{
+		return $this->db->select('akun_id, user_id, berlaku_sejak')->where('berlaku_sejak <=', $until)
+			->order_by('akun_id, berlaku_sejak')->get('pdc_live_hosts')->result_array();
+	}
+
+	/** @return int|NULL BA penanggung jawab akun $akun_id pada $date menurut $rows (host_rows) */
+	public static function holder_on(array $rows, $akun_id, $date)
+	{
+		$user = NULL;
+		foreach ($rows as $r) if ((int) $r['akun_id'] === (int) $akun_id && $r['berlaku_sejak'] <= $date)
+			$user = $r['user_id'] === NULL ? NULL : (int) $r['user_id'];
+		return $user;
 	}
 
 	/**
@@ -141,6 +162,14 @@ class Pdc_live_setting_model extends MY_Model {
 		$minutes = NULL;
 		foreach ($list as $t) if ($t[0] <= $date) $minutes = $t[1];
 		return $minutes;
+	}
+
+	/** @return array[] periode penanggung jawab (host_periods) yang menyentuh bulan $month (Y-m) */
+	protected function _month_periods($month)
+	{
+		$from = $month.'-01';
+		$periods = self::host_periods($this->host_rows(date('Y-m-t', strtotime($from))));
+		return array_filter($periods, function ($p) use ($from) { return $p['sampai'] >= $from; });
 	}
 
 	protected function _host_sql($akun, $date)

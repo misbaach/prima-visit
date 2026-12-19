@@ -2,7 +2,8 @@
 /**
  * Unit test ekspor bulanan live selling PDC (migrasi 085), tanpa database — data rekaan, bukan file toko asli:
  * pembaca CSV (Live_export_parser), pencocokan dengan laporan harian (Live_export_match), periode penanggung jawab
- * (Pdc_live_setting_model::host_periods) & tanggal kunci (Pdc_live_export_model::unlock_date):
+ * (Pdc_live_setting_model::host_periods / holder_on), tanggal kunci (Pdc_live_export_model::unlock_date), omzet final per BA
+ * (Pdc_live_export_model::_credit) & alur status verifikasi (Pdc_live_review_model, migrasi 086):
  * php tools/tests/unit/live_ekspor.php   (atau: bash tools/tests/run.sh unit)
  */
 
@@ -13,6 +14,11 @@ require_once APPPATH.'core/Domain_exception.php';
 require_once APPPATH.'helpers/format_helper.php';
 require_once APPPATH.'libraries/Live_export_parser.php';
 require_once APPPATH.'models/Pdc_live_export_model.php';
+require_once APPPATH.'models/Pdc_live_review_model.php';
+
+class Credit_probe extends Pdc_live_export_model {
+	public static function credit(array &$out, $user_id, array $c) { self::_credit($out, $user_id, $c); }
+}
 
 $failures = 0;
 function check($label, $ok)
@@ -125,6 +131,30 @@ check('host_periods: BA lama sampai sehari sebelum pergantian', $p[0]['user_id']
 check('host_periods: penanggung jawab terakhir masih berlaku', $p[1]['sampai'] === '9999-12-31' && $p[2]['sampai'] === '9999-12-31' && $p[2]['user_id'] === NULL);
 check('Tanggal kunci November → 15 Desember', Pdc_live_export_model::unlock_date('2030-11') === '2030-12-15');
 check('Tanggal kunci Desember → 15 Januari tahun berikutnya', Pdc_live_export_model::unlock_date('2030-12') === '2031-01-15');
+
+// ---------------------------------------------------------------- omzet final per BA & verifikasi (Tahap 2b)
+$rows = array(array('akun_id' => '1', 'user_id' => '5', 'berlaku_sejak' => '2030-03-01'),
+	array('akun_id' => '1', 'user_id' => '6', 'berlaku_sejak' => '2030-03-16'), array('akun_id' => '1', 'user_id' => NULL, 'berlaku_sejak' => '2030-03-25'));
+check('holder_on: sebelum penanggung jawab pertama → NULL', Pdc_live_setting_model::holder_on($rows, 1, '2030-02-28') === NULL);
+check('holder_on: hari pergantian milik BA baru', Pdc_live_setting_model::holder_on($rows, 1, '2030-03-15') === 5
+	&& Pdc_live_setting_model::holder_on($rows, 1, '2030-03-16') === 6);
+check('holder_on: "tanpa BA" setelah dilepas & akun lain → NULL', Pdc_live_setting_model::holder_on($rows, 1, '2030-03-31') === NULL
+	&& Pdc_live_setting_model::holder_on($rows, 2, '2030-03-10') === NULL);
+$out = array();
+foreach (array(array(5, 'tiktok', 'Toko A', 100, 2), array(6, 'tiktok', 'Toko A', 50, 1), array(5, 'shopee', 'Toko B', 300, 4),
+	array(5, 'tiktok', 'Toko A', 25, 1), array(0, 'tiktok', 'Toko A', 10, 1)) as $c)
+	Credit_probe::credit($out, $c[0], array('platform' => $c[1], 'toko' => $c[2], 'omzet' => $c[3], 'pesanan' => $c[4]));
+check('Omzet final: TikTok & Shopee dijumlah per BA', $out[5]['tiktok'] === 125 && $out[5]['shopee'] === 300 && $out[5]['total'] === 425
+	&& $out[5]['pesanan'] === 7);
+check('Omzet final: akun tidak dobel, BA lain & tanpa BA terpisah', $out[5]['akun'] === array('Toko A', 'Toko B') && $out[6]['total'] === 50
+	&& $out[0]['total'] === 10);
+$next = function ($status, $aksi) { return in_array($status, Pdc_live_review_model::FROM[$aksi], TRUE) ? Pdc_live_review_model::STATUS[$aksi] : NULL; };
+check('Verifikasi: terbuka → ajukan → setujui → buka → ajukan lagi', $next('terbuka', 'ajukan') === 'diajukan'
+	&& $next('diajukan', 'setujui') === 'disetujui' && $next('disetujui', 'buka') === 'terbuka' && $next('terbuka', 'ajukan') === 'diajukan');
+check('Verifikasi: dikembalikan boleh diajukan lagi; disetujui tidak bisa dikembalikan / diajukan', $next('diajukan', 'kembalikan') === 'dikembalikan'
+	&& $next('dikembalikan', 'ajukan') === 'diajukan' && $next('disetujui', 'kembalikan') === NULL && $next('disetujui', 'ajukan') === NULL);
+check('Verifikasi: hanya diajukan & disetujui yang mengunci', Pdc_live_review_model::LOCKED === array('diajukan', 'disetujui')
+	&& ! array_diff(array_keys(Pdc_live_review_model::LABELS), array_keys(Pdc_live_review_model::TONES)));
 
 echo $failures ? $failures.' FAILED'.PHP_EOL : 'ALL PASSED'.PHP_EOL;
 exit($failures ? 1 : 0);

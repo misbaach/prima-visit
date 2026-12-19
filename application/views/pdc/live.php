@@ -3,7 +3,8 @@
  * Laporan live selling satu BA per bulan (Pdc_live::index / _detail, migrasi 084). Variabel: $bulan (Y-m), $months, $ba (id, nama),
  * $own (laporan sendiri → boleh lapor/ubah/hapus), $days (Pdc_live_model::days), $sessions (Pdc_live_model::sessions),
  * $target (menit hari ini | NULL), $accounts (akun yang dipegang hari ini), $can_settings, $exports (ekspor bulanan per akun —
- * NULL di bulan berjalan, migrasi 085), $can_upload.
+ * NULL di bulan berjalan, migrasi 085), $can_upload, $review (status & riwayat verifikasi | NULL — migrasi 086), $locked (bulan
+ * terkunci: laporan tidak bisa diubah), $can_verify.
  */
 $platform = Pdc_live_setting_model::PLATFORMS;
 $total    = array_sum(array_column($days, 'detik'));
@@ -11,7 +12,7 @@ $short    = count(array_filter(array_column($days, 'kurang')));
 $omzet    = array_sum(array_column($days, 'omzet'));
 $period   = tanggal_indo($bulan.'-01', 'bulan');
 $actions  = $can_settings && $own ? '<a href="'.site_url('pdc/live/pengaturan').'" class="'.UI_BTN.'">'.icon('adjust', 'h-4 w-4').' Pengaturan</a>' : '';
-if ($own && $accounts) $actions .= '<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#live-modal" data-title="Lapor sesi live"'
+if ($own && $accounts && ! $locked) $actions .= '<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#live-modal" data-title="Lapor sesi live"'
 	.' data-fill="'.json_attr(array('akun_id' => $accounts[0]['id'])).'" data-live-add>'.icon('plus', 'h-4 w-4').' Lapor sesi live</button>';
 $target_text = $target === NULL ? 'Belum diatur' : ($target ? jam_menit($target * 60).' per hari' : 'Tanpa target');
 $fill = function ($s) {
@@ -45,12 +46,15 @@ $fill = function ($s) {
 	<?= stat_tile('Omzet sementara', rupiah($omzet), array('value_attr' => 'data-sum="omzet"', 'sub' => 'Dari layar live, belum final')) ?>
 </section>
 
+<?php if ($review) $this->load->view('pdc/_live_verifikasi', array('review' => $review, 'ba' => $ba, 'own' => $own, 'bulan' => $bulan,
+	'exports' => $exports, 'can_verify' => $can_verify, 'can_settings' => $can_settings)); ?>
+
 <?php if ($exports !== NULL) $this->load->view('pdc/_live_ekspor', array('exports' => $exports, 'bulan' => $bulan, 'can_upload' => $can_upload)); ?>
 
 <section class="<?= UI_CARD ?> mb-6" aria-labelledby="live-days-title">
 	<div class="border-b border-line-200 px-5 py-4">
 		<h2 id="live-days-title" class="text-base font-semibold text-ink-900">Durasi per hari</h2>
-		<p class="text-sm text-ink-600">Semua sesi pada tanggal yang sama dijumlahkan. Hari tanpa laporan tidak dinilai.</p>
+		<p class="text-sm text-ink-600">Semua sesi pada tanggal yang sama dijumlahkan. Hari tanpa laporan tidak dinilai.<?= $exports ? ' Sesi TikTok yang cocok dengan ekspor memakai durasi ekspor.' : '' ?></p>
 	</div>
 	<?php if ( ! $days): ?>
 		<?= empty_state('Belum ada laporan '.$period, $own && $accounts ? 'Tekan "Lapor sesi live" setiap selesai live.' : '', 'play') ?>
@@ -119,12 +123,13 @@ $fill = function ($s) {
 							<span class="ml-1 rounded bg-line-100 px-1.5 py-0.5 text-xs text-ink-700"><?= $platform[$s['platform']] ?></span>
 							<?php if ($s['catatan']): ?><p class="text-xs text-ink-600"><?= html_escape($s['catatan']) ?></p><?php endif; ?>
 						</td>
-						<td class="<?= UI_TD ?> whitespace-nowrap text-right font-medium tabular text-ink-900"><?= jam_menit($s['durasi_detik']) ?></td>
+						<td class="<?= UI_TD ?> whitespace-nowrap text-right font-medium tabular text-ink-900"><?= jam_menit($s['durasi_detik']) ?>
+							<?php if ($s['durasi_ekspor'] !== NULL && $s['durasi_ekspor'] !== (int) $s['durasi_detik']): ?><p class="text-xs font-normal text-ink-600" data-live-export-duration>Ekspor: <?= jam_menit($s['durasi_ekspor']) ?></p><?php endif; ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-700"><?= $s['omzet_sementara'] !== NULL ? rupiah($s['omzet_sementara']) : '—' ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap text-right">
 							<div class="flex flex-wrap justify-end gap-2">
 								<a href="<?= site_url('pdc/live/foto/'.$s['id']) ?>" target="_blank" rel="noopener" class="<?= UI_BTN ?>" data-live-photo><?= icon('camera', 'h-4 w-4') ?> Foto</a>
-								<?php if ($own): ?>
+								<?php if ($own && ! $locked): ?>
 									<button type="button" class="<?= UI_BTN ?>" data-modal-open="#live-modal" data-title="Ubah laporan live" data-fill="<?= $fill($s) ?>" data-live-edit><?= icon('pencil', 'h-4 w-4') ?> Ubah</button>
 									<button type="button" class="<?= UI_BTN_TEXT ?> text-ink-600 hover:text-red-700" data-confirm="Hapus laporan live <?= tanggal_indo(substr($s['mulai'], 0, 10), 'short').' '.jam($s['mulai']) ?>? Fotonya ikut terhapus."
 										data-confirm-title="Hapus laporan live" data-confirm-ok="Hapus" data-confirm-url="pdc/live/hapus" data-confirm-data="<?= json_attr(array('id' => (int) $s['id'])) ?>" data-live-delete>Hapus</button>
@@ -139,4 +144,4 @@ $fill = function ($s) {
 </section>
 <?php endif; ?>
 
-<?php if ($own && $accounts) $this->load->view('pdc/_live_form', array('accounts' => $accounts)); ?>
+<?php if ($own && $accounts && ! $locked) $this->load->view('pdc/_live_form', array('accounts' => $accounts)); ?>

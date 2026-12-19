@@ -4,7 +4,7 @@
 |---|---|
 | Tanggal | 18 Des 2026 |
 | Disusun bersama | Pemilik aplikasi |
-| Status | **Tahap 1 dibangun 18 Des 2026 (migrasi 084, §10)**; §8 no. 1–2 diputuskan 18 Des 2026; **Tahap 2a ekspor bulanan dibangun 18 Des 2026 (migrasi 085, §11)**; Tahap 2b verifikasi & rekap berikutnya; Tahap 3 menunggu rumus insentif |
+| Status | **Tahap 1 dibangun 18 Des 2026 (migrasi 084, §10)**; §8 no. 1–2 diputuskan 18 Des 2026; **Tahap 2a ekspor bulanan dibangun 18 Des 2026 (migrasi 085, §11)**; **Tahap 2b verifikasi & rekap dibangun 19 Des 2026 (migrasi 086, §12)**; Tahap 3 menunggu rumus insentif |
 | Menyentuh | [RANCANGAN-PDC.md](../RANCANGAN-PDC.md) — menu baru di Primaderma Center, terpisah dari Penjualan PDC (Jubelio POS) |
 
 ## 1. Masalah
@@ -240,7 +240,7 @@ diambil saat membangun:
 | Penanggung jawab berganti | Laporan lama tetap milik BA pelapor; BA lama masih bisa melapor sesi pada tanggal saat ia memegang akun |
 | Laporan terlambat | Belum dibatasi (§8 no. 3); laporan yang diisi lebih dari 1 hari setelah live ditandai "Dilaporkan N hari kemudian" |
 | Mungkin ganda saat mengubah | Tidak dicek ulang bila akun & jam mulai tidak diganti |
-| Ubah & hapus | Hanya laporan sendiri, selama belum ada kunci bulan (kunci bulan datang di Tahap 2) |
+| Ubah & hapus | Hanya laporan sendiri, selama bulannya tidak terkunci (kunci bulan: Tahap 2b, §12) |
 
 ## 11. Tahap 2a — ekspor bulanan (18 Des 2026, migrasi 085)
 
@@ -259,3 +259,20 @@ Tahap 2 dibagi dua: **2a** unggah ekspor + pratinjau + pencocokan (§4.4–4.6),
 | Unggah ulang | Menggantikan ekspor aktif; unggahan & file lama tetap tersimpan dan bisa dibuka (bertanda "sudah digantikan") |
 | Pencocokan | Dihitung saat ditampilkan, sehingga laporan harian yang ditambah setelah unggah ikut dicocokkan |
 | Ekspor tanpa sesi | TikTok tanpa sesi (BA tidak live di akun itu) tetap sah sebagai bukti |
+
+## 12. Tahap 2b — verifikasi & rekap (19 Des 2026, migrasi 086)
+
+Keputusan rinci yang diambil saat membangun §4.7–4.8 (dan §4.2 durasi dari ekspor):
+
+| Hal | Keputusan |
+|---|---|
+| Status bulan | Riwayat aksi disimpan utuh; status = aksi terakhir: *Belum diajukan*, *Menunggu verifikasi*, *Disetujui*, *Dikembalikan* |
+| Syarat ajukan | Bulan sudah lewat & sudah tanggal kunci; BA memegang minimal satu akun di bulan itu; **semua** akun itu punya ekspor aktif |
+| Yang terkunci | Selama *Menunggu verifikasi* / *Disetujui*: laporan harian bulan itu (tambah, ubah, hapus, pindah bulan) & unggah ulang ekspor akun yang dipegang BA tersebut. *Dikembalikan* membuka lagi |
+| Catatan | Wajib saat **Kembalikan** & **Buka kunci**; opsional saat Ajukan & Setujui |
+| Bulan sendiri | Supervisor / Admin PDC tidak bisa memverifikasi bulannya sendiri |
+| Buka kunci | Hanya `pdc.live_settings`, dari *Disetujui* → *Belum diajukan* (BA memperbaiki lalu mengajukan lagi) |
+| Omzet final per BA | Mengikuti **penanggung jawab akun**, bukan pelapor: TikTok per sesi menurut tanggal mulai; Shopee (rekap sebulan tanpa rincian per hari) milik penanggung jawab di **hari terakhir bulan**. Omzet pada hari tanpa penanggung jawab ditampilkan sebagai peringatan & baris *(Tanpa BA)* di Excel |
+| Durasi TikTok | Sesi laporan yang berpasangan dengan sesi ekspor memakai durasi ekspor (sampai detik) untuk total harian & target; Shopee tetap durasi laporan (ekspor hanya total sebulan) |
+| Rekap Excel | Satu baris per BA per bulan; bisa diunduh untuk bulan mana pun (bulan berjalan: omzet final & status kosong). Kolom insentif menunggu Tahap 3 |
+| Notifikasi | Supervisor: bulan BA lain menunggu verifikasi. BA: dikembalikan / dibuka kunci (perlu tindakan) atau disetujui (informasi), 14 hari |

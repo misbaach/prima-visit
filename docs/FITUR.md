@@ -749,6 +749,35 @@ Keputusan 18 Des 2026 (§8 no. 1–2 [lembar rancangan](keputusan/2026-12-18-liv
   bertanda *sudah digantikan*. Unduh file asli `/pdc/live/ekspor/berkas/<id>`. Lihat & unduh: BA pemegang akun di bulan itu atau
   `pdc.live_verify`; lainnya 404.
 
+### Live selling BA PDC — Tahap 2b verifikasi & rekap (migrasi 086)
+
+§4.7–4.8 [lembar rancangan](keputusan/2026-12-18-live-selling-pdc.md): `controllers/Pdc_live_verifikasi.php`,
+`models/Pdc_live_review_model.php`, `views/pdc/_live_verifikasi.php`; perubahan di `Pdc_live`, `Pdc_live_ekspor`,
+`Pdc_live_model` (`recap`, durasi ekspor), `Pdc_live_export_model` (`durations`, `final_by_ba`), `Pdc_live_setting_model`
+(`holders_in_month`, `host_rows`, `holder_on`), `Notification_model`, `live.php`, `live_tim.php`.
+
+- **Status bulan per BA** (`pdc_live_reviews`, riwayat utuh; status = aksi terakhir): *Belum diajukan* → **Ajukan** (BA sendiri,
+  `pdc.live`) → *Menunggu verifikasi* → **Setujui** / **Kembalikan** (`pdc.live_verify`, catatan wajib saat mengembalikan) →
+  *Disetujui* / *Dikembalikan* (BA bisa mengajukan lagi). **Buka kunci** bulan yang sudah disetujui hanya `pdc.live_settings`,
+  catatan wajib → kembali *Belum diajukan*. Bulan sendiri tidak bisa diverifikasi sendiri; dua pemeriksa bersamaan dicegah
+  (baris akun BA dikunci selama transaksi, status tidak sesuai → 409).
+- **Syarat ajukan**: bulan sudah lewat, sudah tanggal kunci (tgl 15 bulan berikutnya), BA memegang minimal satu akun di bulan
+  itu, dan **semua** akun tersebut punya ekspor aktif (akun yang belum disebut di pesan & di kartu).
+- **Kunci**: selama *Menunggu verifikasi* / *Disetujui*, laporan harian bulan itu tidak bisa ditambah, diubah, atau dihapus
+  (juga memindahkan laporan ke/dari bulan itu), dan ekspor akun yang dipegang BA tersebut tidak bisa diunggah ulang — tombolnya
+  disembunyikan & server menolak.
+- **Kartu *Verifikasi <bulan>*** di halaman BA (bulan yang sudah lewat): status, penjelasan / syarat yang belum terpenuhi,
+  tombol sesuai peran (modal dengan catatan), riwayat aksi + pelaku + waktu + catatan.
+- **Durasi TikTok dari ekspor** (§4.2): sesi laporan yang berpasangan dengan sesi ekspor memakai durasi ekspor (sampai detik)
+  untuk total harian & penilaian target; durasi ekspor tampil di bawah durasi laporan bila berbeda.
+- **Halaman tim** bulan yang sudah lewat: kolom *Omzet final* & *Verifikasi* per BA (kolom *Target harian* — target hari ini — hanya di bulan berjalan). Omzet final mengikuti penanggung jawab akun:
+  TikTok per sesi menurut tanggal mulainya, Shopee (rekap sebulan) milik penanggung jawab di hari terakhir bulan; omzet pada hari
+  tanpa penanggung jawab tampil sebagai peringatan. **Unduh Excel** (`/pdc/live/rekap?bulan=`, `pdc.live_verify`, tercatat di log
+  ekspor): satu baris per BA — bulan, BA, status, hari live, sesi, total durasi (menit), hari kurang target, omzet sementara,
+  omzet final Shopee / TikTok / total, pesanan; baris *(Tanpa BA)* bila ada.
+- **Notifikasi**: Supervisor & Admin PDC — bulan BA lain *menunggu verifikasi* (Perlu tindakan); BA — bulannya dikembalikan /
+  dibuka kuncinya (Perlu tindakan, dengan catatan) atau disetujui (Informasi), 14 hari terakhir.
+
 ### Analisis Kulit (LineVu) Primaderma Center (migrasi 082, Tahap 6)
 
 Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-linevu-pdc.md)): `controllers/Pdc_analisis.php` **mewarisi**
