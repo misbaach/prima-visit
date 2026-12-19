@@ -134,14 +134,14 @@ count() { [[ -n "$1" ]] && wc -l <<< "$1" | tr -d ' ' || echo 0; }
 write_notes() {
 	NOTES="$KELUAR/RILIS-$VERSI.md"
 	local sha size
-	sha="$(sha256sum "$ZIP" | cut -d' ' -f1)"
+	sha="$(sha256sum < "$ZIP" | cut -d' ' -f1)"
 	size="$(du -k "$ZIP" | cut -f1)"
 	{
 		echo "# Rilis $VERSI"
 		echo
 		echo "| | |"; echo "|---|---|"
-		echo "| Dari (server sekarang) | \`$(git rev-parse --short "$DARI")\` |"
-		echo "| Ke (dipasang) | \`$(git rev-parse --short "$KE")\` |"
+		echo "| Dari (server sekarang) | \`$(git rev-parse --short "$DARI^{commit}")\` |"
+		echo "| Ke (dipasang) | \`$(git rev-parse --short "$KE^{commit}")\` |"
 		echo "| Paket | \`update-$VERSI.zip\` — $(count "$SEND") berkas, ±$size KB, diperiksa PHP $PHP_VERSION |"
 		echo "| SHA-256 | \`$sha\` |"
 		echo "| Database | versi $MIG_FROM → **$MIG_TO** |"
@@ -166,7 +166,7 @@ summary() {
 	echo "Migrasi : $MIG_FROM → $MIG_TO ($(count "$MIG_NEW") baru) · hapus di server: $(count "$DELETE") berkas"
 	echo
 	echo "Setelah terpasang & dicek di server, tandai versinya:"
-	echo "  git tag -a $VERSI $(git rev-parse --short "$KE") -m \"Rilis $VERSI (terpasang di server)\" && git push origin $VERSI"
+	echo "  git tag -a $VERSI $(git rev-parse --short "$KE^{commit}") -m \"Rilis $VERSI (terpasang di server)\" && git push origin $VERSI"
 }
 
 parse_args "$@"
