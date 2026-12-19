@@ -365,10 +365,16 @@ class Logbook_model extends MY_Model {
 			'foto_url' => empty($r['foto']) ? NULL : site_url('logbook/foto/'.(int) $r['id']));
 	}
 
-	/** Path foto bersama customer (migrasi 036) — query ringan untuk endpoint gambar */
-	public function photo_of($id)
+	/**
+	 * Path foto bersama customer (migrasi 036) — query ringan untuk endpoint gambar, dengan batas yang sama seperti daftar LogBook
+	 * @param int|NULL $scope_ba hanya LogBook BA ini (pemegang logbook.view_own); wilayah aktif selalu berlaku
+	 */
+	public function photo_of($id, $scope_ba)
 	{
-		return $this->db->select('foto')->where('id', (int) $id)->get('logbooks')->row('foto');
+		$this->db->select('l.foto')->from('logbooks l')->join('visits v', 'v.id = l.visit_id')->where('l.id', (int) $id);
+		$this->where_store('v.store_id');
+		if ($scope_ba) $this->db->where('v.ba_id', (int) $scope_ba);
+		return $this->db->get()->row('foto');
 	}
 
 	protected function _items_view(array $items)

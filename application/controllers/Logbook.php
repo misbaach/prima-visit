@@ -72,12 +72,15 @@ class Logbook extends MY_Controller {
 		$this->json_ok('LogBook '.nama_besar($input['nama_customer']).' tersimpan.', $result);
 	}
 
-	/** Foto bersama customer (opsional). Siapa pun yang boleh melihat LogBook atau Data Customer (riwayat kunjungan) boleh melihatnya. */
+	/**
+	 * Foto bersama customer (opsional) — aturannya sama dengan daftar LogBook: BA hanya miliknya, TL/MR/Admin di wilayahnya,
+	 * peran lain (mis. PDC) ditolak. LogBook di luar jangkauan dijawab 404, jadi keberadaannya tidak bisa ditebak.
+	 */
 	public function foto($id = 0)
 	{
-		$this->require_perm(array('logbook.view_own', 'logbook.view_all', 'customer.view'));
+		$this->require_perm(array('logbook.view_own', 'logbook.view_all'));
 		$this->load->library('photo_upload');
-		$file = $this->photo_upload->path($this->logbook_model->photo_of($id));
+		$file = $this->photo_upload->path($this->logbook_model->photo_of($id, $this->_scope_ba()));
 		if ( ! $file) return $this->_not_found();
 		$this->photo_upload->send($file);
 	}

@@ -90,6 +90,10 @@ class MY_Controller extends CI_Controller {
 	{
 		$this->session->unset_userdata(array('user_id', 'sesi_versi'));
 		$this->_exit_if_ajax(array('ok' => FALSE, 'message' => 'Sesi berakhir. Silakan masuk kembali.'), 401);
+		if ($this->input->get_request_header('Sec-Fetch-Dest', TRUE) === 'image'){   // <img>: 401 polos, bukan dialihkan ke halaman login
+			set_status_header(401);
+			exit;
+		}
 		if ($this->input->method() === 'get') $this->session->set_userdata('redirect_after_login', $this->session_guard->current_path());
 		redirect('login');
 	}

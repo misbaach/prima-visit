@@ -41,6 +41,8 @@ class Auth extends CI_Controller {
 	{
 		$this->remember->forget();
 		$this->session->sess_destroy();
+		// Foto yang sempat tersimpan di browser (tablet bersama) ikut dihapus saat keluar
+		header('Clear-Site-Data: "cache"');   // langsung, karena redirect() tidak mengirim header Output
 		redirect('login');
 	}
 
