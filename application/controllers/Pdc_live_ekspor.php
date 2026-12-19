@@ -35,6 +35,7 @@ class Pdc_live_ekspor extends MY_Controller {
 		$akun = $this->pdc_live_setting_model->find_account((int) $this->input->post('akun_id'));
 		if ( ! $akun || ! $this->_may_upload($akun['id'], $month))
 			throw new Domain_exception('Akun ini bukan tanggung jawab Anda di bulan itu.');
+		$this->_check_unlocked($akun['id'], $month);
 		$file = $this->_file();
 		$x = $this->_for_field('berkas', function () use ($file, $akun, $month) { return $this->_read($file['tmp_name'], $akun, $month); });
 		if ($this->input->post('simpan') !== '1') return $this->json_ok('Periksa ringkasan, lalu tekan Simpan ekspor.',
@@ -85,6 +86,16 @@ class Pdc_live_ekspor extends MY_Controller {
 		$open = Pdc_live_export_model::unlock_date($month);
 		if (date('Y-m-d') < $open) throw new Domain_exception('Ekspor '.tanggal_indo($month.'-01', 'bulan').' baru bisa diunggah mulai '
 			.tanggal_indo($open, 'short').' '.substr($open, 0, 4).', agar angka platform (batal & atribusi) sudah stabil.');
+	}
+
+	/** Bulan yang sudah diajukan / disetujui (salah satu BA pemegang akun) tidak bisa diunggah ulang (migrasi 086) */
+	protected function _check_unlocked($akun_id, $month)
+	{
+		$this->load->model('pdc_live_review_model');
+		foreach ($this->pdc_live_setting_model->holders_in_month($akun_id, $month) as $ba){
+			if ($this->pdc_live_review_model->locked($ba, $month))
+				throw new Domain_exception('Bulan ini sudah diajukan atau disetujui untuk verifikasi, jadi ekspornya terkunci.');
+		}
 	}
 
 	/** @return array entri $_FILES berkas yang lolos cek dasar */

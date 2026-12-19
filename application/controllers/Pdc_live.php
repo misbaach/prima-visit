@@ -29,7 +29,7 @@ class Pdc_live extends MY_Controller {
 	{
 		$month = $this->month_param('bulan', self::MONTHS);
 		$ba    = $this->can('pdc.live_verify') ? (int) $this->input->get('ba') : (int) $this->user['id'];
-		if ( ! $ba) return $this->render('pdc/live_tim', $this->_base($month) + array('rows' => $this->pdc_live_model->team($month)),
+		if ( ! $ba) return $this->render('pdc/live_tim', $this->_base($month) + $this->pdc_live_model->recap($month),
 			array('title' => 'Live selling', 'active' => 'pdc_live'));
 		$this->_detail($ba, $month);
 	}
@@ -43,6 +43,7 @@ class Pdc_live extends MY_Controller {
 		$id  = (int) $this->input->post('id');
 		$old = $id ? $this->_own($id) : NULL;
 		$d   = $this->_input($data);
+		$this->_check_open($d['mulai'], $old);
 		$this->_check($d, $old);
 		$this->_store($id, $d, $old);
 		$this->json_ok('Laporan live '.tanggal_indo(substr($d['mulai'], 0, 10), 'short').' tersimpan.', array('reload' => TRUE));
@@ -53,6 +54,7 @@ class Pdc_live extends MY_Controller {
 	{
 		$this->require_post();
 		$s = $this->_own((int) $this->input->post('id'));
+		$this->_check_open($s['mulai']);
 		$this->pdc_live_model->delete($s['id']);
 		$this->load->library('photo_upload');
 		$this->photo_upload->delete($s['foto']);
@@ -78,10 +80,13 @@ class Pdc_live extends MY_Controller {
 		if ($name === NULL) show_404();
 		$page = array('title' => $own ? 'Live selling' : $name, 'active' => 'pdc_live');
 		if ( ! $own) $page['breadcrumbs'] = array('Live selling' => 'pdc/live?bulan='.$month, $name => NULL);
+		$review = $this->_review($ba, $month);
+		$locked = $review && in_array($review['status'], Pdc_live_review_model::LOCKED, TRUE);
 		$this->render('pdc/live', $this->_base($month) + array('ba' => array('id' => $ba, 'nama' => $name), 'own' => $own,
 			'days' => $this->pdc_live_model->days($ba, $month), 'sessions' => $this->pdc_live_model->sessions($ba, $month),
 			'target' => $this->pdc_live_setting_model->target_now($ba), 'exports' => $this->_exports($ba, $month),
-			'can_upload' => $own || $this->can('pdc.live_settings'),
+			'review' => $review, 'locked' => $locked, 'can_upload' => ! $locked && ($own || $this->can('pdc.live_settings')),
+			'can_verify' => $this->can('pdc.live_verify'),
 			'accounts' => $own ? $this->pdc_live_setting_model->accounts_of($ba) : array()), $page);
 	}
 
@@ -91,6 +96,25 @@ class Pdc_live extends MY_Controller {
 		if ($month >= date('Y-m')) return NULL;
 		$this->load->model('pdc_live_export_model');
 		return $this->pdc_live_export_model->overview($ba, $month);
+	}
+
+	/** Verifikasi bulan (Tahap 2b, migrasi 086): status & riwayat; NULL untuk bulan berjalan */
+	protected function _review($ba, $month)
+	{
+		$this->load->model('pdc_live_review_model');
+		if ($month >= date('Y-m')) return NULL;
+		return array('status' => $this->pdc_live_review_model->status($ba, $month),
+			'history' => $this->pdc_live_review_model->history($ba, $month));
+	}
+
+	/** Laporan di bulan yang sudah diajukan / disetujui tidak bisa ditambah, diubah, atau dihapus */
+	protected function _check_open($mulai, array $old = NULL)
+	{
+		$this->load->model('pdc_live_review_model');
+		$months = array_unique(array(substr($mulai, 0, 7), $old ? substr($old['mulai'], 0, 7) : substr($mulai, 0, 7)));
+		foreach ($months as $m) if ($this->pdc_live_review_model->locked($this->user['id'], $m))
+			throw new Domain_exception('Laporan '.tanggal_indo($m.'-01', 'bulan').' sudah diajukan atau disetujui, jadi terkunci.',
+				array('mulai' => 'Bulan ini terkunci untuk verifikasi.'));
 	}
 
 	protected function _base($month)
