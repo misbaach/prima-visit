@@ -69,6 +69,33 @@ class Pdc_live_setting_model extends MY_Model {
 		}));
 	}
 
+	/** @return array[] akun yang dipegang $user_id pada minimal satu hari di bulan $month (Y-m) — ekspor bulanan BA */
+	public function accounts_in_month($user_id, $month)
+	{
+		$from = $month.'-01';
+		$rows = $this->db->select('akun_id, user_id, berlaku_sejak')->where('berlaku_sejak <=', date('Y-m-t', strtotime($from)))
+			->order_by('akun_id, berlaku_sejak')->get('pdc_live_hosts')->result_array();
+		$ids = array();
+		foreach (self::host_periods($rows) as $p) if ($p['user_id'] === (int) $user_id && $p['sampai'] >= $from) $ids[] = $p['akun_id'];
+		if ( ! $ids) return array();
+		return $this->db->where_in('id', array_unique($ids))->order_by('platform, nama_toko')->get('pdc_live_accounts')->result_array();
+	}
+
+	/**
+	 * @param array[] $rows riwayat penanggung jawab (akun_id, user_id, berlaku_sejak) urut akun lalu tanggal
+	 * @return array[] akun_id, user_id (int|NULL), sampai (sehari sebelum pergantian berikutnya; 9999-12-31 = masih berlaku)
+	 */
+	public static function host_periods(array $rows)
+	{
+		$out = array();
+		foreach (array_values($rows) as $i => $r){
+			$next = isset($rows[$i + 1]) && $rows[$i + 1]['akun_id'] === $r['akun_id'] ? $rows[$i + 1]['berlaku_sejak'] : NULL;
+			$out[] = array('akun_id' => (int) $r['akun_id'], 'user_id' => $r['user_id'] === NULL ? NULL : (int) $r['user_id'],
+				'sampai' => $next ? date('Y-m-d', strtotime($next.' -1 day')) : '9999-12-31');
+		}
+		return $out;
+	}
+
 	/** @return array[] akun BA PDC aktif + target hari ini (menit, sejak) — tabel target & pilihan penanggung jawab */
 	public function bas()
 	{
