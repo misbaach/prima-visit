@@ -116,15 +116,16 @@ class Customer extends MY_Controller {
 			'edit' => $this->_edit_data($c), 'can_logbook' => $this->can('logbook.view_all') || $this->can('logbook.view_own'));
 	}
 
-	/** Kepala profil PDC (segmen, status kontak, barang favorit untuk tombol Follow up); kosong bagi tim lapangan */
+	/** Kepala profil PDC (segmen, status kontak, barang favorit & saran cek kulit untuk tombol Follow up); kosong bagi tim lapangan */
 	protected function _pdc_head(array $c)
 	{
 		if ( ! $this->can(self::PDC_PERM)) return array();
-		$this->load->model(array('pdc_customer_model', 'pdc_followup_model'));
+		$this->load->model(array('pdc_customer_model', 'pdc_followup_model', 'pdc_skin_suggestion_model'));
 		$this->load->helper('pdc');
 		$m = $this->pdc_customer_model;
 		return array('sum' => $m->summary($c['id']), 'contact' => $m->contact($c['id']), 'items' => $m->top_items($c['id']),
-			'fu_templates' => $this->pdc_followup_model->templates(TRUE), 'fu_ba' => Wa_message::panggilan($this->user['nama_lengkap']));
+			'fu_templates' => $this->pdc_followup_model->templates(TRUE), 'fu_ba' => Wa_message::panggilan($this->user['nama_lengkap']),
+			'kulit' => $this->pdc_skin_suggestion_model->for_customer($c['id']));
 	}
 
 	/** Isi tab yang dibuka saja (tanpa JS, tab = tautan ?tab=) */

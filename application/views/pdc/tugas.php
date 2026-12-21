@@ -4,7 +4,7 @@
  * penuh atau ''), $due & $due_total (follow up jatuh tempo — termasuk follow up otomatis dari penjualan, migrasi 088), $tasks
  * (grup => rows, total, group [judul, keterangan] — Pdc_task_model: ulang tahun, perlu diajak kembali, ajakan cek kulit ulang
  * (migrasi 091), "lengkapi" = data belum lengkap, migrasi 077), $testers (rows & total tester perlu tindakan, migrasi 081; NULL = tanpa izin),
- * $fu_templates, $fu_ba. Lewati tanpa memuat ulang + Urungkan: assets/js/pdc-tugas.js
+ * $kulit (customer_id => saran produk dari hasil cek kulit, migrasi 092), $fu_templates, $fu_ba. Lewati tanpa memuat ulang + Urungkan: assets/js/pdc-tugas.js
  */
 $days = function ($date) {
 	$d = (int) round((strtotime(substr($date, 0, 10)) - strtotime(date('Y-m-d'))) / 86400);
@@ -109,6 +109,7 @@ $subtitle = $only ? angka($count).' tugas. '.$tasks[$only]['group'][1].'.' : ang
 										<?= followup_button($r, array('sumber' => $type,
 											'kunci' => $r['kunci'], 'produk' => (string) $r['produk'], 'terakhir' => $r['terakhir'],
 											'tanggal_cek' => $type === 'cek_kulit' ? $r['tanggal'] : NULL,
+											'kulit' => isset($kulit[$r['id']]) ? $kulit[$r['id']] : NULL,
 											'class' => UI_BTN_ACCENT_OUTLINE, 'icon' => '')) ?>
 									<?php endif; ?>
 									<button type="button" class="<?= UI_BTN_TEXT ?> text-ink-600 hover:text-ink-900"

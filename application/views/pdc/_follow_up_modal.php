@@ -2,6 +2,7 @@
 /**
  * Modal "Buat follow up" (migrasi 075), dibuka tombol followup_button() (helpers/pdc_helper.php). Skrip: assets/js/pdc-follow-up.js
  * memilih template sesuai jenis tugas dan mengisi variabel pesan. Variabel: $fu_templates (template aktif), $fu_ba (nama panggilan akun).
+ * Saran produk dari hasil cek kulit (migrasi 092) tampil sebagai tombol di bawah Produk bila tombol pembukanya membawa saran.
  */
 ?>
 <div id="followup-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-0 sm:items-center sm:p-4" data-modal role="dialog" aria-modal="true" aria-labelledby="followup-title">
@@ -35,6 +36,10 @@
 				<label for="fu-produk" class="<?= UI_LABEL ?>">Produk</label>
 				<input id="fu-produk" name="produk" type="text" maxlength="150" autocomplete="off" class="<?= UI_INPUT ?>" placeholder="Mis. Acne Serum 20 ml" data-fu-produk>
 				<p class="<?= UI_HELP ?>">Mengisi {produk} di pesan. Bawaan: barang yang terakhir dibeli.</p>
+				<div class="mt-2 hidden" data-fu-saran>
+					<p class="text-xs font-medium text-ink-600">Saran dari hasil cek kulit — ketuk untuk mengisi {produk}:</p>
+					<div class="mt-1 flex flex-wrap gap-2" data-fu-saran-list></div>
+				</div>
 			</div>
 			<div class="sm:col-span-2" data-field>
 				<label for="fu-pesan" class="<?= UI_LABEL ?>">Pesan WhatsApp <span class="text-red-600">*</span></label>
