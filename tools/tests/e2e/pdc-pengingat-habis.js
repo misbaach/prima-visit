@@ -39,6 +39,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
       SELECT 'UJI ${u}', '${u}@primaderma.id', kata_sandi, (SELECT id FROM roles WHERE kode = '${role}'), ${KOTA}, 1, 0, NOW() FROM users WHERE email = 'rina.admin@primaderma.id'`);
   }
   sql('UPDATE pdc_followup_rules SET aktif = 0');   // aturan "N hari setelah belanja" bawaan tidak ikut mengambil pelanggan uji
+  sql("DELETE FROM app_settings WHERE kunci = 'pdc_followup_mulai'");   // migrasi 089: tanpa batas tanggal → order uji 100 hari lalu ikut
   const [P, Q, R, S, T] = sql('SELECT id FROM customers WHERE kode IS NOT NULL ORDER BY id LIMIT 5').split(/\s+/);
   sql(`UPDATE customers SET no_hp = CONCAT('0812345', LPAD(id, 5, '0')) WHERE id IN (${[P, Q, R, S, T].join()})`);
   let id = 85000;
