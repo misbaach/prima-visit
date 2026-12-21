@@ -97,6 +97,7 @@ class Pdc_followup_auto_model extends MY_Model {
 		$tpl = self::_template($templates, $c);
 		if ( ! $tpl || ! Wa_message::number($c['no_hp'])) return 0;
 		$c['produk'] = $c['produk'] !== NULL ? $c['produk'] : $this->_products($c['asal']);
+		$c['cara_pakai'] = self::usage_text($this->_usage($c));
 		return $this->_transaction(function () use ($c, $tpl) {
 			$this->_cancel_older($c);
 			$this->db->query(str_replace('INSERT', 'INSERT IGNORE', $this->db->insert_string('pdc_followups', self::_row($c, $tpl))));
@@ -120,7 +121,7 @@ class Pdc_followup_auto_model extends MY_Model {
 		$now  = date('Y-m-d H:i:s');
 		$vars = array('nama' => Wa_message::panggilan($c['nama_customer']), 'produk' => $c['produk'],
 			'tanggal_belanja' => tanggal_indo($c['beli'], 'short').' '.date('Y', strtotime($c['beli'])),
-			'nama_ba' => Wa_message::panggilan((string) $c['penjual']) ?: self::NO_SELLER);
+			'nama_ba' => Wa_message::panggilan((string) $c['penjual']) ?: self::NO_SELLER, 'cara_pakai' => $c['cara_pakai']);
 		return array('customer_id' => (int) $c['customer_id'], 'sumber' => $c['sumber'], 'aturan_id' => (int) $c['aturan_id'] ?: NULL,
 			'kunci' => $c['kunci'], 'otomatis_kunci' => $c['otomatis_kunci'], 'salesorder_asal' => (int) $c['asal'],
 			'template_id' => (int) $tpl['id'], 'produk' => $c['produk'], 'tanggal_rencana' => $c['rencana'],
@@ -151,6 +152,23 @@ class Pdc_followup_auto_model extends MY_Model {
 	{
 		return self::product_text(array_column($this->db->distinct()->select('nama_barang')->where('salesorder_id', (int) $salesorder_id)
 			->where("nama_barang <> ''", NULL, FALSE)->order_by('nama_barang')->get('jubelio_order_items')->result_array(), 'nama_barang'));
+	}
+
+	/** @return array[] nama_barang, cara_pakai — barang order asal yang cara pakainya diisi (Hampir habis: barang itu saja) */
+	protected function _usage(array $c)
+	{
+		$this->db->select('nama_barang, cara_pakai')->from('pdc_item_durations')->where("cara_pakai <> ''", NULL, FALSE);
+		if ($c['sumber'] === 'habis') $this->db->where('id', (int) strstr($c['kunci'], ':', TRUE));
+		else $this->db->where('kode_barang IN (SELECT kode_barang FROM jubelio_order_items WHERE salesorder_id = '.(int) $c['asal'].')',
+			NULL, FALSE);
+		return $this->db->order_by('nama_barang')->get()->result_array();
+	}
+
+	/** Satu barang → cara pakainya; beberapa → "A: cara; B: cara"; tidak ada → '' ({cara_pakai} dibiarkan agar BA melihatnya) */
+	public static function usage_text(array $rows)
+	{
+		if (count($rows) === 1) return $rows[0]['cara_pakai'];
+		return implode('; ', array_map(function ($r) { return $r['nama_barang'].': '.$r['cara_pakai']; }, $rows));
 	}
 
 	/** ["A","B","C"] → "A, B dan C"; lebih dari 150 karakter → "A, B dan N produk lain"; kosong → "produk Primaderma" */

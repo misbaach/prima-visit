@@ -44,7 +44,7 @@ $config['groups'] = array(
 		array('key' => 'pdc_live', 'label' => 'Live selling', 'short' => 'Live', 'icon' => 'play', 'url' => 'pdc/live', 'perm' => 'pdc.live'),   // 084
 		array('key' => 'pdc_follow_up', 'label' => 'Follow up',        'short' => 'Follow up',  'icon' => 'send',     'url' => 'pdc/follow-up', 'perm' => 'pdc.serve'),   // WhatsApp (075)
 		array('key' => 'pdc_penjualan', 'label' => 'Penjualan',        'short' => 'Penjualan',  'icon' => 'chart',    'url' => 'pdc/penjualan', 'perm' => 'pdc.sales'),   // POS Jubelio (073)
-		array('key' => 'pdc_template',  'label' => 'Template WA',      'short' => 'Template',   'icon' => 'chat',     'url' => 'pdc/template', 'perm' => 'pdc.settings'),   // 075
+		array('key' => 'pdc_pengaturan', 'label' => 'Pengaturan',      'short' => 'Pengaturan', 'icon' => 'adjust',   'url' => 'pdc/pengaturan', 'perm' => 'pdc.settings'),   // Template WA, aturan, produk, sinkronisasi (075/090)
 	),
 	'Data Bersama' => array(
 		array('key' => 'customer',    'label' => 'Data Customer',      'short' => 'Customer',   'icon' => 'user',     'url' => 'customer',          'perm' => 'customer.view'),   // buku bersama (071); + Pelanggan PDC (16 Des 2026)

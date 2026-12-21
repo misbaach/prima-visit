@@ -531,15 +531,26 @@ data tetap di `controllers/Pdc_pelanggan.php`.
 ### Follow up WhatsApp & Tugas Hari Ini (migrasi 075)
 
 Keputusan 15 Des 2026 ([lembar keputusan](keputusan/2026-12-15-follow-up-wa-pdc.md)): menu **Tugas Hari Ini** (`/pdc/tugas`),
-**Follow up** (`/pdc/follow-up`) dan **Template WA** (`/pdc/template`) di unit Primaderma Center (`controllers/Pdc_tugas.php`,
-`Pdc_follow_up.php`, `Pdc_template.php`, `models/Pdc_followup_model.php`, `Pdc_task_model.php`, `libraries/Wa_message.php`).
+**Follow up** (`/pdc/follow-up`) dan **Template WA** (sejak migrasi 090 tab di **Pengaturan** `/pdc/pengaturan`, lihat di bawah)
+di unit Primaderma Center (`controllers/Pdc_tugas.php`, `Pdc_follow_up.php`, `Pdc_template.php`, `models/Pdc_followup_model.php`,
+`Pdc_task_model.php`, `libraries/Wa_message.php`).
+
+- **Pengaturan** (migrasi 090, [lembar keputusan 21 Des](keputusan/2026-12-21-pengaturan-pdc.md); izin `pdc.settings`, menu
+  *Pengaturan* menggantikan *Template WA*; `views/pdc/pengaturan.php`): tab **Template WA** (`/pdc/pengaturan`), **Aturan**
+  (`/pdc/pengaturan/aturan` — aturan N hari setelah belanja + kartu pengingat restock per barang), **Produk**
+  (`/pdc/pengaturan/produk` — barang Jubelio: cara pakai, lama pakai, produk Master) dan **Sinkronisasi**
+  (`/pdc/pengaturan/sinkronisasi` — kartu sinkron Jubelio `views/pdc/_jubelio_sync.php` yang sama dengan Beranda + jumlah penjual
+  Jubelio yang sudah ditautkan, tombol *Atur penjual*). URL lama `/pdc/template` & `/pdc/template/lama-pakai` tetap terbuka; aksi
+  simpan tetap di `/pdc/template/...`. Tahap berikutnya: ajakan cek kulit 60 hari (saran di Tugas Hari Ini) & saran produk dari
+  hasil cek kulit.
 
 - **Siapa:** Tugas & Follow up — izin `pdc.serve` (Admin & semua peran PDC); satu daftar bersama tim, filter *Milik saya*.
   Template — izin `pdc.settings` (Admin & Admin PDC).
 - **Buat follow up** (modal dari Tugas Hari Ini atau tombol *Follow up* di profil pelanggan): template (otomatis sesuai jenis
   tugas; dari profil *Tanya hasil pemakaian*), tanggal rencana (hari ini s.d. setahun), produk (bawaan: barang terakhir dibeli),
   pesan maks. 1.000 karakter yang masih bisa diubah. Variabel `{nama}`, `{produk}`, `{tanggal_belanja}`, `{nama_ba}`
-  (nama panggilan tanpa sapaan); variabel yang belum terisi ditolak saat simpan. Belum setuju WhatsApp → peringatan saja.
+  (nama panggilan tanpa sapaan), `{cara_pakai}` (migrasi 090; di modal manual dibiarkan untuk diisi BA); variabel yang belum
+  terisi ditolak saat simpan. Belum setuju WhatsApp → peringatan saja.
 - **Status:** direncanakan → terkirim → dibalas → membeli, atau batal selama belum selesai; tiap perubahan dicatat di
   `pdc_followup_log` (akun & waktu). *Buka WhatsApp* = `api.whatsapp.com/send?phone=62…&text=` langsung, tanpa lompatan `wa.me`
   (21 Des 2026; nomor 08…/+62… dinormalkan; tanpa nomor valid tombol tidak tampil). Aplikasi tidak mengirim pesan sendiri.
@@ -563,9 +574,10 @@ Keputusan 15 Des 2026 ([lembar keputusan](keputusan/2026-12-15-follow-up-wa-pdc.
 - **Template** (`pdc_wa_templates`, 4 template awal): nama, *Dipakai untuk* (umum, tanya hasil pemakaian, ulang tahun, pelanggan
   baru, perlu perhatian), isi, aktif. Template nonaktif tidak bisa dipilih.
 - **Aturan otomatis** (bagian 2, migrasi 076, [lembar keputusan 16 Des](keputusan/2026-12-16-follow-up-otomatis-pdc.md);
-  tabel `pdc_followup_rules`, dikelola di halaman Template WA dengan izin `pdc.settings`): nama, *N hari setelah belanja*
-  (1–365), template (wajib aktif), aktif. Aturan awal: *Tanya hasil pemakaian* 14 hari. Aturan tidak dihapus, hanya
-  dinonaktifkan. Sampai 20 Des 2026 tiap aturan menjadi grup tugas di Tugas Hari Ini; sejak migrasi 088 langsung membuat follow
+  tabel `pdc_followup_rules`, dikelola di Pengaturan → Aturan dengan izin `pdc.settings`): nama, *N hari setelah belanja*
+  (1–365), template (wajib aktif), aktif. Aturan awal: *Tanya hasil pemakaian* 14 hari, sejak migrasi 090 **7 hari**. Mengubah
+  jumlah hari menjadwalkan ulang follow up otomatis aturan itu yang masih *direncanakan* (belanja + N hari). Aturan tidak
+  dihapus, hanya dinonaktifkan. Sampai 20 Des 2026 tiap aturan menjadi grup tugas di Tugas Hari Ini; sejak migrasi 088 langsung membuat follow
   up dari setiap belanja (lihat di bawah). Aturan yang ditambah sesudahnya berlaku untuk belanja sejak tanggal dibuat (`mulai`).
 - **Follow up otomatis dari penjualan** (migrasi 088, [lembar keputusan 21 Des](keputusan/2026-12-21-follow-up-dari-penjualan.md);
   `models/Pdc_followup_auto_model.php`): setiap belanja POS langsung menjadi follow up *direncanakan* dengan pesan terisi — tanpa
@@ -687,14 +699,16 @@ Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-gabung-pelanggan-
 Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-pengingat-habis-pdc.md)): `models/Pdc_item_model.php`,
 `Pdc_template::lama_pakai` & `simpan_lama_pakai`, `views/pdc/lama_pakai.php`, `Pdc_followup_auto_model` (sumber `habis`, `DUE_SQL`).
 
-- **Barang Jubelio** (dulu *Lama pakai barang*; `/pdc/template/lama-pakai`, izin `pdc.settings`, dibuka dari kartu *Barang
-  Jubelio* di Template WA): semua kode barang Jubelio yang pernah dibeli pelanggan (pembeli terbanyak dulu, 20 per halaman, cari
-  nama/kode, filter lama pakai diatur / belum / *Belum ditautkan ke produk*), tiap barang dengan pembeli, terakhir terjual, saran,
-  lama pakai, **produk Master** (migrasi 083, `produk_id`; saran = produk jual bernama sama setelah dirapikan,
+- **Barang Jubelio** (dulu *Lama pakai barang*; sejak migrasi 090 tab **Produk** di Pengaturan `/pdc/pengaturan/produk`, URL lama
+  `/pdc/template/lama-pakai`, izin `pdc.settings`): semua kode barang Jubelio yang pernah dibeli pelanggan (pembeli terbanyak dulu,
+  20 per halaman, cari nama/kode, filter lama pakai diatur / belum / *Cara pakai belum diisi* / *Belum ditautkan ke produk*), tiap
+  barang dengan pembeli, terakhir terjual, saran, lama pakai, **cara pakai** (migrasi 090, `cara_pakai` ≤ 300 karakter → `{cara_pakai}`
+  di follow up otomatis: satu barang = teksnya, beberapa = "Barang: cara; …", Hampir habis = barang itu), **produk Master** (migrasi 083, `produk_id`; saran = produk jual bernama sama setelah dirapikan,
   `Pdc_item_model::name_key`), dan pengubah terakhir. Modal *Atur* menyimpan lama pakai & tautan produk sekaligus.
   Disimpan di `pdc_item_durations` (14–365 hari; kosong = `hari` NULL, baris tetap agar id dalam kunci tugas tidak berubah).
 - **Saran** (`Pdc_item_model::suggestions`): median jarak beli ulang per pelanggan & barang (tanggal unik), jarak < 7 hari
-  diabaikan, tampil bila ≥ 3 jarak. Modal *Atur* terisi saran bila barang belum diatur.
+  diabaikan, tampil bila ≥ 3 jarak. Modal *Atur* terisi saran bila barang belum diatur; tanpa saran & belum pernah disimpan →
+  45 hari (restock bawaan, migrasi 090).
 - **Hampir habis** (semua peran PDC): per pelanggan & barang berlama pakai, perkiraan habis = tanggal beli terakhir + lama
   pakai. Sampai 20 Des 2026 berupa tugas di Tugas Hari Ini (≤ 7 hari lagi, *Follow up* / *Lewati*); sejak migrasi 088 langsung
   follow up otomatis dari penjualan, direncanakan 7 hari sebelum perkiraan habis (lihat *Follow up otomatis dari penjualan*).
