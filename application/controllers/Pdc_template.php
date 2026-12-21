@@ -9,7 +9,7 @@ require_once APPPATH.'libraries/Wa_message.php';
  * Admin & Admin PDC (izin pdc.settings), empat tab —
  * - Template WA: template pesan WhatsApp (migrasi 075); tidak dihapus, dinonaktifkan supaya follow up lama tetap menunjuk ke sana.
  * - Aturan: aturan "N hari setelah belanja" (migrasi 076; sejak 088 langsung membuat follow up dari setiap belanja), juga
- *   dinonaktifkan bukan dihapus, + ringkasan pengingat restock per barang.
+ *   dinonaktifkan bukan dihapus, + ringkasan pengingat restock per barang + ajakan cek kulit ulang (saran di Tugas Hari Ini, 091).
  * - Produk: barang Jubelio — lama pakai (080, dasar follow up "Hampir habis"), tautan Master Produk (083) & cara pakai (090).
  * - Sinkronisasi: status & tombol sinkron Jubelio (sama dengan Beranda PDC) + tautan penjual Jubelio ke akun.
  * URL lama /pdc/template & /pdc/template/lama-pakai tetap dibuka; aksi simpan tetap di /pdc/template/....
@@ -33,7 +33,8 @@ class Pdc_template extends MY_Controller {
 		'sinkronisasi' => array('Sinkronisasi', 'pdc/pengaturan/sinkronisasi', 'refresh'),
 	);
 	const JENIS = array('umum' => 'Umum', 'pemakaian' => 'Tanya hasil pemakaian', 'ulang_tahun' => 'Ulang tahun',
-		'baru' => 'Sapa pelanggan baru', 'perhatian' => 'Perlu diajak kembali', 'habis' => 'Pengingat hampir habis');
+		'baru' => 'Sapa pelanggan baru', 'perhatian' => 'Perlu diajak kembali', 'habis' => 'Pengingat hampir habis',
+		'cek_kulit' => 'Ajakan cek kulit ulang');
 
 	public function __construct()
 	{
@@ -50,7 +51,17 @@ class Pdc_template extends MY_Controller {
 	public function daftar_aturan()
 	{
 		$this->_tab('aturan', array('rules' => $this->pdc_task_model->rules(), 'items' => $this->pdc_item_model->summary(),
-			'templates' => $this->pdc_followup_model->templates(TRUE)));
+			'templates' => $this->pdc_followup_model->templates(TRUE), 'skin_days' => $this->pdc_task_model->skin_days()));
+	}
+
+	/** POST hari: ajakan cek kulit N hari setelah cek kulit LineVu terakhir (kosong = mati) */
+	public function cek_kulit()
+	{
+		$this->require_post();
+		$range = 'is_natural_no_zero|greater_than_equal_to['.Pdc_task_model::SKIN_MIN_DAYS.']|less_than_equal_to['.self::MAX_DAYS.']';
+		if ( ! $this->validate(array('hari' => array('Hari setelah cek kulit', 'trim|'.$range)))) return;
+		$this->pdc_task_model->save_skin_days((int) $this->input->post('hari'), $this->user['id']);
+		$this->json_ok('Ajakan cek kulit disimpan.', array('reload' => TRUE));
 	}
 
 	public function sinkronisasi()

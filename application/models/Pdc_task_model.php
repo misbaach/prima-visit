@@ -10,6 +10,8 @@ require_once APPPATH.'models/Pdc_followup_model.php';
  * Tugas otomatis Tugas Hari Ini Primaderma Center (migrasi 075 & 076), dihitung langsung dari data (tidak disimpan):
  * - ulang_tahun: pelanggan PDC berulang tahun 0–6 hari lagi (kunci = tahun ulang tahun berikutnya)
  * - perhatian: belanja terakhir 61–120 hari lalu, segmen Perlu perhatian (kunci = tanggal belanja terakhir)
+ * - cek_kulit (migrasi 091): cek kulit LineVu terakhir di PDC N hari lalu (app_settings pdc_cek_kulit_hari, bawaan 60; kosong = mati),
+ *   tampil 7 hari (kunci = tanggal cek terakhir) — pelanggan boleh belum pernah belanja
  * - lengkapi (migrasi 077): belanja terakhir ≤ 7 hari lalu & data belum lengkap (tanggal lahir, gender, status WhatsApp) —
  *   tindakan = buka profil, bukan follow up; tetap tampil walau ada follow up terbuka / jangan dihubungi (kunci = tgl belanja terakhir)
  * Tidak tampil bila: jangan dihubungi, masih ada follow up terbuka untuk pelanggan itu, sudah di-follow up atau dilewati
@@ -23,19 +25,49 @@ class Pdc_task_model extends MY_Model {
 	const LIMIT = 3;
 	const BIRTHDAY_DAYS = 7;
 	const NEW_DAYS = 7;
+	const SKIN_SETTING = 'pdc_cek_kulit_hari';
+	const SKIN_VALID_DAYS = 7;   // saran ajakan cek kulit tampil sekian hari sejak jatuh tempo
+	const SKIN_MIN_DAYS = 14;
+	/** cek kulit LineVu terakhir per pelanggan di toko Primaderma Center */
+	const SKIN_SQL = "(SELECT a.customer_id, MAX(a.tanggal_pemeriksaan) tgl FROM skin_analyses a JOIN stores st ON st.id = a.store_id
+		WHERE st.unit = 'pdc' GROUP BY a.customer_id)";
 	const NEXT_BIRTHDAY = "DATE_ADD(c.tanggal_lahir, INTERVAL (YEAR(CURDATE()) - YEAR(c.tanggal_lahir)
 		+ (DATE_FORMAT(c.tanggal_lahir, '%m%d') < DATE_FORMAT(CURDATE(), '%m%d'))) YEAR)";
 	/** jenis => [judul, keterangan] */
 	const TYPES = array(
 		'ulang_tahun' => array('Ulang tahun', 'Berulang tahun dalam 7 hari ke depan'),
 		'perhatian'   => array('Perlu diajak kembali', 'Tidak belanja 61–120 hari'),
+		'cek_kulit'   => array('Ajakan cek kulit ulang', '%d hari sejak cek kulit LineVu terakhir'),
 		'lengkapi'    => array('Lengkapi data', 'Belanja dalam 7 hari terakhir'),
 	);
 
-	/** @return array grup => [judul, keterangan] */
+	/** @var int|NULL jumlah hari ajakan cek kulit (cache app_settings) */
+	protected $skin_days;
+
+	/** @return array grup => [judul, keterangan] — ajakan cek kulit hanya bila aktif */
 	public function groups()
 	{
-		return self::TYPES;
+		$types = self::TYPES;
+		if ($this->skin_days()) $types['cek_kulit'][1] = sprintf($types['cek_kulit'][1], $this->skin_days());
+		else unset($types['cek_kulit']);
+		return $types;
+	}
+
+	/** @return int hari setelah cek kulit LineVu terakhir; 0 = ajakan cek kulit mati */
+	public function skin_days()
+	{
+		if ($this->skin_days === NULL) {
+			$this->skin_days = (int) $this->db->select('nilai')->where('kunci', self::SKIN_SETTING)->get('app_settings')->row('nilai');
+		}
+		return $this->skin_days;
+	}
+
+	/** @param int $days 0 = mati */
+	public function save_skin_days($days, $user_id)
+	{
+		$this->db->replace('app_settings', array('kunci' => self::SKIN_SETTING, 'nilai' => $days ? (string) (int) $days : '',
+			'diperbarui_oleh' => (int) $user_id, 'diperbarui_pada' => date('Y-m-d H:i:s')));
+		$this->skin_days = (int) $days;
 	}
 
 	public function valid($group)
@@ -115,6 +147,7 @@ class Pdc_task_model extends MY_Model {
 			'ulang_tahun' => array('YEAR('.self::NEXT_BIRTHDAY.')', self::NEXT_BIRTHDAY, 'tanggal, c.id'),
 			'lengkapi'    => array('DATE(s.terakhir)', 'DATE(s.terakhir)', 'tanggal DESC, c.id'),
 			'perhatian'   => array('DATE(s.terakhir)', 'DATE(s.terakhir)', 'tanggal DESC, c.id'),
+			'cek_kulit'   => array('sk.tgl', 'sk.tgl', 'tanggal, c.id'),
 		);
 		return $sql[$type];
 	}
@@ -126,8 +159,11 @@ class Pdc_task_model extends MY_Model {
 	 */
 	protected function _candidates($type, $kunci)
 	{
-		$this->db->from('customers c')->join(Pdc_customer_model::STATS_SQL.' s', 's.customer_id = c.id', 'inner', FALSE)
-			->join('pdc_customer_contact k', 'k.customer_id = c.id', 'left')->where(self::_condition($type), NULL, FALSE);
+		$skin = $type === 'cek_kulit';   // ajakan cek kulit: pelanggan boleh belum pernah belanja
+		$cond = $this->_condition($type);   // sebelum menyusun query: membaca app_settings memakai query builder yang sama
+		$this->db->from('customers c')->join(Pdc_customer_model::STATS_SQL.' s', 's.customer_id = c.id', $skin ? 'left' : 'inner', FALSE)
+			->join('pdc_customer_contact k', 'k.customer_id = c.id', 'left')->where($cond, NULL, FALSE);
+		if ($skin) $this->db->join(self::SKIN_SQL.' sk', 'sk.customer_id = c.id', 'inner', FALSE);
 		$jenis = $this->db->escape($type);
 		if ($type !== 'lengkapi') $this->_contactable($jenis, $kunci);
 		return $this->db->where("NOT EXISTS (SELECT 1 FROM pdc_task_skips t WHERE t.customer_id = c.id AND t.jenis = $jenis
@@ -147,8 +183,12 @@ class Pdc_task_model extends MY_Model {
 			AND (f.otomatis_kunci IS NULL OR f.status <> 'direncanakan')) OR (f.sumber = $jenis AND f.kunci = $kunci)))", NULL, FALSE);
 	}
 
-	protected static function _condition($type)
+	protected function _condition($type)
 	{
+		if ($type === 'cek_kulit') {
+			$d = $this->skin_days();
+			return $d ? 'DATEDIFF(CURDATE(), sk.tgl) BETWEEN '.$d.' AND '.($d + self::SKIN_VALID_DAYS - 1) : '0 = 1';
+		}
 		if ($type === 'ulang_tahun') {
 			return 'c.tanggal_lahir IS NOT NULL AND DATEDIFF('.self::NEXT_BIRTHDAY.', CURDATE()) BETWEEN 0 AND '.(self::BIRTHDAY_DAYS - 1);
 		}

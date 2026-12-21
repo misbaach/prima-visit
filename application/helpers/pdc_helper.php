@@ -8,18 +8,20 @@ if ( ! function_exists('followup_button')){
 	/**
 	 * Tombol pembuka modal "Buat follow up" (views/pdc/_follow_up_modal.php, assets/js/pdc-follow-up.js).
 	 * @param array $c id, nama_customer, no_hp, wa_setuju_pada (opsional)
-	 * @param array $o sumber (manual | ulang_tahun | baru | perhatian | aturan | habis), aturan_id & template (id template aturan),
-	 *                 kunci, produk, terakhir (tanggal belanja terakhir), label, class, icon ('' = tanpa ikon)
+	 * @param array $o sumber (manual | ulang_tahun | baru | perhatian | aturan | habis | cek_kulit), aturan_id & template (id
+	 *                 template aturan), kunci, produk, terakhir (tanggal belanja terakhir), tanggal_cek (cek kulit terakhir, migrasi
+	 *                 091), label, class, icon ('' = tanpa ikon)
 	 */
 	function followup_button(array $c, array $o = array())
 	{
 		$o += array('sumber' => 'manual', 'aturan_id' => '', 'template' => '', 'kunci' => '', 'produk' => '', 'terakhir' => NULL,
-			'label' => 'Follow up', 'class' => UI_BTN, 'icon' => 'send');
+			'tanggal_cek' => NULL, 'label' => 'Follow up', 'class' => UI_BTN, 'icon' => 'send');
+		$date = function ($d) { return $d ? tanggal_indo($d, 'short').' '.date('Y', strtotime($d)) : ''; };
 		$fill = array('customer_id' => (int) $c['id'], 'sumber' => $o['sumber'], 'aturan_id' => (string) $o['aturan_id'],
 			'kunci' => (string) $o['kunci'], 'produk' => (string) $o['produk'], 'tanggal_rencana' => date('Y-m-d'));
 		$vars = array('nama' => Wa_message::panggilan($c['nama_customer']), 'template' => (string) $o['template'],
 			'jenis' => $o['sumber'] === 'manual' ? 'pemakaian' : $o['sumber'],
-			'tanggal_belanja' => $o['terakhir'] ? tanggal_indo($o['terakhir'], 'short').' '.date('Y', strtotime($o['terakhir'])) : '');
+			'tanggal_belanja' => $date($o['terakhir']), 'tanggal_cek' => $date($o['tanggal_cek']));
 		$who = $c['nama_customer'].' · '.format_hp($c['no_hp']);
 		return '<button type="button" class="'.$o['class'].'" data-modal-open="#followup-modal" data-fill="'.json_attr($fill)
 			.'" data-fu-vars="'.json_attr($vars).'" data-fu-customer="'.html_escape($who)
