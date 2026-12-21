@@ -11,6 +11,7 @@ require_once APPPATH.'libraries/Wa_message.php';
  * - aturan: tiap aturan aktif, dari belanja terakhir setiap pelanggan (sejak aturan.mulai) — rencana = tanggal belanja + N hari;
  * - baru: belanja pertama ≤ 7 hari lalu — rencana = hari belanja itu;
  * - habis: barang berlama pakai, perkiraan habis paling lama 30 hari lalu — rencana = 7 hari sebelum perkiraan habis.
+ * Hanya belanja sejak app_settings 'pdc_followup_mulai' (migrasi 089: 1 Des 2026) — order lebih lama tidak dibuatkan.
  * Belanja baru membatalkan follow up otomatis lama yang belum terkirim (aturan yang sama / barang yang sama; jejak "otomatis").
  * Tidak dibuat bila: jangan dihubungi, nomor bukan nomor WhatsApp Indonesia, tugas yang sama sudah di-follow up atau dilewati
  * manual, atau tidak ada template aktif. Pemilik (Milik saya) = akun yang ditautkan ke penjual order; {nama_ba} = nama panggilan
@@ -23,6 +24,8 @@ class Pdc_followup_auto_model extends MY_Model {
 	const DUE_DAYS  = 7;
 	const DUE_BACK  = 30;
 	const NO_SELLER = 'Admin';
+	/** app_settings: belanja paling awal yang dibuatkan follow up otomatis (migrasi 089: 2026-12-01; kosong = semua) */
+	const SINCE_KEY = 'pdc_followup_mulai';
 	const PRODUCT_MAX = 150;
 	const U = ' COLLATE utf8mb4_unicode_ci';
 	/** per pelanggan: belanja pertama & terakhir + order-nya (urutan tanggal, lalu id) */
@@ -41,26 +44,27 @@ class Pdc_followup_auto_model extends MY_Model {
 	public function generate()
 	{
 		$templates = $this->db->where('aktif', 1)->order_by('urutan, id')->get('pdc_wa_templates')->result_array();
-		$made = 0;
-		foreach ($this->_candidates() as $c) $made += $this->_create($c, $templates);
+		$since = $this->db->select('nilai')->where('kunci', self::SINCE_KEY)->get('app_settings')->row('nilai');
+		$made  = 0;
+		foreach ($this->_candidates($since ?: '1000-01-01') as $c) $made += $this->_create($c, $templates);
 		return $made;
 	}
 
-	/** Follow up otomatis yang belum ada, untuk pelanggan yang boleh dihubungi (penjual & akunnya ikut) */
-	protected function _candidates()
+	/** Follow up otomatis yang belum ada dari belanja sejak $since, untuk pelanggan yang boleh dihubungi (penjual & akunnya ikut) */
+	protected function _candidates($since)
 	{
 		$sql = 'SELECT a.*, c.nama_customer, c.no_hp, s.user_id pemilik, COALESCE(u.nama_lengkap, s.nama) penjual
 			FROM ('.$this->_rules_sql().' UNION ALL '.self::_new_sql().' UNION ALL '.self::_due_sql().') a
 			JOIN customers c ON c.id = a.customer_id LEFT JOIN pdc_customer_contact k ON k.customer_id = c.id
 			LEFT JOIN jubelio_orders o ON o.salesorder_id = a.asal LEFT JOIN jubelio_salesmen s ON s.salesmen_id = o.salesmen_id
 			LEFT JOIN users u ON u.id = s.user_id LEFT JOIN pdc_followups f ON f.otomatis_kunci = a.otomatis_kunci
-			WHERE f.id IS NULL AND k.jangan_hubungi_pada IS NULL
+			WHERE f.id IS NULL AND k.jangan_hubungi_pada IS NULL AND a.beli >= ?
 			AND NOT EXISTS (SELECT 1 FROM pdc_followups m WHERE m.customer_id = a.customer_id AND m.sumber = a.sumber
 				AND IFNULL(m.aturan_id, 0) = a.aturan_id AND m.kunci = a.kunci)
 			AND NOT EXISTS (SELECT 1 FROM pdc_task_skips t WHERE t.customer_id = a.customer_id AND t.jenis = a.sumber
 				AND t.aturan_id = a.aturan_id AND t.kunci = a.kunci)
 			ORDER BY a.rencana, a.customer_id';
-		return $this->db->query($sql)->result_array();
+		return $this->db->query($sql, array($since))->result_array();
 	}
 
 	/** Aturan aktif × belanja terakhir tiap pelanggan (sejak aturan.mulai) */
