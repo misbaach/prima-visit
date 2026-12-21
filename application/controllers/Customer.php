@@ -50,7 +50,7 @@ class Customer extends MY_Controller {
 		$paging = $this->paginate($total, Customer_model::PER_PAGE);
 		$rows   = $this->customer_model->search($f + array('offset' => $paging['offset']));
 		$data = array('rows' => $rows, 'f' => $f, 'total' => $total, 'counts' => $this->customer_model->status_counts($f),
-			'lists' => $this->_list_links());
+			'lists' => $this->_list_links(), 'can_create' => $this->can('customer.create'));
 		$this->render('customer/index', $data + $paging + $opts, array('title' => 'Data Customer', 'active' => 'customer'));
 	}
 
@@ -83,7 +83,8 @@ class Customer extends MY_Controller {
 		$total  = $m->search_count($f);
 		$paging = $this->paginate($total, Pdc_customer_model::PER_PAGE);
 		$data   = array('f' => $f, 'total' => $total, 'counts' => $m->segment_counts($f['q'], $f['kurang']),
-			'lists' => $this->_list_links(), 'rows' => $m->search($f + array('offset' => $paging['offset'])));
+			'lists' => $this->_list_links(), 'rows' => $m->search($f + array('offset' => $paging['offset'])),
+			'can_create' => $this->can('customer.create'));
 		$this->render('customer/pdc_list', $data + $paging, array('title' => 'Data Customer', 'active' => 'customer'));
 	}
 
@@ -186,6 +187,40 @@ class Customer extends MY_Controller {
 		if ( ! $this->validate($this->_edit_rules())) return;
 		$this->customer_model->update_profile($id, $this->input->post(array('nama_customer', 'no_hp', 'gender', 'tanggal_lahir', 'alamat', 'kecamatan_kode')));
 		$this->json_ok('Data customer diperbarui.', array('reload' => TRUE));
+	}
+
+	/**
+	 * Tambah customer (keputusan 20 Des 2026): orang yang cek kulit di Primaderma Center tanpa belanja tetap tercatat.
+	 * Admin & peran PDC; customer baru bergabung di toko Primaderma Center (kode SDA-PDC-…). Nama, nomor HP & gender wajib.
+	 */
+	public function tambah()
+	{
+		$this->require_perm('customer.create');
+		$this->load->model('area_model');
+		$this->render('customer/tambah', array('provinsi' => $this->area_model->provinces()), array('title' => 'Tambah customer',
+			'active' => 'customer', 'breadcrumbs' => array('Data Customer' => 'customer', 'Tambah customer' => NULL)));
+	}
+
+	public function simpan()
+	{
+		$this->require_perm('customer.create');
+		$this->require_post();
+		if ( ! $this->validate($this->_create_rules())) return;
+		$this->load->model('jubelio_order_model');
+		$store = $this->jubelio_order_model->pdc_store();
+		if ( ! $store) throw new Domain_exception('Toko Primaderma Center belum dibuat. Minta Admin menambahkannya di Data Master Toko.');
+		$input = $this->input->post(array('nama_customer', 'no_hp', 'gender', 'tanggal_lahir', 'tipe_kulit', 'alamat', 'kecamatan_kode'));
+		$id = $this->customer_model->create_manual($input, $store, $this->user['id']);
+		$this->json_ok('Customer '.nama_besar($input['nama_customer']).' ditambahkan.',
+			array('redirect' => site_url('customer/lihat/'.$id)));
+	}
+
+	protected function _create_rules()
+	{
+		return array_merge($this->_edit_rules(), array(
+			'gender'     => array('Gender', 'required|in_list['.implode(',', Customer_model::GENDERS).']'),
+			'tipe_kulit' => array('Tipe kulit', 'in_list['.implode(',', Customer_model::SKIN_TYPES).']'),
+		));
 	}
 
 	public function _valid_district_or_empty($kode)

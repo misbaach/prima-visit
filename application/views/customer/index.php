@@ -1,6 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /** Data Customer. Variabel: $rows, $f (filter), $total, $counts (total, baru, aktif, tidak_aktif), $page_no, $pages, $cities, $stores, $can_export,
- *  $lists (pilihan daftar Pembeli Primaderma Center | Semua customer bagi pemegang pdc.serve, keputusan 16 Des 2026 — NULL bila tidak) */
+ *  $lists (pilihan daftar Pembeli Primaderma Center | Semua customer bagi pemegang pdc.serve, keputusan 16 Des 2026 — NULL bila tidak),
+ *  $can_create (tombol Tambah customer — izin customer.create, keputusan 20 Des 2026) */
 $q = $_GET;
 unset($q['page']);
 if ($lists) $q['daftar'] = 'semua';   // tetap di daftar ini saat filter / status diganti (bawaan akun PDC = pembeli PDC)
@@ -15,6 +16,7 @@ $cards = array(
 $sum = function ($c, $retail, $pdc) { return (int) $c[$retail] + (int) $c[$pdc]; };
 $actions = $can_export ? '<a href="'.site_url('customer/export').'?'.http_build_query($q).'" class="'.UI_BTN.'" title="'.($wilayah ? 'Berisi customer yang bergabung atau pernah datang di wilayah Anda' : 'Semua customer sesuai filter').'" data-export>'
 	.icon('download', 'h-4 w-4').($wilayah ? ' Ekspor (wilayah Anda)' : ' Ekspor Excel').'</a>' : '';
+$actions .= $can_create ? '<a href="'.site_url('customer/tambah').'" class="'.UI_BTN_PRIMARY.'" data-customer-add>'.icon('plus', 'h-4 w-4').' Tambah customer</a>' : '';
 ?>
 
 <?= page_header('Data Customer', 'Customer se-Indonesia — retail & Primaderma Center — dan toko yang didatanginya. Kode = KOTA-TOKO-NOMOR.', $actions) ?>

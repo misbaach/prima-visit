@@ -10,7 +10,7 @@ class Wilayah extends MY_Controller {
 	public function __construct()
 	{
 		parent::__construct();
-		$this->require_perm(array('logbook.create', 'customer.edit'));   // form LogBook (BA) & ubah data customer (Admin)
+		$this->require_perm(array('logbook.create', 'customer.edit', 'customer.create'));   // form LogBook (BA), ubah & tambah customer
 		$this->load->model('area_model');
 	}
 

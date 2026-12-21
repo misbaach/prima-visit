@@ -1,5 +1,5 @@
-/* Ubah data customer (Admin, views/customer/_ubah.php): wilayah berantai provinsi → kota/kabupaten → kecamatan,
- * diisi wilayah tersimpan saat modal dibuka. Data wilayah dari /wilayah/kabupaten|kecamatan/<kode>. */
+/* Ubah data customer (Admin, views/customer/_ubah.php) & Tambah customer (views/customer/tambah.php): wilayah berantai
+ * provinsi → kota/kabupaten → kecamatan; modal Ubah diisi wilayah tersimpan saat dibuka. Data dari /wilayah/kabupaten|kecamatan/<kode>. */
 document.addEventListener("DOMContentLoaded", function () {
 	var form = document.querySelector('[data-customer-edit]');
 	if (!form) return;
@@ -29,7 +29,8 @@ document.addEventListener("DOMContentLoaded", function () {
 	prov.addEventListener('change', function () { loadKab(prov.value); });
 	kab.addEventListener('change', function () { loadKec(kab.value); });
 
-	document.getElementById('customer-edit-modal').addEventListener('modal:open', function () {
+	var modal = document.getElementById('customer-edit-modal');
+	if (modal) modal.addEventListener('modal:open', function () {
 		prov.value = saved ? saved.p : '';
 		loadKab(prov.value, saved ? saved.k : '').then(function () { return loadKec(kab.value, saved ? saved.c : ''); });
 	});
