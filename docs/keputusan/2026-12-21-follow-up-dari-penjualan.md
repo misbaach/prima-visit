@@ -4,7 +4,7 @@
 |---|---|
 | Tanggal | 21 Des 2026 |
 | Diputuskan oleh | Pemilik aplikasi |
-| Status | Disetujui |
+| Status | Disetujui — aturan bawaan menjadi 7 hari & pengaturannya pindah ke menu Pengaturan: [Pengaturan PDC](2026-12-21-pengaturan-pdc.md) |
 | Berlaku sejak | rilis berikutnya (migrasi 088 & 089) |
 | Mengubah | [Follow up otomatis bagian 2](2026-12-16-follow-up-otomatis-pdc.md) (cara kerja aturan) · [Pengingat hampir habis](2026-12-16-pengingat-habis-pdc.md) (tugas → follow up) · [Follow up WA bagian 1](2026-12-15-follow-up-wa-pdc.md) (*Sapa pelanggan baru*) |
 
