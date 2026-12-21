@@ -1,7 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Pelanggan ganda Primaderma Center (Pdc_gabung::index, migrasi 079; revisi UI 17 Des 2026). Variabel: $tab (kandidat | riwayat),
- * $q (cari kandidat), $groups (Customer_merge_model::candidates — paling mungkin dulu), $rows (history), $can_undo (Admin / Admin PDC),
+ * $q (cari kandidat), $groups (Customer_merge_model::candidates — nama sama & nomor HP mirip, paling mungkin dulu), $rows (history),
+ * $can_undo (Admin / Admin PDC); tombol Tambah pasangan (keputusan 20 Des 2026) → Pdc_gabung::tambah,
  * $page_no, $pages, $per_page, $total
  */
 $day  = function ($date) { return $date ? tanggal_indo($date, 'short').' '.date('Y', strtotime($date)) : ''; };
@@ -13,7 +14,8 @@ $chip = function ($gap) {
 };
 ?>
 
-<?= page_header('Pelanggan ganda', 'Gabungkan data milik orang yang sama. Kandidat paling mungkin ada di atas.') ?>
+<?= page_header('Pelanggan ganda', 'Gabungkan data milik orang yang sama. Kandidat paling mungkin ada di atas.',
+	'<a href="'.site_url('pdc/gabung/tambah').'" class="'.UI_BTN_PRIMARY.'" data-merge-add>'.icon('plus', 'h-4 w-4').' Tambah pasangan</a>') ?>
 
 <nav class="mb-6 flex gap-6 overflow-x-auto border-b border-line-200 px-1 text-sm font-medium" aria-label="Pelanggan ganda" data-merge-tabs>
 	<?php foreach (Pdc_gabung::TABS as $kode => $label): $on = $tab === $kode; ?>
@@ -35,8 +37,8 @@ $chip = function ($gap) {
 	</form>
 	<?php if ( ! $groups): ?>
 		<section class="<?= UI_CARD ?>"><?= $q !== ''
-			? empty_state('Tidak ada kandidat yang cocok', 'Tidak ada kelompok nama sama yang memuat "'.$q.'". Pelanggan lain bisa digabung dari profilnya.', 'search')
-			: empty_state('Tidak ada kandidat', 'Tidak ada nama pelanggan yang dipakai lebih dari satu data. Pelanggan lain bisa digabung dari profilnya.', 'check-circle') ?></section>
+			? empty_state('Tidak ada kandidat yang cocok', 'Tidak ada kandidat yang memuat "'.$q.'". Pasangan lain bisa ditambahkan lewat tombol Tambah pasangan.', 'search')
+			: empty_state('Tidak ada kandidat', 'Tidak ada nama sama atau nomor HP mirip. Pasangan lain bisa ditambahkan lewat tombol Tambah pasangan.', 'check-circle') ?></section>
 	<?php endif; ?>
 	<div class="space-y-4">
 		<?php foreach ($groups as $g): $first = $g['anggota'][0]; list($chip_text, $chip_class) = $chip($g['gap']); ?>
@@ -45,9 +47,10 @@ $chip = function ($gap) {
 					<div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
 						<h2 class="min-w-0 break-words text-base font-semibold text-ink-900"><?= html_escape($g['nama']) ?></h2>
 						<span class="inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium <?= $chip_class ?>" data-merge-chip><?= $chip_text ?></span>
+						<?php if ($g['jenis'] === 'hp'): ?><span class="inline-flex items-center whitespace-nowrap rounded-full border border-line-300 bg-line-100 px-2 py-0.5 text-xs font-medium text-ink-700" data-merge-kind="hp">Nama berbeda</span><?php endif; ?>
 					</div>
 					<button type="button" class="inline-flex min-h-11 items-center text-sm text-ink-700 underline underline-offset-4 transition-colors hover:text-ink-900 mouse:lg:min-h-9"
-						data-confirm-title="Bukan orang yang sama?" data-confirm="Kelompok ini disembunyikan dari kandidat. Muncul lagi bila ada data baru dengan nama yang sama."
+						data-confirm-title="Bukan orang yang sama?" data-confirm="Kelompok ini disembunyikan dari kandidat. Muncul lagi bila anggotanya bertambah."
 						data-confirm-ok="Sembunyikan" data-confirm-tone="primary" data-confirm-url="pdc/gabung/lewati"
 						data-confirm-data="<?= json_attr(array('kunci' => $g['kunci'], 'nama' => $g['nama'])) ?>" data-merge-skip>Bukan orang yang sama</button>
 				</div>
@@ -71,7 +74,7 @@ $chip = function ($gap) {
 		<?php endforeach; ?>
 	</div>
 	<?php if ($groups): ?>
-		<p class="mt-4 text-xs text-ink-600">Kandidat = nama sama persis. Nama sama belum tentu orang yang sama: bandingkan nomor, riwayat belanja, dan tanyakan langsung bila ragu.</p>
+		<p class="mt-4 text-xs text-ink-600">Kandidat = nama sama persis, atau nomor HP yang hanya beda satu digit (salah ketik, kurang/lebih satu angka). Belum tentu orang yang sama: bandingkan nomor, riwayat belanja, dan tanyakan langsung bila ragu.</p>
 	<?php endif; ?>
 <?php else: ?>
 	<section class="<?= UI_CARD ?>">

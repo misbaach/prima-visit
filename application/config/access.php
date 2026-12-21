@@ -50,6 +50,7 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'analisis_kulit.delete', 'nama_fitur' => 'Hapus hasil analisis kulit', 'modul' => 'Analisis Kulit'),
 	array('kode_fitur' => 'customer.view',       'nama_fitur' => 'Lihat data customer',                 'modul' => 'Customer'),
 	array('kode_fitur' => 'customer.edit',       'nama_fitur' => 'Ubah data customer (nama, no HP, gender, tanggal lahir, alamat)', 'modul' => 'Customer'),
+	array('kode_fitur' => 'customer.create',     'nama_fitur' => 'Tambah customer (mis. cek kulit tanpa belanja)', 'modul' => 'Customer'),   // Admin & semua peran PDC (087)
 	array('kode_fitur' => 'pdc.toko',            'nama_fitur' => 'Kelola toko Primaderma Center',       'modul' => 'Primaderma Center'),   // Admin (068)
 	array('kode_fitur' => 'pdc.sync',            'nama_fitur' => 'Sinkron Jubelio sekarang',            'modul' => 'Primaderma Center'),   // Admin & Admin PDC (069)
 	array('kode_fitur' => 'pdc.sales',           'nama_fitur' => 'Lihat penjualan Primaderma Center',   'modul' => 'Primaderma Center'),   // Admin, Admin & Supervisor PDC (073)
@@ -78,9 +79,10 @@ $config['role_permissions'] = array(
 	                          'target.manage', 'performa.view', 'logbook.view_all', 'customer.view', 'absensi_pabrik.view',
 	                          'jadwal_pabrik.view', 'penugasan.ba', 'stok.verifikasi_selisih'),
 	// Primaderma Center (migrasi 068): izin fitur PDC ditambahkan per tahap (docs/RANCANGAN-PDC.md); tanpa izin lapangan.
-	// Data Customer = buku customer bersama, hanya lihat (migrasi 071, keputusan 12 Des 2026); ubah data tetap Admin.
-	'ba_pdc'         => array('customer.view', 'pdc.serve', 'pdc.tester', 'pdc.linevu', 'pdc.live'),
-	'supervisor_pdc' => array('customer.view', 'pdc.sales', 'pdc.serve', 'pdc.merge', 'pdc.tester', 'pdc.linevu', 'pdc.live', 'pdc.live_verify'),
-	'admin_pdc'      => array('pdc.sync', 'customer.view', 'pdc.sales', 'pdc.export', 'pdc.serve', 'pdc.settings', 'pdc.merge', 'pdc.tester',
-	                          'pdc.linevu', 'pdc.linevu_delete', 'pdc.live', 'pdc.live_verify', 'pdc.live_settings'),
+	// Data Customer = buku customer bersama (migrasi 071); ubah data tetap Admin; tambah customer baru boleh (087, keputusan 20 Des 2026).
+	'ba_pdc'         => array('customer.view', 'customer.create', 'pdc.serve', 'pdc.tester', 'pdc.linevu', 'pdc.live'),
+	'supervisor_pdc' => array('customer.view', 'customer.create', 'pdc.sales', 'pdc.serve', 'pdc.merge', 'pdc.tester', 'pdc.linevu', 'pdc.live',
+	                          'pdc.live_verify'),
+	'admin_pdc'      => array('pdc.sync', 'customer.view', 'customer.create', 'pdc.sales', 'pdc.export', 'pdc.serve', 'pdc.settings', 'pdc.merge',
+	                          'pdc.tester', 'pdc.linevu', 'pdc.linevu_delete', 'pdc.live', 'pdc.live_verify', 'pdc.live_settings'),
 );

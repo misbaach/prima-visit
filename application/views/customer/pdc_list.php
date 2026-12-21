@@ -2,7 +2,7 @@
 /**
  * Data Customer — daftar Pembeli Primaderma Center (Customer::_pdc_index; dulu /pdc/pelanggan, migrasi 074; digabung 16 Des 2026).
  * Variabel: $f (q, segmen, kurang — migrasi 077), $counts (Pdc_customer_model::segment_counts), $rows (Pdc_customer_model::search),
- * $total, $page_no, $pages, $per_page, $lists (pilihan daftar)
+ * $total, $page_no, $pages, $per_page, $lists (pilihan daftar), $can_create (tombol Tambah customer, izin customer.create)
  */
 $link = function ($segmen, array $over = array()) use ($f) {
 	$q = array_filter($over + array('q' => $f['q'], 'segmen' => $segmen, 'kurang' => $f['kurang']), 'strlen');
@@ -15,7 +15,8 @@ $ago  = function ($date) {
 };
 ?>
 
-<?= page_header('Data Customer', 'Pembeli kasir (POS) Primaderma Center dari Jubelio, dikelompokkan menurut kebiasaan belanjanya.') ?>
+<?= page_header('Data Customer', 'Pembeli kasir (POS) Primaderma Center dari Jubelio, dikelompokkan menurut kebiasaan belanjanya.',
+	$can_create ? '<a href="'.site_url('customer/tambah').'" class="'.UI_BTN_PRIMARY.'" data-customer-add>'.icon('plus', 'h-4 w-4').' Tambah customer</a>' : '') ?>
 <?php $this->load->view('customer/_daftar', array('lists' => $lists, 'on' => 'pdc')); ?>
 
 <!-- Segmen (sekaligus filter) -->

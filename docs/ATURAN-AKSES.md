@@ -19,7 +19,8 @@ bila dibuka lewat alamat langsung.
    Peran satu unit tidak melihat pemilih. Data Customer, Pengguna & Role, Permission, Log Ekspor & Pengaturan ada di kedua unit.
 2. **Satu buku customer bersama.** Satu nomor HP = satu customer. **Data Customer** dilihat semua peran, dari kedua unit, termasuk
    riwayat kunjungan retail dan belanja PDC. Hanya **Admin** yang boleh mengubah data customer (pengecualian: peran PDC boleh
-   mengisi tanggal lahir & gender yang **masih kosong** — §3).
+   mengisi tanggal lahir & gender yang **masih kosong** — §3). **Menambah** customer baru tanpa LogBook / kasir: Admin & peran
+   PDC ([keputusan 20 Des 2026](keputusan/2026-12-20-tambah-customer-gabung-manual.md)).
 3. **Angka per unit.** Kunjungan & belanja customer tidak pernah digabung: angka retail dari LogBook, angka PDC dari kasir Jubelio.
 4. **Wilayah.** Peran retail dibatasi kota (lihat §4). Akun tanpa kota tidak melihat data apa pun (*fail-closed*), bukan semua data.
 5. **Izin bisa disesuaikan per akun.** Admin dapat menambah/mencabut izin satu akun di menu **Permission**. Tabel di bawah adalah
@@ -79,10 +80,11 @@ bila dibuka lewat alamat langsung.
 | Verifikasi bulan live selling (`/pdc/live/verifikasi/simpan`: ajukan setelah tgl 15 & semua ekspor terunggah; setujui / kembalikan dengan catatan; buka kunci dengan catatan; bulan diajukan/disetujui mengunci laporan & ekspor; bulan sendiri tidak bisa diverifikasi sendiri) | Ajukan bulannya | Setujui · kembalikan (`pdc.live_verify`) | Setujui · kembalikan · buka kunci (`pdc.live_settings`) | Semua |
 | Rekap Excel live selling (`/pdc/live/rekap?bulan=`: per BA — durasi, hari kurang target, omzet sementara & final, status verifikasi; izin `pdc.live_verify`) | — | Unduh | Unduh | Unduh |
 | Pengaturan live selling (`/pdc/live/pengaturan`: akun live Shopee/TikTok, BA penanggung jawab & target durasi harian berlaku sejak tanggal tertentu; izin `pdc.live_settings`) | — | — | Ubah | Ubah |
-| **Pelanggan ganda** (`/pdc/gabung`: kandidat nama sama, cari dari profil, bandingkan & gabungkan — siapa & kapan dicatat; izin `pdc.merge`) | — | Ubah (tanpa riwayat retail) | Ubah (tanpa riwayat retail) | Ubah (termasuk customer dengan LogBook / analisis kulit) |
+| **Pelanggan ganda** (`/pdc/gabung`: kandidat nama sama atau nomor HP beda satu digit, **Tambah pasangan** — pilih dua pelanggan sendiri — atau cari dari profil, bandingkan & gabungkan — siapa & kapan dicatat; izin `pdc.merge`) | — | Ubah (tanpa riwayat retail) | Ubah (tanpa riwayat retail) | Ubah (termasuk customer dengan LogBook / analisis kulit) |
 | Batalkan penggabungan pelanggan (selama belum ada belanja baru) | — | — | Ya | Ya |
 | Peringatan sinkron Jubelio bermasalah | Lihat (kartu merah) | Lihat (kartu merah) | Lihat (kartu merah + notifikasi) | Lihat (kartu merah + notifikasi) |
 | **Data Customer** (semua customer, retail & PDC; akun PDC mulai di daftar *Pembeli Primaderma Center*) | **Lihat** | **Lihat** | **Lihat** | **Ubah** |
+| **Tambah customer** (`/customer/tambah`: mis. cek kulit tanpa belanja — nama, nomor HP & gender wajib; kode SDA-PDC, asal *Input manual*; nomor terdaftar ditolak; izin `customer.create`) | Tambah | Tambah | Tambah | Tambah |
 | Toko PDC (nama, kode, kota, retailer) | — | — | — | Ubah |
 | Semua fitur lapangan (LogBook, stok & tester toko lapangan, permohonan, laporan, target, toko lapangan, penugasan BA, kunjungan TL, jadwal pabrik) | — | — | — | (lihat §2) |
 
@@ -94,7 +96,7 @@ lihat [RANCANGAN-PDC.md](RANCANGAN-PDC.md).
 | Yang tampil | Semua peran | Hanya Admin |
 |---|---|---|
 | Identitas: kode, nama, nomor HP utuh, gender, umur, alamat | Lihat | Ubah |
-| Asal bergabung (tanggal, toko, kota, BA, lewat LogBook / Jubelio) | Lihat | Lihat |
+| Asal bergabung (tanggal, toko, kota, BA, lewat LogBook / Analisis Kulit / Jubelio / Input manual) | Lihat | Lihat |
 | Kunjungan & belanja — **per unit** (*Retail* … / *PDC* …) | Lihat | Lihat |
 | Terakhir datang & status (Baru / Aktif / Tidak aktif) — dari aktivitas terakhir di unit mana pun | Lihat | Lihat |
 | Toko yang pernah didatangi (retail & Primaderma Center) | Lihat | Lihat |
@@ -128,7 +130,9 @@ kota dan lintas unit). Batas wilayah hanya berlaku untuk ekspornya (TL).
 - Toko Primaderma Center tidak muncul di daftar toko retail mana pun (pilih toko, stok, penugasan BA, kunjungan TL, laporan,
   Data Master Toko) dan tidak bisa diubah lewat jalur lapangan.
 - Selain Admin, tidak ada yang bisa mengubah data customer — termasuk Admin PDC. Satu-satunya pengecualian: peran PDC mengisi
-  tanggal lahir & gender yang masih kosong (mengubah yang sudah terisi tetap ditolak).
+  tanggal lahir & gender yang masih kosong (mengubah yang sudah terisi tetap ditolak). Menambah customer baru boleh, mengubah
+  customer lama lewat form tambah tidak (nomor yang sudah terdaftar ditolak).
+- Peran retail (BA, TL, Manager Retail) tidak menambah customer lewat form — customer retail tercatat lewat LogBook.
 - Barang PDC tidak ditautkan ke Master Produk retail (katalog & kode barang berbeda).
 - Angka kunjungan & belanja retail tidak pernah ditambah transaksi PDC, dan sebaliknya.
 

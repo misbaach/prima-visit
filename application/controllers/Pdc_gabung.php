@@ -50,19 +50,38 @@ class Pdc_gabung extends MY_Controller {
 				'breadcrumbs' => array('Pelanggan ganda' => 'pdc/gabung', 'Bandingkan' => NULL)));
 	}
 
-	/** Dari profil pelanggan: cari pelanggan lain (?q=) yang mungkin orang yang sama */
+	/**
+	 * Tambah pasangan ganda sendiri (keputusan 20 Des 2026) — untuk orang sama yang nama & nomornya berbeda, jadi tidak muncul
+	 * sebagai kandidat: cari pelanggan pertama (?q=), lalu cari/<id>?dari=tambah untuk pelanggan kedua, lalu bandingkan.
+	 */
+	public function tambah()
+	{
+		$q = input_str($this->input->get('q'));
+		$this->render('pdc/gabung_cari', array('c' => NULL, 'q' => $q, 'found' => $this->_search($q, 0), 'from_add' => FALSE),
+			array('title' => 'Tambah pasangan ganda', 'active' => 'pdc_gabung',
+				'breadcrumbs' => array('Pelanggan ganda' => 'pdc/gabung', 'Tambah pasangan' => NULL)));
+	}
+
+	/** Dari profil pelanggan (atau langkah 2 Tambah pasangan, ?dari=tambah): cari pelanggan lain (?q=) yang mungkin orang yang sama */
 	public function cari($id = 0)
 	{
 		$c = $this->customer_merge_model->profile($id);
 		if ( ! $c) show_404();
-		$this->load->model('pdc_buyer_model');
 		$q = input_str($this->input->get('q'));
-		$found = strlen($q) >= 3 ? $this->pdc_buyer_model->candidates($q) : array();
-		$this->render('pdc/gabung_cari', array('c' => $c, 'q' => $q,
-			'found' => array_values(array_filter($found, function ($r) use ($id) { return (int) $r['id'] !== (int) $id; }))),
-			array('title' => 'Cari pelanggan ganda', 'active' => 'pdc_gabung',
-				'breadcrumbs' => array('Data Customer' => 'customer', $c['nama_customer'] => 'customer/lihat/'.$c['id'],
-					'Gabung' => NULL)));
+		$from_add = $this->input->get('dari') === 'tambah';
+		$trail = $from_add ? array('Pelanggan ganda' => 'pdc/gabung', 'Tambah pasangan' => 'pdc/gabung/tambah')
+			: array('Data Customer' => 'customer', $c['nama_customer'] => 'customer/lihat/'.$c['id']);
+		$this->render('pdc/gabung_cari', array('c' => $c, 'q' => $q, 'found' => $this->_search($q, $c['id']), 'from_add' => $from_add),
+			array('title' => 'Cari pelanggan ganda', 'active' => 'pdc_gabung', 'breadcrumbs' => $trail + array('Gabung' => NULL)));
+	}
+
+	/** @return array[] maks. 10 customer yang cocok dengan $q (≥ 3 huruf: nama, kode, nomor HP), tanpa customer $except */
+	protected function _search($q, $except)
+	{
+		if (strlen($q) < 3) return array();
+		$this->load->model('pdc_buyer_model');
+		$found = $this->pdc_buyer_model->candidates($q);
+		return array_values(array_filter($found, function ($r) use ($except) { return (int) $r['id'] !== (int) $except; }));
 	}
 
 	/** POST utama, ganda */

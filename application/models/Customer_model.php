@@ -22,6 +22,7 @@ class Customer_model extends MY_Model {
 	const COUNTED_VIA = array('LogBook', 'Jubelio');
 	/** Asal yang menambah angka retail di customers (kunjungan, total_belanja); belanja PDC dari customer_toko (migrasi 070) */
 	const RETAIL_COUNTED_VIA = 'LogBook';
+	const VIA_MANUAL = 'Input manual';   // Tambah customer (migrasi 087)
 	/** Nama customer POS Jubelio yang belum diketahui namanya (migrasi 069) — dianggap kosong saat data dilengkapi */
 	const NAMA_SEMENTARA = 'PELANGGAN PDC';
 	/** Identitas yang tidak ditimpa impor LineVu Primaderma Center (migrasi 082): hanya diisi bila kosong; ubah lewat Admin */
@@ -139,6 +140,45 @@ class Customer_model extends MY_Model {
 		$empty = array_filter($data, function ($v, $k) use ($existing) { return (string) $existing[$k] === ''; }, ARRAY_FILTER_USE_BOTH);
 		if ($empty) $this->db->where('id', $existing['id'])->update('customers', $empty);
 		return array('id' => (int) $existing['id'], 'baru' => FALSE);
+	}
+
+	/**
+	 * Customer baru dari form Tambah customer (keputusan 20 Des 2026 — mis. cek kulit di Primaderma Center tanpa belanja):
+	 * asal bergabung "Input manual" di toko Primaderma Center (kode SDA-PDC-…), BA = penambah. Nomor yang sudah terdaftar
+	 * (nomor utama atau nomor lain hasil gabung) ditolak dengan nama & kode pemiliknya.
+	 * @param array $p nama_customer, no_hp, gender, tanggal_lahir, tipe_kulit, alamat, kecamatan_kode
+	 * @param array $store toko Primaderma Center (id, kota_id)
+	 * @return int id customer
+	 */
+	public function create_manual(array $p, array $store, $user_id)
+	{
+		$hp = normalize_hp($p['no_hp']);
+		return $this->_transaction(function () use ($p, $hp, $store, $user_id) {
+			$this->_reject_registered($hp);
+			$this->db->insert('customers', $this->_manual_row($p, $hp));
+			$id = (int) $this->db->insert_id();
+			$this->record_activity($id, array('via' => self::VIA_MANUAL, 'tanggal' => date('Y-m-d'), 'store_id' => (int) $store['id'],
+				'kota_id' => (int) $store['kota_id'], 'ba_id' => (int) $user_id, 'nilai' => 0));
+			return $id;
+		}, 'Customer gagal disimpan. Silakan coba lagi.');
+	}
+
+	/** Dalam transaksi: kunci baris nomor ini (bila ada) lalu tolak bila sudah dipakai customer lain */
+	protected function _reject_registered($hp)
+	{
+		$this->_where_hp($hp)->select('nama_customer, kode');
+		$owner = $this->_get_for_update('customers');
+		if ( ! $owner) return;
+		$msg = 'Nomor ini sudah terdaftar atas nama '.$owner['nama_customer'].($owner['kode'] ? ' ('.$owner['kode'].')' : '').'.';
+		throw new Domain_exception($msg, array('no_hp' => $msg));
+	}
+
+	protected function _manual_row(array $p, $hp)
+	{
+		$skin = isset($p['tipe_kulit']) && in_array($p['tipe_kulit'], self::SKIN_TYPES, TRUE) ? $p['tipe_kulit'] : NULL;
+		return array('nama_customer' => nama_besar($p['nama_customer']), 'no_hp' => $hp, 'gender' => self::_text($p, 'gender'),
+			'tanggal_lahir' => self::_text($p, 'tanggal_lahir'), 'tipe_kulit' => $skin, 'alamat' => self::_text($p, 'alamat'),
+			'kecamatan_kode' => self::_text($p, 'kecamatan_kode'), 'dibuat_pada' => date('Y-m-d H:i:s'));
 	}
 
 	/**
