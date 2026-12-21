@@ -9,6 +9,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Bagian 2 (migrasi 076): atribusi — belanja PDC pertama ≤ 14 hari setelah ditandai terkirim dicatat (salesorder_id) dan follow up
  * yang masih terbuka otomatis menjadi "membeli" (jejak tanpa akun); rekap 30 hari per template & per pengirim.
  * Migrasi 080: sumber 'habis' (tugas Hampir habis per barang; kunci "<id lama pakai>:<tanggal beli>").
+ * Migrasi 088: follow up otomatis dari penjualan (Pdc_followup_auto_model) — otomatis_kunci & salesorder_asal (nomor order asal
+ * ditampilkan); dibuat_oleh = pemilik untuk filter "Milik saya", NULL bila penjualnya belum ditautkan ke akun.
  */
 class Pdc_followup_model extends MY_Model {
 
@@ -176,11 +178,12 @@ class Pdc_followup_model extends MY_Model {
 	protected function _select()
 	{
 		return $this->db->select('f.*, c.kode, c.nama_customer, c.no_hp, k.wa_setuju_pada, k.jangan_hubungi_pada, t.nama template,
-			r.nama aturan, o.salesorder_no, o.tanggal belanja_pada, o.grand_total belanja_nilai')
+			r.nama aturan, o.salesorder_no, o.tanggal belanja_pada, o.grand_total belanja_nilai, oa.salesorder_no asal_no')
 			->from('pdc_followups f')->join('customers c', 'c.id = f.customer_id')
 			->join('pdc_customer_contact k', 'k.customer_id = c.id', 'left')
 			->join('pdc_wa_templates t', 't.id = f.template_id', 'left')->join('pdc_followup_rules r', 'r.id = f.aturan_id', 'left')
-			->join('jubelio_orders o', 'o.salesorder_id = f.salesorder_id', 'left');
+			->join('jubelio_orders o', 'o.salesorder_id = f.salesorder_id', 'left')
+			->join('jubelio_orders oa', 'oa.salesorder_id = f.salesorder_asal', 'left');
 	}
 
 	/** Tambah log[] (status, oleh, pada) ke setiap follow up */

@@ -135,11 +135,18 @@ class Pdc_salesman_model extends MY_Model {
 			->where('u.status_aktif', 1)->where_in('r.kode', Role::PDC)->order_by('u.nama_lengkap')->get()->result_array();
 	}
 
-	/** Tautkan penjual ke akun ($user_id NULL = lepas tautan); tercatat siapa & kapan */
+	/**
+	 * Tautkan penjual ke akun ($user_id NULL = lepas tautan); tercatat siapa & kapan. Follow up otomatis yang masih terbuka dari
+	 * order penjual ini ikut pindah pemilik (migrasi 088 — filter "Milik saya").
+	 */
 	public function link($salesmen_id, $user_id, $by)
 	{
+		$owner = $user_id ? (int) $user_id : NULL;
 		$this->db->where('salesmen_id', (int) $salesmen_id)->update('jubelio_salesmen', array(
-			'user_id' => $user_id ? (int) $user_id : NULL, 'ditautkan_oleh' => (int) $by, 'ditautkan_pada' => date('Y-m-d H:i:s')));
+			'user_id' => $owner, 'ditautkan_oleh' => (int) $by, 'ditautkan_pada' => date('Y-m-d H:i:s')));
+		$this->db->query("UPDATE pdc_followups f JOIN jubelio_orders o ON o.salesorder_id = f.salesorder_asal SET f.dibuat_oleh = ?
+			WHERE o.salesmen_id = ? AND f.otomatis_kunci IS NOT NULL AND f.status IN ('direncanakan', 'terkirim', 'dibalas')",
+			array($owner, (int) $salesmen_id));
 	}
 
 	/** Query builder: order dengan tanggal transaksi di periode, bersama penjualnya (s) */

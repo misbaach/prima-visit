@@ -7,12 +7,14 @@ require_once APPPATH.'libraries/Wa_message.php';
 /**
  * Follow up WhatsApp Primaderma Center (/pdc/follow-up, migrasi 075, keputusan 15 Des 2026 —
  * docs/keputusan/2026-12-15-follow-up-wa-pdc.md). Satu daftar bersama tim PDC (filter "Milik saya"); izin pdc.serve.
- * BA membuka WhatsApp (wa.me, pesan terisi), menekan kirim sendiri, lalu menandai status. Persetujuan WA tidak wajib
+ * BA membuka WhatsApp (api.whatsapp.com, pesan terisi), menekan kirim sendiri, lalu menandai status. Persetujuan WA tidak wajib
  * (hanya peringatan); "jangan dihubungi" memblokir pembuatan & tanda terkirim. Bagian 2 (migrasi 076): saat halaman dibuka,
- * belanja PDC ≤ 14 hari setelah terkirim ditautkan (status membeli otomatis) dan rekap 30 hari ditampilkan.
+ * belanja PDC ≤ 14 hari setelah terkirim ditautkan (status membeli otomatis) dan rekap 30 hari ditampilkan. Migrasi 088: follow up
+ * otomatis dari penjualan dibuat dulu (Pdc_followup_auto_model) — juga setiap selesai sinkron Jubelio.
  *
  * @property Pdc_task_model     $pdc_task_model
  * @property Pdc_followup_model $pdc_followup_model
+ * @property Pdc_followup_auto_model $pdc_followup_auto_model
  * @property Customer_model     $customer_model
  * @property Pdc_customer_model $pdc_customer_model
  */
@@ -24,7 +26,7 @@ class Pdc_follow_up extends MY_Controller {
 	{
 		parent::__construct();
 		$this->require_perm(self::PERM);
-		$this->load->model(array('pdc_followup_model', 'pdc_customer_model', 'pdc_task_model'));
+		$this->load->model(array('pdc_followup_model', 'pdc_followup_auto_model', 'pdc_customer_model', 'pdc_task_model'));
 		$this->load->helper('pdc');
 	}
 
@@ -34,6 +36,7 @@ class Pdc_follow_up extends MY_Controller {
 		$mine = $this->input->get('saya') === '1' ? (int) $this->user['id'] : 0;
 		$f    = array('tab' => isset(Pdc_followup_model::TABS[$tab]) ? $tab : 'jatuh_tempo', 'saya' => $mine);
 		$m    = $this->pdc_followup_model;
+		$this->pdc_followup_auto_model->generate();
 		$m->attribute();
 		$total  = $m->search_count($f);
 		$paging = $this->paginate($total, Pdc_followup_model::PER_PAGE);
