@@ -212,14 +212,16 @@ class Customer_merge_model extends MY_Model {
 	// ---------------------------------------------------------------- kandidat & riwayat
 
 	/**
-	 * Kelompok nama sama (≥ 2 customer, minimal satu pembeli PDC) yang belum ditandai "bukan orang yang sama", disaring ?q= (nama,
-	 * kode, nomor HP); paling mungkin dulu: selisih nomor HP terkecil (hp_gap), lalu nama.
-	 * @return array[] kunci, nama, gap (int|NULL), anggota[] (id, kode, nama_customer, no_hp, bergabung_pada, transaksi, belanja,
-	 *                 terakhir, retail)
+	 * Kelompok nama sama (≥ 2 customer, minimal satu pembeli PDC) dan kelompok nomor HP mirip (_phone_groups) yang belum ditandai
+	 * "bukan orang yang sama", disaring ?q= (nama, kode, nomor HP); paling mungkin dulu: selisih nomor HP terkecil (hp_gap), lalu nama.
+	 * @return array[] kunci, nama, jenis (nama | hp), gap (int|NULL), anggota[] (id, kode, nama_customer, no_hp, bergabung_pada,
+	 *                 transaksi, belanja, terakhir, retail)
 	 */
 	public function candidates($q = '')
 	{
-		$out  = array_filter($this->_groups(), function ($g) use ($q) { return $q === '' || self::_matches($g, $q); });
+		$groups = $this->_groups();
+		$groups = array_merge($groups, $this->_phone_groups($groups));
+		$out  = array_filter($groups, function ($g) use ($q) { return $q === '' || self::_matches($g, $q); });
 		$rank = function ($g) { return array($g['gap'] === NULL ? PHP_INT_MAX : $g['gap'], $g['nama']); };
 		usort($out, function ($x, $y) use ($rank) { return $rank($x) <=> $rank($y); });
 		return array_slice($out, 0, self::MAX_GROUPS);
@@ -245,14 +247,101 @@ class Customer_merge_model extends MY_Model {
 			->order_by('c.nama_customer, c.bergabung_pada, c.id')->get()->result_array();
 		$groups = array();
 		foreach ($rows as $r) $groups[$r['nama_customer']][] = $r;
-		$skips = array_flip(array_column($this->db->select('kunci')->get('customer_merge_skips')->result_array(), 'kunci'));
+		$skips = $this->_skipped_keys();
 		$out = array();
 		foreach ($groups as $nama => $members){
 			$key = self::group_key($members);
 			if (isset($skips[$key])) continue;
-			$out[] = array('kunci' => $key, 'nama' => $nama, 'gap' => self::group_gap($members), 'anggota' => $members);
+			$out[] = array('kunci' => $key, 'nama' => $nama, 'jenis' => 'nama', 'gap' => self::group_gap($members), 'anggota' => $members);
 		}
 		return $out;
+	}
+
+	/** @return array kunci kelompok yang ditandai "bukan orang yang sama" => indeks */
+	protected function _skipped_keys()
+	{
+		return array_flip(array_column($this->db->select('kunci')->get('customer_merge_skips')->result_array(), 'kunci'));
+	}
+
+	/**
+	 * Kelompok nomor HP mirip (keputusan 20 Des 2026): beda satu digit — salah ketik, kurang atau lebih satu angka — walau namanya
+	 * berbeda (mis. 0812-3456-7890 & 0812-3456-78900). Minimal satu anggota orang Primaderma Center (pembeli POS / kode SDA-PDC);
+	 * kelompok yang seluruh anggotanya sudah ada di satu kelompok nama sama tidak diulang.
+	 * @param array[] $name_groups hasil _groups()
+	 */
+	protected function _phone_groups(array $name_groups)
+	{
+		$sets = self::near_phone_sets($this->db->select('id, no_hp')->get('customers')->result_array());
+		if ( ! $sets) return array();
+		$this->load->model('customer_model');   // Customer_model::PDC_CODE_PREFIX di _phone_group_shown
+		$rows = $this->_profile_query()->where_in('c.id', array_merge(...$sets))->order_by('c.bergabung_pada, c.id')->get()->result_array();
+		$by_id = array_column($rows, NULL, 'id');
+		$in_name = array();
+		foreach ($name_groups as $g) foreach ($g['anggota'] as $m) $in_name[(int) $m['id']] = $g['kunci'];
+		$skips = $this->_skipped_keys();
+		$out = array();
+		foreach ($sets as $ids){
+			$members = array_values(array_intersect_key($by_id, array_flip($ids)));
+			if (self::_phone_group_shown($members, $in_name, $skips)) $out[] = self::_phone_group($members);
+		}
+		return $out;
+	}
+
+	/** Tampilkan bila: ada orang PDC, belum tercakup satu kelompok nama sama, dan tidak ditandai "bukan orang yang sama" */
+	protected static function _phone_group_shown(array $members, array $in_name, array $skips)
+	{
+		$pdc = array_filter($members, function ($m) {
+			return $m['transaksi'] > 0 || strpos((string) $m['kode'], Customer_model::PDC_CODE_PREFIX.'-') === 0;
+		});
+		$names = array_unique(array_map(function ($m) use ($in_name) {
+			return isset($in_name[$m['id']]) ? $in_name[$m['id']] : NULL;
+		}, $members));
+		$covered = count($names) === 1 && reset($names) !== NULL;
+		return $pdc && ! $covered && ! isset($skips[self::group_key($members)]);
+	}
+
+	protected static function _phone_group(array $members)
+	{
+		return array('kunci' => self::group_key($members), 'nama' => implode(' / ', array_unique(array_column($members, 'nama_customer'))),
+			'jenis' => 'hp', 'gap' => self::group_gap($members), 'anggota' => $members);
+	}
+
+	/**
+	 * @param array[] $rows id, no_hp
+	 * @return int[][] kelompok id customer yang nomornya beda satu digit (ganti / kurang / lebih satu angka), terhubung berantai
+	 */
+	public static function near_phone_sets(array $rows)
+	{
+		$buckets = array();
+		foreach ($rows as $r){
+			$hp = normalize_hp($r['no_hp']);
+			if (strlen($hp) < 10) continue;
+			foreach (self::_near_keys($hp) as $k) $buckets[$k][(int) $r['id']] = TRUE;
+		}
+		return self::_connect(array_filter(array_map('array_keys', $buckets), function ($ids) { return count($ids) > 1; }));
+	}
+
+	/** Nomor itu sendiri + nomor tanpa satu digit: dua nomor yang beda satu digit selalu punya satu kunci yang sama */
+	protected static function _near_keys($hp)
+	{
+		$keys = array($hp);
+		for ($i = 0, $n = strlen($hp); $i < $n; $i++) $keys[] = substr($hp, 0, $i).substr($hp, $i + 1);
+		return array_unique($keys);
+	}
+
+	/** @param int[][] $links kelompok id yang saling terhubung @return int[][] gabungan berantai (komponen terhubung), id terurut */
+	protected static function _connect(array $links)
+	{
+		$parent = array();
+		$find = function ($x) use (&$parent) { while ($parent[$x] !== $x) $x = $parent[$x]; return $x; };
+		foreach ($links as $ids) foreach ($ids as $id) $parent += array($id => $id);
+		foreach ($links as $ids){
+			$root = $find($ids[0]);
+			foreach ($ids as $id) $parent[$find($id)] = $root;
+		}
+		$sets = array();
+		foreach (array_keys($parent) as $id) $sets[$find($id)][] = $id;
+		return array_values(array_map(function ($set) { sort($set); return $set; }, $sets));
 	}
 
 	/** Kelompok cocok dengan pencarian: nama / kode salah satu anggota memuat $q, atau nomor HP-nya memuat angka $q (≥ 3 digit) */
