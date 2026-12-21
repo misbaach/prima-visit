@@ -4,7 +4,7 @@
 |---|---|
 | Tanggal | 21 Des 2026 |
 | Diputuskan oleh | Pemilik aplikasi |
-| Status | Disetujui — tahap 1 (migrasi 090); tahap 2 & 3 menyusul |
+| Status | Disetujui — tahap 1 (migrasi 090), tahap 2 (migrasi 091); tahap 3 menyusul |
 | Berlaku sejak | rilis berikutnya |
 | Mengubah | [Follow up dari penjualan](2026-12-21-follow-up-dari-penjualan.md) (aturan bawaan 7 hari) · [Pengingat hampir habis](2026-12-16-pengingat-habis-pdc.md) (letak halaman lama pakai) |
 
@@ -43,9 +43,19 @@ Rincian tahap 1:
   `{cara_pakai}` dibiarkan terlihat di pesan supaya BA melengkapinya sebelum mengirim. Filter *Cara pakai belum diisi*.
 - URL lama `/pdc/template` & `/pdc/template/lama-pakai` tetap terbuka (penanda lama tidak rusak).
 
+Rincian tahap 2 — **Ajakan cek kulit ulang** (migrasi 091):
+- Saran (bukan follow up otomatis) di Tugas Hari Ini, bagian *Ajakan cek kulit ulang*: pelanggan yang cek kulit LineVu
+  **terakhirnya di toko Primaderma Center** N hari lalu (bawaan **60**), tampil selama **7 hari** (hari ke-60 s.d. 66), dengan
+  tombol Follow up / Lewati. Pelanggan yang belum pernah belanja ikut (cek kulit saja cukup). Cek kulit di toko lapangan tidak
+  dihitung. Kunci = tanggal cek terakhir, jadi Lewati / follow up berlaku sampai cek kulit berikutnya.
+- Seperti tugas lain: tidak tampil untuk *jangan dihubungi* atau bila masih ada follow up terbuka (follow up otomatis dari
+  penjualan yang masih direncanakan tidak menghalangi).
+- Template awal **Ajakan cek kulit ulang** (jenis `cek_kulit`) dengan variabel baru **`{tanggal_cek}`** = tanggal cek kulit
+  terakhir; terpilih otomatis saat Follow up dari tugas ini. Dari profil pelanggan `{tanggal_cek}` belum terisi otomatis.
+- Jumlah hari diatur di Pengaturan → Aturan (kartu *Ajakan cek kulit ulang*, tanda **Saran**; 14–365 hari, kosong = mati;
+  `app_settings` `pdc_cek_kulit_hari`). Aturan belanja & pengingat restock bertanda **Otomatis**.
+
 Tahap berikutnya (PR terpisah, mulai setelah tahap sebelumnya merged):
-- **Tahap 2 — Ajakan cek kulit ulang**: saran di Tugas Hari Ini 60 hari setelah cek kulit LineVu terakhir (Follow up / Lewati),
-  variabel `{tanggal_cek}`.
 - **Tahap 3 — Saran produk dari hasil cek kulit**: aturan "metrik LineVu di bawah/di atas X → produk Master", tampil di profil &
   formulir follow up, variabel `{ringkasan_kulit}`.
 
@@ -58,12 +68,15 @@ Tahap berikutnya (PR terpisah, mulai setelah tahap sebelumnya merged):
    Belanja berikutnya barang itu → pesan follow up memuat cara pakainya.
 4. Tab Sinkronisasi → kartu sinkron Jubelio + *Atur penjual*.
 5. BA PDC / Supervisor PDC tidak melihat menu Pengaturan (403 bila membuka URL-nya).
+6. (Tahap 2) Pelanggan yang cek kulit LineVu di PDC 60 hari lalu → Tugas Hari Ini → *Ajakan cek kulit ulang* → Follow up: template
+   *Ajakan cek kulit ulang* dengan tanggal cek terisi. Pengaturan → Aturan → ubah ke 59 hari / kosongkan → bagian berubah / hilang.
 
 ## 5. Dampak
 
 - Halaman yang berubah: menu PDC (*Template WA* → *Pengaturan*), Template WA, aturan (pindah ke tab Aturan), Barang Jubelio (tab
   Produk + kolom cara pakai), Beranda PDC (kartu sinkron kini partial bersama, tampilan sama).
 - Data lama yang perlu disesuaikan (migrasi)? **Ya, kecil** — 090 menambah `pdc_item_durations.cara_pakai` dan mengubah aturan
-  bawaan 14 → 7 hari (+ jadwal ulang follow up otomatisnya yang belum dikirim).
+  bawaan 14 → 7 hari (+ jadwal ulang follow up otomatisnya yang belum dikirim). 091 menambah jenis `cek_kulit` (ENUM sumber follow
+  up, lewati tugas, template), template *Ajakan cek kulit ulang* dan pengaturan 60 hari.
 - Perlu diumumkan ke: Admin PDC (letak menu baru, isi cara pakai, tambahkan `{cara_pakai}` ke template bila ingin dipakai).
 - Baris di [ATURAN-AKSES.md](../ATURAN-AKSES.md) yang diubah: tidak ada (izin tetap `pdc.settings` / `pdc.sync`).

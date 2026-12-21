@@ -541,15 +541,20 @@ di unit Primaderma Center (`controllers/Pdc_tugas.php`, `Pdc_follow_up.php`, `Pd
   (`/pdc/pengaturan/produk` — barang Jubelio: cara pakai, lama pakai, produk Master) dan **Sinkronisasi**
   (`/pdc/pengaturan/sinkronisasi` — kartu sinkron Jubelio `views/pdc/_jubelio_sync.php` yang sama dengan Beranda + jumlah penjual
   Jubelio yang sudah ditautkan, tombol *Atur penjual*). URL lama `/pdc/template` & `/pdc/template/lama-pakai` tetap terbuka; aksi
-  simpan tetap di `/pdc/template/...`. Tahap berikutnya: ajakan cek kulit 60 hari (saran di Tugas Hari Ini) & saran produk dari
-  hasil cek kulit.
+  simpan tetap di `/pdc/template/...`. Tahap berikutnya: saran produk dari hasil cek kulit.
+- **Ajakan cek kulit ulang** (migrasi 091, tahap 2 Pengaturan; `Pdc_task_model` jenis `cek_kulit`, `SKIN_SQL`): saran di Tugas
+  Hari Ini untuk pelanggan yang cek kulit LineVu terakhirnya di toko PDC N hari lalu (`app_settings` `pdc_cek_kulit_hari`, bawaan
+  60, 14–365, kosong = mati — diatur di Pengaturan → Aturan, `POST pdc/template/cek_kulit`), tampil 7 hari, Follow up / Lewati,
+  kunci = tanggal cek terakhir; pelanggan tanpa belanja ikut. Template awal *Ajakan cek kulit ulang* (jenis `cek_kulit`) dengan
+  `{tanggal_cek}` (diisi dari tugas; dari profil belum).
 
 - **Siapa:** Tugas & Follow up — izin `pdc.serve` (Admin & semua peran PDC); satu daftar bersama tim, filter *Milik saya*.
   Template — izin `pdc.settings` (Admin & Admin PDC).
 - **Buat follow up** (modal dari Tugas Hari Ini atau tombol *Follow up* di profil pelanggan): template (otomatis sesuai jenis
   tugas; dari profil *Tanya hasil pemakaian*), tanggal rencana (hari ini s.d. setahun), produk (bawaan: barang terakhir dibeli),
   pesan maks. 1.000 karakter yang masih bisa diubah. Variabel `{nama}`, `{produk}`, `{tanggal_belanja}`, `{nama_ba}`
-  (nama panggilan tanpa sapaan), `{cara_pakai}` (migrasi 090; di modal manual dibiarkan untuk diisi BA); variabel yang belum
+  (nama panggilan tanpa sapaan), `{cara_pakai}` (migrasi 090; di modal manual dibiarkan untuk diisi BA), `{tanggal_cek}`
+  (migrasi 091, tanggal cek kulit LineVu terakhir — terisi dari tugas Ajakan cek kulit ulang); variabel yang belum
   terisi ditolak saat simpan. Belum setuju WhatsApp → peringatan saja.
 - **Status:** direncanakan → terkirim → dibalas → membeli, atau batal selama belum selesai; tiap perubahan dicatat di
   `pdc_followup_log` (akun & waktu). *Buka WhatsApp* = `api.whatsapp.com/send?phone=62…&text=` langsung, tanpa lompatan `wa.me`
@@ -558,9 +563,10 @@ di unit Primaderma Center (`controllers/Pdc_tugas.php`, `Pdc_follow_up.php`, `Pd
   (terkirim/dibalas), *Selesai* (membeli/batal), masing-masing dengan jumlahnya; 20 per halaman. Profil pelanggan punya tab
   *Follow up*.
 - **Tugas Hari Ini:** follow up jatuh tempo (lencana menu = jumlahnya; termasuk follow up otomatis dari penjualan), *Ulang
-  tahun* 7 hari ke depan, *Perlu diajak kembali* (61–120 hari; dulu *Perlu perhatian*), *Lengkapi data* — 3 per bagian,
-  *Lihat semua (N)* untuk sisanya. Tugas hilang setelah dibuatkan follow up atau *Lewati* (`pdc_task_skips`), dicatat per kunci:
-  tahun ulang tahun / tanggal belanja terakhir — jadi muncul lagi tahun depan atau setelah pelanggan belanja lagi. Pelanggan
+  tahun* 7 hari ke depan, *Perlu diajak kembali* (61–120 hari; dulu *Perlu perhatian*), *Ajakan cek kulit ulang* (migrasi 091),
+  *Lengkapi data* — 3 per bagian, *Lihat semua (N)* untuk sisanya. Tugas hilang setelah dibuatkan follow up atau *Lewati*
+  (`pdc_task_skips`), dicatat per kunci: tahun ulang tahun / tanggal belanja terakhir / tanggal cek kulit terakhir — jadi muncul
+  lagi tahun depan, setelah pelanggan belanja lagi, atau setelah cek kulit berikutnya. Pelanggan
   dengan follow up terbuka atau *jangan dihubungi* tidak muncul; follow up otomatis yang masih *direncanakan* tidak dihitung
   (migrasi 088). *Sapa pelanggan baru* dan *Hampir habis* bukan tugas lagi sejak 21 Des 2026 — lihat *Follow up otomatis dari
   penjualan*.
