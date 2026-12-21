@@ -2,15 +2,16 @@
 /**
  * Tugas Hari Ini Primaderma Center (Pdc_tugas, migrasi 075 & 076; revisi UI 17 Des 2026). Variabel: $only (grup yang dibuka
  * penuh atau ''), $due & $due_total (follow up jatuh tempo — termasuk follow up otomatis dari penjualan, migrasi 088), $tasks
- * (grup => rows, total, group [judul, keterangan] — Pdc_task_model: ulang tahun, perlu diajak kembali, "lengkapi" = data belum
- * lengkap, migrasi 077), $testers (rows & total tester perlu tindakan, migrasi 081; NULL = tanpa izin),
+ * (grup => rows, total, group [judul, keterangan] — Pdc_task_model: ulang tahun, perlu diajak kembali, ajakan cek kulit ulang
+ * (migrasi 091), "lengkapi" = data belum lengkap, migrasi 077), $testers (rows & total tester perlu tindakan, migrasi 081; NULL = tanpa izin),
  * $fu_templates, $fu_ba. Lewati tanpa memuat ulang + Urungkan: assets/js/pdc-tugas.js
  */
 $days = function ($date) {
 	$d = (int) round((strtotime(substr($date, 0, 10)) - strtotime(date('Y-m-d'))) / 86400);
 	return $d === 0 ? 'Hari ini' : ($d === 1 ? 'Besok' : ($d > 0 ? $d.' hari lagi' : ($d === -1 ? 'Kemarin' : angka(-$d).' hari lalu')));
 };
-$until = array('ulang_tahun' => 'sampai ulang tahun berikutnya');   // lainnya: sampai pelanggan belanja lagi
+$until = array('ulang_tahun' => 'sampai ulang tahun berikutnya', 'cek_kulit' => 'sampai cek kulit berikutnya');   // lainnya: sampai belanja lagi
+$when  = array('ulang_tahun' => 'Ulang tahun', 'cek_kulit' => 'Cek kulit terakhir');   // lainnya: Terakhir belanja
 $chip  = function ($text, $tone) {
 	$tones = array('kuning' => 'bg-amber-100 text-amber-900', 'mint' => 'bg-brand-mint-50 text-brand-mint-900 ring-1 ring-inset ring-brand-mint-200');
 	return '<span class="inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium '.$tones[$tone].'">'.$text.'</span>';
@@ -80,7 +81,7 @@ $subtitle = $only ? angka($count).' tugas. '.$tasks[$only]['group'][1].'.' : ang
 				<thead class="bg-paper">
 					<tr>
 						<th scope="col" data-card="title" class="<?= UI_TH ?> w-[28%]">Pelanggan</th>
-						<th scope="col" class="<?= UI_TH ?> w-[22%]"><?= $type === 'ulang_tahun' ? 'Ulang tahun' : 'Terakhir belanja' ?></th>
+						<th scope="col" class="<?= UI_TH ?> w-[22%]"><?= isset($when[$type]) ? $when[$type] : 'Terakhir belanja' ?></th>
 						<th scope="col" class="<?= UI_TH ?>"><?= $fill ? 'Belum diisi' : 'Status' ?></th>
 						<th scope="col" data-card="actions" class="<?= UI_TH ?> w-56">Aksi</th>
 					</tr>
@@ -107,6 +108,7 @@ $subtitle = $only ? angka($count).' tugas. '.$tasks[$only]['group'][1].'.' : ang
 									<?php else: ?>
 										<?= followup_button($r, array('sumber' => $type,
 											'kunci' => $r['kunci'], 'produk' => (string) $r['produk'], 'terakhir' => $r['terakhir'],
+											'tanggal_cek' => $type === 'cek_kulit' ? $r['tanggal'] : NULL,
 											'class' => UI_BTN_ACCENT_OUTLINE, 'icon' => '')) ?>
 									<?php endif; ?>
 									<button type="button" class="<?= UI_BTN_TEXT ?> text-ink-600 hover:text-ink-900"

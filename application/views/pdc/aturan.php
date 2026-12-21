@@ -2,8 +2,14 @@
 /**
  * Pengaturan → Aturan (Pdc_template::daftar_aturan — izin pdc.settings; di dalam views/pdc/pengaturan.php). Variabel: $rules
  * (aturan "N hari setelah belanja", migrasi 076 — Pdc_task_model::rules), $templates (template aktif), $items (Pdc_item_model::summary:
- * diatur, cara, barang). Aturan tidak dihapus, hanya dinonaktifkan. Restock = lama pakai per barang (tab Produk).
+ * diatur, cara, barang), $skin_days (ajakan cek kulit, 0 = mati — migrasi 091). Aturan tidak dihapus, hanya dinonaktifkan.
+ * Restock = lama pakai per barang (tab Produk). "Otomatis" = langsung menjadi follow up; "Saran" = tugas di Tugas Hari Ini.
  */
+$kind = function ($auto) {
+	return '<span class="rounded-full px-2 py-0.5 text-xs font-medium '.($auto ? 'bg-brand-mint-50 text-brand-mint-900 ring-1 ring-inset ring-brand-mint-200'
+		: 'bg-amber-100 text-amber-900').'">'.($auto ? 'Otomatis' : 'Saran').'</span>';
+};
+$skin_tpl = array_values(array_filter($templates, function ($t) { return $t['jenis'] === 'cek_kulit'; }));
 ?>
 
 <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
@@ -27,7 +33,7 @@
 				<div class="min-w-0">
 					<p class="flex flex-wrap items-center gap-2">
 						<span class="font-medium text-ink-900"><?= html_escape($r['nama']) ?></span>
-						<?= $r['aktif'] ? '' : status_badge('Nonaktif') ?>
+						<?= $kind(TRUE) ?><?= $r['aktif'] ? '' : status_badge('Nonaktif') ?>
 					</p>
 					<p class="text-sm text-ink-600"><span class="font-medium tabular text-ink-800"><?= angka($r['hari']) ?> hari</span> setelah belanja ·
 						<?= $r['template'] ? html_escape($r['template']) : 'tanpa template' ?></p>
@@ -44,13 +50,45 @@
 
 <section class="<?= UI_CARD ?> mt-4 flex flex-wrap items-center justify-between gap-3 px-5 py-4" data-item-summary>
 	<div class="min-w-0">
-		<h3 class="text-base font-semibold text-ink-900">Pengingat restock (hampir habis)</h3>
+		<h3 class="flex flex-wrap items-center gap-2 text-base font-semibold text-ink-900">Pengingat restock (hampir habis) <?= $kind(TRUE) ?></h3>
 		<p class="max-w-3xl text-sm text-ink-600">Diatur per barang lewat lama pakainya, mis. 45 hari. Follow up otomatis direncanakan
 			<?= Pdc_followup_auto_model::DUE_DAYS ?> hari sebelum perkiraan barangnya habis; dibeli lagi → diganti yang baru.
 			<span class="font-medium tabular text-ink-800" data-item-count><?= angka($items['diatur']) ?> dari <?= angka($items['barang']) ?> barang</span> sudah diatur.</p>
 	</div>
 	<a href="<?= site_url('pdc/pengaturan/produk') ?>" class="<?= UI_BTN ?>" data-item-open><?= icon('cube', 'h-4 w-4') ?> Atur di Produk</a>
 </section>
+
+<section class="<?= UI_CARD ?> mt-4 flex flex-wrap items-center justify-between gap-3 px-5 py-4" data-skin-rule>
+	<div class="min-w-0">
+		<h3 class="flex flex-wrap items-center gap-2 text-base font-semibold text-ink-900">Ajakan cek kulit ulang <?= $kind(FALSE) ?>
+			<?= $skin_days ? '' : status_badge('Nonaktif') ?></h3>
+		<p class="max-w-3xl text-sm text-ink-600" data-skin-days>
+			<?php if ($skin_days): ?><span class="font-medium tabular text-ink-800"><?= angka($skin_days) ?> hari</span> setelah cek kulit LineVu
+				terakhir di Primaderma Center<?php else: ?>Mati<?php endif; ?> — muncul di Tugas Hari Ini selama
+			<?= Pdc_task_model::SKIN_VALID_DAYS ?> hari dengan tombol Follow up / Lewati. Template:
+			<?= $skin_tpl ? html_escape($skin_tpl[0]['nama']) : 'tidak ada template aktif "Ajakan cek kulit ulang" — BA memilih sendiri' ?>.</p>
+	</div>
+	<button type="button" class="<?= UI_BTN ?>" data-modal-open="#skin-modal" data-title="Ajakan cek kulit ulang"
+		data-fill="<?= json_attr(array('hari' => $skin_days ?: '')) ?>" data-skin-edit><?= icon('pencil', 'h-4 w-4') ?> Ubah</button>
+</section>
+
+<div id="skin-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-0 sm:items-center sm:p-4" data-modal role="dialog" aria-modal="true" aria-labelledby="skin-title">
+	<form class="flex max-h-full w-full max-w-md flex-col rounded-t-lg bg-white shadow-xl sm:rounded-lg" action="<?= site_url('pdc/template/cek_kulit') ?>" data-ajax-form novalidate data-skin-form>
+		<div class="flex items-center justify-between border-b border-line-200 px-5 py-4">
+			<h3 id="skin-title" class="text-base font-semibold text-ink-900" data-modal-title>Ajakan cek kulit ulang</h3>
+			<button type="button" class="<?= UI_ICON_BTN ?>" data-modal-close aria-label="Tutup"><?= icon('x', 'h-5 w-5') ?></button>
+		</div>
+		<div class="px-5 py-4" data-field>
+			<label for="sk-hari" class="<?= UI_LABEL ?>">Hari setelah cek kulit terakhir</label>
+			<input id="sk-hari" name="hari" type="number" min="<?= Pdc_task_model::SKIN_MIN_DAYS ?>" max="<?= Pdc_template::MAX_DAYS ?>" inputmode="numeric" class="<?= UI_INPUT ?>">
+			<p class="<?= UI_HELP ?>"><?= Pdc_task_model::SKIN_MIN_DAYS ?>–<?= Pdc_template::MAX_DAYS ?> hari, mis. 60. Kosongkan untuk mematikan ajakan cek kulit.</p>
+		</div>
+		<div class="flex justify-end gap-2 border-t border-line-200 px-5 py-4">
+			<button type="button" class="<?= UI_BTN ?>" data-modal-close>Batal</button>
+			<button type="submit" class="<?= UI_BTN_PRIMARY ?>"><?= icon('check', 'h-4 w-4') ?> Simpan</button>
+		</div>
+	</form>
+</div>
 
 <div id="rule-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-0 sm:items-center sm:p-4" data-modal role="dialog" aria-modal="true" aria-labelledby="rule-title">
 	<form class="flex max-h-full w-full max-w-lg flex-col rounded-t-lg bg-white shadow-xl sm:rounded-lg" action="<?= site_url('pdc/template/aturan') ?>" data-ajax-form novalidate data-rule-form>
