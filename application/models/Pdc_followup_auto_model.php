@@ -17,6 +17,8 @@ require_once APPPATH.'libraries/Wa_message.php';
  * manual, atau tidak ada template aktif. Pemilik (Milik saya) = akun yang ditautkan ke penjual order; {nama_ba} = nama panggilan
  * penjual (akun, lalu nama di Jubelio, lalu "Admin"). Dijalankan setelah sinkron Jubelio & saat Tugas Hari Ini / Follow up dibuka;
  * otomatis_kunci unik menjaga agar tidak ganda bila berjalan bersamaan.
+ *
+ * @property Pdc_skin_suggestion_model $pdc_skin_suggestion_model
  */
 class Pdc_followup_auto_model extends MY_Model {
 
@@ -98,6 +100,7 @@ class Pdc_followup_auto_model extends MY_Model {
 		if ( ! $tpl || ! Wa_message::number($c['no_hp'])) return 0;
 		$c['produk'] = $c['produk'] !== NULL ? $c['produk'] : $this->_products($c['asal']);
 		$c['cara_pakai'] = self::usage_text($this->_usage($c));
+		$c['kulit'] = $this->_skin($c['customer_id']);
 		return $this->_transaction(function () use ($c, $tpl) {
 			$this->_cancel_older($c);
 			$this->db->query(str_replace('INSERT', 'INSERT IGNORE', $this->db->insert_string('pdc_followups', self::_row($c, $tpl))));
@@ -116,12 +119,25 @@ class Pdc_followup_auto_model extends MY_Model {
 		return isset($by_kind[$c['jenis']]) ? $by_kind[$c['jenis']] : (reset($templates) ?: NULL);
 	}
 
+	/** Cek kulit terakhir di PDC: {tanggal_cek} & {ringkasan_kulit} (migrasi 092; kosong bila belum pernah) */
+	protected function _skin($customer_id)
+	{
+		$this->load->model('pdc_skin_suggestion_model');
+		return $this->pdc_skin_suggestion_model->for_customer($customer_id) ?: array('tanggal' => NULL, 'ringkasan' => '');
+	}
+
+	protected static function _day($date)
+	{
+		return $date ? tanggal_indo($date, 'short').' '.date('Y', strtotime($date)) : '';
+	}
+
 	protected static function _row(array $c, array $tpl)
 	{
 		$now  = date('Y-m-d H:i:s');
 		$vars = array('nama' => Wa_message::panggilan($c['nama_customer']), 'produk' => $c['produk'],
-			'tanggal_belanja' => tanggal_indo($c['beli'], 'short').' '.date('Y', strtotime($c['beli'])),
-			'nama_ba' => Wa_message::panggilan((string) $c['penjual']) ?: self::NO_SELLER, 'cara_pakai' => $c['cara_pakai']);
+			'tanggal_belanja' => self::_day($c['beli']),
+			'nama_ba' => Wa_message::panggilan((string) $c['penjual']) ?: self::NO_SELLER, 'cara_pakai' => $c['cara_pakai'],
+			'tanggal_cek' => self::_day($c['kulit']['tanggal']), 'ringkasan_kulit' => $c['kulit']['ringkasan']);
 		return array('customer_id' => (int) $c['customer_id'], 'sumber' => $c['sumber'], 'aturan_id' => (int) $c['aturan_id'] ?: NULL,
 			'kunci' => $c['kunci'], 'otomatis_kunci' => $c['otomatis_kunci'], 'salesorder_asal' => (int) $c['asal'],
 			'template_id' => (int) $tpl['id'], 'produk' => $c['produk'], 'tanggal_rencana' => $c['rencana'],

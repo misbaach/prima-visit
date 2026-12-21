@@ -14,6 +14,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Pdc_followup_model      $pdc_followup_model
  * @property Pdc_followup_auto_model $pdc_followup_auto_model
  * @property Pdc_task_model          $pdc_task_model
+ * @property Pdc_skin_suggestion_model $pdc_skin_suggestion_model
  */
 class Pdc_tugas extends MY_Controller {
 
@@ -34,7 +35,8 @@ class Pdc_tugas extends MY_Controller {
 		$groups = $this->pdc_task_model->groups();
 		$only   = input_str($this->input->get('bagian'));
 		$only   = isset($groups[$only]) ? $only : '';
-		$data   = array('only' => $only, 'tasks' => $this->_tasks($groups, $only),
+		$tasks  = $this->_tasks($groups, $only);
+		$data   = array('only' => $only, 'tasks' => $tasks, 'kulit' => $this->_skin($tasks),
 			'due' => $only ? array() : $this->pdc_followup_model->due(self::DUE_LIMIT),
 			'due_total' => $only ? 0 : $this->pdc_followup_model->due_count(), 'testers' => $only ? NULL : $this->_testers());
 		$this->render('pdc/tugas', $data + $this->_form(), self::_page($only ? $groups[$only][0] : ''));
@@ -50,6 +52,15 @@ class Pdc_tugas extends MY_Controller {
 				'total' => $this->pdc_task_model->count_type($type), 'group' => $g);
 		}
 		return $tasks;
+	}
+
+	/** Saran produk dari hasil cek kulit untuk pelanggan yang tampil (migrasi 092): customer_id => Pdc_skin_suggestion_model */
+	protected function _skin(array $tasks)
+	{
+		$ids = array();
+		foreach ($tasks as $type => $t) if ($type !== 'lengkapi') $ids = array_merge($ids, array_column($t['rows'], 'id'));
+		$this->load->model('pdc_skin_suggestion_model');
+		return $this->pdc_skin_suggestion_model->for_customers($ids);
 	}
 
 	/** Judul & jejak: satu bagian (?bagian=) berada di bawah Tugas Hari Ini, jadi punya tombol Kembali */

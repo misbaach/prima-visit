@@ -4,7 +4,8 @@
  * Variabel: $c (Customer_model::find; + nomor_lain bagi pdc.serve), $tab, $tabs (tab yang boleh dibuka), $can_pdc (pdc.serve: kartu &
  *           tab PDC, tombol Follow up), $can_merge (pdc.merge), $can_analysis & $skin_base (analisis-kulit | pdc/analisis-kulit),
  *           $can_linevu, $can_logbook, $edit (Admin — izin customer.edit: data modal "Ubah data", NULL bila tidak berhak).
- *           PDC: $sum (Pdc_customer_model::summary), $contact, $items, $fu_templates & $fu_ba (modal follow up).
+ *           PDC: $sum (Pdc_customer_model::summary), $contact, $items, $fu_templates & $fu_ba (modal follow up), $kulit
+ *           (Pdc_skin_suggestion_model::for_customer — cek kulit terakhir di PDC + saran produk, migrasi 092; NULL = belum pernah).
  *           Isi tab: customer/_ringkasan, _tab_riwayat, _tab_followup, _tab_analisis.
  * Tim lapangan (tanpa pdc.serve) tidak melihat catatan, status kontak, maupun follow up PDC (ATURAN-AKSES §3).
  */
@@ -54,7 +55,7 @@ $who  = implode(', ', array_filter(array((string) $c['gender'], $c['umur'] !== N
 				<span class="inline-flex min-h-11 items-center gap-1 px-1 text-sm font-semibold text-brand-pink-800 mouse:lg:min-h-10" data-pdc-profile-dnc><?= icon('x-circle', 'h-4 w-4') ?> Jangan dihubungi</span>
 			<?php else: ?>
 				<?= followup_button($c + array('wa_setuju_pada' => $contact['wa_setuju_pada']), array('produk' => $items ? (string) $items[0]['nama'] : '',
-					'terakhir' => $sum['terakhir'], 'class' => UI_BTN_PRIMARY)) ?>
+					'terakhir' => $sum['terakhir'], 'kulit' => $kulit, 'class' => UI_BTN_PRIMARY)) ?>
 			<?php endif; ?>
 		<?php endif; ?>
 		<?php if ($edit): ?>

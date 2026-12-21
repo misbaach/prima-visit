@@ -9,7 +9,8 @@ require_once APPPATH.'libraries/Wa_message.php';
  * Admin & Admin PDC (izin pdc.settings), empat tab —
  * - Template WA: template pesan WhatsApp (migrasi 075); tidak dihapus, dinonaktifkan supaya follow up lama tetap menunjuk ke sana.
  * - Aturan: aturan "N hari setelah belanja" (migrasi 076; sejak 088 langsung membuat follow up dari setiap belanja), juga
- *   dinonaktifkan bukan dihapus, + ringkasan pengingat restock per barang + ajakan cek kulit ulang (saran di Tugas Hari Ini, 091).
+ *   dinonaktifkan bukan dihapus, + ringkasan pengingat restock per barang + ajakan cek kulit ulang (saran di Tugas Hari Ini, 091)
+ *   + saran produk dari hasil cek kulit (status metrik LineVu → produk Master, 092).
  * - Produk: barang Jubelio — lama pakai (080, dasar follow up "Hampir habis"), tautan Master Produk (083) & cara pakai (090).
  * - Sinkronisasi: status & tombol sinkron Jubelio (sama dengan Beranda PDC) + tautan penjual Jubelio ke akun.
  * URL lama /pdc/template & /pdc/template/lama-pakai tetap dibuka; aksi simpan tetap di /pdc/template/....
@@ -17,6 +18,7 @@ require_once APPPATH.'libraries/Wa_message.php';
  * @property Pdc_followup_model  $pdc_followup_model
  * @property Pdc_task_model      $pdc_task_model
  * @property Pdc_item_model      $pdc_item_model
+ * @property Pdc_skin_suggestion_model $pdc_skin_suggestion_model
  * @property Pdc_salesman_model  $pdc_salesman_model
  * @property Jubelio_sync_model  $jubelio_sync_model
  */
@@ -50,8 +52,43 @@ class Pdc_template extends MY_Controller {
 
 	public function daftar_aturan()
 	{
+		$this->load->model('pdc_skin_suggestion_model');
 		$this->_tab('aturan', array('rules' => $this->pdc_task_model->rules(), 'items' => $this->pdc_item_model->summary(),
-			'templates' => $this->pdc_followup_model->templates(TRUE), 'skin_days' => $this->pdc_task_model->skin_days()));
+			'templates' => $this->pdc_followup_model->templates(TRUE), 'skin_days' => $this->pdc_task_model->skin_days(),
+			'skin_rules' => $this->pdc_skin_suggestion_model->grouped(), 'products' => $this->pdc_item_model->products()));
+	}
+
+	/** POST hasil ("metrik|status", Skin_analysis_model::METRICS & SCALES), produk_id (produk jual Master) — migrasi 092 */
+	public function saran_kulit()
+	{
+		$this->require_post();
+		$this->load->model('pdc_skin_suggestion_model');   // juga memuat Skin_analysis_model (METRICS & SCALES)
+		$rules = array('hasil' => array('Hasil cek kulit', 'required|callback__skin_result'),
+			'produk_id' => array('Produk', 'required|callback__product'));
+		if ( ! $this->validate($rules)) return;
+		list($metrik, $status) = explode('|', (string) $this->input->post('hasil'), 2);
+		$this->pdc_skin_suggestion_model->add(array('metrik' => $metrik, 'status' => $status,
+			'produk_id' => (int) $this->input->post('produk_id')), $this->user['id']);
+		$this->json_ok('Saran produk ditambahkan.', array('reload' => TRUE));
+	}
+
+	/** POST — hapus satu saran produk dari hasil cek kulit */
+	public function hapus_saran_kulit($id = 0)
+	{
+		$this->require_post();
+		$this->load->model('pdc_skin_suggestion_model');
+		if ($this->pdc_skin_suggestion_model->delete($id)) return $this->json_ok('Saran produk dihapus.', array('reload' => TRUE));
+		$this->json_error('Saran sudah tidak ada. Muat ulang halaman.', array(), 404);
+	}
+
+	/** "metrik|status": metrik LineVu yang dikenal + status pada skalanya */
+	public function _skin_result($value)
+	{
+		$part = explode('|', (string) $value, 2);
+		$def  = isset(Skin_analysis_model::METRICS[$part[0]]) ? Skin_analysis_model::METRICS[$part[0]] : NULL;
+		if ($def && isset($part[1]) && in_array($part[1], Skin_analysis_model::SCALES[$def['skala']], TRUE)) return TRUE;
+		$this->form_validation->set_message('_skin_result', 'Pilih hasil cek kulit dari daftar.');
+		return FALSE;
 	}
 
 	/** POST hari: ajakan cek kulit N hari setelah cek kulit LineVu terakhir (kosong = mati) */

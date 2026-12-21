@@ -2,7 +2,8 @@
 /**
  * Pengaturan → Aturan (Pdc_template::daftar_aturan — izin pdc.settings; di dalam views/pdc/pengaturan.php). Variabel: $rules
  * (aturan "N hari setelah belanja", migrasi 076 — Pdc_task_model::rules), $templates (template aktif), $items (Pdc_item_model::summary:
- * diatur, cara, barang), $skin_days (ajakan cek kulit, 0 = mati — migrasi 091). Aturan tidak dihapus, hanya dinonaktifkan.
+ * diatur, cara, barang), $skin_days (ajakan cek kulit, 0 = mati — migrasi 091), $skin_rules (saran produk dari hasil cek kulit —
+ * Pdc_skin_suggestion_model::grouped, migrasi 092) & $products (produk jual Master). Aturan tidak dihapus, hanya dinonaktifkan.
  * Restock = lama pakai per barang (tab Produk). "Otomatis" = langsung menjadi follow up; "Saran" = tugas di Tugas Hari Ini.
  */
 $kind = function ($auto) {
@@ -71,6 +72,80 @@ $skin_tpl = array_values(array_filter($templates, function ($t) { return $t['jen
 	<button type="button" class="<?= UI_BTN ?>" data-modal-open="#skin-modal" data-title="Ajakan cek kulit ulang"
 		data-fill="<?= json_attr(array('hari' => $skin_days ?: '')) ?>" data-skin-edit><?= icon('pencil', 'h-4 w-4') ?> Ubah</button>
 </section>
+
+<div class="mb-4 mt-8 flex flex-wrap items-start justify-between gap-3">
+	<div class="min-w-0">
+		<h2 class="text-lg font-semibold text-ink-900">Saran produk dari hasil cek kulit</h2>
+		<p class="max-w-3xl text-sm text-ink-600">Dicocokkan dengan status tiap metrik pada cek kulit LineVu terakhir pelanggan di
+			Primaderma Center. Sarannya tampil di profil pelanggan dan formulir follow up (ketuk untuk mengisi {produk}), juga mengisi
+			{ringkasan_kulit}, mis. "pori-pori dan sebum berminyak".</p>
+	</div>
+	<button type="button" class="<?= UI_BTN_PRIMARY ?>" data-modal-open="#skin-product-modal" data-title="Tambah saran produk"
+		data-fill="<?= json_attr(array('hasil' => '', 'produk_id' => '')) ?>" data-skin-product-add><?= icon('plus', 'h-4 w-4') ?> Tambah saran</button>
+</div>
+
+<section class="<?= UI_CARD ?>" data-skin-products>
+	<?php if ( ! $skin_rules): ?>
+		<?= empty_state('Belum ada saran produk', 'Contoh: Pori-pori Buruk → serum untuk pori-pori.', 'sparkles') ?>
+	<?php else: ?>
+	<ul class="divide-y divide-line-100">
+		<?php foreach (Skin_analysis_model::METRICS as $key => $def): foreach (Skin_analysis_model::SCALES[$def['skala']] as $st):
+			if (empty($skin_rules[$key][$st])) continue; ?>
+			<li class="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between" data-skin-product-rule="<?= html_escape($key.'|'.$st) ?>">
+				<p class="min-w-0 shrink-0 font-medium text-ink-900"><?= html_escape($def['label']) ?> <span class="font-normal text-ink-600">· <?= html_escape($st) ?></span></p>
+				<ul class="flex flex-wrap gap-2 sm:justify-end">
+					<?php foreach ($skin_rules[$key][$st] as $p): $name = nama_ringkas($p['nama_produk']); ?>
+						<li class="inline-flex items-center rounded-full bg-paper pl-3 text-sm text-ink-800 ring-1 ring-inset ring-line-200" data-skin-product="<?= $p['id'] ?>">
+							<?= html_escape($name) ?><?= $p['status_aktif'] ? '' : ' <span class="ml-1 text-xs text-ink-500">(nonaktif)</span>' ?>
+							<button type="button" class="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-500 transition-colors hover:text-red-700 mouse:lg:h-8 mouse:lg:w-8"
+								aria-label="Hapus saran <?= html_escape($name) ?>" data-confirm-title="Hapus saran produk" data-confirm-ok="Hapus"
+								data-confirm="<?= html_escape($name.' tidak lagi disarankan untuk '.$def['label'].' '.$st.'.') ?>"
+								data-confirm-url="pdc/template/hapus_saran_kulit/<?= $p['id'] ?>" data-skin-product-delete><?= icon('x', 'h-4 w-4') ?></button>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+			</li>
+		<?php endforeach; endforeach; ?>
+	</ul>
+	<?php endif; ?>
+</section>
+
+<div id="skin-product-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-0 sm:items-center sm:p-4" data-modal role="dialog" aria-modal="true" aria-labelledby="skin-product-title">
+	<form class="flex max-h-full w-full max-w-md flex-col rounded-t-lg bg-white shadow-xl sm:rounded-lg" action="<?= site_url('pdc/template/saran_kulit') ?>" data-ajax-form novalidate data-skin-product-form>
+		<div class="flex items-center justify-between border-b border-line-200 px-5 py-4">
+			<h3 id="skin-product-title" class="text-base font-semibold text-ink-900" data-modal-title>Tambah saran produk</h3>
+			<button type="button" class="<?= UI_ICON_BTN ?>" data-modal-close aria-label="Tutup"><?= icon('x', 'h-5 w-5') ?></button>
+		</div>
+		<div class="grid grid-cols-1 gap-4 px-5 py-4">
+			<div data-field>
+				<label for="sp-hasil" class="<?= UI_LABEL ?>">Bila hasil cek kulit <span class="text-red-600">*</span></label>
+				<select id="sp-hasil" name="hasil" required class="<?= UI_INPUT ?>">
+					<option value="">Pilih metrik & status</option>
+					<?php foreach (Skin_analysis_model::METRICS as $key => $def): ?>
+						<optgroup label="<?= html_escape($def['label']) ?>">
+							<?php foreach (Skin_analysis_model::SCALES[$def['skala']] as $st): ?>
+								<option value="<?= html_escape($key.'|'.$st) ?>"><?= html_escape($def['label'].' · '.$st) ?></option>
+							<?php endforeach; ?>
+						</optgroup>
+					<?php endforeach; ?>
+				</select>
+				<p class="<?= UI_HELP ?>">Status dari laporan LineVu (Baik, Normal, Buruk; sebum Kering sampai Berminyak).</p>
+			</div>
+			<div data-field>
+				<label for="sp-produk" class="<?= UI_LABEL ?>">Sarankan produk <span class="text-red-600">*</span></label>
+				<select id="sp-produk" name="produk_id" required class="<?= UI_INPUT ?>">
+					<option value="">Pilih produk</option>
+					<?php foreach ($products as $id => $nama): ?><option value="<?= $id ?>"><?= html_escape(nama_ringkas($nama)) ?></option><?php endforeach; ?>
+				</select>
+				<p class="<?= UI_HELP ?>">Produk jual di Master Produk. Beberapa produk untuk satu hasil: tambahkan satu per satu.</p>
+			</div>
+		</div>
+		<div class="flex justify-end gap-2 border-t border-line-200 px-5 py-4">
+			<button type="button" class="<?= UI_BTN ?>" data-modal-close>Batal</button>
+			<button type="submit" class="<?= UI_BTN_PRIMARY ?>"><?= icon('check', 'h-4 w-4') ?> Simpan</button>
+		</div>
+	</form>
+</div>
 
 <div id="skin-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-0 sm:items-center sm:p-4" data-modal role="dialog" aria-modal="true" aria-labelledby="skin-title">
 	<form class="flex max-h-full w-full max-w-md flex-col rounded-t-lg bg-white shadow-xl sm:rounded-lg" action="<?= site_url('pdc/template/cek_kulit') ?>" data-ajax-form novalidate data-skin-form>

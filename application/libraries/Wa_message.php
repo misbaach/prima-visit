@@ -16,6 +16,7 @@ class Wa_message {
 		'nama_ba'         => 'Nama panggilan Anda',
 		'cara_pakai'      => 'Cara pakai produk (diisi di Pengaturan → Produk)',
 		'tanggal_cek'     => 'Tanggal cek kulit LineVu terakhir di Primaderma Center',
+		'ringkasan_kulit' => 'Hasil cek kulit terakhir yang punya saran produk, mis. "pori-pori dan sebum berminyak"',
 	);
 	const HONORIFICS = array('IBU', 'BU', 'BAPAK', 'PAK', 'KAK', 'KAKAK', 'MBAK', 'MBA', 'MAS', 'NY', 'NN', 'SDR', 'SDRI', 'DR', 'HJ', 'H');
 	const MAX_LENGTH = 1000;
