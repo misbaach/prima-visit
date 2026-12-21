@@ -73,8 +73,9 @@ $add = '<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#templ
 	<div class="flex flex-wrap items-start justify-between gap-3 border-b border-line-200 px-5 py-4">
 		<div class="min-w-0">
 			<h2 class="text-base font-semibold text-ink-900">Aturan otomatis</h2>
-			<p class="max-w-2xl text-sm text-ink-600">Pelanggan yang belanja terakhirnya N hari lalu muncul di Tugas Hari Ini selama
-				<?= Pdc_task_model::RULE_DAYS ?> hari, dengan template aturan sudah terpilih. Belanja lagi → hitungan mulai dari awal.</p>
+			<p class="max-w-2xl text-sm text-ink-600">Setiap belanja langsung membuat follow up WhatsApp N hari kemudian dengan template
+				aturan, tanpa perlu ditekan di Tugas Hari Ini. Belanja lagi sebelum terkirim → follow up lama dibatalkan, diganti yang baru.
+				Aturan baru berlaku untuk belanja sejak aturan itu dibuat.</p>
 		</div>
 		<button type="button" class="<?= UI_BTN ?>" data-modal-open="#rule-modal" data-title="Tambah aturan"
 			data-fill="<?= json_attr(array('aktif' => 1, 'hari' => 14)) ?>" data-rule-add><?= icon('plus', 'h-4 w-4') ?> Tambah aturan</button>
@@ -107,8 +108,8 @@ $add = '<button type="button" class="'.UI_BTN_PRIMARY.'" data-modal-open="#templ
 	<div class="min-w-0">
 		<h2 class="text-base font-semibold text-ink-900">Barang Jubelio: lama pakai & produk Master</h2>
 		<p class="max-w-2xl text-sm text-ink-600">Atur lama pakai tiap barang dan tautkan ke Master Produk (agar belanja retail & PDC
-			tergabung di Data Customer). Pelanggan muncul di Tugas Hari Ini
-			<?= Pdc_task_model::DUE_DAYS ?> hari sebelum perkiraan barangnya habis, sampai barang itu dibeli lagi.
+			tergabung di Data Customer). Follow up otomatis direncanakan
+			<?= Pdc_followup_auto_model::DUE_DAYS ?> hari sebelum perkiraan barangnya habis; dibeli lagi → diganti yang baru.
 			<span class="font-medium tabular text-ink-800" data-item-count><?= angka($items['diatur']) ?> dari <?= angka($items['barang']) ?> barang</span> sudah diatur.</p>
 	</div>
 	<a href="<?= site_url('pdc/template/lama-pakai') ?>" class="<?= UI_BTN ?>" data-item-open><?= icon('clock', 'h-4 w-4') ?> Barang Jubelio</a>

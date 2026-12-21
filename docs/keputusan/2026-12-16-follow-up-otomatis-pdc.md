@@ -4,7 +4,7 @@
 |---|---|
 | Tanggal | 16 Des 2026 |
 | Diputuskan oleh | Pemilik aplikasi |
-| Status | Disetujui |
+| Status | Disetujui — cara kerja aturan diubah 21 Des 2026: [follow up otomatis dari penjualan](2026-12-21-follow-up-dari-penjualan.md) |
 | Berlaku sejak | rilis berikutnya (migrasi 076) |
 | Lanjutan dari | [Follow up WhatsApp & Tugas Hari Ini (bagian 1)](2026-12-15-follow-up-wa-pdc.md) |
 

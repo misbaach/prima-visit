@@ -254,7 +254,7 @@ class Jubelio_sync_model extends MY_Model {
 	protected function _attempt()
 	{
 		try{
-			$text = $this->_sync().$this->_attribute_followups();
+			$text = $this->_sync().$this->_auto_followups().$this->_attribute_followups();
 			$this->_finish('berhasil', $text);
 			return $text;
 		}
@@ -262,6 +262,14 @@ class Jubelio_sync_model extends MY_Model {
 			$this->_finish('gagal', $e->getMessage());
 			throw $e;
 		}
+	}
+
+	/** Follow up otomatis dari penjualan (migrasi 088): order baru langsung menjadi follow up direncanakan */
+	protected function _auto_followups()
+	{
+		$this->load->model('pdc_followup_auto_model');
+		$n = $this->pdc_followup_auto_model->generate();
+		return $n ? ' · '.$n.' follow up otomatis dibuat' : '';
 	}
 
 	/** Atribusi follow up WA (migrasi 076): order baru bisa menjadi "membeli" untuk follow up yang terkirim ≤ 14 hari sebelumnya */

@@ -4,6 +4,7 @@
  * assets/js/pdc-follow-up.js ([data-fu-status]); Batal memakai dialog konfirmasi.
  * Variabel: $fu (Pdc_followup_model::search / for_customer / due), $show_customer (tampilkan nama pelanggan).
  * Migrasi 076: sumber aturan menampilkan nama aturannya; belanja yang tertaut (atribusi ≤ 14 hari) tampil di bawah pesan.
+ * Migrasi 088: follow up otomatis dari penjualan menampilkan "Dibuat otomatis dari penjualan <nomor order>".
  */
 $open   = in_array($fu['status'], Pdc_followup_model::OPEN, TRUE);
 $late   = $fu['status'] === 'direncanakan' ? (int) ((strtotime(date('Y-m-d')) - strtotime($fu['tanggal_rencana'])) / 86400) : 0;
@@ -13,6 +14,8 @@ $first  = reset($fu['log']) ?: NULL;
 $labels = array('terkirim' => 'Tandai terkirim', 'dibalas' => 'Dibalas', 'membeli' => 'Membeli');
 $source = $fu['sumber'] === 'aturan' && $fu['aturan'] ? 'Aturan: '.$fu['aturan'] : Pdc_followup_model::SOURCES[$fu['sumber']];
 $who    = function (array $l) { return $l['oleh'] === 'otomatis' ? ' otomatis' : ' oleh '.html_escape($l['oleh']); };
+$made   = $fu['otomatis_kunci'] ? 'Dibuat otomatis dari penjualan'.($fu['asal_no'] ? ' '.html_escape($fu['asal_no']) : '')
+	: ($first ? 'Dibuat '.html_escape($first['oleh']) : '');
 ?>
 <li class="px-5 py-4" data-fu-item="<?= $fu['id'] ?>" data-fu-state="<?= $fu['status'] ?>">
 	<div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
@@ -42,7 +45,7 @@ $who    = function (array $l) { return $l['oleh'] === 'otomatis' ? ' otomatis' :
 		<p class="mt-2 text-xs font-medium text-brand-peach-800" data-fu-no-consent>Belum tercatat setuju WhatsApp.</p>
 	<?php endif; ?>
 	<p class="mt-2 text-xs text-ink-600">
-		<?= $first ? 'Dibuat '.html_escape($first['oleh']).' · '.waktu_lalu($first['pada']) : '' ?>
+		<span data-fu-made><?= $made.($first ? ' · '.waktu_lalu($first['pada']) : '') ?></span>
 		<?= $last && $last !== $first ? ' · '.Pdc_followup_model::LABELS[$last['status']].$who($last).' · '.waktu_lalu($last['pada']) : '' ?>
 	</p>
 	<?php if ($open): ?>

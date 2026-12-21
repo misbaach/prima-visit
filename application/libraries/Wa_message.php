@@ -3,7 +3,7 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Pesan WhatsApp follow up Primaderma Center (migrasi 075): nama panggilan, variabel template, dan tautan wa.me.
+ * Pesan WhatsApp follow up Primaderma Center (migrasi 075): nama panggilan, variabel template, dan tautan WhatsApp.
  * BA membuka WhatsApp dengan pesan terisi lalu menekan kirim sendiri — aplikasi tidak pernah mengirim pesan.
  * Pengisian variabel di form ada juga di assets/js/pdc-follow-up.js (aturan sama: variabel kosong dibiarkan agar terlihat).
  */
@@ -54,10 +54,14 @@ class Wa_message {
 		return preg_match('/^628\d{7,11}$/', $digits) ? $digits : NULL;
 	}
 
-	/** @return string|NULL tautan wa.me dengan pesan terisi */
+	/**
+	 * Tautan langsung ke api.whatsapp.com/send (tanpa lompatan wa.me): HP membuka aplikasi WhatsApp, laptop menawarkan
+	 * aplikasi atau WhatsApp Web — pesan sudah terisi, BA tinggal menekan kirim.
+	 * @return string|NULL
+	 */
 	public static function link($hp, $pesan)
 	{
 		$number = self::number($hp);
-		return $number ? 'https://wa.me/'.$number.'?text='.rawurlencode((string) $pesan) : NULL;
+		return $number ? 'https://api.whatsapp.com/send?phone='.$number.'&text='.rawurlencode((string) $pesan) : NULL;
 	}
 }

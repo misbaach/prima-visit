@@ -7,9 +7,9 @@ require_once APPPATH.'libraries/Wa_message.php';
 /**
  * Template pesan WhatsApp Primaderma Center (/pdc/template, migrasi 075): Admin & Admin PDC (izin pdc.settings).
  * Template tidak dihapus — dinonaktifkan supaya follow up lama tetap menunjuk ke templatenya. Di halaman yang sama: aturan
- * otomatis "N hari setelah belanja" (migrasi 076) — grup tugas di Tugas Hari Ini dengan template terpilih; juga dinonaktifkan,
- * bukan dihapus. Barang Jubelio (/pdc/template/lama-pakai): lama pakai (migrasi 080) — dasar tugas "Hampir habis" — dan tautan ke
- * Master Produk (migrasi 083) — dasar "Produk yang sering dibeli" gabungan retail & PDC di Data Customer.
+ * otomatis "N hari setelah belanja" (migrasi 076; sejak migrasi 088 langsung membuat follow up dari setiap belanja); juga
+ * dinonaktifkan, bukan dihapus. Barang Jubelio (/pdc/template/lama-pakai): lama pakai (migrasi 080) — dasar follow up
+ * "Hampir habis" — dan tautan ke Master Produk (migrasi 083) — dasar "Produk yang sering dibeli" gabungan retail & PDC di Data Customer.
  *
  * @property Pdc_followup_model $pdc_followup_model
  * @property Pdc_task_model     $pdc_task_model
@@ -26,7 +26,7 @@ class Pdc_template extends MY_Controller {
 	{
 		parent::__construct();
 		$this->require_perm(self::PERM);
-		$this->load->model(array('pdc_followup_model', 'pdc_task_model', 'pdc_item_model'));
+		$this->load->model(array('pdc_followup_model', 'pdc_task_model', 'pdc_item_model', 'pdc_followup_auto_model'));
 	}
 
 	public function index()

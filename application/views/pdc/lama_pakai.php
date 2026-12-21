@@ -8,8 +8,8 @@ $link = function (array $over) use ($f) { return site_url('pdc/template/lama-pak
 $day  = function ($date) { return $date ? tanggal_indo($date, 'short').' '.date('Y', strtotime($date)) : '—'; };
 ?>
 
-<?= page_header('Barang Jubelio', 'Lama pakai: pelanggan muncul di Tugas Hari Ini '.Pdc_task_model::DUE_DAYS
-	.' hari sebelum perkiraan habis, sampai barang itu dibeli lagi. Produk Master: pembelian di kasir PDC & toko retail digabung di Data Customer.') ?>
+<?= page_header('Barang Jubelio', 'Lama pakai: follow up otomatis direncanakan '.Pdc_followup_auto_model::DUE_DAYS
+	.' hari sebelum perkiraan habis; dibeli lagi → diganti yang baru. Produk Master: pembelian di kasir PDC & toko retail digabung di Data Customer.') ?>
 
 <nav class="<?= UI_TABS ?> mb-4 max-w-full overflow-x-auto" aria-label="Saring barang" data-item-filters>
 	<?php foreach (Pdc_item_model::FILTERS as $kode => $label): $on = $f['status'] === $kode; ?>

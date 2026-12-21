@@ -1,6 +1,7 @@
 // Pengingat "hampir habis" per barang PDC (migrasi 080, keputusan 16 Des 2026 — docs/keputusan/2026-12-16-pengingat-habis-pdc.md):
-// Admin & Admin PDC mengatur lama pakai per kode barang Jubelio (pdc.settings) dengan saran median jarak beli ulang; Tugas Hari Ini
-// menampilkan pelanggan & barang yang perkiraan habisnya ≤ 7 hari lagi atau lewat, sampai barang itu dibeli lagi; template "habis".
+// Admin & Admin PDC mengatur lama pakai per kode barang Jubelio (pdc.settings) dengan saran median jarak beli ulang. Sejak migrasi 088
+// (docs/keputusan/2026-12-21-follow-up-dari-penjualan.md) setiap belanja barang itu langsung membuat follow up "Hampir habis" yang
+// direncanakan 7 hari sebelum perkiraan habis (template "habis"); dibeli lagi → follow up lama yang belum terkirim diganti.
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
 const sql = env.sql;
@@ -20,8 +21,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   }
   const status = async (p, url) => (await p.request.get(B + url)).status();
   const text = async (p, sel) => (await p.locator(sel).first().innerText()).replace(/\s+/g, ' ').trim();
-  // Lewati tanpa memuat ulang (revisi UI 17 Des 2026): baris dilepas dari tabel
-  const skip = async (p, sel) => { await p.click(sel); await p.waitForSelector(sel, { state: 'detached' }); };
   const clickReload = async (p, sel) => Promise.all([p.waitForNavigation(), p.click(sel)]);
 
   // ---------------------------------------------------------------- migrasi 080
@@ -40,13 +39,16 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
       SELECT 'UJI ${u}', '${u}@primaderma.id', kata_sandi, (SELECT id FROM roles WHERE kode = '${role}'), ${KOTA}, 1, 0, NOW() FROM users WHERE email = 'rina.admin@primaderma.id'`);
   }
   sql('UPDATE pdc_followup_rules SET aktif = 0');   // aturan "N hari setelah belanja" bawaan tidak ikut mengambil pelanggan uji
-  const [P, Q, R, S] = sql('SELECT id FROM customers WHERE kode IS NOT NULL ORDER BY id LIMIT 4').split(/\s+/);
+  const [P, Q, R, S, T] = sql('SELECT id FROM customers WHERE kode IS NOT NULL ORDER BY id LIMIT 5').split(/\s+/);
+  sql(`UPDATE customers SET no_hp = CONCAT('0812345', LPAD(id, 5, '0')) WHERE id IN (${[P, Q, R, S, T].join()})`);
   let id = 85000;
   const order = (customer, days, kode, nama) => {
     id++;
+    const oid = id;
     sql(`INSERT INTO jubelio_orders (salesorder_id, salesorder_no, nama_pembeli, customer_id, store_id, tanggal, grand_total, disinkron_pada, penjual_dibaca)
       VALUES (${id}, 'SO-${id}', 'X', ${customer}, ${PDC}, '${env.today(-days)} 10:00:00', 50000, NOW(), 1)`);
     sql(`INSERT INTO jubelio_order_items (salesorder_id, kode_barang, nama_barang, qty, harga, jumlah) VALUES (${id}, '${kode}', '${nama}', 1, 50000, 50000)`);
+    return oid;
   };
   // SRM-01: P beli 100, 70, 40 hari lalu (jarak 30, 30) · Q beli 95, 63, 60 hari lalu (jarak 32; 3 hari diabaikan) → saran 30 dari 3 data
   for (const d of [100, 70, 40]) order(P, d, 'SRM-01', 'SERUM HABIS UJI');
@@ -54,6 +56,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   order(R, 20, 'TNR-02', 'TONER HABIS UJI');   // satu kali beli → data belum cukup
   order(S, 50, 'SRM-01', 'SERUM HABIS UJI');   // S "jangan dihubungi" → tidak muncul
   sql(`INSERT INTO pdc_customer_contact (customer_id, jangan_hubungi_pada) VALUES (${S}, NOW())`);
+  order(T, 100, 'SRM-01', 'SERUM HABIS UJI');  // T: perkiraan habis 55 hari lalu (> 30 hari) → tidak dibuatkan
 
   // ---------------------------------------------------------------- akses
   const ba = await login('ba.pdc@primaderma.id');
@@ -94,38 +97,36 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await apdc.goto(B + '/pdc/template/lama-pakai?status=diatur&q=serum');
   ok(r.ok && belum === 0 && await apdc.locator('[data-item-row]').count() === 1, 'Filter "Belum diatur" kosong; "Sudah diatur" + cari "serum" = SRM-01');
 
-  // ---------------------------------------------------------------- Tugas Hari Ini: Hampir habis
+  // ---------------------------------------------------------------- follow up otomatis "Hampir habis" (migrasi 088)
   await ba.goto(B + '/pdc/tugas');
-  const rows = () => ba.$$eval('[data-task="habis"]', ls => ls.map(l => l.dataset.taskCustomer + '@' + l.dataset.taskKey));
-  const KP = `${DUR}:${env.today(-40)}`, KQ = `${DUR}:${env.today(-60)}`;
-  ok((await rows()).join() === `${P}@${KP},${Q}@${KQ}`,
-    'Hampir habis: P (habis 5 hari lagi) lalu Q (lewat 15 hari); R (TONER habis 10 hari lagi) & S (jangan dihubungi) tidak — ' + (await rows()).join());
-  ok(/SERUM HABIS UJI · dibeli .* 5 hari lagi/.test(await text(ba, `[data-task="habis"][data-task-customer="${P}"]`)),
-    'Baris tugas: nama barang, tanggal beli, perkiraan habis');
-  await ba.click(`[data-task="habis"][data-task-customer="${P}"] [data-fu-open]`);
-  await ba.waitForSelector('#followup-modal:not(.hidden)');
-  const hidden = await ba.$eval('[data-fu-form]', f => [f.sumber.value, f.kunci.value, f.produk.value].join('|'));
-  ok(hidden === `habis|${KP}|SERUM HABIS UJI` && await ba.inputValue('[data-fu-template]') === THABIS
-    && /SERUM HABIS UJI yang Kakak beli/.test(await ba.inputValue('[data-fu-pesan]')),
-    'Modal: sumber habis + kunci barang@tanggal, template "Pengingat hampir habis" terpilih, {produk} = barang itu — ' + hidden);
-  await clickReload(ba, '[data-fu-form] button[type=submit]');
-  ok(sql(`SELECT CONCAT(sumber, '|', kunci, '|', template_id) FROM pdc_followups WHERE customer_id = ${P} ORDER BY id DESC LIMIT 1`) === `habis|${KP}|${THABIS}`
-    && !(await rows()).some(x => x.startsWith(P + '@')), 'Follow up tersimpan (sumber habis, kunci) dan P hilang dari Hampir habis');
-  await skip(ba, `[data-task="habis"][data-task-customer="${Q}"] [data-task-skip]`);
-  ok((await rows()).length === 0 && sql(`SELECT COUNT(*) FROM pdc_task_skips WHERE customer_id = ${Q} AND jenis = 'habis' AND kunci = '${KQ}'`) === '1',
-    'Lewati Q: tercatat per barang & tanggal beli');
+  const DUR2 = sql("SELECT id FROM pdc_item_durations WHERE kode_barang = 'TNR-02'");
+  const due = () => sql(`SELECT GROUP_CONCAT(CONCAT(customer_id, '@', kunci, '>', tanggal_rencana) ORDER BY tanggal_rencana) FROM pdc_followups
+    WHERE sumber = 'habis' AND status = 'direncanakan'`);
+  ok(await ba.locator('[data-task-section="habis"]').count() === 0
+    && due() === `${Q}@${DUR}:${env.today(-60)}>${env.today(-22)},${P}@${DUR}:${env.today(-40)}>${env.today(-2)},${R}@${DUR2}:${env.today(-20)}>${env.today(3)}`,
+    'Belanja → follow up Hampir habis 7 hari sebelum perkiraan habis: Q (lewat), P, R (terjadwal); S (jangan dihubungi) & T (habis > 30 hari lalu) tidak — ' + due());
+  const fP = sql(`SELECT id FROM pdc_followups WHERE customer_id = ${P} AND sumber = 'habis'`);
+  ok(sql(`SELECT CONCAT(template_id, '|', produk, '|', otomatis_kunci) FROM pdc_followups WHERE id = ${fP}`) === `${THABIS}|SERUM HABIS UJI|habis:${DUR}:85003`
+    && /SERUM HABIS UJI yang Kakak beli/.test(sql(`SELECT pesan FROM pdc_followups WHERE id = ${fP}`)),
+    'Follow up P: template "Pengingat hampir habis", {produk} = barang itu, dari order pembelian terakhirnya');
+  ok(/Hampir habis/.test(await text(ba, `[data-fu-item="${fP}"]`)) && /Dibuat otomatis dari penjualan SO-85003/.test(await text(ba, `[data-fu-item="${fP}"] [data-fu-made]`)),
+    'Tugas Hari Ini → Follow up jatuh tempo: sumber "Hampir habis", dibuat otomatis dari penjualan');
 
-  // follow up P selesai; P belum beli lagi → kunci sama sudah ditangani, tidak muncul lagi. Q beli lagi lalu waktunya habis lagi → muncul lagi
-  sql(`UPDATE pdc_followups SET status = 'batal' WHERE customer_id = ${P}`);
-  order(Q, 39, 'SRM-01', 'SERUM HABIS UJI');
+  const fQ = sql(`SELECT id FROM pdc_followups WHERE customer_id = ${Q} AND sumber = 'habis'`);
+  const oQ = order(Q, 39, 'SRM-01', 'SERUM HABIS UJI');
   await ba.reload();
-  ok((await rows()).join() === `${Q}@${DUR}:${env.today(-39)}`, 'Kunci ditangani tidak muncul lagi; Q beli lagi (39 hari lalu) → muncul lagi dengan kunci baru');
+  ok(sql(`SELECT status FROM pdc_followups WHERE id = ${fQ}`) === 'batal'
+    && sql(`SELECT CONCAT(kunci, '>', tanggal_rencana, '|', salesorder_asal) FROM pdc_followups WHERE customer_id = ${Q} AND sumber = 'habis' AND status = 'direncanakan'`)
+      === `${DUR}:${env.today(-39)}>${env.today(-1)}|${oQ}`,
+    'Q beli lagi (39 hari lalu) → follow up lama dibatalkan, diganti dengan perkiraan habis yang baru');
 
   // ---------------------------------------------------------------- matikan pengingat
   r = await env.api(apdc, 'pdc/template/simpan_lama_pakai', { kode_barang: 'SRM-01', hari: '' });
+  order(T, 0, 'SRM-01', 'SERUM HABIS UJI');
   await ba.reload();
-  ok(r.ok && sql(`SELECT IFNULL(hari, '-') FROM pdc_item_durations WHERE id = ${DUR}`) === '-' && await ba.locator('[data-task-section="habis"]').count() === 0,
-    'Kosongkan lama pakai → pengingat mati (baris tetap, hari NULL), bagian Hampir habis hilang');
+  ok(r.ok && sql(`SELECT IFNULL(hari, '-') FROM pdc_item_durations WHERE id = ${DUR}`) === '-'
+    && sql(`SELECT COUNT(*) FROM pdc_followups WHERE customer_id = ${T} AND sumber = 'habis'`) === '0',
+    'Kosongkan lama pakai → pengingat mati (baris tetap, hari NULL), belanja baru tidak membuat follow up Hampir habis');
   ok(sql("SELECT COUNT(*) FROM pdc_wa_templates WHERE jenis = 'habis'") === '1' && await status(rina, '/pdc/template/lama-pakai') === 200,
     'Admin juga bisa membuka Lama pakai barang');
 

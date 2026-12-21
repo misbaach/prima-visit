@@ -4,14 +4,16 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * Tugas Hari Ini Primaderma Center (/pdc/tugas, migrasi 075): follow up jatuh tempo + tugas otomatis (ulang tahun 7 hari,
- * sapa pelanggan baru, aturan "N hari setelah belanja" (migrasi 076), perlu perhatian 61–120 hari) untuk seluruh tim PDC.
+ * perlu perhatian 61–120 hari, lengkapi data) untuk seluruh tim PDC. Migrasi 088: aturan "N hari setelah belanja", sapa pelanggan
+ * baru & hampir habis langsung menjadi follow up dari penjualan (dibuat juga saat halaman ini dibuka).
  * Tiap tugas: "Follow up" (modal pesan) atau
  * "Lewati" (tidak muncul lagi untuk kunci yang sama). Tiap bagian 5 teratas; ?bagian=<jenis> menampilkan semuanya.
  * Migrasi 081: bagian "Tester perlu tindakan" (izin pdc.tester) — tindakannya di halaman Tester.
  * Revisi UI 17 Des 2026: 3 teratas per bagian, "Lewati" tanpa memuat ulang + toast "Urungkan" (POST urungkan).
  *
- * @property Pdc_followup_model $pdc_followup_model
- * @property Pdc_task_model     $pdc_task_model
+ * @property Pdc_followup_model      $pdc_followup_model
+ * @property Pdc_followup_auto_model $pdc_followup_auto_model
+ * @property Pdc_task_model          $pdc_task_model
  */
 class Pdc_tugas extends MY_Controller {
 
@@ -22,12 +24,13 @@ class Pdc_tugas extends MY_Controller {
 	{
 		parent::__construct();
 		$this->require_perm(self::PERM);
-		$this->load->model(array('pdc_followup_model', 'pdc_task_model'));
+		$this->load->model(array('pdc_followup_model', 'pdc_followup_auto_model', 'pdc_task_model'));
 		$this->load->helper('pdc');
 	}
 
 	public function index()
 	{
+		$this->pdc_followup_auto_model->generate();
 		$groups = $this->pdc_task_model->groups();
 		$only   = input_str($this->input->get('bagian'));
 		$only   = isset($groups[$only]) ? $only : '';

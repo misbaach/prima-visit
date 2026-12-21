@@ -1,5 +1,5 @@
 // Follow up WhatsApp & Tugas Hari Ini Primaderma Center (migrasi 075, keputusan 15 Des 2026 — docs/keputusan/2026-12-15-follow-up-wa-pdc.md):
-// tugas otomatis (ulang tahun, pelanggan baru, perlu perhatian) → modal follow up dengan template terisi → Buka WhatsApp (wa.me) →
+// tugas otomatis (ulang tahun, pelanggan baru, perlu perhatian) → modal follow up dengan template terisi → Buka WhatsApp (api.whatsapp.com) →
 // status direncanakan → terkirim → dibalas → membeli | batal; satu daftar bersama tim; template dikelola Admin & Admin PDC (pdc.settings).
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
@@ -49,12 +49,14 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
       VALUES (${id}, 'SO-${id}', 'X', ${customer}, ${PDC}, '${env.today(-days)} 10:00:00', 50000, NOW())`);
     sql(`INSERT INTO jubelio_order_items (salesorder_id, kode_barang, nama_barang, qty, harga, jumlah) VALUES (${id}, 'K-${id}', '${item}', 1, 50000, 50000)`);
   };
-  // A & E perlu perhatian (70 / 90 hari) · B baru (2 hari) · C ulang tahun 3 hari lagi (belanja 200 hari lalu) · D perhatian tapi jangan dihubungi
-  order(A, 100, 'TONER UJI'); order(A, 70, 'SERUM UJI'); order(E, 90); order(Bc, 2); order(C, 200); order(D, 75);
+  // A & E perlu perhatian (70 / 90 hari) · B belanja 9 hari lalu · C ulang tahun 3 hari lagi (belanja 200 hari lalu) · D perhatian tapi
+  // jangan dihubungi. Aturan "N hari setelah belanja" dimatikan: suite ini menguji follow up manual (otomatis: pdc-follow-up-otomatis)
+  sql('UPDATE pdc_followup_rules SET aktif = 0');
+  order(A, 100, 'TONER UJI'); order(A, 70, 'SERUM UJI'); order(E, 90); order(Bc, 9); order(C, 200); order(D, 75);
   const bday = env.today(3), F_bday = env.today(1);
   sql(`UPDATE customers SET tanggal_lahir = '${+bday.slice(0, 4) - 30}${bday.slice(4)}' WHERE id = ${C}`);
   sql(`UPDATE customers SET tanggal_lahir = '${+F_bday.slice(0, 4) - 25}${F_bday.slice(4)}' WHERE id = ${F}`);   // F: bukan pembeli PDC
-  sql(`UPDATE customers SET no_hp = '0812345${String(A).padStart(5, '0')}' WHERE id = ${A}`);   // nomor pasti valid untuk wa.me
+  sql(`UPDATE customers SET no_hp = '0812345${String(A).padStart(5, '0')}' WHERE id = ${A}`);   // nomor pasti valid untuk tautan WhatsApp
   sql(`UPDATE customers SET tanggal_lahir = NULL WHERE id IN (${A}, ${Bc}, ${D}, ${E})`);
   const baId = sql("SELECT id FROM users WHERE email = 'ba.pdc@primaderma.id'");
   sql(`INSERT INTO pdc_customer_contact (customer_id, jangan_hubungi_pada, jangan_hubungi_oleh) VALUES (${D}, NOW(), ${baId})`);
@@ -74,7 +76,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const ids = type => ba.$$eval(`[data-task="${type}"]`, ls => ls.map(l => l.dataset.taskCustomer));
   ok((await ids('ulang_tahun')).join() === C, 'Ulang tahun 7 hari: hanya C (F bukan pembeli PDC)');
   ok(/3 hari lagi · 30 tahun/.test(await text(ba, `[data-task="ulang_tahun"][data-task-customer="${C}"]`)), 'Ulang tahun: "3 hari lagi · 30 tahun"');
-  ok((await ids('baru')).join() === Bc, 'Sapa pelanggan baru: B (belanja pertama 2 hari lalu)');
+  ok(await ba.locator('[data-task-section="baru"]').count() === 0, 'Sapa pelanggan baru bukan tugas lagi (otomatis jadi follow up, migrasi 088)');
   ok((await ids('perhatian')).join() === [A, E].join(), 'Perlu perhatian: A (70 hari) lalu E (90 hari); D jangan dihubungi tidak muncul');
   ok(await ba.locator('[data-task-section="follow_up"]').count() === 0, 'Belum ada follow up jatuh tempo');
 
@@ -130,8 +132,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ba.goto(B + '/pdc/follow-up');
   const wa = await ba.getAttribute(`[data-fu-item="${fA}"] [data-fu-wa]`, 'href');
   const hp = '62' + sql(`SELECT no_hp FROM customers WHERE id = ${A}`).slice(1);
-  ok(wa.startsWith(`https://wa.me/${hp}?text=`) && decodeURIComponent(wa.split('text=')[1]) === sql(`SELECT pesan FROM pdc_followups WHERE id = ${fA}`)
-    && await ba.getAttribute(`[data-fu-item="${fA}"] [data-fu-wa]`, 'target') === '_blank', 'Buka WhatsApp: wa.me/62… dengan pesan tersimpan, tab baru');
+  ok(wa.startsWith(`https://api.whatsapp.com/send?phone=${hp}&text=`)
+    && decodeURIComponent(wa.split('text=')[1]) === sql(`SELECT pesan FROM pdc_followups WHERE id = ${fA}`)
+    && await ba.getAttribute(`[data-fu-item="${fA}"] [data-fu-wa]`, 'target') === '_blank',
+    'Buka WhatsApp: api.whatsapp.com/send dengan nomor 62… & pesan tersimpan, tab baru');
   ok(await ba.locator(`[data-fu-item="${fA}"] [data-fu-no-consent]`).count() === 1, 'Follow up: tanda belum setuju WhatsApp');
   await clickReload(ba, `[data-fu-item="${fA}"] [data-fu-status="terkirim"]`);
   ok(sql(`SELECT status FROM pdc_followups WHERE id = ${fA}`) === 'terkirim' && await ba.locator(`[data-fu-item="${fA}"]`).count() === 0, 'Tandai terkirim → pindah dari Jatuh tempo');
