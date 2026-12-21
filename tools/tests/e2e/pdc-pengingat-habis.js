@@ -68,11 +68,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- Admin PDC: daftar barang + saran
   const apdc = await login('admin.pdc@primaderma.id');
-  await apdc.goto(B + '/pdc/template');
-  ok(/0 dari 2 barang/.test(await text(apdc, '[data-item-summary]')), 'Template WA: kartu Pengingat hampir habis — 0 dari 2 barang diatur');
+  await apdc.goto(B + '/pdc/pengaturan/aturan');
+  ok(/0 dari 2 barang/.test(await text(apdc, '[data-item-summary]')), 'Pengaturan → Aturan: kartu Pengingat restock — 0 dari 2 barang diatur');
   await clickReload(apdc, '[data-item-open]');
   const row = k => `[data-item-row="${k}"]`;
-  ok(/\/pdc\/template\/lama-pakai$/.test(apdc.url()) && await apdc.locator('[data-item-row]').count() === 2
+  ok(/\/pdc\/pengaturan\/produk$/.test(apdc.url()) && await apdc.locator('[data-item-row]').count() === 2
     && /30 hari/.test(await text(apdc, `${row('SRM-01')} [data-item-tip]`)) && /3 kali beli ulang/.test(await text(apdc, `${row('SRM-01')} [data-item-tip]`))
     && /Data belum cukup/.test(await text(apdc, `${row('TNR-02')} [data-item-tip]`)),
     'Lama pakai: 2 barang; saran SRM-01 = 30 hari dari 3 kali beli ulang (jarak 3 hari diabaikan); TNR-02 data belum cukup');
@@ -92,10 +92,14 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(sql(`SELECT CONCAT(hari, '|', nama_barang, '|', diubah_oleh IS NOT NULL) FROM pdc_item_durations WHERE id = ${DUR}`) === '45|SERUM HABIS UJI|1'
     && /45 hari/.test(await text(apdc, `${row('SRM-01')} [data-item-days]`)) && /UJI admin\.pdc/.test(await text(apdc, `${row('SRM-01')} [data-item-days]`)),
     'Simpan 45 hari: tercatat dengan nama barang & pengubah, tampil di tabel');
+  await apdc.click(`${row('TNR-02')} [data-item-edit]`);
+  await apdc.waitForSelector('#item-modal:not(.hidden)');
+  ok(await apdc.inputValue('[data-item-form] [name="hari"]') === '45', 'Modal: tanpa saran & belum diatur → terisi 45 hari (restock bawaan)');
+  await apdc.click('#item-modal button[data-modal-close]');
   r = await env.api(apdc, 'pdc/template/simpan_lama_pakai', { kode_barang: 'TNR-02', hari: 30 });
-  await apdc.goto(B + '/pdc/template/lama-pakai?status=belum');
+  await apdc.goto(B + '/pdc/pengaturan/produk?status=belum');
   const belum = await apdc.locator('[data-item-row]').count();
-  await apdc.goto(B + '/pdc/template/lama-pakai?status=diatur&q=serum');
+  await apdc.goto(B + '/pdc/pengaturan/produk?status=diatur&q=serum');
   ok(r.ok && belum === 0 && await apdc.locator('[data-item-row]').count() === 1, 'Filter "Belum diatur" kosong; "Sudah diatur" + cari "serum" = SRM-01');
 
   // ---------------------------------------------------------------- follow up otomatis "Hampir habis" (migrasi 088)
@@ -129,12 +133,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     && sql(`SELECT COUNT(*) FROM pdc_followups WHERE customer_id = ${T} AND sumber = 'habis'`) === '0',
     'Kosongkan lama pakai → pengingat mati (baris tetap, hari NULL), belanja baru tidak membuat follow up Hampir habis');
   ok(sql("SELECT COUNT(*) FROM pdc_wa_templates WHERE jenis = 'habis'") === '1' && await status(rina, '/pdc/template/lama-pakai') === 200,
-    'Admin juga bisa membuka Lama pakai barang');
+    'Admin juga bisa membuka Produk (URL lama /pdc/template/lama-pakai tetap terbuka)');
 
   // ---------------------------------------------------------------- aksesibilitas
   r = await env.api(apdc, 'pdc/template/simpan_lama_pakai', { kode_barang: 'SRM-01', hari: 45 });
   const phone = await login('admin.pdc@primaderma.id', { width: 390, height: 844 });
-  for (const url of ['/pdc/template/lama-pakai', '/pdc/template', '/pdc/tugas']) {
+  for (const url of ['/pdc/pengaturan/produk', '/pdc/pengaturan/aturan', '/pdc/tugas']) {
     await phone.goto(B + url);
     await phone.evaluate(AXE);
     const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(x => x.id));

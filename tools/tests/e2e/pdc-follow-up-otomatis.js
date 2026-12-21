@@ -26,8 +26,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- migrasi 076
   const R1 = sql("SELECT id FROM pdc_followup_rules WHERE nama = 'Tanya hasil pemakaian'");
   const TPAKAI = sql("SELECT id FROM pdc_wa_templates WHERE jenis = 'pemakaian'");
-  ok(R1 !== '' && sql(`SELECT CONCAT(hari, '|', template_id, '|', aktif) FROM pdc_followup_rules WHERE id = ${R1}`) === `14|${TPAKAI}|1`,
-    'Migrasi 076: aturan awal "Tanya hasil pemakaian" 14 hari → template pemakaian, aktif');
+  ok(R1 !== '' && sql(`SELECT CONCAT(hari, '|', template_id, '|', aktif) FROM pdc_followup_rules WHERE id = ${R1}`) === `7|${TPAKAI}|1`,
+    'Migrasi 076 & 090: aturan awal "Tanya hasil pemakaian" 7 hari setelah belanja → template pemakaian, aktif');
+  sql(`UPDATE pdc_followup_rules SET hari = 14 WHERE id = ${R1}`);   // skenario di bawah memakai 14 hari
   ok(/aturan follow up/.test(sql("SELECT nama_fitur FROM permissions WHERE kode_fitur = 'pdc.settings'")), 'Migrasi 076: nama izin pdc.settings menyebut aturan');
 
   // ---------------------------------------------------------------- toko PDC, akun, pelanggan & order uji
@@ -122,9 +123,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(!r.ok && sql("SELECT COUNT(*) FROM pdc_followup_rules WHERE nama = 'x'") === '0', 'BA PDC tidak bisa menyimpan aturan');
 
   // ---------------------------------------------------------------- Admin PDC: kelola aturan
-  await apdc.goto(B + '/pdc/template');
+  await apdc.goto(B + '/pdc/pengaturan/aturan');
   ok(await apdc.locator('[data-rule]').count() === 1 && /14 hari setelah belanja · Tanya hasil pemakaian/.test(await text(apdc, `[data-rule="${R1}"]`))
-    && /langsung membuat follow up/.test(await text(apdc, '[data-rules]')), 'Halaman Template WA: daftar aturan (14 hari · template), keterangan follow up otomatis');
+    && /langsung membuat follow up/.test(await text(apdc, 'main')), 'Pengaturan → Aturan: daftar aturan (14 hari · template), keterangan follow up otomatis');
   await apdc.click('[data-rule-add]');
   await apdc.fill('[data-rule-form] [name="nama"]', 'Ingatkan stok');
   await apdc.fill('[data-rule-form] [name="hari"]', '0');
@@ -148,7 +149,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     'Belanja baru: aturan 30 hari ikut membuat follow up (Kangen belanja, +30 hari); aturan 14 hari lama diganti');
   r = await env.api(apdc, 'pdc/template/aturan', { nama: 'y', hari: 5, template_id: sql("SELECT id FROM pdc_wa_templates WHERE aktif = 0 LIMIT 1") || 99999, aktif: 1 });
   ok(!r.ok && r.errors && r.errors.template_id, 'Template nonaktif / tidak ada ditolak');
-  await apdc.goto(B + '/pdc/template');
+  await apdc.goto(B + '/pdc/pengaturan/aturan');
   await apdc.click(`[data-rule="${R2}"] [data-rule-edit]`);
   await apdc.uncheck('[data-rule-form] [name="aktif"]');
   await clickReload(apdc, '[data-rule-form] button[type=submit]');
@@ -156,6 +157,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   order(J, 0);
   await ba.goto(B + '/pdc/tugas');
   ok(auto(J, R2) === '' && auto(J) !== '', 'Aturan nonaktif tidak membuat follow up dari belanja baru');
+  r = await env.api(apdc, 'pdc/template/aturan', { id: R1, nama: 'Tanya hasil pemakaian', hari: 10, template_id: TPAKAI, aktif: 1 });
+  ok(r.ok && sql(`SELECT tanggal_rencana FROM pdc_followups WHERE id = ${fG}`) === env.today(-5),
+    'Ubah hari aturan 14 → 10: follow up otomatis yang belum dikirim dijadwalkan ulang (belanja 15 hari lalu + 10 hari)');
 
   // pelanggan baru: belanja pertama ≤ 7 hari lalu → "Sapa pelanggan baru" pada hari belanja
   const N = sql('SELECT id FROM customers WHERE kode IS NOT NULL ORDER BY id LIMIT 7, 1');
@@ -209,7 +213,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- HP: aksesibilitas & tanpa geser horizontal
   const phone = await login('admin.pdc@primaderma.id', { width: 390, height: 844 });
-  for (const url of ['/pdc/template', '/pdc/follow-up?tab=selesai', '/pdc/tugas']) {
+  for (const url of ['/pdc/pengaturan/aturan', '/pdc/follow-up?tab=selesai', '/pdc/tugas']) {
     await phone.goto(B + url);
     await phone.evaluate(AXE);
     const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(x => x.id + ' ' + x.nodes[0].target.join(' ')));

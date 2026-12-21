@@ -64,12 +64,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- hak akses
   const tl = await login('bayu.tl@primaderma.id');
-  ok(await status(tl, '/pdc/tugas') === 403 && await status(tl, '/pdc/follow-up') === 403 && await status(tl, '/pdc/template') === 403,
-    'TL lapangan: Tugas, Follow up & Template PDC ditolak (403)');
+  ok(await status(tl, '/pdc/tugas') === 403 && await status(tl, '/pdc/follow-up') === 403 && await status(tl, '/pdc/pengaturan') === 403,
+    'TL lapangan: Tugas, Follow up & Pengaturan PDC ditolak (403)');
   const ba = await login('ba.pdc@primaderma.id');
   ok(await ba.locator('nav a[href$="/pdc/tugas"]').count() > 0 && await ba.locator('nav a[href$="/pdc/follow-up"]').count() > 0
-    && await ba.locator('nav a[href$="/pdc/template"]').count() === 0 && await status(ba, '/pdc/template') === 403,
-    'BA PDC: menu Tugas Hari Ini & Follow up; Template WA ditolak (403)');
+    && await ba.locator('nav a[href$="/pdc/pengaturan"]').count() === 0 && await status(ba, '/pdc/pengaturan') === 403
+    && await status(ba, '/pdc/template') === 403,
+    'BA PDC: menu Tugas Hari Ini & Follow up; Pengaturan (juga URL lama Template WA) ditolak (403)');
 
   // ---------------------------------------------------------------- Tugas Hari Ini
   await ba.goto(B + '/pdc/tugas')
@@ -181,8 +182,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- template (Admin PDC)
   const apdc = await login('admin.pdc@primaderma.id');
-  await apdc.goto(B + '/pdc/template');
-  ok(await apdc.locator('[data-template]').count() === 5, 'Admin PDC: 5 template');
+  await apdc.goto(B + '/pdc/pengaturan');
+  ok(await apdc.locator('[data-template]').count() === 5, 'Admin PDC: Pengaturan → Template WA, 5 template');
   await apdc.click('[data-template-add]');
   await apdc.fill('[data-template-form] [name="nama"]', 'Promo akhir tahun');
   await apdc.fill('[data-template-form] [name="isi"]', 'Halo Kak {nama}, ada promo akhir tahun di Primaderma Center.');
