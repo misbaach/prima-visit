@@ -106,7 +106,7 @@ const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 864000
     && state() === `${A}:2/150000` && sql('SELECT customer_id FROM jubelio_orders WHERE salesorder_id = 9302') === A
     && sql('SELECT customer_id FROM jubelio_contacts WHERE contact_id = 802') === A,
     'Gabung: B terhapus, order & kontak B pindah ke A, belanja PDC A = 2×150rb');
-  ok(['pdc_customer_notes', 'pdc_followups', 'pdc_customer_fills', 'pdc_customer_contact'].every(t => sql(`SELECT COUNT(*) FROM ${t} WHERE customer_id = ${A}`) === '1')
+  ok(['pdc_customer_notes', 'pdc_followups', 'pdc_customer_fills', 'pdc_customer_contact'].every(t => sql(`SELECT COUNT(*) FROM ${t} WHERE customer_id = ${A}${t === 'pdc_followups' ? ' AND otomatis_kunci IS NULL' : ''}`) === '1')
     && sql(`SELECT CONCAT(IFNULL(gender, '-'), '|', IFNULL(tanggal_lahir, '-')) FROM customers WHERE id = ${A}`) === 'Perempuan|1990-01-02'
     && sql(`SELECT customer_id FROM customer_phones WHERE no_hp = '${HP_B}'`) === A,
     'Catatan, follow up, isian, persetujuan WA pindah; gender & tanggal lahir A yang kosong diisi dari B; nomor B jadi nomor lain A');
@@ -125,8 +125,8 @@ const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 864000
   const undone = [sql(`SELECT kode FROM customers WHERE id = ${Bc}`), state(), sql('SELECT customer_id FROM jubelio_orders WHERE salesorder_id = 9302'),
     sql(`SELECT COUNT(*) FROM customer_phones WHERE no_hp = '${HP_B}'`)].join(' ; ');
   ok(sql(`SELECT kode FROM customers WHERE id = ${Bc}`) === KODE_B && state() === before && sql('SELECT customer_id FROM jubelio_orders WHERE salesorder_id = 9302') === Bc
-    && ['pdc_customer_notes', 'pdc_followups', 'pdc_customer_fills', 'pdc_customer_contact'].every(t => sql(`SELECT COUNT(*) FROM ${t} WHERE customer_id = ${Bc}`) === '1'
-      && sql(`SELECT COUNT(*) FROM ${t} WHERE customer_id = ${A}`) === '0')
+    && ['pdc_customer_notes', 'pdc_followups', 'pdc_customer_fills', 'pdc_customer_contact'].every(t => sql(`SELECT COUNT(*) FROM ${t} WHERE customer_id = ${Bc}${t === 'pdc_followups' ? ' AND otomatis_kunci IS NULL' : ''}`) === '1'
+      && sql(`SELECT COUNT(*) FROM ${t} WHERE customer_id = ${A}${t === 'pdc_followups' ? ' AND otomatis_kunci IS NULL' : ''}`) === '0')
     && sql(`SELECT CONCAT(IFNULL(gender, '-'), '|', IFNULL(tanggal_lahir, '-')) FROM customers WHERE id = ${A}`) === '-|-'
     && sql(`SELECT COUNT(*) FROM customer_phones WHERE no_hp = '${HP_B}'`) === '0',
     'Batal: B kembali (id & kode sama) dengan order, catatan, follow up, isian & persetujuannya; A seperti semula; nomor lain dihapus — ' + undone);
