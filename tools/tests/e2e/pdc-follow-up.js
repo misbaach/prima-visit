@@ -30,7 +30,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const holders = sql(`SELECT GROUP_CONCAT(r.kode ORDER BY r.kode) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id
     JOIN permissions p ON p.id = rp.permission_id WHERE p.kode_fitur = 'pdc.settings'`);
   ok(holders === 'admin,admin_pdc', 'Migrasi 075: pdc.settings = Admin & Admin PDC — ' + holders);
-  ok(sql("SELECT GROUP_CONCAT(jenis ORDER BY urutan) FROM pdc_wa_templates WHERE aktif = 1") === 'pemakaian,ulang_tahun,baru,perhatian,habis', 'Migrasi 075 + 080: 5 template awal (080 menambah pengingat hampir habis)');
+  ok(sql("SELECT GROUP_CONCAT(jenis ORDER BY urutan) FROM pdc_wa_templates WHERE aktif = 1") === 'pemakaian,ulang_tahun,baru,perhatian,habis,cek_kulit',
+    'Migrasi 075 + 080 + 091: 6 template awal (080 pengingat hampir habis, 091 ajakan cek kulit ulang)');
 
   // ---------------------------------------------------------------- toko PDC, akun, pelanggan & order uji
   const rina = await login('rina.admin@primaderma.id');
@@ -183,13 +184,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- template (Admin PDC)
   const apdc = await login('admin.pdc@primaderma.id');
   await apdc.goto(B + '/pdc/pengaturan');
-  ok(await apdc.locator('[data-template]').count() === 5, 'Admin PDC: Pengaturan → Template WA, 5 template');
+  ok(await apdc.locator('[data-template]').count() === 6, 'Admin PDC: Pengaturan → Template WA, 6 template');
   await apdc.click('[data-template-add]');
   await apdc.fill('[data-template-form] [name="nama"]', 'Promo akhir tahun');
   await apdc.fill('[data-template-form] [name="isi"]', 'Halo Kak {nama}, ada promo akhir tahun di Primaderma Center.');
   await clickReload(apdc, '[data-template-form] button[type=submit]');
   const T = sql("SELECT id FROM pdc_wa_templates WHERE nama = 'Promo akhir tahun'");
-  ok(T !== '' && sql(`SELECT CONCAT(jenis, aktif, urutan) FROM pdc_wa_templates WHERE id = ${T}`) === 'umum16', 'Tambah template (umum, aktif, urutan terakhir)');
+  ok(T !== '' && sql(`SELECT CONCAT(jenis, aktif, urutan) FROM pdc_wa_templates WHERE id = ${T}`) === 'umum17', 'Tambah template (umum, aktif, urutan terakhir)');
   await apdc.click(`[data-template="${T}"] [data-template-edit]`);
   await apdc.uncheck('[data-template-form] [name="aktif"]');
   await clickReload(apdc, '[data-template-form] button[type=submit]');
