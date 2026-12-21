@@ -569,7 +569,8 @@ Keputusan 15 Des 2026 ([lembar keputusan](keputusan/2026-12-15-follow-up-wa-pdc.
   up dari setiap belanja (lihat di bawah). Aturan yang ditambah sesudahnya berlaku untuk belanja sejak tanggal dibuat (`mulai`).
 - **Follow up otomatis dari penjualan** (migrasi 088, [lembar keputusan 21 Des](keputusan/2026-12-21-follow-up-dari-penjualan.md);
   `models/Pdc_followup_auto_model.php`): setiap belanja POS langsung menjadi follow up *direncanakan* dengan pesan terisi — tanpa
-  tombol *Follow up* / *Lewati*. Tiap aturan aktif: dari belanja **terakhir** setiap pelanggan, rencana = tanggal belanja + N
+  tombol *Follow up* / *Lewati*. Hanya **belanja sejak 1 Des 2026** (migrasi 089; `app_settings` `pdc_followup_mulai`, kosong =
+  semua belanja). Tiap aturan aktif: dari belanja **terakhir** setiap pelanggan, rencana = tanggal belanja + N
   hari. *Sapa pelanggan baru*: belanja pertama ≤ 7 hari lalu, rencana = hari itu (template jenis *baru*). *Hampir habis*: barang
   berlama pakai, rencana = 7 hari sebelum perkiraan habis, selama perkiraan habis paling lama 30 hari lalu (template jenis
   *habis*). `{produk}` = semua barang di order itu ("A, B dan C"; > 150 karakter → "… dan N produk lain"; Hampir habis: barang
