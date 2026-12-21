@@ -14,6 +14,7 @@ class Wa_message {
 		'produk'          => 'Produk yang di-follow up (bawaan: barang terakhir dibeli)',
 		'tanggal_belanja' => 'Tanggal belanja terakhir di Primaderma Center',
 		'nama_ba'         => 'Nama panggilan Anda',
+		'cara_pakai'      => 'Cara pakai produk (diisi di Pengaturan → Produk)',
 	);
 	const HONORIFICS = array('IBU', 'BU', 'BAPAK', 'PAK', 'KAK', 'KAKAK', 'MBAK', 'MBA', 'MAS', 'NY', 'NN', 'SDR', 'SDRI', 'DR', 'HJ', 'H');
 	const MAX_LENGTH = 1000;

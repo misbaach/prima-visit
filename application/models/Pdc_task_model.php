@@ -59,8 +59,12 @@ class Pdc_task_model extends MY_Model {
 	public function save_rule($id, array $r, $user_id)
 	{
 		$r += array('diubah_oleh' => (int) $user_id, 'diubah_pada' => date('Y-m-d H:i:s'));
-		if ($id) return $this->db->where('id', (int) $id)->update('pdc_followup_rules', $r);
-		$this->db->insert('pdc_followup_rules', $r + array('mulai' => date('Y-m-d')));
+		if ( ! $id) return $this->db->insert('pdc_followup_rules', $r + array('mulai' => date('Y-m-d')));
+		$this->db->where('id', (int) $id)->update('pdc_followup_rules', $r);
+		// jumlah hari berubah → follow up otomatis aturan ini yang belum dikirim ikut dijadwalkan ulang (belanja + N hari)
+		$this->db->query("UPDATE pdc_followups f JOIN jubelio_orders o ON o.salesorder_id = f.salesorder_asal
+			SET f.tanggal_rencana = DATE(o.tanggal) + INTERVAL ? DAY
+			WHERE f.aturan_id = ? AND f.otomatis_kunci IS NOT NULL AND f.status = 'direncanakan'", array((int) $r['hari'], (int) $id));
 	}
 
 	/** @return array id, kode, nama_customer, no_hp, tanggal_lahir, tanggal (tanggal acuan), kunci, terakhir, produk, wa_setuju_pada */
