@@ -541,31 +541,45 @@ Keputusan 15 Des 2026 ([lembar keputusan](keputusan/2026-12-15-follow-up-wa-pdc.
   pesan maks. 1.000 karakter yang masih bisa diubah. Variabel `{nama}`, `{produk}`, `{tanggal_belanja}`, `{nama_ba}`
   (nama panggilan tanpa sapaan); variabel yang belum terisi ditolak saat simpan. Belum setuju WhatsApp → peringatan saja.
 - **Status:** direncanakan → terkirim → dibalas → membeli, atau batal selama belum selesai; tiap perubahan dicatat di
-  `pdc_followup_log` (akun & waktu). *Buka WhatsApp* = `wa.me/62…?text=` (nomor 08…/+62… dinormalkan; tanpa nomor valid tombol
-  tidak tampil). Aplikasi tidak mengirim pesan sendiri.
+  `pdc_followup_log` (akun & waktu). *Buka WhatsApp* = `api.whatsapp.com/send?phone=62…&text=` langsung, tanpa lompatan `wa.me`
+  (21 Des 2026; nomor 08…/+62… dinormalkan; tanpa nomor valid tombol tidak tampil). Aplikasi tidak mengirim pesan sendiri.
 - **Halaman Follow up:** tab *Jatuh tempo* (rencana ≤ hari ini, tanda *terlambat N hari*), *Terjadwal*, *Menunggu hasil*
   (terkirim/dibalas), *Selesai* (membeli/batal), masing-masing dengan jumlahnya; 20 per halaman. Profil pelanggan punya tab
   *Follow up*.
-- **Tugas Hari Ini:** follow up jatuh tempo (lencana menu = jumlahnya), *Ulang tahun* 7 hari ke depan, *Sapa pelanggan baru*
-  (belanja pertama ≤ 7 hari), *Perlu diajak kembali* (61–120 hari; dulu *Perlu perhatian*) — 3 per bagian, *Lihat semua (N)*
-  untuk sisanya. Tugas hilang setelah dibuatkan follow up atau *Lewati* (`pdc_task_skips`), dicatat per kunci: tahun ulang tahun /
-  tanggal belanja pertama / tanggal belanja terakhir — jadi muncul lagi tahun depan atau setelah pelanggan belanja lagi. Pelanggan
-  dengan follow up terbuka atau *jangan dihubungi* tidak muncul.
+- **Tugas Hari Ini:** follow up jatuh tempo (lencana menu = jumlahnya; termasuk follow up otomatis dari penjualan), *Ulang
+  tahun* 7 hari ke depan, *Perlu diajak kembali* (61–120 hari; dulu *Perlu perhatian*), *Lengkapi data* — 3 per bagian,
+  *Lihat semua (N)* untuk sisanya. Tugas hilang setelah dibuatkan follow up atau *Lewati* (`pdc_task_skips`), dicatat per kunci:
+  tahun ulang tahun / tanggal belanja terakhir — jadi muncul lagi tahun depan atau setelah pelanggan belanja lagi. Pelanggan
+  dengan follow up terbuka atau *jangan dihubungi* tidak muncul; follow up otomatis yang masih *direncanakan* tidak dihitung
+  (migrasi 088). *Sapa pelanggan baru* dan *Hampir habis* bukan tugas lagi sejak 21 Des 2026 — lihat *Follow up otomatis dari
+  penjualan*.
 - **Tata letak Tugas Hari Ini** (revisi UI 17 Des 2026, [lembar keputusan](keputusan/2026-12-17-revisi-ui-tugas-pdc.md)):
   subjudul "N tugas, diurutkan dari yang paling perlu dikerjakan dulu.", kotak angka per bagian (menuju bagiannya), catatan kuning
   izin WhatsApp, satu tabel per bagian (Pelanggan | tanggal acuan + "N hari lalu" | Status *Belum ada izin WA* / *Sudah izin WA*
-  atau *Belum diisi* | Follow up / Lengkapi + Lewati). Urutan: follow up jatuh tempo, ulang tahun, pelanggan baru, hampir habis,
-  aturan otomatis, perlu diajak kembali, lengkapi data, tester. **Lewati** langsung tanpa konfirmasi & tanpa memuat ulang; toast
+  atau *Belum diisi* | Follow up / Lengkapi + Lewati). Urutan: follow up jatuh tempo, ulang tahun, perlu diajak kembali,
+  lengkapi data, tester. **Lewati** langsung tanpa konfirmasi & tanpa memuat ulang; toast
   *Urungkan* (8 detik) membatalkannya (`POST pdc/tugas/urungkan`, hanya lewati milik akun itu).
 - **Jangan dihubungi:** follow up baru ditolak, follow up terbuka tanpa tombol WhatsApp & *Tandai terkirim* (hanya batal).
 - **Template** (`pdc_wa_templates`, 4 template awal): nama, *Dipakai untuk* (umum, tanya hasil pemakaian, ulang tahun, pelanggan
   baru, perlu perhatian), isi, aktif. Template nonaktif tidak bisa dipilih.
 - **Aturan otomatis** (bagian 2, migrasi 076, [lembar keputusan 16 Des](keputusan/2026-12-16-follow-up-otomatis-pdc.md);
   tabel `pdc_followup_rules`, dikelola di halaman Template WA dengan izin `pdc.settings`): nama, *N hari setelah belanja*
-  (1–365), template (wajib aktif), aktif. Tiap aturan aktif = grup tugas sendiri di Tugas Hari Ini (antara *Sapa pelanggan
-  baru* dan *Perlu perhatian*): pelanggan yang belanja PDC **terakhirnya** N s.d. N+6 hari lalu; template aturan terpilih
-  otomatis di modal. Kunci = tanggal belanja terakhir — belanja lagi → hitungan mulai dari awal. Aturan awal: *Tanya hasil
-  pemakaian* 14 hari. Aturan tidak dihapus, hanya dinonaktifkan (grupnya hilang dari Tugas Hari Ini).
+  (1–365), template (wajib aktif), aktif. Aturan awal: *Tanya hasil pemakaian* 14 hari. Aturan tidak dihapus, hanya
+  dinonaktifkan. Sampai 20 Des 2026 tiap aturan menjadi grup tugas di Tugas Hari Ini; sejak migrasi 088 langsung membuat follow
+  up dari setiap belanja (lihat di bawah). Aturan yang ditambah sesudahnya berlaku untuk belanja sejak tanggal dibuat (`mulai`).
+- **Follow up otomatis dari penjualan** (migrasi 088, [lembar keputusan 21 Des](keputusan/2026-12-21-follow-up-dari-penjualan.md);
+  `models/Pdc_followup_auto_model.php`): setiap belanja POS langsung menjadi follow up *direncanakan* dengan pesan terisi — tanpa
+  tombol *Follow up* / *Lewati*. Tiap aturan aktif: dari belanja **terakhir** setiap pelanggan, rencana = tanggal belanja + N
+  hari. *Sapa pelanggan baru*: belanja pertama ≤ 7 hari lalu, rencana = hari itu (template jenis *baru*). *Hampir habis*: barang
+  berlama pakai, rencana = 7 hari sebelum perkiraan habis, selama perkiraan habis paling lama 30 hari lalu (template jenis
+  *habis*). `{produk}` = semua barang di order itu ("A, B dan C"; > 150 karakter → "… dan N produk lain"; Hampir habis: barang
+  itu). Pemilik (*Milik saya*) = akun yang ditautkan ke penjual order (`jubelio_salesmen.user_id`; menautkan penjual memindahkan
+  follow up otomatis terbukanya); `{nama_ba}` = nama panggilan penjual (akun → nama di Jubelio → "Admin"). Belanja lagi sebelum
+  terkirim → follow up otomatis lama untuk aturan / barang yang sama dibatalkan (jejak *otomatis*) dan diganti. Tidak dibuat bila
+  *jangan dihubungi*, nomor bukan nomor WhatsApp Indonesia, tugas yang sama sudah di-follow up / dilewati sebelumnya, atau tidak
+  ada template aktif. `otomatis_kunci` unik (`<sumber>:<aturan/lama pakai>:<order asal>`) → sinkron ulang & halaman yang dibuka
+  bersamaan tidak menggandakan. Berjalan setiap selesai sinkron Jubelio dan saat Tugas Hari Ini / Follow up dibuka. Kartu follow up
+  menampilkan *Dibuat otomatis dari penjualan SO-…*.
 - **Atribusi pembelian:** saat follow up ditandai *terkirim*, akun & waktunya disimpan (`terkirim_oleh`, `terkirim_pada`).
   Belanja PDC pertama **setelah** waktu itu dan ≤ 14 hari sesudahnya ditautkan (`salesorder_id`); follow up yang masih
   terkirim/dibalas otomatis menjadi *membeli* (jejak tanpa akun: "Membeli otomatis"), yang sudah ditandai membeli manual cukup
@@ -670,7 +684,7 @@ Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-gabung-pelanggan-
 ### Pengingat hampir habis per barang (migrasi 080)
 
 Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-pengingat-habis-pdc.md)): `models/Pdc_item_model.php`,
-`Pdc_template::lama_pakai` & `simpan_lama_pakai`, `views/pdc/lama_pakai.php`, `Pdc_task_model` (jenis `habis`, `DUE_SQL`).
+`Pdc_template::lama_pakai` & `simpan_lama_pakai`, `views/pdc/lama_pakai.php`, `Pdc_followup_auto_model` (sumber `habis`, `DUE_SQL`).
 
 - **Barang Jubelio** (dulu *Lama pakai barang*; `/pdc/template/lama-pakai`, izin `pdc.settings`, dibuka dari kartu *Barang
   Jubelio* di Template WA): semua kode barang Jubelio yang pernah dibeli pelanggan (pembeli terbanyak dulu, 20 per halaman, cari
@@ -680,11 +694,11 @@ Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-pengingat-habis-p
   Disimpan di `pdc_item_durations` (14–365 hari; kosong = `hari` NULL, baris tetap agar id dalam kunci tugas tidak berubah).
 - **Saran** (`Pdc_item_model::suggestions`): median jarak beli ulang per pelanggan & barang (tanggal unik), jarak < 7 hari
   diabaikan, tampil bila ≥ 3 jarak. Modal *Atur* terisi saran bila barang belum diatur.
-- **Tugas Hampir habis** (Tugas Hari Ini, semua peran PDC): per pelanggan & barang berlama pakai, tanggal beli terakhir +
-  lama pakai − hari ini ≤ 7 (termasuk yang sudah lewat), sampai barang itu dibeli lagi. Kunci = `<id lama pakai>:<tanggal beli>`;
-  follow up (sumber `habis`) atau *Lewati* menutupnya. Urut perkiraan habis paling dekat hari ini. `{produk}` = nama barang,
-  `{tanggal_belanja}` = tanggal beli barang itu, template berjenis `habis` terpilih otomatis (template awal *Pengingat hampir
-  habis*).
+- **Hampir habis** (semua peran PDC): per pelanggan & barang berlama pakai, perkiraan habis = tanggal beli terakhir + lama
+  pakai. Sampai 20 Des 2026 berupa tugas di Tugas Hari Ini (≤ 7 hari lagi, *Follow up* / *Lewati*); sejak migrasi 088 langsung
+  follow up otomatis dari penjualan, direncanakan 7 hari sebelum perkiraan habis (lihat *Follow up otomatis dari penjualan*).
+  Kunci = `<id lama pakai>:<tanggal beli>`. `{produk}` = nama barang, `{tanggal_belanja}` = tanggal beli barang itu, template
+  berjenis `habis` (template awal *Pengingat hampir habis*).
 
 ### Tester Primaderma Center (migrasi 081)
 

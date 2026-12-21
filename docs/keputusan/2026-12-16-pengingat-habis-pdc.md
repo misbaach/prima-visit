@@ -4,7 +4,7 @@
 |---|---|
 | Tanggal | 16 Des 2026 |
 | Diputuskan oleh | Pemilik aplikasi |
-| Status | Disetujui |
+| Status | Disetujui — tugas Hampir habis menjadi follow up otomatis sejak 21 Des 2026: [follow up dari penjualan](2026-12-21-follow-up-dari-penjualan.md) |
 | Berlaku sejak | rilis berikutnya (migrasi 080) |
 | Lanjutan dari | [Follow up otomatis](2026-12-16-follow-up-otomatis-pdc.md) · [Gabung pelanggan ganda](2026-12-16-gabung-pelanggan-pdc.md) · peta fitur PDC no. 5 |
 
