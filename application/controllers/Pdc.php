@@ -3,12 +3,14 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Primaderma Center / PDC (migrasi 068, docs/RANCANGAN-PDC.md) — beranda unit Primaderma Center (Work_unit): toko & tim PDC.
- * Dibuka akun ber-unit PDC (peran PDC & Admin); form toko hanya untuk izin pdc.toko (Admin).
- * Sinkron penjualan POS Jubelio (migrasi 069): status di halaman ini, tombol untuk pemegang izin pdc.sync.
+ * Primaderma Center / PDC (migrasi 068, docs/RANCANGAN-PDC.md) — beranda unit Primaderma Center (Work_unit).
+ * Sejak 22 Des 2026 (docs/keputusan/2026-12-22-beranda-pdc.md) beranda = ringkasan modul lain menurut izin akun (Pdc_home_model):
+ * angka utama, "Perlu tindakan hari ini", grafik omzet toko per bulan, dan kartu ringkas. Status & tombol sinkron Jubelio ada di
+ * Pengaturan → Sinkronisasi (tombol untuk izin pdc.sync, POST di sini).
+ * Informasi toko & tim pindah ke Pengaturan → Toko & Tim (Pdc_template::toko); simpan toko tetap di sini (izin pdc.toko, Admin).
  *
  * @property Pdc_model          $pdc_model
- * @property Master_model       $master_model
+ * @property Pdc_home_model     $pdc_home_model
  * @property Jubelio_sync_model $jubelio_sync_model
  */
 class Pdc extends MY_Controller {
@@ -33,11 +35,12 @@ class Pdc extends MY_Controller {
 	public function index()
 	{
 		if ( ! in_array(Work_unit::PDC, $this->units(), TRUE)) $this->require_perm(self::PERM);
-		$this->load->model('master_model');
-		$manage = $this->can(self::PERM);
-		$form   = $manage ? array('cities' => $this->master_model->cities(), 'retailers' => $this->master_model->retailers(TRUE)) : array();
-		$this->render('pdc/index', $this->pdc_model->overview() + $form
-			+ array('can_manage' => $manage, 'can_sync' => $this->can(self::SYNC_PERM)), self::PAGE);
+		$this->load->model('pdc_home_model');
+		$this->load->helper('chart');
+		$can = array();
+		foreach (Pdc_home_model::PERMS as $perm) $can[$perm] = $this->can($perm);
+		$data = $this->pdc_home_model->build($can, $this->user['id']) + array('can' => $can, 'store' => $this->pdc_model->store());
+		$this->render('pdc/index', $data, self::PAGE);
 	}
 
 	public function simpan_toko()
