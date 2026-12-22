@@ -456,8 +456,8 @@ Keputusan 7 Des 2026 (migrasi 066): daftar toko dari pabrik adalah rekap **semua
 
 Keputusan 11 Des 2026 (migrasi 068, rancangan lengkap [RANCANGAN-PDC.md](RANCANGAN-PDC.md)): aplikasi Prima 360 dihentikan dan digabung ke Prima Field sebagai unit **Primaderma Center** — satu toko dengan tim sendiri. Tahap 1 (fondasi) memisahkan unit; customer, penjualan Jubelio, follow up, dan LineVu PDC menyusul di tahap berikutnya.
 
-- **Toko PDC** (`stores.unit = 'pdc'`, toko lain `'lapangan'`): hanya satu, dibuat & diubah Admin di beranda unit **Primaderma Center** (`/pdc`, izin `pdc.toko`); nama disimpan HURUF BESAR, langsung aktif. Toko PDC **tidak tampil** di daftar toko lapangan mana pun (Data Master Toko, Penugasan BA, toko hari ini, Stok, Kunjungan TL, laporan) dan tidak bisa diubah, dihapus, ditugasi BA lapangan, atau dikunjungi TL lewat jalur lapangan. Hitung ulang status toko (penugasan BA) dan sinkron toko pabrik tidak menyentuhnya.
-- **Peran terpisah** `ba_pdc`, `supervisor_pdc`, `admin_pdc` (BA PDC, Supervisor PDC, Admin PDC): dipegang orang yang berbeda dari tim lapangan; akun dibuat manual di Pengguna & Role (tidak terdaftar di sistem pabrik). Beranda mereka = `/pdc` (toko & tim Primaderma Center, tanpa form toko; `/dashboard` mengarah ke sana); tanpa izin lapangan (LogBook, stok, tester, surat permohonan, target, Kunjungan TL, jadwal/absensi pabrik) dan tanpa memilih toko hari ini.
+- **Toko PDC** (`stores.unit = 'pdc'`, toko lain `'lapangan'`): hanya satu, dibuat & diubah Admin di **Pengaturan → Toko & Tim** (`/pdc/pengaturan/toko`, izin `pdc.toko`; sebelum 22 Des 2026 di Beranda `/pdc`); nama disimpan HURUF BESAR, langsung aktif. Toko PDC **tidak tampil** di daftar toko lapangan mana pun (Data Master Toko, Penugasan BA, toko hari ini, Stok, Kunjungan TL, laporan) dan tidak bisa diubah, dihapus, ditugasi BA lapangan, atau dikunjungi TL lewat jalur lapangan. Hitung ulang status toko (penugasan BA) dan sinkron toko pabrik tidak menyentuhnya.
+- **Peran terpisah** `ba_pdc`, `supervisor_pdc`, `admin_pdc` (BA PDC, Supervisor PDC, Admin PDC): dipegang orang yang berbeda dari tim lapangan; akun dibuat manual di Pengguna & Role (tidak terdaftar di sistem pabrik). Beranda mereka = `/pdc` (ringkasan Primaderma Center; `/dashboard` mengarah ke sana); tanpa izin lapangan (LogBook, stok, tester, surat permohonan, target, Kunjungan TL, jadwal/absensi pabrik) dan tanpa memilih toko hari ini.
 - **Fail-closed:** `Region_scope::city_ids()` mengembalikan wilayah kosong untuk peran PDC, jadi walau akun PDC diberi izin lapangan atau `wilayah.nasional`, data lapangan tetap tidak terlihat.
 - **Siapa melihat apa:** TL dan Manager Retail **tidak** melihat data PDC; hanya **Admin** yang melihat kedua unit.
 - **Sinkron karyawan pabrik** melewati akun PDC (dilaporkan "akun Primaderma Center tidak diubah") dan tidak menonaktifkannya walau emailnya tidak ada di data pabrik.
@@ -471,10 +471,17 @@ Keputusan 11 Des 2026 (migrasi 068, rancangan lengkap [RANCANGAN-PDC.md](RANCANG
 - **Customer** (aturan C1–C6): nomor dinormalisasi ke 08…, nomor tersamar/tidak valid bukan customer, 1 nomor = 1 customer,
   customer lama hanya dilengkapi kolom kosong, nama HURUF BESAR. Kode customer baru **SDA-PDC-000001** dst. (tetap, tidak dari
   kode kota); customer retail yang belanja di PDC tetap memakai kode retailnya.
-- **Beranda Primaderma Center** (`/pdc`, semua akun unit PDC; tata letak 17 Des 2026, [lembar keputusan](keputusan/2026-12-17-revisi-ui-beranda-pdc.md)):
-  kartu *Penjualan POS dari Jubelio* di atas — bilah sinkron terakhir dalam satu kalimat (mint berhasil, merah gagal), 4 angka
-  (order POS tersimpan, customer dari Jubelio, transaksi terakhir, data tersedia sejak), *Cara kerja sinkronisasi* dilipat;
-  di bawahnya *Informasi toko* (form toko Admin dilipat di *Ubah data toko*) dan *Tim (N akun)* berdampingan. Kartu **merah** bila sinkron sukses terakhir > 3 jam lalu atau 3 kali
+- **Beranda Primaderma Center** (`/pdc`, semua akun unit PDC; sejak 22 Des 2026 ringkasan modul lain —
+  [lembar keputusan](keputusan/2026-12-22-beranda-pdc.md), `models/Pdc_home_model.php`; tata letak dari contoh tampilan): judul
+  nama toko · *Primaderma Center* · tanggal; **Perlu tindakan hari ini** (follow up jatuh tempo, tiap bagian Tugas Hari Ini,
+  pembeli tanpa nomor, tester; baris 0 disembunyikan, semua 0 → *Semua beres hari ini*) + tombol *Mulai follow up*; deret angka
+  (omzet hari ini, omzet bulan ini vs 1 s.d. tanggal yang sama bulan lalu, transaksi bulan ini `pdc.sales` — tanpa izin itu
+  follow up jatuh tempo — dan cek kulit bulan ini `pdc.linevu`); grafik **Omzet toko per bulan** (`pdc.sales`; 6 bulan, bulan
+  berjalan berwarna aksen, Omzet | Transaksi tanpa JavaScript — `views/pdc/_omzet_bulanan.php`, `Pdc_sales_model::monthly`) di
+  samping **Pelanggan** per segmen (bilah berwarna); **Produk terlaris bulan ini** di samping **Aktivitas lain** (follow up 30
+  hari, live selling — tim untuk `pdc.live_verify`, selain itu milik sendiri). *Informasi toko* & *Tim* ada di
+  Pengaturan → **Toko & Tim**; bila toko PDC belum dibuat Beranda menampilkan peringatan. Sinkron Jubelio hanya di Pengaturan →
+  Sinkronisasi; kartunya **merah** bila sinkron sukses terakhir > 3 jam lalu atau 3 kali
   gagal berturut-turut; Admin & Admin PDC mendapat notifikasi sekali per masalah dan saat pulih. Galat sesaat Jubelio (HTTP
   502/503/504/429, tidak bisa dihubungi) dicoba ulang sekali ([OPERASIONAL.md §5](OPERASIONAL.md)).
 - **Pemisahan** (migrasi 070 & 071, 12 Des 2026 — *satu identitas, aktivitas terpisah*): identitas customer & Analisis Kulit
@@ -539,8 +546,9 @@ di unit Primaderma Center (`controllers/Pdc_tugas.php`, `Pdc_follow_up.php`, `Pd
   *Pengaturan* menggantikan *Template WA*; `views/pdc/pengaturan.php`): tab **Template WA** (`/pdc/pengaturan`), **Aturan**
   (`/pdc/pengaturan/aturan` — aturan N hari setelah belanja + kartu pengingat restock per barang), **Produk**
   (`/pdc/pengaturan/produk` — barang Jubelio: cara pakai, lama pakai, produk Master) dan **Sinkronisasi**
-  (`/pdc/pengaturan/sinkronisasi` — kartu sinkron Jubelio `views/pdc/_jubelio_sync.php` yang sama dengan Beranda + jumlah penjual
-  Jubelio yang sudah ditautkan, tombol *Atur penjual*). URL lama `/pdc/template` & `/pdc/template/lama-pakai` tetap terbuka; aksi
+  (`/pdc/pengaturan/sinkronisasi` — kartu sinkron Jubelio `views/pdc/_jubelio_sync.php`, tidak lagi di Beranda sejak 22 Des 2026,
+  + jumlah penjual Jubelio yang sudah ditautkan, tombol *Atur penjual*) serta **Toko & Tim** (`/pdc/pengaturan/toko`, 22 Des 2026 —
+  informasi toko PDC, form hanya Admin `pdc.toko`, + daftar akun PDC). URL lama `/pdc/template` & `/pdc/template/lama-pakai` tetap terbuka; aksi
   simpan tetap di `/pdc/template/...`.
 - **Ajakan cek kulit ulang** (migrasi 091, tahap 2 Pengaturan; `Pdc_task_model` jenis `cek_kulit`, `SKIN_SQL`): saran di Tugas
   Hari Ini untuk pelanggan yang cek kulit LineVu terakhirnya di toko PDC N hari lalu (`app_settings` `pdc_cek_kulit_hari`, bawaan

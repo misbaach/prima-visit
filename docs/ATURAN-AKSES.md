@@ -56,7 +56,8 @@ bila dibuka lewat alamat langsung.
 
 | Fitur / data | BA PDC | Supervisor PDC | Admin PDC | Admin |
 |---|---|---|---|---|
-| Beranda Primaderma Center (toko & tim PDC, kartu Jubelio) | Lihat | Lihat | Lihat | Lihat (unit Primaderma Center) |
+| Beranda Primaderma Center (ringkasan modul menurut izin masing-masing; grafik omzet per bulan izin `pdc.sales`, 22 Des 2026) | Lihat | Lihat | Lihat | Lihat (unit Primaderma Center) |
+| Pengaturan → **Toko & Tim** (`/pdc/pengaturan/toko`: informasi toko PDC + daftar akun PDC; izin `pdc.settings`, form toko izin `pdc.toko`) | — | — | Lihat | Ubah |
 | Sinkron Jubelio sekarang | — | — | Ubah | Ubah |
 | **Penjualan** (`/pdc/penjualan`: omzet, transaksi, customer, barang terlaris, daftar transaksi POS) | — | Lihat | Lihat | Lihat |
 | Ekspor Excel penjualan PDC (tercatat di Log Ekspor) | — | — | Ya | Ya |

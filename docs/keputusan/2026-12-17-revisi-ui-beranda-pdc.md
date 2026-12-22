@@ -4,7 +4,7 @@
 |---|---|
 | Tanggal | 17 Des 2026 |
 | Diputuskan oleh | Pemilik aplikasi (contoh tampilan .png, modul pertama dari seri revisi UI) |
-| Status | Disetujui |
+| Status | Disetujui — isi Beranda diganti ringkasan modul pada 22 Des 2026 ([lembar keputusan](2026-12-22-beranda-pdc.md)); kartu sinkron lengkap kini di Pengaturan → Sinkronisasi, toko & tim di Pengaturan → Toko & Tim |
 | Berlaku sejak | rilis berikutnya (tanpa migrasi) |
 | Mengubah | tampilan `/pdc` (Admin) dan Dashboard akun PDC — isi & izin tidak berubah |
 

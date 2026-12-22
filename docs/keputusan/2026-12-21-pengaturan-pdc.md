@@ -32,6 +32,9 @@ cara pakai produk, ajakan cek kulit ulang, dan saran produk dari hasil cek kulit
 >    dan (tahap 2) ajakan cek kulit 60 hari setelah cek kulit terakhir. (Tahap 3) *Saran produk dari hasil cek kulit*.
 > 3. **Produk** — barang kasir Jubelio: **cara pakai** (baru, variabel `{cara_pakai}`), lama pakai (restock) & tautan Master Produk.
 > 4. **Sinkronisasi** — status & tombol sinkron Jubelio (kartu yang sama dengan Beranda PDC) + tautan penjual Jubelio ke akun BA.
+>
+> Tambahan 22 Des 2026: tab kelima **Toko & Tim** (pindahan dari Beranda PDC); kartu sinkron Jubelio tidak lagi di Beranda,
+> hanya di tab Sinkronisasi — [lembar keputusan Beranda PDC](2026-12-22-beranda-pdc.md).
 
 Rincian tahap 1:
 - Aturan bawaan *Tanya hasil pemakaian* diubah dari 14 menjadi **7 hari setelah belanja** (migrasi 090, hanya bila Admin belum
