@@ -56,7 +56,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- akses & menu
   const ba = await login('ba.pdc@primaderma.id');
   const spv = await login('spv.pdc@primaderma.id');
-  const tabs = ['/pdc/pengaturan', '/pdc/pengaturan/aturan', '/pdc/pengaturan/produk', '/pdc/pengaturan/sinkronisasi'];
+  const tabs = ['/pdc/pengaturan', '/pdc/pengaturan/aturan', '/pdc/pengaturan/produk', '/pdc/pengaturan/sinkronisasi', '/pdc/pengaturan/toko'];
   let denied = true;
   for (const url of tabs) denied = denied && await status(ba, url) === 403 && await status(spv, url) === 403;
   ok(denied && await ba.locator('nav a[href$="/pdc/pengaturan"]').count() === 0, 'BA & Supervisor PDC: menu & keempat tab Pengaturan ditolak (pdc.settings)');
@@ -65,7 +65,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await apdc.locator('nav a[href$="/pdc/pengaturan"]').count() > 0 && await apdc.locator('nav a[href$="/pdc/template"]').count() === 0,
     'Admin PDC: menu "Pengaturan" menggantikan "Template WA"');
   await apdc.goto(B + '/pdc/pengaturan');
-  ok((await apdc.$$eval('[data-settings-tab]', a => a.map(x => x.textContent.trim()))).join('|') === 'Template WA|Aturan|Produk|Sinkronisasi'
+  ok((await apdc.$$eval('[data-settings-tab]', a => a.map(x => x.textContent.trim()))).join('|') === 'Template WA|Aturan|Produk|Sinkronisasi|Toko & Tim'
     && await apdc.getAttribute('[data-settings-tab="template"]', 'aria-current') === 'page' && await apdc.locator('[data-template]').count() > 0
     && /\{cara_pakai\}/.test(await text(apdc, 'main')),
     'Pengaturan: 4 tab berurutan, Template WA aktif, daftar template & variabel {cara_pakai}');
@@ -96,6 +96,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- {cara_pakai} di follow up otomatis
   const TPAKAI = sql("SELECT id FROM pdc_wa_templates WHERE jenis = 'pemakaian'");
   sql(`UPDATE pdc_wa_templates SET isi = 'Halo Kak {nama}, cara pakai: {cara_pakai}' WHERE id = ${TPAKAI}`);
+  // Beranda PDC (dibuka saat login) sudah membuat follow up otomatis dengan template lama — hapus supaya dibuat ulang
+  sql("DELETE FROM pdc_followups WHERE sumber = 'aturan' AND status = 'direncanakan'");
   await env.api(apdc, 'pdc/template/simpan_lama_pakai', { kode_barang: 'TNR-09', hari: '', cara_pakai: 'Usap dengan kapas pagi & malam.' });
   const oA = order(A, 2, [['SRM-09', 'SERUM PENGATURAN UJI'], ['TNR-09', 'TONER PENGATURAN UJI']]);
   await ba.goto(B + '/pdc/follow-up');
@@ -116,7 +118,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     && /1 dari 2 penjual/.test(await text(apdc, '[data-sellers-count]')) && /\/pdc\/penjual$/.test(await apdc.getAttribute('[data-sellers-open]', 'href')),
     'Tab Sinkronisasi: kartu sinkron Jubelio + tombol Sinkron sekarang, penjual 1 dari 2 tertaut → Atur penjual');
   await apdc.goto(B + '/pdc');
-  ok(await apdc.locator('[data-pdc-jubelio]').count() === 1, 'Beranda PDC tetap menampilkan kartu sinkron Jubelio');
+  ok(await apdc.locator('[data-pdc-jubelio]').count() === 0, 'Beranda PDC tanpa kartu sinkron Jubelio (hanya di tab Sinkronisasi)');
   ok(await status(apdc, '/pdc/template') === 200 && await status(apdc, '/pdc/template/lama-pakai') === 200, 'URL lama Template WA & Barang Jubelio tetap terbuka');
 
   // ---------------------------------------------------------------- HP: aksesibilitas & tanpa geser horizontal
