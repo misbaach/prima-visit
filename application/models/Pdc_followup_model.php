@@ -2,6 +2,8 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+require_once APPPATH.'libraries/Wa_message.php';
+
 /**
  * Follow up WhatsApp Primaderma Center (migrasi 075): satu daftar bersama tim PDC (keputusan 15 Des 2026), setiap status
  * dicatat di pdc_followup_log (siapa & kapan). Status: direncanakan → terkirim → dibalas → membeli | batal.
@@ -59,9 +61,20 @@ class Pdc_followup_model extends MY_Model {
 			$now = date('Y-m-d H:i:s');
 			$set = array('status' => $status, 'diubah_pada' => $now)
 				+ ($status === 'terkirim' ? array('terkirim_oleh' => (int) $user_id, 'terkirim_pada' => $now) : array());
+			$signed = $status === 'terkirim' ? $this->_signed_sql($user_id) : NULL;   // dihitung sebelum menyusun UPDATE
+			if ($signed) $this->db->set('pesan', $signed, FALSE);
 			$this->db->where('id', (int) $id)->update('pdc_followups', $set);
 			$this->_log($id, $status, $user_id, $now);
 		}, 'Gagal mengubah status follow up.');
+	}
+
+	/** Ditandai terkirim: {nama_ba} di pesan dikunci menjadi nama panggilan akun pengirim (migrasi 093) */
+	protected function _signed_sql($user_id)
+	{
+		$user = $this->db->select('nama_lengkap')->get_where('users', array('id' => (int) $user_id))->row('nama_lengkap');
+		$name = Wa_message::panggilan((string) $user);
+		if ($name === '') return NULL;
+		return 'REPLACE(pesan, '.$this->db->escape('{'.Wa_message::SENDER.'}').', '.$this->db->escape($name).')';
 	}
 
 	/** $user_id NULL = otomatis (atribusi belanja) */

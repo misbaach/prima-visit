@@ -1,6 +1,7 @@
 /* Follow up WhatsApp Primaderma Center (migrasi 075): tombol status di setiap follow up (views/pdc/_follow_up_item.php) dan
  * modal "Buat follow up" (views/pdc/_follow_up_modal.php). Variabel pesan diisi seperti Wa_message::render — variabel yang
- * kosong dibiarkan {seperti_ini} supaya BA melihatnya. Pesan yang sudah diubah manual tidak ditimpa lagi. */
+ * kosong dibiarkan {seperti_ini} supaya BA melihatnya. Pesan yang sudah diubah manual tidak ditimpa lagi. {nama_ba} sengaja
+ * dibiarkan: diisi nama BA yang login saat pesan ditampilkan & WhatsApp dibuka (migrasi 093). */
 document.addEventListener('DOMContentLoaded', function () {
 	document.addEventListener('click', function (e) {
 		var btn = e.target.closest('[data-fu-status]');
@@ -54,7 +55,6 @@ document.addEventListener('DOMContentLoaded', function () {
 		var t = e.detail.trigger;
 		if (!t) return;
 		vars = JSON.parse(t.dataset.fuVars || '{}');
-		vars.nama_ba = form.dataset.fuBa;
 		picked = false;
 		showSaran(vars.saran);
 		form.querySelector('[data-fu-customer-label]').textContent = t.dataset.fuCustomer || '';

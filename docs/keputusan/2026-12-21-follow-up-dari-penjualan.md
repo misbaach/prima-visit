@@ -4,7 +4,7 @@
 |---|---|
 | Tanggal | 21 Des 2026 |
 | Diputuskan oleh | Pemilik aplikasi |
-| Status | Disetujui — aturan bawaan menjadi 7 hari & pengaturannya pindah ke menu Pengaturan: [Pengaturan PDC](2026-12-21-pengaturan-pdc.md) |
+| Status | Disetujui — aturan bawaan menjadi 7 hari & pengaturannya pindah ke menu Pengaturan: [Pengaturan PDC](2026-12-21-pengaturan-pdc.md); revisi 22 Des 2026: `{nama_ba}` = BA yang login & mengirim (migrasi 093) |
 | Berlaku sejak | rilis berikutnya (migrasi 088 & 089) |
 | Mengubah | [Follow up otomatis bagian 2](2026-12-16-follow-up-otomatis-pdc.md) (cara kerja aturan) · [Pengingat hampir habis](2026-12-16-pengingat-habis-pdc.md) (tugas → follow up) · [Follow up WA bagian 1](2026-12-15-follow-up-wa-pdc.md) (*Sapa pelanggan baru*) |
 
@@ -35,13 +35,20 @@ transaksi POS langsung menjadi follow up "Otomatis dari penjualan" yang tinggal 
 >
 > Follow up ini muncul di **Follow up jatuh tempo** (Tugas Hari Ini & halaman Follow up) dengan keterangan *Dibuat otomatis dari
 > penjualan SO-…*. BA cukup menekan **Buka WhatsApp**, mengirim, lalu menandai terkirim. Follow up menjadi milik akun yang
-> ditautkan ke **penjual** order itu (filter *Milik saya*), dan `{nama_ba}` = nama panggilan penjualnya.
+> ditautkan ke **penjual** order itu (filter *Milik saya*). `{nama_ba}` = nama panggilan **BA yang login dan mengirim** (revisi
+> 22 Des 2026, lihat di bawah).
 
 Rincian aturan:
 - `{produk}` = semua barang di order pemicu ("A, B dan C"; bila terlalu panjang "… dan N produk lain"); untuk Hampir habis =
   barang itu. Template: template aturan (bila masih aktif), lalu template sejenis (*baru* / *habis*), lalu template aktif pertama.
-- `{nama_ba}`: nama akun yang ditautkan ke penjual → nama penjual di Jubelio → "Admin" bila order tanpa penjual. Saat penjual
-  ditautkan ke akun (halaman Penjual Jubelio), follow up otomatis yang masih terbuka dari order penjual itu pindah ke akun tersebut.
+- ~~`{nama_ba}`: nama akun yang ditautkan ke penjual → nama penjual di Jubelio → "Admin"~~ — **diganti 22 Des 2026**: pesan
+  disimpan dengan `{nama_ba}` apa adanya. Saat follow up ditampilkan dan *Buka WhatsApp* ditekan, `{nama_ba}` diisi nama panggilan
+  **akun yang sedang login** (Mawar login → "saya Mawar", walau penjualnya Melati). Saat *Tandai terkirim*, nama pengirim itu
+  dikunci ke pesan sebagai riwayat. Berlaku juga untuk follow up manual (modal tidak lagi mengisi `{nama_ba}`; simpan tetap boleh).
+  Migrasi 093 mengembalikan nama yang sudah terisi di follow up *direncanakan* menjadi `{nama_ba}` bila pesannya masih sama
+  dengan template (pesan yang sudah diubah BA dibiarkan).
+- Saat penjual ditautkan ke akun (halaman Penjual Jubelio), follow up otomatis yang masih terbuka dari order penjual itu pindah
+  ke akun tersebut (*Milik saya*).
 - **Belanja lagi** sebelum follow up otomatis terkirim → follow up lama untuk aturan yang sama (atau barang yang sama untuk Hampir
   habis) dibatalkan dengan jejak *otomatis* dan diganti yang baru. Yang sudah terkirim tidak diubah (atribusi pembelian tetap
   berjalan seperti bagian 2).
@@ -65,8 +72,8 @@ Rincian aturan:
 1. Setelah rilis, buka Tugas Hari Ini sebagai BA PDC → bagian *Tanya hasil pemakaian*, *Sapa pelanggan baru*, *Hampir habis*
    tidak ada lagi; *Follow up jatuh tempo* berisi follow up dengan keterangan *Dibuat otomatis dari penjualan SO-…*, semuanya dari
    belanja sejak 1 Des 2026.
-2. *Buka WhatsApp* pada salah satunya → `api.whatsapp.com` terbuka dengan nama pelanggan, barang, tanggal belanja & nama penjual
-   sudah terisi; kirim, lalu *Tandai terkirim*.
+2. *Buka WhatsApp* pada salah satunya → `api.whatsapp.com` terbuka dengan nama pelanggan, barang, tanggal belanja & **nama BA
+   yang login** sudah terisi; kirim, lalu *Tandai terkirim* (nama itu tersimpan di pesan).
 3. Admin PDC → Penjualan → *Penjual Jubelio* → tautkan penjual ke akun BA → BA itu melihat follow up-nya di *Milik saya*.
 4. Pelanggan belanja lagi sebelum pesan dikirim → setelah sinkron, follow up lamanya *Batal (otomatis)* dan ada yang baru dari
    belanja terakhir.
@@ -79,8 +86,9 @@ Rincian aturan:
 - Data lama yang perlu disesuaikan (migrasi)? **Ya, kecil** — 088 menambah kolom `otomatis_kunci` (unik) & `salesorder_asal` di
   `pdc_followups`, membolehkan `dibuat_oleh` kosong (follow up otomatis tanpa penjual tertaut), dan kolom `mulai` di
   `pdc_followup_rules`. Follow up otomatisnya sendiri dibuat aplikasi setelah migrasi, bukan oleh migrasi. 089 menyimpan batas
-  tanggal 1 Des 2026 dan menghapus follow up otomatis *direncanakan* dari belanja sebelumnya.
+  tanggal 1 Des 2026 dan menghapus follow up otomatis *direncanakan* dari belanja sebelumnya. 093 (tanpa ubah skema)
+  mengembalikan nama di follow up *direncanakan* menjadi `{nama_ba}`.
 - Perlu diumumkan ke: BA PDC · Supervisor PDC · Admin PDC. Setelah rilis, daftar *Follow up jatuh tempo* berisi belanja sejak
   1 Des 2026 (sebagian sudah terlambat) — BA mengirim yang masih relevan dan membatalkan sisanya. Admin PDC sebaiknya menautkan penjual Jubelio
-  ke akun BA agar *Milik saya* & `{nama_ba}` sesuai.
+  ke akun BA agar *Milik saya* sesuai.
 - Baris di [ATURAN-AKSES.md](../ATURAN-AKSES.md) yang diubah: tidak ada (izin tetap `pdc.serve` / `pdc.settings`).

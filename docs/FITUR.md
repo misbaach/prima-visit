@@ -559,9 +559,12 @@ di unit Primaderma Center (`controllers/Pdc_tugas.php`, `Pdc_follow_up.php`, `Pd
 - **Buat follow up** (modal dari Tugas Hari Ini atau tombol *Follow up* di profil pelanggan): template (otomatis sesuai jenis
   tugas; dari profil *Tanya hasil pemakaian*), tanggal rencana (hari ini s.d. setahun), produk (bawaan: barang terakhir dibeli),
   pesan maks. 1.000 karakter yang masih bisa diubah. Variabel `{nama}`, `{produk}`, `{tanggal_belanja}`, `{nama_ba}`
-  (nama panggilan tanpa sapaan), `{cara_pakai}` (migrasi 090; di modal manual dibiarkan untuk diisi BA), `{tanggal_cek}`
+  (nama panggilan tanpa sapaan **BA yang login & mengirim** — migrasi 093: disimpan apa adanya, diisi saat follow up tampil /
+  *Buka WhatsApp*, dikunci saat *Tandai terkirim*; `Wa_message::sign`), `{cara_pakai}` (migrasi 090; di modal manual dibiarkan untuk diisi BA), `{tanggal_cek}`
   (migrasi 091, tanggal cek kulit LineVu terakhir di PDC), `{ringkasan_kulit}` (migrasi 092, hasil cek kulit yang punya saran
-  produk — tombol saran di bawah *Produk*); variabel yang belum terisi ditolak saat simpan. Belum setuju WhatsApp → peringatan saja.
+  produk — tombol saran di bawah *Produk*); variabel yang belum terisi (selain `{nama_ba}`) ditolak saat simpan. Belum setuju WhatsApp → peringatan saja.
+- **Kartu follow up** (revisi 22 Des 2026): tanpa label *Direncanakan* (status lain tetap berlabel); pesan WhatsApp tersembunyi
+  dan dibuka lewat *Lihat pesan* / *Sembunyikan pesan* (`<details>`, tanpa JS) — *Buka WhatsApp* tetap mengirim pesan lengkap.
 - **Status:** direncanakan → terkirim → dibalas → membeli, atau batal selama belum selesai; tiap perubahan dicatat di
   `pdc_followup_log` (akun & waktu). *Buka WhatsApp* = `api.whatsapp.com/send?phone=62…&text=` langsung, tanpa lompatan `wa.me`
   (21 Des 2026; nomor 08…/+62… dinormalkan; tanpa nomor valid tombol tidak tampil). Aplikasi tidak mengirim pesan sendiri.
@@ -599,7 +602,7 @@ di unit Primaderma Center (`controllers/Pdc_tugas.php`, `Pdc_follow_up.php`, `Pd
   berlama pakai, rencana = 7 hari sebelum perkiraan habis, selama perkiraan habis paling lama 30 hari lalu (template jenis
   *habis*). `{produk}` = semua barang di order itu ("A, B dan C"; > 150 karakter → "… dan N produk lain"; Hampir habis: barang
   itu). Pemilik (*Milik saya*) = akun yang ditautkan ke penjual order (`jubelio_salesmen.user_id`; menautkan penjual memindahkan
-  follow up otomatis terbukanya); `{nama_ba}` = nama panggilan penjual (akun → nama di Jubelio → "Admin"). Belanja lagi sebelum
+  follow up otomatis terbukanya); `{nama_ba}` dibiarkan dan diisi nama BA yang login saat mengirim (migrasi 093). Belanja lagi sebelum
   terkirim → follow up otomatis lama untuk aturan / barang yang sama dibatalkan (jejak *otomatis*) dan diganti. Tidak dibuat bila
   *jangan dihubungi*, nomor bukan nomor WhatsApp Indonesia, tugas yang sama sudah di-follow up / dilewati sebelumnya, atau tidak
   ada template aktif. `otomatis_kunci` unik (`<sumber>:<aturan/lama pakai>:<order asal>`) → sinkron ulang & halaman yang dibuka

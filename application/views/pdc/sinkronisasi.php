@@ -18,7 +18,7 @@
 		<div class="min-w-0">
 			<h3 class="flex items-center gap-2 text-base font-semibold text-ink-900"><?= icon('users', 'h-5 w-5 text-ink-500') ?> Penjual Jubelio</h3>
 			<p class="max-w-3xl text-sm text-ink-600">Tautkan penjual/kasir Jubelio ke akun BA agar follow up otomatis masuk ke
-				<b class="font-medium text-ink-800">Milik saya</b> dan <code class="font-mono text-ink-800">{nama_ba}</code> berisi nama BA itu.
+				<b class="font-medium text-ink-800">Milik saya</b> BA itu.
 				<span class="font-medium tabular text-ink-800" data-sellers-count><?= angka($sellers['tertaut']) ?> dari <?= angka($sellers['semua']) ?> penjual</span>
 				sudah ditautkan.</p>
 		</div>
