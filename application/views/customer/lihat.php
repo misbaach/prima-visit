@@ -4,7 +4,7 @@
  * Variabel: $c (Customer_model::find; + nomor_lain bagi pdc.serve), $tab, $tabs (tab yang boleh dibuka), $can_pdc (pdc.serve: kartu &
  *           tab PDC, tombol Follow up), $can_merge (pdc.merge), $can_analysis & $skin_base (analisis-kulit | pdc/analisis-kulit),
  *           $can_linevu, $can_logbook, $edit (Admin — izin customer.edit: data modal "Ubah data", NULL bila tidak berhak).
- *           PDC: $sum (Pdc_customer_model::summary), $contact, $items, $fu_templates & $fu_ba (modal follow up), $kulit
+ *           PDC: $sum (Pdc_customer_model::summary), $contact, $items, $fu_templates (modal follow up), $fu_ba (pengisi {nama_ba}), $kulit
  *           (Pdc_skin_suggestion_model::for_customer — cek kulit terakhir di PDC + saran produk, migrasi 092; NULL = belum pernah).
  *           Isi tab: customer/_ringkasan, _tab_riwayat, _tab_followup, _tab_analisis.
  * Tim lapangan (tanpa pdc.serve) tidak melihat catatan, status kontak, maupun follow up PDC (ATURAN-AKSES §3).

@@ -40,8 +40,9 @@ class Pdc_follow_up extends MY_Controller {
 		$m->attribute();
 		$total  = $m->search_count($f);
 		$paging = $this->paginate($total, Pdc_followup_model::PER_PAGE);
+		$rows   = $m->search($f + array('offset' => $paging['offset']));
 		$this->render('pdc/follow_up', array('f' => $f, 'total' => $total, 'counts' => $m->tab_counts($mine), 'recap' => $m->recap(),
-			'rows' => $m->search($f + array('offset' => $paging['offset']))) + $paging,
+			'rows' => $rows, 'fu_ba' => Wa_message::panggilan($this->user['nama_lengkap'])) + $paging,
 			array('title' => 'Follow up WhatsApp', 'active' => 'pdc_follow_up'));
 	}
 

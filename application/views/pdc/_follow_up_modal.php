@@ -1,13 +1,14 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Modal "Buat follow up" (migrasi 075), dibuka tombol followup_button() (helpers/pdc_helper.php). Skrip: assets/js/pdc-follow-up.js
- * memilih template sesuai jenis tugas dan mengisi variabel pesan. Variabel: $fu_templates (template aktif), $fu_ba (nama panggilan akun).
+ * memilih template sesuai jenis tugas dan mengisi variabel pesan. Variabel: $fu_templates (template aktif). {nama_ba} tidak diisi di
+ * sini — diisi nama BA yang login saat WhatsApp dibuka (migrasi 093).
  * Saran produk dari hasil cek kulit (migrasi 092) tampil sebagai tombol di bawah Produk bila tombol pembukanya membawa saran.
  */
 ?>
 <div id="followup-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-0 sm:items-center sm:p-4" data-modal role="dialog" aria-modal="true" aria-labelledby="followup-title">
 	<form class="flex max-h-full w-full max-w-xl flex-col rounded-t-lg bg-white shadow-xl sm:rounded-lg" action="<?= site_url('pdc/follow-up/simpan') ?>" data-ajax-form novalidate
-		data-fu-form data-fu-ba="<?= html_escape($fu_ba) ?>">
+		data-fu-form>
 		<div class="flex items-center justify-between border-b border-line-200 px-5 py-4">
 			<div class="min-w-0">
 				<h3 id="followup-title" class="text-base font-semibold text-ink-900">Buat follow up</h3>
@@ -45,7 +46,7 @@
 				<label for="fu-pesan" class="<?= UI_LABEL ?>">Pesan WhatsApp <span class="text-red-600">*</span></label>
 				<textarea id="fu-pesan" name="pesan" rows="5" maxlength="<?= Wa_message::MAX_LENGTH ?>" required class="<?= UI_INPUT ?>" data-fu-pesan></textarea>
 				<p class="<?= UI_HELP ?>">Boleh diubah. Variabel: <?= implode(', ', array_map(function ($v) { return '{'.$v.'}'; }, array_keys(Wa_message::VARIABLES))) ?>
-					— yang masih tersisa harus diisi atau dihapus.</p>
+					— yang masih tersisa harus diisi atau dihapus, kecuali {nama_ba} yang otomatis menjadi nama BA yang mengirim.</p>
 			</div>
 		</div>
 		<div class="flex justify-end gap-2 border-t border-line-200 px-5 py-4">

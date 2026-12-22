@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Follow up WhatsApp Primaderma Center (Pdc_follow_up, migrasi 075). Variabel: $f (tab, saya), $counts (per tab), $rows,
- * $total, $page_no, $pages, $per_page, $recap (Pdc_followup_model::recap — 30 hari, migrasi 076). Follow up dibuat dari profil
+ * $total, $page_no, $pages, $per_page, $recap (Pdc_followup_model::recap — 30 hari, migrasi 076), $fu_ba (pengisi {nama_ba}, 093). Follow up dibuat dari profil
  * pelanggan atau Tugas Hari Ini.
  */
 $link = function (array $over) use ($f) {

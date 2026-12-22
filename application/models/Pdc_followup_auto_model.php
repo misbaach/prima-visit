@@ -14,8 +14,9 @@ require_once APPPATH.'libraries/Wa_message.php';
  * Hanya belanja sejak app_settings 'pdc_followup_mulai' (migrasi 089: 1 Des 2026) — order lebih lama tidak dibuatkan.
  * Belanja baru membatalkan follow up otomatis lama yang belum terkirim (aturan yang sama / barang yang sama; jejak "otomatis").
  * Tidak dibuat bila: jangan dihubungi, nomor bukan nomor WhatsApp Indonesia, tugas yang sama sudah di-follow up atau dilewati
- * manual, atau tidak ada template aktif. Pemilik (Milik saya) = akun yang ditautkan ke penjual order; {nama_ba} = nama panggilan
- * penjual (akun, lalu nama di Jubelio, lalu "Admin"). Dijalankan setelah sinkron Jubelio & saat Tugas Hari Ini / Follow up dibuka;
+ * manual, atau tidak ada template aktif. Pemilik (Milik saya) = akun yang ditautkan ke penjual order; {nama_ba} dibiarkan di
+ * pesan dan diisi nama BA yang login saat mengirim (migrasi 093). Dijalankan setelah sinkron Jubelio & saat Tugas Hari Ini /
+ * Follow up dibuka;
  * otomatis_kunci unik menjaga agar tidak ganda bila berjalan bersamaan.
  *
  * @property Pdc_skin_suggestion_model $pdc_skin_suggestion_model
@@ -25,7 +26,6 @@ class Pdc_followup_auto_model extends MY_Model {
 	const NEW_DAYS  = 7;
 	const DUE_DAYS  = 7;
 	const DUE_BACK  = 30;
-	const NO_SELLER = 'Admin';
 	/** app_settings: belanja paling awal yang dibuatkan follow up otomatis (migrasi 089: 2026-12-01; kosong = semua) */
 	const SINCE_KEY = 'pdc_followup_mulai';
 	const PRODUCT_MAX = 150;
@@ -52,14 +52,14 @@ class Pdc_followup_auto_model extends MY_Model {
 		return $made;
 	}
 
-	/** Follow up otomatis yang belum ada dari belanja sejak $since, untuk pelanggan yang boleh dihubungi (penjual & akunnya ikut) */
+	/** Follow up otomatis yang belum ada dari belanja sejak $since, untuk pelanggan yang boleh dihubungi (akun penjual = pemilik) */
 	protected function _candidates($since)
 	{
-		$sql = 'SELECT a.*, c.nama_customer, c.no_hp, s.user_id pemilik, COALESCE(u.nama_lengkap, s.nama) penjual
+		$sql = 'SELECT a.*, c.nama_customer, c.no_hp, s.user_id pemilik
 			FROM ('.$this->_rules_sql().' UNION ALL '.self::_new_sql().' UNION ALL '.self::_due_sql().') a
 			JOIN customers c ON c.id = a.customer_id LEFT JOIN pdc_customer_contact k ON k.customer_id = c.id
 			LEFT JOIN jubelio_orders o ON o.salesorder_id = a.asal LEFT JOIN jubelio_salesmen s ON s.salesmen_id = o.salesmen_id
-			LEFT JOIN users u ON u.id = s.user_id LEFT JOIN pdc_followups f ON f.otomatis_kunci = a.otomatis_kunci
+			LEFT JOIN pdc_followups f ON f.otomatis_kunci = a.otomatis_kunci
 			WHERE f.id IS NULL AND k.jangan_hubungi_pada IS NULL AND a.beli >= ?
 			AND NOT EXISTS (SELECT 1 FROM pdc_followups m WHERE m.customer_id = a.customer_id AND m.sumber = a.sumber
 				AND IFNULL(m.aturan_id, 0) = a.aturan_id AND m.kunci = a.kunci)
@@ -135,9 +135,8 @@ class Pdc_followup_auto_model extends MY_Model {
 	{
 		$now  = date('Y-m-d H:i:s');
 		$vars = array('nama' => Wa_message::panggilan($c['nama_customer']), 'produk' => $c['produk'],
-			'tanggal_belanja' => self::_day($c['beli']),
-			'nama_ba' => Wa_message::panggilan((string) $c['penjual']) ?: self::NO_SELLER, 'cara_pakai' => $c['cara_pakai'],
-			'tanggal_cek' => self::_day($c['kulit']['tanggal']), 'ringkasan_kulit' => $c['kulit']['ringkasan']);
+			'tanggal_belanja' => self::_day($c['beli']), 'cara_pakai' => $c['cara_pakai'],
+			'tanggal_cek' => self::_day($c['kulit']['tanggal']), 'ringkasan_kulit' => $c['kulit']['ringkasan']);   // {nama_ba}: dikirim
 		return array('customer_id' => (int) $c['customer_id'], 'sumber' => $c['sumber'], 'aturan_id' => (int) $c['aturan_id'] ?: NULL,
 			'kunci' => $c['kunci'], 'otomatis_kunci' => $c['otomatis_kunci'], 'salesorder_asal' => (int) $c['asal'],
 			'template_id' => (int) $tpl['id'], 'produk' => $c['produk'], 'tanggal_rencana' => $c['rencana'],
