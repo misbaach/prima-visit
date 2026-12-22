@@ -62,7 +62,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ba.waitForSelector('#followup-modal:not(.hidden)');
   const pesan = await ba.inputValue('[data-fu-pesan]');
   const tgl = sql(`SELECT DATE_FORMAT('${env.today(-60)}', '%Y')`);
-  ok(await ba.inputValue('[data-fu-template]') === TCEK && pesan.includes('cek kulit terakhir Kakak pada ') && pesan.includes(tgl) && !/\{/.test(pesan),
+  ok(await ba.inputValue('[data-fu-template]') === TCEK && pesan.includes('cek kulit terakhir Kakak pada ') && pesan.includes(tgl) && !/\{(?!nama_ba\})/.test(pesan),
     'Follow up: template Ajakan cek kulit ulang terpilih, {tanggal_cek} terisi tanggal cek terakhir — ' + pesan);
   await clickReload(ba, '[data-fu-form] button[type=submit]');
   ok(sql(`SELECT CONCAT(sumber, '|', kunci, '|', template_id) FROM pdc_followups WHERE customer_id = ${A}`) === `cek_kulit|${env.today(-60)}|${TCEK}`

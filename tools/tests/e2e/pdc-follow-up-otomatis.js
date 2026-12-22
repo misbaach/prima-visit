@@ -20,6 +20,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     return p;
   }
   const text = async (p, sel) => (await p.locator(sel).first().innerText()).replace(/\s+/g, ' ').trim();
+  const raw = async (p, sel) => (await p.locator(sel).first().textContent()).replace(/\s+/g, ' ').trim();   // juga isi yang tersembunyi
   const clickReload = async (p, sel) => Promise.all([p.waitForNavigation(), p.click(sel)]);
   const fu = where => sql(`SELECT id FROM pdc_followups WHERE ${where} ORDER BY id DESC LIMIT 1`);
 
@@ -88,12 +89,15 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     && sql(`SELECT CONCAT(status, '|', IFNULL(oleh, 'otomatis')) FROM pdc_followup_log WHERE followup_id = ${fG}`) === 'direncanakan|otomatis',
     'G: dari belanja terakhir (bukan 40 hari lalu), rencana = belanja + 14 hari, template aturan, tanpa pemilik, jejak otomatis');
   const pesanG = sql(`SELECT pesan FROM pdc_followups WHERE id = ${fG}`);
-  ok(/saya Admin dari Primaderma Center/.test(pesanG) && /hasil pemakaian SUNSCREEN UJI yang dibeli/.test(pesanG) && !/\{/.test(pesanG),
-    'Pesan terisi: {produk} dari order itu, {nama_ba} = "Admin" bila order tanpa penjual — ' + pesanG);
+  ok(/saya \{nama_ba\} dari Primaderma Center/.test(pesanG) && /hasil pemakaian SUNSCREEN UJI yang dibeli/.test(pesanG)
+    && !/\{(?!nama_ba\})/.test(pesanG), 'Pesan terisi: {produk} dari order itu; {nama_ba} dibiarkan (diisi BA yang mengirim) — ' + pesanG);
   ok(sql(`SELECT CONCAT(IFNULL(dibuat_oleh, '-'), '|', tanggal_rencana) FROM pdc_followups WHERE id = ${auto(H)}`) === `${baId}|${env.today(4)}`
-    && /saya Uji dari/.test(sql(`SELECT pesan FROM pdc_followups WHERE id = ${auto(H)}`))
-    && /saya Sari dari/.test(sql(`SELECT pesan FROM pdc_followups WHERE id = ${auto(J)}`)) && sql(`SELECT IFNULL(dibuat_oleh, '-') FROM pdc_followups WHERE id = ${auto(J)}`) === '-',
-    'Penjual tertaut → pemilik akun itu & {nama_ba} = namanya; belum tertaut → {nama_ba} = nama penjual Jubelio, tanpa pemilik');
+    && /saya \{nama_ba\} dari/.test(sql(`SELECT pesan FROM pdc_followups WHERE id = ${auto(H)}`))
+    && /saya \{nama_ba\} dari/.test(sql(`SELECT pesan FROM pdc_followups WHERE id = ${auto(J)}`)) && sql(`SELECT IFNULL(dibuat_oleh, '-') FROM pdc_followups WHERE id = ${auto(J)}`) === '-',
+    'Penjual tertaut → pemilik akun itu; belum tertaut → tanpa pemilik; nama penjual tidak masuk ke pesan');
+  ok(/saya Uji dari/.test(await raw(ba, `[data-fu-item="${fG}"] [data-fu-message]`))
+    && /saya%20Uji%20dari/.test(await ba.getAttribute(`[data-fu-item="${fG}"] [data-fu-wa]`, 'href')),
+    'Follow up otomatis tampil & dibuka di WhatsApp dengan nama BA yang login (Uji), bukan penjual / "Admin"');
   ok(/Dibuat otomatis dari penjualan SO-82002/.test(await text(ba, `[data-fu-item="${fG}"] [data-fu-made]`))
     && await ba.locator(`[data-fu-item="${fG}"] [data-fu-late]`).count() === 1 && await ba.locator(`[data-fu-item="${fG}"] [data-fu-wa]`).count() === 1,
     'Tugas Hari Ini → Follow up jatuh tempo: "Dibuat otomatis dari penjualan SO-…", terlambat, tombol Buka WhatsApp');

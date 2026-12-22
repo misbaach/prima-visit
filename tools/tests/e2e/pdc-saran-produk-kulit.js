@@ -104,7 +104,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const pesan = await ba.inputValue('[data-fu-pesan]');
   ok(await ba.inputValue('[data-fu-produk]') === 'SERUM UJI PORI, KRIM UJI KILAU'
     && pesan.includes('yang perlu perhatian: pori-pori dan kilau kulit.') && pesan.includes('kami sarankan SERUM UJI PORI, KRIM UJI KILAU')
-    && pesan.includes(env.today(-60).slice(0, 4)) && !/\{/.test(pesan),
+    && pesan.includes(env.today(-60).slice(0, 4)) && !/\{(?!nama_ba\})/.test(pesan),
     'Ketuk saran → {produk} terisi (pertama mengganti, berikutnya menambah); {ringkasan_kulit} & {tanggal_cek} terisi — ' + pesan);
   await clickReload(ba, '[data-fu-form] button[type=submit]');
   ok(sql(`SELECT CONCAT(produk, '|', template_id) FROM pdc_followups WHERE customer_id = ${A}`) === `SERUM UJI PORI, KRIM UJI KILAU|${TSARAN}`,

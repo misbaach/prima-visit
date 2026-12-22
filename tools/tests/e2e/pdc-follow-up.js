@@ -20,6 +20,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   }
   const status = async (p, url) => (await p.request.get(B + url)).status();
   const text = async (p, sel) => (await p.locator(sel).first().innerText()).replace(/\s+/g, ' ').trim();
+  const raw = async (p, sel) => (await p.locator(sel).first().textContent()).replace(/\s+/g, ' ').trim();   // juga isi yang tersembunyi
   const confirm = async (p, sel) => { await p.click(sel); await Promise.all([p.waitForNavigation(), p.click('[data-confirm-accept]')]); };
   // Lewati tanpa memuat ulang (revisi UI 17 Des 2026): baris dilepas dari tabel
   const skip = async (p, sel) => { await p.click(sel); await p.waitForSelector(sel, { state: 'detached' }); };
@@ -87,8 +88,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ba.waitForSelector('#followup-modal:not(.hidden)');
   const msg = await ba.inputValue('[data-fu-pesan]');
   ok(await ba.$eval('[data-fu-template]', s => s.options[s.selectedIndex].text) === 'Kangen belanja'
-    && new RegExp(`^Halo Kak ${first(A)}, `, 'i').test(msg) && /Kalau SERUM UJI sudah hampir habis/.test(msg) && /Salam, Uji\.$/.test(msg),
-    'Modal: template sesuai tugas, {nama} / {produk} (barang terakhir) / {nama_ba} terisi — ' + msg);
+    && new RegExp(`^Halo Kak ${first(A)}, `, 'i').test(msg) && /Kalau SERUM UJI sudah hampir habis/.test(msg) && /Salam, \{nama_ba\}\.$/.test(msg),
+    'Modal: template sesuai tugas, {nama} / {produk} (barang terakhir) terisi; {nama_ba} dibiarkan (diisi saat dikirim) — ' + msg);
   ok(await ba.isVisible('[data-fu-consent-warning]'), 'Modal: peringatan belum setuju WhatsApp');
   await ba.fill('[data-fu-produk]', '');
   ok(/Kalau \{produk\} sudah/.test(await ba.inputValue('[data-fu-pesan]')), 'Produk dikosongkan → {produk} tetap terlihat di pesan');
@@ -134,13 +135,28 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ba.goto(B + '/pdc/follow-up');
   const wa = await ba.getAttribute(`[data-fu-item="${fA}"] [data-fu-wa]`, 'href');
   const hp = '62' + sql(`SELECT no_hp FROM customers WHERE id = ${A}`).slice(1);
-  ok(wa.startsWith(`https://api.whatsapp.com/send?phone=${hp}&text=`)
-    && decodeURIComponent(wa.split('text=')[1]) === sql(`SELECT pesan FROM pdc_followups WHERE id = ${fA}`)
+  const stored = sql(`SELECT pesan FROM pdc_followups WHERE id = ${fA}`);
+  ok(wa.startsWith(`https://api.whatsapp.com/send?phone=${hp}&text=`) && /Salam, \{nama_ba\}\.$/.test(stored)
+    && decodeURIComponent(wa.split('text=')[1]) === stored.replace('{nama_ba}', 'Uji')
+    && /Salam, Uji\.$/.test(await raw(ba, `[data-fu-item="${fA}"] [data-fu-message]`))
     && await ba.getAttribute(`[data-fu-item="${fA}"] [data-fu-wa]`, 'target') === '_blank',
-    'Buka WhatsApp: api.whatsapp.com/send dengan nomor 62… & pesan tersimpan, tab baru');
+    'Buka WhatsApp: api.whatsapp.com/send dengan nomor 62…, pesan tersimpan dengan {nama_ba} = nama BA yang login (Uji), tab baru');
+  const item = `[data-fu-item="${fA}"]`;
+  ok(!(await ba.isVisible(`${item} [data-fu-message]`)) && !/Direncanakan/.test(await ba.locator(item).innerText())
+    && /Lihat pesan/.test(await text(ba, `${item} summary`)), 'Kartu follow up: tanpa label Direncanakan, pesan tersembunyi (Lihat pesan)');
+  await ba.click(`${item} summary`);
+  ok(await ba.isVisible(`${item} [data-fu-message]`) && /Sembunyikan pesan/.test(await text(ba, `${item} summary`)),
+    'Lihat pesan → pesan tampil, tombol menjadi Sembunyikan pesan');
+  await ba.click(`${item} summary`);
+  ok(!(await ba.isVisible(`${item} [data-fu-message]`)), 'Sembunyikan pesan → tersembunyi lagi');
+  await rina.goto(B + '/pdc/follow-up');
+  ok(/Salam, Rina\.$/.test(await raw(rina, `[data-fu-item="${fA}"] [data-fu-message]`))
+    && decodeURIComponent((await rina.getAttribute(`[data-fu-item="${fA}"] [data-fu-wa]`, 'href')).split('text=')[1]).endsWith('Salam, Rina.'),
+    'Akun lain (Rina) membuka follow up yang sama → {nama_ba} berisi namanya sendiri, bukan nama pembuat');
   ok(await ba.locator(`[data-fu-item="${fA}"] [data-fu-no-consent]`).count() === 1, 'Follow up: tanda belum setuju WhatsApp');
   await clickReload(ba, `[data-fu-item="${fA}"] [data-fu-status="terkirim"]`);
   ok(sql(`SELECT status FROM pdc_followups WHERE id = ${fA}`) === 'terkirim' && await ba.locator(`[data-fu-item="${fA}"]`).count() === 0, 'Tandai terkirim → pindah dari Jatuh tempo');
+  ok(/Salam, Uji\.$/.test(sql(`SELECT pesan FROM pdc_followups WHERE id = ${fA}`)), 'Tandai terkirim → {nama_ba} dikunci menjadi nama pengirim (Uji)');
   await ba.goto(B + '/pdc/follow-up?tab=menunggu');
   ok(await ba.locator(`[data-fu-item="${fA}"] [data-fu-status]`).evaluateAll(bs => bs.map(b => b.dataset.fuStatus).join()) === 'dibalas,membeli',
     'Menunggu hasil: tombol Dibalas & Membeli');

@@ -27,6 +27,20 @@ check('Render: variabel terisi diganti, yang kosong & tak dikenal dibiarkan',
 check('Leftover: hanya variabel dikenal yang belum terisi', Wa_message::leftover('Hai {nama}, {produk} {produk} {lain}') === array('nama', 'produk'));
 check('Leftover: pesan lengkap → kosong', Wa_message::leftover('Hai Salsa') === array());
 
+// {nama_ba} = nama BA yang login & mengirim (migrasi 093)
+check('Leftover: {nama_ba} boleh tersisa (diisi saat dikirim)', Wa_message::leftover('Hai {nama}, saya {nama_ba}') === array('nama'));
+check('Sign: {nama_ba} → nama pengirim; nama kosong → dibiarkan', Wa_message::sign('Saya {nama_ba}. Salam, {nama_ba}.', 'Mawar')
+	=== 'Saya Mawar. Salam, Mawar.' && Wa_message::sign('Saya {nama_ba}', '') === 'Saya {nama_ba}');
+$tpl = 'Halo Kak {nama}, saya {nama_ba} dari Primaderma Center. {produk} sudah habis? Salam, {nama_ba}.';
+check('Unsign: nama di posisi {nama_ba} template dikembalikan (nama pelanggan sama tidak tersentuh)',
+	Wa_message::unsign('Halo Kak Melati, saya Melati dari Primaderma Center. Serum A sudah habis? Salam, Melati.', $tpl, 'Melati')
+	=== 'Halo Kak Melati, saya {nama_ba} dari Primaderma Center. Serum A sudah habis? Salam, {nama_ba}.');
+check('Unsign: huruf non-ASCII & tanda baca regex di pesan aman', Wa_message::unsign('Halo Kak Ñoña (x), saya Dewi dari Primaderma Center. '
+	.'A+B? sudah habis? Salam, Dewi.', $tpl, 'Dewi') === 'Halo Kak Ñoña (x), saya {nama_ba} dari Primaderma Center. A+B? sudah habis? Salam, {nama_ba}.');
+check('Unsign: pesan sudah diubah BA / template tanpa {nama_ba} / nama lain → NULL',
+	Wa_message::unsign('Halo Salsa, ini Melati ya.', $tpl, 'Melati') === NULL && Wa_message::unsign('Halo Melati', 'Halo {nama}', 'Melati') === NULL
+	&& Wa_message::unsign('Halo Kak A, saya Sari dari Primaderma Center. B sudah habis? Salam, Sari.', $tpl, 'Melati') === NULL);
+
 check('Nomor: 08… → 628…', Wa_message::number('0812-3456-7890') === '6281234567890');
 check('Nomor: +62 & 8… tanpa 0', Wa_message::number('+62 812 3456 789') === '628123456789' && Wa_message::number('81234567890') === '6281234567890');
 check('Nomor: tersamar / bukan HP → NULL', Wa_message::number('62812****') === NULL && Wa_message::number('0215550000') === NULL);
