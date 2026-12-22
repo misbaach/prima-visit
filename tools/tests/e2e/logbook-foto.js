@@ -1,7 +1,7 @@
 // LogBook — foto BA bersama customer (opsional, migrasi 036): dikompres di browser (≤ 1600 px), divalidasi & di-encode ulang server
 // (Photo_upload, folder logbook), terkirim dari form, dibuang lagi bila LogBook gagal, tampil di detail LogBook,
-// dan hanya bisa dibuka sesuai aturan daftar LogBook: BA pembuat, TL/MR/Admin di wilayahnya; BA lain, TL wilayah lain, peran PDC
-// dan tamu ditolak. Foto tidak disimpan lama di browser (no-cache + ETag) dan cache dihapus saat logout.
+// dan hanya bisa dibuka sesuai aturan daftar LogBook: BA pembuat, TL di kotanya, MR di kota tanpa TL, Admin semua; BA lain,
+// TL wilayah lain, MR di kota ber-TL, peran PDC, akun nonaktif dan tamu ditolak. Foto tidak disimpan lama di browser (no-cache + ETag) dan cache dihapus saat logout.
 const fs = require('fs');
 const { execFileSync } = require('child_process');
 const env = require('../lib/env');
@@ -69,6 +69,26 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok((await silvy.request.get(url, { headers: { 'If-None-Match': etag } })).status() === 404, 'BA lain + ETag dari cache → tetap 404 (izin dicek sebelum 304)');
   ok((await hendra.request.get(url)).status() === 404, 'TL wilayah lain → 404');
   ok((await pdc.request.get(url, { maxRedirects: 0 })).status() === 403, 'Peran PDC (tanpa hak lihat LogBook) → 403');
+
+  // Manager Retail hanya memantau BA di kota TANPA TL aktif; Admin melihat semua (ATURAN-AKSES, keputusan 19 Des 2026)
+  const admin = await login('rina.admin@primaderma.id');
+  ok((await admin.request.get(url)).status() === 200, 'Admin membuka foto LogBook mana pun');
+  const mr = await login('sinta.mr@primaderma.id');
+  ok((await mr.request.get(url)).status() === 404, 'Manager Retail: kota toko masih punya TL aktif → 404 (dipantau TL, bukan MR)');
+  const tls = sql(`SELECT GROUP_CONCAT(user_id) FROM user_cities WHERE kota_id = ${city}`);
+  sql(`DELETE FROM user_cities WHERE kota_id = ${city}`);   // kota toko menjadi kota tanpa TL
+  ok((await mr.request.get(url)).status() === 200, 'Manager Retail: kota toko tanpa TL → bisa membuka');
+  sql(`INSERT INTO user_cities (user_id, kota_id) SELECT id, ${city} FROM users WHERE FIND_IN_SET(id, '${tls}')`);
+  ok((await mr.request.get(url)).status() === 404, 'Manager Retail: TL kembali memegang kota itu → 404 lagi (dicek ulang tiap permintaan)');
+  await Promise.all([admin, mr].map(p => p.context().close()));
+
+  // Pencabutan berlaku seketika: akun dinonaktifkan Admin → sesi yang masih terbuka tidak bisa membuka foto lagi
+  const ayu2 = await login('ayu.ba@primaderma.id');
+  sql(`UPDATE users SET status_aktif = 0 WHERE email = 'ayu.ba@primaderma.id'`);
+  const off = await ayu2.request.get(url, { headers: { 'Sec-Fetch-Dest': 'image' }, maxRedirects: 0 });
+  sql(`UPDATE users SET status_aktif = 1 WHERE email = 'ayu.ba@primaderma.id'`);
+  ok(off.status() === 401, 'BA pembuat yang dinonaktifkan → 401 di sesi yang masih terbuka');
+  await ayu2.context().close();
   const anon = await browser.newContext();
   ok((await anon.request.get(url, { headers: { 'Sec-Fetch-Dest': 'image' }, maxRedirects: 0 })).status() === 401, 'Tanpa login, permintaan gambar (<img>) → 401 polos');
   const nav = await anon.request.get(url, { maxRedirects: 0 });
