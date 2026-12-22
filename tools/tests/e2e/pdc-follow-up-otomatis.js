@@ -68,10 +68,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   sql(`UPDATE jubelio_orders SET salesmen_id = 601 WHERE salesorder_id = 82003`);    // J: penjual belum ditautkan
   sql(`UPDATE jubelio_orders SET salesmen_id = 602 WHERE salesorder_id = 82004`);    // H: penjual tertaut ke ba.pdc
 
-  const ba = await login('ba.pdc@primaderma.id');
   const SINCE = "FROM app_settings WHERE kunci = 'pdc_followup_mulai'";
   ok(sql(`SELECT nilai ${SINCE}`) === '2026-12-01', 'Migrasi 089: follow up otomatis hanya dari belanja sejak 1 Des 2026');
   sql(`UPDATE app_settings SET nilai = '${env.today(-20)}' WHERE kunci = 'pdc_followup_mulai'`);
+  const ba = await login('ba.pdc@primaderma.id');   // setelah batas diatur: Beranda PDC ikut membuat follow up otomatis
   await ba.goto(B + '/pdc/tugas');
   ok(sql(`SELECT GROUP_CONCAT(customer_id ORDER BY customer_id) FROM pdc_followups WHERE otomatis_kunci IS NOT NULL`) === [G, H, J].join(),
     'Belanja sebelum batas tanggal (I, 21 hari lalu) tidak dibuatkan follow up otomatis');

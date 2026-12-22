@@ -6,13 +6,15 @@ require_once APPPATH.'libraries/Wa_message.php';
 
 /**
  * Pengaturan Primaderma Center (/pdc/pengaturan, keputusan 21 Des 2026 — docs/keputusan/2026-12-21-pengaturan-pdc.md):
- * Admin & Admin PDC (izin pdc.settings), empat tab —
+ * Admin & Admin PDC (izin pdc.settings), lima tab —
  * - Template WA: template pesan WhatsApp (migrasi 075); tidak dihapus, dinonaktifkan supaya follow up lama tetap menunjuk ke sana.
  * - Aturan: aturan "N hari setelah belanja" (migrasi 076; sejak 088 langsung membuat follow up dari setiap belanja), juga
  *   dinonaktifkan bukan dihapus, + ringkasan pengingat restock per barang + ajakan cek kulit ulang (saran di Tugas Hari Ini, 091)
  *   + saran produk dari hasil cek kulit (status metrik LineVu → produk Master, 092).
  * - Produk: barang Jubelio — lama pakai (080, dasar follow up "Hampir habis"), tautan Master Produk (083) & cara pakai (090).
- * - Sinkronisasi: status & tombol sinkron Jubelio (sama dengan Beranda PDC) + tautan penjual Jubelio ke akun.
+ * - Sinkronisasi: status & tombol sinkron Jubelio (satu-satunya tempat sejak 22 Des 2026) + tautan penjual Jubelio ke akun.
+ * - Toko & Tim (22 Des 2026, pindahan dari Beranda PDC): informasi toko PDC (form hanya izin pdc.toko, simpan di Pdc::simpan_toko)
+ *   + daftar akun PDC.
  * URL lama /pdc/template & /pdc/template/lama-pakai tetap dibuka; aksi simpan tetap di /pdc/template/....
  *
  * @property Pdc_followup_model  $pdc_followup_model
@@ -21,6 +23,8 @@ require_once APPPATH.'libraries/Wa_message.php';
  * @property Pdc_skin_suggestion_model $pdc_skin_suggestion_model
  * @property Pdc_salesman_model  $pdc_salesman_model
  * @property Jubelio_sync_model  $jubelio_sync_model
+ * @property Pdc_model           $pdc_model
+ * @property Master_model        $master_model
  */
 class Pdc_template extends MY_Controller {
 
@@ -33,6 +37,7 @@ class Pdc_template extends MY_Controller {
 		'aturan'       => array('Aturan', 'pdc/pengaturan/aturan', 'clock'),
 		'produk'       => array('Produk', 'pdc/pengaturan/produk', 'cube'),
 		'sinkronisasi' => array('Sinkronisasi', 'pdc/pengaturan/sinkronisasi', 'refresh'),
+		'toko'         => array('Toko & Tim', 'pdc/pengaturan/toko', 'store'),
 	);
 	const JENIS = array('umum' => 'Umum', 'pemakaian' => 'Tanya hasil pemakaian', 'ulang_tahun' => 'Ulang tahun',
 		'baru' => 'Sapa pelanggan baru', 'perhatian' => 'Perlu diajak kembali', 'habis' => 'Pengingat hampir habis',
@@ -107,6 +112,16 @@ class Pdc_template extends MY_Controller {
 		$sellers = $this->pdc_salesman_model->salesmen();
 		$this->_tab('sinkronisasi', array('jubelio' => $this->jubelio_sync_model->status(), 'can_sync' => $this->can(self::SYNC_PERM),
 			'sellers' => array('semua' => count($sellers), 'tertaut' => count(array_filter(array_column($sellers, 'user_id'))))));
+	}
+
+	/** Toko & Tim: informasi toko PDC + akun PDC; form toko hanya untuk izin pdc.toko (Admin) */
+	public function toko()
+	{
+		$this->load->model(array('pdc_model', 'master_model'));
+		$manage = $this->can('pdc.toko');
+		$form   = $manage ? array('cities' => $this->master_model->cities(), 'retailers' => $this->master_model->retailers(TRUE)) : array();
+		$this->_tab('toko', $form + array('store' => $this->pdc_model->store(), 'team' => $this->pdc_model->team(),
+			'can_manage' => $manage));
 	}
 
 	/** POST id (kosong = baru), nama, jenis, isi, aktif */

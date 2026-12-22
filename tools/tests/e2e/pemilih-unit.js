@@ -40,8 +40,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await current(rina) === 'pdc' && remembered(ADMIN) === 'pdc', 'Pilih Primaderma Center → beranda /pdc, unit diingat');
   ok(has(links, '/pdc', '/customer', '/pengguna', '/pengaturan') && none(links, '/stok', '/master/toko', '/logbook', '/dashboard', '/permohonan'),
     'Unit Primaderma Center: Beranda PDC + Data Customer + Akun & Akses, tanpa menu lapangan');
-  ok(await rina.locator('#cari-global').count() === 0 && await rina.locator('[data-pdc-store-form]').count() === 1,
-    'Unit PDC: tanpa kotak cari LogBook; Admin tetap bisa mengubah toko PDC');
+  ok(await rina.locator('#cari-global').count() === 0 && await rina.locator('[data-pdc-home]').count() === 1,
+    'Unit PDC: tanpa kotak cari LogBook; Beranda PDC = ringkasan');
   await rina.goto(B + '/customer');
   ok(await current(rina) === 'pdc' && none(await menu(rina), '/stok'), 'Halaman umum (Data Customer) tetap di unit terakhir (PDC)');
   await rina.goto(B + '/dashboard');

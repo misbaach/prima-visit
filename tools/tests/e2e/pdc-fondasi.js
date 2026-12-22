@@ -49,8 +49,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const mk = (email, role) => sql(`INSERT INTO users (nama_lengkap, email, kata_sandi, role_id, kota_id, status_aktif, wajib_ganti_sandi, dibuat_pada)
     SELECT 'UJI ${role}', '${email}', kata_sandi, (SELECT id FROM roles WHERE kode = '${role}'), ${KOTA}, 1, 0, NOW() FROM users WHERE email = 'rina.admin@primaderma.id'`);
   mk('ba.pdc@primaderma.id', 'ba_pdc'); mk('spv.pdc@primaderma.id', 'supervisor_pdc'); mk('admin.pdc@primaderma.id', 'admin_pdc');
-  ok((await rina.locator('body').count()) && (await html(rina, '/pdc')).includes('UJI ba_pdc') && await rina.locator('[data-pdc-member]').count() === 3,
-    'Admin: tim Primaderma Center menampilkan 3 akun PDC');
+  ok((await html(rina, '/pdc/pengaturan/toko')).includes('UJI ba_pdc') && await rina.locator('[data-pdc-member]').count() === 3,
+    'Admin: Pengaturan → Toko & Tim menampilkan 3 akun PDC');
   ok((await html(rina, '/permission')).includes('Supervisor PDC'), 'Halaman Permission memuat peran PDC');
 
   // Data Customer bukan fitur lapangan: buku customer bersama untuk semua peran (migrasi 071); /pdc = beranda unit PDC (Work_unit)
@@ -58,8 +58,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     '/kunjungan-tl', '/kunjungan-tl/pantau', '/jadwal-pabrik', '/performa', '/target'];
   for (const [email, label] of [['ba.pdc@primaderma.id', 'BA PDC'], ['spv.pdc@primaderma.id', 'Supervisor PDC'], ['admin.pdc@primaderma.id', 'Admin PDC']]) {
     const p = await login(email);
-    ok(/\/pdc$/.test(p.url()) && (await p.content()).includes(NAME) && await p.locator('[data-pdc-member]').count() === 3
-      && await p.locator('[data-pdc-store-form]').count() === 0, label + ': beranda /pdc = toko & tim PDC tanpa form toko, tanpa memilih toko hari ini');
+    ok(/\/pdc$/.test(p.url()) && (await p.locator('[data-pdc-home-store]').innerText()).toUpperCase() === NAME && await p.locator('[data-pdc-home]').count() === 1
+      && await p.locator('[data-pdc-store-form]').count() === 0, label + ': beranda /pdc = ringkasan PDC (nama toko di atas judul), tanpa form toko, tanpa memilih toko hari ini');
     const nav = await p.$$eval('nav a[href]', as => as.map(a => new URL(a.href).pathname));
     const leaked = FIELD.filter(u => nav.some(n => n.endsWith(u)));
     ok(leaked.length === 0, label + ': menu tanpa fitur lapangan' + (leaked.length ? ' — ' + leaked.join(', ') : ''));

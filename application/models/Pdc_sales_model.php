@@ -46,6 +46,16 @@ class Pdc_sales_model extends MY_Model {
 		return array_map('floatval', array_merge(array_fill_keys($axis, 0), array_column($rows, 'omzet', 'k')));
 	}
 
+	/** @return array<string, array> Y-m => omzet, transaksi — termasuk bulan tanpa transaksi (grafik Beranda PDC) */
+	public function monthly($dari, $sampai)
+	{
+		$rows = $this->_orders_in($dari, $sampai)->select("DATE_FORMAT(o.tanggal, '%Y-%m') k, SUM(o.grand_total) omzet, COUNT(*) n", FALSE)
+			->group_by('k')->get()->result_array();
+		$out  = array_fill_keys(Sales_period::months($dari, $sampai), array('omzet' => 0.0, 'transaksi' => 0));
+		foreach ($rows as $r) $out[$r['k']] = array('omzet' => (float) $r['omzet'], 'transaksi' => (int) $r['n']);
+		return $out;
+	}
+
 	/** @return array kode, nama, qty, nilai — barang dengan nilai terbesar (barang tanpa kode dikelompokkan per nama) */
 	public function top_items($dari, $sampai)
 	{

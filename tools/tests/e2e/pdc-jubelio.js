@@ -177,17 +177,19 @@ const ANI = '081270000001', TIGA = '081270000007';
     'Izin customer.view: BA PDC, Supervisor PDC & Admin PDC (migrasi 071)');
   ok(sql("SELECT GROUP_CONCAT(r.kode ORDER BY r.kode) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id WHERE p.kode_fitur = 'pdc.sync'") === 'admin,admin_pdc',
     'Izin pdc.sync: Admin & Admin PDC');
-  await rina.goto(B + '/pdc');
+  await rina.goto(B + '/pdc/pengaturan/sinkronisasi');
   ok(await rina.locator('[data-pdc-jubelio-orders]').innerText() === '7' && await rina.locator('[data-pdc-sync-form]').count() === 1
     && await rina.locator('[data-pdc-jubelio-status="berhasil"]').count() === 1, 'Admin: kartu Jubelio (7 order, sinkron terakhir berhasil) + tombol');
   const apdc = await login('admin.pdc@primaderma.id');
-  ok(await apdc.locator('[data-pdc-sync-form]').count() === 1, 'Admin PDC: tombol Sinkron Jubelio di Dashboard');
+  ok(await apdc.locator('[data-pdc-jubelio]').count() === 0, 'Beranda PDC tanpa kartu sinkron Jubelio (22 Des 2026)');
+  await apdc.goto(B + '/pdc/pengaturan/sinkronisasi');
+  ok(await apdc.locator('[data-pdc-sync-form]').count() === 1, 'Admin PDC: tombol Sinkron Jubelio di Pengaturan → Sinkronisasi');
   r = await env.api(apdc, 'pdc/sinkron', {});
   ok(r.ok && /Sinkron Jubelio selesai\. Order POS baru 0, diperbarui 0/.test(r.message), 'Admin PDC: Sinkron sekarang — ' + r.message);
   const bpdc = await login('ba.pdc@primaderma.id');
   r = await env.api(bpdc, 'pdc/sinkron', {});
-  ok(!r.ok && await bpdc.locator('[data-pdc-jubelio]').count() === 1 && await bpdc.locator('[data-pdc-sync-form]').count() === 0,
-    'BA PDC: melihat status, tanpa tombol, sinkron ditolak');
+  ok(!r.ok && await bpdc.locator('[data-pdc-jubelio]').count() === 0 && await bpdc.locator('[data-pdc-sync-form]').count() === 0,
+    'BA PDC: tanpa status & tombol sinkron, sinkron ditolak');
   for (const [email, who] of [['ba.pdc@primaderma.id', 'BA PDC'], ['spv.pdc@primaderma.id', 'Supervisor PDC'], ['admin.pdc@primaderma.id', 'Admin PDC']]) {
     const p = email === 'ba.pdc@primaderma.id' ? bpdc : email === 'admin.pdc@primaderma.id' ? apdc : await login(email);
     const nav = await p.$$eval('nav a[href]', as => as.map(a => new URL(a.href).pathname));
@@ -228,27 +230,28 @@ const ANI = '081270000001', TIGA = '081270000007';
   ok(pdcSum(ani[0]) === '6|255000' && fieldSum(ani[0]) === '0|0', 'Order susulan dihitung sekali di toko PDC (kunjungan 6, belanja 255.000)');
 
   // ---------------------------------------------------------------- kesehatan sinkron: kartu merah & notifikasi (Admin, Admin PDC)
+  const SYNC = '/pdc/pengaturan/sinkronisasi';   // kartu sinkron lengkap (Beranda PDC tanpa kartu sejak 22 Des 2026)
   const health = async (p, path) => { await p.goto(B + path); return p.getAttribute('[data-pdc-jubelio]', 'data-pdc-jubelio-health'); };
   const bell = (p, prefix) => p.locator(`#notif-menu [data-notif-key^="${prefix}"]`);
   const groupOf = l => l.evaluate(a => a.closest('[data-notif-group]').dataset.notifGroup);
-  ok(await health(rina, '/pdc') === 'sehat' && await bell(rina, 'jubelio').count() === 0, 'Sinkron sehat: kartu normal, tanpa notifikasi');
+  ok(await health(rina, SYNC) === 'sehat' && await bell(rina, 'jubelio').count() === 0, 'Sinkron sehat: kartu normal, tanpa notifikasi');
   sql('UPDATE jubelio_sync_runs SET mulai = mulai - INTERVAL 5 HOUR, selesai = selesai - INTERVAL 5 HOUR');   // Cron berhenti 5 jam
   const SEJAK = sql("SELECT MAX(selesai) FROM jubelio_sync_runs WHERE status = 'berhasil'");
-  ok(await health(rina, '/pdc') === 'bermasalah' && /terakhir berhasil (5 jam lalu|kemarin)/.test(await rina.locator('[data-pdc-jubelio-alert]').innerText())
+  ok(await health(rina, SYNC) === 'bermasalah' && /terakhir berhasil (5 jam lalu|kemarin)/.test(await rina.locator('[data-pdc-jubelio-alert]').innerText())
     && await bell(rina, 'jubelio:' + SEJAK).count() === 1 && await groupOf(bell(rina, 'jubelio:')) === 'aksi',
     'Sukses terakhir 5 jam lalu: kartu merah + notifikasi Admin di Perlu tindakan');
   fs.unlinkSync(DIR + 'sales_orders_completed.json');   // Jubelio tidak bisa dibaca
   for (let i = 0; i < 3; i++) env.cron('jubelio');
   ok(sql("SELECT GROUP_CONCAT(status) FROM (SELECT status FROM jubelio_sync_runs ORDER BY id DESC LIMIT 3) t") === 'gagal,gagal,gagal',
     '3 sinkron gagal tercatat');
-  ok(await health(apdc, '/dashboard') === 'bermasalah' && /gagal 3 kali berturut-turut/.test(await bell(apdc, 'jubelio:').innerText())
+  ok(await health(apdc, SYNC) === 'bermasalah' && /gagal 3 kali berturut-turut/.test(await bell(apdc, 'jubelio:').innerText())
     && await bell(apdc, 'jubelio:' + SEJAK).count() === 1, 'Admin PDC: kartu merah + notifikasi "gagal 3 kali" (kunci sama = satu masalah)');
-  ok(await health(bpdc, '/dashboard') === 'bermasalah' && /hubungi Admin/.test(await bpdc.locator('[data-pdc-jubelio-alert]').innerText())
-    && await bell(bpdc, 'jubelio').count() === 0, 'BA PDC: kartu merah (hubungi Admin), tanpa notifikasi');
+  await bpdc.goto(B + '/dashboard');
+  ok(await bpdc.locator('[data-pdc-jubelio]').count() === 0 && await bell(bpdc, 'jubelio').count() === 0, 'BA PDC: tanpa kartu sinkron & tanpa notifikasi');
   list();
   out = env.cron('jubelio');
   const PULIH = sql('SELECT MAX(id) FROM jubelio_sync_runs');
-  ok(await health(rina, '/pdc') === 'sehat' && await bell(rina, 'jubelio:').count() === 0 && await bell(rina, 'jubelio-pulih:' + PULIH).count() === 1
+  ok(await health(rina, SYNC) === 'sehat' && await bell(rina, 'jubelio:').count() === 0 && await bell(rina, 'jubelio-pulih:' + PULIH).count() === 1
     && await groupOf(bell(rina, 'jubelio-pulih:')) === 'info', 'Sinkron pulih: kartu normal, notifikasi masalah hilang, "kembali berjalan" di Informasi');
   // galat database (nilai di luar kolom DECIMAL(14,0)): dulu Cron berhenti tanpa catatan (db_debug), kini tercatat gagal
   const runs = () => sql('SELECT COUNT(*) FROM jubelio_sync_runs');

@@ -1,6 +1,6 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Kartu sinkron Jubelio (Beranda PDC & Pengaturan → Sinkronisasi). Variabel: $jubelio (Jubelio_sync_model::status, migrasi 069),
+ * Kartu sinkron Jubelio (Pengaturan → Sinkronisasi; sejak 22 Des 2026 tidak lagi di Beranda PDC). Variabel: $jubelio (Jubelio_sync_model::status, migrasi 069),
  * $can_sync (izin pdc.sync: tombol Sinkron sekarang). Kesehatan sinkron: merah bila sukses terakhir > 3 jam lalu atau 3 kali gagal
  * berturut-turut (Jubelio_sync_model::health).
  */
