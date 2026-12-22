@@ -5,10 +5,14 @@
  * Variabel: $fu (Pdc_followup_model::search / for_customer / due), $show_customer (tampilkan nama pelanggan).
  * Migrasi 076: sumber aturan menampilkan nama aturannya; belanja yang tertaut (atribusi ≤ 14 hari) tampil di bawah pesan.
  * Migrasi 088: follow up otomatis dari penjualan menampilkan "Dibuat otomatis dari penjualan <nomor order>".
+ * Migrasi 093: {nama_ba} di pesan diisi nama panggilan akun yang sedang login ($fu_ba) — di teks & tautan WhatsApp.
+ * Revisi 22 Des 2026: tanpa label "Direncanakan" (status lain tetap berlabel); pesan WhatsApp tersembunyi, dibuka lewat
+ * "Lihat pesan" (<details>, tanpa JS) — Buka WhatsApp tetap mengirim pesan lengkap.
  */
 $open   = in_array($fu['status'], Pdc_followup_model::OPEN, TRUE);
 $late   = $fu['status'] === 'direncanakan' ? (int) ((strtotime(date('Y-m-d')) - strtotime($fu['tanggal_rencana'])) / 86400) : 0;
-$wa     = $open && ! $fu['jangan_hubungi_pada'] ? Wa_message::link($fu['no_hp'], $fu['pesan']) : NULL;
+$pesan  = Wa_message::sign($fu['pesan'], isset($fu_ba) ? (string) $fu_ba : '');
+$wa     = $open && ! $fu['jangan_hubungi_pada'] ? Wa_message::link($fu['no_hp'], $pesan) : NULL;
 $last   = end($fu['log']) ?: NULL;
 $first  = reset($fu['log']) ?: NULL;
 $labels = array('terkirim' => 'Tandai terkirim', 'dibalas' => 'Dibalas', 'membeli' => 'Membeli');
@@ -31,9 +35,15 @@ $made   = $fu['otomatis_kunci'] ? 'Dibuat otomatis dari penjualan'.($fu['asal_no
 				<?php if ($fu['sumber'] !== 'manual'): ?> · <?= html_escape($source) ?><?php endif; ?>
 			</p>
 		</div>
-		<?= status_badge(Pdc_followup_model::LABELS[$fu['status']]) ?>
+		<?= $fu['status'] === 'direncanakan' ? '' : status_badge(Pdc_followup_model::LABELS[$fu['status']]) ?>
 	</div>
-	<p class="mt-2 whitespace-pre-line break-words rounded-md bg-paper px-3 py-2 text-sm text-ink-800" data-fu-message><?= html_escape($fu['pesan']) ?></p>
+	<details class="group mt-1" data-fu-message-toggle>
+		<summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-md text-sm font-medium text-accent-strong hover:underline mouse:lg:min-h-8 [&::-webkit-details-marker]:hidden">
+			<span class="transition-transform group-open:rotate-90"><?= icon('chevron-right', 'h-4 w-4') ?></span>
+			<span class="group-open:hidden">Lihat pesan</span><span class="hidden group-open:inline">Sembunyikan pesan</span>
+		</summary>
+		<p class="mt-1 whitespace-pre-line break-words rounded-md bg-paper px-3 py-2 text-sm text-ink-800" data-fu-message><?= html_escape($pesan) ?></p>
+	</details>
 	<?php if ($fu['salesorder_id'] && $fu['belanja_pada']): ?>
 		<p class="mt-2 flex items-center gap-1.5 text-sm font-medium text-brand-mint-800" data-fu-order>
 			<?= icon('check-circle', 'h-4 w-4 shrink-0') ?> Belanja <?= rupiah($fu['belanja_nilai']) ?> · <?= tanggal_indo($fu['belanja_pada'], 'short') ?>
