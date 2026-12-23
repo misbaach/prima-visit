@@ -21,11 +21,13 @@ class Pdc_order_analytics_model extends MY_Model {
 	const PER_PAGE = 20;
 	const QTY_SQL  = '(SELECT salesorder_id, SUM(qty) qty FROM jubelio_order_items GROUP BY salesorder_id)';
 	const AGE_SQL  = 'TIMESTAMPDIFF(YEAR, c.tanggal_lahir, CURDATE())';
+	/** transaksi cocok terbaru per pelanggan (dalam GROUP BY c.id) */
+	const LAST_ORDER_SQL = "SUBSTRING_INDEX(GROUP_CONCAT(o.salesorder_id ORDER BY o.tanggal DESC, o.salesorder_id DESC), ',', 1)";
 	/** Sebaran nominal per transaksi: batas atas (tidak termasuk) => label; NULL = tanpa batas atas */
 	const BUCKETS  = array(100000 => '< Rp100 rb', 200000 => 'Rp100–199 rb', 500000 => 'Rp200–499 rb', 1000000 => 'Rp500–999 rb',
 		'' => '≥ Rp1 jt');
-	/** Jam yang selalu tampil di peta panas (jam di luar ini ikut tampil bila ada transaksi) */
-	const HOURS    = array(9, 21);
+	/** Jam yang selalu tampil di peta panas = jam buka toko 09–18 (jam di luar ini ikut tampil hanya bila ada transaksi) */
+	const HOURS    = array(9, 18);
 	const EXPORT_ORDERS = array('Tanggal', 'Jam', 'No. Order', 'Kode Customer', 'Pembeli', 'Pelanggan', 'Gender', 'Usia', 'Segmen',
 		'Penjual', 'Jumlah Barang', 'Barang', 'Total (Rp)');
 	const EXPORT_CUSTOMERS = array('Kode', 'Nama', 'No. HP', 'Gender', 'Usia', 'Segmen', 'Transaksi', 'Belanja (Rp)',
@@ -105,7 +107,7 @@ class Pdc_order_analytics_model extends MY_Model {
 	 * Pelanggan bernomor dari transaksi yang tersaring (angka transaksi & belanja hanya dari transaksi itu), belanja terbesar dulu.
 	 * $limit NULL = semua (ekspor; dipakai juga untuk follow up dari hasil filter).
 	 * @return array id, kode, nama_customer, no_hp, gender, usia, segmen, pertama, transaksi, belanja, terakhir, wa_setuju_pada,
-	 *               jangan_hubungi_pada
+	 *               jangan_hubungi_pada, order_terakhir (transaksi cocok terbaru — {produk} follow up dari analitik)
 	 */
 	public function customers($dari, $sampai, array $f, $offset = 0, $limit = self::PER_PAGE)
 	{
@@ -113,7 +115,8 @@ class Pdc_order_analytics_model extends MY_Model {
 		$this->_base($dari, $sampai, $f)->join('pdc_customer_contact k', 'k.customer_id = c.id', 'left')
 			->select('c.id, c.kode, c.nama_customer, c.no_hp, c.gender, '.self::AGE_SQL.' usia, '.$segment.' segmen,
 				MAX(st.pertama) pertama,
-				COUNT(*) transaksi, SUM(o.grand_total) belanja, MAX(o.tanggal) terakhir, k.wa_setuju_pada, k.jangan_hubungi_pada', FALSE)
+				COUNT(*) transaksi, SUM(o.grand_total) belanja, MAX(o.tanggal) terakhir, k.wa_setuju_pada, k.jangan_hubungi_pada, '
+				.self::LAST_ORDER_SQL.' order_terakhir', FALSE)
 			->where('o.customer_id IS NOT NULL', NULL, FALSE)->group_by('c.id')->order_by('belanja DESC, transaksi DESC, c.nama_customer');
 		if ($limit !== NULL) $this->db->limit((int) $limit, (int) $offset);
 		return $this->db->get()->result_array();
