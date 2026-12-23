@@ -20,6 +20,14 @@ class Wa_message {
 		'tanggal_cek'     => 'Tanggal cek kulit LineVu terakhir di Primaderma Center',
 		'ringkasan_kulit' => 'Hasil cek kulit terakhir yang punya saran produk, mis. "pori-pori dan sebum berminyak"',
 	);
+	/** Variabel follow up Retail (migrasi 094) — {toko} & {tanggal_kunjungan} dari LogBook asal / terakhir customer */
+	const RETAIL_VARIABLES = array(
+		'nama'              => 'Nama panggilan customer, mis. "Salsa"',
+		'produk'            => 'Produk di LogBook (beli, atau sample bila tidak membeli)',
+		'toko'              => 'Nama toko kunjungan LogBook',
+		'tanggal_kunjungan' => 'Tanggal kunjungan LogBook',
+		'nama_ba'           => 'Nama panggilan BA yang mengirim (diisi otomatis saat WhatsApp dibuka)',
+	);
 	const HONORIFICS = array('IBU', 'BU', 'BAPAK', 'PAK', 'KAK', 'KAKAK', 'MBAK', 'MBA', 'MAS', 'NY', 'NN', 'SDR', 'SDRI', 'DR', 'HJ', 'H');
 	const MAX_LENGTH = 1000;
 	const SENDER = 'nama_ba';
@@ -44,10 +52,13 @@ class Wa_message {
 		}, (string) $isi);
 	}
 
-	/** @return string[] variabel yang dikenal tetapi belum terisi di pesan, mis. array('produk') — {nama_ba} boleh tersisa */
-	public static function leftover($pesan)
+	/**
+	 * @param array|NULL $variables daftar variabel (bawaan VARIABLES PDC; Retail: RETAIL_VARIABLES)
+	 * @return string[] variabel yang dikenal tetapi belum terisi di pesan, mis. array('produk') — {nama_ba} boleh tersisa
+	 */
+	public static function leftover($pesan, $variables = NULL)
 	{
-		preg_match_all('/\{('.implode('|', array_keys(self::VARIABLES)).')\}/', (string) $pesan, $m);
+		preg_match_all('/\{('.implode('|', array_keys($variables ?: self::VARIABLES)).')\}/', (string) $pesan, $m);
 		return array_values(array_diff(array_unique($m[1]), array(self::SENDER)));
 	}
 
