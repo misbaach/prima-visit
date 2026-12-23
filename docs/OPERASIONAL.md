@@ -202,7 +202,8 @@ Tanpa `ufi_api`, alamat bawaan produksi dipakai tanpa token. Uji otomatis memaka
 
 Migrasi 069 (FITUR §16, `docs/RANCANGAN-PDC.md` §4): transaksi kasir **JUBELIO-POS** Primaderma Center ditarik dari API
 Jubelio (hanya-baca); order marketplace tidak ditarik. `php index.php cron jubelio` (`Jubelio_sync_model::run`) membaca order
-selesai **sejak sinkron sukses terakhir** (paling sedikit 3 hari ke belakang) lalu **satu potong riwayat lama (31 hari)** mundur
+selesai **sejak sinkron sukses terakhir** (paling sedikit 31 hari ke belakang — sejak 23 Des 2026; sebelumnya 3 hari, sehingga
+order yang baru ditandai *Selesai* di Jubelio lebih dari 3 hari setelah transaksi bisa terlewat) lalu **satu potong riwayat lama (31 hari)** mundur
 sampai tanggal `mulai` (bawaan 2025-07-01), jadi riwayat sejak awal memakai Jubelio tertarik bertahap dalam ±17 jam pertama.
 Bila sinkron sempat terhenti (server mati, cron bermasalah, kata sandi Jubelio berubah), order selama jeda itu disusul otomatis
 per 31 hari pada sinkron berikutnya — ringkasannya menyebut *"Sinkron sempat terhenti: order terbaru disusul sampai …"*. Posisi
@@ -219,6 +220,13 @@ berulang tiap jam — dan *"Sinkron Jubelio kembali berjalan"* (Informasi, 24 ja
 dihubungi / DNS / waktu habis, HTTP 429 / 502 / 503 / 504) **dicoba ulang sekali** setelah 5 detik (`Jubelio_api`); galat lain
 (mis. login salah) langsung tercatat gagal. Sinkron yang terhenti karena galat database atau PHP berhenti mendadak (batas waktu,
 memori) tetap tercatat *gagal* beserta pesannya. Laptop tanpa Cron Jubelio akan merah 3 jam setelah sinkron manual terakhir — wajar.
+
+**Perusahaan Jubelio** (23 Des 2026): akun API Jubelio bisa punya lebih dari satu perusahaan, dan API membaca perusahaan yang
+**sedang dipilih** di akun itu (menu profil → *Ganti Perusahaan*). Bila akun berpindah ke perusahaan lain, dulu sinkron tetap
+"berhasil" dengan 0 order POS. Kini setiap sinkron lebih dulu membuka 2 order POS terakhir yang tersimpan; bila keduanya dijawab
+**HTTP 404**, sinkron dihentikan dan tercatat *gagal* dengan petunjuk memilih perusahaan kasir Primaderma Center (kartu merah &
+notifikasi mengikuti aturan kesehatan di atas). Cara paling aman: user Jubelio khusus API yang hanya punya akses ke perusahaan
+Primaderma Center.
 
 **Server (cPanel → Cron Jobs), setiap jam:**
 
