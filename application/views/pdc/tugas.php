@@ -2,8 +2,8 @@
 /**
  * Tugas Hari Ini Primaderma Center (Pdc_tugas, migrasi 075 & 076; revisi UI 17 Des 2026). Variabel: $only (grup yang dibuka
  * penuh atau ''), $due & $due_total (follow up jatuh tempo — termasuk follow up otomatis dari penjualan, migrasi 088), $tasks
- * (grup => rows, total, group [judul, keterangan] — Pdc_task_model: ulang tahun, perlu diajak kembali, ajakan cek kulit ulang
- * (migrasi 091), "lengkapi" = data belum lengkap, migrasi 077), $testers (rows & total tester perlu tindakan, migrasi 081; NULL = tanpa izin),
+ * (grup => rows, total, group [judul, keterangan] — Pdc_task_model: ulang tahun, siklus belanja (+ jarak, migrasi 101), perlu
+ * diajak kembali, ajakan cek kulit ulang (migrasi 091), "lengkapi" = data belum lengkap, migrasi 077), $testers (rows & total tester perlu tindakan, migrasi 081; NULL = tanpa izin),
  * $kulit (customer_id => saran produk dari hasil cek kulit, migrasi 092), $fu_templates, $fu_ba. Lewati tanpa memuat ulang + Urungkan: assets/js/pdc-tugas.js
  */
 $days = function ($date) {
@@ -12,6 +12,10 @@ $days = function ($date) {
 };
 $until = array('ulang_tahun' => 'sampai ulang tahun berikutnya', 'cek_kulit' => 'sampai cek kulit berikutnya');   // lainnya: sampai belanja lagi
 $when  = array('ulang_tahun' => 'Ulang tahun', 'cek_kulit' => 'Cek kulit terakhir');   // lainnya: Terakhir belanja
+$extra = function ($type, array $r) {   // keterangan kecil di bawah "N hari lalu"
+	if ($type === 'ulang_tahun') return ' · '.((int) substr($r['tanggal'], 0, 4) - (int) substr($r['tanggal_lahir'], 0, 4)).' tahun';
+	return $type === 'siklus' && $r['jarak'] ? '<span class="block" data-task-cycle>Biasanya tiap ±'.angka($r['jarak']).' hari</span>' : '';
+};
 $chip  = function ($text, $tone) {
 	$tones = array('kuning' => 'bg-amber-100 text-amber-900', 'mint' => 'bg-brand-mint-50 text-brand-mint-900 ring-1 ring-inset ring-brand-mint-200');
 	return '<span class="inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium '.$tones[$tone].'">'.$text.'</span>';
@@ -93,8 +97,7 @@ $subtitle = $only ? angka($count).' tugas. '.$tasks[$only]['group'][1].'.' : ang
 								<a href="<?= site_url('customer/lihat/'.$r['id']) ?>" class="font-semibold text-ink-900 hover:text-accent-strong"><?= html_escape($r['nama_customer']) ?></a>							</td>
 							<td class="<?= UI_TD ?> whitespace-nowrap">
 								<span class="block font-semibold text-ink-900"><?= tanggal_indo($r['tanggal'], 'short') ?></span>
-								<span class="block text-ink-600" data-task-when><?= $days($r['tanggal']) ?><?= $type === 'ulang_tahun'
-									? ' · '.((int) substr($r['tanggal'], 0, 4) - (int) substr($r['tanggal_lahir'], 0, 4)).' tahun' : '' ?></span>
+								<span class="block text-ink-600" data-task-when><?= $days($r['tanggal']) ?><?= $extra($type, $r) ?></span>
 							</td>
 							<td class="<?= UI_TD ?>">
 								<div class="flex flex-wrap gap-1.5" data-task-status>

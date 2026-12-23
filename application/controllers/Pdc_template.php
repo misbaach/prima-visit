@@ -41,7 +41,7 @@ class Pdc_template extends MY_Controller {
 	);
 	const JENIS = array('umum' => 'Umum', 'pemakaian' => 'Tanya hasil pemakaian', 'ulang_tahun' => 'Ulang tahun',
 		'baru' => 'Sapa pelanggan baru', 'perhatian' => 'Perlu diajak kembali', 'habis' => 'Pengingat hampir habis',
-		'cek_kulit' => 'Ajakan cek kulit ulang');
+		'cek_kulit' => 'Ajakan cek kulit ulang', 'siklus' => 'Siklus belanja');
 
 	public function __construct()
 	{

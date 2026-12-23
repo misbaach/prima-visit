@@ -8,7 +8,7 @@ if ( ! function_exists('followup_button')){
 	/**
 	 * Tombol pembuka modal "Buat follow up" (views/pdc/_follow_up_modal.php, assets/js/pdc-follow-up.js).
 	 * @param array $c id, nama_customer, no_hp, wa_setuju_pada (opsional)
-	 * @param array $o sumber (manual | ulang_tahun | baru | perhatian | aturan | habis | cek_kulit), aturan_id & template (id
+	 * @param array $o sumber (manual | ulang_tahun | baru | perhatian | aturan | habis | cek_kulit | siklus), aturan_id & template (id
 	 *                 template aturan), kunci, produk, terakhir (tanggal belanja terakhir), tanggal_cek (cek kulit terakhir, migrasi
 	 *                 091), kulit (Pdc_skin_suggestion_model::for_customer — saran produk & {ringkasan_kulit}, migrasi 092), label,
 	 *                 class, icon ('' = tanpa ikon)
