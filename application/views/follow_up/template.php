@@ -1,6 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Template WhatsApp follow up Retail (Follow_up_template, migrasi 094). Variabel: $shared (template bersama, aktif & nonaktif),
+ * Template WhatsApp follow up Retail (Follow_up_template, migrasi 094; follow up otomatis 096 — $auto, partial _otomatis).
+ * Variabel: $shared (template bersama, aktif & nonaktif),
  * $can_shared (Admin: kelola template bersama), $mine (template pribadi BA; NULL = akun tanpa followup.manage).
  * BA melihat template bersama yang aktif dan bisa menyalinnya jadi template pribadi. Dua modal: #template-mine & #template-shared.
  */
@@ -40,7 +41,7 @@ $modal = function ($id, $shared) use ($vars) { ?>
 					<select id="<?= $id ?>-jenis" name="jenis" class="<?= UI_INPUT ?>">
 						<?php foreach (Retail_wa_template_model::KINDS as $k => $label): ?><option value="<?= $k ?>"><?= $label ?></option><?php endforeach; ?>
 					</select>
-					<p class="<?= UI_HELP ?>">Follow up dari LogBook memakai template yang cocok: membeli, sample, atau umum.</p>
+					<p class="<?= UI_HELP ?>">Follow up dari LogBook & follow up otomatis memakai template yang jenisnya cocok, bila tidak ada: umum.</p>
 				</div>
 				<div class="sm:col-span-2" data-field>
 					<label for="<?= $id ?>-isi" class="<?= UI_LABEL ?>">Isi pesan <span class="text-red-600">*</span></label>
@@ -64,6 +65,8 @@ $shown = $can_shared ? $shared : array_values(array_filter($shared, function ($t
 ?>
 
 <?= page_header('Template WhatsApp', 'Pesan siap pakai untuk follow up customer. Variabel seperti {nama} dan {produk} terisi otomatis saat pesan disiapkan.') ?>
+
+<?php $this->load->view('follow_up/_otomatis', array('auto' => $auto, 'can_shared' => $can_shared)); ?>
 
 <?php if ($mine !== NULL): ?>
 <section class="<?= UI_CARD ?> mb-6" aria-labelledby="tpl-mine-title" data-tpl-mine>
