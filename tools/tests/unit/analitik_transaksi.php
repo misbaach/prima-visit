@@ -44,9 +44,9 @@ check('Belanja minimal saja: "Belanja ≥ Rp200.000"', $F::chips($F::parse(array
 
 $M = 'Pdc_order_analytics_model';
 $g = $M::grid(array(array('d' => '1', 'h' => '8', 'n' => '2'), array('d' => '7', 'h' => '22', 'n' => '5')));
-check('Peta panas: jam 8–22 (melebar dari 9–21), sel & maksimum', $g['hours'] === range(8, 22) && $g['cells'][1][8] === 2
+check('Peta panas: jam 8–22 (melebar dari 9–18), sel & maksimum', $g['hours'] === range(8, 22) && $g['cells'][1][8] === 2
 	&& $g['cells'][7][22] === 5 && $g['max'] === 5 && $g['cells'][3] === array());
-check('Peta panas kosong: jam 9–21, maksimum 0', $M::grid(array())['hours'] === range(9, 21) && $M::grid(array())['max'] === 0);
+check('Peta panas kosong: jam 9–18, maksimum 0', $M::grid(array())['hours'] === range(9, 18) && $M::grid(array())['max'] === 0);
 
 $b = $M::bucket_rows(array(2 => array('n' => '3', 'omzet' => '900000'), 4 => array('n' => '1', 'omzet' => '1500000')));
 check('Sebaran nominal: 5 kelompok, batas tautan & angka', count($b) === 5 && $b[0]['min'] === '' && $b[0]['max'] === '99999'
