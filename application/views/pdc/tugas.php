@@ -127,8 +127,8 @@ $subtitle = $only ? angka($count).' tugas. '.$tasks[$only]['group'][1].'.' : ang
 
 	<?php if ( ! empty($testers['total'])): ?>
 	<section id="tugas-tester" class="<?= UI_CARD ?> scroll-mt-24" data-task-section="tester">
-		<?= $head('Tester perlu tindakan', 'Exp ≤ '.Pdc_tester_model::EXP_DAYS.' hari, kondisi bermasalah, atau belum dicek '
-			.Pdc_tester_model::CHECK_DAYS.' hari.', $more('pdc/tester?perlu=1', 'tester', $testers['total'])) ?>
+		<?= $head('Tester perlu tindakan', 'Exp ≤ '.Pdc_tester_model::EXP_DAYS.' hari, kondisi bermasalah, atau belum dicek lebih dari '
+			.Pdc_tester_model::CHECK_DAYS.' hari.', $more('pdc/tester', 'tester', $testers['total'])) ?>
 		<ul class="divide-y divide-line-100 border-t border-line-200">
 			<?php foreach ($testers['rows'] as $tr): ?>
 				<li class="px-5 py-3" data-task="tester" data-task-tester="<?= (int) $tr['id'] ?>">

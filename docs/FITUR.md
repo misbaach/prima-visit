@@ -764,21 +764,38 @@ Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-pengingat-habis-p
   Kunci = `<id lama pakai>:<tanggal beli>`. `{produk}` = nama barang, `{tanggal_belanja}` = tanggal beli barang itu, template
   berjenis `habis` (template awal *Pengingat hampir habis*).
 
-### Tester Primaderma Center (migrasi 081)
+### Tester Primaderma Center (migrasi 081; revisi migrasi 095)
 
-Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-tester-pdc.md)): `controllers/Pdc_tester.php`,
-`models/Pdc_tester_model.php`, `views/pdc/tester.php`, `tester_lihat.php`, `_tester_kondisi.php`.
+Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-tester-pdc.md)) dan revisi 23 Des 2026
+([lembar keputusan](keputusan/2026-12-23-revisi-tester-pdc.md)): `controllers/Pdc_tester.php`, `models/Pdc_tester_model.php`,
+`views/pdc/tester.php`, `_tester_item.php`, `_tester_missing.php`, `_tester_modals.php`, `_tester_kondisi.php`,
+`tester_lihat.php`, `assets/js/pdc-tester.js`.
 
-- **Tester** (`/pdc/tester`, izin `pdc.tester`: Admin & semua peran PDC; menu dengan lencana jumlah perlu tindakan): tab
-  *Dipajang* / *Ditarik*, tombol filter *Perlu tindakan*, 20 per halaman. Tiap tester: barang Jubelio (nama terbaru dari
-  transaksi), exp, kondisi isi/wadah/kualitas (`Tester_condition_model::OPTIONS`), pengecek terakhir, dan tanda alasan.
-- **Pajang** (modal): barang dari `Pdc_tester_model::catalog` (semua kode barang di `jubelio_order_items`), exp ≥ hari ini,
-  kondisi bawaan tester baru. **Cek** (modal): exp & kondisi terakhir terisi, catatan; **Tarik** (modal): alasan wajib (3–255
-  karakter); tester ditarik → cek/tarik lagi ditolak 409. Setiap aksi menulis `pdc_tester_logs` (aksi, exp, kondisi, catatan,
-  akun, waktu); halaman riwayat `/pdc/tester/lihat/<id>`.
-- **Perlu tindakan** (`Pdc_tester_model::due_sql`): dipajang dan exp ≤ 30 hari (termasuk lewat), salah satu pilihan kondisi
-  berbobot > 0, atau `dicek_pada` lebih dari 14 hari lalu. Urutan: perlu tindakan dulu, lalu exp terdekat. Tugas Hari Ini
-  menampilkan 5 teratas di bagian *Tester perlu tindakan* (bagi yang berizin `pdc.tester`) dengan tautan ke daftar terfilter.
+- **Tester** (`/pdc/tester`, izin `pdc.tester`: Admin & semua peran PDC; menu dengan lencana jumlah perlu tindakan + belum
+  dicek): tab garis bawah *Dipajang N* / *Tanpa tester N* / *Ditarik*; ringkasan 4 sel — **Cakupan tester** (X dari Y + %
+  + bilah), **Perlu tindakan**, **Exp dalam 30 hari** (paling dekat N hari lagi), **Belum dicek** (> 7 hari); kotak cari nama /
+  kode; chip saring *Semua / Perlu tindakan / Exp ≤ 30 hari / Belum dicek* (`?f=`; tautan lama `?perlu=1` = Perlu tindakan).
+- **Baris tester** (20 per halaman): kotak pilih, nama + kode, "Exp … · Isi … · Wadah … · Kualitas …", "Dicek <nama>, <waktu>",
+  label alasan (exp = kuning, kondisi = merah muda, belum dicek = abu-abu), tombol **Edit** (exp & kondisi) dan menu **⋯**
+  (*Tandai sudah dicek*, *Ganti tester*, *Lihat riwayat*, *Tarik tester*). Memilih beberapa tester memunculkan bilah bawah
+  gelap "N tester dipilih" → **Tandai sudah dicek** (`pdc/tester/cek_massal`, exp & kondisi tetap, waktu cek diperbarui) /
+  **Tarik N tester** (satu alasan untuk semuanya). Satu tester yang sudah ditarik → seluruh aksi banyak batal (409).
+- **Pajang tester** (modal 2 langkah, `pdc/tester/simpan`, maks. 50 barang): (1) cari & centang barang Jubelio
+  (`Pdc_tester_model::catalog`; barang yang sudah punya tester dipajang dengan isi belum habis tidak bisa dipilih — "Sudah ada
+  tester"), (2) *Atur N tester*: tanggal exp per barang (wajib, ≥ hari ini; galat per baris `items[n][exp]`) + kondisi awal
+  bersama (pil, bawaan Masih banyak · Baik · Baik) + catatan. Semua dalam satu transaksi.
+- **Ganti tester** (`pdc/tester/ganti`): tester lama ditarik dengan alasan "Diganti tester baru", tester baru barang yang sama
+  dipajang (exp & kondisi baru) — satu transaksi. **Tarik**: alasan wajib (3–255 karakter). Setiap aksi menulis
+  `pdc_tester_logs`; halaman riwayat `/pdc/tester/lihat/<id>`.
+- **Perlu tindakan** (`Pdc_tester_model::action_sql`): dipajang dan exp ≤ 30 hari (termasuk lewat) atau salah satu pilihan
+  kondisi berbobot > 0. **Belum dicek** (`idle_sql`): `dicek_pada` lebih dari 7 hari lalu — dihitung terpisah. Lencana menu,
+  Beranda, dan Tugas Hari Ini memakai `due_sql` (perlu tindakan **atau** belum dicek). Urutan: keduanya dulu, lalu exp terdekat.
+- **Cakupan & Tanpa tester** (`Pdc_tester_model::products`): barang Jubelio yang terjual 90 hari terakhir, kecuali yang
+  ditandai *tidak perlu tester* (`pdc_tester_skips`). Punya tester = ada tester dipajang dengan isi bukan *Habis*. Sisanya
+  tampil di tab *Tanpa tester* dengan jenis **Belum pernah dipajang**, **Ditarik <tgl>** (+ alasan terakhir), atau **Tester
+  habis** (belum diganti); chip *Semua / Belum pernah / Ditarik / Tester habis*. Tiap baris: **Pajang tester** (modal langsung
+  ke langkah 2) dan **Tidak perlu tester** (`pdc/tester/tidak_perlu`, siapa & kapan dicatat). Catatan "N produk ditandai
+  tidak perlu tester. Lihat" membuka daftarnya (`?tab=tanpa&lihat=tidak_perlu`) dengan tombol **Perlu tester lagi**.
 
 ### Live selling BA PDC — Tahap 1 laporan harian (migrasi 084)
 
