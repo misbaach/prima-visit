@@ -21,6 +21,8 @@ application/cache/*
 !application/cache/index.html
 application/logs/*
 !application/logs/index.html
+# Saklar mode perawatan (hooks/Maintenance.php) — dibuat/dihapus manual di server, jangan ikut paket rilis
+application/perawatan.flag
 
 # Dump database berisi data customer — simpan di C:\laragon\backup\, bukan di folder ini
 *.sql
