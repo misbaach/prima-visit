@@ -51,7 +51,7 @@ class Cron extends CI_Controller {
 
 	/**
 	 * Sinkron penjualan POS Primaderma Center dari Jubelio (migrasi 069) — Cron cPanel SETIAP JAM: `php index.php cron jubelio`.
-	 * Order 3 hari terakhir + satu potong riwayat lama per jalan (Jubelio_sync_model).
+	 * Order 31 hari terakhir + satu potong riwayat lama per jalan (Jubelio_sync_model).
 	 */
 	public function jubelio()
 	{
