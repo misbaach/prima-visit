@@ -63,6 +63,7 @@ bila dibuka lewat alamat langsung.
 | Pengaturan → **Toko & Tim** (`/pdc/pengaturan/toko`: informasi toko PDC + daftar akun PDC; izin `pdc.settings`, form toko izin `pdc.toko`) | — | — | Lihat | Ubah |
 | Sinkron Jubelio sekarang | — | — | Ubah | Ubah |
 | **Penjualan** (`/pdc/penjualan`: omzet, transaksi, customer, barang terlaris, daftar transaksi POS) | — | Lihat | Lihat | Lihat |
+| **Analitik** (`/pdc/analitik`: barang terlaris per qty & nominal, beli ulang, barang melambat, sering dibeli bersama, detail per barang; izin `pdc.sales`, 23 Des 2026) | — | Lihat | Lihat | Lihat |
 | Ekspor Excel penjualan PDC (tercatat di Log Ekspor) | — | — | Ya | Ya |
 | Kinerja per penjual (bagian di *Penjualan*: omzet, transaksi, pelanggan, follow up per penjual/akun) | — | Lihat | Lihat | Lihat |
 | **Penjual Jubelio** (`/pdc/penjual`: tautkan penjual/kasir Jubelio ke akun PDC — siapa & kapan dicatat; izin `pdc.settings`) | — | — | Ubah | Ubah |
