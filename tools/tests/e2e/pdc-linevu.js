@@ -108,6 +108,13 @@ function payload(over) {
     `Customer baru: nama huruf besar, kode ${c1[5]}, kunjungan retail tetap 0`);
   ok(sql(`SELECT COUNT(*) FROM skin_analysis_products WHERE analysis_id = ${id1}`) === '0', 'Produk kiriman diabaikan (langkah produk tidak dipakai di PDC)');
   ok(sql(`SELECT COUNT(*) FROM skin_analysis_results WHERE analysis_id = ${id1} AND foto LIKE 'skin/%.webp'`) === '11' && skinFiles() === before + 11, '11 hasil + foto WebP tersimpan');
+  // perbaikan 23 Des 2026: customer baru dari Analisis Kulit PDC (belum belanja) tampil di daftar Pembeli PDC — segmen "Belum belanja"
+  await ba.goto(B + '/customer');
+  ok(await ba.locator('[data-customer-list="pdc"][aria-current]').count() === 1
+    && await ba.$eval(`[data-pdc-customer-row="${c1[0]}"] [data-pdc-customer-segment]`, e => e.dataset.pdcCustomerSegment) === 'belum_belanja'
+    && /Belum belanja/.test(await ba.locator(`[data-pdc-customer-row="${c1[0]}"] [data-pdc-customer-visit]`).innerText())
+    && /^Belum belanja 1/.test((await ba.locator('[data-pdc-segment="belum_belanja"]').innerText()).replace(/\s+/g, ' ').trim()),
+    'Data Customer (daftar Pembeli PDC): customer dari Analisis Kulit PDC tampil, segmen & tab "Belum belanja"');
   r = await save(ba, payload({ pdf_sha256: 'b'.repeat(64) }));
   ok(!r.ok && /sudah pernah/.test(r.message) && String(r.url).endsWith('/pdc/analisis-kulit/lihat/' + id1) && skinFiles() === before + 11,
     'PDF yang sama ditolak; tautannya ke halaman PDC — ' + r.message);
