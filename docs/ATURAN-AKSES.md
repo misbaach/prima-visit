@@ -33,6 +33,8 @@ bila dibuka lewat alamat langsung.
 | Pilih toko hari ini | Ubah (wajib sebelum bekerja) | — | — | — |
 | Input LogBook customer | Ubah | — | — | — |
 | Riwayat LogBook (termasuk foto bersama customer — [keputusan 19 Des 2026](keputusan/2026-12-19-akses-foto.md)) | Lihat — miliknya sendiri | Lihat — kota yang dipegangnya | Lihat — BA di kota **tanpa** TL | Lihat — semua |
+| **Follow up WhatsApp** (`/follow-up`: dari tanggal follow-up LogBook atau profil customer; buka WhatsApp, tandai status — siapa & kapan dicatat; [keputusan 23 Des 2026](keputusan/2026-12-23-follow-up-retail.md)) | Ubah — miliknya sendiri | — (tahap 2: pantau) | — (tahap 2: pantau) | Lihat — semua BA |
+| Template WA follow up (`/follow-up/template`) | Ubah template pribadi; pakai & salin template bersama | — | — | Ubah template bersama |
 | Stok toko | Lihat; catat kondisi tester & stok opname (toko di kotanya) | Lihat | — | Lihat; penyesuaian stok |
 | Selisih stok opname | — | Ubah (verifikasi) | Ubah (verifikasi) | Ubah (verifikasi) |
 | Surat permohonan produk | Ubah (buat) | Ubah (validasi tahap TL) | Ubah (validasi tahap MR) | Ubah (semua tahap, kirim ulang email, catat penerimaan) |
@@ -104,6 +106,10 @@ lihat [RANCANGAN-PDC.md](RANCANGAN-PDC.md).
 | Kunjungan terakhir di toko retail (LogBook) | Lihat (tautan *Riwayat LogBook* hanya bagi yang berizin LogBook) | Lihat |
 | Belanja terakhir di Primaderma Center (kasir Jubelio, barang = kode & nama Jubelio) | Lihat | Lihat |
 | Ekspor Excel | TL: customer yang bergabung di kotanya atau pernah datang ke toko di kotanya | Semua |
+
+BA Retail (izin `followup.manage`, migrasi 094) juga melihat di profil customer: status **Jangan dihubungi** (satu status bersama
+Primaderma Center — BA bisa mencatatnya dari kartu follow up, tidak bisa mencabutnya) dan peringatan bila customer sudah dikirimi
+WhatsApp oleh tim Primaderma Center / BA lain dalam 7 hari. Catatan & riwayat follow up PDC tetap tidak terlihat.
 
 Kode customer tetap satu seumur hidup, dari tempat pertama ia tercatat: di toko retail → `<kode kota>-<kode toko>-000001`,
 di Primaderma Center → `SDA-PDC-000001`. Kode tidak berubah walau customer kemudian belanja di unit lain.

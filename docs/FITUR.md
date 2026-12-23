@@ -266,6 +266,31 @@ Prinsipnya: **BA fokus jualan & LogBook**; stok berubah otomatis dari LogBook & 
 - **Data wilayah**: `application/data/wilayah.tsv` (Kepmendagri No 300.2.2-2138 Tahun 2025, sumber [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah), lisensi MIT — lihat `application/data/WILAYAH_LICENSE.txt`), dimuat migrasi 012 ke tabel `wil_provinsi`, `wil_kabupaten`, `wil_kecamatan`. Endpoint dropdown: `wilayah/kabupaten/<kode provinsi>`, `wilayah/kecamatan/<kode kab/kota>`.
 - Riwayat migrasi alamat: migrasi 011 mengganti pilihan kota (`kota_id`) dengan teks `alamat` (kini = detail alamat); migrasi 012 menambah kecamatan.
 
+### Follow up WhatsApp Retail (migrasi 094)
+
+Keputusan 23 Des 2026 ([lembar keputusan](keputusan/2026-12-23-follow-up-retail.md)) — tahap 1 (manual); pemicu otomatis,
+Tugas Hari Ini BA, dan pemantauan TL/Manager Retail menyusul di tahap 2.
+
+- **Menu Utama → Follow up WA** (`/follow-up`; BA izin `followup.manage`, Admin izin `followup.view_all`), lencana = follow up
+  jatuh tempo milik BA. Tab *Jatuh tempo* · *Terjadwal* · *Menunggu hasil* · *Selesai*.
+- **Dari LogBook**: tanggal follow-up yang diisi menjadi follow up milik BA kunjungan itu, dengan template bersama/pribadi yang
+  cocok (beli → *setelah membeli*, sample saja → *setelah sample*, selain itu *umum*), `{produk}` = barang dibeli (atau sample),
+  catatan follow-up ikut. **Manual**: tombol *Follow up WA* di profil customer (konteks = LogBook terakhir customer itu).
+- **Kartu follow up**: customer & nomor, rencana (terlambat *n* hari), produk, toko & tanggal kunjungan, catatan, pesan (dibuka
+  lewat *Lihat pesan*), lalu *Buka WhatsApp* · *Tandai terkirim* / *Dibalas* / *Membeli* · *Ubah* · *Batal* · *Minta tidak
+  dihubungi*. Follow up tanpa pesan (template pribadinya dihapus) meminta *Siapkan pesan* dulu.
+- **Pesan**: variabel `{nama}`, `{produk}`, `{toko}`, `{tanggal_kunjungan}`, `{nama_ba}` (= nama panggilan BA pemilik).
+  Pesan dari LogBook dirangkai dari template saat ditampilkan, dan dikunci saat ditandai terkirim.
+- **Pemilik** = BA yang melayani; tetap miliknya walau pindah toko. Hanya pemilik yang bisa mengubah (BA lain → 404).
+  **Admin** melihat follow up semua BA (filter BA) tanpa tombol aksi; BA nonaktif ditandai *BA nonaktif*.
+- **Template WA** (`/follow-up/template`): *Template saya* (BA — tambah, ubah, hapus; dipilih lebih dulu) dan *Template bersama*
+  (Admin — tambah, ubah, nonaktifkan; BA bisa *Salin jadi milik saya*).
+- **Peringatan sudah disapa**: tim Primaderma Center atau BA lain mengirim WhatsApp ke customer itu dalam 7 hari terakhir.
+- **Jangan dihubungi** bersama PDC: dicatat dari kartu follow up; follow up terbuka BA itu dibatalkan, follow up baru tidak
+  dibuat, profil menampilkan *Jangan dihubungi*.
+- **Dashboard BA**: kartu *Follow up hari ini* (jatuh tempo + terlambat) menggantikan *Follow-up Mendatang*.
+- Saat migrasi 094: tanggal follow-up LogBook mulai hari itu dipindahkan menjadi follow up.
+
 ## 6. Target & KPI
 
 Menu **Target & KPI** (permission `target.manage`, default TL & Admin) untuk mengisi target **bulanan per BA** — setiap BA boleh punya target berbeda. Tabel: `kpi_targets` (satu baris per periode × BA).
