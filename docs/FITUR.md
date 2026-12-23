@@ -565,7 +565,7 @@ Keputusan 14 Des 2026 ([lembar keputusan](keputusan/2026-12-14-penjualan-pdc.md)
   kode & nama barang, qty, harga, diskon, jumlah, total order.
 - **Belum:** kinerja per kasir / BA PDC (nama kasir belum disimpan saat sinkron) — PR berikutnya.
 
-### Analitik Primaderma Center (tanpa migrasi)
+### Analitik Primaderma Center (tahap A & B tanpa migrasi; tahap C migrasi 099)
 
 Keputusan 23 Des 2026 ([lembar keputusan](keputusan/2026-12-23-analitik-pdc.md)): menu **Analitik** setelah *Penjualan*
 (`/pdc/analitik`, `controllers/Pdc_analitik.php`, `models/Pdc_item_analytics_model.php`), izin `pdc.sales`. Periode sama
@@ -582,7 +582,10 @@ dengan *Penjualan* (partial `views/pdc/_period.php`); kartu *Barang terlaris* di
   `models/Pdc_order_analytics_model.php`); label filter + contoh cepat; ringkasan vs periode lalu & % dari semua; peta panas
   hari × jam dan sebaran nominal (keduanya bisa diklik untuk menyaring); daftar transaksi atau pelanggan (tautan profil);
   ekspor Excel daftar yang tampil (`/pdc/analitik/ekspor`, izin `pdc.export`).
-- **Berikutnya:** follow up WhatsApp dari pelanggan hasil filter.
+- **Tahap C — Follow up dari hasil filter** (migrasi 099; `/pdc/analitik/follow-up`, tombol *Follow up N pelanggan* di tab
+  Transaksi, izin `pdc.sales` + `pdc.serve`): satu follow up per pelanggan bernomor dengan satu template (pratinjau 3 pesan);
+  dilewati: jangan dihubungi, nomor tidak sah, (bawaan) masih punya follow up terbuka; pilih tanggal & pemilik ("Milik saya");
+  maks. 300 sekali buat; sumber *Dari analitik* (`models/Pdc_followup_campaign_model.php`).
 
 ### Pelanggan Primaderma Center (migrasi 074)
 

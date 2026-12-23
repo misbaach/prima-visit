@@ -1,10 +1,10 @@
-# Lembar keputusan — Menu Analitik Primaderma Center (Tahap A: Barang · Tahap B: Transaksi)
+# Lembar keputusan — Menu Analitik Primaderma Center (Tahap A: Barang · B: Transaksi · C: Follow up)
 
 | | |
 |---|---|
 | Tanggal | 23 Des 2026 |
 | Diputuskan oleh | Pemilik aplikasi |
-| Status | Disetujui — tanpa migrasi |
+| Status | Disetujui — tahap A & B tanpa migrasi; tahap C migrasi 099 |
 | Berlaku sejak | rilis berikutnya |
 | Menambah | [Penjualan PDC](2026-12-14-penjualan-pdc.md) (sumber data sama: order POS Jubelio yang sudah disinkron) |
 
@@ -61,7 +61,7 @@ bersama. Selain itu tim ingin menyaring transaksi (mis. belanja di atas Rp200.00
 > 1. **Label filter aktif** (× untuk menghapus satu) + *Contoh cepat*: Belanja ≥ Rp200 rb, ≥ 3 barang, Pelanggan baru, Pembeli umum.
 > 2. **Ringkasan**: transaksi, omzet, rata-rata per transaksi (masing-masing vs periode lalu dengan filter sama; bila ada filter
 >    juga "% dari semua transaksi/omzet periode ini"), pelanggan bernomor + transaksi tanpa nomor.
-> 3. **Hari & jam ramai**: peta panas hari × jam (jam 09–21, melebar bila ada transaksi di luarnya); kotak bisa dipilih untuk
+> 3. **Hari & jam ramai**: peta panas hari × jam (jam buka 09–18, selebar kartu; jam lain tampil hanya bila ada transaksi); kotak bisa dipilih untuk
 >    menyaring hari & jam itu.
 > 4. **Sebaran nominal**: < Rp100 rb, Rp100–199 rb, Rp200–499 rb, Rp500–999 rb, ≥ Rp1 jt (jumlah, %, omzet); baris bisa dipilih.
 > 5. **Daftar** *Transaksi* (20 per halaman, terbaru dulu) atau *Pelanggan* (belanja terbesar dulu; segmen, gender · usia, angka
@@ -70,10 +70,25 @@ bersama. Selain itu tim ingin menyaring transaksi (mis. belanja di atas Rp200.00
 >    no. order, customer, jenis pelanggan, gender, usia, segmen, penjual, jumlah & daftar barang, total; pelanggan: kode, nama,
 >    no. HP, gender, usia, segmen, transaksi, belanja, belanja pertama, terakhir, status WhatsApp.
 
-## 5. Tahap berikutnya
+## 5. Keputusan Tahap C — follow up WhatsApp dari hasil filter (migrasi 099)
 
-- **C — Follow up**: pelanggan hasil filter dijadikan follow up WhatsApp (mengikuti aturan status kontak & templat yang ada);
-  memakai `Pdc_order_analytics_model::customers(…, $limit = NULL)`.
+> Di tab Transaksi ada tombol **Follow up N pelanggan** (izin `pdc.serve`; halaman `/pdc/analitik/follow-up` butuh `pdc.sales` +
+> `pdc.serve`, jadi BA PDC tidak). Halamannya membawa periode & filter yang sama dan berisi:
+> 1. **Siapa yang dibuatkan**: N follow up dari M pelanggan bernomor; dilewati beserta jumlahnya — *meminta tidak dihubungi*,
+>    *nomor WhatsApp tidak sah*, dan (bawaan) *masih punya follow up terbuka* (direncanakan / terkirim / dibalas, termasuk follow
+>    up otomatis dari penjualan) supaya pelanggan tidak menerima dua pesan. Pelanggan yang belum tercatat setuju WA tetap dibuatkan
+>    (aturan follow up PDC: hanya peringatan), dengan pemberitahuan jumlahnya.
+> 2. **Atur follow up**: template pesan (aktif), tanggal (hari ini – setahun), **pemilik** (akun PDC aktif atau akun yang membuat;
+>    tampil di "Milik saya", siapa pun di tim tetap bisa mengirim), pelanggan dengan follow up terbuka: *Lewati* / *Tetap buatkan*.
+> 3. **Pratinjau** pesan 3 pelanggan pertama + daftar pelanggan (50 pertama, belanja terbesar dulu).
+> 4. **Buat N follow up**: dihitung ulang dari filter yang sama lalu dibuat sekaligus dalam satu transaksi database; paling banyak
+>    **300** sekali buat (lebih dari itu: persempit filter). Status *Direncanakan*, sumber **Dari analitik**, jejak atas nama
+>    pembuat; lalu dibuka menu Follow up (tab Jatuh tempo / Terjadwal). BA tetap mengirim satu per satu dari sana.
+>
+> Isi variabel: {nama} = nama panggilan; {produk} = barang di transaksi cocok terbaru pelanggan itu (bila filter barang dipakai:
+> barang itu); {tanggal_belanja} = tanggal transaksi itu; {cara_pakai} dari Pengaturan → Produk; {tanggal_cek} &
+> {ringkasan_kulit} dari cek kulit terakhir; {nama_ba} diisi saat WhatsApp dibuka. Variabel yang datanya tidak ada dibiarkan
+> tampil (sama dengan follow up otomatis) dan ditandai di pratinjau.
 
 ## 6. Catatan teknis
 
@@ -84,5 +99,8 @@ bersama. Selain itu tim ingin menyaring transaksi (mis. belanja di atas Rp200.00
 - Tab Transaksi: `models/Pdc_order_analytics_model.php` (satu query dasar `_base` + kondisi per filter; segmen & baru/lama dari
   ringkasan belanja seumur customer), `views/pdc/analitik_transaksi.php`, `views/pdc/_analitik_tabs.php`.
   `Pdc_sales_model::items_of` dan `Pdc_salesman_model::people` kini publik/baru untuk dipakai bersama.
-- Uji: `tools/tests/e2e/pdc-analitik.js` (Barang) & `pdc-analitik-transaksi.js` (Transaksi: tiap filter, peta panas, sebaran,
-  daftar, ekspor, aksesibilitas), unit `analitik_barang.php` & `analitik_transaksi.php` (filter, peta panas, sebaran).
+- Tahap C: `controllers/Pdc_analitik_follow_up.php`, `models/Pdc_followup_campaign_model.php` (plan, messages, create),
+  `views/pdc/analitik_follow_up.php`; migrasi `099_pdc_follow_up_analitik.php` (`pdc_followups.sumber` + `analitik`).
+- Uji: `tools/tests/e2e/pdc-analitik.js` (Barang), `pdc-analitik-follow-up.js` (Follow up) & `pdc-analitik-transaksi.js` (Transaksi: tiap filter, peta panas, sebaran,
+  daftar, ekspor, aksesibilitas), unit `analitik_barang.php`, `analitik_transaksi.php` (filter, peta panas, sebaran) & `analitik_follow_up.php` (dilewati,
+  variabel pesan).
