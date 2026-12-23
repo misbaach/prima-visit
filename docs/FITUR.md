@@ -565,6 +565,21 @@ Keputusan 14 Des 2026 ([lembar keputusan](keputusan/2026-12-14-penjualan-pdc.md)
   kode & nama barang, qty, harga, diskon, jumlah, total order.
 - **Belum:** kinerja per kasir / BA PDC (nama kasir belum disimpan saat sinkron) — PR berikutnya.
 
+### Analitik Primaderma Center (tanpa migrasi)
+
+Keputusan 23 Des 2026 ([lembar keputusan](keputusan/2026-12-23-analitik-pdc.md)): menu **Analitik** setelah *Penjualan*
+(`/pdc/analitik`, `controllers/Pdc_analitik.php`, `models/Pdc_item_analytics_model.php`), izin `pdc.sales`. Periode sama
+dengan *Penjualan* (partial `views/pdc/_period.php`); kartu *Barang terlaris* di Penjualan menautkan ke sini.
+
+- **Tahap A — Barang:** ringkasan qty keluar, nominal barang (setelah diskon per barang), jenis barang, transaksi; tabel
+  *Semua barang* (urut Nominal/Qty keluar: qty, nominal + diskon, kontribusi, transaksi & pembeli, harga rata-rata, vs periode
+  lalu, beli ulang % + jeda hari); *Barang yang melambat* (qty turun ≥ 50%, periode lalu ≥ 3 pcs); *Sering dibeli bersama*
+  (≥ 2 transaksi, 10 teratas).
+- **Detail barang** (`/pdc/analitik/barang?b=<kode>`; barang tanpa kode = `#nama`): angka utama, grafik qty & nominal
+  (partial `views/pdc/_bar_chart.php`), 10 pembeli terbanyak (tautan profil), per penjual, barang pendamping.
+- **Berikutnya:** tab Transaksi dengan filter (nominal, jumlah barang, barang, penjual, pelanggan, hari & jam + peta panas,
+  ekspor Excel), lalu follow up WhatsApp dari hasil filter.
+
 ### Pelanggan Primaderma Center (migrasi 074)
 
 Keputusan 15 Des 2026 ([lembar keputusan](keputusan/2026-12-15-pelanggan-pdc.md)): pembeli kasir per segmen, catatan & status
