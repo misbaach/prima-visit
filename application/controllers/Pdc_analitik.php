@@ -11,9 +11,12 @@ require_once APPPATH.'libraries/Pdc_order_filter.php';
  * dibeli bersama, detail per barang (/pdc/analitik/barang?b=<kunci>). Periode sama dengan Penjualan (Sales_period).
  * Tahap B: tab Transaksi (/pdc/analitik/transaksi) — filter Pdc_order_filter, ringkasan, peta panas hari × jam, sebaran nominal,
  * daftar transaksi / pelanggan (?lihat=pelanggan), ekspor Excel (/pdc/analitik/ekspor, izin pdc.export, tercatat di Log Ekspor).
+ * Tahap E: tab Pelanggan (/pdc/analitik/pelanggan) — retensi: kohort bulan belanja pertama (kembali ≤ 30/60/90 hari), nilai
+ * pelanggan menurut frekuensi, perpindahan segmen selama periode (Pdc_retention_model, keputusan 2026-12-23-kampanye-retensi-pdc).
  *
  * @property Pdc_item_analytics_model  $pdc_item_analytics_model
  * @property Pdc_order_analytics_model $pdc_order_analytics_model
+ * @property Pdc_retention_model       $pdc_retention_model
  * @property Pdc_salesman_model        $pdc_salesman_model
  */
 class Pdc_analitik extends MY_Controller {
@@ -26,7 +29,7 @@ class Pdc_analitik extends MY_Controller {
 	{
 		parent::__construct();
 		$this->require_perm(self::PERM);
-		$this->load->model(array('pdc_item_analytics_model', 'pdc_order_analytics_model', 'pdc_salesman_model'));
+		$this->load->model(array('pdc_item_analytics_model', 'pdc_order_analytics_model', 'pdc_salesman_model', 'pdc_retention_model'));
 	}
 
 	public function index()
@@ -69,6 +72,20 @@ class Pdc_analitik extends MY_Controller {
 			+ $this->_insight($p, $f) + $this->_options($p, $f) + $paging,
 			array('title' => 'Analitik transaksi', 'active' => 'pdc_analitik',
 				'breadcrumbs' => array('Analitik' => NULL)));   // tab seperti Barang: tanpa tombol Kembali
+	}
+
+	/** Tab Pelanggan: retensi & nilai pelanggan; periode = pelanggan baru/kembali, kohort (12 bulan s.d. akhir periode) & segmen */
+	public function pelanggan()
+	{
+		$p       = $this->_period();
+		$m       = $this->pdc_retention_model;
+		$cohorts = $m->cohorts($p['sampai'], date('Y-m-d'));
+		$matrix  = $m->movement($p['dari'], $p['sampai']);
+		$this->render('pdc/analitik_pelanggan', array('period' => $p, 'query' => Sales_period::query($p), 'cohorts' => $cohorts,
+			'cohort_total' => Pdc_retention_model::cohort_total($cohorts), 'buyers' => $m->buyers($p['dari'], $p['sampai']),
+			'prev' => $m->buyers($p['prev_dari'], $p['prev_sampai']), 'frequency' => $m->frequency(), 'matrix' => $matrix,
+			'moves' => Pdc_retention_model::movement_summary($matrix), 'data_start' => $m->data_start()),
+			array('title' => 'Analitik pelanggan', 'active' => 'pdc_analitik', 'breadcrumbs' => array('Analitik' => NULL)));
 	}
 
 	/** Excel hasil filter: satu baris per transaksi, atau per pelanggan bila ?lihat=pelanggan */

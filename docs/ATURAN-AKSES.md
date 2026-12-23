@@ -66,6 +66,7 @@ bila dibuka lewat alamat langsung.
 | **Analitik** (`/pdc/analitik`: barang terlaris per qty & nominal, beli ulang, barang melambat, sering dibeli bersama, detail per barang; tab *Transaksi* `/pdc/analitik/transaksi`: filter nominal, barang, penjual, pelanggan, hari & jam, peta panas, daftar transaksi & pelanggan; izin `pdc.sales`, 23 Des 2026) | — | Lihat | Lihat | Lihat |
 | Ekspor Excel hasil filter Analitik (`/pdc/analitik/ekspor`, transaksi atau pelanggan + no. HP; izin `pdc.export`, tercatat di Log Ekspor) | — | — | Ya | Ya |
 | Follow up WhatsApp dari hasil filter Analitik (`/pdc/analitik/follow-up`: satu follow up per pelanggan, maks. 300 sekali buat; izin `pdc.sales` + `pdc.serve`, migrasi 099) | — | Buat | Buat | Buat |
+| Retensi pelanggan (`/pdc/analitik/pelanggan`: pelanggan baru & kembali, kohort kembali ≤ 30/60/90 hari, nilai per frekuensi, perpindahan segmen; izin `pdc.sales`) | — | Lihat | Lihat | Lihat |
 | Hasil kampanye follow up (`/pdc/analitik/kampanye[/<id>]`: terkirim, dibalas, membeli, omzet tertaut, per pengirim; izin `pdc.sales`, migrasi 100) | — | Lihat | Lihat | Lihat |
 | Ekspor Excel penjualan PDC (tercatat di Log Ekspor) | — | — | Ya | Ya |
 | Kinerja per penjual (bagian di *Penjualan*: omzet, transaksi, pelanggan, follow up per penjual/akun) | — | Lihat | Lihat | Lihat |

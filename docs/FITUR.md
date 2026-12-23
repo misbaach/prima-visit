@@ -565,7 +565,7 @@ Keputusan 14 Des 2026 ([lembar keputusan](keputusan/2026-12-14-penjualan-pdc.md)
   kode & nama barang, qty, harga, diskon, jumlah, total order.
 - **Belum:** kinerja per kasir / BA PDC (nama kasir belum disimpan saat sinkron) — PR berikutnya.
 
-### Analitik Primaderma Center (tahap A & B tanpa migrasi; tahap C migrasi 099; tahap D migrasi 100)
+### Analitik Primaderma Center (tahap A, B & E tanpa migrasi; tahap C migrasi 099; tahap D migrasi 100)
 
 Keputusan 23 Des 2026 ([lembar keputusan](keputusan/2026-12-23-analitik-pdc.md)): menu **Analitik** setelah *Penjualan*
 (`/pdc/analitik`, `controllers/Pdc_analitik.php`, `models/Pdc_item_analytics_model.php`), izin `pdc.sales`. Periode sama
@@ -593,6 +593,11 @@ dengan *Penjualan* (partial `views/pdc/_period.php`); kartu *Barang terlaris* di
   tertaut (atribusi 14 hari), pembanding follow up biasa yang terkirim di periode. Detail `/pdc/analitik/kampanye/<id>`: corong
   dibuat → terkirim → dibalas → membeli, per pengirim, pelanggan per status + order tertaut, *Buka filter asal*. Kartu follow up
   menampilkan "Kampanye: <nama>". Follow up analitik lama dikelompokkan saat migrasi.
+- **Tahap E — Retensi pelanggan** (tanpa migrasi; tab *Pelanggan* `/pdc/analitik/pelanggan`, `Pdc_analitik::pelanggan`,
+  `models/Pdc_retention_model.php`): pelanggan baru & kembali di periode, kohort 12 bulan per bulan belanja pertama dengan %
+  kembali ≤ 30/60/90 hari (hanya dari pelanggan yang jendelanya sudah lewat; bulan awal data ditandai), belanja seumur hidup
+  rata-rata, nilai menurut frekuensi belanja (1, 2, 3–5, 6+ kali: rata-rata & % omzet), perpindahan segmen sehari sebelum →
+  akhir periode (baru, naik kelas, kembali aktif, menjauh + matriks).
 
 ### Pelanggan Primaderma Center (migrasi 074)
 
