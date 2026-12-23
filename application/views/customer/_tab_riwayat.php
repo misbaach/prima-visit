@@ -3,12 +3,17 @@
  * Tab Riwayat belanja kasir PDC (pdc.serve; tata letak revisi UI 17 Des 2026 — docs/keputusan/2026-12-17-revisi-ui-data-customer.md):
  * deret angka (total, transaksi, rata-rata di kasir PDC), filter Cari produk & Periode, transaksi dikelompokkan per bulan — ketuk
  * untuk melihat jam, nomor nota & barangnya — lalu tombol "Tampilkan N transaksi lainnya".
- * Variabel: $c, $sum (Pdc_customer_model::summary), $orders, $order_total (cocok filter), $shown, $of (q, hari), $day
+ * Variabel: $c, $sum (Pdc_customer_model::summary), $orders, $order_total (cocok filter), $shown, $of (q, hari), $day,
+ * $cycle (Pdc_shopping_cycle_model::for_customer — siklus belanja pribadi, Analitik tahap G; NULL = < 3 hari belanja)
  */
+$late = $cycle ? (int) round((strtotime(date('Y-m-d')) - strtotime($cycle['perkiraan'])) / 86400) : 0;
 $this->load->view('customer/_stat_strip', array('attr' => 'data-pdc-profile-stats', 'stats' => array(
 	array('Total belanja', rupiah($sum['belanja']), '', ''),
 	array('Transaksi', angka($sum['transaksi']).' kali', '', ''),
 	array('Rata-rata', $sum['transaksi'] ? rupiah((int) round($sum['rata'])) : '—', '', ''),
+	array('Biasanya belanja', $cycle ? 'Tiap ±'.angka($cycle['jarak']).' hari' : '—', 'data-pdc-profile-cycle',
+		! $cycle ? 'Perlu ≥ '.Pdc_shopping_cycle_model::MIN_DAYS.' hari belanja' : ($late > 0 ? 'Lewat '.angka($late).' hari dari perkiraan'
+		: 'Perkiraan kembali '.$day($cycle['perkiraan']))),
 )));
 $url   = site_url('customer/lihat/'.$c['id']);
 $keep  = array_filter(array('tab' => 'riwayat', 'q' => $of['q'], 'periode' => $of['hari']), 'strlen');

@@ -197,7 +197,8 @@ class Customer extends MY_Controller {
 
 	/**
 	 * Riwayat belanja kasir PDC (revisi UI 17 Des 2026): GET q (cari produk), periode (Pdc_customer_model::ORDER_PERIODS), tampil
-	 * (jumlah transaksi yang ditampilkan — tombol "Tampilkan N transaksi lainnya" menambah ORDERS_PAGE).
+	 * (jumlah transaksi yang ditampilkan — tombol "Tampilkan N transaksi lainnya" menambah ORDERS_PAGE). Siklus belanja pribadi
+	 * (jarak belanja biasa, Analitik tahap G — Pdc_shopping_cycle_model).
 	 */
 	protected function _orders($customer_id)
 	{
@@ -205,8 +206,9 @@ class Customer extends MY_Controller {
 		if ( ! isset(Pdc_customer_model::ORDER_PERIODS[$f['hari']])) $f['hari'] = '';
 		$shown = min(max((int) $this->input->get('tampil'), Pdc_customer_model::ORDERS_PAGE), Pdc_customer_model::ORDERS_MAX);
 		$m     = $this->pdc_customer_model;
+		$this->load->model('pdc_shopping_cycle_model');
 		return array('orders' => $m->orders($customer_id, $f, $shown), 'order_total' => $m->order_count($customer_id, $f),
-			'shown' => $shown, 'of' => $f);
+			'shown' => $shown, 'of' => $f, 'cycle' => $this->pdc_shopping_cycle_model->for_customer($customer_id));
 	}
 
 	/** Perbaikan data customer oleh Admin (fitur 6): nama, no HP, gender, tanggal lahir, alamat — di form LogBook terkunci */
