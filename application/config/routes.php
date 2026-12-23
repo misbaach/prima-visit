@@ -92,6 +92,11 @@ $route['pdc/pelanggan']         = 'pdc_pelanggan/index';    // dialihkan ke Data
 $route['pdc/pelanggan/(.+)']    = 'pdc_pelanggan/$1';
 $route['pdc/tugas']             = 'pdc_tugas/index';        // Tugas Hari Ini & follow up WhatsApp (migrasi 075)
 $route['pdc/tugas/(.+)']        = 'pdc_tugas/$1';
+// Follow up WhatsApp Retail (migrasi 094)
+$route['follow-up']                  = 'follow_up/index';
+$route['follow-up/template']         = 'follow_up_template/index';
+$route['follow-up/template/(.+)']    = 'follow_up_template/$1';
+$route['follow-up/(.+)']             = 'follow_up/$1';
 $route['pdc/follow-up']         = 'pdc_follow_up/index';
 $route['pdc/follow-up/(.+)']    = 'pdc_follow_up/$1';
 $route['pdc/pengaturan']        = 'pdc_template/index';     // Pengaturan PDC: Template WA | Aturan | Produk | Sinkronisasi | Toko & Tim (pdc.settings, migrasi 090)
