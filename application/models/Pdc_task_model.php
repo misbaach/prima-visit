@@ -9,6 +9,8 @@ require_once APPPATH.'models/Pdc_followup_model.php';
 /**
  * Tugas otomatis Tugas Hari Ini Primaderma Center (migrasi 075 & 076), dihitung langsung dari data (tidak disimpan):
  * - ulang_tahun: pelanggan PDC berulang tahun 0–6 hari lagi (kunci = tahun ulang tahun berikutnya)
+ * - siklus (migrasi 101): sudah lewat 1,25 × jarak belanja biasanya, sebelum 2 × jarak / 61 hari (Pdc_shopping_cycle_model;
+ *   kunci = tanggal belanja terakhir)
  * - perhatian: belanja terakhir 61–120 hari lalu, segmen Perlu perhatian (kunci = tanggal belanja terakhir)
  * - cek_kulit (migrasi 091): cek kulit LineVu terakhir di PDC N hari lalu (app_settings pdc_cek_kulit_hari, bawaan 60; kosong = mati),
  *   tampil 7 hari (kunci = tanggal cek terakhir) — pelanggan boleh belum pernah belanja
@@ -19,6 +21,8 @@ require_once APPPATH.'models/Pdc_followup_model.php';
  * Migrasi 088: aturan "N hari setelah belanja", Sapa pelanggan baru & Hampir habis bukan tugas lagi — belanja langsung membuat
  * follow up otomatis (Pdc_followup_auto_model). Aturannya tetap dikelola di sini (halaman Template WA).
  * Revisi UI 17 Des 2026: 3 teratas per bagian, urut dari yang paling perlu dikerjakan (Lengkapi data paling akhir), Lewati bisa diurungkan.
+ *
+ * @property Pdc_shopping_cycle_model $pdc_shopping_cycle_model
  */
 class Pdc_task_model extends MY_Model {
 
@@ -36,6 +40,7 @@ class Pdc_task_model extends MY_Model {
 	/** jenis => [judul, keterangan] */
 	const TYPES = array(
 		'ulang_tahun' => array('Ulang tahun', 'Berulang tahun dalam 7 hari ke depan'),
+		'siklus'      => array('Siklus belanja', 'Sudah lewat dari jarak belanja biasanya (≥ 3 hari belanja)'),
 		'perhatian'   => array('Perlu diajak kembali', 'Tidak belanja 61–120 hari'),
 		'cek_kulit'   => array('Ajakan cek kulit ulang', '%d hari sejak cek kulit LineVu terakhir'),
 		'lengkapi'    => array('Lengkapi data', 'Belanja dalam 7 hari terakhir'),
@@ -43,6 +48,8 @@ class Pdc_task_model extends MY_Model {
 
 	/** @var int|NULL jumlah hari ajakan cek kulit (cache app_settings) */
 	protected $skin_days;
+	/** @var string|NULL syarat SQL tugas siklus belanja (cache selama permintaan) */
+	protected $cycle_sql;
 
 	/** @return array grup => [judul, keterangan] — ajakan cek kulit hanya bila aktif */
 	public function groups()
@@ -107,7 +114,15 @@ class Pdc_task_model extends MY_Model {
 			k.wa_setuju_pada, k.jangan_hubungi_pada, $tanggal tanggal, CAST($kunci AS CHAR) kunci, s.terakhir, "
 			.self::_last_item_sql().' produk', FALSE)->order_by($order, '', FALSE);
 		if ($limit) $this->db->limit((int) $limit);
-		return $this->db->get()->result_array();
+		$rows = $this->db->get()->result_array();
+		return $type === 'siklus' ? $this->_with_gap($rows) : $rows;
+	}
+
+	/** Baris tugas siklus belanja + jarak (jarak belanja biasa, hari) */
+	protected function _with_gap(array $rows)
+	{
+		foreach ($rows as &$r) $r['jarak'] = $this->pdc_shopping_cycle_model->gap_of($r['id']);
+		return $rows;
 	}
 
 	public function count_type($type)
@@ -146,6 +161,7 @@ class Pdc_task_model extends MY_Model {
 		$sql = array(
 			'ulang_tahun' => array('YEAR('.self::NEXT_BIRTHDAY.')', self::NEXT_BIRTHDAY, 'tanggal, c.id'),
 			'lengkapi'    => array('DATE(s.terakhir)', 'DATE(s.terakhir)', 'tanggal DESC, c.id'),
+			'siklus'      => array('DATE(s.terakhir)', 'DATE(s.terakhir)', 'tanggal, c.id'),
 			'perhatian'   => array('DATE(s.terakhir)', 'DATE(s.terakhir)', 'tanggal DESC, c.id'),
 			'cek_kulit'   => array('sk.tgl', 'sk.tgl', 'tanggal, c.id'),
 		);
@@ -192,9 +208,20 @@ class Pdc_task_model extends MY_Model {
 		if ($type === 'ulang_tahun') {
 			return 'c.tanggal_lahir IS NOT NULL AND DATEDIFF('.self::NEXT_BIRTHDAY.', CURDATE()) BETWEEN 0 AND '.(self::BIRTHDAY_DAYS - 1);
 		}
+		if ($type === 'siklus') return $this->_cycle_sql();
 		if ($type === 'lengkapi') return 'DATE(s.terakhir) >= CURDATE() - INTERVAL '.(self::NEW_DAYS - 1).' DAY AND '
 			.Pdc_customer_model::INCOMPLETE_SQL;
 		return 'DATEDIFF(CURDATE(), DATE(s.terakhir)) BETWEEN '.(Rfm_segment::ACTIVE_DAYS + 1).' AND '.Rfm_segment::WATCH_DAYS;
+	}
+
+	/** Syarat tugas siklus belanja (jarak biasa per pelanggan dihitung di PHP, Pdc_shopping_cycle_model) */
+	protected function _cycle_sql()
+	{
+		if ($this->cycle_sql === NULL) {
+			$this->load->model('pdc_shopping_cycle_model');
+			$this->cycle_sql = $this->pdc_shopping_cycle_model->condition_sql(Pdc_customer_model::SINCE_SQL);
+		}
+		return $this->cycle_sql;
 	}
 
 	/** Nama barang dari transaksi terakhir pelanggan (isi bawaan {produk}) */

@@ -53,10 +53,11 @@ const migrate = v => require('child_process').execSync(JSON.stringify(env.PHP) +
       VALUES (${id}, 'PDC-SERUM', 'SERUM UJI', 1, ${total}, 0, ${total})`);
     return id;
   };
-  order(`'${TODAY} 09:00:00'`, CA, 250000);
-  order(`'${TODAY} 10:00:00'`, CB, 150000);
-  order(`'${TODAY} 11:00:00'`, CC, 300000);
-  order(`'${TODAY} 12:00:00'`, CD, 50000);   // di bawah filter
+  // jam dini hari: order sudah lewat saat uji berjalan (order setelah follow up terkirim ikut teratribusi)
+  order(`'${TODAY} 00:01:00'`, CA, 250000);
+  order(`'${TODAY} 00:02:00'`, CB, 150000);
+  order(`'${TODAY} 00:03:00'`, CC, 300000);
+  order(`'${TODAY} 00:04:00'`, CD, 50000);   // di bawah filter
   const TPL = sql('SELECT id FROM pdc_wa_templates WHERE aktif = 1 ORDER BY urutan, id LIMIT 1');
 
   // ---------------------------------------------------------------- migrasi: follow up analitik lama → kampanye

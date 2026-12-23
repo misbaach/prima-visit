@@ -28,7 +28,7 @@ class Pdc_followup_model extends MY_Model {
 		'dibalas' => array('membeli', 'batal'), 'membeli' => array(), 'batal' => array());
 	const SOURCES  = array('manual' => 'Manual', 'ulang_tahun' => 'Ulang tahun', 'baru' => 'Pelanggan baru',
 		'perhatian' => 'Perlu diajak kembali', 'aturan' => 'Aturan otomatis', 'habis' => 'Hampir habis', 'cek_kulit' => 'Ajakan cek kulit',
-		'analitik' => 'Dari analitik');
+		'analitik' => 'Dari analitik', 'siklus' => 'Siklus belanja');
 	/** kode tab => [label, keterangan] halaman Follow up */
 	const TABS = array(
 		'jatuh_tempo' => array('Jatuh tempo', 'Direncanakan hari ini atau sebelumnya'),
