@@ -76,6 +76,13 @@ class Jubelio_order_model extends MY_Model {
 		return array_map('intval', array_column($this->db->get('jubelio_orders')->result_array(), 'salesorder_id'));
 	}
 
+	/** @return int[] salesorder_id order terbaru yang tersimpan (cek perusahaan Jubelio, Jubelio_sync_model::_check_company) */
+	public function latest_ids($limit)
+	{
+		$this->db->select('salesorder_id')->order_by('tanggal DESC, salesorder_id DESC')->limit((int) $limit);
+		return array_map('intval', array_column($this->db->get('jubelio_orders')->result_array(), 'salesorder_id'));
+	}
+
 	public function unread_salesmen_count()
 	{
 		return $this->db->where('penjual_dibaca', 0)->count_all_results('jubelio_orders');

@@ -7,7 +7,8 @@ require_once APPPATH.'libraries/Jubelio_map.php';
 /**
  * Sinkron penjualan POS Primaderma Center dari Jubelio (migrasi 069, docs/RANCANGAN-PDC.md §4) — Cron per jam
  * (`php index.php cron jubelio`) dan tombol "Sinkron Jubelio sekarang" (izin pdc.sync). Hanya-baca ke Jubelio.
- * Tiap sinkron: (1) order baru & yang berubah sejak sinkron sukses terakhir, paling sedikit 3 hari ke belakang — sinkron yang
+ * Tiap sinkron: (1) order baru & yang berubah sejak sinkron sukses terakhir, paling sedikit 31 hari ke belakang (order POS baru
+ * masuk daftar "selesai" 1–2 hari, kadang > 3 hari setelah transaksi — 23 Des 2026; yang tidak berubah dilewati) — sinkron yang
  * lama terhenti (server mati, akun salah) disusul per 31 hari sehingga tidak ada order yang terlewat; (2) satu potong riwayat
  * lama (31 hari) mundur dari sinkron pertama sampai config jubelio.mulai — riwayat sejak awal memakai Jubelio tertarik
  * bertahap tanpa melewati batas waktu PHP hosting. Hanya order kanal config jubelio.kanal (JUBELIO-POS); marketplace tidak
@@ -15,6 +16,8 @@ require_once APPPATH.'libraries/Jubelio_map.php';
  * Kunci MySQL GET_LOCK mencegah dua sinkron berjalan bersamaan; setiap sinkron tercatat di jubelio_sync_runs — juga bila
  * galat database (db_debug dimatikan selama sinkron) atau PHP berhenti mendadak (batas waktu, memori: record_abort).
  * Kesehatan (health): bermasalah bila sukses terakhir > 3 jam lalu atau 3 sinkron terakhir gagal → kartu merah & notifikasi.
+ * Salah perusahaan (23 Des 2026): akun Jubelio punya dua perusahaan dan API membaca perusahaan yang sedang dipilih — bila order POS
+ * terakhir yang tersimpan dijawab 404, sinkron dihentikan & tercatat gagal sebelum membaca apa pun (_check_company).
  *
  * @property Jubelio_api         $jubelio_api
  * @property Jubelio_order_model $jubelio_order_model
@@ -22,7 +25,8 @@ require_once APPPATH.'libraries/Jubelio_map.php';
 class Jubelio_sync_model extends MY_Model {
 
 	const LIST_PATH     = 'sales/orders/completed/';
-	const RECENT_DAYS   = 3;
+	const RECENT_DAYS   = 31;   // order yang baru ditandai selesai lama setelah transaksi tetap terbaca
+	const HISTORY_FROM_DAYS = 3;   // sinkron pertama: riwayat lama mulai ditarik mundur dari sini
 	const BACKFILL_DAYS = 31;
 	const CONTACT_RETRY_DAYS = 30;   // kontak tanpa nomor valid dibaca ulang setelah sekian hari
 	const LOCK   = 'prima_field_jubelio';
@@ -31,6 +35,9 @@ class Jubelio_sync_model extends MY_Model {
 	const STALE_HOURS = 3;            // sukses terakhir lebih lama dari ini = bermasalah (Cron per jam berhenti / gagal terus)
 	const FAIL_STREAK = 3;            // sekian sinkron terakhir gagal berturut-turut = bermasalah
 	const SALESMEN_BATCH = 100;       // order lama yang penjualnya disusul per sinkron (migrasi 078)
+	const COMPANY_PROBE  = 2;         // order POS terakhir yang dicek masih ada di Jubelio (semua 404 = salah perusahaan)
+	const WRONG_COMPANY  = 'Order POS terakhir yang tersimpan tidak ditemukan di Jubelio — akun Jubelio kemungkinan sedang memilih '
+		.'perusahaan lain. Buka Jubelio → menu profil → Ganti Perusahaan → pilih perusahaan kasir Primaderma Center, lalu sinkron ulang.';
 
 	/** @var array angka ringkasan sinkron yang sedang berjalan */
 	protected $sum = array();
@@ -114,10 +121,30 @@ class Jubelio_sync_model extends MY_Model {
 		$this->load->model('jubelio_order_model');
 		$this->store = $this->jubelio_order_model->pdc_store();
 		if ( ! $this->store) throw new RuntimeException('Toko Primaderma Center belum dibuat (menu Primaderma Center).');
+		$this->_check_company();
 		$this->sum = array('baru' => 0, 'diubah' => 0, 'customer_baru' => 0, 'tanpa_customer' => 0, 'kontak_gagal' => 0);
 		$behind = $this->_recent();
 		$until  = $this->_backfill();
 		return $this->_summary($until, $behind).$this->_salesmen();
+	}
+
+	/**
+	 * Akun Jubelio sedang di perusahaan lain: order POS terakhir yang tersimpan semuanya dijawab HTTP 404 → RuntimeException
+	 * (tercatat gagal). Satu saja masih ada, atau galat lain (dicatat oleh langkah berikutnya), dianggap perusahaan benar.
+	 */
+	protected function _check_company()
+	{
+		$ids = $this->jubelio_order_model->latest_ids(self::COMPANY_PROBE);
+		foreach ($ids as $id){
+			try{
+				$this->_api()->get('sales/orders/'.$id);
+				return;
+			}
+			catch (RuntimeException $e){
+				if (strpos($e->getMessage(), 'HTTP 404') === FALSE) return;
+			}
+		}
+		if ($ids) throw new RuntimeException(self::WRONG_COMPANY);
 	}
 
 	/**
@@ -156,7 +183,7 @@ class Jubelio_sync_model extends MY_Model {
 	protected function _backfill()
 	{
 		$start = $this->settings()['mulai'].' 00:00:00';
-		$until = $this->_cursor() ?: date('Y-m-d H:i:s', strtotime('-'.self::RECENT_DAYS.' days'));
+		$until = $this->_cursor() ?: date('Y-m-d H:i:s', strtotime('-'.self::HISTORY_FROM_DAYS.' days'));
 		if ($until <= $start) return NULL;
 		$from = max($start, date('Y-m-d H:i:s', strtotime($until.' -'.self::BACKFILL_DAYS.' days')));
 		$this->_window($from, $until);
