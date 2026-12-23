@@ -76,7 +76,7 @@ class Pdc_tugas extends MY_Controller {
 	{
 		if ( ! $this->can('pdc.tester')) return NULL;
 		$this->load->model('pdc_tester_model');
-		$f = array('status' => 'dipajang', 'perlu' => TRUE);
+		$f = array('status' => 'dipajang', 'chip' => 'due');   // perlu tindakan + belum dicek (revisi 23 Des 2026)
 		return array('rows' => $this->pdc_tester_model->search($f, 0, Pdc_task_model::LIMIT),
 			'total' => $this->pdc_tester_model->due_count());
 	}
