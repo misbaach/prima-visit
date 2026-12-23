@@ -6,7 +6,8 @@ require_once APPPATH.'libraries/Rfm_segment.php';
 
 /**
  * Pelanggan Primaderma Center (migrasi 074; sejak 16 Des 2026 tampil di Data Customer — daftar "Pembeli Primaderma Center" &
- * kartu PDC di profil): pembeli POS Jubelio bernomor valid (jubelio_orders.customer_id).
+ * kartu PDC di profil): pembeli POS Jubelio bernomor valid (jubelio_orders.customer_id) + customer yang pernah tercatat di toko
+ * PDC tanpa belanja — Analisis Kulit PDC, Tambah customer (customer_toko; perbaikan 23 Des 2026) → segmen "Belum belanja".
  * Angka belanja dihitung langsung dari jubelio_orders (sumber kebenaran; hari belanja = tanggal berbeda) dan segmen RFM
  * dari Rfm_segment. Catatan & status kontak (persetujuan WA, jangan dihubungi) milik modul PDC.
  * Lengkapi data (migrasi 077): peran PDC mengisi tanggal lahir / gender yang MASIH KOSONG (jejak di pdc_customer_fills);
@@ -28,6 +29,13 @@ class Pdc_customer_model extends MY_Model {
 	const NOTE_MODERATORS = array(Role::ADMIN, Role::ADMIN_PDC);
 	/** Status kontak (keputusan 17 Des 2026): Setuju = boleh di-WA; Tidak = jangan dihubungi (follow up & tugas diblokir) */
 	const CONTACT     = array('setuju' => 'Setuju', 'tidak' => 'Tidak');
+	const NO_PURCHASE = 'belum_belanja';
+	/** Segmen daftar Pembeli PDC: segmen RFM + customer PDC yang belum pernah belanja di kasir */
+	const SEGMENTS    = Rfm_segment::SEGMENTS + array(self::NO_PURCHASE => array('Belum belanja',
+		'Pernah tercatat di PDC (analisis kulit, ditambah manual) tapi belum belanja di kasir'));
+	/** Kedatangan terakhir per customer di toko unit PDC (Jubelio, Analisis Kulit PDC, Tambah customer) */
+	const VISIT_SQL   = "(SELECT ct.customer_id, MAX(ct.terakhir_datang) datang FROM customer_toko ct
+		JOIN stores st ON st.id = ct.store_id AND st.unit = '".self::UNIT_PDC."' GROUP BY ct.customer_id)";
 	const STATS_SQL   = '(SELECT customer_id, COUNT(DISTINCT DATE(tanggal)) hari, COUNT(*) transaksi, SUM(grand_total) belanja,
 		MIN(tanggal) pertama, MAX(tanggal) terakhir FROM jubelio_orders WHERE customer_id IS NOT NULL GROUP BY customer_id)';
 	const SINCE_SQL   = 'DATEDIFF(CURDATE(), DATE(s.terakhir))';
@@ -50,8 +58,9 @@ class Pdc_customer_model extends MY_Model {
 	public function search(array $f)
 	{
 		$this->_list($f)->select('c.id, c.kode, c.nama_customer, c.no_hp, c.tanggal_lahir, c.gender, s.hari, s.transaksi, s.belanja,
-			s.pertama, s.terakhir, k.wa_setuju_pada, k.jangan_hubungi_pada');
-		return $this->db->order_by('s.terakhir DESC, c.id DESC')->limit(self::PER_PAGE, (int) $f['offset'])->get()->result_array();
+			s.pertama, s.terakhir, v.datang, k.wa_setuju_pada, k.jangan_hubungi_pada');
+		return $this->db->order_by('COALESCE(s.terakhir, v.datang) DESC, c.id DESC', '', FALSE)   // belum belanja: tanggal datang
+			->limit(self::PER_PAGE, (int) $f['offset'])->get()->result_array();
 	}
 
 	public function search_count(array $f)
@@ -64,7 +73,7 @@ class Pdc_customer_model extends MY_Model {
 	{
 		$rows = $this->_list(array('q' => $q, 'segmen' => '', 'kurang' => $kurang))->select('COUNT(*) n', FALSE)->group_by('segmen')
 			->get()->result_array();
-		$counts = array_merge(array_fill_keys(array_keys(Rfm_segment::SEGMENTS), 0),
+		$counts = array_merge(array_fill_keys(array_keys(self::SEGMENTS), 0),
 			array_map('intval', array_column($rows, 'n', 'segmen')));
 		return array('' => array_sum($counts)) + $counts;
 	}
@@ -72,10 +81,13 @@ class Pdc_customer_model extends MY_Model {
 	/** Query builder daftar: customer × ringkasan belanja POS, kolom segmen, pencarian & filter segmen */
 	protected function _list(array $f)
 	{
-		$segment = Rfm_segment::sql('s.hari', self::SINCE_SQL);
+		$segment = "CASE WHEN s.customer_id IS NULL THEN '".self::NO_PURCHASE."' ELSE "
+			.Rfm_segment::sql('s.hari', self::SINCE_SQL).' END';
 		$this->db->select($segment.' segmen', FALSE)->from('customers c')
-			->join(self::STATS_SQL.' s', 's.customer_id = c.id', 'inner', FALSE)
-			->join('pdc_customer_contact k', 'k.customer_id = c.id', 'left');
+			->join(self::STATS_SQL.' s', 's.customer_id = c.id', 'left', FALSE)
+			->join(self::VISIT_SQL.' v', 'v.customer_id = c.id', 'left', FALSE)
+			->join('pdc_customer_contact k', 'k.customer_id = c.id', 'left')
+			->where('(s.customer_id IS NOT NULL OR v.customer_id IS NOT NULL)', NULL, FALSE);
 		if ($f['q'] !== '') $this->customer_model->filter_keyword($f['q']);
 		if ( ! empty($f['kurang'])) $this->db->where(self::INCOMPLETE_SQL, NULL, FALSE);
 		if ($f['segmen'] !== '') $this->db->where($segment.' = '.$this->db->escape($f['segmen']), NULL, FALSE);
