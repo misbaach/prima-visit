@@ -2,7 +2,8 @@
 /**
  * Ringkasan live selling semua BA PDC per bulan (Pdc_live::index tanpa ?ba, izin pdc.live_verify — migrasi 084).
  * Variabel: $bulan (Y-m), $months, $rows & $tanpa_ba (Pdc_live_model::recap — baris team + final, status), $can_settings.
- * Bulan yang sudah lewat menampilkan omzet final (ekspor, migrasi 085) & status verifikasi (migrasi 086).
+ * Bulan yang sudah lewat menampilkan omzet final (ekspor, migrasi 085), insentif (final bila disetujui, selain itu perkiraan —
+ * migrasi 097) & status verifikasi (migrasi 086).
  */
 $period  = tanggal_indo($bulan.'-01', 'bulan');
 $past    = $bulan < date('Y-m');
@@ -22,7 +23,7 @@ $actions .= '<a href="'.site_url('pdc/live/rekap').'?bulan='.$bulan.'" class="'.
 <section class="<?= UI_CARD ?>" aria-labelledby="live-team-title">
 	<div class="border-b border-line-200 px-5 py-4">
 		<h2 id="live-team-title" class="text-base font-semibold text-ink-900">BA PDC · <?= $period ?></h2>
-		<p class="text-sm text-ink-600">Hari tanpa laporan tidak dinilai. <?= $past ? 'Omzet final dari ekspor Seller Center; omzet sementara dari layar live.' : 'Omzet masih angka sementara dari layar live.' ?></p>
+		<p class="text-sm text-ink-600">Hari tanpa laporan tidak dinilai. <?= $past ? 'Omzet final dari ekspor Seller Center; omzet sementara dari layar live. Insentif final setelah bulan disetujui.' : 'Omzet masih angka sementara dari layar live.' ?></p>
 	</div>
 	<?php if ($tanpa_ba): ?>
 		<p class="mx-5 mt-4 flex items-start gap-2 rounded-lg bg-amber-100/70 px-4 py-3 text-sm text-amber-900" data-live-no-ba>
@@ -43,6 +44,7 @@ $actions .= '<a href="'.site_url('pdc/live/rekap').'?bulan='.$bulan.'" class="'.
 					<th scope="col" class="<?= UI_TH ?> text-right">Omzet sementara</th>
 					<?php if ($past): ?>
 						<th scope="col" class="<?= UI_TH ?> text-right">Omzet final</th>
+						<th scope="col" class="<?= UI_TH ?> text-right">Insentif</th>
 						<th scope="col" class="<?= UI_TH ?>">Verifikasi</th>
 					<?php endif; ?>
 					<th scope="col" data-card="actions" class="<?= UI_TH ?>"><span class="sr-only">Aksi</span></th>
@@ -59,6 +61,12 @@ $actions .= '<a href="'.site_url('pdc/live/rekap').'?bulan='.$bulan.'" class="'.
 						<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-700"><?= rupiah($r['omzet']) ?></td>
 						<?php if ($past): ?>
 							<td class="<?= UI_TD ?> whitespace-nowrap text-right font-medium tabular text-ink-900" data-live-ba-final><?= $r['final'] ? rupiah($r['final']['total']) : '—' ?></td>
+							<td class="<?= UI_TD ?> whitespace-nowrap text-right" data-live-ba-incentive="<?= $r['insentif']['status'] ?>">
+								<?php if ($r['insentif']['status'] === 'tanpa'): ?><span class="text-xs text-ink-600">Belum ada rumus</span>
+								<?php else: ?><span class="font-medium tabular text-ink-900"><?= rupiah($r['insentif']['total']) ?></span>
+									<?php if ($r['insentif']['status'] === 'perkiraan'): ?><span class="block text-xs text-amber-800">Perkiraan</span><?php endif; ?>
+								<?php endif; ?>
+							</td>
 							<td class="<?= UI_TD ?>"><span class="inline-flex whitespace-nowrap rounded px-2 py-0.5 text-xs font-medium <?= Pdc_live_review_model::TONES[$r['status']] ?>" data-live-ba-status="<?= $r['status'] ?>"><?= Pdc_live_review_model::LABELS[$r['status']] ?></span></td>
 						<?php endif; ?>
 						<td class="<?= UI_TD ?> whitespace-nowrap text-right"><a href="<?= $url ?>" class="<?= UI_BTN ?>"><?= icon('eye', 'h-4 w-4') ?> Lihat</a></td>

@@ -5,7 +5,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Verifikasi bulanan live selling — Tahap 2b (/pdc/live/verifikasi, migrasi 086, docs/keputusan/2026-12-18-live-selling-pdc.md §4.7).
  * BA mengajukan bulannya setelah tanggal kunci & semua ekspor akunnya terunggah; Supervisor (pdc.live_verify) menyetujui atau
- * mengembalikan dengan catatan; Admin PDC (pdc.live_settings) bisa membuka kunci bulan yang sudah disetujui. Rekap Excel per BA.
+ * mengembalikan dengan catatan; Admin PDC (pdc.live_settings) bisa membuka kunci bulan yang sudah disetujui. Rekap Excel per BA
+ * termasuk insentif (Tahap 3, migrasi 097: final bila disetujui, selain itu perkiraan).
  *
  * @property Pdc_live_model          $pdc_live_model
  * @property Pdc_live_review_model   $pdc_live_review_model
@@ -52,7 +53,8 @@ class Pdc_live_verifikasi extends MY_Controller {
 		$rows  = array_map(function ($r) use ($month) { return $this->_recap_row($month, $r); }, $recap['rows']);
 		if ($recap['tanpa_ba']) $rows[] = $this->_recap_row($month, array('nama_lengkap' => '(Tanpa BA)', 'final' => $recap['tanpa_ba']));
 		$this->xlsx('rekap-live-'.$month, array('Bulan', 'BA', 'Status verifikasi', 'Hari live', 'Sesi', 'Total durasi (menit)',
-			'Hari kurang target', 'Omzet sementara', 'Omzet final Shopee', 'Omzet final TikTok', 'Omzet final total', 'Pesanan'),
+			'Hari kurang target', 'Omzet sementara', 'Omzet final Shopee', 'Omzet final TikTok', 'Omzet final total', 'Pesanan',
+			'Status insentif', 'Rumus berlaku sejak', 'Insentif omzet', 'Bonus tingkat', 'Insentif jam live', 'Insentif total'),
 			$rows, 'Rekap live');
 	}
 
@@ -90,9 +92,19 @@ class Pdc_live_verifikasi extends MY_Controller {
 	{
 		$r += array('status' => NULL, 'hari' => NULL, 'sesi' => NULL, 'detik' => NULL, 'kurang' => NULL, 'omzet' => NULL);
 		$f = $r['final'] ?: array('shopee' => NULL, 'tiktok' => NULL, 'total' => NULL, 'pesanan' => NULL);
-		return array(tanggal_indo($month.'-01', 'bulan'), $r['nama_lengkap'],
+		return array_merge(array(tanggal_indo($month.'-01', 'bulan'), $r['nama_lengkap'],
 			$r['status'] ? Pdc_live_review_model::LABELS[$r['status']] : '', $r['hari'], $r['sesi'],
 			$r['detik'] === NULL ? NULL : (int) round($r['detik'] / 60), $r['kurang'], $r['omzet'],
-			$f['shopee'], $f['tiktok'], $f['total'], $f['pesanan']);
+			$f['shopee'], $f['tiktok'], $f['total'], $f['pesanan']), self::_incentive_cells($r));
+	}
+
+	/** 6 kolom insentif (Tahap 3, migrasi 097); kosong untuk bulan berjalan & baris "(Tanpa BA)" */
+	protected static function _incentive_cells(array $r)
+	{
+		$x = isset($r['insentif']) ? $r['insentif'] : NULL;
+		if ( ! $x) return array_fill(0, 6, NULL);
+		$since = $x['aturan'] ? tanggal_indo($x['aturan']['berlaku_sejak'].'-01', 'bulan') : NULL;
+		$money = $x['aturan'] ? array($x['omzet'], $x['tingkat'], $x['jam'], $x['total']) : array(NULL, NULL, NULL, NULL);
+		return array_merge(array(Pdc_live_incentive_model::LABELS[$x['status']], $since), $money);
 	}
 }

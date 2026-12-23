@@ -7,9 +7,11 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * BA melapor tiap sesi (akun, jam mulai, durasi, foto layar "Live Berakhir", omzet sementara) untuk akun yang dipegangnya;
  * durasi harian dibandingkan dengan target BA (kurang = peringatan). Pemegang pdc.live_verify melihat ringkasan semua BA.
  *
- * @property Pdc_live_model         $pdc_live_model
- * @property Pdc_live_setting_model $pdc_live_setting_model
- * @property Photo_upload           $photo_upload
+ * @property Pdc_live_model           $pdc_live_model
+ * @property Pdc_live_setting_model   $pdc_live_setting_model
+ * @property Photo_upload             $photo_upload
+ * @property Pdc_live_review_model    $pdc_live_review_model
+ * @property Pdc_live_incentive_model $pdc_live_incentive_model
  */
 class Pdc_live extends MY_Controller {
 
@@ -98,13 +100,14 @@ class Pdc_live extends MY_Controller {
 		return $this->pdc_live_export_model->overview($ba, $month);
 	}
 
-	/** Verifikasi bulan (Tahap 2b, migrasi 086): status & riwayat; NULL untuk bulan berjalan */
+	/** Verifikasi bulan (Tahap 2b, migrasi 086): status, riwayat & insentif (Tahap 3, migrasi 097); NULL untuk bulan berjalan */
 	protected function _review($ba, $month)
 	{
-		$this->load->model('pdc_live_review_model');
+		$this->load->model(array('pdc_live_review_model', 'pdc_live_incentive_model'));
 		if ($month >= date('Y-m')) return NULL;
 		return array('status' => $this->pdc_live_review_model->status($ba, $month),
-			'history' => $this->pdc_live_review_model->history($ba, $month));
+			'history' => $this->pdc_live_review_model->history($ba, $month),
+			'insentif' => $this->pdc_live_incentive_model->of($ba, $month));
 	}
 
 	/** Laporan di bulan yang sudah diajukan / disetujui tidak bisa ditambah, diubah, atau dihapus */
