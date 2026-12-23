@@ -44,7 +44,9 @@ class Login_model extends MY_Model {
 	protected function _ensure_not_locked($email, $ip)
 	{
 		$wait = $this->_wait_seconds('email', $email, self::MAX_PER_EMAIL) ?: $this->_wait_seconds('ip', $ip, self::MAX_PER_IP);
-		if ($wait) throw new Domain_exception('Terlalu banyak percobaan masuk. Coba lagi dalam '.max(1, (int) ceil($wait / 60)).' menit.');
+		if ( ! $wait) return;
+		$message = 'Terlalu banyak percobaan masuk. Coba lagi dalam '.max(1, (int) ceil($wait / 60)).' menit.';
+		throw new Domain_exception($message, array(), array('retry_after' => $wait), 429);
 	}
 
 	/** @return int */

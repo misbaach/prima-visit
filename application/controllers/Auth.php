@@ -60,9 +60,17 @@ class Auth extends CI_Controller {
 			$user = $this->login_model->authenticate(array('email' => $this->input->post('email'), 'password' => $this->input->post('password'), 'ip' => $this->input->ip_address()));
 		}
 		catch (Domain_exception $e){
+			if ($e->status === 429) $this->_locked_out($e);
 			return $e->getMessage();
 		}
 		$this->_sign_in($user, (bool) $this->input->post('remember'));
+	}
+
+	/** Login dikunci sementara (Login_model) → halaman 429 + Retry-After, bukan form login */
+	protected function _locked_out(Domain_exception $e)
+	{
+		$this->load->helper('error_page');
+		pf_error_page_exit(429, array('detail' => $e->getMessage(), 'retry_after' => $e->data['retry_after']));
 	}
 
 	protected function _demo_accounts()
