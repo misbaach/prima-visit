@@ -226,6 +226,7 @@
 							<p class="text-sm font-medium text-ink-900"><?= html_escape($f['nama_customer']) ?></p>
 							<p class="text-xs text-ink-600"><?= format_hp($f['no_hp']) ?><?= $late > 0 ? ' · <span class="font-semibold text-brand-pink-800">terlambat '.angka($late).' hari</span>' : '' ?></p>
 							<?php if ($f['catatan'] || $f['produk']): ?><p class="mt-0.5 text-sm text-ink-600"><?= html_escape($f['catatan'] ?: $f['produk']) ?></p><?php endif; ?>
+							<?php if (isset(Retail_followup_model::AUTO[$f['sumber']])): ?><p class="mt-0.5 text-xs font-medium text-accent-strong" data-fu-source="<?= $f['sumber'] ?>">Otomatis · <?= Retail_followup_model::AUTO[$f['sumber']] ?></p><?php endif; ?>
 						</div>
 					</li>
 				<?php endforeach; ?>
