@@ -216,7 +216,7 @@ const ANI = '081270000001', TIGA = '081270000007';
   order(9009, 6, { contact_id: 501, customer_name: 'Ani', customer_phone: ANI, grand_total: 5000 });
   list();
   out = env.cron('jubelio');
-  ok(has(9009) && /Order POS baru 1/.test(out) && !/terhenti/.test(out), 'Terhenti 10 hari: order 6 hari lalu (di luar 3 hari terakhir) tetap ditarik — '
+  ok(has(9009) && /Order POS baru 1/.test(out) && !/terhenti/.test(out), 'Terhenti 10 hari: order 6 hari lalu tetap ditarik — '
     + out.trim().split('\n').pop());
   cursor('terbaru_sampai', 45);
   order(9010, 30, { contact_id: 501, customer_name: 'Ani', customer_phone: ANI, grand_total: 5000 });
@@ -228,6 +228,12 @@ const ANI = '081270000001', TIGA = '081270000007';
   out = env.cron('jubelio');
   ok(has(9011) && !/terhenti/.test(out), 'Sinkron berikutnya menyusul sisanya sampai sekarang (order 5 hari lalu)');
   ok(pdcSum(ani[0]) === '6|255000' && fieldSum(ani[0]) === '0|0', 'Order susulan dihitung sekali di toko PDC (kunjungan 6, belanja 255.000)');
+  // order POS baru masuk daftar "selesai" lama setelah transaksi (23 Des 2026: 1–2 hari, kadang > 3 hari) — tetap ditarik
+  order(9014, 10, { contact_id: 514, customer_name: 'Telat Selesai', customer_phone: '081270000014', grand_total: 12000 }, 'JUBELIO-POS', ago(0, 9));
+  list();
+  out = env.cron('jubelio');
+  ok(has(9014) && /Order POS baru 1/.test(out), 'Order 10 hari lalu yang baru ditandai selesai tetap ditarik (rentang 31 hari) — '
+    + out.trim().split('\n').pop());
 
   // ---------------------------------------------------------------- kesehatan sinkron: kartu merah & notifikasi (Admin, Admin PDC)
   const SYNC = '/pdc/pengaturan/sinkronisasi';   // kartu sinkron lengkap (Beranda PDC tanpa kartu sejak 22 Des 2026)
@@ -263,6 +269,28 @@ const ANI = '081270000001', TIGA = '081270000007';
     && sql('SELECT status FROM jubelio_sync_runs ORDER BY id DESC LIMIT 1') === 'gagal' && !has(9013),
     'Galat database saat menyimpan order: sinkron tercatat gagal, order itu tidak tersimpan setengah — ' + out.trim().split('\n').pop());
   orders.pop(); list();
+
+  // ---------------------------------------------------------------- akun Jubelio di perusahaan lain (23 Des 2026)
+  const latest = sql('SELECT GROUP_CONCAT(salesorder_id) FROM (SELECT salesorder_id FROM jubelio_orders ORDER BY tanggal DESC, salesorder_id DESC LIMIT 2) x').split(',');
+  const gone = id => fs.writeFileSync(DIR + 'sales_orders_' + id + '.404', '');
+  order(9015, 1, { contact_id: 501, customer_name: 'Ani', customer_phone: ANI, grand_total: 7000 });
+  list();
+  gone(latest[0]);
+  out = env.cron('jubelio');
+  ok(has(9015) && /Order POS baru 1/.test(out), 'Satu order terakhir 404 (mis. dihapus) tetap dianggap perusahaan benar — ' + out.trim().split('\n').pop());
+  order(9016, 1, { contact_id: 501, customer_name: 'Ani', customer_phone: ANI, grand_total: 8000 });
+  list();
+  for (const id of sql('SELECT GROUP_CONCAT(salesorder_id) FROM (SELECT salesorder_id FROM jubelio_orders ORDER BY tanggal DESC, salesorder_id DESC LIMIT 2) x').split(',')) gone(id);
+  const runsBefore = runs();
+  out = env.cron('jubelio');
+  ok(/GAGAL sinkron Jubelio: Order POS terakhir yang tersimpan tidak ditemukan di Jubelio — akun Jubelio kemungkinan sedang memilih perusahaan lain/.test(out)
+    && !has(9016) && +runs() === +runsBefore + 1 && sql('SELECT status FROM jubelio_sync_runs ORDER BY id DESC LIMIT 1') === 'gagal',
+    'Semua order POS terakhir 404 → salah perusahaan: sinkron berhenti sebelum membaca, tercatat gagal dengan petunjuk');
+  await rina.goto(B + SYNC);
+  ok(/Ganti Perusahaan/.test(await rina.textContent('[data-pdc-jubelio]')), 'Kartu sinkron menampilkan petunjuk ganti perusahaan');
+  for (const f of fs.readdirSync(DIR).filter(f => f.endsWith('.404'))) fs.unlinkSync(DIR + f);
+  out = env.cron('jubelio');
+  ok(has(9016) && /Order POS baru 1/.test(out), 'Perusahaan benar lagi → sinkron berikutnya menarik order yang tertunda');
 
   ok(errors.length === 0, 'Tanpa error JavaScript' + (errors.length ? ' — ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close();
