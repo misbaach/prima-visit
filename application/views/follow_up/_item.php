@@ -1,6 +1,6 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Satu follow up WhatsApp Retail (migrasi 094) — dipakai halaman Follow up. Tombol status ditangani assets/js/pdc-follow-up.js
+ * Satu follow up WhatsApp Retail (migrasi 094; label "Otomatis · …" untuk pemicu otomatis, 096) — dipakai halaman Follow up. Tombol status ditangani assets/js/pdc-follow-up.js
  * ([data-fu-status]); Batal & "minta tidak dihubungi" memakai dialog konfirmasi; Ubah / Siapkan pesan membuka modal follow up.
  * Variabel: $fu (Retail_followup_model::search), $manage (BA pemilik: tombol aksi), $all (Admin: nama BA & tanda "BA nonaktif").
  * {nama_ba} di pesan = nama panggilan BA pemilik (pesan dikirim dari HP-nya). Pesan tersembunyi, dibuka lewat "Lihat pesan".
@@ -28,13 +28,16 @@ $c      = array('id' => $fu['customer_id'], 'nama_customer' => $fu['nama_custome
 		<div class="min-w-0">
 			<a href="<?= site_url('customer/lihat/'.$fu['customer_id']) ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($fu['nama_customer']) ?></a>
 			<span class="text-xs text-ink-600"><?= format_hp($fu['no_hp']) ?></span>
+			<?php if (isset(Retail_followup_model::AUTO[$fu['sumber']])): ?>
+				<span class="ml-1 inline-flex rounded-full bg-brand-pink-50 px-2 py-0.5 text-xs font-medium text-accent-strong" data-fu-source="<?= $fu['sumber'] ?>">Otomatis · <?= Retail_followup_model::AUTO[$fu['sumber']] ?></span>
+			<?php endif; ?>
 			<p class="text-sm text-ink-600">
 				<span class="font-medium text-ink-800">Rencana <?= tanggal_indo($fu['tanggal_rencana'], 'short') ?> <?= date('Y', strtotime($fu['tanggal_rencana'])) ?></span>
 				<?php if ($late > 0): ?><span class="font-semibold text-brand-pink-800" data-fu-late> · terlambat <?= angka($late) ?> hari</span><?php endif; ?>
 				<?php if ($fu['produk']): ?> · <?= html_escape($fu['produk']) ?><?php endif; ?>
 			</p>
 			<?php if ($fu['toko']): ?>
-				<p class="text-xs text-ink-600" data-fu-context><?= $fu['asal_logbook_id'] ? 'Dari LogBook' : 'Kunjungan terakhir' ?>
+				<p class="text-xs text-ink-600" data-fu-context><?= in_array($fu['sumber'], array('logbook', 'sample', 'pembelian'), TRUE) ? 'Dari LogBook' : 'Kunjungan terakhir' ?>
 					<?= html_escape($vars['toko']) ?><?= $vars['tanggal_kunjungan'] ? ' · '.$vars['tanggal_kunjungan'] : '' ?></p>
 			<?php endif; ?>
 			<?php if ($all): ?>

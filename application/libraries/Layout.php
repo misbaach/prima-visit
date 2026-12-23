@@ -216,7 +216,8 @@ class Layout {
 	protected function _retail_followup_due()
 	{
 		if ( ! $this->_can('followup.manage')) return 0;
-		$this->CI->load->model('retail_followup_model');
+		$this->CI->load->model(array('retail_followup_model', 'retail_followup_auto_model'));
+		$this->CI->retail_followup_auto_model->daily();   // follow up otomatis hari ini, bila Cron harian belum menjalankannya (096)
 		return $this->CI->retail_followup_model->due_count((int) $this->ctx['user']['id']);
 	}
 

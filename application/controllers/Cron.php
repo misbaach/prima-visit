@@ -16,11 +16,12 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Ufi_sync_model $ufi_sync_model
  * @property Jubelio_sync_model  $jubelio_sync_model
  * @property Jubelio_probe_model $jubelio_probe_model
+ * @property Retail_followup_auto_model $retail_followup_auto_model
  */
 class Cron extends CI_Controller {
 
 	/** Urutan tugas harian */
-	const TASKS = array('tutup_kunjungan', 'cek_stok');
+	const TASKS = array('tutup_kunjungan', 'cek_stok', 'follow_up_retail');
 
 	public function __construct()
 	{
@@ -80,6 +81,13 @@ class Cron extends CI_Controller {
 	{
 		$n = $this->tl_visit_model->auto_close_stale();
 		$this->_out($n.' kunjungan Team Leader ditutup otomatis.');
+	}
+
+	/** Follow up WhatsApp Retail otomatis (migrasi 096): setelah sample / membeli, lama tidak datang, ulang tahun */
+	public function follow_up_retail()
+	{
+		$this->load->model('retail_followup_auto_model');
+		$this->_out($this->retail_followup_auto_model->generate().' follow up WhatsApp Retail otomatis dibuat.');
 	}
 
 	public function cek_stok()

@@ -266,10 +266,10 @@ Prinsipnya: **BA fokus jualan & LogBook**; stok berubah otomatis dari LogBook & 
 - **Data wilayah**: `application/data/wilayah.tsv` (Kepmendagri No 300.2.2-2138 Tahun 2025, sumber [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah), lisensi MIT — lihat `application/data/WILAYAH_LICENSE.txt`), dimuat migrasi 012 ke tabel `wil_provinsi`, `wil_kabupaten`, `wil_kecamatan`. Endpoint dropdown: `wilayah/kabupaten/<kode provinsi>`, `wilayah/kecamatan/<kode kab/kota>`.
 - Riwayat migrasi alamat: migrasi 011 mengganti pilihan kota (`kota_id`) dengan teks `alamat` (kini = detail alamat); migrasi 012 menambah kecamatan.
 
-### Follow up WhatsApp Retail (migrasi 094)
+### Follow up WhatsApp Retail (migrasi 094; pemicu otomatis migrasi 096)
 
-Keputusan 23 Des 2026 ([lembar keputusan](keputusan/2026-12-23-follow-up-retail.md)) — tahap 1 (manual); pemicu otomatis,
-Tugas Hari Ini BA, dan pemantauan TL/Manager Retail menyusul di tahap 2.
+Keputusan 23 Des 2026 ([tahap 1](keputusan/2026-12-23-follow-up-retail.md), [tahap 2A — pemicu otomatis](keputusan/2026-12-23-follow-up-retail-otomatis.md));
+pemantauan TL/Manager Retail dan pemindahan follow up BA nonaktif menyusul di tahap 2B.
 
 - **Menu Utama → Follow up WA** (`/follow-up`; BA izin `followup.manage`, Admin izin `followup.view_all`), lencana = follow up
   jatuh tempo milik BA. Tab *Jatuh tempo* · *Terjadwal* · *Menunggu hasil* · *Selesai*.
@@ -290,6 +290,22 @@ Tugas Hari Ini BA, dan pemantauan TL/Manager Retail menyusul di tahap 2.
   dibuat, profil menampilkan *Jangan dihubungi*.
 - **Dashboard BA**: kartu *Follow up hari ini* (jatuh tempo + terlambat) menggantikan *Follow-up Mendatang*.
 - Saat migrasi 094: tanggal follow-up LogBook mulai hari itu dipindahkan menjadi follow up.
+- **Follow up otomatis** (migrasi 096, `models/Retail_followup_auto_model.php`): langsung menjadi follow up *direncanakan*
+  (`sumber`, `otomatis_kunci` unik, `dibuat_oleh` kosong = "Dibuat sistem"), memakai template dengan jenis yang sama (pribadi BA
+  dulu, lalu bersama, lalu *umum*):
+  - **Setelah sample** — LogBook berisi sample tanpa pembelian, rencana = kunjungan + 3 hari; **Setelah membeli** — LogBook
+    dengan pembelian, + 14 hari; pemilik = BA kunjungan; `{produk}` dari LogBook itu. LogBook yang sudah punya follow up dari
+    isian tanggal dilewati.
+  - **Lama tidak datang** — kunjungan LogBook terakhir customer 60 hari lalu; **Ulang tahun** — tepat di hari H (`tanggal_lahir`;
+    29 Feb → 28 Feb); pemilik = BA LogBook terakhir customer. Kunjungan baru membatalkan follow up *lama* yang belum terkirim.
+  - Hanya pemicu yang jatuh dalam **7 hari terakhir**. Tidak dibuat bila BA pemilik nonaktif, customer *jangan dihubungi*,
+    nomor bukan nomor WhatsApp, atau (selain ulang tahun) customer masih punya follow up *direncanakan* milik BA yang sama.
+  - Dijalankan sekali sehari: `Cron::harian` (tugas `follow_up_retail`), atau halaman pertama yang dibuka BA hari itu (lencana
+    menu, `app_settings` `retail_fu_terakhir`), dan setiap Admin menyimpan pengaturan.
+  - **Pengaturan** di Template WA (Admin, izin `followup.template`): aktif & jumlah hari per pemicu (1–365; ulang tahun hanya
+    aktif/nonaktif) — `app_settings` `retail_fu_sample|pembelian|lama|ultah` (kosong = nonaktif). BA melihat ringkasannya.
+  - Kartu follow up & Beranda BA menandai *Otomatis · Setelah sample / Setelah membeli / Lama tidak datang / Ulang tahun*;
+    jenis template baru *Lama tidak datang* & *Ulang tahun* (template bersama awal *Lama tidak berkunjung*, *Selamat ulang tahun*).
 
 ## 6. Target & KPI
 

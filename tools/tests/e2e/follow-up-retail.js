@@ -35,8 +35,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     JOIN permissions p ON p.id = rp.permission_id WHERE p.kode_fitur = '${kode}'`);
   ok(holders('followup.manage') === 'ba' && holders('followup.view_all') === 'admin' && holders('followup.template') === 'admin',
     'Izin: followup.manage = BA · followup.view_all & followup.template = Admin');
-  ok(sql('SELECT GROUP_CONCAT(jenis ORDER BY urutan) FROM retail_wa_templates WHERE pemilik_id IS NULL AND aktif = 1') === 'sample,pembelian,umum',
-    '3 template bersama awal: setelah sample, setelah membeli, umum');
+  ok(sql('SELECT GROUP_CONCAT(jenis ORDER BY urutan) FROM retail_wa_templates WHERE pemilik_id IS NULL AND aktif = 1') === 'sample,pembelian,umum,lama,ultah',
+    'Template bersama awal: setelah sample, setelah membeli, umum (094) + lama tidak datang, ulang tahun (096)');
+  // Follow up otomatis (096) diuji di follow-up-retail-otomatis.js — dimatikan di sini agar data demo tidak menambah follow up
+  sql("UPDATE app_settings SET nilai = '' WHERE kunci IN ('retail_fu_sample', 'retail_fu_pembelian', 'retail_fu_lama', 'retail_fu_ultah')");
 
   // ---------------------------------------------------------------- akses & menu
   const ayu = await login('ayu.ba@primaderma.id');

@@ -10,7 +10,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Retail_wa_template_model extends MY_Model {
 
-	const KINDS = array('umum' => 'Umum', 'sample' => 'Setelah sample', 'pembelian' => 'Setelah membeli');
+	const KINDS = array('umum' => 'Umum', 'sample' => 'Setelah sample', 'pembelian' => 'Setelah membeli', 'lama' => 'Lama tidak datang',
+		'ultah' => 'Ulang tahun');
 
 	/** @return array template aktif yang bisa dipakai BA: pribadi dulu, lalu bersama */
 	public function usable($user_id)
