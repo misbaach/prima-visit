@@ -13,10 +13,13 @@ require_once APPPATH.'libraries/Pdc_order_filter.php';
  * daftar transaksi / pelanggan (?lihat=pelanggan), ekspor Excel (/pdc/analitik/ekspor, izin pdc.export, tercatat di Log Ekspor).
  * Tahap E: tab Pelanggan (/pdc/analitik/pelanggan) — retensi: kohort bulan belanja pertama (kembali ≤ 30/60/90 hari), nilai
  * pelanggan menurut frekuensi, perpindahan segmen selama periode (Pdc_retention_model, keputusan 2026-12-23-kampanye-retensi-pdc).
+ * Tahap F: tab Kulit (/pdc/analitik/kulit[?b=<kunci barang>]) — progres kulit sebelum–sesudah per produk yang dibeli di antara dua
+ * cek LineVu (Pdc_skin_progress_model, keputusan 2026-12-23-progres-siklus-ringkasan-pdc). Semua data, tanpa periode.
  *
  * @property Pdc_item_analytics_model  $pdc_item_analytics_model
  * @property Pdc_order_analytics_model $pdc_order_analytics_model
  * @property Pdc_retention_model       $pdc_retention_model
+ * @property Pdc_skin_progress_model   $pdc_skin_progress_model
  * @property Pdc_salesman_model        $pdc_salesman_model
  */
 class Pdc_analitik extends MY_Controller {
@@ -86,6 +89,25 @@ class Pdc_analitik extends MY_Controller {
 			'prev' => $m->buyers($p['prev_dari'], $p['prev_sampai']), 'frequency' => $m->frequency(), 'matrix' => $matrix,
 			'moves' => Pdc_retention_model::movement_summary($matrix), 'data_start' => $m->data_start()),
 			array('title' => 'Analitik pelanggan', 'active' => 'pdc_analitik', 'breadcrumbs' => array('Analitik' => NULL)));
+	}
+
+	/** Tab Kulit: rekap per produk; ?b=<kunci> = detail satu produk (per metrik + daftar pasangan cek) */
+	public function kulit()
+	{
+		$this->load->model('pdc_skin_progress_model');
+		$pairs = $this->pdc_skin_progress_model->pairs();
+		$key   = input_str($this->input->get('b'));
+		$has   = function ($p) use ($key) { return isset($p['items'][$key]); };
+		$mine  = $key === '' ? array() : array_values(array_filter($pairs, $has));
+		if ($key !== '' && ! $mine) show_404();
+		$name  = $mine ? nama_ringkas($mine[0]['items'][$key]) : '';
+		$query = Sales_period::query($this->_period());
+		$back  = 'pdc/analitik/kulit?'.http_build_query($query);
+		$crumb = $name === '' ? array('Analitik' => NULL) : array('Analitik' => $back, $name => NULL);
+		$this->render($mine ? 'pdc/analitik_kulit_detail' : 'pdc/analitik_kulit', array('query' => $query, 'key' => $key, 'name' => $name,
+			'board' => Pdc_skin_progress_model::board($pairs), 'mine' => $mine,
+			'detail' => $mine ? Pdc_skin_progress_model::stats($mine) : NULL),
+			array('title' => $name !== '' ? $name : 'Analitik kulit', 'active' => 'pdc_analitik', 'breadcrumbs' => $crumb));
 	}
 
 	/** Excel hasil filter: satu baris per transaksi, atau per pelanggan bila ?lihat=pelanggan */
