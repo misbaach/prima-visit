@@ -123,6 +123,18 @@ class Pdc_salesman_model extends MY_Model {
 			->group_by('s.salesmen_id')->order_by('terakhir DESC, s.nama')->get()->result_array();
 	}
 
+	/** @return array<string, string> pk => nama untuk semua penjual yang pernah melayani transaksi (pilihan filter Analitik), urut nama */
+	public function people()
+	{
+		$rows  = $this->db->distinct()->select(self::PERSON.' pk', FALSE)->from('jubelio_orders o')
+			->join('jubelio_salesmen s', 's.salesmen_id = o.salesmen_id', 'left')->get()->result_array();
+		$names = array_map(function ($n) { return $n['nama']; }, $this->_names(array_column($rows, 'pk')));
+		$none  = isset($names['-']) && in_array('-', array_column($rows, 'pk'), TRUE) ? array('-' => $names['-']) : array();
+		unset($names['-']);
+		natcasesort($names);
+		return $names + $none;
+	}
+
 	public function find($salesmen_id)
 	{
 		return $this->db->get_where('jubelio_salesmen', array('salesmen_id' => (int) $salesmen_id))->row_array() ?: NULL;
