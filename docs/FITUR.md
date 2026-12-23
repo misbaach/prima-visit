@@ -565,7 +565,7 @@ Keputusan 14 Des 2026 ([lembar keputusan](keputusan/2026-12-14-penjualan-pdc.md)
   kode & nama barang, qty, harga, diskon, jumlah, total order.
 - **Belum:** kinerja per kasir / BA PDC (nama kasir belum disimpan saat sinkron) — PR berikutnya.
 
-### Analitik Primaderma Center (tahap A & B tanpa migrasi; tahap C migrasi 099)
+### Analitik Primaderma Center (tahap A & B tanpa migrasi; tahap C migrasi 099; tahap D migrasi 100)
 
 Keputusan 23 Des 2026 ([lembar keputusan](keputusan/2026-12-23-analitik-pdc.md)): menu **Analitik** setelah *Penjualan*
 (`/pdc/analitik`, `controllers/Pdc_analitik.php`, `models/Pdc_item_analytics_model.php`), izin `pdc.sales`. Periode sama
@@ -586,6 +586,13 @@ dengan *Penjualan* (partial `views/pdc/_period.php`); kartu *Barang terlaris* di
   Transaksi, izin `pdc.sales` + `pdc.serve`): satu follow up per pelanggan bernomor dengan satu template (pratinjau 3 pesan);
   dilewati: jangan dihubungi, nomor tidak sah, (bawaan) masih punya follow up terbuka; pilih tanggal & pemilik ("Milik saya");
   maks. 300 sekali buat; sumber *Dari analitik* (`models/Pdc_followup_campaign_model.php`).
+- **Tahap D — Hasil kampanye** (migrasi 100, [lembar keputusan](keputusan/2026-12-23-kampanye-retensi-pdc.md); tab *Kampanye*
+  `/pdc/analitik/kampanye`, `controllers/Pdc_analitik_kampanye.php`, `models/Pdc_campaign_report_model.php`): setiap "Buat
+  follow up" dari hasil filter = satu kampanye bernama (`pdc_campaigns`; nama bawaan label filter + periode, tautan filter asal
+  bertanggal tetap). Daftar kampanye yang dibuat dalam periode: terkirim, dibalas, membeli (tingkat dari terkirim), omzet
+  tertaut (atribusi 14 hari), pembanding follow up biasa yang terkirim di periode. Detail `/pdc/analitik/kampanye/<id>`: corong
+  dibuat → terkirim → dibalas → membeli, per pengirim, pelanggan per status + order tertaut, *Buka filter asal*. Kartu follow up
+  menampilkan "Kampanye: <nama>". Follow up analitik lama dikelompokkan saat migrasi.
 
 ### Pelanggan Primaderma Center (migrasi 074)
 
