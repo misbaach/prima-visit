@@ -110,6 +110,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   for (const u of ['master/kota', 'master/retailer', 'master/toko', 'master/produk', 'master/ba']) pages[u] = await status(mr, u);
   ok(pages['master/kota'] === 200 && pages['master/retailer'] === 200 && pages['master/toko'] === 200 && pages['master/produk'] === 403 && pages['master/ba'] === 403,
     'Manager Retail: Kota, Retailer, Toko terbuka; Produk & BA tidak — ' + JSON.stringify(pages));
+  await mr.goto(B + '/dashboard');   // halaman 403 berdiri sendiri (tanpa app.js): api() dari halaman aplikasi
   x = await api(mr, 'master/simpan/kota', { nama_kota: 'Malang', kode_kota: 'MLG', provinsi_kode: '35' });
   const kota = sql("SELECT id FROM cities WHERE kode_kota='MLG'");
   ok(x.ok && kota, 'MR menambah kota Malang');

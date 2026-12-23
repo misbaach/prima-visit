@@ -29,7 +29,9 @@ const PIN = '4826';
   const bayu = await login('bayu.tl@primaderma.id');
   const sinta = await login('sinta.mr@primaderma.id');
   for (const [who, p] of [['BA', ayu], ['TL', bayu], ['MR', sinta]]) {
-    ok((await p.goto(B + '/pengaturan')).status() === 403 && !(await api(p, 'pengaturan/simpan', { email_distributor_bawaan: 'x@y.id' })).ok, `${who}: halaman & simpan Pengaturan ditolak`);
+    const page403 = (await p.goto(B + '/pengaturan')).status() === 403;
+    await p.goto(B + '/dashboard');   // halaman 403 berdiri sendiri (tanpa app.js), api() dipanggil dari halaman aplikasi
+    ok(page403 && !(await api(p, 'pengaturan/simpan', { email_distributor_bawaan: 'x@y.id' })).ok, `${who}: halaman & simpan Pengaturan ditolak`);
   }
   await rina.goto(B + '/dashboard');
   ok(await rina.locator('#sidebar a[href$="/pengaturan"]').count() === 1, 'Admin: menu "Pengaturan" di Akun & Akses');

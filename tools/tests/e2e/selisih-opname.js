@@ -67,6 +67,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   x = await api(ayu, 'stok/simpan_opname', { store_id: STORE, [`jumlah[${P3}]`]: stock(P3) + 1 });
   ok(x.ok && pending(`produk_id = ${P3}`) === 0, 'Selisih lebih (fisik > sistem) tanpa alasan & tanpa verifikasi');
   ok((await ayu.goto(B + '/stok/selisih')).status() === 403 && (await ayu.goto(B + '/stok/foto_selisih/' + d1[0])).status() === 403, 'BA: halaman & foto selisih ditolak');
+  await ayu.goto(B + '/dashboard');   // halaman 403 berdiri sendiri (tanpa app.js): api() berikutnya dari halaman aplikasi
 
   // ---------------------------------------------------------------- TL wilayahnya: notifikasi, badge, verifikasi
   const bayu = await login('bayu.tl@primaderma.id');

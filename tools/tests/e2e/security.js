@@ -44,7 +44,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(errs.length === 0, 'CSP tidak memblokir apa pun di halaman utama (tanpa error)' + (errs.length ? ' — ' + errs[0].slice(0, 120) : ''));
 
   res = await rq.post(A + '/akun/simpan_password', { form: { old: 'x', new: 'Abcdefg123', confirm: 'Abcdefg123' } });
-  ok(res.status() === 403, 'POST tanpa token CSRF ditolak (403)');
+  ok(res.status() === 419, 'POST tanpa token CSRF ditolak (419 Halaman kedaluwarsa)');
   const api = (url, data) => p.evaluate(([u, d]) => api(u, d), [url, data || {}]);
   let x = await api('pengguna/simpan', { nama_lengkap: 'Penyusup', email: 'x@x.id', role: 'admin', password: 'Abcdefg123' });
   ok(!x.ok && sql("SELECT COUNT(*) FROM users WHERE email='x@x.id'") === '0', 'BA tidak bisa membuat akun Admin (eskalasi hak ditolak)');
