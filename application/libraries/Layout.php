@@ -180,6 +180,7 @@ class Layout {
 		if ($source === 'pdc_unlinked') return $this->_pdc_unlinked();
 		if ($source === 'pdc_tester_due') return $this->_pdc_tester_due();
 		if ($source === 'retail_followup_due') return $this->_retail_followup_due();
+		if ($source === 'retail_followup_handover') return $this->_retail_followup_handover();
 		return $source === 'pending_requests' ? $this->_pending_requests() : 0;
 	}
 
@@ -219,6 +220,14 @@ class Layout {
 		$this->CI->load->model(array('retail_followup_model', 'retail_followup_auto_model'));
 		$this->CI->retail_followup_auto_model->daily();   // follow up otomatis hari ini, bila Cron harian belum menjalankannya (096)
 		return $this->CI->retail_followup_model->due_count((int) $this->ctx['user']['id']);
+	}
+
+	/** Admin (followup.handover): BA nonaktif yang masih punya follow up terbuka — perlu dipindahkan (migrasi 098) */
+	protected function _retail_followup_handover()
+	{
+		if ( ! $this->_can('followup.handover')) return 0;
+		$this->CI->load->model('retail_followup_handover_model');
+		return $this->CI->retail_followup_handover_model->waiting_count();
 	}
 
 	protected function _pending_requests()

@@ -11,14 +11,16 @@ require_once APPPATH.'libraries/Wa_message.php';
  * - pembelian: LogBook berisi pembelian — rencana = tanggal kunjungan + N hari (bawaan 14); pemilik = BA kunjungan
  * - lama: kunjungan LogBook terakhir customer N hari lalu (bawaan 60) — pemilik = BA LogBook terakhir
  * - ultah: hari ulang tahun customer (tanggal_lahir) — pemilik = BA LogBook terakhir
- * Hanya pemicu yang jatuh dalam WINDOW hari terakhir (data lama tidak dibuatkan sekaligus). Tidak dibuat bila: BA pemilik
- * nonaktif, customer "jangan dihubungi", nomor bukan nomor WhatsApp, LogBook itu sudah punya follow up dari isian tanggal,
+ * Hanya pemicu yang jatuh dalam WINDOW hari terakhir (data lama tidak dibuatkan sekaligus). BA pemilik nonaktif → BA
+ * penggantinya di toko itu (Retail_followup_handover_model, migrasi 098). Tidak dibuat bila: tidak ada BA aktif (BA nonaktif yang
+ * belum dipindahkan Admin), customer "jangan dihubungi", nomor bukan nomor WhatsApp, LogBook itu sudah punya follow up dari isian tanggal,
  * atau (selain ulang tahun) customer masih punya follow up direncanakan milik BA yang sama. Kunjungan baru membatalkan follow up
  * "lama" yang belum terkirim (Retail_followup_model::from_logbook). Dijalankan sekali sehari: Cron harian, atau halaman pertama
  * yang dibuka BA (lencana menu Follow up), dan setiap Admin menyimpan pengaturan; otomatis_kunci unik mencegah ganda.
  *
- * @property Retail_followup_model    $retail_followup_model
- * @property Retail_wa_template_model $retail_wa_template_model
+ * @property Retail_followup_model          $retail_followup_model
+ * @property Retail_wa_template_model       $retail_wa_template_model
+ * @property Retail_followup_handover_model $retail_followup_handover_model
  */
 class Retail_followup_auto_model extends MY_Model {
 
@@ -72,7 +74,7 @@ class Retail_followup_auto_model extends MY_Model {
 	{
 		$this->db->replace('app_settings', array('kunci' => self::LAST_RUN, 'nilai' => date('Y-m-d'),
 			'diperbarui_pada' => date('Y-m-d H:i:s')));
-		$this->load->model(array('retail_followup_model', 'retail_wa_template_model'));
+		$this->load->model(array('retail_followup_model', 'retail_wa_template_model', 'retail_followup_handover_model'));
 		$made = 0;
 		foreach ($this->settings() as $code => $days) {
 			if ($days === NULL) continue;
@@ -81,15 +83,16 @@ class Retail_followup_auto_model extends MY_Model {
 		return $made;
 	}
 
-	/** @return array[] customer_id, ba_id, store_id, logbook_id, sumber, otomatis_kunci, rencana, no_hp — belum dibuat & boleh dihubungi */
+	/**
+	 * @return array[] customer_id, ba_id (BA kunjungan; pemilik akhirnya ditentukan _create), store_id, logbook_id, sumber,
+	 * otomatis_kunci, rencana, no_hp — belum dibuat & boleh dihubungi
+	 */
 	protected function _candidates($code, $days)
 	{
-		$open = $code === 'ultah' ? '' : "AND NOT EXISTS (SELECT 1 FROM retail_followups o WHERE o.customer_id = a.customer_id
-			AND o.ba_id = a.ba_id AND o.status = 'direncanakan')";
 		$sql = 'SELECT a.*, c.no_hp FROM ('.$this->_source($code, (int) $days).') a JOIN customers c ON c.id = a.customer_id
-			JOIN users u ON u.id = a.ba_id AND u.status_aktif = 1 LEFT JOIN pdc_customer_contact k ON k.customer_id = a.customer_id
+			LEFT JOIN pdc_customer_contact k ON k.customer_id = a.customer_id
 			LEFT JOIN retail_followups f ON f.otomatis_kunci = a.otomatis_kunci
-			WHERE f.id IS NULL AND k.jangan_hubungi_pada IS NULL '.$open.' ORDER BY a.rencana, a.customer_id';
+			WHERE f.id IS NULL AND k.jangan_hubungi_pada IS NULL ORDER BY a.rencana, a.customer_id';
 		return $this->db->query($sql)->result_array();
 	}
 
@@ -120,10 +123,14 @@ class Retail_followup_auto_model extends MY_Model {
 			WHERE b.hari >= CURDATE() - INTERVAL '.(self::WINDOW - 1).' DAY';
 	}
 
-	/** @return int 1 bila follow up dibuat */
+	/** Pemilik = BA aktif (atau penggantinya); selain ulang tahun, tidak dibuat bila customer masih punya follow up direncanakan
+	 * milik BA yang sama. @return int 1 bila follow up dibuat */
 	protected function _create(array $c)
 	{
 		if ( ! Wa_message::number($c['no_hp'])) return 0;
+		$c['ba_id'] = $this->retail_followup_handover_model->successor($c['ba_id'], $c['store_id']);
+		$busy = $c['ba_id'] && $c['sumber'] !== 'ultah' && $this->retail_followup_model->has_planned($c['customer_id'], $c['ba_id']);
+		if ( ! $c['ba_id'] || $busy) return 0;
 		$t    = $this->retail_wa_template_model->pick($c['ba_id'], $c['sumber']);
 		$item = in_array($c['sumber'], array('sample', 'pembelian'), TRUE) ? $this->retail_followup_model->logbook_items($c['logbook_id'])
 			: array('produk' => NULL);
