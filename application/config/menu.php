@@ -14,6 +14,7 @@ $config['groups'] = array(
 		array('key' => 'logbook_add', 'label' => 'Input LogBook',      'short' => 'LogBook',    'icon' => 'plus',     'url' => 'logbook/tambah', 'perm' => 'logbook.create'),
 		array('key' => 'stok',        'label' => 'Stok Toko',          'short' => 'Stok',       'icon' => 'beaker',   'url' => 'stok',           'perm' => 'stok.view'),
 		array('key' => 'analisis_kulit', 'label' => 'Analisis Kulit',    'short' => 'Analisis',   'icon' => 'sparkles', 'url' => 'analisis-kulit',  'perm' => 'analisis_kulit.view_all'),   // arsip: Admin membaca data lama
+		array('key' => 'follow_up',   'label' => 'Follow up WA',       'short' => 'Follow up',  'icon' => 'send',     'url' => 'follow-up',      'perm' => array('followup.manage', 'followup.view_all'), 'badge' => 'retail_followup_due'),   // 094
 		array('key' => 'permohonan',  'label' => 'Permohonan Produk',  'short' => 'Permohonan', 'icon' => 'document', 'url' => 'permohonan',     'perm' => Permission_model::REQUEST_ACCESS, 'badge' => 'pending_requests'),
 	),
 	'Riwayat & Laporan' => array(

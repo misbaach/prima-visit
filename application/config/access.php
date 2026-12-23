@@ -17,6 +17,9 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'logbook.create',      'nama_fitur' => 'Input LogBook customer',              'modul' => 'LogBook'),
 	array('kode_fitur' => 'logbook.view_own',    'nama_fitur' => 'Lihat LogBook milik sendiri',         'modul' => 'LogBook'),
 	array('kode_fitur' => 'logbook.view_all',    'nama_fitur' => 'Lihat LogBook seluruh tim',           'modul' => 'LogBook'),
+	array('kode_fitur' => 'followup.manage',     'nama_fitur' => 'Follow up WhatsApp customer milik sendiri & template pribadi', 'modul' => 'Follow up'),   // BA (094)
+	array('kode_fitur' => 'followup.view_all',   'nama_fitur' => 'Lihat follow up WhatsApp seluruh BA', 'modul' => 'Follow up'),   // Admin (094); TL & MR di tahap 2
+	array('kode_fitur' => 'followup.template',   'nama_fitur' => 'Kelola template WhatsApp bersama untuk semua BA', 'modul' => 'Follow up'),   // Admin (094)
 	array('kode_fitur' => 'stok.view',           'nama_fitur' => 'Lihat stok toko & kondisi tester',    'modul' => 'Stok'),
 	array('kode_fitur' => 'stok.manage',         'nama_fitur' => 'Penyesuaian stok Produk Jual & Sample', 'modul' => 'Stok'),
 	array('kode_fitur' => 'stok.kondisi_tester', 'nama_fitur' => 'Catat kondisi tester (BA: toko di kotanya)', 'modul' => 'Stok'),
@@ -68,12 +71,13 @@ $config['permissions'] = array(
 
 $config['role_permissions'] = array(
 	'ba'    => array('logbook.create', 'logbook.view_own', 'stok.view', 'stok.kondisi_tester', 'stok.opname', 'target.view_own',
-	                 'permohonan.create', 'customer.view', 'jadwal_pabrik.view'),   // analisis kulit diarsipkan (migrasi 052)
+	                 'permohonan.create', 'customer.view', 'jadwal_pabrik.view', 'followup.manage'),   // analisis kulit diarsipkan (migrasi 052)
 	'tl'    => array('logbook.view_all', 'stok.view', 'target.manage',
 	                 'performa.view', 'laporan.penjualan', 'laporan.export', 'master.produk', 'permohonan.approve', 'kunjungan_tl.record', 'customer.view',
 	                 'jadwal_pabrik.view', 'penugasan.ba', 'stok.verifikasi_selisih'),
 	'admin' => array_values(array_diff(array_column($config['permissions'], 'kode_fitur'),
-		array('logbook.create', 'logbook.view_own', 'target.view_own', 'permohonan.create', 'kunjungan_tl.record', 'stok.opname', 'analisis_kulit.import'))),   // Admin: Penyesuaian stok; analisis kulit diarsipkan (migrasi 052)
+		array('logbook.create', 'logbook.view_own', 'target.view_own', 'permohonan.create', 'kunjungan_tl.record', 'stok.opname', 'analisis_kulit.import',
+			'followup.manage'))),   // Admin memantau follow up BA (followup.view_all), tidak mengirim   // Admin: Penyesuaian stok; analisis kulit diarsipkan (migrasi 052)
 	// Manager Retail: memantau TL; memantau BA hanya di kota tanpa TL (cakupan otomatis, MY_Controller::$ba_monitoring)
 	'manager_retail' => array('permohonan.approve_mr', 'kunjungan_tl.view', 'master.kota', 'master.toko', 'wilayah.nasional',
 	                          'target.manage', 'performa.view', 'logbook.view_all', 'customer.view', 'absensi_pabrik.view',

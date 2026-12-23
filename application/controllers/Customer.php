@@ -95,7 +95,7 @@ class Customer extends MY_Controller {
 		$base = $this->_profile_base($c);
 		$tab  = input_str($this->input->get('tab'));
 		$tab  = isset($base['tabs'][$tab]) ? $tab : 'ringkasan';
-		$data = $base + array('tab' => $tab) + $this->_pdc_head($c) + $this->_tab_data($c, $tab);
+		$data = $base + array('tab' => $tab) + $this->_pdc_head($c) + $this->_retail_head($c) + $this->_tab_data($c, $tab);
 		$this->render('customer/lihat', $data, array('title' => $c['nama_customer'], 'active' => 'customer',
 			'breadcrumbs' => array('Data Customer' => 'customer', $c['kode'] => NULL)));
 	}
@@ -126,6 +126,20 @@ class Customer extends MY_Controller {
 		return array('sum' => $m->summary($c['id']), 'contact' => $m->contact($c['id']), 'items' => $m->top_items($c['id']),
 			'fu_templates' => $this->pdc_followup_model->templates(TRUE), 'fu_ba' => Wa_message::panggilan($this->user['nama_lengkap']),
 			'kulit' => $this->pdc_skin_suggestion_model->for_customer($c['id']));
+	}
+
+	/** Tombol & modal Follow up WhatsApp Retail (migrasi 094) bagi BA (followup.manage); pemegang pdc.serve memakai follow up PDC */
+	protected function _retail_head(array $c)
+	{
+		if ($this->can(self::PDC_PERM) || ! $this->can('followup.manage')) return array('retail_fu' => NULL);
+		$this->load->model(array('retail_followup_model', 'retail_wa_template_model'));
+		$this->load->helper('follow_up');
+		$m    = $this->retail_followup_model;
+		$last = $m->last_logbook($c['id']) ?: array('toko' => NULL, 'tanggal_kunjungan' => NULL);
+		return array('retail_fu' => array('dnc' => $m->do_not_contact($c['id']),
+			'vars' => Retail_followup_model::vars(array('nama_customer' => $c['nama_customer'], 'produk' => '') + $last),
+			'recent' => retail_followup_recent(...$m->recent_contact($c['id'], $this->user['id'])),
+			'templates' => $this->retail_wa_template_model->usable($this->user['id'])));
 	}
 
 	/** Isi tab yang dibuka saja (tanpa JS, tab = tautan ?tab=) */

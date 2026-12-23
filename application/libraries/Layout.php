@@ -179,6 +179,7 @@ class Layout {
 		if ($source === 'pdc_followup_due') return $this->_pdc_followup_due();
 		if ($source === 'pdc_unlinked') return $this->_pdc_unlinked();
 		if ($source === 'pdc_tester_due') return $this->_pdc_tester_due();
+		if ($source === 'retail_followup_due') return $this->_retail_followup_due();
 		return $source === 'pending_requests' ? $this->_pending_requests() : 0;
 	}
 
@@ -209,6 +210,14 @@ class Layout {
 	{
 		$this->CI->load->model('pdc_tester_model');
 		return $this->CI->pdc_tester_model->due_count();
+	}
+
+	/** Follow up WhatsApp Retail milik BA yang jatuh tempo (hari ini + terlambat) — migrasi 094. Admin hanya memantau: tanpa badge. */
+	protected function _retail_followup_due()
+	{
+		if ( ! $this->_can('followup.manage')) return 0;
+		$this->CI->load->model('retail_followup_model');
+		return $this->CI->retail_followup_model->due_count((int) $this->ctx['user']['id']);
 	}
 
 	protected function _pending_requests()

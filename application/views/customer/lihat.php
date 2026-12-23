@@ -8,6 +8,8 @@
  *           (Pdc_skin_suggestion_model::for_customer — cek kulit terakhir di PDC + saran produk, migrasi 092; NULL = belum pernah).
  *           Isi tab: customer/_ringkasan, _tab_riwayat, _tab_followup, _tab_analisis.
  * Tim lapangan (tanpa pdc.serve) tidak melihat catatan, status kontak, maupun follow up PDC (ATURAN-AKSES §3).
+ * BA Retail (followup.manage, migrasi 094): $retail_fu (dnc, vars, recent, templates) — tombol Follow up WA + modal follow up Retail;
+ * NULL bagi peran lain.
  */
 $fact = function ($label, $value) {
 	return '<div class="flex justify-between gap-4 py-3 text-sm"><dt class="shrink-0 text-ink-600">'.$label.'</dt><dd class="min-w-0 text-right text-ink-900">'
@@ -58,6 +60,11 @@ $who  = implode(', ', array_filter(array((string) $c['gender'], $c['umur'] !== N
 					'terakhir' => $sum['terakhir'], 'kulit' => $kulit, 'class' => UI_BTN_PRIMARY)) ?>
 			<?php endif; ?>
 		<?php endif; ?>
+		<?php if ($retail_fu && $retail_fu['dnc']): ?>
+			<span class="inline-flex min-h-11 items-center gap-1 px-1 text-sm font-semibold text-brand-pink-800 mouse:lg:min-h-10" data-retail-dnc><?= icon('x-circle', 'h-4 w-4') ?> Jangan dihubungi</span>
+		<?php elseif ($retail_fu): ?>
+			<?= retail_followup_button($c, array('vars' => $retail_fu['vars'], 'recent' => $retail_fu['recent'], 'class' => UI_BTN_PRIMARY, 'label' => 'Follow up WA')) ?>
+		<?php endif; ?>
 		<?php if ($edit): ?>
 			<button type="button" class="<?= UI_BTN ?>" data-modal-open="#customer-edit-modal" data-customer-edit-open
 				data-fill="<?= json_attr(array('nama_customer' => $c['nama_customer'], 'no_hp' => format_hp($c['no_hp']), 'gender' => (string) $c['gender'], 'tanggal_lahir' => (string) $c['tanggal_lahir'], 'alamat' => (string) $c['alamat'])) ?>"><?= icon('pencil', 'h-4 w-4') ?> Ubah data</button>
@@ -96,6 +103,10 @@ else $this->load->view('customer/_ringkasan', $helpers);
 
 <?php if ($can_pdc): ?>
 	<?php if ( ! $dnc) $this->load->view('pdc/_follow_up_modal'); ?>
+	<?= page_script('pdc-follow-up') ?>
+<?php endif; ?>
+<?php if ($retail_fu && ! $retail_fu['dnc']): ?>
+	<?php $this->load->view('follow_up/_modal', array('fu_templates' => $retail_fu['templates'])); ?>
 	<?= page_script('pdc-follow-up') ?>
 <?php endif; ?>
 <?php if ($edit): $this->load->view('customer/_ubah', array('c' => $c, 'edit' => $edit)); ?><?= page_script('customer-ubah') ?><?php endif; ?>

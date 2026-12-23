@@ -6,6 +6,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Report_model           $report_model
  * @property Visit_model            $visit_model
  * @property Logbook_model          $logbook_model
+ * @property Retail_followup_model  $retail_followup_model
  * @property Stock_model            $stock_model
  * @property User_model             $user_model
  * @property Target_model           $target_model
@@ -19,7 +20,8 @@ class Dashboard_model extends MY_Model {
 	public function __construct()
 	{
 		parent::__construct();
-		$this->load->model(array('report_model', 'visit_model', 'logbook_model', 'stock_model', 'user_model', 'target_model', 'tl_visit_model', 'daily_store_model'));
+		$this->load->model(array('report_model', 'visit_model', 'logbook_model', 'stock_model', 'user_model', 'target_model',
+			'tl_visit_model', 'daily_store_model', 'retail_followup_model'));
 	}
 
 	/** @param int $periode */
@@ -82,7 +84,8 @@ class Dashboard_model extends MY_Model {
 		return $choice + array(
 			'logbooks'  => $this->logbook_model->for_ba_on($ba['id'], date('Y-m-d')),
 			'stok'      => $store ? Stock_presenter::attention($this->stock_model->store_items($store['id']), 3) : NULL,
-			'followups' => $this->logbook_model->followups($ba['id']),
+			'followups' => $this->retail_followup_model->due($ba['id'], 5),   // follow up WA jatuh tempo (094)
+			'fu_due'    => $this->retail_followup_model->due_count($ba['id']),
 			'target'    => $with_target ? $this->target_model->ba_progress($ba['id']) : NULL,
 			'stats'     => $this->_ba_stats($ba['id']),
 			'tl_visit'  => $store ? $this->tl_visit_model->latest_for_store($store['id']) : NULL,   // kunjungan TL terakhir di toko aktif (30 hari)

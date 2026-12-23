@@ -1,7 +1,9 @@
 /* Follow up WhatsApp Primaderma Center (migrasi 075): tombol status di setiap follow up (views/pdc/_follow_up_item.php) dan
  * modal "Buat follow up" (views/pdc/_follow_up_modal.php). Variabel pesan diisi seperti Wa_message::render — variabel yang
  * kosong dibiarkan {seperti_ini} supaya BA melihatnya. Pesan yang sudah diubah manual tidak ditimpa lagi. {nama_ba} sengaja
- * dibiarkan: diisi nama BA yang login saat pesan ditampilkan & WhatsApp dibuka (migrasi 093). */
+ * dibiarkan: diisi nama BA yang login saat pesan ditampilkan & WhatsApp dibuka (migrasi 093).
+ * Dipakai juga Follow up Retail (migrasi 094, views/follow_up/_modal.php): tanpa saran cek kulit & peringatan persetujuan WA,
+ * dengan peringatan "sudah disapa" (data-fu-recent) dan vars.pesan = pesan tersimpan saat mengubah follow up. */
 document.addEventListener('DOMContentLoaded', function () {
 	document.addEventListener('click', function (e) {
 		var btn = e.target.closest('[data-fu-status]');
@@ -30,6 +32,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 	// Saran produk dari hasil cek kulit (migrasi 092): ketukan pertama mengganti produk bawaan, berikutnya menambahkan
 	function showSaran(names) {
+		if (!saran) return;
 		saranList.textContent = '';
 		(names || []).forEach(function (name) {
 			var b = document.createElement('button');
@@ -41,7 +44,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		});
 		saran.classList.toggle('hidden', !(names || []).length);
 	}
-	saranList.addEventListener('click', function (e) {
+	if (saranList) saranList.addEventListener('click', function (e) {
 		var b = e.target.closest('[data-fu-saran-item]');
 		if (!b) return;
 		var name = b.dataset.fuSaranItem, now = produk.value.trim();
@@ -58,13 +61,23 @@ document.addEventListener('DOMContentLoaded', function () {
 		picked = false;
 		showSaran(vars.saran);
 		form.querySelector('[data-fu-customer-label]').textContent = t.dataset.fuCustomer || '';
-		form.querySelector('[data-fu-consent-warning]').classList.toggle('hidden', t.dataset.fuConsent === '1');
-		// Template aturan otomatis (migrasi 076) dipilih langsung; selain itu template sejenis tugas
+		toggleNote('[data-fu-consent-warning]', t.dataset.fuConsent !== '1', null);
+		toggleNote('[data-fu-recent-warning]', !!t.dataset.fuRecent, t.dataset.fuRecent);
+		// Template aturan otomatis (migrasi 076) / template follow up yang diubah dipilih langsung; selain itu template sejenis tugas
+		var saved = typeof vars.pesan === 'string';
 		var pick = Array.prototype.filter.call(tpl.options, function (o) {
-			return vars.template ? o.value === vars.template : o.dataset.jenis === vars.jenis;
+			return vars.template || saved ? o.value === vars.template : o.dataset.jenis === vars.jenis;
 		})[0] || tpl.options[1] || tpl.options[0];
 		tpl.value = pick.value;
-		edited = false;
+		edited = saved;
+		if (saved) pesan.value = vars.pesan;
 		refresh();
 	});
+
+	function toggleNote(selector, show, text) {
+		var el = form.querySelector(selector);
+		if (!el) return;
+		if (text !== null) el.textContent = text || '';
+		el.classList.toggle('hidden', !show);
+	}
 });
