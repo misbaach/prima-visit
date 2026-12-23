@@ -5,7 +5,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 require_once APPPATH.'libraries/Wa_message.php';
 
 /**
- * Follow up WhatsApp Retail tahap 1 (migrasi 094, keputusan 23 Des 2026 — docs/keputusan/2026-12-23-follow-up-retail.md).
+ * Follow up WhatsApp Retail tahap 1 (migrasi 094, keputusan 23 Des 2026 — docs/keputusan/2026-12-23-follow-up-retail.md);
+ * tahap 2A pemicu otomatis (migrasi 096 — Retail_followup_auto_model; sumber, otomatis_kunci, dibuat_oleh NULL = otomatis).
  * Follow up milik BA yang melayani (ba_id), tetap miliknya walau pindah toko; BA nonaktif → ditandai di daftar Admin.
  * Status sama dengan PDC: direncanakan → terkirim → dibalas → membeli | batal, setiap status dicatat di retail_followup_log.
  * Pesan NULL = dirangkai dari template saat ditampilkan ({nama}, {produk}, {toko}, {tanggal_kunjungan}; {nama_ba} = akun yang
@@ -20,6 +21,9 @@ class Retail_followup_model extends MY_Model {
 		'batal' => 'Batal');
 	const NEXT   = array('direncanakan' => array('terkirim', 'batal'), 'terkirim' => array('dibalas', 'membeli', 'batal'),
 		'dibalas' => array('membeli', 'batal'), 'membeli' => array(), 'batal' => array());
+	/** sumber follow up otomatis (migrasi 096) => label di kartu */
+	const AUTO = array('sample' => 'Setelah sample', 'pembelian' => 'Setelah membeli', 'lama' => 'Lama tidak datang',
+		'ultah' => 'Ulang tahun');
 	/** kode tab => [label, keterangan] */
 	const TABS = array(
 		'jatuh_tempo' => array('Jatuh tempo', 'Direncanakan hari ini atau sebelumnya'),
@@ -34,24 +38,39 @@ class Retail_followup_model extends MY_Model {
 		return $this->_transaction(function () use ($d, $user_id) { return $this->_insert($d, $user_id); }, 'Gagal menyimpan follow up.');
 	}
 
+	/** Follow up dari pemicu otomatis (Retail_followup_auto_model); otomatis_kunci ganda diabaikan @return int 1 bila dibuat */
+	public function create_auto(array $d)
+	{
+		return $this->_transaction(function () use ($d) {
+			$now = date('Y-m-d H:i:s');
+			$row = $d + array('status' => 'direncanakan', 'dibuat_oleh' => NULL, 'dibuat_pada' => $now, 'diubah_pada' => $now);
+			$this->db->query(str_replace('INSERT', 'INSERT IGNORE', $this->db->insert_string('retail_followups', $row)));
+			if ( ! $this->db->affected_rows()) return 0;
+			$this->_log((int) $this->db->insert_id(), 'direncanakan', NULL, $now);
+			return 1;
+		}, 'Gagal membuat follow up otomatis.');
+	}
+
 	/**
-	 * Tanggal follow-up diisi di LogBook → follow up milik BA kunjungannya (dipanggil di dalam transaksi simpan LogBook).
-	 * Tidak dibuat bila customer meminta tidak dihubungi. Template dipilih sesuai isi LogBook (beli / sample / umum).
+	 * Setiap LogBook disimpan (di dalam transaksinya): follow up "lama tidak datang" customer itu yang belum terkirim dibatalkan;
+	 * tanggal follow-up diisi → follow up milik BA kunjungannya (tidak dibuat bila customer meminta tidak dihubungi).
+	 * Template dipilih sesuai isi LogBook (beli / sample / umum).
 	 */
 	public function from_logbook(array $visit, $customer_id, $logbook_id, array $entry)
 	{
+		if ($customer_id) $this->_cancel_idle($customer_id);
 		if (empty($entry['tanggal_follow_up']) || $this->do_not_contact($customer_id)) return NULL;
 		$this->load->model('retail_wa_template_model');
-		$items = $this->_logbook_items($logbook_id);
+		$items = $this->logbook_items($logbook_id);
 		$t     = $this->retail_wa_template_model->pick($visit['ba_id'], $items['jenis']);
-		return $this->_insert(array('customer_id' => (int) $customer_id, 'ba_id' => (int) $visit['ba_id'],
+		return $this->_insert(array('customer_id' => (int) $customer_id, 'ba_id' => (int) $visit['ba_id'], 'sumber' => 'logbook',
 			'store_id' => (int) $visit['store_id'], 'logbook_id' => (int) $logbook_id, 'asal_logbook_id' => (int) $logbook_id,
 			'template_id' => $t ? $t['id'] : NULL, 'produk' => $items['produk'], 'tanggal_rencana' => $entry['tanggal_follow_up'],
 			'catatan' => trim((string) $entry['catatan_follow_up']) ?: NULL), $visit['ba_id']);
 	}
 
 	/** @return array jenis (pembelian | sample | umum) & produk (barang dibeli, atau sample bila tidak membeli) */
-	protected function _logbook_items($logbook_id)
+	public function logbook_items($logbook_id)
 	{
 		$rows  = $this->db->select('i.jenis_item, p.nama_produk')->from('logbook_items i')->join('products p', 'p.id = i.produk_id')
 			->where('i.logbook_id', (int) $logbook_id)->where_in('i.jenis_item', array('Purchase', 'Sample'))->order_by('i.id')
@@ -103,6 +122,14 @@ class Retail_followup_model extends MY_Model {
 		}, 'Gagal mencatat permintaan customer.');
 	}
 
+	/** Customer datang lagi: follow up "lama tidak datang" yang masih direncanakan dibatalkan (oleh sistem) */
+	protected function _cancel_idle($customer_id)
+	{
+		$ids = $this->db->select('id')->where(array('customer_id' => (int) $customer_id, 'sumber' => 'lama', 'status' => 'direncanakan'))
+			->get('retail_followups')->result_array();
+		foreach (array_column($ids, 'id') as $id) $this->_cancel($id, NULL);
+	}
+
 	protected function _cancel($id, $user_id)
 	{
 		$now = date('Y-m-d H:i:s');
@@ -113,7 +140,7 @@ class Retail_followup_model extends MY_Model {
 	protected function _log($id, $status, $user_id, $now)
 	{
 		$this->db->insert('retail_followup_log',
-			array('followup_id' => (int) $id, 'status' => $status, 'oleh' => (int) $user_id, 'pada' => $now));
+			array('followup_id' => (int) $id, 'status' => $status, 'oleh' => $user_id ? (int) $user_id : NULL, 'pada' => $now));
 	}
 
 	public function do_not_contact($customer_id)
@@ -241,8 +268,9 @@ class Retail_followup_model extends MY_Model {
 	protected function _with_log(array $rows)
 	{
 		if ( ! $rows) return array();
-		$log = $this->db->select('l.followup_id, l.status, l.pada, u.nama_lengkap oleh')->from('retail_followup_log l')
-			->join('users u', 'u.id = l.oleh')->where_in('l.followup_id', array_column($rows, 'id'))->order_by('l.id')
+		$log = $this->db->select("l.followup_id, l.status, l.pada, COALESCE(u.nama_lengkap, 'sistem') oleh", FALSE)
+			->from('retail_followup_log l')->join('users u', 'u.id = l.oleh', 'left')
+			->where_in('l.followup_id', array_column($rows, 'id'))->order_by('l.id')
 			->get()->result_array();
 		$by = array();
 		foreach ($log as $l) $by[$l['followup_id']][] = $l;
