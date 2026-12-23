@@ -23,7 +23,7 @@ class Logbook_model extends MY_Model {
 	public function __construct()
 	{
 		parent::__construct();
-		$this->load->model(array('customer_model', 'area_model'));
+		$this->load->model(array('customer_model', 'area_model', 'retail_followup_model'));
 	}
 
 	/**
@@ -49,6 +49,7 @@ class Logbook_model extends MY_Model {
 		$logbook_id   = $this->_insert_logbook($visit, $customer_id, $entry + array('ringkasan' => $summary));
 		$this->db->insert_batch('logbook_items', array_map(function ($item) use ($logbook_id) { return $item + array('logbook_id' => $logbook_id); }, $lines['items']));
 		$this->_check_testers_available($visit['store_id'], $lines);
+		$this->retail_followup_model->from_logbook($visit, $customer_id, $logbook_id, $entry);   // tanggal follow-up → follow up WA (094)
 		$this->customer_model->record_activity($customer_id, array('via' => 'LogBook', 'tanggal' => $visit['tanggal'], 'store_id' => $visit['store_id'], 'kota_id' => NULL,
 			'ba_id' => $visit['ba_id'], 'nilai' => $summary['nilai']));
 		$sale = array('store_id' => (int) $visit['store_id'], 'ba_id' => (int) $visit['ba_id'], 'logbook_id' => $logbook_id);
@@ -239,14 +240,6 @@ class Logbook_model extends MY_Model {
 		$this->where_store('v.store_id');
 		$ids = $this->db->order_by('l.dibuat_pada DESC, l.id DESC')->limit($limit)->get()->result_array();
 		return $this->_entries_by_ids(array_column($ids, 'id'));
-	}
-
-	public function followups($ba_id, $limit = 4)
-	{
-		return $this->db->select('l.nama_customer AS customer, l.no_hp AS hp, l.tanggal_follow_up AS tanggal, l.catatan_follow_up AS catatan')
-			->from('logbooks l')->join('visits v', 'v.id = l.visit_id')
-			->where('v.ba_id', (int) $ba_id)->where('l.tanggal_follow_up >=', date('Y-m-d'))
-			->order_by('l.tanggal_follow_up, l.id')->limit($limit)->get()->result_array();
 	}
 
 	protected function _entries_by_ids(array $ids)

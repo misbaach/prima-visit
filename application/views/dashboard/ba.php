@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Dashboard Beauty Advisor (mobile-first).
- * Variabel: $user, $stores, $store (toko aktif BA | NULL), $logbooks, $stok (Stock_model::attention | NULL), $followups, $stats,
+ * Variabel: $user, $stores, $store (toko aktif BA | NULL), $logbooks, $stok (Stock_model::attention | NULL), $followups (Retail_followup_model::due), $fu_due, $stats,
  *           $target (Target_model::ba_progress | NULL), $metrics (Target_model::METRICS), $tl_visit (Tl_visit_model::latest_for_store | NULL)
  */
 ?>
@@ -206,30 +206,34 @@
 			</div>
 		</section>
 
-		<!-- Follow-up -->
-		<section class="<?= UI_CARD ?>">
-			<div class="border-b border-line-200 px-5 py-4">
-				<h2 class="text-base font-semibold text-ink-900">Follow-up Mendatang</h2>
+		<!-- Follow up WhatsApp jatuh tempo (hari ini + terlambat, migrasi 094) -->
+		<section class="<?= UI_CARD ?>" data-dash-followup>
+			<div class="flex items-center justify-between gap-2 border-b border-line-200 px-5 py-4">
+				<h2 class="text-base font-semibold text-ink-900">Follow up hari ini</h2>
+				<?php if ($fu_due): ?><span class="rounded bg-brand-pink-50 px-1.5 text-xs font-semibold tabular text-brand-pink-800"><?= angka($fu_due) ?></span><?php endif; ?>
 			</div>
 			<?php if ( ! $followups): ?>
-				<p class="px-5 py-6 text-center text-sm text-ink-600">Tidak ada follow-up terjadwal.</p>
+				<p class="px-5 py-6 text-center text-sm text-ink-600">Tidak ada follow up yang jatuh tempo.</p>
 			<?php else: ?>
 			<ul class="divide-y divide-line-100">
-				<?php foreach ($followups as $f): ?>
+				<?php foreach ($followups as $f): $late = (int) ((strtotime(date('Y-m-d')) - strtotime($f['tanggal_rencana'])) / 86400); ?>
 					<li class="flex gap-3 px-5 py-3">
 						<div class="w-12 shrink-0 rounded-lg bg-brand-pink-50 py-1.5 text-center">
-							<p class="text-xs font-medium text-accent"><?= tanggal_indo($f['tanggal'], 'day') ?></p>
-							<p class="text-base font-semibold leading-tight text-brand-pink-800"><?= date('j', strtotime($f['tanggal'])) ?></p>
+							<p class="text-xs font-medium text-accent"><?= tanggal_indo($f['tanggal_rencana'], 'day') ?></p>
+							<p class="text-base font-semibold leading-tight text-brand-pink-800"><?= date('j', strtotime($f['tanggal_rencana'])) ?></p>
 						</div>
 						<div class="min-w-0">
-							<p class="text-sm font-medium text-ink-900"><?= html_escape($f['customer']) ?></p>
-							<p class="text-xs text-ink-600"><?= format_hp($f['hp']) ?></p>
-							<p class="mt-0.5 text-sm text-ink-600"><?= html_escape($f['catatan']) ?></p>
+							<p class="text-sm font-medium text-ink-900"><?= html_escape($f['nama_customer']) ?></p>
+							<p class="text-xs text-ink-600"><?= format_hp($f['no_hp']) ?><?= $late > 0 ? ' · <span class="font-semibold text-brand-pink-800">terlambat '.angka($late).' hari</span>' : '' ?></p>
+							<?php if ($f['catatan'] || $f['produk']): ?><p class="mt-0.5 text-sm text-ink-600"><?= html_escape($f['catatan'] ?: $f['produk']) ?></p><?php endif; ?>
 						</div>
 					</li>
 				<?php endforeach; ?>
 			</ul>
 			<?php endif; ?>
+			<div class="border-t border-line-200 px-5 py-3">
+				<a href="<?= site_url('follow-up') ?>" class="<?= UI_LINK ?>">Semua follow up <?= icon('chevron-right', 'h-4 w-4') ?></a>
+			</div>
 		</section>
 
 	</div>
