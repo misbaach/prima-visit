@@ -95,6 +95,19 @@ Server tidak memakai Git; update dikirim sebagai **zip berisi file yang berubah 
 4. Cek di jendela Incognito: login, halaman yang berubah, unduh PDF/Excel. CSS/JS memakai `?v=<waktu ubah file>`, jadi browser otomatis mengambil versi baru.
 5. **Batal:** unggah & ekstrak zip cadangan ke `/public_html`.
 
+### Mode perawatan (opsional, saat update besar)
+
+Selama berkas **`application/perawatan.flag`** ada, semua halaman web menjawab **503 "Prima Field sedang diperbarui"** (permintaan
+AJAX mendapat JSON). Dicek paling awal, sebelum database — jadi tetap tampil walau migrasi atau ekstrak zip belum selesai.
+Perintah CLI (cron migrasi, backup, sinkron UFI/Jubelio) **tidak** terpengaruh.
+
+1. **Nyalakan:** File Manager → `public_html/application` → *+ File* → nama **`perawatan.flag`** (isi boleh kosong) → *Create New File*.
+2. Pasang update seperti di atas (langkah 1–3). Semua pengguna — termasuk Admin — melihat halaman perawatan, jadi pengecekan langkah 4 dilakukan setelah langkah 3 di bawah.
+3. **Matikan:** hapus berkas `application/perawatan.flag`, lalu cek di jendela Incognito.
+
+> Lupa menghapus berkas = aplikasi tetap tertutup. Berkas ini tidak pernah ikut paket rilis (ada di `.gitignore`).
+> Di laptop letaknya sama (`application/perawatan.flag`); uji otomatis memakai folder `PF_STORAGE_DIR` sendiri.
+
 > **Update pertama yang membawa `app.local.php` (domain situs dihapus dari kode):** buat `application/config/app.local.php` (lihat §2 langkah 4) **sebelum / bersamaan** dengan mengekstrak paket. Tanpa file itu login mengarah ke `localhost`.
 
 > **Update pertama yang membawa versi sesi wajib (migrasi 058 + `MY_Controller::_same_session_version`):** semua pengguna **keluar sekali** setelah update dan harus login ulang, karena sesi lama belum punya versi. Beri tahu tim sebelumnya. "Ingat saya" tetap berlaku (versi ditulis saat token dipakai).
@@ -346,7 +359,10 @@ Mode production hanya menerima host terdaftar, jadi `bagikan.bat` mengisi `PF_AP
 
 | Gejala | Penyebab umum | Tindakan |
 |---|---|---|
-| Halaman **"Layanan sedang bermasalah"** | Exception/fatal error di produksi (mis. database tidak bisa dihubungi, ekstensi PHP belum aktif) | Lihat `application/logs/log-<tanggal>.php`; cek kredensial `database.local.php`; cek ekstensi di PHP Selector (`nd_mysqli`) |
+| Halaman **500 "Layanan sedang bermasalah"** | Exception/fatal error di produksi (mis. database tidak bisa dihubungi, ekstensi PHP belum aktif) | Lihat `application/logs/log-<tanggal>.php`; cek kredensial `database.local.php`; cek ekstensi di PHP Selector (`nd_mysqli`) |
+| Halaman **503 "Prima Field sedang diperbarui"** terus tampil | Berkas `application/perawatan.flag` belum dihapus setelah update | Hapus berkas itu di File Manager ([§3](#mode-perawatan-opsional-saat-update-besar)) |
+| Halaman **419 "Halaman kedaluwarsa"** | Formulir dibiarkan terbuka > 2 jam (token keamanan CSRF habis) atau cookie diblokir | Kembali, muat ulang halaman, kirim lagi; bila selalu terjadi, cek cookie browser diizinkan |
+| Halaman **429 "Terlalu banyak permintaan"** saat masuk | 5× salah kata sandi per email (atau terlalu banyak per IP) dalam 15 menit | Tunggu sesuai menit yang tertera; Admin bisa mereset kata sandi bila pengguna lupa |
 | Halaman putih / error setelah update | Zip diekstrak ke folder yang salah, atau file belum lengkap | Pastikan tidak ada folder baru bernama zip di `public_html`; ekstrak ulang ke `/public_html`; bila perlu pulihkan zip cadangan |
 | Tampilan belum berubah setelah update | Cache PHP/browser | Tunggu 1–2 menit, buka di Incognito, tekan Ctrl+F5 |
 | Situs mengalihkan terus / error redirect | AutoSSL belum aktif tetapi `.htaccess` memaksa HTTPS | Aktifkan SSL dulu; sementara kembalikan `.htaccess` lama |
