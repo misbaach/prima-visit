@@ -65,6 +65,7 @@ bila dibuka lewat alamat langsung.
 | **Penjualan** (`/pdc/penjualan`: omzet, transaksi, customer, barang terlaris, daftar transaksi POS) | — | Lihat | Lihat | Lihat |
 | **Analitik** (`/pdc/analitik`: barang terlaris per qty & nominal, beli ulang, barang melambat, sering dibeli bersama, detail per barang; tab *Transaksi* `/pdc/analitik/transaksi`: filter nominal, barang, penjual, pelanggan, hari & jam, peta panas, daftar transaksi & pelanggan; izin `pdc.sales`, 23 Des 2026) | — | Lihat | Lihat | Lihat |
 | Ekspor Excel hasil filter Analitik (`/pdc/analitik/ekspor`, transaksi atau pelanggan + no. HP; izin `pdc.export`, tercatat di Log Ekspor) | — | — | Ya | Ya |
+| Follow up WhatsApp dari hasil filter Analitik (`/pdc/analitik/follow-up`: satu follow up per pelanggan, maks. 300 sekali buat; izin `pdc.sales` + `pdc.serve`, migrasi 099) | — | Buat | Buat | Buat |
 | Ekspor Excel penjualan PDC (tercatat di Log Ekspor) | — | — | Ya | Ya |
 | Kinerja per penjual (bagian di *Penjualan*: omzet, transaksi, pelanggan, follow up per penjual/akun) | — | Lihat | Lihat | Lihat |
 | **Penjual Jubelio** (`/pdc/penjual`: tautkan penjual/kasir Jubelio ke akun PDC — siapa & kapan dicatat; izin `pdc.settings`) | — | — | Ubah | Ubah |

@@ -65,7 +65,8 @@ class Pdc_analitik extends MY_Controller {
 			: $m->orders($p['dari'], $p['sampai'], $f, $paging['offset']);
 		$query  = Sales_period::query($p);
 		$this->render('pdc/analitik_transaksi', array('period' => $p, 'query' => $query, 'f' => $f, 'list' => $list, 'sum' => $sum,
-			'rows' => $rows, 'can_export' => $this->can(self::EXPORT_PERM)) + $this->_insight($p, $f) + $this->_options($p, $f) + $paging,
+			'rows' => $rows, 'can_export' => $this->can(self::EXPORT_PERM), 'can_followup' => $this->can('pdc.serve'))
+			+ $this->_insight($p, $f) + $this->_options($p, $f) + $paging,
 			array('title' => 'Analitik transaksi', 'active' => 'pdc_analitik',
 				'breadcrumbs' => array('Analitik' => NULL)));   // tab seperti Barang: tanpa tombol Kembali
 	}

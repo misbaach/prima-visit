@@ -3,7 +3,7 @@
  * Analitik transaksi PDC (Pdc_analitik::transaksi). Variabel: $period, $query (periode), $f (Pdc_order_filter::parse), $list
  * (transaksi | pelanggan), $sum & $prev (Pdc_order_analytics_model::summary periode ini & lalu, filter sama), $all (periode ini tanpa
  * filter; NULL bila tidak ada filter), $heatmap, $buckets, $rows (satu halaman), $items & $people (pilihan filter), $chips,
- * $can_export, $page_no, $pages, $per_page.
+ * $can_export, $can_followup (pdc.serve: tombol follow up hasil filter, migrasi 099), $page_no, $pages, $per_page.
  */
 $fq     = Pdc_order_filter::query($f);
 $lq     = $list === 'pelanggan' ? array('lihat' => 'pelanggan') : array();
@@ -123,12 +123,12 @@ for ($h = 0; $h < 24; $h++) $hours[$h] = sprintf('%02d.00', $h);
 		<?php if ( ! $sum['transaksi']): ?>
 			<?= empty_state('Belum ada transaksi', 'Tidak ada transaksi yang cocok dengan filter di periode ini.', 'clock') ?>
 		<?php else: ?>
-		<div class="scrollbar-thin overflow-x-auto px-4 py-4" tabindex="0" role="region" aria-label="Peta transaksi per hari dan jam">
-			<table class="border-separate border-spacing-1 text-xs" data-pdc-an-heatmap="<?= $heatmap['max'] ?>">
+		<div class="scrollbar-thin overflow-x-auto px-4 pb-4 pt-3" tabindex="0" role="region" aria-label="Peta transaksi per hari dan jam">
+			<table class="w-full min-w-[30rem] table-fixed border-separate border-spacing-1 text-xs mouse:lg:min-w-0" data-pdc-an-heatmap="<?= $heatmap['max'] ?>">
 				<caption class="sr-only">Jumlah transaksi per hari (baris) dan jam (kolom)</caption>
 				<thead>
 					<tr>
-						<th scope="col"><span class="sr-only">Hari</span></th>
+						<th scope="col" class="w-10"><span class="sr-only">Hari</span></th>
 						<?php foreach ($heatmap['hours'] as $h): ?><th scope="col" class="px-0.5 pb-1 text-center font-medium tabular text-ink-600"><?= sprintf('%02d', $h) ?></th><?php endforeach; ?>
 					</tr>
 				</thead>
@@ -141,10 +141,10 @@ for ($h = 0; $h < 24; $h++) $hours[$h] = sprintf('%02d.00', $h);
 								<td class="p-0">
 									<?php if ($n): ?>
 										<a href="<?= $url(array('hari' => (string) $d, 'jam_dari' => (string) $h, 'jam_sampai' => (string) $h)) ?>"
-											class="grid h-11 min-w-11 place-items-center rounded tabular transition-colors mouse:lg:h-8 mouse:lg:min-w-8 <?= $level($n) ?>"
+											class="grid h-11 w-full place-items-center rounded tabular transition-colors mouse:lg:h-9 <?= $level($n) ?>"
 											aria-label="<?= $aria ?>" title="<?= $aria ?>" data-pdc-an-heat="<?= $d.'-'.$h ?>"><?= $n ?></a>
 									<?php else: ?>
-										<span class="block h-11 min-w-11 rounded mouse:lg:h-8 mouse:lg:min-w-8 <?= $level(0) ?>" title="<?= $aria ?>"><span class="sr-only"><?= $aria ?></span></span>
+										<span class="block h-11 w-full rounded mouse:lg:h-9 <?= $level(0) ?>" title="<?= $aria ?>"><span class="sr-only"><?= $aria ?></span></span>
 									<?php endif; ?>
 								</td>
 							<?php endforeach; ?>
@@ -163,19 +163,19 @@ for ($h = 0; $h < 24; $h++) $hours[$h] = sprintf('%02d.00', $h);
 	<section class="<?= UI_CARD ?> lg:col-span-2" aria-labelledby="pdc-an-bucket-title">
 		<div class="border-b border-line-200 px-5 py-4">
 			<h2 id="pdc-an-bucket-title" class="text-base font-semibold text-ink-900">Sebaran nominal</h2>
-			<p class="text-sm text-ink-600">Banyaknya transaksi per besar belanja. Pilih baris untuk menyaringnya.</p>
+			<p class="text-sm text-ink-600">Banyaknya transaksi & omzet per besar belanja. Pilih baris untuk menyaringnya.</p>
 		</div>
 		<ul class="divide-y divide-line-100" data-pdc-an-buckets>
 			<?php $top = max(1, max(array_column($buckets, 'transaksi'))); foreach ($buckets as $i => $b): ?>
 				<li>
-					<a href="<?= $url(array('min' => $b['min'], 'max' => $b['max']), array('min', 'max')) ?>" class="block px-5 py-3 hover:bg-paper" data-pdc-an-bucket="<?= $i ?>">
+					<a href="<?= $url(array('min' => $b['min'], 'max' => $b['max']), array('min', 'max')) ?>" class="block px-5 py-2.5 hover:bg-paper" data-pdc-an-bucket="<?= $i ?>">
 						<span class="flex items-baseline justify-between gap-3 text-sm">
 							<span class="font-medium text-ink-900"><?= $b['label'] ?></span>
-							<span class="tabular text-ink-700"><span class="font-semibold text-ink-900" data-pdc-an-bucket-n><?= angka($b['transaksi']) ?></span> transaksi · <?= $pct($b['transaksi'], $sum['transaksi']) ?></span>
+							<span class="tabular text-ink-700"><span class="font-semibold text-ink-900" data-pdc-an-bucket-n><?= angka($b['transaksi']) ?></span> transaksi · <?= $pct($b['transaksi'], $sum['transaksi']) ?>
+								<span class="text-ink-600">· <?= rupiah_singkat($b['omzet']) ?></span></span>
 						</span>
 						<span class="mt-1.5 block h-2 overflow-hidden rounded-full bg-line-100" aria-hidden="true">
 							<span class="block h-full rounded-full bg-viz-series" style="width: <?= round($b['transaksi'] * 100 / $top, 1) ?>%"></span></span>
-						<span class="mt-1 block text-xs text-ink-600">Omzet <?= rupiah_singkat($b['omzet']) ?></span>
 					</a>
 				</li>
 			<?php endforeach; ?>
@@ -192,10 +192,16 @@ for ($h = 0; $h < 24; $h++) $hours[$h] = sprintf('%02d.00', $h);
 					<?= $label ?> <span class="rounded bg-line-100 px-1.5 text-xs font-medium tabular text-ink-700"><?= angka($n) ?></span></a>
 			<?php endforeach; ?>
 		</nav>
-		<?php if ($can_export && $rows): ?>
-			<a href="<?= site_url('pdc/analitik/ekspor').'?'.http_build_query($query + $fq + $lq) ?>" class="<?= UI_BTN ?>" data-pdc-an-export>
-				<?= icon('download', 'h-4 w-4') ?> Ekspor Excel</a>
-		<?php endif; ?>
+		<div class="flex flex-wrap gap-2">
+			<?php if ($can_followup && $sum['pelanggan']): ?>
+				<a href="<?= site_url('pdc/analitik/follow-up').'?'.http_build_query($query + $fq) ?>" class="<?= UI_BTN_ACCENT_OUTLINE ?>" data-pdc-an-followup>
+					<?= icon('send', 'h-4 w-4') ?> Follow up <?= angka($sum['pelanggan']) ?> pelanggan</a>
+			<?php endif; ?>
+			<?php if ($can_export && $rows): ?>
+				<a href="<?= site_url('pdc/analitik/ekspor').'?'.http_build_query($query + $fq + $lq) ?>" class="<?= UI_BTN ?>" data-pdc-an-export>
+					<?= icon('download', 'h-4 w-4') ?> Ekspor Excel</a>
+			<?php endif; ?>
+		</div>
 	</div>
 	<?php if ( ! $rows): ?>
 		<?= empty_state($list === 'pelanggan' ? 'Tidak ada pelanggan' : 'Tidak ada transaksi', $fq ? 'Coba longgarkan filter atau pilih periode lain.' : 'Tidak ada transaksi kasir Primaderma Center di periode ini.', $list === 'pelanggan' ? 'users' : 'chart') ?>
