@@ -1,9 +1,10 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Tab halaman Analitik PDC: Barang (/pdc/analitik) | Transaksi (/pdc/analitik/transaksi). Periode ikut pindah tab.
- * Variabel: $tab ('barang' | 'transaksi'), $query (Sales_period::query)
+ * Tab halaman Analitik PDC: Barang (/pdc/analitik) | Transaksi (/pdc/analitik/transaksi) | Kampanye (/pdc/analitik/kampanye,
+ * migrasi 100). Periode ikut pindah tab. Variabel: $tab ('barang' | 'transaksi' | 'kampanye'), $query (Sales_period::query)
  */
-$tabs = array('barang' => array('Barang', 'cube', 'pdc/analitik'), 'transaksi' => array('Transaksi', 'bag', 'pdc/analitik/transaksi'));
+$tabs = array('barang' => array('Barang', 'cube', 'pdc/analitik'), 'transaksi' => array('Transaksi', 'bag', 'pdc/analitik/transaksi'),
+	'kampanye' => array('Kampanye', 'send', 'pdc/analitik/kampanye'));
 ?>
 <nav class="<?= UI_TABS ?> mb-5 w-fit max-w-full" aria-label="Jenis analitik" data-pdc-an-tabs="<?= $tab ?>">
 	<?php foreach ($tabs as $k => $t): $on = $tab === $k; ?>

@@ -84,7 +84,7 @@ const days = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000;
   ok(await spv.getAttribute(`${row} [data-pdc-an-cell="trend"] [data-trend]`, 'data-trend') === '100', 'Serum: nominal naik 100% dari periode lalu');
   const gap = Math.round((days(OLD, PREV1) + days(PREV1, TODAY)) / 2);
   ok(new RegExp(`^50% tiap ±${gap} hari$`).test(await cell('ulang')), `Beli ulang serum: 1 dari 2 pembeli (50%), jeda rata-rata ${gap} hari`);
-  await spv.click('[data-pdc-an-sort] a:has-text("Qty keluar")');
+  await Promise.all([spv.waitForURL(/urut=qty/), spv.click('[data-pdc-an-sort] a:has-text("Qty keluar")')]);   // tunggu halaman baru
   ok(/urut=qty/.test(spv.url()) && await order_(spv) === 'PDC-SERUM,PDC-TONER,#POUCH UJI,PDC-MASKER', 'Urut qty keluar: pouch (2) di atas masker (1)');
   ok(/urut=qty/.test(await spv.getAttribute('[data-pdc-sales-period] a:has-text("Bulan lalu")', 'href')), 'Ganti periode tetap mempertahankan urutan');
   ok(/MASKER UJI/.test(await text(spv, '[data-pdc-an-slow-item="PDC-MASKER"]')) && /5 → 1 pcs/.test(await text(spv, '[data-pdc-an-slow-item="PDC-MASKER"]'))

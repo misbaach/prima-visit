@@ -7,6 +7,7 @@
 | Status | Disetujui — tahap A & B tanpa migrasi; tahap C migrasi 099 |
 | Berlaku sejak | rilis berikutnya |
 | Menambah | [Penjualan PDC](2026-12-14-penjualan-pdc.md) (sumber data sama: order POS Jubelio yang sudah disinkron) |
+| Dilanjutkan | [Hasil kampanye & retensi](2026-12-23-kampanye-retensi-pdc.md) (tahap D migrasi 100, tahap E) |
 
 ## 1. Masalah
 

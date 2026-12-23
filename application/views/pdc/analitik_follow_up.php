@@ -2,7 +2,8 @@
 /**
  * Follow up WhatsApp dari hasil filter Analitik (Pdc_analitik_follow_up::index, migrasi 099). Variabel: $period, $f (filter),
  * $o (template_id, tanggal, pemilik, terbuka), $plan (Pdc_followup_campaign_model::plan), $samples (messages() pelanggan pertama),
- * $templates (aktif), $owners (id => nama), $back (URL daftar pelanggan Analitik), $chips, $sender (nama panggilan akun ini).
+ * $templates (aktif), $owners (id => nama), $back (URL daftar pelanggan Analitik), $chips, $sender (nama panggilan akun ini),
+ * $campaign_name (nama kampanye bawaan — migrasi 100).
  */
 $hidden = Sales_period::query($period) + Pdc_order_filter::query($f);
 $n      = count($plan['targets']);
@@ -119,11 +120,16 @@ $skipped = array_filter($plan['skipped']);
 		</section>
 		<?php endif; ?>
 
-		<form action="<?= site_url('pdc/analitik/follow-up/simpan') ?>" data-ajax-form data-reset="false" novalidate class="<?= UI_CARD ?> flex flex-wrap items-center justify-between gap-3 p-5" data-pdc-fu-create>
+		<form action="<?= site_url('pdc/analitik/follow-up/simpan') ?>" data-ajax-form data-reset="false" novalidate class="<?= UI_CARD ?> space-y-4 p-5" data-pdc-fu-create>
 			<?= $fields($hidden + array('template_id' => (string) $o['template_id'], 'tanggal' => $o['tanggal'], 'pemilik' => (string) $o['pemilik'], 'terbuka' => $o['terbuka'])) ?>
-			<p class="text-sm text-ink-600">Follow up masuk ke menu <strong class="font-medium text-ink-900">Follow up</strong> berstatus <em>Direncanakan</em>,
-				tanggal <?= tanggal_indo($o['tanggal']) ?>. Pesan dikirim satu per satu oleh BA dari sana.</p>
-			<button type="submit" class="<?= UI_BTN_PRIMARY ?>" <?= $can ? '' : 'disabled' ?>><?= icon('send', 'h-4 w-4') ?> Buat <?= angka($n) ?> follow up</button>
+			<label class="block text-sm"><span class="<?= UI_LABEL ?>">Nama kampanye</span>
+				<input type="text" name="nama" value="<?= html_escape($campaign_name) ?>" maxlength="<?= Pdc_followup_campaign_model::NAME_MAX ?>" class="<?= UI_FILTER ?> mt-1.5" data-pdc-fu-name>
+				<span class="<?= UI_HELP ?> block">Hasilnya — berapa yang dibalas & membeli — bisa dipantau di Analitik › Kampanye.</span></label>
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<p class="text-sm text-ink-600">Follow up masuk ke menu <strong class="font-medium text-ink-900">Follow up</strong> berstatus <em>Direncanakan</em>,
+					tanggal <?= tanggal_indo($o['tanggal']) ?>. Pesan dikirim satu per satu oleh BA dari sana.</p>
+				<button type="submit" class="<?= UI_BTN_PRIMARY ?>" <?= $can ? '' : 'disabled' ?>><?= icon('send', 'h-4 w-4') ?> Buat <?= angka($n) ?> follow up</button>
+			</div>
 		</form>
 	</div>
 </div>
