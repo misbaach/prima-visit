@@ -67,4 +67,5 @@ Rincian aturan:
 - Uji: `tools/tests/e2e/follow-up-retail-otomatis.js` (baru); `follow-up-retail.js` disesuaikan.
 - Dokumen: FITUR §5, ATURAN-AKSES §2.
 - Perlu diumumkan ke: seluruh BA Retail.
-- Tahap 2B (belum): pantau & rekap TL / Manager Retail, Admin memindahkan sekaligus follow up BA nonaktif.
+- Tahap 2B: [2026-12-23-follow-up-retail-pantau.md](2026-12-23-follow-up-retail-pantau.md) (migrasi 098) — menu Follow up
+  per toko untuk TL / Manager Retail / Admin; Admin memindahkan follow up BA nonaktif per toko, pemicu otomatis ikut ke penggantinya.
