@@ -8,6 +8,7 @@
  * Migrasi 093: {nama_ba} di pesan diisi nama panggilan akun yang sedang login ($fu_ba) — di teks & tautan WhatsApp.
  * Revisi 22 Des 2026: tanpa label "Direncanakan" (status lain tetap berlabel); pesan WhatsApp tersembunyi, dibuka lewat
  * "Lihat pesan" (<details>, tanpa JS) — Buka WhatsApp tetap mengirim pesan lengkap.
+ * Migrasi 100: follow up dari analitik menampilkan nama kampanyenya ("Kampanye: …").
  */
 $open   = in_array($fu['status'], Pdc_followup_model::OPEN, TRUE);
 $late   = $fu['status'] === 'direncanakan' ? (int) ((strtotime(date('Y-m-d')) - strtotime($fu['tanggal_rencana'])) / 86400) : 0;
@@ -17,6 +18,7 @@ $last   = end($fu['log']) ?: NULL;
 $first  = reset($fu['log']) ?: NULL;
 $labels = array('terkirim' => 'Tandai terkirim', 'dibalas' => 'Dibalas', 'membeli' => 'Membeli');
 $source = $fu['sumber'] === 'aturan' && $fu['aturan'] ? 'Aturan: '.$fu['aturan'] : Pdc_followup_model::SOURCES[$fu['sumber']];
+if ( ! empty($fu['kampanye'])) $source = 'Kampanye: '.$fu['kampanye'];   // migrasi 100
 $who    = function (array $l) { return $l['oleh'] === 'otomatis' ? ' otomatis' : ' oleh '.html_escape($l['oleh']); };
 $made   = $fu['otomatis_kunci'] ? 'Dibuat otomatis dari penjualan'.($fu['asal_no'] ? ' '.html_escape($fu['asal_no']) : '')
 	: ($first ? 'Dibuat '.html_escape($first['oleh']) : '');

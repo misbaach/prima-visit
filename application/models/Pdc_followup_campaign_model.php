@@ -14,6 +14,7 @@ require_once APPPATH.'models/Pdc_followup_model.php';
  * dari Pengaturan → Produk; {tanggal_cek} & {ringkasan_kulit} dari cek kulit terakhir; {nama_ba} diisi saat WhatsApp dibuka.
  * Dilewati: "jangan dihubungi", nomor WhatsApp tidak sah, dan (bawaan) pelanggan yang masih punya follow up terbuka.
  * Belum setuju WA tetap dibuat (aturan follow up PDC: hanya peringatan). Paling banyak MAX follow up sekali buat.
+ * Migrasi 100: setiap pembuatan = satu kampanye (pdc_campaigns) — hasilnya di tab Kampanye (Pdc_campaign_report_model).
  *
  * @property Pdc_order_analytics_model  $pdc_order_analytics_model
  * @property Pdc_item_analytics_model   $pdc_item_analytics_model
@@ -25,6 +26,7 @@ class Pdc_followup_campaign_model extends MY_Model {
 	const MAX     = 300;
 	const SAMPLES = 3;
 	const SOURCE  = 'analitik';
+	const NAME_MAX = 120;
 	/** alasan dilewati => label */
 	const SKIPS   = array('jangan' => 'Meminta tidak dihubungi', 'nomor' => 'Nomor WhatsApp tidak sah',
 		'terbuka' => 'Masih punya follow up terbuka');
@@ -107,25 +109,41 @@ class Pdc_followup_campaign_model extends MY_Model {
 	}
 
 	/**
-	 * Satu transaksi: semua follow up dibuat atau tidak sama sekali. Jejak "direncanakan" atas nama $user_id; pemilik (filter
-	 * "Milik saya") = $o['pemilik'].
-	 * @param array $messages messages(); $o template_id, tanggal (rencana, Y-m-d), pemilik (id akun)
-	 * @return int jumlah follow up dibuat
+	 * Satu transaksi: kampanye (pdc_campaigns, migrasi 100) + semua follow up-nya, atau tidak sama sekali. Jejak "direncanakan" atas
+	 * nama $user_id; pemilik (filter "Milik saya") = $o['pemilik'].
+	 * @param array $messages messages(); $o template_id, tanggal (rencana, Y-m-d), pemilik (id akun), nama (kampanye), filter
+	 *                  (label), tautan (query periode + filter), dari & sampai (periode Analitik)
+	 * @return int id kampanye
 	 */
 	public function create(array $messages, array $o, $user_id)
 	{
 		return $this->_transaction(function () use ($messages, $o, $user_id) {
 			$now = date('Y-m-d H:i:s');
-			foreach ($messages as $m){
-				$this->db->insert('pdc_followups', array('customer_id' => $m['customer_id'], 'sumber' => self::SOURCE, 'kunci' => '',
-					'template_id' => (int) $o['template_id'], 'produk' => mb_substr($m['produk'], 0, 150) ?: NULL, 'pesan' => $m['pesan'],
-					'tanggal_rencana' => $o['tanggal'], 'status' => 'direncanakan', 'dibuat_oleh' => (int) $o['pemilik'],
-					'dibuat_pada' => $now, 'diubah_pada' => $now));
-				$this->db->insert('pdc_followup_log', array('followup_id' => (int) $this->db->insert_id(), 'status' => 'direncanakan',
-					'oleh' => (int) $user_id, 'pada' => $now));
-			}
-			return count($messages);
+			$this->db->insert('pdc_campaigns', array('nama' => mb_substr($o['nama'], 0, self::NAME_MAX),
+				'filter' => mb_substr($o['filter'], 0, 500), 'tautan' => mb_substr($o['tautan'], 0, 1000), 'periode_dari' => $o['dari'],
+				'periode_sampai' => $o['sampai'], 'template_id' => (int) $o['template_id'], 'tanggal_rencana' => $o['tanggal'],
+				'pemilik' => (int) $o['pemilik'], 'jumlah' => count($messages), 'dibuat_oleh' => (int) $user_id, 'dibuat_pada' => $now));
+			$campaign = (int) $this->db->insert_id();
+			foreach ($messages as $m) $this->_insert($m, $o + array('kampanye_id' => $campaign), $user_id, $now);
+			return $campaign;
 		}, 'Gagal membuat follow up.');
+	}
+
+	/** Nama bawaan kampanye: label filter + rentang periode, mis. "Belanja ≥ Rp200.000 · 1–23 Des 2026" */
+	public static function default_name(array $labels, $dari, $sampai)
+	{
+		$name = ($labels ? implode(', ', $labels) : 'Semua pembeli').' · '.rentang_tanggal($dari, $sampai);
+		return mb_strlen($name) > self::NAME_MAX ? mb_substr($name, 0, self::NAME_MAX - 1).'…' : $name;
+	}
+
+	protected function _insert(array $m, array $o, $user_id, $now)
+	{
+		$this->db->insert('pdc_followups', array('customer_id' => $m['customer_id'], 'sumber' => self::SOURCE, 'kunci' => '',
+			'kampanye_id' => $o['kampanye_id'], 'template_id' => (int) $o['template_id'],
+			'produk' => mb_substr($m['produk'], 0, 150) ?: NULL, 'pesan' => $m['pesan'], 'tanggal_rencana' => $o['tanggal'],
+			'status' => 'direncanakan', 'dibuat_oleh' => (int) $o['pemilik'], 'dibuat_pada' => $now, 'diubah_pada' => $now));
+		$this->db->insert('pdc_followup_log', array('followup_id' => (int) $this->db->insert_id(), 'status' => 'direncanakan',
+			'oleh' => (int) $user_id, 'pada' => $now));
 	}
 
 	/** @return array<int, true> customer_id yang masih punya follow up terbuka */

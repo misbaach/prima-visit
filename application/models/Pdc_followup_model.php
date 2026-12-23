@@ -14,6 +14,7 @@ require_once APPPATH.'libraries/Wa_message.php';
  * Migrasi 088: follow up otomatis dari penjualan (Pdc_followup_auto_model) — otomatis_kunci & salesorder_asal (nomor order asal
  * ditampilkan); dibuat_oleh = pemilik untuk filter "Milik saya", NULL bila penjualnya belum ditautkan ke akun.
  * Migrasi 099: sumber 'analitik' — dibuat massal dari pelanggan hasil filter Analitik (Pdc_followup_campaign_model).
+ * Migrasi 100: kampanye_id — follow up analitik tergabung dalam kampanye bernama (hasil di Pdc_campaign_report_model).
  */
 class Pdc_followup_model extends MY_Model {
 
@@ -193,12 +194,14 @@ class Pdc_followup_model extends MY_Model {
 	protected function _select()
 	{
 		return $this->db->select('f.*, c.kode, c.nama_customer, c.no_hp, k.wa_setuju_pada, k.jangan_hubungi_pada, t.nama template,
-			r.nama aturan, o.salesorder_no, o.tanggal belanja_pada, o.grand_total belanja_nilai, oa.salesorder_no asal_no')
+			r.nama aturan, o.salesorder_no, o.tanggal belanja_pada, o.grand_total belanja_nilai, oa.salesorder_no asal_no,
+			pc.nama kampanye')
 			->from('pdc_followups f')->join('customers c', 'c.id = f.customer_id')
 			->join('pdc_customer_contact k', 'k.customer_id = c.id', 'left')
 			->join('pdc_wa_templates t', 't.id = f.template_id', 'left')->join('pdc_followup_rules r', 'r.id = f.aturan_id', 'left')
 			->join('jubelio_orders o', 'o.salesorder_id = f.salesorder_id', 'left')
-			->join('jubelio_orders oa', 'oa.salesorder_id = f.salesorder_asal', 'left');
+			->join('jubelio_orders oa', 'oa.salesorder_id = f.salesorder_asal', 'left')
+			->join('pdc_campaigns pc', 'pc.id = f.kampanye_id', 'left');
 	}
 
 	/** Tambah log[] (status, oleh, pada) ke setiap follow up */
