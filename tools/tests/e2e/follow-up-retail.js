@@ -33,8 +33,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- migrasi 094: izin & template bersama
   const holders = kode => sql(`SELECT GROUP_CONCAT(r.kode ORDER BY r.kode) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id
     JOIN permissions p ON p.id = rp.permission_id WHERE p.kode_fitur = '${kode}'`);
-  ok(holders('followup.manage') === 'ba' && holders('followup.view_all') === 'admin' && holders('followup.template') === 'admin',
-    'Izin: followup.manage = BA · followup.view_all & followup.template = Admin');
+  ok(holders('followup.manage') === 'ba' && holders('followup.view_all') === 'admin,manager_retail,tl' && holders('followup.template') === 'admin',
+    'Izin: followup.manage = BA · followup.template = Admin · followup.view_all = Admin, TL & MR (098)');
   ok(sql('SELECT GROUP_CONCAT(jenis ORDER BY urutan) FROM retail_wa_templates WHERE pemilik_id IS NULL AND aktif = 1') === 'sample,pembelian,umum,lama,ultah',
     'Template bersama awal: setelah sample, setelah membeli, umum (094) + lama tidak datang, ulang tahun (096)');
   // Follow up otomatis (096) diuji di follow-up-retail-otomatis.js — dimatikan di sini agar data demo tidak menambah follow up
@@ -49,10 +49,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const AYU = user('ayu.ba@primaderma.id'), SITI = user('siti.ba@primaderma.id');
   ok(await status(ayu, '/follow-up') === 200 && await status(rina, '/follow-up') === 200 && await status(ayu, '/follow-up/template') === 200,
     'BA & Admin membuka Follow up dan Template WA');
-  ok(await status(bayu, '/follow-up') === 403 && await status(sinta, '/follow-up') === 403 && await status(bayu, '/follow-up/template') === 403,
-    'TL & MR belum punya akses (tahap 2: pantau)');
-  ok(await ayu.locator('a[href$="/follow-up"]').count() > 0 && await rina.locator('a[href$="/follow-up"]').count() > 0
-    && await bayu.locator('a[href$="/follow-up"]').count() === 0, 'Menu "Follow up WA" tampil untuk BA & Admin saja');
+  ok(await status(bayu, '/follow-up') === 200 && await status(sinta, '/follow-up') === 200 && await status(bayu, '/follow-up/template') === 403,
+    'TL & MR memantau daftar follow up (098) tanpa Template WA');
+  ok(await ayu.locator('a[href$="/follow-up"]').count() > 0 && await rina.locator('a[href$="/follow-up"]').count() === 0
+    && await bayu.locator('a[href$="/follow-up"]').count() === 0 && await rina.locator('a[href$="/follow-up/pantau"]').count() > 0
+    && await ayu.locator('a[href$="/follow-up/pantau"]').count() === 0,
+    'Menu "Follow up WA" hanya untuk BA; Admin memakai menu "Follow up" (pantau, 098)');
 
   // ---------------------------------------------------------------- LogBook → follow up
   const store = env.lastStore(AYU);

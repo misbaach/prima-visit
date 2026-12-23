@@ -2,7 +2,8 @@
 /**
  * Satu follow up WhatsApp Retail (migrasi 094; label "Otomatis · …" untuk pemicu otomatis, 096) — dipakai halaman Follow up. Tombol status ditangani assets/js/pdc-follow-up.js
  * ([data-fu-status]); Batal & "minta tidak dihubungi" memakai dialog konfirmasi; Ubah / Siapkan pesan membuka modal follow up.
- * Variabel: $fu (Retail_followup_model::search), $manage (BA pemilik: tombol aksi), $all (Admin: nama BA & tanda "BA nonaktif").
+ * Variabel: $fu (Retail_followup_model::search), $manage (BA pemilik: tombol aksi), $all (pemantau: nama BA & tanda "BA nonaktif").
+ * Follow up yang dipindahkan Admin dari BA nonaktif (098) menampilkan "Dipindahkan dari …".
  * {nama_ba} di pesan = nama panggilan BA pemilik (pesan dikirim dari HP-nya). Pesan tersembunyi, dibuka lewat "Lihat pesan".
  */
 $open   = in_array($fu['status'], Retail_followup_model::OPEN, TRUE);
@@ -39,6 +40,9 @@ $c      = array('id' => $fu['customer_id'], 'nama_customer' => $fu['nama_custome
 			<?php if ($fu['toko']): ?>
 				<p class="text-xs text-ink-600" data-fu-context><?= in_array($fu['sumber'], array('logbook', 'sample', 'pembelian'), TRUE) ? 'Dari LogBook' : 'Kunjungan terakhir' ?>
 					<?= html_escape($vars['toko']) ?><?= $vars['tanggal_kunjungan'] ? ' · '.$vars['tanggal_kunjungan'] : '' ?></p>
+			<?php endif; ?>
+			<?php if ($fu['dipindah_nama']): ?>
+				<p class="text-xs text-ink-600" data-fu-moved>Dipindahkan dari <?= html_escape($fu['dipindah_nama']) ?> · <?= tanggal_indo(substr($fu['dipindah_pada'], 0, 10), 'short') ?></p>
 			<?php endif; ?>
 			<?php if ($all): ?>
 				<p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-ink-600" data-fu-ba>BA: <?= html_escape($fu['ba_nama']) ?>

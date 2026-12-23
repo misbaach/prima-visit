@@ -14,11 +14,12 @@ $config['groups'] = array(
 		array('key' => 'logbook_add', 'label' => 'Input LogBook',      'short' => 'LogBook',    'icon' => 'plus',     'url' => 'logbook/tambah', 'perm' => 'logbook.create'),
 		array('key' => 'stok',        'label' => 'Stok Toko',          'short' => 'Stok',       'icon' => 'beaker',   'url' => 'stok',           'perm' => 'stok.view'),
 		array('key' => 'analisis_kulit', 'label' => 'Analisis Kulit',    'short' => 'Analisis',   'icon' => 'sparkles', 'url' => 'analisis-kulit',  'perm' => 'analisis_kulit.view_all'),   // arsip: Admin membaca data lama
-		array('key' => 'follow_up',   'label' => 'Follow up WA',       'short' => 'Follow up',  'icon' => 'send',     'url' => 'follow-up',      'perm' => array('followup.manage', 'followup.view_all'), 'badge' => 'retail_followup_due'),   // 094
+		array('key' => 'follow_up',   'label' => 'Follow up WA',       'short' => 'Follow up',  'icon' => 'send',     'url' => 'follow-up',      'perm' => 'followup.manage', 'badge' => 'retail_followup_due'),   // BA (094)
 		array('key' => 'permohonan',  'label' => 'Permohonan Produk',  'short' => 'Permohonan', 'icon' => 'document', 'url' => 'permohonan',     'perm' => Permission_model::REQUEST_ACCESS, 'badge' => 'pending_requests'),
 	),
 	'Riwayat & Laporan' => array(
 		array('key' => 'pantau_tl',   'label' => 'Kunjungan TL',       'short' => 'Kunj. TL',   'icon' => 'map-pin',  'url' => 'kunjungan-tl/pantau', 'perm' => 'kunjungan_tl.view'),
+		array('key' => 'follow_up_pantau', 'label' => 'Follow up',     'short' => 'Follow up',  'icon' => 'send',     'url' => 'follow-up/pantau',  'perm' => 'followup.view_all', 'badge' => 'retail_followup_handover'),   // TL, MR, Admin (098)
 		array('key' => 'performa',    'label' => 'Performa BA',        'short' => 'Performa',   'icon' => 'users',    'url' => 'performa',          'perm' => 'performa.view'),
 		array('key' => 'logbook',     'label' => 'Riwayat LogBook',    'short' => 'Riwayat',    'icon' => 'book',     'url' => 'logbook',           'perm' => array('logbook.view_own', 'logbook.view_all')),
 		array('key' => 'target',      'label' => 'Target & KPI',       'short' => 'Target',     'icon' => 'trend-up', 'url' => 'target',            'perm' => 'target.manage'),

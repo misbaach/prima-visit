@@ -266,12 +266,12 @@ Prinsipnya: **BA fokus jualan & LogBook**; stok berubah otomatis dari LogBook & 
 - **Data wilayah**: `application/data/wilayah.tsv` (Kepmendagri No 300.2.2-2138 Tahun 2025, sumber [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah), lisensi MIT — lihat `application/data/WILAYAH_LICENSE.txt`), dimuat migrasi 012 ke tabel `wil_provinsi`, `wil_kabupaten`, `wil_kecamatan`. Endpoint dropdown: `wilayah/kabupaten/<kode provinsi>`, `wilayah/kecamatan/<kode kab/kota>`.
 - Riwayat migrasi alamat: migrasi 011 mengganti pilihan kota (`kota_id`) dengan teks `alamat` (kini = detail alamat); migrasi 012 menambah kecamatan.
 
-### Follow up WhatsApp Retail (migrasi 094; pemicu otomatis migrasi 096)
+### Follow up WhatsApp Retail (migrasi 094; pemicu otomatis migrasi 096; pantau & pindah migrasi 098)
 
-Keputusan 23 Des 2026 ([tahap 1](keputusan/2026-12-23-follow-up-retail.md), [tahap 2A — pemicu otomatis](keputusan/2026-12-23-follow-up-retail-otomatis.md));
-pemantauan TL/Manager Retail dan pemindahan follow up BA nonaktif menyusul di tahap 2B.
+Keputusan 23 Des 2026 ([tahap 1](keputusan/2026-12-23-follow-up-retail.md), [tahap 2A — pemicu otomatis](keputusan/2026-12-23-follow-up-retail-otomatis.md),
+[tahap 2B — menu Follow up & pindah BA nonaktif](keputusan/2026-12-23-follow-up-retail-pantau.md)).
 
-- **Menu Utama → Follow up WA** (`/follow-up`; BA izin `followup.manage`, Admin izin `followup.view_all`), lencana = follow up
+- **Menu Utama → Follow up WA** (`/follow-up`; BA izin `followup.manage`), lencana = follow up
   jatuh tempo milik BA. Tab *Jatuh tempo* · *Terjadwal* · *Menunggu hasil* · *Selesai*.
 - **Dari LogBook**: tanggal follow-up yang diisi menjadi follow up milik BA kunjungan itu, dengan template bersama/pribadi yang
   cocok (beli → *setelah membeli*, sample saja → *setelah sample*, selain itu *umum*), `{produk}` = barang dibeli (atau sample),
@@ -282,7 +282,8 @@ pemantauan TL/Manager Retail dan pemindahan follow up BA nonaktif menyusul di ta
 - **Pesan**: variabel `{nama}`, `{produk}`, `{toko}`, `{tanggal_kunjungan}`, `{nama_ba}` (= nama panggilan BA pemilik).
   Pesan dari LogBook dirangkai dari template saat ditampilkan, dan dikunci saat ditandai terkirim.
 - **Pemilik** = BA yang melayani; tetap miliknya walau pindah toko. Hanya pemilik yang bisa mengubah (BA lain → 404).
-  **Admin** melihat follow up semua BA (filter BA) tanpa tombol aksi; BA nonaktif ditandai *BA nonaktif*.
+  **Pemantau** (Admin, TL, Manager Retail — izin `followup.view_all`) membuka daftar yang sama dari menu *Follow up* (filter BA &
+  toko, wilayah masing-masing) tanpa tombol aksi; BA nonaktif ditandai *BA nonaktif*.
 - **Template WA** (`/follow-up/template`): *Template saya* (BA — tambah, ubah, hapus; dipilih lebih dulu) dan *Template bersama*
   (Admin — tambah, ubah, nonaktifkan; BA bisa *Salin jadi milik saya*).
 - **Peringatan sudah disapa**: tim Primaderma Center atau BA lain mengirim WhatsApp ke customer itu dalam 7 hari terakhir.
@@ -298,7 +299,8 @@ pemantauan TL/Manager Retail dan pemindahan follow up BA nonaktif menyusul di ta
     isian tanggal dilewati.
   - **Lama tidak datang** — kunjungan LogBook terakhir customer 60 hari lalu; **Ulang tahun** — tepat di hari H (`tanggal_lahir`;
     29 Feb → 28 Feb); pemilik = BA LogBook terakhir customer. Kunjungan baru membatalkan follow up *lama* yang belum terkirim.
-  - Hanya pemicu yang jatuh dalam **7 hari terakhir**. Tidak dibuat bila BA pemilik nonaktif, customer *jangan dihubungi*,
+  - Hanya pemicu yang jatuh dalam **7 hari terakhir**. BA pemilik nonaktif → BA penggantinya di toko itu (tahap 2B); tidak
+    dibuat bila belum ada pengganti, customer *jangan dihubungi*,
     nomor bukan nomor WhatsApp, atau (selain ulang tahun) customer masih punya follow up *direncanakan* milik BA yang sama.
   - Dijalankan sekali sehari: `Cron::harian` (tugas `follow_up_retail`), atau halaman pertama yang dibuka BA hari itu (lencana
     menu, `app_settings` `retail_fu_terakhir`), dan setiap Admin menyimpan pengaturan.
@@ -306,6 +308,16 @@ pemantauan TL/Manager Retail dan pemindahan follow up BA nonaktif menyusul di ta
     aktif/nonaktif) — `app_settings` `retail_fu_sample|pembelian|lama|ultah` (kosong = nonaktif). BA melihat ringkasannya.
   - Kartu follow up & Beranda BA menandai *Otomatis · Setelah sample / Setelah membeli / Lama tidak datang / Ulang tahun*;
     jenis template baru *Lama tidak datang* & *Ulang tahun* (template bersama awal *Lama tidak berkunjung*, *Selamat ulang tahun*).
+- **Menu Riwayat & Laporan → Follow up** (`/follow-up/pantau`, migrasi 098; TL = toko di kotanya, Manager Retail = kota tanpa
+  TL, Admin = semua): pilihan bulan (13 bulan) & toko; ringkasan *Jatuh tempo* (+ terjadwal), *Terkirim* (+ tepat waktu = paling
+  lambat H+1), *Dibalas*, *Membeli*; lalu **satu kartu per toko** (Tanpa toko terakhir, hanya Admin) berisi baris per BA: jatuh
+  tempo, terkirim, belum dikirim, dibalas, membeli, batal, terjadwal + *Lihat* (daftar BA itu di toko itu). Dasar = follow up
+  bertanggal rencana di bulan itu yang sudah jatuh tempo; terkirim ÷ jatuh tempo, dibalas & membeli ÷ terkirim
+  (`models/Retail_followup_report_model.php`).
+- **Pindahkan follow up** (`/follow-up/pindah`, Admin izin `followup.handover`; lencana menu = BA nonaktif yang masih punya follow
+  up terbuka): pilih BA nonaktif → per toko pilih BA pengganti (usulan = BA aktif toko itu) atau lewati. Follow up terbuka di toko
+  itu pindah (`dipindah_dari`, kartu *Dipindahkan dari …*); riwayat di `retail_followup_handovers` sekaligus menjadi pengganti
+  untuk pemicu otomatis berikutnya (`models/Retail_followup_handover_model.php`).
 
 ## 6. Target & KPI
 

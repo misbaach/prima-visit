@@ -33,7 +33,7 @@ bila dibuka lewat alamat langsung.
 | Pilih toko hari ini | Ubah (wajib sebelum bekerja) | — | — | — |
 | Input LogBook customer | Ubah | — | — | — |
 | Riwayat LogBook (termasuk foto bersama customer — [keputusan 19 Des 2026](keputusan/2026-12-19-akses-foto.md)) | Lihat — miliknya sendiri | Lihat — kota yang dipegangnya | Lihat — BA di kota **tanpa** TL | Lihat — semua |
-| **Follow up WhatsApp** (`/follow-up`: dari tanggal follow-up LogBook, profil customer, atau pemicu otomatis; buka WhatsApp, tandai status — siapa & kapan dicatat; [keputusan 23 Des 2026](keputusan/2026-12-23-follow-up-retail.md)) | Ubah — miliknya sendiri | — (tahap 2: pantau) | — (tahap 2: pantau) | Lihat — semua BA |
+| **Follow up WhatsApp** (`/follow-up`: dari tanggal follow-up LogBook, profil customer, atau pemicu otomatis; buka WhatsApp, tandai status — siapa & kapan dicatat; [keputusan 23 Des 2026](keputusan/2026-12-23-follow-up-retail.md)) | Ubah — miliknya sendiri | Lihat — toko di kotanya (menu *Follow up*, migrasi 098) | Lihat — kota tanpa TL (menu *Follow up*) | Lihat — semua BA; *Pindahkan follow up* BA nonaktif per toko (`followup.handover`) |
 | Template WA follow up (`/follow-up/template`) | Ubah template pribadi; pakai & salin template bersama | — | — | Ubah template bersama |
 | Pengaturan follow up otomatis (bagian di Template WA: aktif & jumlah hari — setelah sample, setelah membeli, lama tidak datang, ulang tahun; migrasi 096) | Lihat ringkasan | — | — | Ubah |
 | Stok toko | Lihat; catat kondisi tester & stok opname (toko di kotanya) | Lihat | — | Lihat; penyesuaian stok |
