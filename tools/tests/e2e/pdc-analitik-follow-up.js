@@ -105,7 +105,7 @@ const F = '/pdc/analitik/follow-up';
     'Tersimpan: pelanggan A, pemilik akun ini, hari ini, direncanakan, {nama_ba} menunggu pengirim, produk');
   ok(sql(`SELECT COUNT(*) FROM pdc_followup_log l JOIN pdc_followups f ON f.id = l.followup_id WHERE f.sumber = 'analitik'
     AND l.status = 'direncanakan' AND l.oleh = ${SPV}`) === '1', 'Jejak "direncanakan" atas nama pembuat');
-  ok(/Dari analitik/.test(await text(spv, 'main')), 'Kartu follow up bertanda "Dari analitik"');
+  ok(/Kampanye: Belanja ≥ Rp100\.000 · /.test(await text(spv, 'main')), 'Kartu follow up bertanda nama kampanye (bawaan: filter + periode, migrasi 100)');
   await spv.goto(B + F + '?min=100000');
   ok(/^0 follow up/.test(await text(spv, '[data-pdc-fu-count]')) && await spv.locator('[data-pdc-fu-create] button[disabled]').count() === 1,
     'Dibuka lagi: A kini punya follow up terbuka → 0, tombol nonaktif');
