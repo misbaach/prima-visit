@@ -13,6 +13,7 @@ require_once APPPATH.'libraries/Wa_message.php';
  * Migrasi 080: sumber 'habis' (tugas Hampir habis per barang; kunci "<id lama pakai>:<tanggal beli>").
  * Migrasi 088: follow up otomatis dari penjualan (Pdc_followup_auto_model) — otomatis_kunci & salesorder_asal (nomor order asal
  * ditampilkan); dibuat_oleh = pemilik untuk filter "Milik saya", NULL bila penjualnya belum ditautkan ke akun.
+ * Migrasi 099: sumber 'analitik' — dibuat massal dari pelanggan hasil filter Analitik (Pdc_followup_campaign_model).
  */
 class Pdc_followup_model extends MY_Model {
 
@@ -25,7 +26,8 @@ class Pdc_followup_model extends MY_Model {
 	const NEXT     = array('direncanakan' => array('terkirim', 'batal'), 'terkirim' => array('dibalas', 'membeli', 'batal'),
 		'dibalas' => array('membeli', 'batal'), 'membeli' => array(), 'batal' => array());
 	const SOURCES  = array('manual' => 'Manual', 'ulang_tahun' => 'Ulang tahun', 'baru' => 'Pelanggan baru',
-		'perhatian' => 'Perlu diajak kembali', 'aturan' => 'Aturan otomatis', 'habis' => 'Hampir habis', 'cek_kulit' => 'Ajakan cek kulit');
+		'perhatian' => 'Perlu diajak kembali', 'aturan' => 'Aturan otomatis', 'habis' => 'Hampir habis', 'cek_kulit' => 'Ajakan cek kulit',
+		'analitik' => 'Dari analitik');
 	/** kode tab => [label, keterangan] halaman Follow up */
 	const TABS = array(
 		'jatuh_tempo' => array('Jatuh tempo', 'Direncanakan hari ini atau sebelumnya'),
