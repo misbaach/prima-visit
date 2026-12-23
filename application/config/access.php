@@ -18,7 +18,8 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'logbook.view_own',    'nama_fitur' => 'Lihat LogBook milik sendiri',         'modul' => 'LogBook'),
 	array('kode_fitur' => 'logbook.view_all',    'nama_fitur' => 'Lihat LogBook seluruh tim',           'modul' => 'LogBook'),
 	array('kode_fitur' => 'followup.manage',     'nama_fitur' => 'Follow up WhatsApp customer milik sendiri & template pribadi', 'modul' => 'Follow up'),   // BA (094)
-	array('kode_fitur' => 'followup.view_all',   'nama_fitur' => 'Lihat follow up WhatsApp seluruh BA', 'modul' => 'Follow up'),   // Admin (094); TL & MR di tahap 2
+	array('kode_fitur' => 'followup.view_all',   'nama_fitur' => 'Pantau follow up WhatsApp BA (rekap per toko & daftar, baca saja; TL & MR sesuai wilayah)', 'modul' => 'Follow up'),   // Admin (094); TL & MR (098)
+	array('kode_fitur' => 'followup.handover',   'nama_fitur' => 'Pindahkan follow up BA nonaktif ke BA lain (per toko)', 'modul' => 'Follow up'),   // Admin (098)
 	array('kode_fitur' => 'followup.template',   'nama_fitur' => 'Kelola template WhatsApp bersama untuk semua BA', 'modul' => 'Follow up'),   // Admin (094)
 	array('kode_fitur' => 'stok.view',           'nama_fitur' => 'Lihat stok toko & kondisi tester',    'modul' => 'Stok'),
 	array('kode_fitur' => 'stok.manage',         'nama_fitur' => 'Penyesuaian stok Produk Jual & Sample', 'modul' => 'Stok'),
@@ -74,14 +75,14 @@ $config['role_permissions'] = array(
 	                 'permohonan.create', 'customer.view', 'jadwal_pabrik.view', 'followup.manage'),   // analisis kulit diarsipkan (migrasi 052)
 	'tl'    => array('logbook.view_all', 'stok.view', 'target.manage',
 	                 'performa.view', 'laporan.penjualan', 'laporan.export', 'master.produk', 'permohonan.approve', 'kunjungan_tl.record', 'customer.view',
-	                 'jadwal_pabrik.view', 'penugasan.ba', 'stok.verifikasi_selisih'),
+	                 'jadwal_pabrik.view', 'penugasan.ba', 'stok.verifikasi_selisih', 'followup.view_all'),
 	'admin' => array_values(array_diff(array_column($config['permissions'], 'kode_fitur'),
 		array('logbook.create', 'logbook.view_own', 'target.view_own', 'permohonan.create', 'kunjungan_tl.record', 'stok.opname', 'analisis_kulit.import',
 			'followup.manage'))),   // Admin memantau follow up BA (followup.view_all), tidak mengirim   // Admin: Penyesuaian stok; analisis kulit diarsipkan (migrasi 052)
 	// Manager Retail: memantau TL; memantau BA hanya di kota tanpa TL (cakupan otomatis, MY_Controller::$ba_monitoring)
 	'manager_retail' => array('permohonan.approve_mr', 'kunjungan_tl.view', 'master.kota', 'master.toko', 'wilayah.nasional',
 	                          'target.manage', 'performa.view', 'logbook.view_all', 'customer.view', 'absensi_pabrik.view',
-	                          'jadwal_pabrik.view', 'penugasan.ba', 'stok.verifikasi_selisih'),
+	                          'jadwal_pabrik.view', 'penugasan.ba', 'stok.verifikasi_selisih', 'followup.view_all'),
 	// Primaderma Center (migrasi 068): izin fitur PDC ditambahkan per tahap (docs/RANCANGAN-PDC.md); tanpa izin lapangan.
 	// Data Customer = buku customer bersama (migrasi 071); ubah data tetap Admin; tambah customer baru boleh (087, keputusan 20 Des 2026).
 	'ba_pdc'         => array('customer.view', 'customer.create', 'pdc.serve', 'pdc.tester', 'pdc.linevu', 'pdc.live'),
