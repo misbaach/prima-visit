@@ -80,7 +80,7 @@ class Pdc_sales_model extends MY_Model {
 			->select('o.salesorder_id id, o.salesorder_no no, o.tanggal, o.grand_total total, o.customer_id, o.nama_pembeli,
 				c.nama_customer, c.kode')
 			->order_by('o.tanggal DESC, o.salesorder_id DESC')->limit(self::PER_PAGE, (int) $offset)->get()->result_array();
-		$items = $this->_items(array_column($orders, 'id'));
+		$items = $this->items_of(array_column($orders, 'id'));
 		return array_map(function ($o) use ($items) {
 			return $o + array('items' => isset($items[$o['id']]) ? $items[$o['id']] : array());
 		}, $orders);
@@ -96,8 +96,8 @@ class Pdc_sales_model extends MY_Model {
 			->order_by('o.tanggal, o.salesorder_id, i.id')->get()->result_array();
 	}
 
-	/** @return array<int, array> barang per order: kode_barang, nama_barang, qty, jumlah */
-	protected function _items(array $ids)
+	/** @return array<int, array> barang per order: kode_barang, nama_barang, qty, jumlah (juga Analitik tab Transaksi) */
+	public function items_of(array $ids)
 	{
 		if ( ! $ids) return array();
 		$rows = $this->db->select('salesorder_id, kode_barang, nama_barang, qty, jumlah')->where_in('salesorder_id', $ids)
