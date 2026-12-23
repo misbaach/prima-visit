@@ -90,7 +90,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ba.goto(B + '/customer');
   ok(await ba.locator('[data-customer-list="pdc"][aria-current]').count() === 1, 'Akun PDC: Data Customer terbuka di daftar Pembeli PDC');
   const counts = Object.fromEntries((await ba.$$eval('[data-pdc-segment]', ls => ls.map(l => [l.dataset.pdcSegment, l.querySelector('[data-pdc-segment-count]').textContent.trim()]))));
-  ok(JSON.stringify(counts) === JSON.stringify({ semua: '7', setia: '1', potensial: '1', baru: '2', perhatian: '1', hampir_hilang: '1', tidak_aktif: '1' }),
+  ok(JSON.stringify(counts) === JSON.stringify({ semua: '7', setia: '1', potensial: '1', baru: '2', perhatian: '1', hampir_hilang: '1', tidak_aktif: '1',
+    belum_belanja: '0' }),
     'Segmen: 7 pelanggan (pembeli umum tidak), 1/1/2/1/1/1 — ' + JSON.stringify(counts));
   const order1 = await attrs(ba, '[data-pdc-customer-row]', 'data-pdc-customer-row');
   ok(order1.join(',') === [A, C, G, Bc, D, E, F].join(','), 'Urut belanja terakhir terbaru — ' + order1.join(','));

@@ -57,3 +57,11 @@ Rincian aturan:
 - Data lama yang perlu disesuaikan (migrasi)? **Tidak** — hanya tampilan & alamat; izin `pdc.serve` tetap.
 - Perlu diumumkan ke: seluruh tim PDC (menu *Pelanggan* pindah ke *Data Customer*).
 - Baris di [ATURAN-AKSES.md](../ATURAN-AKSES.md) yang diubah: §3 (Pelanggan → Data Customer, daftar Pembeli PDC).
+
+## Revisi 23 Des 2026 — customer PDC yang belum belanja
+
+Defect dari pemilik aplikasi: customer baru dari **Analisis Kulit PDC** tersimpan di `customers` tetapi tidak tampil di Data Customer,
+karena akun PDC membuka *Pembeli Primaderma Center* yang hanya berisi pembeli kasir Jubelio. Keputusan: daftar itu juga memuat
+customer yang pernah tercatat di toko PDC (`customer_toko` toko unit PDC — Analisis Kulit PDC, *Tambah customer*) walau belum
+belanja, dengan segmen baru **Belum belanja** (tab sendiri, kolom *Datang <tanggal>*). Urutan memakai belanja terakhir, atau
+tanggal datang bagi yang belum belanja, sehingga customer baru langsung di atas. Segmen RFM & Beranda PDC tidak berubah.

@@ -79,7 +79,7 @@ class Customer extends MY_Controller {
 		$m = $this->pdc_customer_model;
 		$f = array('q' => input_str($this->input->get('q')), 'segmen' => input_str($this->input->get('segmen')),
 			'kurang' => $this->input->get('kurang') === '1' ? '1' : '');
-		if ( ! isset(Rfm_segment::SEGMENTS[$f['segmen']])) $f['segmen'] = '';
+		if ( ! isset(Pdc_customer_model::SEGMENTS[$f['segmen']])) $f['segmen'] = '';
 		$total  = $m->search_count($f);
 		$paging = $this->paginate($total, Pdc_customer_model::PER_PAGE);
 		$data   = array('f' => $f, 'total' => $total, 'counts' => $m->segment_counts($f['q'], $f['kurang']),
