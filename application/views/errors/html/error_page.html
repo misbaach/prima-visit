@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{LABEL} ({KODE}) · Prima Field</title>
+<style>
+	/* Diisi error_page_helper.php. Palet Primaderma (tailwind.config.js) — inline karena halaman ini juga tampil saat
+	   aplikasi/database bermasalah atau sedang perawatan, tanpa CSS aplikasi. */
+	@font-face { font-family: 'Plus Jakarta Sans Variable'; font-style: normal; font-display: swap; font-weight: 200 800;
+		src: url('{BERANDA}assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2'); }
+	* { box-sizing: border-box; }
+	body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: #F7F6F6; color: #1F1B1D;
+		font: 15px/1.6 "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+	.stripe { display: flex; height: 6px; } .stripe span { flex: 1; }
+	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+	main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 32px 20px; }
+	.wrap { width: 100%; max-width: 980px; display: grid; gap: 8px; align-items: center; }
+	.art svg { display: block; width: 100%; max-width: 280px; height: auto; margin: 0 auto; }
+	.text { text-align: center; }
+	.label { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #9A3038; }
+	.num { margin: 2px 0 0; font-size: clamp(76px, 22vw, 136px); font-weight: 800; line-height: 1; letter-spacing: -.05em;
+		font-variant-numeric: tabular-nums; color: #1F1B1D; }
+	.bar { display: flex; width: 132px; height: 6px; margin: 16px auto 20px; border-radius: 3px; overflow: hidden; }
+	.bar span { flex: 1; }
+	h1 { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+	.msg { margin: 10px auto 0; max-width: 46ch; color: #433C3F; }
+	.detail { margin: 16px auto 0; max-width: 46ch; padding: 10px 14px; border: 1px solid #D3CDD0; border-radius: 8px; background: #fff;
+		font-size: 14px; color: #433C3F; overflow-wrap: anywhere; }
+	.actions { display: flex; flex-direction: column; gap: 12px; max-width: 320px; margin: 28px auto 0; }
+	.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border: 1px solid #9A3038;
+		border-radius: 6px; background: #9A3038; color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; }
+	.btn:hover { background: #7A1623; border-color: #7A1623; }
+	.btn.ghost { background: #fff; color: #1F1B1D; border-color: #8A8286; }
+	.btn.ghost:hover { background: #F1EFF0; }
+	.btn:focus-visible { outline: 2px solid #9A3038; outline-offset: 2px; }
+	footer { padding: 16px 20px; font-size: 12px; color: #5A5357; text-align: center; }
+	.maskot { animation: melayang 3.2s ease-in-out infinite; }
+	@keyframes melayang { 50% { transform: translateY(-6px); } }
+	@media (prefers-reduced-motion: reduce) { .maskot { animation: none; } }
+	@media (min-width: 768px) {
+		main { padding: 48px 32px; }
+		.wrap { grid-template-columns: 1.05fr 1fr; gap: 56px; }
+		.art svg { max-width: 440px; }
+		.text { text-align: left; }
+		.bar, .msg, .detail { margin-left: 0; }
+		.actions { flex-direction: row; flex-wrap: wrap; max-width: none; margin-left: 0; }
+		h1 { font-size: 28px; }
+	}
+</style>
+</head>
+<body>
+	<div class="stripe" aria-hidden="true"><span style="background:#FF9D9D"></span><span style="background:#FFC5AA"></span><span style="background:#EEF8CD"></span><span style="background:#BBF1D2"></span></div>
+	<main>
+		<div class="wrap" data-error-page="{KODE}">
+			<div class="art" aria-hidden="true">{GAMBAR}</div>
+			<div class="text">
+				<p class="label">{LABEL}</p>
+				<p class="num"><span class="sr">Kode </span>{KODE}</p>
+				<div class="bar" aria-hidden="true"><span style="background:#FF9D9D"></span><span style="background:#FFC5AA"></span><span style="background:#EEF8CD"></span><span style="background:#BBF1D2"></span></div>
+				<h1>{JUDUL}</h1>
+				<p class="msg">{PESAN}</p>
+				{DETAIL}
+				<div class="actions">{TOMBOL}</div>
+			</div>
+		</div>
+	</main>
+	<footer>Prima Field · Primaderma</footer>
+</body>
+</html>

@@ -79,10 +79,11 @@ class MY_Controller extends CI_Controller {
 		return (new ReflectionMethod($this, $method))->isPublic();
 	}
 
+	/** Halaman 404 penuh tanpa sidebar (JSON untuk AJAX) — sama untuk "tidak ada" dan "di luar jangkauan" */
 	protected function _not_found()
 	{
-		$this->output->set_status_header(404);
-		$this->render('errors/app/not_found', array(), array('title' => 'Halaman Tidak Ditemukan'));
+		$this->load->helper('error_page');
+		pf_error_page_exit(404);
 	}
 
 	/** Tamu / sesi tidak berlaku (Session_guard::user() = NULL): ke halaman login, atau 401 JSON. Boleh ditimpa controller. */
@@ -150,10 +151,8 @@ class MY_Controller extends CI_Controller {
 		$denied = array('ok' => FALSE, 'message' => 'Anda tidak memiliki izin untuk tindakan ini.');
 		if ($this->input->method() === 'post') $this->_json_exit($denied, 403);
 		$this->_exit_if_ajax($denied, 403);
-		$this->output->set_status_header(403);
-		$this->render('errors/forbidden', array(), array('title' => 'Akses Ditolak'));
-		$this->output->_display();
-		exit;
+		$this->load->helper('error_page');
+		pf_error_page_exit(403, array('detail' => 'Anda masuk sebagai '.$this->user['nama_lengkap'].' ('.$this->user['role_label'].').'));
 	}
 
 	protected function require_post()
