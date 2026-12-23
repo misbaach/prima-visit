@@ -174,9 +174,25 @@ class Customer extends MY_Controller {
 			return isset($history[$id]) ? $id : $fallback;
 		};
 		$ids     = array_keys($history);
-		return array('history' => $history, 'metric' => $metric('metrik'), 'chart' => $metric('grafik'),
-			'before' => $pick('sebelum', reset($ids)), 'after' => $pick('sesudah', end($ids)),
-			'groups' => $history ? $this->skin_analysis_model->age_group_averages() : array());
+		$before  = $pick('sebelum', reset($ids));
+		$after   = $pick('sesudah', end($ids));
+		return array('history' => $history, 'metric' => $metric('metrik'), 'chart' => $metric('grafik'), 'before' => $before,
+			'after' => $after, 'groups' => $history ? $this->skin_analysis_model->age_group_averages() : array())
+			+ $this->_skin_between($history, $before, $after);
+	}
+
+	/**
+	 * Kartu Bandingkan (progres kulit, keputusan 23 Des 2026): ringkasan semua metrik (Skin_analysis_model::compare) + belanja kasir
+	 * PDC di antara dua tanggal (hanya pdc.serve, sama dengan tab Riwayat belanja). @return array skin_summary, skin_between|NULL
+	 */
+	protected function _skin_between(array $history, $before, $after)
+	{
+		if ( ! $history || $before === $after) return array('skin_summary' => NULL, 'skin_between' => NULL);
+		list($a, $b) = Skin_analysis_model::chronological($history[$before], $history[$after]);
+		$this->load->model('pdc_skin_progress_model');
+		$m = $this->pdc_skin_progress_model;
+		return array('skin_summary' => Skin_analysis_model::compare($a, $b), 'skin_between' => $this->can('pdc.serve')
+			? $m->purchases_between($a['customer_id'], $a['tanggal_pemeriksaan'], $b['tanggal_pemeriksaan']) : NULL);
 	}
 
 	/**

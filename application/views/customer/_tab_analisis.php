@@ -6,6 +6,8 @@
  * Grafik metrik & kartu Bandingkan punya pilihan metrik sendiri (grafik / metrik) yang ditukar tanpa memuat ulang (revisi 17 Des 2026).
  * Variabel: $c, $history (Skin_analysis_model::history — terlama dulu), $metric (Bandingkan), $chart (grafik), $before, $after (id), $groups
  * (Skin_analysis_model::age_group_averages), $can_linevu, $skin_base, $day
+ * Progres kulit (23 Des 2026): $skin_summary (compare semua metrik, NULL bila tanggal sama), $skin_between (belanja kasir PDC di antara
+ * kedua tanggal; NULL = tanpa izin pdc.serve).
  */
 $M      = Skin_analysis_model::METRICS;
 $short  = function ($key) use ($M) { return preg_replace('/\s*\(.*\)$/', '', $M[$key]['label']); };
@@ -188,5 +190,29 @@ $compare = function ($k) use ($pair, $before, $after, $score, $M) {
 			</div>
 		</div>
 	<?php endforeach; ?>
+	<?php if ($skin_summary): $sum = $skin_summary['jumlah']; ?>
+		<div class="mt-5 border-t border-line-200 pt-4" data-skin-summary>
+			<p class="flex flex-wrap items-center gap-2 text-sm text-ink-700"><span class="font-medium text-ink-900">Semua metrik:</span>
+				<?php foreach (array('membaik', 'memburuk', 'tetap', 'berubah') as $v): if ( ! $sum[$v]) continue; ?>
+					<span data-skin-summary-count="<?= $v ?>"><?= skin_verdict_chip($v, $sum[$v].' metrik') ?></span>
+				<?php endforeach; ?></p>
+			<?php if ($skin_between !== NULL): ?>
+				<h3 class="mt-4 text-sm font-semibold text-ink-900">Belanja di Primaderma Center di antara kedua tanggal</h3>
+				<?php if ( ! $skin_between): ?>
+					<p class="mt-1 text-sm text-ink-600" data-skin-between-empty>Tidak ada belanja di kasir Primaderma Center di antara kedua cek.</p>
+				<?php else: ?>
+					<ul class="mt-2 divide-y divide-line-100 rounded-md border border-line-200 text-sm" data-skin-between>
+						<?php foreach ($skin_between as $o): ?>
+							<li class="flex flex-wrap justify-between gap-x-4 gap-y-1 px-3 py-2">
+								<span class="min-w-0"><span class="font-medium text-ink-900"><?= $day(substr($o['tanggal'], 0, 10)) ?></span>
+									<span class="text-ink-700">· <?= html_escape(implode(', ', array_map(function ($i) { return nama_ringkas($i['nama']).($i['qty'] > 1 ? ' ×'.angka($i['qty']) : ''); }, $o['barang'])) ?: 'tanpa rincian barang') ?></span></span>
+								<span class="whitespace-nowrap tabular text-ink-900"><?= rupiah($o['grand_total']) ?></span>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+				<?php endif; ?>
+			<?php endif; ?>
+		</div>
+	<?php endif; ?>
 </section>
 <?= page_script('customer-analisis') ?>
