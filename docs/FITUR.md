@@ -577,8 +577,12 @@ dengan *Penjualan* (partial `views/pdc/_period.php`); kartu *Barang terlaris* di
   (≥ 2 transaksi, 10 teratas).
 - **Detail barang** (`/pdc/analitik/barang?b=<kode>`; barang tanpa kode = `#nama`): angka utama, grafik qty & nominal
   (partial `views/pdc/_bar_chart.php`), 10 pembeli terbanyak (tautan profil), per penjual, barang pendamping.
-- **Berikutnya:** tab Transaksi dengan filter (nominal, jumlah barang, barang, penjual, pelanggan, hari & jam + peta panas,
-  ekspor Excel), lalu follow up WhatsApp dari hasil filter.
+- **Tahap B — Transaksi** (`/pdc/analitik/transaksi`, tab di samping *Barang*): filter belanja min/maks, jumlah barang, barang,
+  penjual, pembeli baru/lama/punya nomor/umum, gender, usia, segmen saat ini, hari, jam (`libraries/Pdc_order_filter.php`,
+  `models/Pdc_order_analytics_model.php`); label filter + contoh cepat; ringkasan vs periode lalu & % dari semua; peta panas
+  hari × jam dan sebaran nominal (keduanya bisa diklik untuk menyaring); daftar transaksi atau pelanggan (tautan profil);
+  ekspor Excel daftar yang tampil (`/pdc/analitik/ekspor`, izin `pdc.export`).
+- **Berikutnya:** follow up WhatsApp dari pelanggan hasil filter.
 
 ### Pelanggan Primaderma Center (migrasi 074)
 
