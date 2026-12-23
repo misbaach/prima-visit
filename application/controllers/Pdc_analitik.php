@@ -3,23 +3,30 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 require_once APPPATH.'libraries/Sales_period.php';
+require_once APPPATH.'libraries/Pdc_order_filter.php';
 
 /**
  * Analitik Primaderma Center (/pdc/analitik, keputusan 23 Des 2026 — docs/keputusan/2026-12-23-analitik-pdc.md), izin pdc.sales
  * (Admin, Admin & Supervisor PDC). Tahap A: analitik barang — semua barang (urut nominal / qty keluar), barang melambat, sering
  * dibeli bersama, detail per barang (/pdc/analitik/barang?b=<kunci>). Periode sama dengan Penjualan (Sales_period).
+ * Tahap B: tab Transaksi (/pdc/analitik/transaksi) — filter Pdc_order_filter, ringkasan, peta panas hari × jam, sebaran nominal,
+ * daftar transaksi / pelanggan (?lihat=pelanggan), ekspor Excel (/pdc/analitik/ekspor, izin pdc.export, tercatat di Log Ekspor).
  *
- * @property Pdc_item_analytics_model $pdc_item_analytics_model
+ * @property Pdc_item_analytics_model  $pdc_item_analytics_model
+ * @property Pdc_order_analytics_model $pdc_order_analytics_model
+ * @property Pdc_salesman_model        $pdc_salesman_model
  */
 class Pdc_analitik extends MY_Controller {
 
-	const PERM = 'pdc.sales';
+	const PERM        = 'pdc.sales';
+	const EXPORT_PERM = 'pdc.export';
+	const LISTS       = array('transaksi' => 'Transaksi', 'pelanggan' => 'Pelanggan');
 
 	public function __construct()
 	{
 		parent::__construct();
 		$this->require_perm(self::PERM);
-		$this->load->model('pdc_item_analytics_model');
+		$this->load->model(array('pdc_item_analytics_model', 'pdc_order_analytics_model', 'pdc_salesman_model'));
 	}
 
 	public function index()
@@ -45,6 +52,67 @@ class Pdc_analitik extends MY_Controller {
 		$this->render('pdc/analitik_barang_detail', array('period' => $p, 'query' => $query, 'key' => $key) + $d,
 			array('title' => nama_ringkas($d['item']['nama']), 'active' => 'pdc_analitik', 'breadcrumbs' => array(
 				'Analitik' => 'pdc/analitik?'.http_build_query($query), nama_ringkas($d['item']['nama']) => NULL)));
+	}
+
+	/** Tab Transaksi: filter dari query string, daftar ?lihat=transaksi|pelanggan (20 per halaman) */
+	public function transaksi()
+	{
+		list($p, $f, $list) = array($this->_period(), Pdc_order_filter::parse($this->input->get() ?: array()), $this->_list());
+		$m      = $this->pdc_order_analytics_model;
+		$sum    = $m->summary($p['dari'], $p['sampai'], $f);
+		$paging = $this->paginate($sum[$list === 'pelanggan' ? 'pelanggan' : 'transaksi'], Pdc_order_analytics_model::PER_PAGE);
+		$rows   = $list === 'pelanggan' ? $m->customers($p['dari'], $p['sampai'], $f, $paging['offset'])
+			: $m->orders($p['dari'], $p['sampai'], $f, $paging['offset']);
+		$query  = Sales_period::query($p);
+		$this->render('pdc/analitik_transaksi', array('period' => $p, 'query' => $query, 'f' => $f, 'list' => $list, 'sum' => $sum,
+			'rows' => $rows, 'can_export' => $this->can(self::EXPORT_PERM)) + $this->_insight($p, $f) + $this->_options($p, $f) + $paging,
+			array('title' => 'Analitik transaksi', 'active' => 'pdc_analitik',
+				'breadcrumbs' => array('Analitik' => NULL)));   // tab seperti Barang: tanpa tombol Kembali
+	}
+
+	/** Excel hasil filter: satu baris per transaksi, atau per pelanggan bila ?lihat=pelanggan */
+	public function ekspor()
+	{
+		$this->require_perm(self::EXPORT_PERM);
+		list($p, $f, $list) = array($this->_period(), Pdc_order_filter::parse($this->input->get() ?: array()), $this->_list());
+		$m    = $this->pdc_order_analytics_model;
+		$file = 'analitik_pdc_'.$list.'_'.$p['dari'].'_'.$p['sampai'];
+		if ($list === 'pelanggan'){
+			return $this->xlsx($file, Pdc_order_analytics_model::EXPORT_CUSTOMERS, $m->export_customers($p['dari'], $p['sampai'], $f),
+				'Analitik pelanggan PDC');
+		}
+		$this->xlsx($file, Pdc_order_analytics_model::EXPORT_ORDERS, $m->export_orders($p['dari'], $p['sampai'], $f),
+			'Analitik transaksi PDC');
+	}
+
+	/** @return array prev (ringkasan periode lalu, filter sama), all (periode ini tanpa filter), heatmap, buckets */
+	protected function _insight(array $p, array $f)
+	{
+		$m = $this->pdc_order_analytics_model;
+		return array('prev' => $m->summary($p['prev_dari'], $p['prev_sampai'], $f),
+			'all' => Pdc_order_filter::query($f) ? $m->summary($p['dari'], $p['sampai'], Pdc_order_filter::parse(array())) : NULL,
+			'heatmap' => $m->heatmap($p['dari'], $p['sampai'], $f), 'buckets' => $m->buckets($p['dari'], $p['sampai'], $f));
+	}
+
+	/** @return array pilihan barang (periode ini + yang sedang dipilih) & penjual, chips filter aktif */
+	protected function _options(array $p, array $f)
+	{
+		$items = array_map(function ($i) { return nama_ringkas($i['nama']); },
+			$this->pdc_item_analytics_model->items($p['dari'], $p['sampai']));
+		if ($f['barang'] !== '' && ! isset($items[$f['barang']])){
+			$items[$f['barang']] = nama_ringkas((string) $this->pdc_item_analytics_model->name_of($f['barang']));
+		}
+		natcasesort($items);
+		$people = $this->pdc_salesman_model->people();
+		$pick   = function (array $list, $k) { return isset($list[$k]) ? $list[$k] : ''; };
+		return array('items' => $items, 'people' => $people, 'chips' => Pdc_order_filter::chips($f,
+			array('barang' => $pick($items, $f['barang']), 'penjual' => $pick($people, $f['penjual']))));
+	}
+
+	protected function _list()
+	{
+		$list = input_str($this->input->get('lihat'));
+		return isset(self::LISTS[$list]) ? $list : 'transaksi';
 	}
 
 	protected function _period()

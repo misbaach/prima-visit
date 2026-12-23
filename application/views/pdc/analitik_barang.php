@@ -15,6 +15,8 @@ $item   = function ($nama, $kode) {
 
 <?= page_header('Analitik', 'Barang yang keluar di kasir Primaderma Center: qty, nominal, pembeli ulang, barang yang melambat, dan barang yang sering dibeli bersama.') ?>
 
+<?php $this->load->view('pdc/_analitik_tabs', array('tab' => 'barang', 'query' => $query)); ?>
+
 <?php $this->load->view('pdc/_period', array('period' => $period, 'base' => 'pdc/analitik', 'keep' => array('urut' => $sort === 'nilai' ? '' : $sort))); ?>
 
 <section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Ringkasan barang">
