@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 320" aria-hidden="true" focusable="false">
+	<!-- Maskot "Prima" oleng, tutup retak & berasap — ilustrasi orisinal Prima Field -->
+	<circle cx="170" cy="176" r="128" fill="#FFF4F3"/>
+	<circle cx="312" cy="246" r="8" fill="#BBF1D2"/>
+	<circle cx="40" cy="232" r="6" fill="#FFC5AA"/>
+	<ellipse cx="160" cy="294" rx="72" ry="9" fill="#E5E1E3"/>
+	<g fill="#E5E1E3" stroke="#D3CDD0" stroke-width="2">
+		<circle cx="116" cy="24" r="13"/><circle cx="97" cy="17" r="9"/><circle cx="100" cy="35" r="10"/><circle cx="82" cy="28" r="7"/>
+	</g>
+	<path d="M200 54l8-12 2 10 10-6" fill="none" stroke="#E17274" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+	<g class="maskot">
+		<g transform="rotate(-10 160 200)" stroke="#1F1B1D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+			<rect x="143" y="30" width="34" height="56" rx="17" fill="#E17274"/>
+			<rect x="102" y="120" width="116" height="160" rx="36" fill="#FFFFFF"/>
+			<rect x="134" y="104" width="52" height="20" rx="4" fill="#FFFFFF"/>
+			<rect x="122" y="76" width="76" height="30" rx="10" fill="#9A3038"/>
+			<path d="M140 84v14M180 84v14" stroke="#7A1623" stroke-width="3"/>
+			<path d="M162 78l-5 9 7 6-4 11" fill="none" stroke="#FFFFFF" stroke-width="2.5"/>
+			<rect x="116" y="138" width="9" height="56" rx="4.5" fill="#F1EFF0" stroke="none"/>
+			<rect x="106" y="176" width="108" height="68" fill="#FFE8E8" stroke="none"/>
+			<text x="160" y="267" text-anchor="middle" font-size="11" font-weight="800" letter-spacing="2" fill="#9A3038" stroke="none">PRIMA</text>
+			<path d="M204 132l-8 10 6 6-6 10" fill="none" stroke-width="3"/>
+			<circle cx="126" cy="220" r="6" fill="#FF9D9D" stroke="none"/>
+			<circle cx="194" cy="220" r="6" fill="#FF9D9D" stroke="none"/>
+			<path d="M136 194l12 12M148 194l-12 12M172 194l12 12M184 194l-12 12" fill="none"/>
+			<path d="M146 229l5-4 5 4 5-4 5 4 5-4" fill="none" stroke-width="3.5"/>
+			<path d="M104 210c-16 12-20 30-14 48" fill="none"/>
+			<circle cx="92" cy="262" r="9" fill="#FFFFFF"/>
+			<path d="M216 210c14 14 16 30 10 46" fill="none"/>
+			<circle cx="226" cy="260" r="9" fill="#FFFFFF"/>
+		</g>
+	</g>
+	<path d="M236 34H332A12 12 0 0 1 344 46V74A12 12 0 0 1 332 86H264L244 102L250 86H236A12 12 0 0 1 224 74V46A12 12 0 0 1 236 34Z" fill="#1F1B1D"/>
+	<text x="284" y="67" text-anchor="middle" font-size="18" font-weight="800" fill="#FFFFFF">Aduh!</text>
+</svg>

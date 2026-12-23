@@ -15,3 +15,10 @@ $hook['pre_system'][] = array(
 	'filename' => 'Error_page.php',
 	'filepath' => 'hooks',
 );
+
+$hook['pre_system'][] = array(
+	'class'    => '',
+	'function' => 'pf_maintenance',
+	'filename' => 'Maintenance.php',
+	'filepath' => 'hooks',
+);

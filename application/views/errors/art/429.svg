@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 320" aria-hidden="true" focusable="false">
+	<!-- Maskot "Prima" kewalahan dihujani amplop permintaan — ilustrasi orisinal Prima Field -->
+	<circle cx="170" cy="176" r="128" fill="#FFF4F3"/>
+	<circle cx="312" cy="246" r="8" fill="#BBF1D2"/>
+	<circle cx="40" cy="232" r="6" fill="#FFC5AA"/>
+	<ellipse cx="160" cy="294" rx="72" ry="9" fill="#E5E1E3"/>
+	<g stroke="#1F1B1D" stroke-width="3" stroke-linejoin="round">
+		<g transform="rotate(-14 51 82)"><rect x="34" y="70" width="34" height="24" rx="4" fill="#FFFFFF"/><path d="M36 73l15 11 15-11" fill="none"/></g>
+		<g transform="rotate(10 47 120)"><rect x="30" y="108" width="34" height="24" rx="4" fill="#EEF8CD"/><path d="M32 111l15 11 15-11" fill="none"/></g>
+		<g transform="rotate(16 291 138)"><rect x="274" y="126" width="34" height="24" rx="4" fill="#FFE8E8"/><path d="M276 129l15 11 15-11" fill="none"/></g>
+	</g>
+	<path d="M86 238h-16M86 252h-20M234 238h16M234 252h20" stroke="#E17274" stroke-width="4" stroke-linecap="round"/>
+	<g class="maskot" stroke="#1F1B1D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+		<rect x="143" y="30" width="34" height="56" rx="17" fill="#E17274"/>
+		<rect x="102" y="120" width="116" height="160" rx="36" fill="#FFFFFF"/>
+		<rect x="134" y="104" width="52" height="20" rx="4" fill="#FFFFFF"/>
+		<rect x="122" y="76" width="76" height="30" rx="10" fill="#9A3038"/>
+		<path d="M140 84v14M160 84v14M180 84v14" stroke="#7A1623" stroke-width="3"/>
+		<rect x="116" y="138" width="9" height="56" rx="4.5" fill="#F1EFF0" stroke="none"/>
+		<rect x="106" y="176" width="108" height="68" fill="#FFE8E8" stroke="none"/>
+		<text x="160" y="267" text-anchor="middle" font-size="11" font-weight="800" letter-spacing="2" fill="#9A3038" stroke="none">PRIMA</text>
+		<path d="M112 86c-5 8-5 13 0 15 5-2 5-7 0-15z" fill="#A0E3BD" stroke-width="2.5"/>
+		<path d="M210 92c-5 8-5 13 0 15 5-2 5-7 0-15z" fill="#A0E3BD" stroke-width="2.5"/>
+		<circle cx="126" cy="220" r="6" fill="#FF9D9D" stroke="none"/>
+		<circle cx="194" cy="220" r="6" fill="#FF9D9D" stroke="none"/>
+		<path d="M134 194l12 7-12 7M186 194l-12 7 12 7" fill="none"/>
+		<path d="M146 227q3.5-5 7 0t7 0 7 0 7 0" fill="none" stroke-width="3.5"/>
+		<path d="M104 204c-18-8-28-26-28-48" fill="none"/>
+		<circle cx="76" cy="152" r="9" fill="#FFFFFF"/>
+		<path d="M216 204c18-8 28-26 28-48" fill="none"/>
+		<circle cx="244" cy="152" r="9" fill="#FFFFFF"/>
+	</g>
+	<path d="M220 34H336A12 12 0 0 1 348 46V74A12 12 0 0 1 336 86H248L228 102L234 86H220A12 12 0 0 1 208 74V46A12 12 0 0 1 220 34Z" fill="#1F1B1D"/>
+	<text x="278" y="67" text-anchor="middle" font-size="16" font-weight="800" fill="#FFFFFF">Pelan-pelan!</text>
+</svg>

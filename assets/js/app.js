@@ -69,7 +69,7 @@
 		return fetch(full, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
 			.then(function (res) {
 				return res.json().catch(function () {
-					return { ok: false, message: res.status === 403 ? 'Sesi keamanan kedaluwarsa. Muat ulang halaman lalu coba lagi.' : 'Terjadi kesalahan pada server (' + res.status + ').' };
+					return { ok: false, message: res.status === 419 ? 'Sesi keamanan kedaluwarsa. Muat ulang halaman lalu coba lagi.' : 'Terjadi kesalahan pada server (' + res.status + ').' };
 				}).then(function (json) {
 					if (res.status === 401) { setTimeout(function () { location.href = meta('base-url') + '/login'; }, 1200); }
 					return json;
