@@ -5,7 +5,9 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Verifikasi live selling per BA per bulan (migrasi 086, docs/keputusan/2026-12-18-live-selling-pdc.md §4.7). Riwayat aksi
  * disimpan utuh; status bulan = aksi terakhir (belum ada aksi = terbuka). Bulan diajukan / disetujui terkunci: laporan harian
- * dan ekspor bulan itu tidak bisa diubah.
+ * dan ekspor bulan itu tidak bisa diubah. Setujui membekukan insentif bulan itu (Pdc_live_incentive_model, migrasi 097).
+ *
+ * @property Pdc_live_incentive_model $pdc_live_incentive_model
  */
 class Pdc_live_review_model extends MY_Model {
 
@@ -63,8 +65,18 @@ class Pdc_live_review_model extends MY_Model {
 					array(), array(), 409);
 			$this->db->insert('pdc_live_reviews', array('user_id' => (int) $user_id, 'bulan' => $month, 'aksi' => $d['aksi'],
 				'catatan' => $d['catatan'] ?: NULL, 'oleh' => (int) $d['oleh'], 'pada' => date('Y-m-d H:i:s')));
+			$this->_incentive($user_id, $month, $d['aksi']);
 			return self::STATUS[$d['aksi']];
 		});
+	}
+
+	/** Setujui → insentif bulan itu dibekukan bersama salinan rumusnya (migrasi 097); buka kunci → dihapus, kembali perkiraan */
+	protected function _incentive($user_id, $month, $aksi)
+	{
+		if ( ! in_array($aksi, array('setujui', 'buka'), TRUE)) return;
+		$this->load->model('pdc_live_incentive_model');
+		if ($aksi === 'setujui') $this->pdc_live_incentive_model->snapshot($user_id, $month);
+		else $this->pdc_live_incentive_model->drop($user_id, $month);
 	}
 
 	/** @return array[] BA yang menunggu verifikasi (status terakhir = diajukan) + nama & waktu ajukan — notifikasi Supervisor */

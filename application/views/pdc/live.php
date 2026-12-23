@@ -4,7 +4,7 @@
  * $own (laporan sendiri → boleh lapor/ubah/hapus), $days (Pdc_live_model::days), $sessions (Pdc_live_model::sessions),
  * $target (menit hari ini | NULL), $accounts (akun yang dipegang hari ini), $can_settings, $exports (ekspor bulanan per akun —
  * NULL di bulan berjalan, migrasi 085), $can_upload, $review (status & riwayat verifikasi | NULL — migrasi 086), $locked (bulan
- * terkunci: laporan tidak bisa diubah), $can_verify.
+ * terkunci: laporan tidak bisa diubah), $can_verify. $review['insentif'] = kartu insentif (Tahap 3, migrasi 097).
  */
 $platform = Pdc_live_setting_model::PLATFORMS;
 $total    = array_sum(array_column($days, 'detik'));
@@ -48,6 +48,8 @@ $fill = function ($s) {
 
 <?php if ($review) $this->load->view('pdc/_live_verifikasi', array('review' => $review, 'ba' => $ba, 'own' => $own, 'bulan' => $bulan,
 	'exports' => $exports, 'can_verify' => $can_verify, 'can_settings' => $can_settings)); ?>
+
+<?php if ($review) $this->load->view('pdc/_live_insentif', array('x' => $review['insentif'], 'bulan' => $bulan, 'can_settings' => $can_settings)); ?>
 
 <?php if ($exports !== NULL) $this->load->view('pdc/_live_ekspor', array('exports' => $exports, 'bulan' => $bulan, 'can_upload' => $can_upload)); ?>
 

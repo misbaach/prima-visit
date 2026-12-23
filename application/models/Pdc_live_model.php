@@ -97,7 +97,8 @@ class Pdc_live_model extends MY_Model {
 
 	/**
 	 * Rekap bulan per BA untuk halaman tim & ekspor Excel: team() + omzet final (Pdc_live_export_model::final_by_ba) + status
-	 * verifikasi. @return array rows (team + final, status), tanpa_ba (omzet final tanpa penanggung jawab | NULL)
+	 * verifikasi + insentif (bulan yang sudah lewat, migrasi 097). @return array rows (team + final, status, insentif),
+	 * tanpa_ba (omzet final tanpa penanggung jawab | NULL)
 	 */
 	public function recap($month)
 	{
@@ -108,6 +109,7 @@ class Pdc_live_model extends MY_Model {
 			return $r + array('final' => isset($final[$r['id']]) ? $final[$r['id']] : NULL,
 				'status' => isset($status[$r['id']]) ? $status[$r['id']] : 'terbuka');
 		}, $this->team($month, array_diff(array_keys($final), array(0))));
+		if ($month < date('Y-m')) $rows = $this->_incentive()->attach($month, $rows);
 		return array('rows' => $rows, 'tanpa_ba' => isset($final[0]) ? $final[0] : NULL);
 	}
 
@@ -178,6 +180,13 @@ class Pdc_live_model extends MY_Model {
 		$sum['detik']  += (int) $day['detik'];
 		$sum['omzet']  += (int) $day['omzet'];
 		$sum['kurang'] += $day['kurang'] ? 1 : 0;
+	}
+
+	/** @return Pdc_live_incentive_model */
+	protected function _incentive()
+	{
+		$this->load->model('pdc_live_incentive_model');
+		return $this->pdc_live_incentive_model;
 	}
 
 	/** @return Pdc_live_setting_model */
