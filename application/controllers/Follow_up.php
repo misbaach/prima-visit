@@ -7,17 +7,21 @@ require_once APPPATH.'libraries/Wa_message.php';
 /**
  * Follow up WhatsApp Retail tahap 1 (/follow-up, migrasi 094, keputusan 23 Des 2026 — docs/keputusan/2026-12-23-follow-up-retail.md).
  * BA (followup.manage): follow up miliknya — dari LogBook atau manual dari profil customer; buka WhatsApp, kirim sendiri, tandai hasil.
- * Admin (followup.view_all): melihat follow up semua BA (filter BA, tanda "BA nonaktif") tanpa tombol aksi.
+ * Pemantau (followup.view_all — Admin, TL & Manager Retail sesuai wilayah, migrasi 098): follow up semua BA (filter BA & toko,
+ * tanda "BA nonaktif") tanpa tombol aksi; rekap per toko di menu Follow up (Follow_up_pantau).
  * "Jangan dihubungi" memblokir pembuatan & tanda terkirim; BA bisa mencatat permintaan itu dari kartu follow up.
  *
  * @property Retail_followup_model     $retail_followup_model
  * @property Retail_wa_template_model  $retail_wa_template_model
  * @property Customer_model            $customer_model
+ * @property Master_model              $master_model
  */
 class Follow_up extends MY_Controller {
 
 	const MANAGE = 'followup.manage';
 	const VIEW_ALL = 'followup.view_all';
+
+	protected $ba_monitoring = TRUE;   // Manager Retail: kota tanpa TL (sama dengan menu Follow up)
 
 	public function __construct()
 	{
@@ -30,22 +34,33 @@ class Follow_up extends MY_Controller {
 	public function index()
 	{
 		$tab = input_str($this->input->get('tab'));
-		$f   = array('tab' => isset(Retail_followup_model::TABS[$tab]) ? $tab : 'jatuh_tempo', 'ba' => $this->_scope_ba());
+		$f   = array('tab' => isset(Retail_followup_model::TABS[$tab]) ? $tab : 'jatuh_tempo', 'ba' => $this->_scope_ba(),
+			'toko' => $this->_scope_store());
 		$m   = $this->retail_followup_model;
 		$total  = $m->search_count($f);
 		$paging = $this->paginate($total, Retail_followup_model::PER_PAGE);
 		$manage = $this->can(self::MANAGE);
-		$this->render('follow_up/index', array('f' => $f, 'total' => $total, 'counts' => $m->tab_counts($f['ba']),
-			'rows' => $m->search($f + array('offset' => $paging['offset'])), 'manage' => $manage, 'all' => $this->can(self::VIEW_ALL),
-			'bas' => $this->can(self::VIEW_ALL) ? $this->user_model->bas() : array(),
+		$all    = $this->can(self::VIEW_ALL);
+		$this->render('follow_up/index', array('f' => $f, 'total' => $total, 'counts' => $m->tab_counts($f['ba'], $f['toko']),
+			'rows' => $m->search($f + array('offset' => $paging['offset'])), 'manage' => $manage, 'all' => $all,
+			'bas' => $all ? $this->user_model->bas() : array(), 'store' => $f['toko'] ? $this->master_model->store($f['toko']) : NULL,
+			'can_template' => $manage || $this->can('followup.template'),
 			'fu_templates' => $manage ? $this->retail_wa_template_model->usable($this->user['id']) : array()) + $paging,
-			array('title' => 'Follow up WhatsApp', 'active' => 'follow_up'));
+			array('title' => 'Follow up WhatsApp', 'active' => $all ? 'follow_up_pantau' : 'follow_up'));
 	}
 
 	/** BA: hanya miliknya; Admin: semua BA, atau satu BA (?ba=) */
 	protected function _scope_ba()
 	{
 		return $this->can(self::VIEW_ALL) ? (int) $this->input->get('ba') : (int) $this->user['id'];
+	}
+
+	/** Pemantau: satu toko (?toko=, dari menu Follow up) — toko di luar wilayah tidak ditemukan (master_model->store) */
+	protected function _scope_store()
+	{
+		if ( ! $this->can(self::VIEW_ALL) || ! ($id = (int) $this->input->get('toko'))) return 0;
+		$this->load->model('master_model');
+		return $this->master_model->store($id) ? $id : 0;
 	}
 
 	protected function _sender()

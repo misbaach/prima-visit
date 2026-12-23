@@ -7,7 +7,8 @@ require_once APPPATH.'libraries/Wa_message.php';
 /**
  * Follow up WhatsApp Retail tahap 1 (migrasi 094, keputusan 23 Des 2026 — docs/keputusan/2026-12-23-follow-up-retail.md);
  * tahap 2A pemicu otomatis (migrasi 096 — Retail_followup_auto_model; sumber, otomatis_kunci, dibuat_oleh NULL = otomatis).
- * Follow up milik BA yang melayani (ba_id), tetap miliknya walau pindah toko; BA nonaktif → ditandai di daftar Admin.
+ * Follow up milik BA yang melayani (ba_id), tetap miliknya walau pindah toko; BA nonaktif → ditandai, lalu Admin memindahkannya
+ * per toko ke BA pengganti (tahap 2B, migrasi 098 — dipindah_dari). TL & MR memantau follow up toko di wilayahnya (baca saja).
  * Status sama dengan PDC: direncanakan → terkirim → dibalas → membeli | batal, setiap status dicatat di retail_followup_log.
  * Pesan NULL = dirangkai dari template saat ditampilkan ({nama}, {produk}, {toko}, {tanggal_kunjungan}; {nama_ba} = akun yang
  * login) dan dikunci ke kolom pesan saat ditandai terkirim. "Jangan dihubungi" (pdc_customer_contact) berlaku juga di Retail.
@@ -143,6 +144,13 @@ class Retail_followup_model extends MY_Model {
 			array('followup_id' => (int) $id, 'status' => $status, 'oleh' => $user_id ? (int) $user_id : NULL, 'pada' => $now));
 	}
 
+	/** Customer masih punya follow up direncanakan milik BA ini (pemicu otomatis tidak menambah lagi) */
+	public function has_planned($customer_id, $ba_id)
+	{
+		return (bool) $this->db->where(array('customer_id' => (int) $customer_id, 'ba_id' => (int) $ba_id, 'status' => 'direncanakan'))
+			->count_all_results('retail_followups');
+	}
+
 	public function do_not_contact($customer_id)
 	{
 		return (bool) $this->db->select('jangan_hubungi_pada')->where('customer_id', (int) $customer_id)
@@ -169,11 +177,13 @@ class Retail_followup_model extends MY_Model {
 		return $this->_list($f)->count_all_results();
 	}
 
-	/** @return array<string, int> jumlah per tab */
-	public function tab_counts($ba_id)
+	/** @return array<string, int> jumlah per tab; $store_id 0 = semua toko */
+	public function tab_counts($ba_id, $store_id = 0)
 	{
 		$counts = array();
-		foreach (array_keys(self::TABS) as $tab) $counts[$tab] = $this->search_count(array('tab' => $tab, 'ba' => $ba_id));
+		foreach (array_keys(self::TABS) as $tab) {
+			$counts[$tab] = $this->search_count(array('tab' => $tab, 'ba' => $ba_id, 'toko' => $store_id));
+		}
 		return $counts;
 	}
 
@@ -246,7 +256,8 @@ class Retail_followup_model extends MY_Model {
 		);
 		foreach ($where[$f['tab']] as $w) $this->db->where($w, NULL, FALSE);
 		if ( ! empty($f['ba'])) $this->db->where('f.ba_id', (int) $f['ba']);
-		return $this->db;
+		if ( ! empty($f['toko'])) $this->db->where('f.store_id', (int) $f['toko']);
+		return $this->where_store('f.store_id');   // TL / MR: toko di wilayahnya (098); BA & Admin: tanpa batas
 	}
 
 	protected function _select()
@@ -254,6 +265,7 @@ class Retail_followup_model extends MY_Model {
 		$since = $this->db->escape(date('Y-m-d H:i:s', strtotime('-'.self::RECENT_DAYS.' days')));
 		return $this->db->select("f.*, c.kode, c.nama_customer, c.no_hp, k.jangan_hubungi_pada, t.nama template, t.isi template_isi,
 			s.nama_toko toko, v.tanggal tanggal_kunjungan, u.nama_lengkap ba_nama, u.status_aktif ba_aktif,
+			(SELECT d.nama_lengkap FROM users d WHERE d.id = f.dipindah_dari) dipindah_nama,
 			(SELECT MAX(p.terkirim_pada) FROM pdc_followups p WHERE p.customer_id = f.customer_id
 				AND p.terkirim_pada >= $since) pdc_terakhir,
 			(SELECT MAX(r.terkirim_pada) FROM retail_followups r WHERE r.customer_id = f.customer_id AND r.ba_id <> f.ba_id
