@@ -40,7 +40,7 @@ class Pdc_penjualan extends MY_Controller {
 		$this->load->model('pdc_salesman_model');
 		$this->load->helper('chart');
 		$this->render('pdc/penjualan', array(
-			'period' => $p, 'query' => self::_query($p), 'now' => $now, 'prev' => $prev, 'last' => $m->last_order(),
+			'period' => $p, 'query' => Sales_period::query($p), 'now' => $now, 'prev' => $prev, 'last' => $m->last_order(),
 			'insight' => Sales_period::insight($now, $prev), 'trend' => $m->trend($p['dari'], $p['sampai'], $p['grain']),
 			'items'  => $m->top_items($p['dari'], $p['sampai']), 'buyers' => $m->top_buyers($p['dari'], $p['sampai']),
 			'orders' => array_slice($m->orders($p['dari'], $p['sampai'], 0), 0, self::LATEST),
@@ -53,7 +53,7 @@ class Pdc_penjualan extends MY_Controller {
 	public function transaksi()
 	{
 		$p      = $this->_period();
-		$query  = self::_query($p);
+		$query  = Sales_period::query($p);
 		$total  = $this->pdc_sales_model->totals($p['dari'], $p['sampai'])['transaksi'];
 		$paging = $this->paginate($total, Pdc_sales_model::PER_PAGE);
 		$this->render('pdc/penjualan_transaksi', array('period' => $p, 'query' => $query, 'total' => $total,
@@ -80,13 +80,5 @@ class Pdc_penjualan extends MY_Controller {
 	{
 		$get = function ($k) { return input_str($this->input->get($k)); };
 		return Sales_period::resolve($get('periode'), $get('dari'), $get('sampai'), date('Y-m-d'));
-	}
-
-	/** @return array query string periode (tautan ekspor, Lihat semua transaksi, Kembali) */
-	protected static function _query(array $p)
-	{
-		return $p['kode'] === Sales_period::CUSTOM
-			? array('periode' => Sales_period::CUSTOM, 'dari' => $p['dari'], 'sampai' => $p['sampai'])
-			: array('periode' => $p['kode']);
 	}
 }

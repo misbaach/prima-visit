@@ -107,6 +107,13 @@ class Sales_period {
 			'rata-rata belanja' => self::change($avg($now), $avg($prev)));
 	}
 
+	/** @return array query string periode (tautan antarhalaman, ekspor, Kembali) */
+	public static function query(array $p)
+	{
+		return $p['kode'] === self::CUSTOM ? array('periode' => self::CUSTOM, 'dari' => $p['dari'], 'sampai' => $p['sampai'])
+			: array('periode' => $p['kode']);
+	}
+
 	/** @return int perubahan dalam persen bulat; 0 bila pembanding 0 */
 	public static function change($now, $prev)
 	{
