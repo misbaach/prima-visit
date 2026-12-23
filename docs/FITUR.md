@@ -565,7 +565,7 @@ Keputusan 14 Des 2026 ([lembar keputusan](keputusan/2026-12-14-penjualan-pdc.md)
   kode & nama barang, qty, harga, diskon, jumlah, total order.
 - **Belum:** kinerja per kasir / BA PDC (nama kasir belum disimpan saat sinkron) — PR berikutnya.
 
-### Analitik Primaderma Center (tahap A, B & E tanpa migrasi; tahap C migrasi 099; tahap D migrasi 100)
+### Analitik Primaderma Center (tahap A, B, E & F tanpa migrasi; tahap C migrasi 099; tahap D migrasi 100)
 
 Keputusan 23 Des 2026 ([lembar keputusan](keputusan/2026-12-23-analitik-pdc.md)): menu **Analitik** setelah *Penjualan*
 (`/pdc/analitik`, `controllers/Pdc_analitik.php`, `models/Pdc_item_analytics_model.php`), izin `pdc.sales`. Periode sama
@@ -598,6 +598,11 @@ dengan *Penjualan* (partial `views/pdc/_period.php`); kartu *Barang terlaris* di
   kembali ≤ 30/60/90 hari (hanya dari pelanggan yang jendelanya sudah lewat; bulan awal data ditandai), belanja seumur hidup
   rata-rata, nilai menurut frekuensi belanja (1, 2, 3–5, 6+ kali: rata-rata & % omzet), perpindahan segmen sehari sebelum →
   akhir periode (baru, naik kelas, kembali aktif, menjauh + matriks).
+- **Tahap F — Progres kulit** (tanpa migrasi, [lembar keputusan](keputusan/2026-12-23-progres-siklus-ringkasan-pdc.md); tab *Kulit*
+  `/pdc/analitik/kulit`, `Pdc_analitik::kulit`, `models/Pdc_skin_progress_model.php`): pasangan dua cek LineVu berurutan di PDC
+  (≥ 14 hari), penilaian dari status LineVu, barang yang dibeli di kasir di antara dua cek; ringkasan dengan vs tanpa belanja,
+  tabel per produk (≥ 3 pasangan), detail produk `?b=<kode>` (per metrik + daftar pelanggan → *Bandingkan* di profil). Kartu
+  *Bandingkan dua tanggal* di profil kini menampilkan ringkasan semua metrik + belanja PDC di antara kedua tanggal (`pdc.serve`).
 
 ### Pelanggan Primaderma Center (migrasi 074)
 
