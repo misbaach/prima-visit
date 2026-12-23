@@ -1,5 +1,5 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
-/** Riwayat satu tester Primaderma Center (Pdc_tester::lihat, migrasi 081). Variabel: $t (Pdc_tester_model::find: + alasan, log). */
+/** Riwayat satu tester Primaderma Center (Pdc_tester::lihat, migrasi 081; revisi 095). Variabel: $t (Pdc_tester_model::find: + alasan, log). */
 $day  = function ($date) { return tanggal_indo($date, 'short').' '.date('Y', strtotime($date)); };
 $aksi = array('pajang' => 'Dipajang', 'cek' => 'Dicek', 'tarik' => 'Ditarik');
 $who  = function ($name) { return html_escape($name ?: 'Pengguna terhapus'); };
@@ -11,6 +11,10 @@ $facts = array(
 	'Dipajang'    => $who($t['dipajang_nama']).' · '.$day($t['dipajang_pada']),
 	'Terakhir dicek' => $who($t['dicek_nama']).' · '.waktu_lalu($t['dicek_pada']),
 );
+$tone = function ($a) {   // sama dengan _tester_item: exp = kuning, belum dicek = abu-abu, kondisi = merah muda
+	if (preg_match('/^(Exp|Lewat exp)/', $a)) return 'bg-brand-cream-100 text-brand-cream-800';
+	return strpos($a, 'Belum dicek') === 0 ? 'bg-line-100 text-ink-700' : 'bg-brand-pink-100 text-brand-pink-800';
+};
 if ($t['status'] === 'ditarik') $facts['Ditarik'] = $who($t['ditarik_nama']).' · '.$day($t['ditarik_pada']).' — '.html_escape($t['alasan_tarik']);
 ?>
 
@@ -27,7 +31,7 @@ if ($t['status'] === 'ditarik') $facts['Ditarik'] = $who($t['ditarik_nama']).' �
 		</dl>
 		<?php if ($t['alasan']): ?>
 			<ul class="flex flex-wrap gap-1.5 border-t border-line-200 px-5 py-3" data-tester-reasons>
-				<?php foreach ($t['alasan'] as $a): ?><li class="rounded bg-brand-peach-100 px-2 py-0.5 text-xs font-medium text-brand-peach-800"><?= html_escape($a) ?></li><?php endforeach; ?>
+				<?php foreach ($t['alasan'] as $a): ?><li class="rounded-full px-2.5 py-0.5 text-xs font-medium <?= $tone($a) ?>"><?= html_escape($a) ?></li><?php endforeach; ?>
 			</ul>
 		<?php endif; ?>
 	</section>
