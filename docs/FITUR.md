@@ -565,7 +565,7 @@ Keputusan 14 Des 2026 ([lembar keputusan](keputusan/2026-12-14-penjualan-pdc.md)
   kode & nama barang, qty, harga, diskon, jumlah, total order.
 - **Belum:** kinerja per kasir / BA PDC (nama kasir belum disimpan saat sinkron) — PR berikutnya.
 
-### Analitik Primaderma Center (tahap A, B, E & F tanpa migrasi; tahap C migrasi 099; tahap D migrasi 100)
+### Analitik Primaderma Center (tahap A, B, E & F tanpa migrasi; tahap C migrasi 099; tahap D migrasi 100; tahap G migrasi 101)
 
 Keputusan 23 Des 2026 ([lembar keputusan](keputusan/2026-12-23-analitik-pdc.md)): menu **Analitik** setelah *Penjualan*
 (`/pdc/analitik`, `controllers/Pdc_analitik.php`, `models/Pdc_item_analytics_model.php`), izin `pdc.sales`. Periode sama
@@ -603,6 +603,11 @@ dengan *Penjualan* (partial `views/pdc/_period.php`); kartu *Barang terlaris* di
   (≥ 14 hari), penilaian dari status LineVu, barang yang dibeli di kasir di antara dua cek; ringkasan dengan vs tanpa belanja,
   tabel per produk (≥ 3 pasangan), detail produk `?b=<kode>` (per metrik + daftar pelanggan → *Bandingkan* di profil). Kartu
   *Bandingkan dua tanggal* di profil kini menampilkan ringkasan semua metrik + belanja PDC di antara kedua tanggal (`pdc.serve`).
+- **Tahap G — Siklus belanja pribadi** (migrasi 101; `models/Pdc_shopping_cycle_model.php`, `Pdc_task_model` jenis `siklus`):
+  jarak biasa = median jarak antar hari belanja kasir PDC (≥ 3 hari belanja, 12 hari belanja terakhir). Tugas *Siklus belanja*
+  di Tugas Hari Ini sejak 1,25 × jarak biasa sampai sebelum 2 × jarak atau 61 hari (*Perlu diajak kembali*); jarak < 7 hari
+  tanpa tugas. Follow up / Lewati (kunci = tanggal belanja terakhir), template awal *Siklus belanja* (jenis `siklus`). Profil ›
+  *Riwayat belanja*: kotak *Biasanya belanja* (tiap ±N hari + perkiraan kembali / lewat N hari).
 
 ### Pelanggan Primaderma Center (migrasi 074)
 
@@ -648,6 +653,8 @@ di unit Primaderma Center (`controllers/Pdc_tugas.php`, `Pdc_follow_up.php`, `Pd
   60, 14–365, kosong = mati — diatur di Pengaturan → Aturan, `POST pdc/template/cek_kulit`), tampil 7 hari, Follow up / Lewati,
   kunci = tanggal cek terakhir; pelanggan tanpa belanja ikut. Template awal *Ajakan cek kulit ulang* (jenis `cek_kulit`) dengan
   `{tanggal_cek}`.
+- **Siklus belanja** (migrasi 101, Analitik tahap G — lihat di atas): tugas bagi pelanggan yang sudah lewat 1,25 × jarak
+  belanja biasanya; tampil setelah *Ulang tahun*.
 - **Saran produk dari hasil cek kulit** (migrasi 092, tahap 3 Pengaturan; `Pdc_skin_suggestion_model`, tabel
   `pdc_skin_suggestions`): aturan "metrik LineVu berstatus X → produk Jual Master" di Pengaturan → Aturan (`POST
   pdc/template/saran_kulit`, hapus `pdc/template/hapus_saran_kulit/<id>`), dicocokkan dengan cek kulit LineVu terakhir di toko PDC.

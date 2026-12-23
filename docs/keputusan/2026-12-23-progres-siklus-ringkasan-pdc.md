@@ -4,7 +4,7 @@
 |---|---|
 | Tanggal | 23 Des 2026 |
 | Diputuskan oleh | Pemilik aplikasi |
-| Status | Disetujui — F tanpa migrasi (PR ini); G (migrasi 101) & H (tanpa migrasi) PR berikutnya |
+| Status | Disetujui — F tanpa migrasi (#150); G migrasi 101 (PR ini); H (tanpa migrasi) PR berikutnya |
 | Berlaku sejak | rilis berikutnya |
 | Menambah | [Analitik PDC](2026-12-23-analitik-pdc.md) · [LineVu PDC](2026-12-16-linevu-pdc.md) · [Follow up WA PDC](2026-12-15-follow-up-wa-pdc.md) |
 
@@ -44,11 +44,22 @@ Dari 10 ide pengembangan PDC (23 Des 2026), pemilik memilih tiga:
 >    dan **belanja di Primaderma Center di antara kedua tanggal** (tanggal, barang, total; hanya pemegang `pdc.serve`, sama
 >    dengan tab Riwayat belanja).
 
-## 4. Keputusan Tahap G — Siklus belanja pribadi (PR berikutnya, migrasi 101)
+## 4. Keputusan Tahap G — Siklus belanja pribadi (migrasi 101)
 
-> Pelanggan dengan ≥ 3 hari belanja; jarak biasa = median jarak antar hari belanja. Muncul di Tugas Hari Ini saat sudah lewat
-> 1,25 × jarak biasa, sampai sebelum masuk *Perlu diajak kembali* (61 hari) atau 2 × jarak biasa. Template WA sendiri; jarak biasa
-> juga tampil di profil. Rincian di PR tersebut.
+> 1. **Hari belanja** = tanggal berbeda di kasir PDC (beberapa nota sehari = satu hari). Butuh **≥ 3 hari belanja**.
+> 2. **Jarak biasa** = median jarak antar hari belanja dari **12 hari belanja terakhir** (kebiasaan terbaru; satu jeda panjang
+>    tidak menggeser), dibulatkan ke hari terdekat.
+> 3. **Tugas *Siklus belanja*** di Tugas Hari Ini (setelah *Ulang tahun*) sejak hari ke-⌈1,25 × jarak⌉ sejak belanja terakhir,
+>    sampai sebelum **2 × jarak** atau sebelum **61 hari** (mulai *Perlu diajak kembali*), mana yang lebih dulu. Contoh: jarak 30
+>    → hari 38–59; jarak 40 → hari 50–60; jarak ≥ 49 tidak pernah (langsung *Perlu diajak kembali*).
+> 4. **Jarak < 7 hari** tidak dibuatkan tugas (pelanggan rutin datang sendiri).
+> 5. Sama dengan tugas lain: tidak tampil bila jangan dihubungi / masih ada follow up terbuka; **Follow up / Lewati** per kunci =
+>    **tanggal belanja terakhir** (belanja lagi → bisa muncul lagi). Sumber follow up *Siklus belanja*.
+> 6. **Template awal *Siklus belanja*** (jenis `siklus`, bisa diubah di Pengaturan → Template WA) memakai `{produk}` (barang
+>    terakhir) & `{tanggal_belanja}`.
+> 7. **Profil › Riwayat belanja**: kotak *Biasanya belanja* — "Tiap ±N hari" + "Perkiraan kembali <tanggal>" atau "Lewat N hari
+>    dari perkiraan"; "Perlu ≥ 3 hari belanja" bila belum cukup.
+> 8. Dihitung langsung dari data (median di PHP, tanpa window function); tanpa tabel & cron baru.
 
 ## 5. Keputusan Tahap H — Ringkasan mingguan (PR berikutnya, tanpa migrasi)
 
@@ -61,10 +72,17 @@ Dari 10 ide pengembangan PDC (23 Des 2026), pemilik memilih tiga:
   ≥ 3 pasangan; tetap dibaca sebagai petunjuk.
 - Satu pasangan bisa masuk ke beberapa produk bila pelanggan membeli lebih dari satu barang di antara dua cek.
 - Hanya cek LineVu di toko PDC; cek di toko lapangan (arsip) tidak dipasangkan.
+- Siklus belanja hanya melihat kasir PDC: belanja di toko retail, marketplace, atau pembelian sebagai pembeli umum tidak
+  terhitung, sehingga jarak biasa bisa lebih panjang dari kenyataan.
 
 ## 7. Dampak
 
 - **Kode (F):** `models/Pdc_skin_progress_model.php`, `Pdc_analitik::kulit`, `views/pdc/analitik_kulit*.php`,
   `views/pdc/_analitik_tabs.php`, `Customer::_skin_between` + `views/customer/_tab_analisis.php`.
-- **Akses:** tab Kulit `pdc.sales`; belanja di kartu Bandingkan `pdc.serve`.
+- **Akses:** tab Kulit `pdc.sales`; belanja di kartu Bandingkan `pdc.serve`; tugas *Siklus belanja* & kotak *Biasanya belanja*
+  `pdc.serve` (sama dengan Tugas Hari Ini & Riwayat belanja).
 - **Uji (F):** `tools/tests/unit/progres_kulit.php`, `tools/tests/e2e/pdc-analitik-kulit.js`.
+- **Kode (G):** migrasi `101_pdc_siklus_belanja.php`, `models/Pdc_shopping_cycle_model.php`, `Pdc_task_model` (jenis `siklus`),
+  `views/pdc/tugas.php`, `Customer::_orders` + `views/customer/_tab_riwayat.php`, label di `Pdc_followup_model::SOURCES` &
+  `Pdc_template::JENIS`.
+- **Uji (G):** `tools/tests/unit/siklus_belanja.php`, `tools/tests/e2e/pdc-siklus-belanja.js`.
