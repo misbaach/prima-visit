@@ -898,6 +898,25 @@ Keputusan 18 Des 2026 (§8 no. 1–2 [lembar rancangan](keputusan/2026-12-18-liv
 - **Notifikasi**: Supervisor & Admin PDC — bulan BA lain *menunggu verifikasi* (Perlu tindakan); BA — bulannya dikembalikan /
   dibuka kuncinya (Perlu tindakan, dengan catatan) atau disetujui (Informasi), 14 hari terakhir.
 
+### Live selling BA PDC — Tahap 3 insentif (migrasi 097)
+
+§13 [lembar rancangan](keputusan/2026-12-18-live-selling-pdc.md): `models/Pdc_live_incentive_model.php`,
+`views/pdc/_live_insentif.php`; perubahan di `Pdc_live_pengaturan` (`simpan_rumus`, `hapus_rumus`), `Pdc_live_review_model`
+(`act` → bekukan / hapus), `Pdc_live_model::recap`, `Pdc_live` (`_review`), `Pdc_live_verifikasi::rekap`, `live_pengaturan.php`,
+`live_tim.php`, `live.php`.
+
+- **Rumus insentif** (Pengaturan live selling, `pdc.live_settings`): berlaku sejak **bulan** tertentu (satu rumus per bulan;
+  bulan X memakai rumus terbaru yang ≤ X) — persen omzet final Shopee & TikTok (boleh koma), rupiah per jam live (opsional),
+  sampai 3 **bonus tingkat** (omzet final total ≥ Rp X → tambahan Y% dari seluruh omzet final; tingkat tercapai dengan persen
+  terbesar). Daftar menandai *Berlaku sekarang* / *Akan berlaku*; ubah & hapus (konfirmasi).
+- **Hitungan**: persen omzet per platform + bonus tingkat + total durasi laporan × rupiah per jam, tiap bagian dibulatkan ke
+  rupiah. Hari kurang target **tidak** memotong insentif.
+- **Perkiraan → Final**: bulan yang sudah lewat menampilkan *Perkiraan*; saat **Setujui** angka & salinan rumus dibekukan
+  (`pdc_live_incentives`) sehingga perubahan rumus tidak mengubahnya; **Buka kunci** menghapus angka beku.
+- **Kartu *Insentif <bulan>*** di halaman live BA (bulan yang sudah lewat; BA sendiri, Supervisor, Admin PDC): status, rincian
+  per bagian, total. **Halaman tim**: kolom *Insentif* (label *Perkiraan* bila belum disetujui). **Rekap Excel**: + Status
+  insentif, Rumus berlaku sejak, Insentif omzet, Bonus tingkat, Insentif jam live, Insentif total.
+
 ### Analisis Kulit (LineVu) Primaderma Center (migrasi 082, Tahap 6)
 
 Keputusan 16 Des 2026 ([lembar keputusan](keputusan/2026-12-16-linevu-pdc.md)): `controllers/Pdc_analisis.php` **mewarisi**

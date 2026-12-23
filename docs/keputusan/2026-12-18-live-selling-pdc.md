@@ -4,7 +4,7 @@
 |---|---|
 | Tanggal | 18 Des 2026 |
 | Disusun bersama | Pemilik aplikasi |
-| Status | **Tahap 1 dibangun 18 Des 2026 (migrasi 084, §10)**; §8 no. 1–2 diputuskan 18 Des 2026; **Tahap 2a ekspor bulanan dibangun 18 Des 2026 (migrasi 085, §11)**; **Tahap 2b verifikasi & rekap dibangun 19 Des 2026 (migrasi 086, §12)**; Tahap 3 menunggu rumus insentif |
+| Status | **Tahap 1 dibangun 18 Des 2026 (migrasi 084, §10)**; §8 no. 1–2 diputuskan 18 Des 2026; **Tahap 2a ekspor bulanan dibangun 18 Des 2026 (migrasi 085, §11)**; **Tahap 2b verifikasi & rekap dibangun 19 Des 2026 (migrasi 086, §12)**; §8 no. 3–5 diputuskan 23 Des 2026; **Tahap 3 insentif dibangun 23 Des 2026 (migrasi 097, §13)** |
 | Menyentuh | [RANCANGAN-PDC.md](../RANCANGAN-PDC.md) — menu baru di Primaderma Center, terpisah dari Penjualan PDC (Jubelio POS) |
 
 ## 1. Masalah
@@ -33,8 +33,8 @@ mengubah apa. Hasil live juga tidak bisa diambil dari Jubelio, karena:
 | Tanggal kunci | **Tanggal 15 bulan berikutnya** — ekspor bulan X diambil & diunggah mulai 15 bulan X+1 — diputuskan 18 Des 2026 |
 | Jadwal | BA boleh live **kapan saja** |
 | Durasi minimum | **Total per hari, berbeda per BA** (mis. ada yang 5 jam, ada yang 2 jam per hari) |
-| Durasi kurang | Hanya ditandai **peringatan**; akibatnya belum diputuskan eksekutif |
-| Rumus insentif | **Masih dibahas dengan eksekutif** — rancangan ini tidak bergantung pada rumusnya |
+| Durasi kurang | Hanya ditandai **peringatan**, tidak memotong insentif — diputuskan 23 Des 2026 |
+| Rumus insentif | **Diatur Admin PDC** dengan bulan mulai berlaku: persen omzet final per platform, rupiah per jam live (opsional), bonus bertingkat (opsional) — diputuskan 23 Des 2026, rincian §13 |
 
 ## 3. Sumber data
 
@@ -172,8 +172,8 @@ tambahan (laporan pesanan/retur per order) — dibahas terpisah.
 - **Bulan berjalan:** pantauan dari laporan harian — durasi per hari vs target, jumlah sesi, omzet sementara.
 - **Bulan disetujui:** rekap per BA, per toko, per platform — durasi, hari peringatan, sesi, omzet final, pesanan.
 - Ekspor Excel untuk keuangan (tercatat di log ekspor seperti ekspor PDC lain).
-- Kolom **insentif** ditambahkan setelah rumus diputuskan; rumus akan diatur Admin PDC dengan **tanggal mulai berlaku** agar
-  perubahan rumus tidak mengubah bulan yang sudah ditutup.
+- Kolom **insentif** (Tahap 3, §13): rumus diatur Admin PDC dengan **bulan mulai berlaku**; angka dibekukan saat bulan disetujui
+  agar perubahan rumus tidak mengubah bulan yang sudah ditutup.
 
 ## 5. Hak akses (usulan)
 
@@ -212,9 +212,9 @@ Admin (super) memiliki semua izin seperti biasa. Peran lapangan (BA/TL/MR) tidak
 |---|---|---|
 | 1 | ~~Angka omzet insentif~~ — **diputuskan 18 Des 2026:** Shopee `Pesanan Siap Dikirim`, TikTok `Attributed GMV` | Kolom yang dipakai rekap & insentif |
 | 2 | ~~Tanggal kunci ekspor bulanan~~ — **diputuskan 18 Des 2026:** tanggal 15 bulan berikutnya | Kapan BA mengekspor & Supervisor memverifikasi |
-| 3 | **Batas waktu laporan harian:** perlu batas (mis. paling lambat H+1), atau cukup terlihat waktu inputnya? | Peringatan "terlambat lapor" |
-| 4 | **Rumus insentif** (per jam, persen omzet, target bertingkat, beda per toko/platform?) | Kolom insentif di rekap (Tahap 3) |
-| 5 | **Akibat durasi kurang** | Saat ini hanya peringatan |
+| 3 | ~~Batas waktu laporan harian~~ — **diputuskan 23 Des 2026:** tanpa batas; laporan yang diisi lebih dari 1 hari setelah live cukup ditandai "Dilaporkan N hari kemudian" (sudah ada sejak Tahap 1) | Tidak ada penolakan laporan |
+| 4 | ~~Rumus insentif~~ — **diputuskan 23 Des 2026:** diatur Admin PDC, berlaku sejak bulan tertentu (§13) | Kolom insentif di rekap (Tahap 3) |
+| 5 | ~~Akibat durasi kurang~~ — **diputuskan 23 Des 2026:** hanya peringatan, tidak memotong insentif | — |
 
 ## 9. Tahapan kerja
 
@@ -222,7 +222,7 @@ Admin (super) memiliki semua izin seperti biasa. Peran lapangan (BA/TL/MR) tidak
 |---|---|---|
 | **1. Laporan harian** | akun live & penanggung jawab, target durasi, laporan sesi + foto, pantauan durasi harian & peringatan | **sekarang** (tidak menunggu §8) |
 | **2. Ekspor bulanan & verifikasi** | unggah ekspor TikTok & Shopee + pratinjau, pencocokan, ajukan/verifikasi/kunci bulan, rekap & ekspor Excel | **sekarang** (§8 no. 1–2 diputuskan 18 Des 2026) |
-| **3. Insentif** | rumus insentif berlaku-sejak, kolom insentif di rekap & ekspor | setelah rumus diputuskan eksekutif |
+| **3. Insentif** | rumus insentif berlaku-sejak, kolom insentif di rekap & ekspor | **dibangun 23 Des 2026 (§13)** |
 
 Pengujian memakai **file contoh rekaan** dengan format yang sama; file ekspor asli toko tidak dimasukkan ke repo.
 
@@ -274,5 +274,26 @@ Keputusan rinci yang diambil saat membangun §4.7–4.8 (dan §4.2 durasi dari e
 | Buka kunci | Hanya `pdc.live_settings`, dari *Disetujui* → *Belum diajukan* (BA memperbaiki lalu mengajukan lagi) |
 | Omzet final per BA | Mengikuti **penanggung jawab akun**, bukan pelapor: TikTok per sesi menurut tanggal mulai; Shopee (rekap sebulan tanpa rincian per hari) milik penanggung jawab di **hari terakhir bulan**. Omzet pada hari tanpa penanggung jawab ditampilkan sebagai peringatan & baris *(Tanpa BA)* di Excel |
 | Durasi TikTok | Sesi laporan yang berpasangan dengan sesi ekspor memakai durasi ekspor (sampai detik) untuk total harian & target; Shopee tetap durasi laporan (ekspor hanya total sebulan) |
-| Rekap Excel | Satu baris per BA per bulan; bisa diunduh untuk bulan mana pun (bulan berjalan: omzet final & status kosong). Kolom insentif menunggu Tahap 3 |
+| Rekap Excel | Satu baris per BA per bulan; bisa diunduh untuk bulan mana pun (bulan berjalan: omzet final & status kosong). Kolom insentif ditambahkan di Tahap 3 (§13) |
 | Notifikasi | Supervisor: bulan BA lain menunggu verifikasi. BA: dikembalikan / dibuka kunci (perlu tindakan) atau disetujui (informasi), 14 hari |
+
+## 13. Tahap 3 — insentif (23 Des 2026, migrasi 097)
+
+Keputusan pemilik aplikasi 23 Des 2026: rumus **bisa diatur Admin PDC**; durasi kurang **hanya peringatan**; laporan terlambat
+**cukup ditandai**.
+
+| Hal | Keputusan |
+|---|---|
+| Siapa mengatur | Pemegang `pdc.live_settings` (Admin & Admin PDC) di Pengaturan live selling → **Rumus insentif**. Tanpa izin baru |
+| Berlaku sejak | Per **bulan** (bukan tanggal). Bulan X memakai rumus dengan bulan mulai berlaku terbaru yang ≤ X. Satu bulan hanya satu rumus. Bulan mundur & bulan depan boleh |
+| Unsur rumus | **Persen omzet final** Shopee & TikTok (masing-masing, 0–100, dua desimal, boleh koma); **rupiah per jam live** (opsional, dari total durasi laporan sebulan — durasi TikTok berpasangan memakai durasi ekspor); **bonus tingkat** (opsional, paling banyak 3: omzet final total ≥ Rp X → tambahan Y%) |
+| Bonus tingkat | Tingkat tercapai dengan persen terbesar yang dipakai; persennya dikalikan **seluruh** omzet final total (Shopee + TikTok), bukan hanya kelebihan di atas batas |
+| Pembulatan | Tiap bagian dibulatkan ke rupiah; total = persen omzet + bonus tingkat + jam live |
+| Omzet dasar | Omzet final per BA seperti §12 (penanggung jawab akun). Omzet pada hari tanpa penanggung jawab tidak menghasilkan insentif |
+| Durasi kurang | Tidak memotong insentif (hanya peringatan seperti Tahap 1) |
+| Perkiraan vs final | Bulan yang sudah lewat & belum disetujui: **Perkiraan** dari omzet final saat itu + rumus yang berlaku. Saat **Setujui**: angka & salinan rumus **dibekukan**; mengubah / menghapus rumus tidak mengubahnya. **Buka kunci** menghapus angka beku → kembali perkiraan sampai disetujui lagi |
+| Belum ada rumus | Ditulis "Belum ada rumus". Bulan yang disetujui sebelum ada rumus tetap begitu; buka kunci lalu setujui lagi untuk menghitungnya |
+| Siapa melihat | Kartu **Insentif** di halaman live BA (BA sendiri, Supervisor, Admin PDC) untuk bulan yang sudah lewat, lengkap dengan rincian. Kolom **Insentif** di halaman tim (bulan lalu) |
+| Rekap Excel | Tambahan kolom: Status insentif (Final / Perkiraan / Belum ada rumus), Rumus berlaku sejak, Insentif omzet, Bonus tingkat, Insentif jam live, Insentif total. Baris *(Tanpa BA)* dikosongkan |
+| Laporan terlambat | Tidak ada batas; tanda "Dilaporkan N hari kemudian" (Tahap 1) tetap |
+| Data | `pdc_live_incentive_rules` (rumus) & `pdc_live_incentives` (angka beku per BA per bulan + salinan rumus JSON) |
