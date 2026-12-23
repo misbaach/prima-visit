@@ -94,6 +94,7 @@ class Jubelio_api {
 	protected function _read_file($folder, $path)
 	{
 		$file = $folder.str_replace('/', '_', trim($path, '/')).'.json';
+		if (is_file(substr($file, 0, -5).'.404')) throw new RuntimeException('Jubelio '.$path.' menjawab HTTP 404.');   // tiruan 404 (uji)
 		if ( ! is_file($file)) throw new RuntimeException('Jubelio (berkas uji) tidak ditemukan: '.basename($file));
 		return (string) file_get_contents($file);
 	}
