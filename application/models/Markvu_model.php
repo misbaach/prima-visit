@@ -8,6 +8,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * tidak ditimpa); tanpa nomor HP → customer_id NULL ("Belum terhubung").
  * Cakupan ($scope dari controller): NULL = sesuai wilayah akun (MY_Model::$wilayah — TL kotanya, MR/Admin semua);
  * array('ba' => user_id) = BA: toko penugasannya + yang ia simpan sendiri.
+ * Tahap 2B (migrasi 104): status 'menunggu' = tablet tidak bisa mengambil laporan → tautan saja disimpan (create_pending);
+ * "Ambil ulang" melengkapi baris yang sama (complete) dengan toko & BA asalnya.
  * Kolom tautan berisi laporan asli yang bisa dibuka siapa pun pemegangnya — jangan ditulis ke log, ekspor, atau pesan.
  *
  * @property Customer_model     $customer_model
@@ -18,7 +20,9 @@ class Markvu_model extends MY_Model {
 
 	const PER_PAGE = 20;
 	const VIA      = 'Analisis Kulit';
-	const STATUSES = array('terhubung' => 'Terhubung', 'belum' => 'Belum terhubung');
+	const STATUSES = array('terhubung' => 'Terhubung', 'belum' => 'Belum terhubung', 'menunggu' => 'Menunggu data');
+	const PENDING  = 'menunggu';
+	const DONE     = 'lengkap';
 
 	/**
 	 * @param array $entry link (Markvu_report::parse_link), report (Markvu_report::normalize), store (id, kota_id), user_id,
@@ -35,18 +39,61 @@ class Markvu_model extends MY_Model {
 	protected function _insert(array $entry)
 	{
 		$this->_reject_duplicate($entry['link']['cfxh'], $entry['lihat_url']);
-		$customer_id = $entry['customer'] ? $this->_customer($entry) : NULL;
-		$r = $entry['report'];
+		$this->db->insert('markvu_checks', $this->_link_fields($entry) + $this->_report_fields($entry));
+		$id = (int) $this->db->insert_id();
+		$this->markvu_photo_model->queue($id, $entry['report']['foto']);   // diunduh server setelah tersimpan (Tahap 2A)
+		return $id;
+	}
+
+	/** Kolom tautan, toko, pembuat & persetujuan — sama untuk hasil lengkap & "Menunggu data" */
+	protected function _link_fields(array $entry)
+	{
 		$link = $entry['link'];
-		$this->db->insert('markvu_checks', array('cfxh' => $link['cfxh'], 'jgbm' => $link['jgbm'], 'tautan' => $link['tautan'],
-			'customer_id' => $customer_id, 'store_id' => (int) $entry['store']['id'], 'kota_id' => (int) $entry['store']['kota_id'],
+		return array('cfxh' => $link['cfxh'], 'jgbm' => $link['jgbm'], 'tautan' => $link['tautan'],
+			'store_id' => (int) $entry['store']['id'], 'kota_id' => (int) $entry['store']['kota_id'], 'nama' => nama_besar($entry['nama']),
+			'dibuat_oleh' => (int) $entry['user_id'], 'persetujuan_pada' => date('Y-m-d H:i:s'), 'dibuat_pada' => date('Y-m-d H:i:s'));
+	}
+
+	/** Kolom isi laporan + customer (lewat nomor HP) — dipakai saat simpan & saat melengkapi "Menunggu data" */
+	protected function _report_fields(array $entry)
+	{
+		$r = $entry['report'];
+		return array('customer_id' => $entry['customer'] ? $this->_customer($entry) : NULL, 'status' => self::DONE,
 			'tanggal_pemeriksaan' => $r['tanggal'], 'nomor_cek' => $r['nomor_cek'], 'skor' => $r['skor'], 'usia_kulit' => $r['usia_kulit'],
 			'masalah_utama' => $r['masalah_utama'] !== '' ? $r['masalah_utama'] : NULL, 'nama' => nama_besar($entry['nama']),
-			'data' => json_encode($r, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'dibuat_oleh' => (int) $entry['user_id'],
-			'persetujuan_pada' => date('Y-m-d H:i:s'), 'dibuat_pada' => date('Y-m-d H:i:s')));
-		$id = (int) $this->db->insert_id();
-		$this->markvu_photo_model->queue($id, $r['foto']);   // diunduh server setelah tersimpan (Tahap 2A)
-		return $id;
+			'data' => json_encode($r, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+	}
+
+	/**
+	 * Tautan saja (Tahap 2B): laporan belum bisa diambil tablet. @param array $entry link, store, user_id, nama, lihat_url
+	 * @return int id
+	 */
+	public function create_pending(array $entry)
+	{
+		$this->_reject_duplicate($entry['link']['cfxh'], $entry['lihat_url']);
+		$this->db->insert('markvu_checks', $this->_link_fields($entry) + array('status' => self::PENDING));
+		return (int) $this->db->insert_id();
+	}
+
+	/**
+	 * Lengkapi hasil "Menunggu data" (Ambil ulang) — toko, kota & BA tetap dari saat tautan disimpan.
+	 * @param array $entry seperti create (store & user_id diabaikan) @return int id
+	 */
+	public function complete($id, array $entry)
+	{
+		$this->load->model(array('customer_model', 'markvu_photo_model'));
+		$failed = 'Hasil analisis gagal disimpan. Silakan coba lagi.';
+		return $this->_transaction(function () use ($id, $entry) { return $this->_complete($id, $entry); }, $failed);
+	}
+
+	protected function _complete($id, array $entry)
+	{
+		$row = $this->db->query('SELECT * FROM markvu_checks WHERE id = ? FOR UPDATE', array((int) $id))->row_array();
+		if ( ! $row || $row['status'] !== self::PENDING) throw new Domain_exception('QR ini sudah pernah disimpan.', array(), array(), 409);
+		$entry = array('store' => array('id' => $row['store_id'], 'kota_id' => $row['kota_id']), 'user_id' => $row['dibuat_oleh']) + $entry;
+		$this->db->where('id', (int) $id)->update('markvu_checks', $this->_report_fields($entry));
+		$this->markvu_photo_model->queue($id, $entry['report']['foto']);
+		return (int) $id;
 	}
 
 	/** Customer lama (identitas tidak ditimpa) atau baru (bergabung lewat Analisis Kulit di toko ini) */
@@ -65,11 +112,11 @@ class Markvu_model extends MY_Model {
 		if ($found) throw new Domain_exception('QR ini sudah pernah disimpan.', array(), array('url' => $lihat_url.$found), 409);
 	}
 
-	/** @return int|NULL id hasil yang sudah menyimpan QR ini (untuk peringatan di pratinjau) */
-	public function id_of($cfxh)
+	/** @return array|NULL id & status baris yang sudah menyimpan QR ini (pratinjau: peringatan "sudah disimpan" / Ambil ulang) */
+	public function saved($cfxh)
 	{
-		$id = $this->db->select('id')->get_where('markvu_checks', array('cfxh' => (string) $cfxh))->row('id');
-		return $id ? (int) $id : NULL;
+		$row = $this->db->select('id, status')->get_where('markvu_checks', array('cfxh' => (string) $cfxh))->row_array();
+		return $row ? array('id' => (int) $row['id'], 'status' => $row['status']) : NULL;
 	}
 
 	/* ---------- daftar ---------- */
@@ -77,9 +124,11 @@ class Markvu_model extends MY_Model {
 	/** @param array $f q (nama / kode / nomor HP), status ('' | terhubung | belum) */
 	public function search(array $f, $scope, $offset = 0)
 	{
-		$this->_list_query($f, $scope)->select('m.id, m.customer_id, m.tanggal_pemeriksaan, m.skor, m.usia_kulit, m.masalah_utama, m.nama, '
-			.'c.nama_customer, c.kode, s.nama_toko, ci.nama_kota, u.nama_lengkap AS pembuat');
-		return $this->db->order_by('m.tanggal_pemeriksaan DESC, m.id DESC')->limit(self::PER_PAGE, (int) $offset)->get()->result_array();
+		$this->_list_query($f, $scope)->select('m.id, m.customer_id, m.status, m.tanggal_pemeriksaan, m.dibuat_pada, m.skor, m.usia_kulit, '
+			.'m.masalah_utama, m.nama, c.nama_customer, c.kode, s.nama_toko, ci.nama_kota, u.nama_lengkap AS pembuat');
+		// "Menunggu data" belum bertanggal cek → diurutkan menurut tanggal disimpan
+		$this->db->order_by('COALESCE(m.tanggal_pemeriksaan, DATE(m.dibuat_pada)) DESC, m.id DESC', '', FALSE);
+		return $this->db->limit(self::PER_PAGE, (int) $offset)->get()->result_array();
 	}
 
 	public function count(array $f, $scope)
@@ -91,7 +140,9 @@ class Markvu_model extends MY_Model {
 	{
 		$this->_base()->where_kota('m.kota_id');
 		$this->_where_ba($scope);
-		if ($f['status'] !== '') $this->db->where('m.customer_id '.($f['status'] === 'belum' ? 'IS NULL' : 'IS NOT NULL'), NULL, FALSE);
+		if ($f['status'] === 'menunggu') $this->db->where('m.status', self::PENDING);
+		elseif ($f['status'] === 'belum') $this->db->where('m.customer_id IS NULL', NULL, FALSE)->where('m.status', self::DONE);
+		elseif ($f['status'] === 'terhubung') $this->db->where('m.customer_id IS NOT NULL', NULL, FALSE);
 		if ($f['q'] === '') return $this->db;
 		$hp = normalize_hp($f['q']);
 		return $this->db->group_start()->like('m.nama', $f['q'])->or_like('c.nama_customer', $f['q'])->or_like('c.kode', $f['q'])
@@ -124,7 +175,7 @@ class Markvu_model extends MY_Model {
 				.'u.nama_lengkap AS pembuat')
 			->where('m.id', (int) $id)->get()->row_array();
 		if ( ! $row) return NULL;
-		$row['data'] = json_decode($row['data'], TRUE) ?: array();
+		$row['data'] = json_decode((string) $row['data'], TRUE) ?: array();   // "Menunggu data": NULL
 		return $row;
 	}
 
@@ -162,6 +213,8 @@ class Markvu_model extends MY_Model {
 		$row = $this->db->query('SELECT * FROM markvu_checks WHERE id = ? FOR UPDATE', array((int) $id))->row_array();
 		if ( ! $row) throw new Domain_exception('Hasil tidak ditemukan — mungkin sudah dihapus.', array(), array(), 404);
 		if ($row['customer_id']) throw new Domain_exception('Hasil ini sudah terhubung ke customer.', array(), array(), 409);
+		$wait = 'Ambil ulang laporannya dulu, baru hubungkan ke customer.';
+		if ($row['status'] === self::PENDING) throw new Domain_exception($wait, array(), array(), 409);
 		$customer_id = $this->_customer(array('customer' => $customer, 'report' => array('tanggal' => $row['tanggal_pemeriksaan']),
 			'store' => array('id' => $row['store_id'], 'kota_id' => $row['kota_id']), 'user_id' => $row['dibuat_oleh']));
 		$this->db->where('id', (int) $id)->update('markvu_checks', array('customer_id' => $customer_id,

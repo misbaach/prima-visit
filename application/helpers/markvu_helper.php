@@ -35,9 +35,13 @@ if ( ! function_exists('markvu_level_badge')){
 }
 
 if ( ! function_exists('markvu_status_badge')){
-	/** Terhubung ke Data Customer atau belum */
-	function markvu_status_badge($customer_id)
+	/** Terhubung ke Data Customer (tanpa lencana), Belum terhubung, atau Menunggu data (Tahap 2B — laporan belum terambil) */
+	function markvu_status_badge($customer_id, $pending = FALSE)
 	{
+		if ($pending){
+			return '<span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium '
+				.'text-sky-900 ring-1 ring-inset ring-sky-200" data-markvu-pending-badge>Menunggu data</span>';
+		}
 		return $customer_id
 			? ''
 			: '<span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium '

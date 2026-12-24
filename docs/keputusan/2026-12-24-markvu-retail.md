@@ -70,7 +70,9 @@ Rincian aturan:
   tampil hanya lewat aplikasi.
 - **Vendor tidak bisa dihubungi tablet** (mis. jaringan toko memblokir port 8871): tautan tetap bisa disimpan berstatus
   *Menunggu data*; siapa pun yang boleh memindai menekan *Ambil ulang* dari perangkatnya (mis. memakai data seluler).
-  Pengambilan ulang otomatis oleh server tidak mungkin selama port 8871 ditutup hosting.
+  Pengambilan ulang otomatis oleh server tidak mungkin selama port 8871 ditutup hosting. Saat menyimpan tautan, BA mengisi nama
+  customer & mencentang persetujuan (seperti simpan biasa); hasilnya tetap tercatat untuk toko & BA yang menyimpan tautan walau
+  diambil ulang orang lain (Tahap 2B).
 - **Arsip LineVu lapangan** (data lama sebelum 18 Nov 2026) tetap bisa dibuka Admin dari halaman modul.
 - Analisis Kulit tidak menambah angka kunjungan/belanja customer.
 
@@ -102,7 +104,7 @@ Rincian aturan:
 |---|---|---|
 | 0 | Perintah cek koneksi `php index.php cron markvu_cek` (hanya mencoba terhubung ke situs Mark-Vu & server foto, tanpa membuka laporan siapa pun), dijalankan sekali lewat Cron cPanel ([OPERASIONAL.md §5](../OPERASIONAL.md)); laptop 24 Des 2026: ketiganya terhubung; **server 24 Des 2026: 8861 & 8871 ditolak, foto terhubung** | — |
 | 1 | Modul *Analisis Kulit*: Scan QR / unggah foto QR / tempel tautan, pratinjau, simpan data & tautan, customer otomatis, *Belum terhubung* + hubungkan, tab profil untuk semua peran — dikerjakan dua PR: **1A** (modul, pindai, pratinjau, simpan, daftar, hapus — #154) dan **1B** (tab profil semua peran + *Hubungkan ke customer*) | Laporan diambil tablet BA (hasil Tahap 0) |
-| 2 | Dua PR: **2A** foto diunduh server ke folder privat seperti LineVu (saat halaman hasil dibuka + coba ulang lewat cron harian, maks. 5×; migrasi 103) · **2B** *Menunggu data* + *Ambil ulang*. Arsip LineVu di halaman modul sudah ada sejak 1A | Tahap 1 selesai |
+| 2 | Dua PR: **2A** foto diunduh server ke folder privat seperti LineVu (saat halaman hasil dibuka + coba ulang lewat cron harian, maks. 5×; migrasi 103) · **2B** *Menunggu data* + *Ambil ulang* (migrasi 104). Arsip LineVu di halaman modul sudah ada sejak 1A | Tahap 1 selesai |
 
 Pertanyaan ke vendor (Umersoft), boleh berjalan bersamaan: apakah ada API resmi untuk mitra, apakah pengambilan laporan seperti ini
 diizinkan, dan berapa lama laporan & foto disimpan di server mereka.

@@ -2,9 +2,11 @@
 /**
  * Pindai QR Mark-Vu → pratinjau → simpan (migrasi 102). Laporan diambil TABLET dari API Mark-Vu (assets/js/markvu.js), lalu dibaca
  * & diperiksa server (Markvu::pratinjau). Variabel: $stores (id => toko aktif yang boleh dipilih), $store (toko hari ini BA; NULL
- * selain BA), $gender, $vendor (URL assets/vendor/)
+ * selain BA), $gender, $vendor (URL assets/vendor/), $ulang (hasil Menunggu data yang diambil ulang — Tahap 2B; NULL = pindai baru).
+ * Laporan gagal diambil (bukan saat Ambil ulang) → form "Simpan tautan dulu" (data-markvu-pending-form, status Menunggu data).
  */
-$is_ba = $user['role'] === Role::BA;
+$is_ba    = $user['role'] === Role::BA;
+$no_store = $is_ba && ! $store && ! $ulang;
 $step  = function ($n, $title) {
 	return '<h2 class="flex items-center gap-2 text-base font-semibold text-ink-900"><span class="grid h-6 w-6 place-items-center rounded-full bg-accent'
 		.' text-xs text-white">'.$n.'</span> '.$title.'</h2>';
@@ -15,7 +17,13 @@ $choice = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md border bor
 
 <?= page_header('Pindai QR Mark-Vu', 'Setelah cek kulit selesai, pindai QR yang muncul di layar alat. Hasilnya diperiksa dulu sebelum disimpan.') ?>
 
-<?php if ($is_ba && $store): ?>
+<?php if ($ulang): ?>
+	<section class="mb-6 flex flex-col gap-3 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900 sm:flex-row sm:items-center sm:justify-between" data-markvu-ulang>
+		<p><b class="font-semibold">Ambil ulang: <?= html_escape($ulang['nama']) ?></b> · <?= html_escape($ulang['nama_toko'].' · '.$ulang['nama_kota']) ?>
+			· tautan disimpan <?= tanggal_indo($ulang['dibuat_pada'], 'short') ?>. Laporan dibaca otomatis; hasilnya tetap tercatat untuk toko &amp; BA ini.</p>
+		<button type="button" class="<?= UI_BTN ?> shrink-0" data-markvu-ulang-retry><?= icon('refresh', 'h-4 w-4') ?> Coba lagi</button>
+	</section>
+<?php elseif ($is_ba && $store): ?>
 	<?php $this->load->view('partials/store_picker', array('url' => 'analisis-kulit/pindai', 'note' => 'Hasil cek kulit dicatat untuk toko ini')); ?>
 <?php elseif ($is_ba): ?>
 	<div class="mb-6 flex items-start gap-2 rounded-lg border border-brand-peach-300 bg-brand-peach-50 p-4 text-sm text-brand-peach-900" role="alert" data-markvu-no-store>
@@ -55,7 +63,47 @@ $choice = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md border bor
 	<p class="mt-2 hidden items-start gap-2 rounded-lg border border-brand-peach-300 bg-brand-peach-50 p-3 text-sm text-brand-peach-900 [&:not(.hidden)]:flex" role="alert" data-markvu-sudah>
 		<?= icon('warning', 'mt-0.5 h-4 w-4 shrink-0') ?><span>QR ini <b class="font-semibold">sudah pernah disimpan</b>. <a href="#" class="font-semibold underline underline-offset-2" data-markvu-sudah-link>Buka hasilnya</a></span>
 	</p>
+	<p class="mt-2 hidden items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 [&:not(.hidden)]:flex" role="alert" data-markvu-menunggu>
+		<?= icon('warning', 'mt-0.5 h-4 w-4 shrink-0') ?><span>QR ini sudah tersimpan sebagai <b class="font-semibold">Menunggu data</b>. <a href="#" class="font-semibold underline underline-offset-2" data-markvu-menunggu-link>Lengkapi lewat Ambil ulang</a></span>
+	</p>
 </section>
+
+<?php if ( ! $ulang): ?>
+<form action="<?= site_url('analisis-kulit/simpan_tautan') ?>" class="<?= UI_CARD ?> mt-6 space-y-4 p-5" data-ajax-form data-reset="false" data-markvu-pending-form hidden>
+	<input type="hidden" name="tautan" data-markvu-pending-tautan>
+	<div>
+		<h2 class="text-base font-semibold text-ink-900">Simpan tautannya dulu?</h2>
+		<p class="mt-1 text-sm text-ink-600">Bila internet tetap tidak bisa membuka Mark-Vu, simpan tautan ini sebagai <b class="font-semibold">Menunggu data</b>.
+			Hasil, foto &amp; data customer dilengkapi nanti lewat <b class="font-semibold">Ambil ulang</b> — customer tidak perlu dicek ulang.</p>
+	</div>
+	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+		<?php if ($is_ba): ?>
+			<input type="hidden" name="store_id" value="<?= $store ? (int) $store['id'] : '' ?>">
+		<?php else: ?>
+			<div data-field>
+				<label for="pending_store_id" class="<?= UI_LABEL ?>">Toko tempat cek <span class="text-red-600">*</span></label>
+				<select id="pending_store_id" name="store_id" required class="<?= UI_INPUT ?>" data-combobox data-placeholder="Cari nama toko atau kota…">
+					<option value="">Pilih toko</option>
+					<?php foreach ($stores as $s): ?><option value="<?= (int) $s['id'] ?>"><?= html_escape($s['nama_toko'].' · '.$s['nama_kota']) ?></option><?php endforeach; ?>
+				</select>
+			</div>
+		<?php endif; ?>
+		<div data-field>
+			<label for="pending_nama" class="<?= UI_LABEL ?>">Nama customer <span class="text-red-600">*</span></label>
+			<input id="pending_nama" name="nama" type="text" required maxlength="150" class="<?= UI_INPUT ?> uppercase" autocapitalize="characters">
+		</div>
+	</div>
+	<div data-field>
+		<label class="flex cursor-pointer items-start gap-3 rounded-lg border border-line-300 p-3 text-sm text-ink-800 has-[:checked]:border-accent has-[:checked]:bg-brand-pink-50">
+			<input type="checkbox" name="persetujuan" value="1" required class="mt-0.5 h-5 w-5 shrink-0">
+			<span>Customer sudah diberi tahu dan <b class="font-semibold">setuju</b> hasil cek kulit serta foto wajahnya disimpan oleh Primaderma untuk keperluan konsultasi &amp; rekomendasi produk.</span>
+		</label>
+	</div>
+	<div class="flex flex-col gap-2 sm:flex-row sm:justify-end">
+		<button type="submit" class="<?= UI_BTN_PRIMARY ?>" <?= $no_store ? 'disabled' : '' ?>><?= icon('link', 'h-4 w-4') ?> Simpan tautan (Menunggu data)</button>
+	</div>
+</form>
+<?php endif; ?>
 
 <section class="mt-6" hidden data-markvu-preview>
 	<h2 class="mb-3 flex items-center gap-2 text-base font-semibold text-ink-900"><span class="grid h-6 w-6 place-items-center rounded-full bg-accent text-xs text-white">2</span> Hasil cek kulit</h2>
@@ -66,11 +114,14 @@ $choice = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md border bor
 	<input type="hidden" name="tautan" data-markvu-field="tautan">
 	<input type="hidden" name="laporan" data-markvu-field="laporan">
 	<input type="hidden" name="pengukuran" data-markvu-field="pengukuran">
+	<?php if ($ulang): ?><input type="hidden" name="ulang" value="<?= (int) $ulang['id'] ?>"><?php endif; ?>
 
 	<section class="<?= UI_CARD ?> p-5">
 		<?= $step(3, 'Data customer') ?>
 		<div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-			<?php if ($is_ba): ?>
+			<?php if ($ulang): ?>
+				<p class="text-sm text-ink-700 sm:col-span-2">Toko tempat cek: <b class="font-semibold"><?= html_escape($ulang['nama_toko'].' · '.$ulang['nama_kota']) ?></b></p>
+			<?php elseif ($is_ba): ?>
 				<input type="hidden" name="store_id" value="<?= $store ? (int) $store['id'] : '' ?>">
 			<?php else: ?>
 				<div class="sm:col-span-2" data-field>
@@ -119,12 +170,12 @@ $choice = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md border bor
 		</div>
 		<div class="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-end">
 			<a href="<?= site_url('analisis-kulit') ?>" class="<?= UI_BTN ?>">Batal</a>
-			<button type="submit" class="<?= UI_BTN_PRIMARY ?>" <?= $is_ba && ! $store ? 'disabled data-no-store' : '' ?>><?= icon('check', 'h-4 w-4') ?> Simpan hasil cek kulit</button>
+			<button type="submit" class="<?= UI_BTN_PRIMARY ?>" <?= $no_store ? 'disabled data-no-store' : '' ?>><?= icon('check', 'h-4 w-4') ?> Simpan hasil cek kulit</button>
 		</div>
 	</section>
 </form>
 
-<?= page_data('markvu-config', array('pratinjau' => 'analisis-kulit/pratinjau',
-	'api' => Markvu_report::API, 'host' => Markvu_report::HOST, 'port' => Markvu_report::LINK_PORT)) ?>
+<?= page_data('markvu-config', array('pratinjau' => 'analisis-kulit/pratinjau', 'api' => Markvu_report::API,
+	'host' => Markvu_report::HOST, 'port' => Markvu_report::LINK_PORT, 'ulang' => $ulang ? array('id' => (int) $ulang['id'], 'tautan' => $ulang['tautan']) : NULL)) ?>
 <script src="<?= $vendor ?>jsqr/jsQR.js"></script>
 <?= page_script('markvu') ?>

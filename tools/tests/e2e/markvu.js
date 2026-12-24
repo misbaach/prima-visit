@@ -3,6 +3,7 @@
 // Belum terhubung), QR ganda ditolak, cakupan BA/TL/MR/Admin, PDC tanpa menu, header keamanan khusus halaman pindai.
 // 1B: hasil terhubung terbuka bagi semua peran lewat tab Analisis kulit profil; Hubungkan ke customer untuk hasil tanpa nomor.
 // 2A (migrasi 103): foto diunduh SERVER dari gambar tiruan (PF_MARKVU_FOTO_BASE → fixtures/markvu/foto), cron harian mencoba ulang.
+// 2B (migrasi 104): laporan gagal diambil tablet → simpan tautan (Menunggu data) → Ambil ulang melengkapi baris yang sama.
 // API Mark-Vu DICEGAT (page.route) dan dijawab laporan fiktif tools/tests/fixtures/markvu/ — tidak ada panggilan ke vendor.
 const env = require('../lib/env');
 const fs = require('fs');
@@ -19,7 +20,8 @@ const cf = n => '11111111-2222-4333-8444-' + String(n).padStart(12, '0');
 const QR = c => `https://aisiausa.umersoft.com:8861/index.html?activeKey=2&jgbm=${J}&cfxh=${c}&xtyy=Indonesia`;
 const PHONE = {};   // cfxh → nomor HP di profil alat (bawaan fixture 081200000001)
 const NAME = {};
-const BROKEN = {};   // cfxh → foto dimensi diarahkan ke berkas yang tidak ada (uji foto gagal diunduh)
+const BROKEN = {};
+const DOWN = {};   // cfxh → API Mark-Vu menjawab 500 (laporan tidak bisa diambil tablet)   // cfxh → foto dimensi diarahkan ke berkas yang tidak ada (uji foto gagal diunduh)
 /** Jawaban API tiruan untuk kode pemeriksaan c */
 const reply = (kind, c) => {
   const d = JSON.parse(FIX[kind].split(C0).join(c));
@@ -39,6 +41,7 @@ let vendorCalls = 0;
       vendorCalls++;
       const u = new URL(route.request().url());
       const kind = /GetReportResultItemNewVersion/.test(u.pathname) ? 'laporan' : 'pengukuran';
+      if (DOWN[u.searchParams.get('cfxh')]) return route.fulfill({ status: 500, headers: { 'Access-Control-Allow-Origin': '*' }, body: '' });
       route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: reply(kind, u.searchParams.get('cfxh')) });
     });
     const p = await ctx.newPage();
@@ -264,18 +267,73 @@ let vendorCalls = 0;
   ok(await ayu.locator('[data-markvu-profile-row]').count() === 2 && await ayu.locator('[data-markvu-chart] svg').count() === 1,
     'Profil: 2 hasil Mark-Vu → grafik skor total');
 
+  // ---------------------------------------------------------------- 2B: laporan gagal diambil → Menunggu data → Ambil ulang
+  ok(sql("SELECT CONCAT(COLUMN_DEFAULT, '|', IS_NULLABLE) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'markvu_checks' AND COLUMN_NAME = 'status'")
+    .replace(/'/g, '') === 'lengkap|NO' && sql(`SELECT COUNT(*) FROM markvu_checks WHERE status <> 'lengkap'`) === '0', 'Migrasi 104: kolom status (bawaan lengkap)');
+  DOWN[cf(10)] = true;
+  PHONE[cf(10)] = '081277700010';
+  await scan(ayu, QR(cf(10)));
+  ok(/tidak bisa diambil/.test(await text(ayu, '[data-markvu-status]')) && await ayu.isVisible('[data-markvu-pending-form]')
+    && await ayu.isHidden('[data-markvu-form]'), 'Laporan gagal diambil: tawaran "Simpan tautannya dulu?"');
+  await ayu.fill('#pending_nama', 'uji menunggu');
+  await ayu.check('[data-markvu-pending-form] input[name=persetujuan]');
+  await Promise.all([ayu.waitForURL(/analisis-kulit\/lihat\/\d+$/), ayu.click('[data-markvu-pending-form] button[type=submit]')]);
+  const idW = +ayu.url().split('/').pop();
+  ok(sql(`SELECT CONCAT_WS('|', status, IFNULL(customer_id, 'NULL'), IFNULL(tanggal_pemeriksaan, 'NULL'), IFNULL(skor, 'NULL'), store_id, dibuat_oleh, nama)
+    FROM markvu_checks WHERE id = ${idW}`) === ['menunggu', 'NULL', 'NULL', 'NULL', STORE, 10, 'UJI MENUNGGU'].join('|'),
+    'Tersimpan Menunggu data: tautan, toko, BA & nama saja (tanpa tanggal, skor, customer)');
+  ok(await ayu.isVisible('[data-markvu-pending]') && await ayu.locator('[data-markvu-retry]').count() === 1 && await ayu.locator('[data-markvu-original]').count() === 1
+    && await ayu.locator('[data-markvu-skor], [data-markvu-photos], [data-markvu-link-open]').count() === 0,
+    'Halaman hasil Menunggu data: kartu + tombol Ambil ulang & laporan asli; tanpa hasil, foto, Hubungkan');
+  r = await link(ayu, idW, { no_hp: '081277700011' });
+  ok(!r.ok && /Ambil ulang/.test(r.message) && sql(`SELECT IFNULL(customer_id, 'NULL') FROM markvu_checks WHERE id = ${idW}`) === 'NULL',
+    'Hasil Menunggu data tidak bisa dihubungkan lewat API');
+  await ayu.goto(B + '/analisis-kulit?status=menunggu');
+  ok((await ayu.$$eval('[data-markvu-row]', r => r.map(x => x.dataset.markvuRow))).join() === String(idW)
+    && await ayu.locator(`[data-markvu-row="${idW}"] [data-markvu-pending-badge]`).count() === 1, 'Filter Menunggu data + lencana');
+  await ayu.goto(B + '/analisis-kulit?status=belum');
+  ok(await ayu.locator(`[data-markvu-row="${idW}"]`).count() === 0, 'Filter Belum terhubung tidak memuat hasil Menunggu data');
+  DOWN[cf(10)] = false;
+  await scan(ayu, QR(cf(10)));
+  ok(await ayu.isVisible('[data-markvu-menunggu]') && (await ayu.getAttribute('[data-markvu-menunggu-link]', 'href')).endsWith('/analisis-kulit/pindai?ulang=' + idW)
+    && await ayu.isDisabled('[data-markvu-form] button[type=submit]'), 'QR Menunggu data dipindai lagi: arahan ke Ambil ulang, simpan biasa mati');
+  r = await env.api(ayu, 'analisis-kulit/simpan', body(cf(10)));
+  ok(!r.ok && /sudah pernah disimpan/.test(r.message) && sql(`SELECT COUNT(*) FROM markvu_checks WHERE cfxh = '${cf(10)}'`) === '1', 'Simpan baru QR Menunggu data lewat API → ditolak');
+  ok(await status(maya, 'analisis-kulit/pindai?ulang=' + idW) === 404 && await status(sinta, 'analisis-kulit/pindai?ulang=' + idW) === 403
+    && await status(ayu, 'analisis-kulit/pindai?ulang=' + id1) === 404, 'Ambil ulang: BA toko lain 404, MR 403, hasil lengkap 404');
+  await bayu.goto(B + '/analisis-kulit/lihat/' + idW);
+  await Promise.all([bayu.waitForURL(/pindai\?ulang=\d+$/), bayu.click('[data-markvu-retry]')]);
+  await bayu.waitForFunction(() => !document.querySelector('[data-markvu-preview]').hidden);
+  ok(await bayu.isVisible('[data-markvu-ulang]') && await bayu.inputValue('[data-markvu-phone]') === '081277700010' && await bayu.locator('#store_id').count() === 0
+    && await bayu.isHidden('[data-markvu-menunggu]') && await bayu.isEnabled('[data-markvu-form] button[type=submit]'),
+    'TL Ambil ulang: laporan dibaca otomatis, toko tetap (tanpa pilihan toko), simpan aktif');
+  ok(await save(bayu) === idW, 'Simpan Ambil ulang → kembali ke hasil yang sama');
+  const cW = sql(`SELECT id, bergabung_store_id FROM customers WHERE no_hp = '081277700010'`).split('\t');
+  ok(sql(`SELECT CONCAT_WS('|', status, customer_id, skor, tanggal_pemeriksaan, store_id, dibuat_oleh) FROM markvu_checks WHERE id = ${idW}`)
+    === ['lengkap', cW[0], 74, '2026-12-20', STORE, 10].join('|') && cW[1] === STORE, 'Hasil lengkap: customer baru di toko asal, BA asal tetap tercatat');
+  await bayu.waitForSelector('[data-markvu-photos]:not([data-markvu-photo-pending])');
+  ok(await bayu.locator('[data-markvu-photo] img').count() === 5 && await bayu.locator('[data-markvu-pending]').count() === 0, 'Foto Ambil ulang diunduh server; kartu Menunggu data hilang');
+  await ayu.goto(B + '/analisis-kulit');   // halaman sebelumnya 404 (tanpa window.api)
+  r = await env.api(ayu, 'analisis-kulit/simpan_tautan', { tautan: QR(cf(11)), store_id: STORE, nama: 'uji hp menunggu', persetujuan: '1' });
+  const idW2 = r.ok ? r.redirect.split('/').pop() : 0;
+  r = await env.api(ayu, 'analisis-kulit/simpan', Object.assign(body(cf(12)), { ulang: idW2 }));
+  ok(idW2 && !r.ok && /bukan milik/.test(r.message) && sql(`SELECT status FROM markvu_checks WHERE id = ${idW2}`) === 'menunggu'
+    && sql(`SELECT COUNT(*) FROM markvu_checks WHERE cfxh = '${cf(12)}'`) === '0', 'Ambil ulang dengan QR lain → ditolak');
+  r = await env.api(ayu, 'analisis-kulit/simpan_tautan', { tautan: QR(cf(13)), store_id: STORE, nama: 'UJI' });
+  ok(!r.ok && r.errors && r.errors.persetujuan, 'Simpan tautan tanpa persetujuan → ditolak');
+
   // ---------------------------------------------------------------- HP: aksesibilitas & tanpa geser horizontal
   const phone = await login('ayu.ba@primaderma.id', { width: 390, height: 844 });
   PHONE[cf(8)] = '081277700008';
   r = await env.api(phone, 'analisis-kulit/simpan', Object.assign(body(cf(9)), { no_hp: '', nama: 'UJI HP' }));
   const id9 = r.ok ? r.redirect.split('/').pop() : 0;
   await scan(phone, QR(cf(8)));
-  for (const path of ['pindai', 'lihat/' + id1, 'lihat/' + id9, '']) {
+  for (const path of ['pindai', 'lihat/' + id1, 'lihat/' + id9, 'lihat/' + idW2, '']) {
     if (path !== 'pindai') await phone.goto(B + '/analisis-kulit/' + path);
     await phone.evaluate(AXE);
     const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(x => x.id + ' ' + x.nodes[0].target.join(' ')));
     ok(v.length === 0 && await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
-      'HP ' + (path || 'daftar') + (path === 'lihat/' + id9 ? ' (form Hubungkan)' : '') + ': axe + tanpa geser horizontal — ' + (v.join(', ') || '0 pelanggaran'));
+      'HP ' + (path || 'daftar') + (path === 'lihat/' + id9 ? ' (form Hubungkan)' : path === 'lihat/' + idW2 ? ' (Menunggu data)' : '') + ': axe + tanpa geser horizontal — ' + (v.join(', ') || '0 pelanggaran'));
   }
 
   ok(errors.length === 0, 'Tanpa error JavaScript' + (errors.length ? ' — ' + errors.join(' | ') : ''));

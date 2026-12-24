@@ -14,6 +14,8 @@ require_once APPPATH.'hooks/Security_headers.php';
  * Tahap 1B: hasil yang sudah terhubung ke customer terbuka bagi semua pemegang customer.view (Retail & PDC, lewat tab profil);
  * hasil Belum terhubung bisa dihubungkan (markvu.scan, dalam cakupannya).
  * Tahap 2A: foto laporan diunduh SERVER (Markvu_photo_model) saat halaman hasil dibuka (POST unduh_foto) & lewat cron harian.
+ * Tahap 2B (migrasi 104): laporan tidak bisa diambil tablet → simpan tautan saja (simpan_tautan, status Menunggu data);
+ * "Ambil ulang" (pindai?ulang=<id>) membaca laporannya lagi & melengkapi baris yang sama (toko & BA asal tetap).
  *
  * @property Markvu_model   $markvu_model
  * @property Markvu_photo_model $markvu_photo_model
@@ -48,14 +50,16 @@ class Markvu extends MY_Controller {
 		$this->render('markvu/index', compact('rows', 'f', 'total') + $page + $flags, self::PAGE);
 	}
 
-	/** Halaman Pindai QR: kamera & koneksi ke API Mark-Vu hanya diizinkan di sini */
+	/** Halaman Pindai QR: kamera & koneksi ke API Mark-Vu hanya diizinkan di sini. ?ulang=<id> = Ambil ulang hasil Menunggu data */
 	public function pindai()
 	{
 		$this->require_perm('markvu.scan');
+		$ulang = $this->input->get('ulang') !== NULL ? $this->_pending($this->input->get('ulang')) : NULL;
+		if ($this->input->get('ulang') !== NULL && ! $ulang) return $this->_not_found();
 		$this->_allow_scanner();
 		$data = array('stores' => $this->_stores(), 'store' => $this->_default_store(), 'gender' => Customer_model::GENDERS,
-			'vendor' => base_url('assets/vendor/'));
-		$crumbs = array('breadcrumbs' => array('Analisis Kulit' => self::BASE, 'Pindai QR' => NULL));
+			'vendor' => base_url('assets/vendor/'), 'ulang' => $ulang);
+		$crumbs = array('breadcrumbs' => array('Analisis Kulit' => self::BASE, $ulang ? 'Ambil ulang' : 'Pindai QR' => NULL));
 		$this->render('markvu/pindai', $data, array('title' => 'Pindai QR Mark-Vu') + $crumbs + self::PAGE);
 	}
 
@@ -67,10 +71,19 @@ class Markvu extends MY_Controller {
 		list($link, $report) = $this->_report();
 		$hp   = normalize_hp($report['profil']['no_hp']);
 		$c    = strlen($hp) >= 10 ? $this->customer_model->basic($hp) : NULL;
-		$done = $this->markvu_model->id_of($link['cfxh']);
 		$html = $this->load->view('markvu/_hasil', array('d' => $report), TRUE);
 		$this->json_ok('Laporan terbaca.', array('profil' => array('no_hp' => $hp) + $report['profil'], 'customer' => $c,
-			'sudah' => $done ? site_url(self::BASE.'/lihat/'.$done) : NULL, 'html' => $html));
+			'html' => $html) + $this->_saved($link['cfxh']));
+	}
+
+	/** QR yang sudah tersimpan: lengkap → sudah (tautan hasil); Menunggu data (selain yang sedang diambil ulang) → menunggu */
+	protected function _saved($cfxh)
+	{
+		$saved = $this->markvu_model->saved($cfxh);
+		$pending = $saved && $saved['status'] === Markvu_model::PENDING;
+		if ($pending && $saved['id'] === (int) $this->input->post('ulang')) $saved = NULL;
+		return array('sudah' => $saved && ! $pending ? site_url(self::BASE.'/lihat/'.$saved['id']) : NULL,
+			'menunggu' => $saved && $pending ? site_url(self::BASE.'/pindai?ulang='.$saved['id']) : NULL);
 	}
 
 	/** Nomor HP diketik ulang di form pratinjau → customer lama (atau NULL) */
@@ -87,8 +100,27 @@ class Markvu extends MY_Controller {
 		$this->require_post();
 		if ( ! $this->validate($this->_rules())) return;
 		list($link, $report) = $this->_report();
-		$id = $this->markvu_model->create($this->_entry($link, $report));
+		$ulang = $this->input->post('ulang') ? $this->_pending($this->input->post('ulang')) : NULL;
+		if ($this->input->post('ulang') && ! $ulang) return $this->json_error('Hasil yang diambil ulang tidak ditemukan.', array(), 404);
+		if ($ulang && $ulang['cfxh'] !== $link['cfxh']) throw new Domain_exception('QR ini bukan milik hasil yang sedang diambil ulang.');
+		$id = $ulang ? $this->markvu_model->complete($ulang['id'], $this->_entry($link, $report, NULL))
+			: $this->markvu_model->create($this->_entry($link, $report, $this->_chosen_store()));
 		$this->json_ok('Hasil analisis kulit tersimpan.', array('redirect' => site_url(self::BASE.'/lihat/'.$id)));
+	}
+
+	/** Laporan tidak bisa diambil tablet → tautan saja disimpan (Menunggu data), diambil ulang nanti */
+	public function simpan_tautan()
+	{
+		$this->require_perm('markvu.scan');
+		$this->require_post();
+		$rules = array('nama' => array('Nama customer', 'trim|required|max_length[150]'),
+			'persetujuan' => array('Persetujuan customer', 'callback__consent'));
+		if ( ! $this->validate($rules)) return;
+		$link = Markvu_report::parse_link($this->input->post('tautan'));
+		if ( ! $link) throw new Domain_exception('Ini bukan QR laporan Mark-Vu. Pindai QR yang muncul di layar alat setelah cek kulit.');
+		$id = $this->markvu_model->create_pending(array('link' => $link, 'store' => $this->_chosen_store(),
+			'user_id' => (int) $this->user['id'], 'nama' => $this->input->post('nama'), 'lihat_url' => site_url(self::BASE.'/lihat/')));
+		$this->json_ok('Tautan tersimpan — hasil menunggu data dari Mark-Vu.', array('redirect' => site_url(self::BASE.'/lihat/'.$id)));
 	}
 
 	/** Satu hasil: lewat modul (markvu.view, cakupannya) atau lewat profil customer (hasil terhubung, customer.view) */
@@ -97,8 +129,11 @@ class Markvu extends MY_Controller {
 		list($m, $module) = $this->_viewable($id);
 		if ( ! $m) return $this->_not_found();
 		$nama = $m['customer_id'] ? $m['nama_customer'] : $m['nama'];
+		$pending = $m['status'] === Markvu_model::PENDING;
 		$data = array('m' => $m, 'can_delete' => $this->can('markvu.delete'), 'can_customer' => $this->can('customer.view'),
-			'can_link' => ! $m['customer_id'] && $this->can('markvu.scan'), 'gender' => Customer_model::GENDERS) + $this->_photos($m['id']);
+			'can_link' => ! $pending && ! $m['customer_id'] && $this->can('markvu.scan'), 'pending' => $pending,
+			'can_retry' => $pending && $module && $this->can('markvu.scan'), 'gender' => Customer_model::GENDERS);
+		$data += $this->_photos($m['id']);
 		$this->render('markvu/lihat', $data, array('title' => 'Analisis Kulit '.$nama) + $this->_crumbs($m, $nama, $module));
 	}
 
@@ -165,6 +200,13 @@ class Markvu extends MY_Controller {
 
 	/* ---------- bantuan ---------- */
 
+	/** Hasil Menunggu data dalam cakupan akun (Ambil ulang). @return array|NULL */
+	protected function _pending($id)
+	{
+		$m = ctype_digit((string) $id) ? $this->markvu_model->find($id, $this->_scope()) : NULL;
+		return $m && $m['status'] === Markvu_model::PENDING ? $m : NULL;
+	}
+
 	/** NULL = sesuai wilayah akun; BA = toko penugasannya + simpanannya sendiri */
 	protected function _scope()
 	{
@@ -208,11 +250,12 @@ class Markvu extends MY_Controller {
 		return array($link, $report);
 	}
 
-	protected function _entry(array $link, array $report)
+	/** @param array|NULL $store toko pilihan; NULL saat Ambil ulang (toko & BA tetap dari saat tautan disimpan) */
+	protected function _entry(array $link, array $report, $store)
 	{
 		$hp = normalize_hp($this->input->post('no_hp'));
 		$customer = $hp === '' ? NULL : $this->_customer_input($hp);
-		return array('link' => $link, 'report' => $report, 'store' => $this->_chosen_store(), 'user_id' => (int) $this->user['id'],
+		return array('link' => $link, 'report' => $report, 'store' => $store, 'user_id' => (int) $this->user['id'],
 			'nama' => $this->input->post('nama'), 'customer' => $customer, 'lihat_url' => site_url(self::BASE.'/lihat/'));
 	}
 
