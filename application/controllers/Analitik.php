@@ -11,10 +11,13 @@ require_once APPPATH.'libraries/Retail_area_filter.php';
  * melambat, sering dibeli bersama, detail per produk (/analitik/produk/<id>: grafik, per kota / toko / BA, profil pembeli, pasangan,
  * sample sebelum pembelian pertama), ekspor Excel (/analitik/ekspor, izin laporan.export, tercatat di Log Ekspor).
  * Tahap B: sample & tester (/analitik/sample) — efektivitas sample per produk / BA / toko, tester, stok sample per toko.
+ * Tahap C: toko & wilayah (/analitik/toko) — tabel toko + penanda Menurun / Sepi / Tanpa BA, per kota & retailer, ekspor
+ * (/analitik/ekspor_toko); detail toko (/analitik/toko/<id>): grafik, BA, produk terlaris, asal customer, peluang produk.
  * Periode = Sales_period (sama dengan Analitik PDC); saringan kota / retailer / toko = Retail_area_filter.
  *
  * @property Retail_product_analytics_model $retail_product_analytics_model
  * @property Retail_sample_analytics_model  $retail_sample_analytics_model
+ * @property Retail_store_analytics_model   $retail_store_analytics_model
  * @property Master_model                   $master_model
  */
 class Analitik extends MY_Controller {
@@ -23,6 +26,9 @@ class Analitik extends MY_Controller {
 	const EXPORT_PERM   = 'laporan.export';
 	const EXPORT_HEADER = array('Kode', 'Produk', 'Unit', 'Nilai (Rp)', 'Kontribusi (%)', 'Kunjungan', 'Pembeli', 'Toko',
 		'Unit periode lalu', 'Nilai periode lalu (Rp)', 'Beli ulang (%)', 'Jeda beli ulang (hari)');
+	const STORE_HEADER  = array('Toko', 'Kota', 'Retailer', 'Status', 'BA ditugaskan', 'Hari kerja', 'Kunjungan',
+		'Kunjungan per hari kerja', 'Customer baru', 'Konversi (%)', 'Nilai (Rp)', 'Nilai periode lalu (Rp)', 'Nilai per kunjungan (Rp)',
+		'Sample (pcs)', 'Penanda');
 
 	protected $stores;
 
@@ -69,6 +75,42 @@ class Analitik extends MY_Controller {
 				'breadcrumbs' => array('Analitik' => 'analitik?'.http_build_query($this->_query($p, $f)), 'Sample & tester' => NULL)));
 	}
 
+	/** Tahap C: tabel toko (tanpa id) atau detail satu toko */
+	public function toko($id = 0)
+	{
+		$this->load->model('retail_store_analytics_model');
+		if ((int) $id) return $this->_store((int) $id);
+		list($p, $f) = $this->_scope();
+		$sort = $this->_sort(Retail_store_analytics_model::STORE_SORTS);
+		$this->render('analitik/toko', array('period' => $p, 'f' => $f, 'query' => $this->_query($p, $f), 'sort' => $sort,
+			'can_export' => $this->can(self::EXPORT_PERM), 'can_assign' => $this->can('penugasan.ba'))
+			+ $this->retail_store_analytics_model->board($p, $f, $sort) + Retail_area_filter::options($this->_stores(), $f),
+			array('title' => 'Toko', 'active' => 'analitik',
+				'breadcrumbs' => array('Analitik' => 'analitik?'.http_build_query($this->_query($p, $f)), 'Toko' => NULL)));
+	}
+
+	/** Excel tabel toko dengan periode, saringan & urutan yang sama */
+	public function ekspor_toko()
+	{
+		$this->require_perm(self::EXPORT_PERM);
+		$this->load->model('retail_store_analytics_model');
+		list($p, $f) = $this->_scope();
+		$board = $this->retail_store_analytics_model->board($p, $f, $this->_sort(Retail_store_analytics_model::STORE_SORTS));
+		$this->xlsx('analitik_toko_'.$p['dari'].'_'.$p['sampai'], self::STORE_HEADER, self::store_rows($board['rows']),
+			'Analitik toko Retail');
+	}
+
+	/** @return array baris Excel per toko (urutan STORE_HEADER) */
+	public static function store_rows(array $rows)
+	{
+		return array_map(function ($r) {
+			$flags = array_keys(array_filter(array('Menurun' => $r['menurun'], 'Sepi' => $r['sepi'])));
+			return array($r['nama'], $r['kota'], $r['retailer'], $r['aktif'] ? 'Aktif' : 'Nonaktif', $r['ba'], $r['hari'], $r['kunjungan'],
+				$r['per_hari'] === NULL ? '' : $r['per_hari'], $r['baru'], $r['konversi'] === NULL ? '' : $r['konversi'], (int) $r['nilai'],
+				(int) $r['nilai_lalu'], (int) round($r['per_kunjungan']), $r['sample'], implode(', ', $flags));
+		}, $rows);
+	}
+
 	/** Excel tabel Semua produk dengan periode, saringan & urutan yang sama */
 	public function ekspor()
 	{
@@ -104,10 +146,26 @@ class Analitik extends MY_Controller {
 		return $this->stores;
 	}
 
-	protected function _sort()
+	/** @param array|NULL $sorts kunci => label (bawaan: urutan tabel produk) @return string kunci urut ('nilai' bila tidak dikenal) */
+	protected function _sort(array $sorts = NULL)
 	{
-		$sort = input_str($this->input->get('urut'));
-		return isset(Retail_product_analytics_model::SORTS[$sort]) ? $sort : 'nilai';
+		$sort  = input_str($this->input->get('urut'));
+		$sorts = $sorts ?: Retail_product_analytics_model::SORTS;
+		return isset($sorts[$sort]) ? $sort : 'nilai';
+	}
+
+	/** Detail satu toko Retail di wilayah akun (404 bila di luar) */
+	protected function _store($id)
+	{
+		list($p, $f) = $this->_scope();
+		$d = $this->retail_store_analytics_model->store_detail($id, $p);
+		if ( ! $d) show_404();
+		$this->load->helper('chart');
+		$query = $this->_query($p, $f);
+		$qs    = '?'.http_build_query($query);
+		$this->render('analitik/toko_detail', array('period' => $p, 'f' => $f, 'query' => $query, 'id' => $id) + $d,
+			array('title' => $d['store']['nama'], 'active' => 'analitik',
+				'breadcrumbs' => array('Analitik' => 'analitik'.$qs, 'Toko' => 'analitik/toko'.$qs, $d['store']['nama'] => NULL)));
 	}
 
 	/** @return array query periode + saringan (dibawa ke tautan detail, Kembali & ekspor) */
