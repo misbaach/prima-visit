@@ -48,3 +48,29 @@ if ( ! function_exists('markvu_status_badge')){
 				.'text-amber-900 ring-1 ring-inset ring-amber-200" data-markvu-unlinked>Belum terhubung</span>';
 	}
 }
+
+if ( ! function_exists('markvu_texts')){
+	/** Isi kartu teks laporan / Baumann (kesimpulan, perhatian, saran) — teks vendor di-escape; '' bila semuanya kosong */
+	function markvu_texts(array $teks)
+	{
+		$labels = array('kesimpulan' => 'Kesimpulan', 'perhatian' => 'Yang perlu diperhatikan', 'saran' => 'Saran perawatan');
+		$html = '';
+		foreach (array_filter(array_intersect_key($teks, $labels), 'strlen') as $key => $t){
+			$html .= '<div><h3 class="text-sm font-semibold text-ink-900">'.$labels[$key].'</h3>'
+				.'<p class="mt-1 whitespace-pre-line text-sm text-ink-700">'.html_escape($t).'</p></div>';
+		}
+		return $html;
+	}
+}
+
+if ( ! function_exists('markvu_bar')){
+	/** Batang nilai 0–100 berwarna tingkat; '' bila nilai tidak ada */
+	function markvu_bar($nama, $nilai, $tingkat)
+	{
+		if ($nilai === NULL) return '';
+		// span (bukan div): juga dipakai di dalam <summary> yang hanya boleh berisi elemen sebaris
+		return '<span class="mt-1.5 block h-2 overflow-hidden rounded-full bg-line-100" role="img" aria-label="'.html_escape($nama).' '
+			.(int) $nilai.' dari 100"><span class="block h-full rounded-full '.markvu_bar_class($tingkat).'" style="width: '
+			.max(2, min(100, (int) $nilai)).'%"></span></span>';
+	}
+}
