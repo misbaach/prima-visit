@@ -99,7 +99,7 @@ Rincian aturan:
 | Tahap | Isi | Syarat |
 |---|---|---|
 | 0 | Perintah cek koneksi `php index.php cron markvu_cek` (hanya mencoba terhubung ke situs Mark-Vu & server foto, tanpa membuka laporan siapa pun), dijalankan sekali lewat Cron cPanel ([OPERASIONAL.md §5](../OPERASIONAL.md)); laptop 24 Des 2026: ketiganya terhubung; **server 24 Des 2026: 8861 & 8871 ditolak, foto terhubung** | — |
-| 1 | Modul *Analisis Kulit*: Scan QR / unggah foto QR / tempel tautan, pratinjau, simpan data & tautan, customer otomatis, *Belum terhubung* + hubungkan, tab profil untuk semua peran | Laporan diambil tablet BA (hasil Tahap 0) |
+| 1 | Modul *Analisis Kulit*: Scan QR / unggah foto QR / tempel tautan, pratinjau, simpan data & tautan, customer otomatis, *Belum terhubung* + hubungkan, tab profil untuk semua peran — dikerjakan dua PR: **1A** (modul, pindai, pratinjau, simpan, daftar, hapus — #154) dan **1B** (tab profil semua peran + *Hubungkan ke customer*) | Laporan diambil tablet BA (hasil Tahap 0) |
 | 2 | Foto terenkripsi diunduh server (coba ulang otomatis lewat cron bila gagal), *Menunggu data* + *Ambil ulang*, arsip LineVu di halaman modul | Tahap 1 selesai |
 
 Pertanyaan ke vendor (Umersoft), boleh berjalan bersamaan: apakah ada API resmi untuk mitra, apakah pengambilan laporan seperti ini

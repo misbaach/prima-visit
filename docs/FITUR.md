@@ -453,9 +453,17 @@ alat **Mark-Vu**; arsip LineVu lapangan pindah ke `/analisis-kulit/arsip` (Admin
   (*Sangat perlu perawatan*) … 5 hijau (*Sangat baik*).
 - **Customer**: dicari dari nomor HP (`Customer_model::save_from_analysis`, identitas lama tidak ditimpa — hanya kolom kosong);
   nomor baru = customer baru bergabung lewat *Analisis Kulit* di toko tempat cek. Nomor HP kosong → **Belum terhubung**
-  (`customer_id` NULL, tidak masuk Data Customer; menghubungkan menyusul Tahap 1B). Persetujuan customer wajib.
+  (`customer_id` NULL, tidak masuk Data Customer; bisa dihubungkan nanti — lihat di bawah). Persetujuan customer wajib.
 - **Toko**: BA = toko hari ini (pemilih toko); TL & Admin memilih toko aktif di wilayahnya. **Lihat** (`markvu.view`): BA toko
   penugasannya + yang ia simpan; TL wilayahnya; MR & Admin semua. **Hapus**: Admin (`markvu.delete`). Peran PDC tidak punya menu ini.
+- **Hubungkan ke customer** (Tahap 1B, `POST analisis-kulit/hubungkan/<id>`, `markvu.scan` dalam cakupannya): form di halaman hasil
+  *Belum terhubung*, terisi dari profil di laporan; nomor HP wajib dan dicek langsung (customer lama / baru) seperti saat simpan.
+  Baris dikunci (`FOR UPDATE`) — hasil yang sudah terhubung ditolak 409.
+- **Tab *Analisis kulit* profil Data Customer** (Tahap 1B): terbuka untuk **semua peran** (Retail & PDC). Bagian *Cek kulit Mark-Vu*
+  (`customer/_tab_markvu`, grafik skor total bila ≥ 2 hasil) lalu bagian LineVu (grafik & perbandingan hanya antar hasil LineVu —
+  angka kedua alat tidak setara). Halaman hasil Mark-Vu yang **terhubung** bisa dibuka semua pemegang `customer.view`
+  (`Markvu_model::find_linked`, remah *Data Customer › nama › Mark-Vu tgl*); yang *Belum terhubung* tetap hanya lewat modul (404).
+  Tanggal LineVu bertautan ke halaman hasil hanya bagi Admin (arsip) & `pdc.linevu`; foto LineVu tampil lewat URL bertanda tangan.
 - Gabung customer memindahkan hasil Mark-Vu (`Customer_merge_model::MOVE`) dan menganggapnya riwayat retail.
 - Tautan asli membuka wajah & nomor HP customer bagi siapa pun pemegangnya: tampil hanya sebagai tombol *Buka laporan asli*
   (`rel="noopener noreferrer"`), tidak ditulis ke log, ekspor, atau pesan. Uji: `tools/tests/unit/markvu_laporan.php`,
