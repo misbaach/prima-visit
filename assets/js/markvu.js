@@ -4,7 +4,46 @@
  * atau tautan ditempel) → TABLET mengambil laporan dari API Mark-Vu (server cPanel tidak bisa membuka port 8871) → jawaban
  * dikirim apa adanya ke server untuk dibaca & diperiksa (pratinjau) → BA memeriksa data customer → simpan (form AJAX biasa).
  * Tautan & isi laporan tidak pernah ditulis ke console.
+ * Form data customer (form simpan di halaman pindai & form Hubungkan ke customer di halaman hasil, Tahap 1B): nomor HP diketik →
+ * customer lama dikenali (data-markvu-cari).
  */
+var markvuCustomer = (function () {
+	'use strict';
+	var form = document.querySelector('[data-markvu-customer-form]');
+	if (!form) return null;
+	var phone = form.querySelector('[data-markvu-phone]');
+	function q(sel) { return form.querySelector(sel); }
+	function hide(sel, hidden) { var el = q(sel); if (el) el.classList.toggle('hidden', hidden); }
+
+	function gender(value) {
+		form.querySelectorAll('[data-markvu-gender]').forEach(function (r) { r.checked = r.value === value; });
+	}
+	function show(c) {
+		var digits = phone.value.replace(/\D/g, '');
+		hide('[data-markvu-found]', !c);
+		hide('[data-markvu-new]', !!c || digits.length < 10);
+		hide('[data-markvu-nophone]', digits.length > 0);
+		if (!c) return;
+		q('[data-markvu-found]').textContent = 'Customer lama: ' + c.nama + '. Nama, gender & tanggal lahir di profilnya tidak diubah.';
+		q('[data-markvu-name]').value = c.nama;
+		if (c.tanggal_lahir) q('[data-markvu-birth]').value = c.tanggal_lahir;
+		if (c.gender) gender(c.gender);
+	}
+	var lookupTimer = 0;
+	phone.addEventListener('input', function () {
+		clearTimeout(lookupTimer);
+		var digits = phone.value.replace(/\D/g, '');
+		if (digits.length < 10) { show(null); return; }
+		lookupTimer = setTimeout(function () {
+			fetch(phone.dataset.markvuCari + '?hp=' + encodeURIComponent(phone.value), { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+				.then(function (r) { return r.json(); })
+				.then(function (json) { show(json.customer); })
+				.catch(function () {});
+		}, 350);
+	});
+	return { form: form, phone: phone, gender: gender, show: show };
+})();
+
 (function () {
 	'use strict';
 	var root = document.querySelector('[data-markvu-source]');
@@ -12,8 +51,8 @@
 	var CFG = JSON.parse(document.getElementById('markvu-config').textContent);
 	var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 	function $(sel) { return document.querySelector(sel); }
-	var statusEl = $('[data-markvu-status]'), form = $('[data-markvu-form]'), preview = $('[data-markvu-preview]');
-	var scanner = $('[data-markvu-scanner]'), video = $('[data-markvu-video]'), phone = $('[data-markvu-phone]');
+	var statusEl = $('[data-markvu-status]'), form = markvuCustomer.form, preview = $('[data-markvu-preview]');
+	var scanner = $('[data-markvu-scanner]'), video = $('[data-markvu-video]');
 	var busy = false;
 
 	function setStatus(msg, isError) {
@@ -78,39 +117,12 @@
 
 	/* ---------- data customer: profil dari alat, customer lama dari nomor HP ---------- */
 	function fill(p, c) {
-		phone.value = p.no_hp || '';
+		markvuCustomer.phone.value = p.no_hp || '';
 		$('[data-markvu-name]').value = (p.nama || '').toUpperCase();
 		$('[data-markvu-birth]').value = p.tanggal_lahir || '';
-		gender(p.gender);
-		showCustomer(c);
+		markvuCustomer.gender(p.gender);
+		markvuCustomer.show(c);
 	}
-	function gender(value) {
-		form.querySelectorAll('[data-markvu-gender]').forEach(function (r) { r.checked = r.value === value; });
-	}
-	function showCustomer(c) {
-		var digits = phone.value.replace(/\D/g, '');
-		var found = $('[data-markvu-found]');
-		found.classList.toggle('hidden', !c);
-		$('[data-markvu-new]').classList.toggle('hidden', !!c || digits.length < 10);
-		$('[data-markvu-nophone]').classList.toggle('hidden', digits.length > 0);
-		if (!c) return;
-		found.textContent = 'Customer lama: ' + c.nama + '. Nama, gender & tanggal lahir di profilnya tidak diubah.';
-		$('[data-markvu-name]').value = c.nama;
-		if (c.tanggal_lahir) $('[data-markvu-birth]').value = c.tanggal_lahir;
-		if (c.gender) gender(c.gender);
-	}
-	var lookupTimer = 0;
-	phone.addEventListener('input', function () {
-		clearTimeout(lookupTimer);
-		var digits = phone.value.replace(/\D/g, '');
-		if (digits.length < 10) { showCustomer(null); return; }
-		lookupTimer = setTimeout(function () {
-			fetch(CFG.cari + '?hp=' + encodeURIComponent(phone.value), { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
-				.then(function (r) { return r.json(); })
-				.then(function (json) { showCustomer(json.customer); })
-				.catch(function () {});
-		}, 350);
-	});
 
 	/* ---------- membaca QR ---------- */
 	var canvas = document.createElement('canvas');

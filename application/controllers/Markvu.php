@@ -11,6 +11,8 @@ require_once APPPATH.'hooks/Security_headers.php';
  * port 8871 — Tahap 0) → pratinjau (server membaca & memeriksa kiriman, Markvu_report) → simpan (customer via nomor HP; tanpa
  * nomor = Belum terhubung). Halaman pindai saja yang boleh memakai kamera & membuka API Mark-Vu (header keamanan dilonggarkan
  * khusus halaman itu). Izin: markvu.scan (BA, TL, Admin), markvu.view (+ MR), markvu.delete (Admin).
+ * Tahap 1B: hasil yang sudah terhubung ke customer terbuka bagi semua pemegang customer.view (Retail & PDC, lewat tab profil);
+ * hasil Belum terhubung bisa dihubungkan (markvu.scan, dalam cakupannya).
  *
  * @property Markvu_model   $markvu_model
  * @property Customer_model $customer_model
@@ -84,15 +86,37 @@ class Markvu extends MY_Controller {
 		$this->json_ok('Hasil analisis kulit tersimpan.', array('redirect' => site_url(self::BASE.'/lihat/'.$id)));
 	}
 
+	/** Satu hasil: lewat modul (markvu.view, cakupannya) atau lewat profil customer (hasil terhubung, customer.view) */
 	public function lihat($id = 0)
 	{
-		$this->require_perm('markvu.view');
-		$m = $this->markvu_model->find($id, $this->_scope());
+		$module = $this->can('markvu.view');
+		$m = $module ? $this->markvu_model->find($id, $this->_scope()) : NULL;
+		if ( ! $m && $this->can('customer.view')) list($m, $module) = array($this->markvu_model->find_linked($id), FALSE);
 		if ( ! $m) return $this->_not_found();
 		$nama = $m['customer_id'] ? $m['nama_customer'] : $m['nama'];
-		$data = array('m' => $m, 'can_delete' => $this->can('markvu.delete'), 'can_customer' => $this->can('customer.view'));
-		$page = array('title' => 'Analisis Kulit '.$nama, 'breadcrumbs' => array('Analisis Kulit' => self::BASE, $nama => NULL));
-		$this->render('markvu/lihat', $data, $page + self::PAGE);
+		$data = array('m' => $m, 'can_delete' => $this->can('markvu.delete'), 'can_customer' => $this->can('customer.view'),
+			'can_link' => ! $m['customer_id'] && $this->can('markvu.scan'), 'gender' => Customer_model::GENDERS);
+		$this->render('markvu/lihat', $data, array('title' => 'Analisis Kulit '.$nama) + $this->_crumbs($m, $nama, $module));
+	}
+
+	/** Dari modul: Analisis Kulit › nama; dari profil (tanpa menu modul): Data Customer › nama › Mark-Vu */
+	protected function _crumbs(array $m, $nama, $module)
+	{
+		if ($module) return array('breadcrumbs' => array('Analisis Kulit' => self::BASE, $nama => NULL)) + self::PAGE;
+		$profile = 'customer/lihat/'.(int) $m['customer_id'];
+		return array('active' => 'customer', 'breadcrumbs' => array('Data Customer' => 'customer', $nama => $profile.'?tab=analisis',
+			'Mark-Vu '.tanggal_indo($m['tanggal_pemeriksaan'], 'short') => NULL));
+	}
+
+	/** Hubungkan hasil Belum terhubung ke customer (nomor HP lama → customer itu; nomor baru → customer baru) */
+	public function hubungkan($id = 0)
+	{
+		$this->require_perm('markvu.scan');
+		$this->require_post();
+		if ( ! $this->markvu_model->find($id, $this->_scope())) return $this->_not_found();
+		if ( ! $this->validate($this->_link_rules())) return;
+		$this->markvu_model->link($id, $this->_customer_input(normalize_hp($this->input->post('no_hp'))));
+		$this->json_ok('Hasil terhubung ke Data Customer.', array('redirect' => site_url(self::BASE.'/lihat/'.(int) $id)));
 	}
 
 	/** Hapus satu hasil (Admin); customer tetap */
@@ -152,10 +176,15 @@ class Markvu extends MY_Controller {
 	protected function _entry(array $link, array $report)
 	{
 		$hp = normalize_hp($this->input->post('no_hp'));
-		$customer = $hp === '' ? NULL : array('no_hp' => $hp, 'nama_customer' => $this->input->post('nama'),
-			'gender' => $this->input->post('gender'), 'tanggal_lahir' => $this->input->post('tanggal_lahir') ?: NULL);
+		$customer = $hp === '' ? NULL : $this->_customer_input($hp);
 		return array('link' => $link, 'report' => $report, 'store' => $this->_chosen_store(), 'user_id' => (int) $this->user['id'],
 			'nama' => $this->input->post('nama'), 'customer' => $customer, 'lihat_url' => site_url(self::BASE.'/lihat/'));
+	}
+
+	protected function _customer_input($hp)
+	{
+		return array('no_hp' => $hp, 'nama_customer' => $this->input->post('nama'), 'gender' => $this->input->post('gender'),
+			'tanggal_lahir' => $this->input->post('tanggal_lahir') ?: NULL);
 	}
 
 	protected function _chosen_store()
@@ -167,20 +196,32 @@ class Markvu extends MY_Controller {
 		return $stores[$id];
 	}
 
+	/** Simpan: data customer + persetujuan; nomor HP boleh kosong (Belum terhubung) */
 	protected function _rules()
 	{
-		$this->load->library('field_rules');
-		$rules = array(
-			'nama'          => array('Nama customer', 'trim|required|max_length[150]'),
-			'gender'        => array('Gender', 'required|in_list['.implode(',', Customer_model::GENDERS).']'),
-			'tanggal_lahir' => array('Tanggal lahir', array($this->field_rules->rule('valid_birth_date'))),
-			'persetujuan'   => array('Persetujuan customer', 'callback__consent'),
-		);
-		// nomor HP boleh kosong (Belum terhubung); aturan callable tetap dijalankan CI walau kosong → hanya bila diisi
+		$rules = $this->_customer_rules() + array('persetujuan' => array('Persetujuan customer', 'callback__consent'));
+		// aturan callable tetap dijalankan CI walau kosong → nomor HP hanya diperiksa bila diisi
 		if (trim((string) $this->input->post('no_hp')) !== ''){
 			$rules['no_hp'] = array('Nomor HP', array('trim', $this->field_rules->rule('valid_phone')));
 		}
 		return $rules;
+	}
+
+	/** Hubungkan: nomor HP wajib (persetujuan sudah dicatat saat simpan) */
+	protected function _link_rules()
+	{
+		$rules = $this->_customer_rules();
+		return $rules + array('no_hp' => array('Nomor HP', array('trim', 'required', $this->field_rules->rule('valid_phone'))));
+	}
+
+	protected function _customer_rules()
+	{
+		$this->load->library('field_rules');
+		return array(
+			'nama'          => array('Nama customer', 'trim|required|max_length[150]'),
+			'gender'        => array('Gender', 'required|in_list['.implode(',', Customer_model::GENDERS).']'),
+			'tanggal_lahir' => array('Tanggal lahir', array($this->field_rules->rule('valid_birth_date'))),
+		);
 	}
 
 	public function _consent($value)

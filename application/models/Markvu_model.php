@@ -124,6 +124,47 @@ class Markvu_model extends MY_Model {
 		return $row;
 	}
 
+	/** Hasil yang sudah terhubung ke customer — terbuka bagi semua pemegang customer.view (tanpa batas wilayah/toko) */
+	public function find_linked($id)
+	{
+		return self::within(NULL, function () use ($id) {
+			$row = $this->find($id, NULL);
+			return $row && $row['customer_id'] ? $row : NULL;
+		});
+	}
+
+	/** @return array hasil Mark-Vu satu customer, terlama dulu (tab Analisis kulit profil — semua peran) */
+	public function for_customer($customer_id)
+	{
+		return $this->db->select('m.id, m.tanggal_pemeriksaan, m.skor, m.usia_kulit, m.masalah_utama, s.nama_toko, ci.nama_kota')
+			->from('markvu_checks m')->join('stores s', 's.id = m.store_id')->join('cities ci', 'ci.id = m.kota_id')
+			->where('m.customer_id', (int) $customer_id)->order_by('m.tanggal_pemeriksaan, m.id')->get()->result_array();
+	}
+
+	/**
+	 * Hubungkan hasil "Belum terhubung" ke customer lama (nomor HP) atau customer baru — seperti saat simpan: identitas lama tidak
+	 * ditimpa, customer baru bergabung lewat Analisis Kulit di toko tempat cek. Baris dikunci agar dua orang tidak menghubungkan
+	 * bersamaan. @param array $customer no_hp, nama_customer, gender, tanggal_lahir @return int customer_id
+	 */
+	public function link($id, array $customer)
+	{
+		$this->load->model('customer_model');
+		$failed = 'Hasil gagal dihubungkan. Silakan coba lagi.';
+		return $this->_transaction(function () use ($id, $customer) { return $this->_link($id, $customer); }, $failed);
+	}
+
+	protected function _link($id, array $customer)
+	{
+		$row = $this->db->query('SELECT * FROM markvu_checks WHERE id = ? FOR UPDATE', array((int) $id))->row_array();
+		if ( ! $row) throw new Domain_exception('Hasil tidak ditemukan — mungkin sudah dihapus.', array(), array(), 404);
+		if ($row['customer_id']) throw new Domain_exception('Hasil ini sudah terhubung ke customer.', array(), array(), 409);
+		$customer_id = $this->_customer(array('customer' => $customer, 'report' => array('tanggal' => $row['tanggal_pemeriksaan']),
+			'store' => array('id' => $row['store_id'], 'kota_id' => $row['kota_id']), 'user_id' => $row['dibuat_oleh']));
+		$this->db->where('id', (int) $id)->update('markvu_checks', array('customer_id' => $customer_id,
+			'nama' => nama_besar($customer['nama_customer'])));
+		return $customer_id;
+	}
+
 	/** Hapus satu hasil (Admin); customer tetap. @return bool */
 	public function delete($id)
 	{

@@ -62,7 +62,7 @@ $choice = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md border bor
 	<div data-markvu-preview-body></div>
 </section>
 
-<form action="<?= site_url('analisis-kulit/simpan') ?>" class="mt-6 space-y-6 pb-24 lg:pb-0" data-ajax-form data-reset="false" data-markvu-form data-guard-unsaved hidden>
+<form action="<?= site_url('analisis-kulit/simpan') ?>" class="mt-6 space-y-6 pb-24 lg:pb-0" data-ajax-form data-reset="false" data-markvu-form data-guard-unsaved data-markvu-customer-form hidden>
 	<input type="hidden" name="tautan" data-markvu-field="tautan">
 	<input type="hidden" name="laporan" data-markvu-field="laporan">
 	<input type="hidden" name="pengukuran" data-markvu-field="pengukuran">
@@ -83,7 +83,8 @@ $choice = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md border bor
 			<?php endif; ?>
 			<div class="sm:col-span-2" data-field>
 				<label for="no_hp" class="<?= UI_LABEL ?>">Nomor HP <span class="text-xs font-normal text-ink-600">(kosongkan bila customer tidak memberi nomor)</span></label>
-				<input id="no_hp" name="no_hp" type="tel" inputmode="numeric" maxlength="25" autocomplete="off" placeholder="08xx-xxxx-xxxx" class="<?= UI_INPUT ?>" data-markvu-phone>
+				<input id="no_hp" name="no_hp" type="tel" inputmode="numeric" maxlength="25" autocomplete="off" placeholder="08xx-xxxx-xxxx" class="<?= UI_INPUT ?>" data-markvu-phone
+					data-markvu-cari="<?= site_url('analisis-kulit/cari_customer') ?>">
 				<p class="<?= UI_HELP ?>">Customer lama dikenali dari nomor HP — nama, gender &amp; tanggal lahirnya tidak diubah. Nomor baru = customer baru.</p>
 				<p class="mt-2 hidden rounded-lg border border-brand-mint-200 bg-brand-mint-50 p-3 text-sm text-brand-mint-900" role="status" data-markvu-found></p>
 				<p class="mt-2 hidden rounded-lg bg-paper p-3 text-sm text-ink-600" role="status" data-markvu-new>Customer baru — dibuat dari data di bawah saat disimpan.</p>
@@ -123,7 +124,7 @@ $choice = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md border bor
 	</section>
 </form>
 
-<?= page_data('markvu-config', array('pratinjau' => 'analisis-kulit/pratinjau', 'cari' => site_url('analisis-kulit/cari_customer'),
+<?= page_data('markvu-config', array('pratinjau' => 'analisis-kulit/pratinjau',
 	'api' => Markvu_report::API, 'host' => Markvu_report::HOST, 'port' => Markvu_report::LINK_PORT)) ?>
 <script src="<?= $vendor ?>jsqr/jsQR.js"></script>
 <?= page_script('markvu') ?>
