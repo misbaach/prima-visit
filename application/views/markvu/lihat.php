@@ -2,23 +2,39 @@
 /**
  * Satu hasil Analisis Kulit Mark-Vu (migrasi 102). Variabel: $m (Markvu_model::find — data = ringkasan laporan), $can_delete,
  * $can_customer, $can_link (hasil Belum terhubung & markvu.scan → form Hubungkan ke customer, Tahap 1B), $gender, $photos &
- * $photo_pending (foto, Tahap 2A — markvu/_foto). Tautan asli: siapa pun pemegangnya bisa membuka laporan (wajah & nomor HP) → hanya tombol, tanpa teks tautan,
+ * $photo_pending (foto, Tahap 2A — markvu/_foto), $pending & $can_retry (Menunggu data → tombol Ambil ulang, Tahap 2B). Tautan asli: siapa pun pemegangnya bisa membuka laporan (wajah & nomor HP) → hanya tombol, tanpa teks tautan,
  * rel noreferrer.
  */
 $nama = $m['customer_id'] ? $m['nama_customer'] : $m['nama'];
+$when = $pending ? 'yang menunggu data (tautan disimpan '.tanggal_indo($m['dibuat_pada'], 'short').')' : 'tanggal '.tanggal_indo($m['tanggal_pemeriksaan']);
 $open = '<a href="'.html_escape($m['tautan']).'" target="_blank" rel="noopener noreferrer" class="'.UI_BTN.'" data-markvu-original>'
 	.icon('external', 'h-4 w-4').' Buka laporan asli</a>';
 $delete = $can_delete ? '<button type="button" class="'.UI_BTN_DANGER_OUTLINE.'" data-confirm-title="Hapus hasil cek kulit?" data-confirm-ok="Hapus permanen"'
-	.' data-confirm="'.html_escape('Hasil cek kulit '.$nama.' tanggal '.tanggal_indo($m['tanggal_pemeriksaan']).' akan dihapus permanen. Data customer tidak ikut terhapus.').'"'
+	.' data-confirm="'.html_escape('Hasil cek kulit '.$nama.' '.$when.' akan dihapus permanen. Data customer tidak ikut terhapus.').'"'
 	.' data-confirm-url="analisis-kulit/hapus/'.(int) $m['id'].'" data-markvu-delete>'.icon('trash', 'h-4 w-4').' Hapus</button>' : '';
 $meta = array(
 	'Toko'          => html_escape($m['nama_toko'].' · '.$m['nama_kota']),
 	'Disimpan oleh' => html_escape($m['pembuat']).' <span class="text-ink-500">· '.tanggal_indo($m['dibuat_pada'], 'short').'</span>',
-	'Nomor cek'     => '<span class="tabular">'.html_escape($m['nomor_cek']).'</span>',
+	'Nomor cek'     => '<span class="tabular">'.html_escape($m['nomor_cek'] ?: '—').'</span>',
 );
+$subtitle = $pending ? 'Menunggu data dari Mark-Vu — tautan disimpan '.tanggal_indo($m['dibuat_pada'], 'short').'.'
+	: 'Hasil cek kulit Mark-Vu '.tanggal_indo($m['tanggal_pemeriksaan']).'.';
 ?>
 
-<?= page_header('Analisis Kulit '.$nama, 'Hasil cek kulit Mark-Vu '.tanggal_indo($m['tanggal_pemeriksaan']).'.', $open.$delete) ?>
+<?= page_header('Analisis Kulit '.$nama, $subtitle, $open.$delete) ?>
+
+<?php if ($pending): ?>
+<section class="mb-6 flex flex-col gap-4 rounded-lg border border-amber-200 bg-amber-50 p-5 sm:flex-row sm:items-center sm:justify-between" data-markvu-pending>
+	<div class="min-w-0">
+		<p class="flex flex-wrap items-center gap-2 font-semibold text-ink-900"><?= html_escape($m['nama']) ?> <?= markvu_status_badge(NULL, TRUE) ?></p>
+		<p class="mt-1 text-sm text-amber-900">Laporan belum bisa diambil saat cek kulit, jadi baru tautannya yang tersimpan. Hasil, foto &amp; data customer
+			dilengkapi lewat <b class="font-semibold">Ambil ulang</b> dari perangkat yang bisa membuka Mark-Vu.</p>
+	</div>
+	<?php if ($can_retry): ?>
+		<a href="<?= site_url('analisis-kulit/pindai?ulang='.(int) $m['id']) ?>" class="<?= UI_BTN_PRIMARY ?> shrink-0" data-markvu-retry><?= icon('refresh', 'h-4 w-4') ?> Ambil ulang</a>
+	<?php endif; ?>
+</section>
+<?php else: ?>
 
 <section class="<?= UI_CARD ?> mb-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between" data-markvu-customer>
 	<div class="min-w-0">
@@ -44,6 +60,7 @@ $meta = array(
 <?php $this->load->view('markvu/_hasil', array('d' => $m['data'])); ?>
 
 <?php $this->load->view('markvu/_foto'); ?>
+<?php endif; ?>
 
 <dl class="mt-6 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-3" data-markvu-meta>
 	<?php foreach ($meta as $label => $value): ?>
