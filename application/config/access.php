@@ -52,6 +52,9 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'analisis_kulit.import', 'nama_fitur' => 'Impor laporan analisis kulit (LineVu) — diarsipkan', 'modul' => 'Analisis Kulit'),
 	array('kode_fitur' => 'analisis_kulit.view_all', 'nama_fitur' => 'Lihat semua hasil analisis kulit', 'modul' => 'Analisis Kulit'),
 	array('kode_fitur' => 'analisis_kulit.delete', 'nama_fitur' => 'Hapus hasil analisis kulit', 'modul' => 'Analisis Kulit'),
+	array('kode_fitur' => 'markvu.scan',         'nama_fitur' => 'Analisis Kulit Mark-Vu: pindai QR & simpan hasil', 'modul' => 'Analisis Kulit'),   // BA, TL, Admin (102)
+	array('kode_fitur' => 'markvu.view',         'nama_fitur' => 'Analisis Kulit Mark-Vu: lihat hasil (BA: tokonya, TL & MR: wilayahnya)', 'modul' => 'Analisis Kulit'),   // BA, TL, MR, Admin (102)
+	array('kode_fitur' => 'markvu.delete',       'nama_fitur' => 'Hapus hasil Analisis Kulit Mark-Vu', 'modul' => 'Analisis Kulit'),   // Admin (102)
 	array('kode_fitur' => 'customer.view',       'nama_fitur' => 'Lihat data customer',                 'modul' => 'Customer'),
 	array('kode_fitur' => 'customer.edit',       'nama_fitur' => 'Ubah data customer (nama, no HP, gender, tanggal lahir, alamat)', 'modul' => 'Customer'),
 	array('kode_fitur' => 'customer.create',     'nama_fitur' => 'Tambah customer (mis. cek kulit tanpa belanja)', 'modul' => 'Customer'),   // Admin & semua peran PDC (087)
@@ -72,17 +75,17 @@ $config['permissions'] = array(
 
 $config['role_permissions'] = array(
 	'ba'    => array('logbook.create', 'logbook.view_own', 'stok.view', 'stok.kondisi_tester', 'stok.opname', 'target.view_own',
-	                 'permohonan.create', 'customer.view', 'jadwal_pabrik.view', 'followup.manage'),   // analisis kulit diarsipkan (migrasi 052)
+	                 'permohonan.create', 'customer.view', 'jadwal_pabrik.view', 'followup.manage', 'markvu.scan', 'markvu.view'),   // LineVu diarsipkan (052); Mark-Vu (102)
 	'tl'    => array('logbook.view_all', 'stok.view', 'target.manage',
 	                 'performa.view', 'laporan.penjualan', 'laporan.export', 'master.produk', 'permohonan.approve', 'kunjungan_tl.record', 'customer.view',
-	                 'jadwal_pabrik.view', 'penugasan.ba', 'stok.verifikasi_selisih', 'followup.view_all'),
+	                 'jadwal_pabrik.view', 'penugasan.ba', 'stok.verifikasi_selisih', 'followup.view_all', 'markvu.scan', 'markvu.view'),
 	'admin' => array_values(array_diff(array_column($config['permissions'], 'kode_fitur'),
 		array('logbook.create', 'logbook.view_own', 'target.view_own', 'permohonan.create', 'kunjungan_tl.record', 'stok.opname', 'analisis_kulit.import',
 			'followup.manage'))),   // Admin memantau follow up BA (followup.view_all), tidak mengirim   // Admin: Penyesuaian stok; analisis kulit diarsipkan (migrasi 052)
 	// Manager Retail: memantau TL; memantau BA hanya di kota tanpa TL (cakupan otomatis, MY_Controller::$ba_monitoring)
 	'manager_retail' => array('permohonan.approve_mr', 'kunjungan_tl.view', 'master.kota', 'master.toko', 'wilayah.nasional',
 	                          'target.manage', 'performa.view', 'logbook.view_all', 'customer.view', 'absensi_pabrik.view',
-	                          'jadwal_pabrik.view', 'penugasan.ba', 'stok.verifikasi_selisih', 'followup.view_all'),
+	                          'jadwal_pabrik.view', 'penugasan.ba', 'stok.verifikasi_selisih', 'followup.view_all', 'markvu.view'),
 	// Primaderma Center (migrasi 068): izin fitur PDC ditambahkan per tahap (docs/RANCANGAN-PDC.md); tanpa izin lapangan.
 	// Data Customer = buku customer bersama (migrasi 071); ubah data tetap Admin; tambah customer baru boleh (087, keputusan 20 Des 2026).
 	'ba_pdc'         => array('customer.view', 'customer.create', 'pdc.serve', 'pdc.tester', 'pdc.linevu', 'pdc.live'),
