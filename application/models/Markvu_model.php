@@ -10,7 +10,9 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * array('ba' => user_id) = BA: toko penugasannya + yang ia simpan sendiri.
  * Kolom tautan berisi laporan asli yang bisa dibuka siapa pun pemegangnya — jangan ditulis ke log, ekspor, atau pesan.
  *
- * @property Customer_model $customer_model
+ * @property Customer_model     $customer_model
+ * @property Markvu_photo_model $markvu_photo_model
+ * @property Skin_photo         $skin_photo
  */
 class Markvu_model extends MY_Model {
 
@@ -25,7 +27,7 @@ class Markvu_model extends MY_Model {
 	 */
 	public function create(array $entry)
 	{
-		$this->load->model('customer_model');
+		$this->load->model(array('customer_model', 'markvu_photo_model'));
 		$failed = 'Hasil analisis gagal disimpan. Silakan coba lagi.';
 		return $this->_transaction(function () use ($entry) { return $this->_insert($entry); }, $failed);
 	}
@@ -42,7 +44,9 @@ class Markvu_model extends MY_Model {
 			'masalah_utama' => $r['masalah_utama'] !== '' ? $r['masalah_utama'] : NULL, 'nama' => nama_besar($entry['nama']),
 			'data' => json_encode($r, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'dibuat_oleh' => (int) $entry['user_id'],
 			'persetujuan_pada' => date('Y-m-d H:i:s'), 'dibuat_pada' => date('Y-m-d H:i:s')));
-		return (int) $this->db->insert_id();
+		$id = (int) $this->db->insert_id();
+		$this->markvu_photo_model->queue($id, $r['foto']);   // diunduh server setelah tersimpan (Tahap 2A)
+		return $id;
 	}
 
 	/** Customer lama (identitas tidak ditimpa) atau baru (bergabung lewat Analisis Kulit di toko ini) */
@@ -165,10 +169,15 @@ class Markvu_model extends MY_Model {
 		return $customer_id;
 	}
 
-	/** Hapus satu hasil (Admin); customer tetap. @return bool */
+	/** Hapus satu hasil (Admin) beserta salinan fotonya (baris foto ikut lewat FK CASCADE); customer tetap. @return bool */
 	public function delete($id)
 	{
+		$this->load->model('markvu_photo_model');
+		$this->load->library('skin_photo');
+		$paths = $this->markvu_photo_model->paths($id);
 		$this->db->where('id', (int) $id)->delete('markvu_checks');
-		return $this->db->affected_rows() > 0;
+		if ($this->db->affected_rows() === 0) return FALSE;
+		array_map(array($this->skin_photo, 'delete'), $paths);   // berkas dihapus SETELAH barisnya terhapus
+		return TRUE;
 	}
 }
