@@ -63,7 +63,8 @@ $logbook_delta = $kpi['logbook_yday'] ? round(($kpi['logbook_today'] - $kpi['log
 		<?= icon('info', 'mt-0.5 h-4 w-4 shrink-0 text-brand-cream-800') ?>
 		<span class="max-w-2xl"><?= $kota_tanpa_tl
 			? 'Ringkasan BA di bawah hanya untuk kota yang belum punya Team Leader: <b class="font-medium text-ink-900">'.html_escape(implode(', ', $kota_tanpa_tl)).'</b>. Begitu kota punya Team Leader aktif, pemantauan BA-nya otomatis berpindah ke Team Leader tersebut.'
-			: 'Semua kota sudah punya Team Leader aktif, jadi pemantauan BA ditangani Team Leader. Pantau kerja Team Leader di menu <a href="'.site_url('kunjungan-tl/pantau').'" class="font-medium text-accent-strong underline">Kunjungan TL</a>.' ?></span>
+			: 'Semua kota sudah punya Team Leader aktif, jadi pemantauan BA ditangani Team Leader. Pantau kerja Team Leader di menu <a href="'.site_url('kunjungan-tl/pantau').'" class="font-medium text-accent-strong underline">Kunjungan TL</a>.'
+			.' Data seluruh BA tetap bisa Anda lihat di Riwayat LogBook, Performa BA, Target &amp; KPI, dan Follow up.' ?></span>
 	</p>
 <?php endif; ?>
 
