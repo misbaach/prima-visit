@@ -433,6 +433,36 @@ Pengukuran kecepatan rutin (sebelum/sesudah optimasi) memakai `tools/tests/perf/
 
 ## 11. Analisis kulit (LineVu)
 
+### Analisis Kulit Mark-Vu Retail (migrasi 102)
+
+[Keputusan 24 Des 2026](keputusan/2026-12-24-markvu-retail.md). Menu *Analisis Kulit* (Retail, `/analisis-kulit`) kini berisi hasil
+alat **Mark-Vu**; arsip LineVu lapangan pindah ke `/analisis-kulit/arsip` (Admin, tautan di bawah daftar).
+- **Alur** (`/analisis-kulit/pindai`, izin `markvu.scan` — BA, TL, Admin): QR dibaca di perangkat — *Pindai dengan kamera*
+  (`BarcodeDetector` bawaan Chrome Android, selain itu jsQR di `assets/vendor/jsqr/`), *Unggah foto QR* (jsQR beberapa ukuran &
+  potongan tengah), atau *Tempel tautan*. Tautan harus `https://aisiausa.umersoft.com:8861/…?jgbm=<uuid>&cfxh=<uuid>`.
+- **Laporan diambil TABLET** (`assets/js/markvu.js`) dari API Mark-Vu port 8871 (`GetReportResultItemNewVersion`,
+  `GetSkinMeasurement`; CORS terbuka) karena hosting cPanel menolak koneksi keluar ke port 8861/8871 (hasil `cron markvu_cek`,
+  24 Des 2026). Jawaban dikirim apa adanya ke `POST analisis-kulit/pratinjau`; server (`Markvu_report::normalize`) memeriksa:
+  `cfxh` pengukuran = QR, `Jgbm` laporan = QR, `cfh` laporan = pengukuran, ukuran ≤ 512 KB, angka dalam batas, teks tanpa tag &
+  dipotong, foto hanya `https://android-o1-images-usa.oss-accelerate.aliyuncs.com`. Hanya halaman pindai yang mengizinkan kamera
+  (`Permissions-Policy: camera=(self)`) dan koneksi ke `https://aisiausa.umersoft.com:8871` (CSP `connect-src`); halaman lain tetap ketat.
+- **Yang disimpan** (`markvu_checks`, satu baris per `cfxh` — QR yang sama ditolak 409 dengan tautan ke hasilnya): tautan baku,
+  kode toko vendor, toko & kota tempat cek, tanggal & nomor cek, skor total (0–100), usia kulit, masalah utama, nama, dan ringkasan
+  JSON: 4 skor permukaan & 6 lapisan dalam (nama, nilai 0–100, tingkat 1–5, keterangan vendor), rincian minyak T/U & warna kulit,
+  teks kesimpulan/perhatian/saran, alamat foto (diunduh server di Tahap 2). Arti kode vendor: `xb` 1 = laki-laki; tingkat 1 merah
+  (*Sangat perlu perawatan*) … 5 hijau (*Sangat baik*).
+- **Customer**: dicari dari nomor HP (`Customer_model::save_from_analysis`, identitas lama tidak ditimpa — hanya kolom kosong);
+  nomor baru = customer baru bergabung lewat *Analisis Kulit* di toko tempat cek. Nomor HP kosong → **Belum terhubung**
+  (`customer_id` NULL, tidak masuk Data Customer; menghubungkan menyusul Tahap 1B). Persetujuan customer wajib.
+- **Toko**: BA = toko hari ini (pemilih toko); TL & Admin memilih toko aktif di wilayahnya. **Lihat** (`markvu.view`): BA toko
+  penugasannya + yang ia simpan; TL wilayahnya; MR & Admin semua. **Hapus**: Admin (`markvu.delete`). Peran PDC tidak punya menu ini.
+- Gabung customer memindahkan hasil Mark-Vu (`Customer_merge_model::MOVE`) dan menganggapnya riwayat retail.
+- Tautan asli membuka wajah & nomor HP customer bagi siapa pun pemegangnya: tampil hanya sebagai tombol *Buka laporan asli*
+  (`rel="noopener noreferrer"`), tidak ditulis ke log, ekspor, atau pesan. Uji: `tools/tests/unit/markvu_laporan.php`,
+  `tools/tests/e2e/markvu.js` (API dicegat, laporan fiktif `tools/tests/fixtures/markvu/`).
+
+### LineVu (diarsipkan)
+
 > **Diarsipkan (fitur 8, migrasi 052, 18 Nov 2026):** alat LineVu belum siap, jadi **impor ditutup** — `Analisis_kulit::IMPORT_OPEN = FALSE`: menu & tombol impor hilang, halaman impor 404, simpan / cari customer 410 (*"Analisis Kulit diarsipkan …"*). Izin `analisis_kulit.import` dicabut dari semua role & akun (barisnya tetap, berlabel *diarsipkan*); baca & hapus hanya Admin (`analisis_kulit.view_all`, `analisis_kulit.delete`). Admin tetap membuka daftar (berlabel arsip), detail, perbandingan & foto data lama, serta tautan dari Data Customer. **Membuka kembali:** ubah `IMPORT_OPEN` ke TRUE, beri lagi izin impor (mis. BA) di halaman Permission, lalu jalankan uji di `tools/tests/arsip/` (dipindah dari `e2e/`). Uraian di bawah menjelaskan fitur saat masih aktif. **16 Des 2026 (migrasi 082):** Primaderma Center memakai mesin yang sama di `/pdc/analisis-kulit` — lihat §16 *Analisis Kulit (LineVu) Primaderma Center*.
 
 Hasil pemeriksaan mesin cek kulit **LineVu** disimpan per customer (migrasi 024–027). Menu *Analisis Kulit* di grup Utama.
