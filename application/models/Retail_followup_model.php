@@ -60,6 +60,12 @@ class Retail_followup_model extends MY_Model {
 	public function from_logbook(array $visit, $customer_id, $logbook_id, array $entry)
 	{
 		if ($customer_id) $this->_cancel_idle($customer_id);
+		return $this->plan_from_logbook($visit, $customer_id, $logbook_id, $entry);
+	}
+
+	/** Seperti from_logbook tanpa membatalkan follow up "lama tidak datang" — dipakai Edit LogBook Admin (Logbook_edit_model) */
+	public function plan_from_logbook(array $visit, $customer_id, $logbook_id, array $entry)
+	{
 		if (empty($entry['tanggal_follow_up']) || $this->do_not_contact($customer_id)) return NULL;
 		$this->load->model('retail_wa_template_model');
 		$items = $this->logbook_items($logbook_id);
@@ -129,6 +135,13 @@ class Retail_followup_model extends MY_Model {
 		$ids = $this->db->select('id')->where(array('customer_id' => (int) $customer_id, 'sumber' => 'lama', 'status' => 'direncanakan'))
 			->get('retail_followups')->result_array();
 		foreach (array_column($ids, 'id') as $id) $this->_cancel($id, NULL);
+	}
+
+	/** Batalkan follow up yang masih direncanakan (Edit LogBook Admin: tanggal follow-up dikosongkan), di transaksi pemanggil */
+	public function cancel_planned($id, $user_id)
+	{
+		$planned = $this->db->where(array('id' => (int) $id, 'status' => 'direncanakan'))->count_all_results('retail_followups');
+		if ($planned) $this->_cancel($id, $user_id);
 	}
 
 	protected function _cancel($id, $user_id)
