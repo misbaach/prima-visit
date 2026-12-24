@@ -107,9 +107,14 @@ class Product_entity extends Master_entity {
 		return $options;
 	}
 
+	/** FIELDS + pilihan produk Jual aslinya (migrasi 107) setelah Jenis */
 	public function fields()
 	{
-		return self::FIELDS;
+		$jual = array_map(function ($p) { return $p['kode_barang'].' · '.$p['nama_produk']; }, $this->master_model->products('Jual'));
+		$link = array('name' => 'produk_jual_id', 'label' => 'Produk Jual aslinya', 'type' => 'select', 'options' => $jual,
+			'help' => 'Hanya untuk Sample & Tester — dipakai Analitik untuk menghitung customer yang lalu membeli produk aslinya.',
+			'rules' => 'trim|is_natural_no_zero');
+		return array_merge(array_slice(self::FIELDS, 0, 3), array($link), array_slice(self::FIELDS, 3));
 	}
 
 	/** HNA wajib untuk produk Jual — jenis dibaca dari isian yang divalidasi, bukan dari request */
@@ -160,6 +165,7 @@ class Product_entity extends Master_entity {
 	protected function _fill(array $p)
 	{
 		return array('id' => $p['id'], 'kode_barang' => $p['kode_barang'], 'nama_produk' => $p['nama_produk'], 'jenis' => $p['jenis'],
+			'produk_jual_id' => $p['produk_jual_id'] !== NULL ? (string) $p['produk_jual_id'] : '',
 			'satuan' => $p['satuan'], 'harga' => $p['harga'] !== NULL ? number_format((float) $p['harga'], 0, ',', '.') : '',
 			'batas_stok_minimum' => $p['batas_stok_minimum'], 'status_aktif' => $p['status_aktif']);
 	}
@@ -178,7 +184,7 @@ class Product_entity extends Master_entity {
 	{
 		$code = strtoupper(trim($input['kode_barang']));
 		$this->_ensure_unique(array('kode_barang' => $code), $id, 'Kode barang sudah dipakai produk lain.');
-		$this->master_model->save_product($id, $input);
+		$this->master_model->save_product($id, array('produk_jual_id' => $this->_jual_link($input, $id)) + $input);
 	}
 
 	public function export($region)
@@ -199,6 +205,16 @@ class Product_entity extends Master_entity {
 		return array($p['kode_barang'], $p['nama_produk'], $p['jenis'], $p['harga'] !== NULL ? (int) $p['harga'] : '',
 			$stocked ? $total['total'] : '', $p['satuan'], $stocked ? $p['batas_stok_minimum'] : '', $stocked ? $total['menipis'] : '',
 			$this->_status_label($p['status_aktif']));
+	}
+
+	/** @return int|NULL produk Jual aslinya untuk Sample/Tester; produk Jual sendiri selalu NULL */
+	protected function _jual_link(array $input, $id)
+	{
+		$link = isset($input['produk_jual_id']) ? (int) $input['produk_jual_id'] : 0;
+		if ($input['jenis'] === 'Jual' || ! $link) return NULL;
+		if ($link !== (int) $id && isset($this->master_model->products('Jual')[$link])) return $link;
+		$message = 'Pilih produk Jual yang terdaftar.';
+		throw new Domain_exception($message, array('produk_jual_id' => $message));
 	}
 
 	protected function _valid_sale_price($harga, $jual)

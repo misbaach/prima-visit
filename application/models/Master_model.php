@@ -149,6 +149,7 @@ class Master_model extends MY_Model {
 			'kode_barang'        => strtoupper(trim($data['kode_barang'])),
 			'nama_produk'        => trim($data['nama_produk']),
 			'jenis'              => $data['jenis'],
+			'produk_jual_id'     => isset($data['produk_jual_id']) ? $data['produk_jual_id'] : NULL,   // Sample/Tester (migrasi 107)
 			'satuan'             => $data['satuan'],
 			'harga'              => $price !== '' ? (int) $price : NULL,
 			'batas_stok_minimum' => (int) $data['batas_stok_minimum'],
