@@ -121,6 +121,8 @@ dan penjualannya **dicatat BA di LogBook**, bukan kasir.
 - Kueri membaca ringkasan per LogBook (`logbooks.tanggal`, `membeli`, `terjual`, `nilai`, `sample`, `tester`; migrasi 029/031)
   bila cukup, dan `logbook_items` hanya untuk rincian per produk. Uji kinerja dengan data besar (`run.sh` data 2 tahun, seperti uji
   26 Okt 2026) sebelum tiap tahap dirilis; target halaman < 1 dtk untuk periode 3 bulan.
+  *Hasil 24 Des 2026* (92 rb LogBook, 2 tahun): periode 3 bulan Produk ±0,6 dtk, Sample ±0,4 dtk, Toko ≤ 0,5 dtk — target tercapai
+  setelah PR kinerja (rincian di [FITUR.md §10](../FITUR.md#10-kinerja-dengan-data-besar)).
 - Model terpisah per tab (`Retail_product_analytics_model`, `Retail_sample_analytics_model`, `Retail_store_analytics_model`) +
   satu library saringan wilayah; grafik batang memakai partial PDC yang dipindah ke folder umum.
 - Uji: e2e per tab (angka dari data fiktif yang dihitung tangan, saringan wilayah TL vs MR, ekspor, aksesibilitas) + unit untuk
