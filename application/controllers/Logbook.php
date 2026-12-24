@@ -67,7 +67,9 @@ class Logbook extends MY_Controller {
 		$this->require_perm('logbook.create');
 		$this->require_post();
 		$input  = array_merge($this->input->post(), $this->customer_model->locked_input(input_str($this->input->post('no_hp'))));   // customer lama: profil terkunci (fitur 6)
-		if ( ! $this->validate(array_merge($this->_customer_rules(), $this->_address_rules(), $this->_visit_rules()), $input)) return;
+		$input['tanggal'] = input_str($this->input->post('tanggal')) ?: date('Y-m-d');   // tanggal kunjungan; kosong (form lama) = hari ini
+		$rules = array('tanggal' => array('Tanggal kunjungan', 'callback__visit_date')) + $this->_customer_rules();
+		if ( ! $this->validate(array_merge($rules, $this->_address_rules(), $this->_visit_rules()), $input)) return;
 		$items  = $this->input->post('items');
 		$result = $this->_create_with_photo($input, is_array($items) ? $items : array());
 		$this->json_ok('LogBook '.nama_besar($input['nama_customer']).' tersimpan.', $result);
@@ -227,7 +229,8 @@ class Logbook extends MY_Controller {
 	/** @param array $input POST + profil terkunci customer lama (simpan()) */
 	protected function _entry(array $input)
 	{
-		$keys = array('store_id', 'no_hp', 'nama_customer', 'jam_kunjungan', 'topik_edukasi', 'tanggal_follow_up', 'catatan_follow_up');
+		$keys = array('store_id', 'tanggal', 'no_hp', 'nama_customer', 'jam_kunjungan', 'topik_edukasi',
+			'tanggal_follow_up', 'catatan_follow_up');
 		return array_merge(array_fill_keys($keys, NULL), array_intersect_key($input, array_flip($keys))) + array('profile' => Customer_model::profile($input));
 	}
 
@@ -283,6 +286,16 @@ class Logbook extends MY_Controller {
 	{
 		if ($this->_valid_date($date) && $date <= date('Y-m-d')) return TRUE;
 		$this->form_validation->set_message('_past_date', 'Tanggal LogBook tidak boleh setelah hari ini.');
+		return FALSE;
+	}
+
+	/** Tanggal kunjungan Input LogBook: hari ini s.d. Logbook_model::BACKDATE_DAYS hari lalu */
+	public function _visit_date($date)
+	{
+		$from = date('Y-m-d', strtotime('-'.Logbook_model::BACKDATE_DAYS.' days'));
+		if ($this->_valid_date($date) && $date >= $from && $date <= date('Y-m-d')) return TRUE;
+		$this->form_validation->set_message('_visit_date', 'Tanggal kunjungan paling jauh '.Logbook_model::BACKDATE_DAYS
+			.' hari lalu dan tidak boleh setelah hari ini.');
 		return FALSE;
 	}
 
