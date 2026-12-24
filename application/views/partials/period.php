@@ -1,6 +1,6 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Pemilih periode penjualan PDC (Sales_period) — Penjualan & Analitik. Variabel: $period (Sales_period::resolve), $base (URL halaman),
+ * Pemilih periode (Sales_period) — Penjualan & Analitik PDC, Analitik Retail. Variabel: $period (Sales_period::resolve), $base (URL halaman),
  * $keep (opsional: query lain yang dipertahankan saat ganti periode, mis. urut / b).
  */
 $keep   = isset($keep) ? array_filter($keep, 'strlen') : array();

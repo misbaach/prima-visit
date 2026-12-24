@@ -17,7 +17,7 @@ $item   = function ($nama, $kode) {
 
 <?php $this->load->view('pdc/_analitik_tabs', array('tab' => 'barang', 'query' => $query)); ?>
 
-<?php $this->load->view('pdc/_period', array('period' => $period, 'base' => 'pdc/analitik', 'keep' => array('urut' => $sort === 'nilai' ? '' : $sort))); ?>
+<?php $this->load->view('partials/period', array('period' => $period, 'base' => 'pdc/analitik', 'keep' => array('urut' => $sort === 'nilai' ? '' : $sort))); ?>
 
 <section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Ringkasan barang">
 	<?= stat_tile('Qty keluar', angka($t['qty']), array('unit' => 'pcs', 'attr' => 'data-pdc-an-kpi="qty"',

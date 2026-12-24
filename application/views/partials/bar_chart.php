@@ -1,6 +1,6 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Grafik batang per hari / bulan (Penjualan & Analitik PDC; butuh helper chart). Variabel: $series (Y-m-d | Y-m => nilai),
+ * Grafik batang per hari / bulan (Penjualan & Analitik PDC, Analitik Retail; butuh helper chart). Variabel: $series (Y-m-d | Y-m => nilai),
  * $daily (TRUE = per hari), $unit ('rupiah' | 'pcs'), $label (nama nilai di tooltip), $caption (judul tabel pembaca layar).
  * Label sumbu X: sel min-w-0 + deret overflow-hidden — tanpa itu ≥ 24 label hari melebarkan halaman di HP (24 Des 2026).
  */

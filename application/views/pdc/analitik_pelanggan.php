@@ -34,7 +34,7 @@ $moved = array_sum($moves) - $moves['tetap'];
 
 <?php $this->load->view('pdc/_analitik_tabs', array('tab' => 'pelanggan', 'query' => $query)); ?>
 
-<?php $this->load->view('pdc/_period', array('period' => $period, 'base' => 'pdc/analitik/pelanggan')); ?>
+<?php $this->load->view('partials/period', array('period' => $period, 'base' => 'pdc/analitik/pelanggan')); ?>
 
 <section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Ringkasan pelanggan">
 	<?= stat_tile('Pelanggan baru', angka($buyers['baru']), array('attr' => 'data-pdc-rt-kpi="baru"',

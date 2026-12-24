@@ -38,7 +38,7 @@ for ($h = 0; $h < 24; $h++) $hours[$h] = sprintf('%02d.00', $h);
 
 <?php $this->load->view('pdc/_analitik_tabs', array('tab' => 'transaksi', 'query' => $query)); ?>
 
-<?php $this->load->view('pdc/_period', array('period' => $period, 'base' => 'pdc/analitik/transaksi', 'keep' => $fq + $lq)); ?>
+<?php $this->load->view('partials/period', array('period' => $period, 'base' => 'pdc/analitik/transaksi', 'keep' => $fq + $lq)); ?>
 
 <details class="<?= UI_CARD ?> group mb-4" <?= $fq ? '' : 'open' ?> data-pdc-an-filter>
 	<summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden">

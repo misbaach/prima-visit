@@ -12,7 +12,7 @@ $vs   = $base['terkirim'] ? 'follow up biasa '.$rate($base['beli']).' dari '.ang
 
 <?php $this->load->view('pdc/_analitik_tabs', array('tab' => 'kampanye', 'query' => $query)); ?>
 
-<?php $this->load->view('pdc/_period', array('period' => $period, 'base' => 'pdc/analitik/kampanye')); ?>
+<?php $this->load->view('partials/period', array('period' => $period, 'base' => 'pdc/analitik/kampanye')); ?>
 
 <section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Ringkasan kampanye periode ini">
 	<?= stat_tile('Kampanye', angka($total['kampanye']), array('attr' => 'data-pdc-kp-kpi="kampanye"',
