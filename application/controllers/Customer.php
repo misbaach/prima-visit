@@ -104,7 +104,7 @@ class Customer extends MY_Controller {
 	protected function _profile_base(array $c)
 	{
 		$pdc  = $this->can(self::PDC_PERM);
-		$skin = $this->can('analisis_kulit.view_all') ? 'analisis-kulit' : ($this->can('pdc.linevu') ? 'pdc/analisis-kulit' : NULL);
+		$skin = $this->can('analisis_kulit.view_all') ? 'analisis-kulit/arsip' : ($this->can('pdc.linevu') ? 'pdc/analisis-kulit' : NULL);
 		$hide = array_merge($pdc ? array() : self::PDC_TABS, $skin ? array() : array('analisis'));
 		$tabs = array_diff_key(self::TABS, array_flip($hide));
 		if ($pdc){

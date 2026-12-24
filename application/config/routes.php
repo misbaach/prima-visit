@@ -80,8 +80,10 @@ $route['stok/rekap']                                    = 'rekap_stok/index';
 $route['stok/(rekap_export|stok_export|riwayat_export)'] = 'rekap_stok/$1';
 $route['penugasan-ba/(:any)']    = 'penugasan_ba/$1';
 $route['laporan/kiriman/export'] = 'kiriman/export';
-$route['analisis-kulit']        = 'analisis_kulit/index';
-$route['analisis-kulit/(.+)']   = 'analisis_kulit/$1';
+$route['analisis-kulit']             = 'markvu/index';          // Analisis Kulit Mark-Vu Retail (migrasi 102)
+$route['analisis-kulit/arsip']       = 'analisis_kulit/index';  // arsip LineVu lapangan (migrasi 052, Admin)
+$route['analisis-kulit/arsip/(.+)']  = 'analisis_kulit/$1';
+$route['analisis-kulit/(.+)']        = 'markvu/$1';
 // Toko hari ini BA (wajib dipilih sekali per hari, Session_guard::require_today_store)
 $route['pdc/penjualan']         = 'pdc_penjualan/index';    // Penjualan Primaderma Center (POS Jubelio, migrasi 073)
 $route['pdc/penjualan/ekspor']  = 'pdc_penjualan/ekspor';

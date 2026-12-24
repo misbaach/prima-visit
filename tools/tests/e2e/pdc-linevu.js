@@ -79,10 +79,10 @@ function payload(over) {
   const ba = await login('ba.pdc@primaderma.id');
   ok(await ba.locator('#sidebar a[href$="pdc/analisis-kulit"]').count() === 1 && await status(ba, '/analisis-kulit') === 403,
     'BA PDC: menu Analisis Kulit PDC tampil; arsip Analisis Kulit lapangan tetap ditolak (403)');
-  ok(await status(rina, '/analisis-kulit/tambah') === 404, 'Impor lapangan tetap diarsipkan: Admin membuka analisis-kulit/tambah → 404');
+  ok(await status(rina, '/analisis-kulit/arsip/tambah') === 404, 'Impor lapangan tetap diarsipkan: Admin membuka analisis-kulit/arsip/tambah → 404');
   await rina.goto(B + '/analisis-kulit');
-  r = await save(rina, payload({ no_hp: '081266660098' }), 'analisis-kulit');
-  ok(!r.ok && /diarsipkan/.test(r.message), 'Kirim ke analisis-kulit/simpan tetap ditolak (arsip) — ' + r.message);
+  r = await save(rina, payload({ no_hp: '081266660098' }), 'analisis-kulit/arsip');
+  ok(!r.ok && /diarsipkan/.test(r.message), 'Kirim ke analisis-kulit/arsip/simpan tetap ditolak (arsip) — ' + r.message);
 
   // ---------------------------------------------------------------- halaman impor PDC
   ok(await open(ba, '/pdc/analisis-kulit/tambah') === 200 && /Primaderma Center/i.test(await ba.locator('[data-pdc-store]').innerText())
@@ -218,7 +218,7 @@ function payload(over) {
   r = await env.api(adm, 'pdc/analisis-kulit/hapus/' + id1, {});
   ok(r.ok && /\/pdc\/analisis-kulit$/.test(r.redirect) && sql(`SELECT COUNT(*) FROM skin_analyses WHERE id = ${id1}`) === '0' && skinFiles() === filesBefore - 11,
     'Admin PDC menghapus hasil: data & 11 foto hilang, kembali ke daftar PDC');
-  ok(await status(rina, '/pdc/analisis-kulit') === 200 && await status(rina, '/analisis-kulit/lihat/' + id2) === 200,
+  ok(await status(rina, '/pdc/analisis-kulit') === 200 && await status(rina, '/analisis-kulit/arsip/lihat/' + id2) === 200,
     'Admin: halaman PDC terbuka; hasil PDC juga terbaca di arsip lapangan Admin');
 
   ok(errors.length === 0, 'Tanpa error JS / CSP' + (errors.length ? ': ' + errors.join(' | ') : ''));
