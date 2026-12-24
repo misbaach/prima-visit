@@ -61,16 +61,16 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const html = Buffer.from((eml.match(/Content-Type: text\/html[^\r\n]*\r?\n(?:[^\r\n]+\r?\n)*\r?\n([A-Za-z0-9+\/=\r\n]+)/) || ['', ''])[1].replace(/\s/g, ''), 'base64').toString('utf8');
   ok(outbox.length === 1 && /disetujui Manager Retail\./.test(html) && !/Team Leader|Admin Wilayah/.test(html), 'Email distributor: "disetujui Manager Retail." (tanpa Team Leader / Admin Wilayah)');
 
-  // Manager Retail memantau BA langsung — hanya di kota yang belum punya Team Leader (hak bawaan, cakupan otomatis)
+  // Manager Retail memantau semua BA (nasional, keputusan 24 Des 2026); ringkasan BA di Dashboard tetap kota tanpa TL
   const ba = sql("SELECT id FROM users WHERE email='deca.ba@primaderma.id'");
   const pages = {};
   for (const u of ['target', 'performa', 'logbook']) pages[u] = (await sinta.goto(B + '/' + u)).status();
   ok(Object.values(pages).every(s => s === 200), 'Hak bawaan Manager Retail: Target, Performa, LogBook terbuka — ' + JSON.stringify(pages));
   await sinta.goto(B + '/logbook');
   const baOptions = await sinta.$$eval('select[name=ba] option', os => os.map(o => o.textContent.trim()));
-  ok(baOptions.includes('DECA SARI') && !baOptions.includes('Ayu Pratiwi'), 'Pantauan BA hanya kota tanpa TL: Deca (Malang) ada, Ayu (Kediri, ada TL) tidak — ' + baOptions.join(', '));
-  ok(/kota tanpa TL/.test(await sinta.textContent('header')), 'Header halaman pemantauan BA: "Wilayah kota tanpa TL"');
-  ok((await sinta.goto(B + '/performa/ba/10')).status() === 404 && (await sinta.goto(B + '/performa/ba/' + ba)).status() === 200, 'Performa: BA kota ber-TL → 404, BA Malang terbuka');
+  ok(baOptions.includes('DECA SARI') && baOptions.includes('Ayu Pratiwi'), 'Pantauan BA nasional: Deca (Malang, tanpa TL) & Ayu (Kediri, ada TL) — ' + baOptions.join(', '));
+  ok(!/kota tanpa TL/.test(await sinta.textContent('header')), 'Header halaman pemantauan BA tanpa label "Wilayah kota tanpa TL"');
+  ok((await sinta.goto(B + '/performa/ba/10')).status() === 200 && (await sinta.goto(B + '/performa/ba/' + ba)).status() === 200, 'Performa: BA kota ber-TL & BA Malang terbuka');
   await sinta.goto(B + '/dashboard');
   main = await sinta.textContent('main');
   ok(/LogBook hari ini/.test(main) && /Menunggu Validasi Anda/.test(main) && /belum punya Team Leader: Malang\./.test(main), 'Dashboard Manager Retail: ringkasan BA kota tanpa TL (Malang) + antrean surat');
@@ -86,7 +86,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // Kota Malang kini punya TL → pemantauan BA-nya otomatis pindah ke TL (tanpa mencabut hak Manager Retail)
   await sinta.goto(B + '/dashboard');
   ok(/Semua kota sudah punya Team Leader aktif/.test(await sinta.textContent('main')), 'Dashboard Manager Retail: pemberitahuan semua kota sudah ber-TL');
-  ok((await sinta.goto(B + '/performa/ba/' + ba)).status() === 404, 'Setelah Malang punya TL: BA Malang keluar dari pantauan Manager Retail');
+  ok((await sinta.goto(B + '/performa/ba/' + ba)).status() === 200, 'Setelah Malang punya TL: BA Malang tetap terlihat Manager Retail (nasional)');
   ok((await sinta.goto(B + '/permohonan')).status() === 200 && (await sinta.goto(B + '/master/toko')).status() === 200, 'Surat permohonan & Data Master tetap terbuka (cakupan penuh)');
 
   console.log('\nJS errors: ' + (errors.length ? errors.join('\n') : 'none'));

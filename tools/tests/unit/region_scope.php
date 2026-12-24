@@ -39,7 +39,7 @@ check('Kota tugas: user_cities didahulukan', Region_scope::cities_of(akun('ba', 
 check('Kota tugas: kota utama bila user_cities kosong', Region_scope::cities_of(akun('ba', '3')) === array(3));
 check('Kota tugas: kosong bila tanpa kota', Region_scope::cities_of(akun('ba')) === array());
 
-check('Hanya Manager Retail memantau kota tanpa TL', Region_scope::watches_cities_without_tl(akun('manager_retail'))
+check('Hanya Manager Retail: ringkasan Dashboard kota tanpa TL', Region_scope::watches_cities_without_tl(akun('manager_retail'))
 	&& ! Region_scope::watches_cities_without_tl(akun('tl')) && ! Region_scope::watches_cities_without_tl(akun('admin')));
 check('is_nationwide hanya dari permission', Region_scope::is_nationwide($nasional) && ! Region_scope::is_nationwide(array('stok.view')));
 
@@ -49,8 +49,8 @@ check('Info satu kota: kota_id & nama kota', $one === array('kota_id' => 3, 'kot
 $two = Region_scope::info(akun('tl', 3, array(3, 4), 'Kediri, Nganjuk'), array(3, 4));
 check('Info dua kota: kota_id 0', $two['kota_id'] === 0 && $two['nama'] === 'Kediri, Nganjuk');
 check('Info tanpa kota: nama NULL', Region_scope::info(akun('tl'), array())['nama'] === NULL);
-$gap = Region_scope::info(akun('manager_retail'), array(8), TRUE);
-check('Info kota tanpa TL (MR)', $gap === array('kota_id' => 8, 'kota_ids' => array(8), 'nama' => 'kota tanpa TL', 'tanpa_tl' => TRUE));
+// MR tidak lagi mendapat wilayah "kota tanpa TL" di halaman pantau BA (nasional, keputusan 24 Des 2026)
+check('Info MR berkota: nama kotanya, tanpa penanda tanpa_tl', ! isset(Region_scope::info(akun('manager_retail'), array(8))['tanpa_tl']));
 
 echo $failures ? $failures.' FAILED'.PHP_EOL : 'ALL PASSED'.PHP_EOL;
 exit($failures ? 1 : 0);
