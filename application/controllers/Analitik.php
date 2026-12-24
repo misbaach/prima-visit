@@ -10,9 +10,11 @@ require_once APPPATH.'libraries/Retail_area_filter.php';
  * Manager Retail, Admin) dalam wilayah akun. Tahap A: analitik produk dari LogBook — semua produk (urut nilai / unit), produk
  * melambat, sering dibeli bersama, detail per produk (/analitik/produk/<id>: grafik, per kota / toko / BA, profil pembeli, pasangan,
  * sample sebelum pembelian pertama), ekspor Excel (/analitik/ekspor, izin laporan.export, tercatat di Log Ekspor).
+ * Tahap B: sample & tester (/analitik/sample) — efektivitas sample per produk / BA / toko, tester, stok sample per toko.
  * Periode = Sales_period (sama dengan Analitik PDC); saringan kota / retailer / toko = Retail_area_filter.
  *
  * @property Retail_product_analytics_model $retail_product_analytics_model
+ * @property Retail_sample_analytics_model  $retail_sample_analytics_model
  * @property Master_model                   $master_model
  */
 class Analitik extends MY_Controller {
@@ -54,6 +56,17 @@ class Analitik extends MY_Controller {
 		$this->render('analitik/produk_detail', array('period' => $p, 'f' => $f, 'query' => $query, 'id' => (int) $id) + $d
 			+ Retail_area_filter::options($this->_stores(), $f), array('title' => $name, 'active' => 'analitik',
 				'breadcrumbs' => array('Analitik' => 'analitik?'.http_build_query($query), $name => NULL)));
+	}
+
+	/** Tahap B: sample & tester */
+	public function sample()
+	{
+		list($p, $f) = $this->_scope();
+		$this->load->model('retail_sample_analytics_model');
+		$this->render('analitik/sample', array('period' => $p, 'f' => $f, 'query' => $this->_query($p, $f),
+			'can_master' => $this->can('master.produk')) + $this->retail_sample_analytics_model->report($p, $f, date('Y-m-d'))
+			+ Retail_area_filter::options($this->_stores(), $f), array('title' => 'Sample & tester', 'active' => 'analitik',
+				'breadcrumbs' => array('Analitik' => 'analitik?'.http_build_query($this->_query($p, $f)), 'Sample & tester' => NULL)));
 	}
 
 	/** Excel tabel Semua produk dengan periode, saringan & urutan yang sama */
