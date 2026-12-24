@@ -69,7 +69,7 @@ $subtitle = $pending ? 'Menunggu data dari Mark-Vu — tautan disimpan '.tanggal
 </section>
 <?php endif; ?>
 
-<?php $this->load->view('markvu/_hasil', array('d' => $m['data'])); ?>
+<?php $this->load->view('markvu/_hasil', array('d' => $m['data'], 'photos' => $photos)); ?>
 
 <?php $this->load->view('markvu/_foto'); ?>
 <?php endif; ?>
