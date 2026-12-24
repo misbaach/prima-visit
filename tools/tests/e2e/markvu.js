@@ -5,6 +5,7 @@
 // 2A (migrasi 103): foto diunduh SERVER dari gambar tiruan (PF_MARKVU_FOTO_BASE → fixtures/markvu/foto), cron harian mencoba ulang.
 // 2B (migrasi 104): laporan gagal diambil tablet → simpan tautan (Menunggu data) → Ambil ulang melengkapi baris yang sama.
 // API Mark-Vu DICEGAT (page.route) dan dijawab laporan fiktif tools/tests/fixtures/markvu/ — tidak ada panggilan ke vendor.
+// Laporan lengkap 3 sisi (Tahap 3A) diuji di markvu-lengkap.js; di sini daftar sisi dijawab gagal → tablet memakai ringkasan sisi QR.
 const env = require('../lib/env');
 const fs = require('fs');
 const B = env.BASE + '/index.php';
@@ -40,9 +41,10 @@ let vendorCalls = 0;
     await ctx.route('https://aisiausa.umersoft.com:8871/**', route => {
       vendorCalls++;
       const u = new URL(route.request().url());
-      const kind = /GetReportResultItemNewVersion/.test(u.pathname) ? 'laporan' : 'pengukuran';
+      const kind = /GetReportResultItemNewVersion/.test(u.pathname) ? 'laporan' : /GetSkinMeasurement/.test(u.pathname) ? 'pengukuran' : null;
       if (DOWN[u.searchParams.get('cfxh')]) return route.fulfill({ status: 500, headers: { 'Access-Control-Allow-Origin': '*' }, body: '' });
-      route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: reply(kind, u.searchParams.get('cfxh')) });
+      const body = kind ? reply(kind, u.searchParams.get('cfxh')) : '{"api_code":"0","api_data":null,"success":false}';
+      route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body });
     });
     const p = await ctx.newPage();
     p.on('pageerror', e => errors.push(email + ' ' + p.url() + ': ' + e.message));
@@ -97,8 +99,8 @@ let vendorCalls = 0;
   PHONE[cf(1)] = HP1;
   ok(sql(`SELECT COUNT(*) FROM customers WHERE no_hp = '${HP1}'`) === '0', 'Nomor uji belum terdaftar');
   await scan(ayu, QR(cf(1)));
-  ok(vendorCalls === 2 && /^Skor kulit\s*74 \/ 100$/.test(await text(ayu, '[data-markvu-skor]')) && /^Usia kulit\s*29 tahun$/.test(await text(ayu, '[data-markvu-usia]'))
-    && /^Masalah utama\s*Pigmentasi$/.test(await text(ayu, '[data-markvu-masalah]')), 'Pratinjau: skor 74, usia kulit 29, masalah utama (2 panggilan API dari tablet)');
+  ok(vendorCalls === 3 && /^Skor kulit\s*74 \/ 100$/.test(await text(ayu, '[data-markvu-skor]')) && /^Usia kulit\s*29 tahun$/.test(await text(ayu, '[data-markvu-usia]'))
+    && /^Masalah utama\s*Pigmentasi$/.test(await text(ayu, '[data-markvu-masalah]')), 'Pratinjau: skor 74, usia kulit 29, masalah utama (3 panggilan API dari tablet: laporan, pengukuran, daftar sisi)');
   ok(await ayu.locator('[data-markvu-group="permukaan"] li').count() === 4 && await ayu.locator('[data-markvu-group="dalam"] li').count() === 6
     && await text(ayu, '[data-markvu-score="1008"] [data-markvu-level]') === 'Perlu perawatan' && await ayu.locator('[data-markvu-detail]').count() === 3
     && /Saran perawatan\s*Saran uji/.test(await text(ayu, '[data-markvu-teks]')), 'Pratinjau: 4 skor permukaan, 6 lapisan dalam, tingkat berlabel, 3 rincian, teks saran');

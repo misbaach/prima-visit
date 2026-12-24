@@ -1,0 +1,56 @@
+{
+ "api_code": "1",
+ "api_message": "sukses",
+ "api_data": [
+  {
+   "cffz": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+   "cfxh": "22222222-2222-4333-8444-555555555555",
+   "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+   "cfh": "202612200000001",
+   "cjbw": "LEFT",
+   "cfrq": "2026-12-20",
+   "sbid": "UJI00000000001",
+   "HeadImage": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/result/putih.jpg",
+   "xm": null,
+   "xb": null,
+   "csrq": null,
+   "sjhm": null,
+   "RealAge": 31,
+   "lrsj": "2026-12-20 10:00:00"
+  },
+  {
+   "cffz": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+   "cfxh": "11111111-2222-4333-8444-555555555555",
+   "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+   "cfh": "202612200000001",
+   "cjbw": "FRONT",
+   "cfrq": "2026-12-20",
+   "sbid": "UJI00000000001",
+   "HeadImage": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/result/putih.jpg",
+   "xm": null,
+   "xb": null,
+   "csrq": null,
+   "sjhm": null,
+   "RealAge": 31,
+   "lrsj": "2026-12-20 10:00:00"
+  },
+  {
+   "cffz": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+   "cfxh": "33333333-2222-4333-8444-555555555555",
+   "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+   "cfh": "202612200000001",
+   "cjbw": "RIGHT",
+   "cfrq": "2026-12-20",
+   "sbid": "UJI00000000001",
+   "HeadImage": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/result/putih.jpg",
+   "xm": null,
+   "xb": null,
+   "csrq": null,
+   "sjhm": null,
+   "RealAge": 31,
+   "lrsj": "2026-12-20 10:00:00"
+  }
+ ],
+ "HasError": false,
+ "success": true
+}

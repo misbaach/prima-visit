@@ -1,0 +1,30 @@
+{
+ "api_code": "1",
+ "api_message": "sukses",
+ "api_data": {
+  "Cfxh": "11111111-2222-4333-8444-555555555555",
+  "Jcbm": "{kode}",
+  "Jcmc": "Nama alat {kode}",
+  "WhiteImage": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/result/putih.jpg",
+  "Image": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/indikator/{kode}/putih.jpg",
+  "SltImage": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/indikator/{kode}/kecil/putih.jpg",
+  "DefeatPercentage": null,
+  "KeyWords": null,
+  "Rcqj": "Rentang uji",
+  "ResultDesc": "Uraian uji indikator {kode}.",
+  "Attention": "Perhatian uji indikator {kode}.",
+  "sflh": "1",
+  "Gxlx": null,
+  "dlcfgjz": "3",
+  "Jgbm": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+  "csz": "50",
+  "jcz": "61.6",
+  "RecommandProjects": [
+   {
+    "nama": "Produk uji yang tidak diambil"
+   }
+  ]
+ },
+ "HasError": false,
+ "success": true
+}

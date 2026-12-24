@@ -1,0 +1,228 @@
+{
+ "api_code": "1",
+ "api_message": "sukses",
+ "api_data": {
+  "Yxcjs": [
+   {
+    "yxxh": "uji-0",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "gplx": "WHITE",
+    "cjbw": null,
+    "yx_dz": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/WHITE/warna.jpg",
+    "yx_dz_slt": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/WHITE/kecil/warna.jpg",
+    "jlsx": 1,
+    "yxsy": "uji",
+    "bz": "uji"
+   },
+   {
+    "yxxh": "uji-1",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "gplx": "UV",
+    "cjbw": null,
+    "yx_dz": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/UV/warna.jpg",
+    "yx_dz_slt": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/UV/kecil/warna.jpg",
+    "jlsx": 2,
+    "yxsy": "uji",
+    "bz": "uji"
+   },
+   {
+    "yxxh": "uji-2",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "gplx": "CROSS_PL",
+    "cjbw": null,
+    "yx_dz": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/CROSS_PL/warna.jpg",
+    "yx_dz_slt": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/CROSS_PL/kecil/warna.jpg",
+    "jlsx": 3,
+    "yxsy": "uji",
+    "bz": "uji"
+   },
+   {
+    "yxxh": "uji-3",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "gplx": "HOR_PL",
+    "cjbw": null,
+    "yx_dz": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/HOR_PL/warna.jpg",
+    "yx_dz_slt": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/HOR_PL/kecil/warna.jpg",
+    "jlsx": 4,
+    "yxsy": "uji",
+    "bz": "uji"
+   },
+   {
+    "yxxh": "uji-4",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "gplx": "BROWN",
+    "cjbw": null,
+    "yx_dz": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/BROWN/warna.jpg",
+    "yx_dz_slt": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/BROWN/kecil/warna.jpg",
+    "jlsx": 5,
+    "yxsy": "uji",
+    "bz": "uji"
+   },
+   {
+    "yxxh": "uji-5",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "gplx": "ERYTHROID",
+    "cjbw": null,
+    "yx_dz": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/ERYTHROID/warna.jpg",
+    "yx_dz_slt": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/ERYTHROID/kecil/warna.jpg",
+    "jlsx": 6,
+    "yxsy": "uji",
+    "bz": "uji"
+   },
+   {
+    "yxxh": "uji-6",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "gplx": "HEAT",
+    "cjbw": null,
+    "yx_dz": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/HEAT/warna.jpg",
+    "yx_dz_slt": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/HEAT/kecil/warna.jpg",
+    "jlsx": 7,
+    "yxsy": "uji",
+    "bz": "uji"
+   },
+   {
+    "yxxh": "uji-7",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "gplx": "WOOD",
+    "cjbw": null,
+    "yx_dz": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/WOOD/warna.jpg",
+    "yx_dz_slt": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/WOOD/kecil/warna.jpg",
+    "jlsx": 8,
+    "yxsy": "uji",
+    "bz": "uji"
+   },
+   {
+    "yxxh": "uji-8",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "gplx": "BLACK",
+    "cjbw": null,
+    "yx_dz": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/BLACK/warna.jpg",
+    "yx_dz_slt": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/BLACK/kecil/warna.jpg",
+    "jlsx": 9,
+    "yxsy": "uji",
+    "bz": "uji"
+   }
+  ],
+  "Yxqbjs": [
+   {
+    "yxxh": "uji-0",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "gplx": "WHITE",
+    "cjbw": null,
+    "yx_dz": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/WHITE/warna.jpg",
+    "yx_dz_slt": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/WHITE/kecil/warna.jpg",
+    "jlsx": 1,
+    "yxsy": "uji",
+    "bz": "uji"
+   },
+   {
+    "yxxh": "uji-1",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "gplx": "UV",
+    "cjbw": null,
+    "yx_dz": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/UV/warna.jpg",
+    "yx_dz_slt": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/UV/kecil/warna.jpg",
+    "jlsx": 2,
+    "yxsy": "uji",
+    "bz": "uji"
+   },
+   {
+    "yxxh": "uji-2",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "gplx": "CROSS_PL",
+    "cjbw": null,
+    "yx_dz": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/CROSS_PL/warna.jpg",
+    "yx_dz_slt": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/CROSS_PL/kecil/warna.jpg",
+    "jlsx": 3,
+    "yxsy": "uji",
+    "bz": "uji"
+   },
+   {
+    "yxxh": "uji-3",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "gplx": "HOR_PL",
+    "cjbw": null,
+    "yx_dz": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/HOR_PL/warna.jpg",
+    "yx_dz_slt": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/HOR_PL/kecil/warna.jpg",
+    "jlsx": 4,
+    "yxsy": "uji",
+    "bz": "uji"
+   },
+   {
+    "yxxh": "uji-4",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "gplx": "BROWN",
+    "cjbw": null,
+    "yx_dz": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/BROWN/warna.jpg",
+    "yx_dz_slt": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/BROWN/kecil/warna.jpg",
+    "jlsx": 5,
+    "yxsy": "uji",
+    "bz": "uji"
+   },
+   {
+    "yxxh": "uji-5",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "gplx": "ERYTHROID",
+    "cjbw": null,
+    "yx_dz": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/ERYTHROID/warna.jpg",
+    "yx_dz_slt": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/ERYTHROID/kecil/warna.jpg",
+    "jlsx": 6,
+    "yxsy": "uji",
+    "bz": "uji"
+   },
+   {
+    "yxxh": "uji-6",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "gplx": "HEAT",
+    "cjbw": null,
+    "yx_dz": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/HEAT/warna.jpg",
+    "yx_dz_slt": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/HEAT/kecil/warna.jpg",
+    "jlsx": 7,
+    "yxsy": "uji",
+    "bz": "uji"
+   },
+   {
+    "yxxh": "uji-7",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "gplx": "WOOD",
+    "cjbw": null,
+    "yx_dz": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/WOOD/warna.jpg",
+    "yx_dz_slt": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/WOOD/kecil/warna.jpg",
+    "jlsx": 8,
+    "yxsy": "uji",
+    "bz": "uji"
+   },
+   {
+    "yxxh": "uji-8",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "gplx": "BLACK",
+    "cjbw": null,
+    "yx_dz": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/BLACK/warna.jpg",
+    "yx_dz_slt": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/cahaya/BLACK/kecil/warna.jpg",
+    "jlsx": 9,
+    "yxsy": "uji",
+    "bz": "uji"
+   }
+  ]
+ },
+ "HasError": false,
+ "success": true
+}
