@@ -13,8 +13,10 @@ require_once APPPATH.'hooks/Security_headers.php';
  * khusus halaman itu). Izin: markvu.scan (BA, TL, Admin), markvu.view (+ MR), markvu.delete (Admin).
  * Tahap 1B: hasil yang sudah terhubung ke customer terbuka bagi semua pemegang customer.view (Retail & PDC, lewat tab profil);
  * hasil Belum terhubung bisa dihubungkan (markvu.scan, dalam cakupannya).
+ * Tahap 2A: foto laporan diunduh SERVER (Markvu_photo_model) saat halaman hasil dibuka (POST unduh_foto) & lewat cron harian.
  *
  * @property Markvu_model   $markvu_model
+ * @property Markvu_photo_model $markvu_photo_model
  * @property Customer_model $customer_model
  * @property Master_model   $master_model
  * @property Visit_model    $visit_model
@@ -24,10 +26,13 @@ class Markvu extends MY_Controller {
 	const BASE = 'analisis-kulit';
 	const PAGE = array('title' => 'Analisis Kulit', 'active' => 'analisis_kulit');
 
+	/** Unduh foto bisa lama (server foto vendor): kunci session dilepas agar halaman lain tetap bisa dibuka */
+	protected $read_only_session = array('unduh_foto');
+
 	public function __construct()
 	{
 		parent::__construct();
-		$this->load->model(array('markvu_model', 'customer_model'));
+		$this->load->model(array('markvu_model', 'markvu_photo_model', 'customer_model'));
 		$this->load->helper('markvu');
 	}
 
@@ -89,14 +94,44 @@ class Markvu extends MY_Controller {
 	/** Satu hasil: lewat modul (markvu.view, cakupannya) atau lewat profil customer (hasil terhubung, customer.view) */
 	public function lihat($id = 0)
 	{
-		$module = $this->can('markvu.view');
-		$m = $module ? $this->markvu_model->find($id, $this->_scope()) : NULL;
-		if ( ! $m && $this->can('customer.view')) list($m, $module) = array($this->markvu_model->find_linked($id), FALSE);
+		list($m, $module) = $this->_viewable($id);
 		if ( ! $m) return $this->_not_found();
 		$nama = $m['customer_id'] ? $m['nama_customer'] : $m['nama'];
 		$data = array('m' => $m, 'can_delete' => $this->can('markvu.delete'), 'can_customer' => $this->can('customer.view'),
-			'can_link' => ! $m['customer_id'] && $this->can('markvu.scan'), 'gender' => Customer_model::GENDERS);
+			'can_link' => ! $m['customer_id'] && $this->can('markvu.scan'), 'gender' => Customer_model::GENDERS) + $this->_photos($m['id']);
 		$this->render('markvu/lihat', $data, array('title' => 'Analisis Kulit '.$nama) + $this->_crumbs($m, $nama, $module));
+	}
+
+	/** Server mengunduh foto yang belum ada (dipanggil halaman hasil) → bagian foto terbaru */
+	public function unduh_foto($id = 0)
+	{
+		$this->require_post();
+		list($m) = $this->_viewable($id);
+		if ( ! $m) return $this->_not_found();
+		set_time_limit(180);
+		$this->markvu_photo_model->download($m['id'], Markvu_report::MAX_PHOTOS);
+		$data = $this->_photos($m['id']);
+		$this->json_ok('Foto diperbarui.', array('pending' => $data['photo_pending'],
+			'html' => $this->load->view('markvu/_foto', $data, TRUE)));
+	}
+
+	/**
+	 * Lewat modul (markvu.view, cakupannya) atau lewat profil customer (hasil terhubung, customer.view).
+	 * @return array [hasil | NULL, TRUE bila lewat modul]
+	 */
+	protected function _viewable($id)
+	{
+		$module = $this->can('markvu.view');
+		$m = $module ? $this->markvu_model->find($id, $this->_scope()) : NULL;
+		if ( ! $m && $this->can('customer.view')) return array($this->markvu_model->find_linked($id), FALSE);
+		return array($m, $module);
+	}
+
+	protected function _photos($check_id)
+	{
+		$this->load->helper('analisis_kulit');
+		return array('photos' => $this->markvu_photo_model->for_check($check_id),
+			'photo_pending' => $this->markvu_photo_model->has_pending($check_id));
 	}
 
 	/** Dari modul: Analisis Kulit › nama; dari profil (tanpa menu modul): Data Customer › nama › Mark-Vu */

@@ -44,4 +44,3 @@ $choice = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md border bor
 		<button type="submit" class="<?= UI_BTN_PRIMARY ?> w-full sm:w-auto"><?= icon('link', 'h-4 w-4') ?> Hubungkan</button>
 	</div>
 </form>
-<?= page_script('markvu') ?>

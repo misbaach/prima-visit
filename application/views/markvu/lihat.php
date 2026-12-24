@@ -1,7 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Satu hasil Analisis Kulit Mark-Vu (migrasi 102). Variabel: $m (Markvu_model::find — data = ringkasan laporan), $can_delete,
- * $can_customer, $can_link (hasil Belum terhubung & markvu.scan → form Hubungkan ke customer, Tahap 1B), $gender. Tautan asli: siapa pun pemegangnya bisa membuka laporan (wajah & nomor HP) → hanya tombol, tanpa teks tautan,
+ * $can_customer, $can_link (hasil Belum terhubung & markvu.scan → form Hubungkan ke customer, Tahap 1B), $gender, $photos &
+ * $photo_pending (foto, Tahap 2A — markvu/_foto). Tautan asli: siapa pun pemegangnya bisa membuka laporan (wajah & nomor HP) → hanya tombol, tanpa teks tautan,
  * rel noreferrer.
  */
 $nama = $m['customer_id'] ? $m['nama_customer'] : $m['nama'];
@@ -42,8 +43,11 @@ $meta = array(
 
 <?php $this->load->view('markvu/_hasil', array('d' => $m['data'])); ?>
 
+<?php $this->load->view('markvu/_foto'); ?>
+
 <dl class="mt-6 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-3" data-markvu-meta>
 	<?php foreach ($meta as $label => $value): ?>
 		<div><dt class="text-xs font-medium text-ink-600"><?= $label ?></dt><dd class="mt-0.5 text-ink-800"><?= $value ?></dd></div>
 	<?php endforeach; ?>
 </dl>
+<?= page_script('markvu') ?>
