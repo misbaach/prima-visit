@@ -11,6 +11,19 @@
 	}
 	setNow();
 
+	/* ---- Tanggal kunjungan: bawaan hari ini (dari server), boleh mundur sampai batas min; tanggal mundur diberi tanda ---- */
+	var visitDate = form.querySelector('[data-visit-date]');
+	var today = visitDate.max;
+	function dateOk() { return !!visitDate.value && visitDate.value >= visitDate.min && visitDate.value <= visitDate.max; }
+	function markBackdate() {
+		var back = !!visitDate.value && visitDate.value < today;
+		form.querySelector('[data-backdate]').classList.toggle('hidden', !back);
+		form.querySelector('[data-visit-date-help]').classList.toggle('hidden', back);
+		if (dateOk()) showError('tanggal', false);
+	}
+	visitDate.addEventListener('change', markBackdate);
+	visitDate.addEventListener('input', markBackdate);
+
 	/* ---- Pencarian customer dari nomor HP (AJAX) ---- */
 	var phone = form.querySelector('[data-phone]');
 	var found = form.querySelector('[data-found]');
@@ -458,9 +471,10 @@
 		bad = showError('tanggal_lahir', !!form.tanggal_lahir.value && form.tanggal_lahir.value > form.tanggal_lahir.max) || bad;
 		bad = showError('wilayah', !wilayah.valid()) || bad;
 		bad = showError('topik_edukasi', !form.topik_edukasi.value.trim()) || bad;
+		bad = showError('tanggal', !dateOk()) || bad;
 
 		var payload = {
-			store_id: form.store_id.value, no_hp: phone.value, nama_customer: form.nama_customer.value, gender: radioValue('gender'),
+			store_id: form.store_id.value, tanggal: visitDate.value, no_hp: phone.value, nama_customer: form.nama_customer.value, gender: radioValue('gender'),
 			tanggal_lahir: form.tanggal_lahir.value, tipe_kulit: radioValue('tipe_kulit'),
 			kebutuhan: [].map.call(form.querySelectorAll('[name="kebutuhan[]"]:checked'), function (cb) { return cb.value; }),
 			skincare_sebelumnya: form.skincare_sebelumnya.value, kebutuhan_lain: form.kebutuhan_lain.value,
@@ -517,7 +531,9 @@
 			var lines = [];
 			var success = page.querySelector('[data-success]');
 			var picker = document.querySelector('[data-store-name]'), toko = picker ? picker.textContent.trim() : '';
-			success.querySelector('[data-success-text]').textContent = '#' + json.id + ' · ' + form.nama_customer.value + ' · ' + form.jam_kunjungan.value + (toko ? ' · ' + toko : '') + ' · ' + n + ' produk dicatat.';
+			var tgl = visitDate.value < today ? new Date(visitDate.value + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) + ' ' : '';
+			success.querySelector('[data-success-text]').textContent = '#' + json.id + ' · ' + form.nama_customer.value + ' · ' + tgl + form.jam_kunjungan.value
+				+ (toko ? ' · ' + toko : '') + ' · ' + n + ' produk dicatat.';
 			success.querySelector('[data-success-stock]').innerHTML = lines.join('');
 			form.classList.add('hidden');
 			success.classList.remove('hidden');
@@ -528,9 +544,11 @@
 	});
 
 	page.querySelector('[data-next]').addEventListener('click', function () {
-		var keepProv = form.provinsi_kode.value, keepKab = form.kabupaten_kode.value;
+		var keepProv = form.provinsi_kode.value, keepKab = form.kabupaten_kode.value, keepDate = visitDate.value;
 		if (profileLocked) setLocked(null);
 		form.reset();
+		visitDate.value = keepDate;   // LogBook susulan berturut-turut: tanggal kunjungan tetap
+		markBackdate();
 		form.kebutuhan_lain.dispatchEvent(new Event('input')); // penghitung karakter kembali 0
 		wilayah.set(keepProv, keepKab, '');
 		form.querySelectorAll('[data-rows]').forEach(function (r) { r.innerHTML = ''; });

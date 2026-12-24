@@ -71,10 +71,19 @@ $groups = array(
 							<?= icon('plus', 'h-4 w-4 text-ink-500') ?> Customer baru — lengkapi data di bawah. Otomatis masuk target Data konsumen.
 						</div>
 					</div>
-					<div>
+					<div class="sm:col-span-2">
 						<label for="nama_customer" class="<?= UI_LABEL ?>">Nama customer <span class="text-red-600">*</span></label>
 						<input id="nama_customer" name="nama_customer" type="text" required maxlength="150" class="<?= UI_INPUT ?> uppercase" autocapitalize="characters" placeholder="Nama lengkap">
 						<p class="mt-1 hidden text-xs text-red-600" data-error="nama_customer">Nama customer wajib diisi.</p>
+					</div>
+					<!-- Tanggal kunjungan: bawaan hari ini; LogBook susulan boleh mundur maks. BACKDATE_DAYS hari (waktu input tetap tercatat) -->
+					<div>
+						<label for="tanggal" class="<?= UI_LABEL ?>">Tanggal kunjungan <span class="text-red-600">*</span></label>
+						<input id="tanggal" name="tanggal" type="date" required value="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d') ?>"
+							min="<?= date('Y-m-d', strtotime('-'.Logbook_model::BACKDATE_DAYS.' days')) ?>" class="<?= UI_INPUT ?>" aria-describedby="tanggal-help" data-visit-date>
+						<p id="tanggal-help" class="mt-1 text-xs text-ink-600" data-visit-date-help>Hari ini. Boleh diganti untuk LogBook susulan, paling jauh <?= Logbook_model::BACKDATE_DAYS ?> hari lalu.</p>
+						<p class="mt-1 hidden rounded-md bg-brand-peach-50 px-2 py-1 text-xs text-brand-peach-800" data-backdate role="status">LogBook tanggal mundur — tercatat dibuat hari ini.</p>
+						<p class="mt-1 hidden text-xs text-red-600" data-error="tanggal">Tanggal kunjungan paling jauh <?= Logbook_model::BACKDATE_DAYS ?> hari lalu dan tidak boleh setelah hari ini.</p>
 					</div>
 					<div>
 						<label for="jam_kunjungan" class="<?= UI_LABEL ?>">Jam kunjungan <span class="text-red-600">*</span></label>
