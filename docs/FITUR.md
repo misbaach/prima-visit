@@ -506,6 +506,15 @@ alat **Mark-Vu**; arsip LineVu lapangan pindah ke `/analisis-kulit/arsip` (Admin
   `FOR UPDATE`; QR harus sama; ringkasan, customer & foto lama tetap, foto baru diantrekan tanpa dobel). Metadata halaman hasil:
   *Isi laporan* (Lengkap · 3 sisi wajah / Ringkasan sisi wajah dari QR). Uji: `tools/tests/unit/markvu_lengkap.php`,
   `tools/tests/e2e/markvu-lengkap.js`.
+- **Tampilan laporan lengkap** (Tahap 3B, tanpa migrasi; pratinjau & halaman hasil): kartu ringkasan (skor, usia kulit, masalah
+  utama) dari **sisi depan** (`Markvu_full_report::main`; kolom `markvu_checks.skor/usia_kulit/masalah_utama` untuk daftar & grafik
+  profil ikut sisi depan, juga saat *Lengkapi laporan*), catatan *Ringkasan dari foto sisi depan*. Lalu *Laporan per sisi wajah*
+  (`markvu/_lengkap`): tab **Depan | Kiri | Kanan** berskor (pola `data-tabs` app.js); tiap sisi (`markvu/_sisi`) = skor, usia
+  kulit & masalah serius/sedang/umum, indikator per 7 kategori (batang nilai berwarna tingkat; dibuka → rentang, uraian, perhatian,
+  gambar analisisnya bila sudah terunduh), kartu **Baumann** (`markvu/_baumann`: tipe mis. OSPW, 4 sumbu dua kutub, kutub terpilih
+  ditandai + teks pembaca layar), teks kesimpulan/perhatian/saran & riwayat skor di alat (bila ≥ 2). Foto (`markvu/_foto`)
+  dikelompokkan: wajah per sisi, 9 jenis cahaya, gambar per indikator (dilipat), foto ringkasan lama; hasil tanpa laporan lengkap
+  tetap tampil seperti sebelumnya.
 - Gabung customer memindahkan hasil Mark-Vu (`Customer_merge_model::MOVE`) dan menganggapnya riwayat retail.
 - Tautan asli membuka wajah & nomor HP customer bagi siapa pun pemegangnya: tampil hanya sebagai tombol *Buka laporan asli*
   (`rel="noopener noreferrer"`), tidak ditulis ke log, ekspor, atau pesan. Uji: `tools/tests/unit/markvu_laporan.php`,
