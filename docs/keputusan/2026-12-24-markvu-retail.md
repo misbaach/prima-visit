@@ -64,7 +64,9 @@ Rincian aturan:
   pesan WA, atau notifikasi.
 - **Data yang dikirim tablet** diperiksa server: kode pemeriksaan harus sama dengan kode di tautan, angka & teks dibatasi
   panjang/jenisnya, alamat foto hanya dari server foto Mark-Vu.
-- **Foto**: diunduh **server** dari server foto vendor (alamat dari laporan) lalu disimpan **terenkripsi** seperti foto LineVu;
+- **Foto**: diunduh **server** dari server foto vendor (alamat dari laporan) lalu disimpan **di folder privat seperti foto LineVu**
+  (di-encode ulang ke WebP, tidak bisa dibuka langsung dari web, tampil lewat URL bertanda tangan — catatan 24 Des 2026: foto LineVu
+  ternyata tidak dienkripsi di disk, jadi "terenkripsi" pada rancangan awal diganti dengan cara yang sama persis dengan LineVu);
   tampil hanya lewat aplikasi.
 - **Vendor tidak bisa dihubungi tablet** (mis. jaringan toko memblokir port 8871): tautan tetap bisa disimpan berstatus
   *Menunggu data*; siapa pun yang boleh memindai menekan *Ambil ulang* dari perangkatnya (mis. memakai data seluler).
@@ -100,7 +102,7 @@ Rincian aturan:
 |---|---|---|
 | 0 | Perintah cek koneksi `php index.php cron markvu_cek` (hanya mencoba terhubung ke situs Mark-Vu & server foto, tanpa membuka laporan siapa pun), dijalankan sekali lewat Cron cPanel ([OPERASIONAL.md §5](../OPERASIONAL.md)); laptop 24 Des 2026: ketiganya terhubung; **server 24 Des 2026: 8861 & 8871 ditolak, foto terhubung** | — |
 | 1 | Modul *Analisis Kulit*: Scan QR / unggah foto QR / tempel tautan, pratinjau, simpan data & tautan, customer otomatis, *Belum terhubung* + hubungkan, tab profil untuk semua peran — dikerjakan dua PR: **1A** (modul, pindai, pratinjau, simpan, daftar, hapus — #154) dan **1B** (tab profil semua peran + *Hubungkan ke customer*) | Laporan diambil tablet BA (hasil Tahap 0) |
-| 2 | Foto terenkripsi diunduh server (coba ulang otomatis lewat cron bila gagal), *Menunggu data* + *Ambil ulang*, arsip LineVu di halaman modul | Tahap 1 selesai |
+| 2 | Dua PR: **2A** foto diunduh server ke folder privat seperti LineVu (saat halaman hasil dibuka + coba ulang lewat cron harian, maks. 5×; migrasi 103) · **2B** *Menunggu data* + *Ambil ulang*. Arsip LineVu di halaman modul sudah ada sejak 1A | Tahap 1 selesai |
 
 Pertanyaan ke vendor (Umersoft), boleh berjalan bersamaan: apakah ada API resmi untuk mitra, apakah pengambilan laporan seperti ini
 diizinkan, dan berapa lama laporan & foto disimpan di server mereka.
