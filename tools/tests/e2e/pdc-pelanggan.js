@@ -72,8 +72,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await silvy.locator('[data-customer-lists]').count() === 0 && await silvy.locator('[data-pdc-customer-row]').count() === 0,
     'BA lapangan: ?daftar=pdc diabaikan — daftar biasa tanpa pilihan Pembeli PDC');
   await tl.goto(B + '/customer/lihat/' + A);
-  ok(await tl.locator('[data-pdc-profile-contact], [data-pdc-profile-notes], [data-pdc-profile-tab], [data-pdc-profile-segment]').count() === 0
-    && await tl.locator('[data-customer-head]').count() === 1, 'TL lapangan: profil customer tanpa bagian PDC (belanja, kontak, catatan, tab)');
+  ok(await tl.locator('[data-pdc-profile-contact], [data-pdc-profile-notes], [data-pdc-profile-tab="riwayat"], [data-pdc-profile-tab="followup"], '
+    + '[data-pdc-profile-segment]').count() === 0 && await tl.locator('[data-customer-head]').count() === 1
+    && await tl.locator('[data-pdc-profile-tab="analisis"]').count() === 1,
+    'TL lapangan: profil customer tanpa bagian PDC (belanja, kontak, catatan, tab Riwayat & Follow up); tab Analisis kulit ada (Mark-Vu 1B)');
   const tlNote = await env.api(tl, 'pdc/pelanggan/catatan/' + A, { isi: 'coba' });
   ok(!tlNote.ok && sql('SELECT COUNT(*) FROM pdc_customer_notes') === '0', 'TL lapangan: tidak bisa menulis catatan PDC');
   const ba = await login('ba.pdc@primaderma.id');

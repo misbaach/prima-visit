@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Satu hasil Analisis Kulit Mark-Vu (migrasi 102). Variabel: $m (Markvu_model::find — data = ringkasan laporan), $can_delete,
- * $can_customer. Tautan asli: siapa pun pemegangnya bisa membuka laporan (wajah & nomor HP) → hanya tombol, tanpa teks tautan,
+ * $can_customer, $can_link (hasil Belum terhubung & markvu.scan → form Hubungkan ke customer, Tahap 1B), $gender. Tautan asli: siapa pun pemegangnya bisa membuka laporan (wajah & nomor HP) → hanya tombol, tanpa teks tautan,
  * rel noreferrer.
  */
 $nama = $m['customer_id'] ? $m['nama_customer'] : $m['nama'];
@@ -30,10 +30,15 @@ $meta = array(
 			<p class="mt-1 text-sm text-ink-600">Customer tidak memberi nomor HP, jadi hasil ini belum masuk Data Customer.</p>
 		<?php endif; ?>
 	</div>
+	<?php if ($can_link): ?>
+		<a href="#hubungkan" class="<?= UI_BTN_PRIMARY ?> shrink-0" data-markvu-link-open><?= icon('link', 'h-4 w-4') ?> Hubungkan ke customer</a>
+	<?php endif; ?>
 	<?php if ($m['customer_id'] && $can_customer): ?>
 		<a href="<?= site_url('customer/lihat/'.(int) $m['customer_id']) ?>" class="<?= UI_BTN ?> shrink-0" data-markvu-profile><?= icon('user', 'h-4 w-4') ?> Profil customer</a>
 	<?php endif; ?>
 </section>
+
+<?php if ($can_link) $this->load->view('markvu/_hubungkan', array('m' => $m, 'gender' => $gender)); ?>
 
 <?php $this->load->view('markvu/_hasil', array('d' => $m['data'])); ?>
 

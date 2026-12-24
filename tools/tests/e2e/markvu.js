@@ -1,6 +1,7 @@
-// Analisis Kulit Mark-Vu Retail — Tahap 1 (migrasi 102, docs/keputusan/2026-12-24-markvu-retail.md): Pindai QR (tempel tautan) →
+// Analisis Kulit Mark-Vu Retail — Tahap 1A & 1B (migrasi 102, docs/keputusan/2026-12-24-markvu-retail.md): Pindai QR (tempel tautan) →
 // tablet mengambil laporan dari API Mark-Vu → pratinjau (server membaca & memeriksa) → simpan; customer via nomor HP (baru / lama /
-// Belum terhubung), QR ganda ditolak, cakupan BA/TL/MR/Admin, PDC tanpa akses, header keamanan khusus halaman pindai.
+// Belum terhubung), QR ganda ditolak, cakupan BA/TL/MR/Admin, PDC tanpa menu, header keamanan khusus halaman pindai.
+// 1B: hasil terhubung terbuka bagi semua peran lewat tab Analisis kulit profil; Hubungkan ke customer untuk hasil tanpa nomor.
 // API Mark-Vu DICEGAT (page.route) dan dijawab laporan fiktif tools/tests/fixtures/markvu/ — tidak ada panggilan ke vendor.
 const env = require('../lib/env');
 const fs = require('fs');
@@ -156,18 +157,35 @@ let vendorCalls = 0;
   ok(r.ok && sql(`SELECT dibuat_oleh FROM markvu_checks WHERE cfxh = '${cf(4)}'`) === '2', 'TL menyimpan hasil di toko wilayahnya');
   const dewi = await login('dewi.tl@primaderma.id');
   await dewi.goto(B + '/analisis-kulit');
-  ok(await status(dewi, 'analisis-kulit/lihat/' + id1) === 404 && (await dewi.goto(B + '/analisis-kulit')) && await dewi.locator('[data-markvu-row]').count() === 0,
-    'TL wilayah lain: tidak melihat hasil (404, daftar kosong)');
+  ok(await status(dewi, 'analisis-kulit/lihat/' + id2) === 404 && (await dewi.goto(B + '/analisis-kulit')) && await dewi.locator('[data-markvu-row]').count() === 0,
+    'TL wilayah lain: daftar kosong, hasil Belum terhubung 404');
+  ok(await status(dewi, 'analisis-kulit/lihat/' + id1) === 200 && /Data Customer/.test(await text(dewi, 'nav[aria-label="Breadcrumb"]')),
+    'TL wilayah lain: hasil yang terhubung terbuka lewat profil customer (remah Data Customer)');
   const sinta = await login('sinta.mr@primaderma.id');
   await sinta.goto(B + '/analisis-kulit');
   ok(await sinta.locator('[data-markvu-row]').count() === 4 && await sinta.locator('[data-markvu-scan-link]').count() === 0
     && await status(sinta, 'analisis-kulit/pindai') === 403, 'MR: melihat semua hasil, tanpa tombol pindai (halaman pindai 403)');
   const maya = await login('maya.ba@primaderma.id');
-  ok(await status(maya, 'analisis-kulit/lihat/' + id1) === 404, 'BA toko lain: hasil BA lain 404');
+  ok(await status(maya, 'analisis-kulit/lihat/' + id2) === 404 && await status(maya, 'analisis-kulit/lihat/' + id1) === 200
+    && await maya.locator('[data-markvu-link-open]').count() === 0, 'BA toko lain: hasil Belum terhubung 404; hasil terhubung terbuka (profil)');
   sql(`INSERT INTO users (nama_lengkap, email, kata_sandi, role_id, kota_id, status_aktif, wajib_ganti_sandi, dibuat_pada)
     SELECT 'UJI BA PDC', 'mv.pdc@primaderma.id', kata_sandi, (SELECT id FROM roles WHERE kode = 'ba_pdc'), 1, 1, 0, NOW() FROM users WHERE id = 1`);
   const pdc = await login('mv.pdc@primaderma.id');
-  ok(await status(pdc, 'analisis-kulit') === 403 && await status(pdc, 'analisis-kulit/lihat/' + id1) === 403, 'BA PDC: modul Analisis Kulit Retail ditolak');
+  ok(await status(pdc, 'analisis-kulit') === 403 && await status(pdc, 'analisis-kulit/lihat/' + id2) === 404
+    && await pdc.locator('#sidebar a[href$="/analisis-kulit"]').count() === 0, 'BA PDC: tanpa menu & daftar Analisis Kulit Retail; hasil Belum terhubung 404');
+
+  // ---------------------------------------------------------------- 1B: tab Analisis kulit profil untuk semua peran
+  await pdc.goto(B + '/customer/lihat/' + c1[0] + '?tab=analisis');
+  ok(await pdc.locator(`[data-markvu-profile-row="${id1}"] a[href$="/analisis-kulit/lihat/${id1}"]`).count() === 1
+    && /1 kali cek Mark-Vu/.test(await text(pdc, '[data-pdc-profile-analyses]')) && await pdc.locator('[data-skin-recap]').count() === 0,
+    'BA PDC: tab Analisis kulit profil memuat hasil Mark-Vu (tanpa bagian LineVu bila belum ada)');
+  await Promise.all([pdc.waitForURL(/analisis-kulit\/lihat\/\d+$/), pdc.click(`[data-markvu-profile-row="${id1}"] a`)]);
+  ok(/^Skor kulit\s*74/.test(await text(pdc, '[data-markvu-skor]')) && await pdc.locator('[data-markvu-original]').count() === 1
+    && await pdc.locator('[data-markvu-delete], [data-markvu-link-open]').count() === 0
+    && (await pdc.locator('nav[aria-label="Breadcrumb"] a').evaluateAll(as => as.map(a => a.getAttribute('href')))).some(h => /customer\/lihat\/\d+\?tab=analisis$/.test(h)),
+    'BA PDC: halaman hasil terbuka dari profil (laporan asli, remah kembali ke tab), tanpa Hapus/Hubungkan');
+  await ayu.goto(B + '/customer/lihat/' + c1[0] + '?tab=analisis');
+  ok(await ayu.locator(`[data-markvu-profile-row="${id1}"]`).count() === 1, 'BA Retail: tab Analisis kulit profil terbuka dengan hasil Mark-Vu');
 
   // ---------------------------------------------------------------- Admin: arsip & hapus
   const rina = await login('rina.admin@primaderma.id');
@@ -182,16 +200,53 @@ let vendorCalls = 0;
   r = await env.api(ayu, 'analisis-kulit/hapus/' + id2, {});
   ok(!r.ok && sql(`SELECT COUNT(*) FROM markvu_checks WHERE id = ${id2}`) === '1', 'BA tidak bisa menghapus');
 
+  // ---------------------------------------------------------------- 1B: Hubungkan ke customer
+  const link = (p, id, data) => env.api(p, 'analisis-kulit/hubungkan/' + id, Object.assign({ nama: 'UJI', gender: 'Perempuan' }, data));
+  await sinta.goto(B + '/analisis-kulit');   // halaman sebelumnya 403 (tanpa window.api)
+  r = await link(sinta, id2, { no_hp: '081277700002' });
+  ok(!r.ok && sql(`SELECT IFNULL(customer_id, 'NULL') FROM markvu_checks WHERE id = ${id2}`) === 'NULL', 'MR tidak bisa menghubungkan');
+  r = await link(ayu, id2, { no_hp: '' });
+  ok(!r.ok && r.errors && r.errors.no_hp, 'Hubungkan tanpa nomor HP → isian Nomor HP wajib');
+  await ayu.goto(B + '/analisis-kulit/lihat/' + id2);
+  ok(await ayu.locator('[data-markvu-link-open]').count() === 1 && await ayu.inputValue('[data-markvu-link-form] [data-markvu-name]') === 'UJI MARKVU'
+    && await ayu.isChecked('[data-markvu-link-form] [data-markvu-gender][value="Perempuan"]'), 'Halaman Belum terhubung: form Hubungkan terisi dari profil di alat');
+  const HP2 = '081277700002';
+  await ayu.fill('[data-markvu-link-form] [data-markvu-phone]', HP2);
+  await ayu.waitForSelector('[data-markvu-link-form] [data-markvu-new]:not(.hidden)');
+  await ayu.click('[data-markvu-link-form] button[type=submit]');   // dialihkan ke URL yang sama → tunggu form hilang
+  await ayu.waitForSelector('[data-markvu-link-form]', { state: 'detached' });
+  const c2 = sql(`SELECT id, bergabung_via, bergabung_store_id FROM customers WHERE no_hp = '${HP2}'`).split('\t');
+  ok(c2[0] && c2[1] === 'Analisis Kulit' && c2[2] === STORE && sql(`SELECT customer_id FROM markvu_checks WHERE id = ${id2}`) === c2[0]
+    && await ayu.locator('[data-markvu-profile]').count() === 1 && await ayu.locator('[data-markvu-link-form]').count() === 0,
+    'Nomor baru → customer baru (bergabung lewat Analisis Kulit di toko tempat cek); hasil terhubung');
+  r = await link(ayu, id2, { no_hp: HP1 });
+  ok(!r.ok && /sudah terhubung/.test(r.message) && sql(`SELECT customer_id FROM markvu_checks WHERE id = ${id2}`) === c2[0], 'Hasil yang sudah terhubung tidak bisa dihubungkan ulang');
+  const id4 = sql(`SELECT id FROM markvu_checks WHERE cfxh = '${cf(4)}'`);
+  await bayu.goto(B + '/analisis-kulit/lihat/' + id4);
+  await bayu.fill('[data-markvu-link-form] [data-markvu-phone]', HP1);
+  await bayu.waitForSelector('[data-markvu-link-form] [data-markvu-found]:not(.hidden)');
+  ok(await bayu.inputValue('[data-markvu-link-form] [data-markvu-name]') === 'UJI MARKVU', 'TL: nomor customer lama → "Customer lama", nama dari profilnya');
+  await bayu.fill('[data-markvu-link-form] [data-markvu-name]', 'NAMA LAIN');
+  await bayu.click('[data-markvu-link-form] button[type=submit]');   // dialihkan ke URL yang sama → tunggu form hilang
+  await bayu.waitForSelector('[data-markvu-link-form]', { state: 'detached' });
+  ok(sql(`SELECT customer_id FROM markvu_checks WHERE id = ${id4}`) === c1[0] && sql(`SELECT nama_customer FROM customers WHERE id = ${c1[0]}`) === 'UJI MARKVU',
+    'TL menghubungkan ke customer lama; nama customer tidak berubah');
+  await ayu.goto(B + '/customer/lihat/' + c1[0] + '?tab=analisis');
+  ok(await ayu.locator('[data-markvu-profile-row]').count() === 2 && await ayu.locator('[data-markvu-chart] svg').count() === 1,
+    'Profil: 2 hasil Mark-Vu → grafik skor total');
+
   // ---------------------------------------------------------------- HP: aksesibilitas & tanpa geser horizontal
   const phone = await login('ayu.ba@primaderma.id', { width: 390, height: 844 });
   PHONE[cf(8)] = '081277700008';
+  r = await env.api(phone, 'analisis-kulit/simpan', Object.assign(body(cf(9)), { no_hp: '', nama: 'UJI HP' }));
+  const id9 = r.ok ? r.redirect.split('/').pop() : 0;
   await scan(phone, QR(cf(8)));
-  for (const path of ['pindai', 'lihat/' + id1, '']) {
+  for (const path of ['pindai', 'lihat/' + id1, 'lihat/' + id9, '']) {
     if (path !== 'pindai') await phone.goto(B + '/analisis-kulit/' + path);
     await phone.evaluate(AXE);
     const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(x => x.id + ' ' + x.nodes[0].target.join(' ')));
     ok(v.length === 0 && await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
-      'HP ' + (path || 'daftar') + ': axe + tanpa geser horizontal — ' + (v.join(', ') || '0 pelanggaran'));
+      'HP ' + (path || 'daftar') + (path === 'lihat/' + id9 ? ' (form Hubungkan)' : '') + ': axe + tanpa geser horizontal — ' + (v.join(', ') || '0 pelanggaran'));
   }
 
   ok(errors.length === 0, 'Tanpa error JavaScript' + (errors.length ? ' — ' + errors.join(' | ') : ''));

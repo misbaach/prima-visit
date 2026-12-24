@@ -23,7 +23,7 @@ class Customer extends MY_Controller {
 	const PDC_PERM = 'pdc.serve';
 	/** Daftar yang bisa dipilih pemegang pdc.serve (?daftar=) */
 	const LISTS = array('pdc' => 'Pembeli Primaderma Center', 'semua' => 'Semua customer');
-	/** Tab profil; riwayat & followup hanya pdc.serve, analisis bagi yang boleh membuka Analisis Kulit */
+	/** Tab profil; riwayat & followup hanya pdc.serve; analisis (Mark-Vu + LineVu) semua peran — keputusan 24 Des 2026 */
 	const TABS = array('ringkasan' => 'Ringkasan', 'riwayat' => 'Riwayat belanja', 'followup' => 'Follow up',
 		'analisis' => 'Analisis kulit');
 	/** Tab yang hanya untuk pemegang pdc.serve */
@@ -104,15 +104,15 @@ class Customer extends MY_Controller {
 	protected function _profile_base(array $c)
 	{
 		$pdc  = $this->can(self::PDC_PERM);
+		// halaman hasil LineVu: arsip (Admin) atau PDC; peran lain melihat hasil & fotonya di tab saja (NULL = tanpa tautan)
 		$skin = $this->can('analisis_kulit.view_all') ? 'analisis-kulit/arsip' : ($this->can('pdc.linevu') ? 'pdc/analisis-kulit' : NULL);
-		$hide = array_merge($pdc ? array() : self::PDC_TABS, $skin ? array() : array('analisis'));
-		$tabs = array_diff_key(self::TABS, array_flip($hide));
+		$tabs = $pdc ? self::TABS : array_diff_key(self::TABS, array_flip(self::PDC_TABS));
 		if ($pdc){
 			$this->load->model('customer_merge_model');
 			$c += array('nomor_lain' => $this->customer_merge_model->aliases($c['id']));
 		}
 		return array('c' => $c, 'tabs' => $tabs, 'can_pdc' => $pdc, 'can_merge' => $this->can('pdc.merge'),
-			'can_analysis' => $skin !== NULL, 'skin_base' => $skin, 'can_linevu' => $this->can('pdc.linevu'),
+			'skin_base' => $skin, 'can_linevu' => $this->can('pdc.linevu'),
 			'edit' => $this->_edit_data($c), 'can_logbook' => $this->can('logbook.view_all') || $this->can('logbook.view_own'));
 	}
 
@@ -145,7 +145,7 @@ class Customer extends MY_Controller {
 	/** Isi tab yang dibuka saja (tanpa JS, tab = tautan ?tab=) */
 	protected function _tab_data(array $c, $tab)
 	{
-		if ($tab === 'analisis') return $this->_skin_progress($c['id']);
+		if ($tab === 'analisis') return $this->_skin_progress($c['id']) + $this->_markvu($c['id']);
 		if ($tab === 'followup') return array('followups' => $this->pdc_followup_model->for_customer($c['id']));
 		if ($tab === 'riwayat') return $this->_orders($c['id']);
 		$data = $this->customer_model->overview($c['id']);
@@ -164,7 +164,7 @@ class Customer extends MY_Controller {
 	{
 		$this->load->model('skin_analysis_model');
 		$this->load->helper(array('analisis_kulit', 'chart'));
-		$history = $this->skin_analysis_model->history($customer_id, NULL);   // tab hanya untuk yang boleh melihat semua hasil
+		$history = $this->skin_analysis_model->history($customer_id, NULL);   // satu riwayat kulit untuk semua peran (24 Des 2026)
 		$metric  = function ($key) {
 			$m = input_str($this->input->get($key));
 			return isset(Skin_analysis_model::METRICS[$m]) ? $m : 'pores';
@@ -179,6 +179,14 @@ class Customer extends MY_Controller {
 		return array('history' => $history, 'metric' => $metric('metrik'), 'chart' => $metric('grafik'), 'before' => $before,
 			'after' => $after, 'groups' => $history ? $this->skin_analysis_model->age_group_averages() : array())
 			+ $this->_skin_between($history, $before, $after);
+	}
+
+	/** Hasil Mark-Vu Retail yang terhubung ke customer ini (Tahap 1B) — semua peran; halaman hasilnya terbuka lewat profil */
+	protected function _markvu($customer_id)
+	{
+		$this->load->model('markvu_model');
+		$this->load->helper('markvu');
+		return array('markvu' => $this->markvu_model->for_customer($customer_id));
 	}
 
 	/**

@@ -2,7 +2,7 @@
 /**
  * Profil customer — satu halaman untuk retail & Primaderma Center (keputusan 16 Des 2026, docs/keputusan/2026-12-16-satu-data-customer.md).
  * Variabel: $c (Customer_model::find; + nomor_lain bagi pdc.serve), $tab, $tabs (tab yang boleh dibuka), $can_pdc (pdc.serve: kartu &
- *           tab PDC, tombol Follow up), $can_merge (pdc.merge), $can_analysis & $skin_base (analisis-kulit | pdc/analisis-kulit),
+ *           tab PDC, tombol Follow up), $can_merge (pdc.merge), $skin_base (halaman hasil LineVu: analisis-kulit/arsip | pdc/analisis-kulit | NULL),
  *           $can_linevu, $can_logbook, $edit (Admin — izin customer.edit: data modal "Ubah data", NULL bila tidak berhak).
  *           PDC: $sum (Pdc_customer_model::summary), $contact, $items, $fu_templates (modal follow up), $fu_ba (pengisi {nama_ba}), $kulit
  *           (Pdc_skin_suggestion_model::for_customer — cek kulit terakhir di PDC + saran produk, migrasi 092; NULL = belum pernah).

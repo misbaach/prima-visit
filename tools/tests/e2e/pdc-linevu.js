@@ -205,6 +205,14 @@ function payload(over) {
     && /metrik=pores/.test(ba.url()), 'Ganti metrik Bandingkan → panel Pori-pori tanpa memuat ulang');
   await open(ba, '/pdc/analisis-kulit/customer/' + c2[0]);
   ok(new RegExp('/pdc/analisis-kulit/lihat/' + id2 + '$').test(ba.url()), 'Tautan perkembangan → hasil terakhir customer');
+  // Mark-Vu Tahap 1B (keputusan 24 Des 2026): satu riwayat kulit — hasil & foto LineVu terlihat semua peran di tab profil
+  await open(ayu, '/customer/lihat/' + c2[0] + '?tab=analisis');
+  ok(await ayu.locator('[data-pdc-profile-analysis]').count() === 2 && await ayu.locator('[data-pdc-profile-analysis] a').count() === 0
+    && await ayu.locator('[data-skin-compare] [data-skin-panel]:not([hidden]) [data-skin-side] img').count() === 2
+    && await ayu.locator('[data-pdc-linevu-import]').count() === 0,
+    'BA lapangan: tab Analisis kulit profil menampilkan 2 hasil & foto LineVu (tanpa tautan ke halaman PDC, tanpa tombol impor)');
+  const lvPhoto = await ayu.locator('[data-skin-compare] [data-skin-side] img').first().getAttribute('src');
+  ok((await ayu.request.get(lvPhoto)).status() === 200, 'BA lapangan: foto LineVu di profil bisa dimuat');
 
   // ---------------------------------------------------------------- Supervisor & Admin PDC
   const spv = await login('spv.pdc@primaderma.id');

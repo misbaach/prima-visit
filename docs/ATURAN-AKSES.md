@@ -47,6 +47,7 @@ bila dibuka lewat alamat langsung.
 | Jadwal & kehadiran (sistem pabrik) | Lihat — miliknya | Lihat — miliknya + BA di kotanya | Lihat — semua + log absensi | Lihat — semua + log absensi |
 | **Data Customer** | **Lihat** | **Lihat** (+ ekspor wilayahnya) | **Lihat** | **Ubah** (+ ekspor) |
 | **Analisis Kulit Mark-Vu** (`/analisis-kulit`: pindai QR → pratinjau → simpan; customer dari nomor HP, tanpa nomor = *Belum terhubung*; izin `markvu.scan` / `markvu.view` — [keputusan 24 Des 2026](keputusan/2026-12-24-markvu-retail.md)) | Pindai · lihat — toko penugasannya + yang ia simpan | Pindai · lihat — wilayahnya | Lihat — wilayahnya (bawaan: semua) | Pindai · lihat — semua |
+| Hubungkan hasil *Belum terhubung* ke customer (nomor HP lama → customer itu, identitasnya tidak diubah; nomor baru → customer baru; izin `markvu.scan`) | Hasil dalam cakupannya | Hasil wilayahnya | — | Semua |
 | Hapus hasil Mark-Vu (customer tetap; izin `markvu.delete`) | — | — | — | Ya |
 | Arsip Analisis Kulit LineVu lapangan (`/analisis-kulit/arsip`, diarsipkan; Primaderma Center punya sendiri — §3) | — | — | — | Lihat & hapus |
 | Data master: kota & retailer | — | — | Ubah | Ubah |
@@ -117,6 +118,7 @@ lihat [RANCANGAN-PDC.md](RANCANGAN-PDC.md).
 | Toko yang pernah didatangi (retail & Primaderma Center) | Lihat | Lihat |
 | Kunjungan terakhir di toko retail (LogBook) | Lihat (tautan *Riwayat LogBook* hanya bagi yang berizin LogBook) | Lihat |
 | Belanja terakhir di Primaderma Center (kasir Jubelio, barang = kode & nama Jubelio) | Lihat | Lihat |
+| Tab **Analisis kulit**: hasil Mark-Vu (toko) yang terhubung + hasil & foto LineVu (Primaderma Center); halaman hasil Mark-Vu & tombol *Buka laporan asli* terbuka dari sini walau di luar wilayah/toko ([keputusan 24 Des 2026](keputusan/2026-12-24-markvu-retail.md)). Halaman hasil LineVu tetap hanya Admin (arsip) & pemegang `pdc.linevu` | Lihat | Lihat |
 | Ekspor Excel | TL: customer yang bergabung di kotanya atau pernah datang ke toko di kotanya | Semua |
 
 BA Retail (izin `followup.manage`, migrasi 094) juga melihat di profil customer: status **Jangan dihubungi** (satu status bersama
