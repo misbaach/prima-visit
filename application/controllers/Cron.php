@@ -17,6 +17,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Jubelio_sync_model  $jubelio_sync_model
  * @property Jubelio_probe_model $jubelio_probe_model
  * @property Retail_followup_auto_model $retail_followup_auto_model
+ * @property Markvu_probe $markvu_probe
  */
 class Cron extends CI_Controller {
 
@@ -75,6 +76,13 @@ class Cron extends CI_Controller {
 		catch (Throwable $e){
 			$this->_out('GAGAL cek Jubelio: '.$e->getMessage());
 		}
+	}
+
+	/** Cek koneksi ke situs Mark-Vu tanpa membuka laporan customer (Analisis Kulit Retail Tahap 0): `php index.php cron markvu_cek` */
+	public function markvu_cek()
+	{
+		$this->load->library('markvu_probe');
+		foreach ($this->markvu_probe->run() as $line) $this->_out($line);
 	}
 
 	public function tutup_kunjungan()
