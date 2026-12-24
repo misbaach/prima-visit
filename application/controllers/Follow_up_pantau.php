@@ -4,7 +4,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * Menu "Follow up" — rekap follow up WhatsApp Retail per toko & BA (tahap 2B, migrasi 098,
- * docs/keputusan/2026-12-23-follow-up-retail-pantau.md). TL: toko di kotanya; Manager Retail: kota tanpa TL (ba_monitoring);
+ * docs/keputusan/2026-12-23-follow-up-retail-pantau.md). TL: toko di kotanya; Manager Retail: semua toko
+ * (nasional sejak docs/keputusan/2026-12-24-mr-pantau-nasional.md);
  * Admin: semua toko + pintu ke "Pindahkan follow up" BA nonaktif. Baca saja: hanya BA pemilik yang mengirim follow up.
  *
  * @property Retail_followup_report_model   $retail_followup_report_model
@@ -13,8 +14,6 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class Follow_up_pantau extends MY_Controller {
 
 	const MONTHS = 13;
-
-	protected $ba_monitoring = TRUE;
 
 	public function __construct()
 	{

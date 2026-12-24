@@ -95,15 +95,14 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const ba = await login('ayu.ba@primaderma.id');
   ok(await status(ba, 'kunjungan-tl') === 403 && await status(ba, 'kunjungan-tl/pantau') === 403, 'BA tidak punya akses Kunjungan TL');
 
-  // ---------------------------------------------------------------- cakupan BA otomatis Manager Retail
-  const baOptions = async () => { await mr.goto(B + '/logbook'); return mr.$$eval('select[name=ba] option', os => os.slice(1).map(o => o.textContent.trim())); };
-  ok((await baOptions()).length === 0, 'Semua kota demo ber-TL → Manager Retail tidak memantau BA mana pun');
-  sql(`UPDATE users SET status_aktif=0 WHERE id=${tlId}`);
-  const kediri = await baOptions();
-  ok(kediri.length > 0 && kediri.every(n => ['Ayu Pratiwi', 'Putri Ramadhani', 'Siti Nurhaliza'].includes(n)), 'TL Kediri dinonaktifkan → BA Kediri otomatis masuk pantauan MR: ' + kediri.join(', '));
-  ok(await status(mr, 'performa/ba/' + sql("SELECT id FROM users WHERE email='ayu.ba@primaderma.id'")) === 200, 'Performa BA Kediri terbuka untuk MR');
-  sql(`UPDATE users SET status_aktif=1 WHERE id=${tlId}`);
-  ok((await baOptions()).length === 0, 'TL Kediri aktif lagi → pantauan BA kembali ke TL');
+  // ---------------------------------------------------------------- Manager Retail memantau semua BA (nasional, keputusan 24 Des 2026)
+  await mr.goto(B + '/logbook');
+  const baOpts = await mr.$$eval('select[name=ba] option', os => os.slice(1).map(o => o.textContent.trim()));
+  const baAktif = +sql("SELECT COUNT(*) FROM users u JOIN roles r ON r.id = u.role_id WHERE r.kode = 'ba'");
+  ok(baOpts.includes('Ayu Pratiwi') && baOpts.length >= Math.min(baAktif, 2),
+    'Semua kota demo ber-TL → Manager Retail tetap memantau BA-nya (Riwayat LogBook nasional): ' + baOpts.length + ' BA');
+  ok(await status(mr, 'performa/ba/' + sql("SELECT id FROM users WHERE email='ayu.ba@primaderma.id'")) === 200
+    && await status(mr, 'target') === 200 && await status(mr, 'follow-up/pantau') === 200, 'Performa BA Kediri (kota ber-TL), Target & Follow up terbuka untuk MR');
 
   // ---------------------------------------------------------------- Data Master oleh Manager Retail
   const pages = {};

@@ -45,7 +45,7 @@ class Region_scope {
 		return $user['kota_id'] ? array((int) $user['kota_id']) : array();
 	}
 
-	/** BA yang dipantau Manager Retail = BA di kota tanpa TL aktif (bukan semua BA di wilayahnya) */
+	/** Ringkasan BA di Dashboard Manager Retail = BA di kota tanpa TL aktif (halaman pantau BA: nasional, 24 Des 2026) */
 	public static function watches_cities_without_tl(array $user)
 	{
 		return $user['role'] === Role::MANAGER_RETAIL;
@@ -54,13 +54,12 @@ class Region_scope {
 	/**
 	 * Info wilayah untuk tampilan (label & filter kota).
 	 * @param int[]|NULL $city_ids wilayah aktif (MY_Model::wilayah)
-	 * @return array|NULL kota_id (0 bila lebih dari satu), kota_ids, nama, tanpa_tl; NULL = nasional
+	 * @return array|NULL kota_id (0 bila lebih dari satu), kota_ids, nama; NULL = nasional
 	 */
-	public static function info(array $user, $city_ids, $without_tl = FALSE)
+	public static function info(array $user, $city_ids)
 	{
 		if ($city_ids === NULL) return NULL;
 		$base = array('kota_id' => count($city_ids) === 1 ? $city_ids[0] : 0, 'kota_ids' => $city_ids);
-		if ($without_tl) return $base + array('nama' => 'kota tanpa TL', 'tanpa_tl' => TRUE);
 		return $base + array('nama' => $city_ids ? $user['kota'] : NULL);
 	}
 }

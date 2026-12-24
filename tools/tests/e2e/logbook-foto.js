@@ -1,7 +1,7 @@
 // LogBook — foto BA bersama customer (opsional, migrasi 036): dikompres di browser (≤ 1600 px), divalidasi & di-encode ulang server
 // (Photo_upload, folder logbook), terkirim dari form, dibuang lagi bila LogBook gagal, tampil di detail LogBook,
-// dan hanya bisa dibuka sesuai aturan daftar LogBook: BA pembuat, TL di kotanya, MR di kota tanpa TL, Admin semua; BA lain,
-// TL wilayah lain, MR di kota ber-TL, peran PDC, akun nonaktif dan tamu ditolak. Foto tidak disimpan lama di browser (no-cache + ETag) dan cache dihapus saat logout.
+// dan hanya bisa dibuka sesuai aturan daftar LogBook: BA pembuat, TL di kotanya, MR & Admin semua (MR nasional sejak 24 Des 2026);
+// BA lain, TL wilayah lain, peran PDC, akun nonaktif dan tamu ditolak. Foto tidak disimpan lama di browser (no-cache + ETag) dan cache dihapus saat logout.
 const fs = require('fs');
 const { execFileSync } = require('child_process');
 const env = require('../lib/env');
@@ -70,16 +70,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok((await hendra.request.get(url)).status() === 404, 'TL wilayah lain → 404');
   ok((await pdc.request.get(url, { maxRedirects: 0 })).status() === 403, 'Peran PDC (tanpa hak lihat LogBook) → 403');
 
-  // Manager Retail hanya memantau BA di kota TANPA TL aktif; Admin melihat semua (ATURAN-AKSES, keputusan 19 Des 2026)
+  // Manager Retail & Admin memantau semua BA (MR nasional — keputusan 24 Des 2026, docs/keputusan/2026-12-24-mr-pantau-nasional.md)
   const admin = await login('rina.admin@primaderma.id');
   ok((await admin.request.get(url)).status() === 200, 'Admin membuka foto LogBook mana pun');
   const mr = await login('sinta.mr@primaderma.id');
-  ok((await mr.request.get(url)).status() === 404, 'Manager Retail: kota toko masih punya TL aktif → 404 (dipantau TL, bukan MR)');
-  const tls = sql(`SELECT GROUP_CONCAT(user_id) FROM user_cities WHERE kota_id = ${city}`);
-  sql(`DELETE FROM user_cities WHERE kota_id = ${city}`);   // kota toko menjadi kota tanpa TL
-  ok((await mr.request.get(url)).status() === 200, 'Manager Retail: kota toko tanpa TL → bisa membuka');
-  sql(`INSERT INTO user_cities (user_id, kota_id) SELECT id, ${city} FROM users WHERE FIND_IN_SET(id, '${tls}')`);
-  ok((await mr.request.get(url)).status() === 404, 'Manager Retail: TL kembali memegang kota itu → 404 lagi (dicek ulang tiap permintaan)');
+  ok(+sql(`SELECT COUNT(*) FROM user_cities WHERE kota_id = ${city}`) > 0 && (await mr.request.get(url)).status() === 200,
+    'Manager Retail: foto LogBook di kota yang punya TL tetap bisa dibuka (nasional)');
   await Promise.all([admin, mr].map(p => p.context().close()));
 
   // Pencabutan berlaku seketika: akun dinonaktifkan Admin → sesi yang masih terbuka tidak bisa membuka foto lagi

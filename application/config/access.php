@@ -6,7 +6,7 @@ $config['roles'] = array(
 	'ba'             => array('id' => 1, 'nama_role' => 'Beauty Advisor', 'deskripsi' => 'Mengisi LogBook customer di toko tempatnya bertugas'),
 	'tl'             => array('id' => 2, 'nama_role' => 'Team Leader', 'deskripsi' => 'Mengunjungi toko dan memantau kinerja BA di wilayahnya'),
 	'admin'          => array('id' => 3, 'nama_role' => 'Admin', 'deskripsi' => 'Mengelola data master, akun, dan permission'),
-	'manager_retail' => array('id' => 5, 'nama_role' => 'Manager Retail', 'deskripsi' => 'Memvalidasi surat permohonan, memantau kunjungan TL & BA di kota tanpa TL, dan mengelola kota, retailer, toko'),
+	'manager_retail' => array('id' => 5, 'nama_role' => 'Manager Retail', 'deskripsi' => 'Memvalidasi surat permohonan, memantau kunjungan TL & seluruh BA, dan mengelola kota, retailer, toko'),
 	// Primaderma Center (migrasi 068, docs/RANCANGAN-PDC.md): unit terpisah, tidak melihat data toko lapangan
 	'ba_pdc'         => array('id' => 6, 'nama_role' => 'BA PDC', 'deskripsi' => 'Beauty Advisor Primaderma Center: melayani pelanggan toko PDC'),
 	'supervisor_pdc' => array('id' => 7, 'nama_role' => 'Supervisor PDC', 'deskripsi' => 'Kepala toko Primaderma Center: memantau tim & penjualan PDC'),
@@ -82,7 +82,8 @@ $config['role_permissions'] = array(
 	'admin' => array_values(array_diff(array_column($config['permissions'], 'kode_fitur'),
 		array('logbook.create', 'logbook.view_own', 'target.view_own', 'permohonan.create', 'kunjungan_tl.record', 'stok.opname', 'analisis_kulit.import',
 			'followup.manage'))),   // Admin memantau follow up BA (followup.view_all), tidak mengirim   // Admin: Penyesuaian stok; analisis kulit diarsipkan (migrasi 052)
-	// Manager Retail: memantau TL; memantau BA hanya di kota tanpa TL (cakupan otomatis, MY_Controller::$ba_monitoring)
+	// Manager Retail: memantau TL & seluruh BA (LogBook, Performa, Target, Follow up — nasional, keputusan 24 Des 2026);
+	// ringkasan BA di Dashboard & cek fisik Selisih Stok tetap kota tanpa TL
 	'manager_retail' => array('permohonan.approve_mr', 'kunjungan_tl.view', 'master.kota', 'master.toko', 'wilayah.nasional',
 	                          'target.manage', 'performa.view', 'logbook.view_all', 'customer.view', 'absensi_pabrik.view',
 	                          'jadwal_pabrik.view', 'penugasan.ba', 'stok.verifikasi_selisih', 'followup.view_all', 'markvu.view'),

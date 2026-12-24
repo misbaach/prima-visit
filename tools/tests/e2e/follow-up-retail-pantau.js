@@ -1,6 +1,6 @@
 // Follow up WhatsApp Retail tahap 2B — menu "Follow up" untuk TL / Manager Retail / Admin (migrasi 098, keputusan 23 Des 2026 —
 // docs/keputusan/2026-12-23-follow-up-retail-pantau.md): rekap per toko & BA (jatuh tempo, terkirim, tepat waktu, dibalas, membeli),
-// wilayah TL = kotanya, MR = kota tanpa TL; daftar baca saja + filter toko; Admin memindahkan follow up BA nonaktif per toko,
+// wilayah TL = kotanya, MR = semua toko (nasional, keputusan 24 Des 2026); daftar baca saja + filter toko; Admin memindahkan follow up BA nonaktif per toko,
 // dan pemicu otomatis berikutnya untuk customer BA itu dibuat untuk BA penggantinya.
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
@@ -127,10 +127,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await bayu.goto(B + `/follow-up/pantau?bulan=${P}`);
   ok(await storeIds(bayu) === inRegion([A, Bs], tlCities) && await bayu.locator('[data-fu-handover-open], [data-fu-templates]').count() === 0,
     'TL: hanya toko di kotanya (tanpa "Tanpa toko"), tanpa tombol Pindahkan & Template WA');
-  const noTl = sql(`SELECT GROUP_CONCAT(c.id) FROM cities c WHERE NOT EXISTS (SELECT 1 FROM user_cities uc JOIN users t ON t.id = uc.user_id
-    JOIN roles ro ON ro.id = t.role_id WHERE ro.kode = 'tl' AND t.status_aktif = 1 AND uc.kota_id = c.id)`).split(',');
   await sinta.goto(B + `/follow-up/pantau?bulan=${P}`);
-  ok(await storeIds(sinta) === inRegion([A, Bs], noTl), 'MR: toko di kota tanpa TL');
+  ok(await storeIds(sinta) === [A, Bs, 0].map(String).sort().join(','), 'MR: semua toko (nasional, seperti Admin), termasuk kota ber-TL & "Tanpa toko"');
   const tlList = +sql(`SELECT COUNT(*) FROM retail_followups f JOIN stores s ON s.id = f.store_id WHERE f.status = 'direncanakan'
     AND f.tanggal_rencana <= CURDATE() AND s.kota_id IN (${tlCities.join(',')})`);
   await bayu.goto(B + '/follow-up');

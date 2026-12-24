@@ -31,7 +31,7 @@ Nomor migrasi `(migrasi 0NN)` menunjukkan kapan sebuah aturan diperkenalkan. Ber
 |---|---|---|
 | Beauty Advisor (`ba`) | LogBook customer di toko tempatnya bertugas (dipilih di form), kondisi tester, mengajukan surat permohonan | Datanya sendiri, toko di kota-kota tugasnya (boleh lebih dari satu, migrasi 065) |
 | Team Leader (`tl`) | Target, memantau BA, validasi surat tahap TL, kunjungan toko | Kota tugasnya (`users.kota_id`) |
-| Manager Retail (`manager_retail`) | Validasi surat tahap MR, memantau TL, memantau BA di kota tanpa TL, Data Master kota/retailer/toko | Nasional (permission `wilayah.nasional`); bila dicabut per akun → kota tugasnya saja |
+| Manager Retail (`manager_retail`) | Validasi surat tahap MR, memantau TL & seluruh BA, Data Master kota/retailer/toko | Nasional (permission `wilayah.nasional`); bila dicabut per akun → kota tugasnya saja |
 | Admin (`admin`) | Data master, akun, permission, **Pengaturan** (email tujuan surat), barang masuk & stok opname, kirim ulang email surat; bisa mewakili tahap persetujuan mana pun | Semua |
 
 Role **Admin Wilayah ditiadakan** (migrasi 045, 16 Nov 2026): akun, role, dan izin `permohonan.approve_aw` dihapus; riwayat yang dicatat akun AW (stok, target, analisis kulit) dialihkan ke Admin pertama; surat yang sedang menunggu AW / TTD toko diselesaikan (Disetujui).
@@ -52,13 +52,13 @@ Setiap Team Leader hanya melihat dan mengelola data **wilayahnya** = *kota-kota 
 - TL tanpa kota tugas tidak melihat data apa pun sampai Admin mengisinya.
 - Implementasi: `application/core/MY_Model.php` (batas wilayah dipasang oleh `MY_Controller` saat TL login, dipakai helper `where_kota/where_store/where_ba` di model).
 - **TL boleh memegang beberapa kota** (migrasi 042, tabel `user_cities`; kota pertama juga disimpan di `users.kota_id`). Di form Pengguna, role Team Leader memilih kota lewat kotak centang (bisa dicari), minimal satu; role lain tidak punya baris `user_cities` (ganti role → daftar kota TL dikosongkan). Satu kota boleh dipegang lebih dari satu TL — surat dari kota itu bisa divalidasi salah satunya.
-- Ikut `user_cities`: wilayah TL di semua menu, penanggung jawab **tahap TL** surat permohonan (`Request_approval_model::has_team_leader` / `approvers`), daftar **kota tanpa TL** (pantauan BA Manager Retail), kartu *Kunjungan Team Leader hari ini* & filter TL di pantau kunjungan (TL tampil bila minimal satu kotanya di wilayah pemantau, kolom kota = semua kotanya). Pilihan toko check-in Kunjungan TL menyebut kota bila tokonya dari beberapa kota.
+- Ikut `user_cities`: wilayah TL di semua menu, penanggung jawab **tahap TL** surat permohonan (`Request_approval_model::has_team_leader` / `approvers`), daftar **kota tanpa TL** (ringkasan BA di Dashboard Manager Retail), kartu *Kunjungan Team Leader hari ini* & filter TL di pantau kunjungan (TL tampil bila minimal satu kotanya di wilayah pemantau, kolom kota = semua kotanya). Pilihan toko check-in Kunjungan TL menyebut kota bila tokonya dari beberapa kota.
 - **BA juga boleh memegang beberapa kota** (migrasi 065, 7 Des 2026 — mis. Trenggalek & Tulungagung, Jombang & Nganjuk): kota BA disimpan di `user_cities` seperti TL (`users.kota_id` = kota utama), diatur **manual per BA** lewat kotak centang di **Pengguna** dan **Data Master BA**, minimal satu. Dampaknya:
   - Pilihan **toko hari ini**, Stok Toko & form surat permohonan BA = toko aktif di **semua** kota tugasnya (`Daily_store_model::stores_for`, `Region_scope::cities_of`). Jalur surat (ada/tidak tahap TL) mengikuti **kota toko** surat itu.
   - BA lintas wilayah muncul di daftar BA (Performa, Target, Data Master BA, dashboard) **setiap TL** yang memegang salah satu kotanya (`MY_Model::where_ba`), tetapi LogBook, stok & surat tetap mengikuti kota toko — **TL hanya melihat aktivitas BA itu di toko kotanya sendiri**.
   - Di Data Master BA, pemakai berwilayah (mis. TL yang diberi izin `master.ba`) hanya bisa mencentang kota di wilayahnya; kota BA di luar wilayahnya dipertahankan (`Ba_entity::_cities`).
   - Filter kota di tabel Data Master mencocokkan salah satu kota BA (`data-f-kota="Jombang|Nganjuk"`).
-- BA di kota tanpa TL dipantau Manager Retail (lihat *Role Manager Retail*).
+- BA di kota tanpa TL masuk ringkasan Dashboard Manager Retail (lihat *Role Manager Retail*).
 
 **Jadwal, hari libur & absensi BA** (check-in/out, jam absen, Riwayat Kunjungan) **dipindah ke aplikasi lain** (migrasi 030): menu, halaman, permission (`kunjungan.today`, `jadwal.*`, `laporan.kunjungan`), serta tabel `schedules` & `holidays` dihapus. Lihat [§5 Toko hari ini](#toko-hari-ini-migrasi-040).
 
@@ -68,10 +68,11 @@ Akun demo: `sinta.mr@primaderma.id` (nasional lewat `wilayah.nasional`). Hak baw
 
 - **Validasi surat permohonan** (tahap setelah Team Leader, atau tahap pertama di kota tanpa TL) — `permohonan.approve_mr`, cakupan penuh wilayahnya.
 - **Memantau Team Leader** — menu *Kunjungan TL* (`kunjungan_tl.view`, juga dimiliki Admin): posisi tiap TL hari ini, rekap per TL (jumlah kunjungan, toko berbeda, rata-rata durasi, lupa check-out, kunjungan terakhir), dan detail kunjungan beserta catatannya; filter tanggal/TL/toko/status. Dashboard MR & Admin menampilkan kartu *Kunjungan Team Leader hari ini*.
-- **Memantau BA di kota tanpa Team Leader** — Target & KPI, Performa BA, Riwayat LogBook, dan ringkasan tim di dashboard hanya mencakup **kota yang belum punya TL aktif** (`User_model::ba_city_ids`, sama dengan aturan surat tanpa TL). Begitu Admin membuat/mengaktifkan akun TL untuk sebuah kota, kota itu **otomatis** pindah ke TL; bila TL dinonaktifkan, kota kembali ke MR — tidak perlu mengubah permission. Header halaman tersebut menampilkan "Wilayah kota tanpa TL".
+- **Memantau seluruh BA** ([keputusan 24 Des 2026](keputusan/2026-12-24-mr-pantau-nasional.md)) — Riwayat LogBook (termasuk foto), Performa BA, Target & KPI, dan Follow up mencakup **semua BA** sesuai wilayah MR (nasional lewat `wilayah.nasional`). Sebelumnya (migrasi 023) hanya kota tanpa TL; di server semua kota sudah ber-TL sehingga halaman itu kosong bagi MR.
+- **Ringkasan tim di Dashboard** tetap hanya **kota yang belum punya TL aktif** (`MY_Controller::_within_ba_scope`, `User_model::cities_without_team_leader`): begitu kota punya TL aktif, ringkasan BA-nya pindah ke TL; keterangan di dashboard menunjuk ke keempat menu untuk data seluruh BA.
 - **Data Master Kota, Retailer, Toko** (`master.kota`, `master.toko`) — tambah, ubah, nonaktifkan seperti Admin; hapus tetap ditolak bila data masih dipakai (toko, pengguna, LogBook, stok, surat, kunjungan TL).
 
-Implementasi cakupan: controller pemantauan BA memasang `protected $ba_monitoring = TRUE;` (Logbook, Performa, Target); `MY_Controller` lalu mempersempit wilayah MR ke kota tanpa TL, sedangkan layout (menu, badge, notifikasi surat) tetap memakai cakupan penuh lewat `MY_Model::within()`.
+Implementasi cakupan: semua halaman memakai wilayah akun (`MY_Controller::_apply_region_scope`); `$ba_monitoring` (penyempit ke kota tanpa TL) dihapus 24 Des 2026. Hanya ringkasan Dashboard MR yang memakai `_within_ba_scope()` (kota tanpa TL).
 
 ## 2. Kunjungan Team Leader
 

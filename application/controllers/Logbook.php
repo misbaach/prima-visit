@@ -11,7 +11,6 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Logbook extends MY_Controller {
 
-	protected $ba_monitoring = TRUE;
 	protected $read_only_session = array('foto');
 
 	const PER_PAGE     = 15;

@@ -33,9 +33,6 @@ class MY_Controller extends CI_Controller {
 	/** @var int[]|NULL */
 	protected $region_ids;
 
-	/** @var bool */
-	protected $ba_monitoring = FALSE;
-
 	/**
 	 * Aksi yang hanya MEMBACA session (mis. menyajikan gambar): kunci file session dilepas segera setelah dibaca,
 	 * agar banyak permintaan paralel dari satu pengguna (22 foto di satu halaman) tidak antre satu per satu.
@@ -100,14 +97,14 @@ class MY_Controller extends CI_Controller {
 	}
 
 	/**
-	 * Wilayah akun (Region_scope) dipasang ke MY_Model::$wilayah; halaman pantau BA milik Manager Retail: kota tanpa TL.
+	 * Wilayah akun (Region_scope) dipasang ke MY_Model::$wilayah. Halaman pantau BA (LogBook, Performa, Target, Follow up) memakai
+	 * wilayah yang sama — Manager Retail nasional (keputusan 24 Des 2026, docs/keputusan/2026-12-24-mr-pantau-nasional.md).
 	 */
 	protected function _apply_region_scope()
 	{
 		$this->region_ids = Region_scope::city_ids($this->user, $this->perms);
-		$without_tl = $this->ba_monitoring && Region_scope::watches_cities_without_tl($this->user);
-		MY_Model::set_wilayah($without_tl ? $this->_ba_city_ids() : $this->region_ids);
-		$this->region = Region_scope::info($this->user, MY_Model::wilayah(), $without_tl);
+		MY_Model::set_wilayah($this->region_ids);
+		$this->region = Region_scope::info($this->user, MY_Model::wilayah());
 	}
 
 	protected function _within_ba_scope(callable $work)
@@ -115,7 +112,7 @@ class MY_Controller extends CI_Controller {
 		return MY_Model::within($this->_ba_city_ids(), $work);
 	}
 
-	/** @return int[]|NULL kota BA yang dipantau akun ini (Manager Retail: kota tanpa TL di wilayahnya) */
+	/** @return int[]|NULL kota BA di ringkasan Dashboard (Manager Retail: kota tanpa TL di wilayahnya) */
 	protected function _ba_city_ids()
 	{
 		if ( ! Region_scope::watches_cities_without_tl($this->user)) return $this->region_ids;

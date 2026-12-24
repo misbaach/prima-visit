@@ -10,8 +10,6 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Target extends MY_Controller {
 
-	protected $ba_monitoring = TRUE;
-
 	public function __construct()
 	{
 		parent::__construct();
