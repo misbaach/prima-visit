@@ -7,8 +7,8 @@ require_once APPPATH.'libraries/Wa_message.php';
 /**
  * Follow up WhatsApp Retail tahap 1 (/follow-up, migrasi 094, keputusan 23 Des 2026 — docs/keputusan/2026-12-23-follow-up-retail.md).
  * BA (followup.manage): follow up miliknya — dari LogBook atau manual dari profil customer; buka WhatsApp, kirim sendiri, tandai hasil.
- * Pemantau (followup.view_all — Admin, TL & Manager Retail sesuai wilayah, migrasi 098): follow up semua BA (filter BA & toko,
- * tanda "BA nonaktif") tanpa tombol aksi; rekap per toko di menu Follow up (Follow_up_pantau).
+ * Pemantau (followup.view_all — Admin, TL kotanya & Manager Retail nasional, migrasi 098 + keputusan 24 Des 2026): follow up
+ * semua BA (filter BA & toko, tanda "BA nonaktif") tanpa tombol aksi; rekap per toko di menu Follow up (Follow_up_pantau).
  * "Jangan dihubungi" memblokir pembuatan & tanda terkirim; BA bisa mencatat permintaan itu dari kartu follow up.
  *
  * @property Retail_followup_model     $retail_followup_model
@@ -20,8 +20,6 @@ class Follow_up extends MY_Controller {
 
 	const MANAGE = 'followup.manage';
 	const VIEW_ALL = 'followup.view_all';
-
-	protected $ba_monitoring = TRUE;   // Manager Retail: kota tanpa TL (sama dengan menu Follow up)
 
 	public function __construct()
 	{
