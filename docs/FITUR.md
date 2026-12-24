@@ -382,7 +382,7 @@ Menu **Performa BA** (permission `performa.view`, default TL & Admin) untuk memo
 - **Detail per BA**: KPI vs target, grafik kunjungan customer harian, performa per toko, produk terlaris & sample terpakai.
 - **Ekspor Excel** (butuh `laporan.export`).
 
-### Analitik Retail (Tahap A: Produk — tanpa migrasi · Tahap B: Sample & tester — migrasi 107)
+### Analitik Retail (Tahap A: Produk — tanpa migrasi · Tahap B: Sample & tester — migrasi 107 · Tahap C: Toko & wilayah — tanpa migrasi)
 
 Keputusan 24 Des 2026 ([lembar keputusan](keputusan/2026-12-24-analitik-retail.md)): menu **Analitik** di bagian *Kinerja*
 setelah *Target & KPI* (`/analitik`, `controllers/Analitik.php`, `models/Retail_product_analytics_model.php`), izin
@@ -406,7 +406,7 @@ KPI / Laporan Penjualan); tanggal = hari kerja (`visits.tanggal`).
 - **Ekspor Excel** tabel Semua produk (`/analitik/ekspor`, izin `laporan.export`, tercatat di Log Ekspor).
 - *Laporan Penjualan* → **Produk Terlaris** menautkan tiap produk ke detail Analitik dengan rentang tanggal, kota & toko yang
   sama (bila memegang `performa.view`).
-- Uji: `tools/tests/e2e/analitik-retail.js`, unit `tools/tests/unit/analitik_retail.php`. Tahap C (Toko & wilayah) menyusul.
+- Uji: `tools/tests/e2e/analitik-retail.js`, unit `tools/tests/unit/analitik_retail.php`.
 
 **Tahap B — Sample & tester** (migrasi 107; tab *Sample & tester* `/analitik/sample` di samping *Produk*, `Analitik::sample`,
 `models/Retail_sample_analytics_model.php`, periode & saringan sama). **Pemberian** = LogBook berisi item *Sample*; **membeli ≤ 30
@@ -425,6 +425,26 @@ pemberian yang sudah lewat 30 hari (sisanya *masih berjalan*).
   produk Jual yang bisa dipilih, produk Jual tidak menyimpan tautan. Halaman Sample menampilkan jumlah sample / tester aktif yang
   belum ditautkan (tautan ke Data Master bagi pemegang `master.produk`).
 - Uji: `tools/tests/e2e/analitik-retail-sample.js`, unit `tools/tests/unit/analitik_retail.php`.
+
+**Tahap C — Toko & wilayah** (tanpa migrasi; tab *Toko* `/analitik/toko`, `Analitik::toko`, `models/Retail_store_analytics_model.php`,
+periode & saringan sama). Dihitung dari ringkasan per LogBook (`logbooks.pertama`, `membeli`, `nilai`, `sample`). *Hari kerja* = hari
+BA di toko yang berisi LogBook; *konversi* = kunjungan yang membeli ÷ kunjungan (penyebut < 5 bertanda *data sedikit*).
+
+- **Ringkasan**: toko aktif (+ jumlah sepi & menurun), kunjungan & kunjungan per hari kerja, konversi & customer baru, nilai (+ rata-rata
+  per toko aktif).
+- **Perlu perhatian**: **Menurun** = nilai turun ≥ 30% dari periode lalu yang ≥ 5 kunjungan; **Sepi** = toko aktif (punya BA aktif)
+  tanpa LogBook di periode; **Tanpa BA** = toko yang tidak ditutup pabrik tetapi belum punya BA aktif — karena aturan penugasan (#69)
+  toko seperti ini otomatis nonaktif (10 pertama + jumlah sisanya, tautan *Penugasan BA* bagi pemegang `penugasan.ba`).
+- **Semua toko** (urut *Nilai* / *Kunjungan*; toko aktif + toko nonaktif yang masih punya LogBook): kunjungan & hari kerja, customer
+  baru, konversi, nilai vs periode lalu, nilai per kunjungan, pcs sample, tanda Menurun / Sepi / Nonaktif. **Ekspor Excel**
+  (`/analitik/ekspor_toko`, izin `laporan.export`, Log Ekspor *Analitik toko Retail*).
+- **Per kota** & **per retailer**: toko aktif, kunjungan, customer baru, konversi, nilai & nilai per toko aktif.
+- **Detail toko** (`/analitik/toko/<id>`, hanya toko Retail di wilayah akun — selain itu 404): angka utama vs periode lalu, grafik
+  kunjungan & nilai, **BA** (yang ditugaskan + yang mencatat LogBook, kontribusi nilai), **produk terlaris** (tautan ke detail produk
+  toko ini), **peluang produk** (10 terlaris di kota toko yang belum terjual di toko ini), **asal customer** (kecamatan di data
+  customer: kab/kota sama vs luar — dicocokkan lewat nama "Kabupaten/Kota <kota>" seperti migrasi 016 — 10 kecamatan terbanyak,
+  customer tanpa kecamatan dihitung terpisah).
+- Uji: `tools/tests/e2e/analitik-retail-toko.js`, unit `tools/tests/unit/analitik_retail.php`.
 
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
