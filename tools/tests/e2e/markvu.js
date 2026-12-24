@@ -2,6 +2,7 @@
 // tablet mengambil laporan dari API Mark-Vu → pratinjau (server membaca & memeriksa) → simpan; customer via nomor HP (baru / lama /
 // Belum terhubung), QR ganda ditolak, cakupan BA/TL/MR/Admin, PDC tanpa menu, header keamanan khusus halaman pindai.
 // 1B: hasil terhubung terbuka bagi semua peran lewat tab Analisis kulit profil; Hubungkan ke customer untuk hasil tanpa nomor.
+// 2A (migrasi 103): foto diunduh SERVER dari gambar tiruan (PF_MARKVU_FOTO_BASE → fixtures/markvu/foto), cron harian mencoba ulang.
 // API Mark-Vu DICEGAT (page.route) dan dijawab laporan fiktif tools/tests/fixtures/markvu/ — tidak ada panggilan ke vendor.
 const env = require('../lib/env');
 const fs = require('fs');
@@ -18,11 +19,13 @@ const cf = n => '11111111-2222-4333-8444-' + String(n).padStart(12, '0');
 const QR = c => `https://aisiausa.umersoft.com:8861/index.html?activeKey=2&jgbm=${J}&cfxh=${c}&xtyy=Indonesia`;
 const PHONE = {};   // cfxh → nomor HP di profil alat (bawaan fixture 081200000001)
 const NAME = {};
+const BROKEN = {};   // cfxh → foto dimensi diarahkan ke berkas yang tidak ada (uji foto gagal diunduh)
 /** Jawaban API tiruan untuk kode pemeriksaan c */
 const reply = (kind, c) => {
   const d = JSON.parse(FIX[kind].split(C0).join(c));
   if (kind === 'laporan' && c in PHONE) d.api_data.Hyxx.sjhm = PHONE[c];
   if (kind === 'laporan' && c in NAME) d.api_data.Hyxx.xm = NAME[c];
+  if (kind === 'laporan' && BROKEN[c]) d.api_data.Dimension[0].yx_dz = d.api_data.Dimension[0].yx_dz.replace('pigmentasi.jpg', 'tidak-ada.jpg');
   return JSON.stringify(d);
 };
 let vendorCalls = 0;
@@ -108,6 +111,17 @@ let vendorCalls = 0;
     && await ayu.locator('[data-markvu-profile]').count() === 1 && await ayu.locator('[data-markvu-delete]').count() === 0,
     'Halaman hasil: Buka laporan asli (tanpa referrer), Profil customer; BA tanpa tombol Hapus');
 
+  // ---------------------------------------------------------------- 2A: foto diunduh server setelah halaman hasil dibuka
+  await ayu.waitForSelector('[data-markvu-photos]:not([data-markvu-photo-pending])');
+  ok(sql(`SELECT CONCAT(COUNT(*), '|', SUM(foto IS NOT NULL)) FROM markvu_photos WHERE check_id = ${id1}`) === '5|5'
+    && await ayu.locator('[data-markvu-photo] img').count() === 5 && /Wajah \(cahaya putih\).*Sebum T/.test(await text(ayu, '[data-markvu-photos]')),
+    'Foto: 5 foto laporan diunduh server setelah halaman hasil dibuka, berlabel (wajah, rincian, dimensi)');
+  const files1 = sql(`SELECT GROUP_CONCAT(foto) FROM markvu_photos WHERE check_id = ${id1}`).split(',');
+  const src1 = await ayu.locator('[data-markvu-photo] img').first().getAttribute('src');
+  ok(files1.every(f => /^skin\/[0-9a-f-]{36}\.webp$/.test(f) && fs.existsSync(env.TTD + f)) && /\/analisis-kulit\/f\/[0-9a-f-]{36}\.webp\?e=/.test(src1)
+    && (await ayu.request.get(src1)).status() === 200 && !(await ayu.content()).includes('aliyuncs'),
+    'Foto tersimpan privat (skin/<uuid>.webp), tampil lewat URL bertanda tangan; alamat server foto vendor tidak muncul di halaman');
+
   // ---------------------------------------------------------------- QR yang sama & kiriman dirusak
   await scan(ayu, QR(cf(1)));
   ok(await ayu.isVisible('[data-markvu-sudah]') && (await ayu.getAttribute('[data-markvu-sudah-link]', 'href')).endsWith('/analisis-kulit/lihat/' + id1)
@@ -122,11 +136,22 @@ let vendorCalls = 0;
 
   // ---------------------------------------------------------------- tanpa nomor HP → Belum terhubung
   PHONE[cf(2)] = '';
+  BROKEN[cf(2)] = true;
   await scan(ayu, QR(cf(2)));
   ok(await ayu.inputValue('[data-markvu-phone]') === '' && await ayu.isVisible('[data-markvu-nophone]'), 'Tanpa nomor HP: catatan "Belum terhubung"');
   const id2 = await save(ayu);
   ok(sql(`SELECT IFNULL(customer_id, 'NULL') FROM markvu_checks WHERE id = ${id2}`) === 'NULL' && await ayu.isVisible('[data-markvu-unlinked]')
     && await ayu.locator('[data-markvu-profile]').count() === 0, 'Tersimpan tanpa customer; halaman hasil berlabel Belum terhubung');
+  await ayu.waitForFunction(() => document.querySelectorAll('[data-markvu-photo] img').length === 4);
+  ok(await ayu.locator('[data-markvu-photo-waiting]').count() === 1 && sql(`SELECT percobaan FROM markvu_photos WHERE check_id = ${id2} AND foto IS NULL`) === '1',
+    'Foto yang gagal diunduh: "Menunggu diambil…" (percobaan 1), 4 foto lain tampil');
+  sql(`UPDATE markvu_photos SET dicoba_pada = NULL WHERE check_id = ${id2}`);
+  ok(/Foto Mark-Vu: 0 terunduh, 1 gagal\./.test(env.cron('markvu_foto')) && sql(`SELECT percobaan FROM markvu_photos WHERE check_id = ${id2} AND foto IS NULL`) === '2',
+    'Cron markvu_foto mencoba ulang foto yang belum ada (percobaan 2)');
+  sql(`UPDATE markvu_photos SET percobaan = 5 WHERE check_id = ${id2} AND foto IS NULL`);
+  await ayu.reload();
+  ok(await ayu.locator('[data-markvu-photo-failed]').count() === 1 && await ayu.locator('[data-markvu-photo-pending]').count() === 0
+    && /0 terunduh, 0 gagal/.test(env.cron('markvu_foto')), 'Percobaan habis (5×): "Foto tidak bisa diambil dari Mark-Vu", cron tidak mencoba lagi');
 
   // ---------------------------------------------------------------- customer lama: identitas tidak ditimpa
   const old = sql("SELECT id, no_hp, nama_customer FROM customers WHERE kode IS NOT NULL AND no_hp LIKE '08%' AND LENGTH(no_hp) >= 10 ORDER BY id LIMIT 1").split('\t');
@@ -194,9 +219,13 @@ let vendorCalls = 0;
     && await status(rina, 'analisis-kulit/arsip') === 200, 'Admin: semua hasil + tautan arsip LineVu (analisis-kulit/arsip)');
   await rina.goto(B + '/analisis-kulit/lihat/' + id3);
   ok(await rina.locator('[data-markvu-delete]').count() === 1, 'Admin: tombol Hapus');
+  r = await env.api(rina, 'analisis-kulit/unduh_foto/' + id3, {});
+  const files3 = sql(`SELECT GROUP_CONCAT(foto) FROM markvu_photos WHERE check_id = ${id3}`).split(',');
+  ok(r.ok && files3.length === 5 && files3.every(f => fs.existsSync(env.TTD + f)), 'Admin: unduh_foto mengambil foto hasil yang belum dibuka');
   r = await env.api(rina, 'analisis-kulit/hapus/' + id3, {});
-  ok(r.ok && sql(`SELECT COUNT(*) FROM markvu_checks WHERE id = ${id3}`) === '0' && sql(`SELECT COUNT(*) FROM customers WHERE id = ${old[0]}`) === '1',
-    'Hapus hasil; customer tetap');
+  ok(r.ok && sql(`SELECT COUNT(*) FROM markvu_checks WHERE id = ${id3}`) === '0' && sql(`SELECT COUNT(*) FROM customers WHERE id = ${old[0]}`) === '1'
+    && sql(`SELECT COUNT(*) FROM markvu_photos WHERE check_id = ${id3}`) === '0' && files3.every(f => !fs.existsSync(env.TTD + f)),
+    'Hapus hasil: baris & berkas foto ikut terhapus; customer tetap');
   r = await env.api(ayu, 'analisis-kulit/hapus/' + id2, {});
   ok(!r.ok && sql(`SELECT COUNT(*) FROM markvu_checks WHERE id = ${id2}`) === '1', 'BA tidak bisa menghapus');
 

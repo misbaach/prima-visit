@@ -132,7 +132,7 @@ Aturan menulis migrasi ada di [README → Menambah fitur](../README.md#menambah-
 
 ## 5. Tugas terjadwal (cron)
 
-`php index.php cron harian` (`Cron::harian`, CLI saja) menjalankan daftar tugas `Cron::TASKS`: **menutup kunjungan Team Leader yang lupa check-out** (status *Ditutup Otomatis*, jam 23:59:59 hari kunjungan) dan mencatat stok produk jual & sample menipis ke log. **Wajib dipasang** (sejak 24 Nov 2026, keputusan D3 → opsi B): aplikasi web tidak lagi menutup kunjungan saat halaman dibuka.
+`php index.php cron harian` (`Cron::harian`, CLI saja) menjalankan daftar tugas `Cron::TASKS`: **menutup kunjungan Team Leader yang lupa check-out** (status *Ditutup Otomatis*, jam 23:59:59 hari kunjungan) mencatat stok produk jual & sample menipis ke log, membuat follow up WhatsApp Retail otomatis, dan **mencoba ulang foto Mark-Vu** yang belum terunduh (`markvu_foto`, migrasi 103 — juga bisa dijalankan sendiri: `php index.php cron markvu_foto`; tidak perlu cron baru). **Wajib dipasang** (sejak 24 Nov 2026, keputusan D3 → opsi B): aplikasi web tidak lagi menutup kunjungan saat halaman dibuka.
 
 - Tiap tugas berjalan terpisah: bila satu gagal, tugas lain tetap jalan dan kegagalannya tercatat di `application/logs/` (`[cron <tugas>]`).
 - Waktu selesai dicatat di `app_settings` (`cron_harian_terakhir`). Admin mendapat notifikasi bila tugas harian **belum pernah** berjalan atau **≥ 2 hari** tidak berjalan; statusnya tampil di **Pengaturan → Tugas harian (Cron)**.

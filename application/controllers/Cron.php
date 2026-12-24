@@ -18,11 +18,12 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Jubelio_probe_model $jubelio_probe_model
  * @property Retail_followup_auto_model $retail_followup_auto_model
  * @property Markvu_probe $markvu_probe
+ * @property Markvu_photo_model $markvu_photo_model
  */
 class Cron extends CI_Controller {
 
 	/** Urutan tugas harian */
-	const TASKS = array('tutup_kunjungan', 'cek_stok', 'follow_up_retail');
+	const TASKS = array('tutup_kunjungan', 'cek_stok', 'follow_up_retail', 'markvu_foto');
 
 	public function __construct()
 	{
@@ -83,6 +84,14 @@ class Cron extends CI_Controller {
 	{
 		$this->load->library('markvu_probe');
 		foreach ($this->markvu_probe->run() as $line) $this->_out($line);
+	}
+
+	/** Foto Mark-Vu yang belum terunduh (Tahap 2A, migrasi 103): dicoba ulang tiap hari, paling banyak MAX_TRIES kali per foto */
+	public function markvu_foto()
+	{
+		$this->load->model('markvu_photo_model');
+		$n = $this->markvu_photo_model->download();
+		$this->_out('Foto Mark-Vu: '.$n['ok'].' terunduh, '.$n['gagal'].' gagal.');
 	}
 
 	public function tutup_kunjungan()

@@ -37,6 +37,9 @@ export PF_TEST_DB="$DB" PF_TEST_DB_USER="$DB_USER" PF_TEST_DB_PASS="$DB_PASS" PF
 export PF_EXPORT_STRICT=1
 # PF_UFI_API_BASE: API data pabrik dibaca dari berkas tiruan (fixtures/ufi/<endpoint>.json) — uji tidak pernah memanggil API sungguhan
 export PF_UFI_API_BASE="file://$(cd "$TESTS/fixtures/ufi" && pwd -W)/"
+# PF_MARKVU_FOTO_BASE: foto Mark-Vu diunduh dari gambar tiruan (fixtures/markvu/foto/<nama berkas>) — uji tidak pernah memanggil
+# server foto vendor
+export PF_MARKVU_FOTO_BASE="file://$(cd "$TESTS/fixtures/markvu/foto" && pwd -W)/"
 # Jubelio: akun dibaca dari berkas yang tidak ada (tidak pernah jubelio.local.php sungguhan) & API dari berkas tiruan yang ditulis
 # suite e2e (tools/tests/.storage/jubelio/<path>.json) — uji tidak pernah memanggil Jubelio
 mkdir -p "$STORAGE/jubelio"

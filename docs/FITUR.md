@@ -465,6 +465,14 @@ alat **Mark-Vu**; arsip LineVu lapangan pindah ke `/analisis-kulit/arsip` (Admin
   angka kedua alat tidak setara). Halaman hasil Mark-Vu yang **terhubung** bisa dibuka semua pemegang `customer.view`
   (`Markvu_model::find_linked`, remah *Data Customer › nama › Mark-Vu tgl*); yang *Belum terhubung* tetap hanya lewat modul (404).
   Tanggal LineVu bertautan ke halaman hasil hanya bagi Admin (arsip) & `pdc.linevu`; foto LineVu tampil lewat URL bertanda tangan.
+- **Foto** (Tahap 2A, migrasi 103 `markvu_photos`): saat hasil disimpan, alamat foto laporan (wajah cahaya putih, rincian sebum T/U
+  & warna, tiap dimensi — berlabel) diantrekan. **Server** mengunduh (`Markvu_photo`: alamat dicek ulang — https, host server foto
+  Mark-Vu, tanpa port; pengalihan tidak diikuti; ≤ 5 MB & ≤ 25 MP; di-encode ulang ke WebP ≤ 1200 px di folder privat `skin/` seperti
+  foto LineVu) ketika halaman hasil dibuka (`POST analisis-kulit/unduh_foto/<id>`, sesi dilepas) dan lewat cron harian
+  (`markvu_foto`). Tiap foto paling banyak 5 percobaan; satu foto "diklaim" dulu agar halaman & cron tidak mengunduh dobel.
+  Tampil di halaman hasil lewat URL bertanda tangan (*Menunggu diambil…* / *Foto tidak bisa diambil dari Mark-Vu*); alamat foto di
+  server vendor tidak pernah ditampilkan atau ditulis ke log. Hapus hasil → baris & berkas foto ikut terhapus. Uji: gambar tiruan
+  `tools/tests/fixtures/markvu/foto/` lewat `PF_MARKVU_FOTO_BASE`.
 - Gabung customer memindahkan hasil Mark-Vu (`Customer_merge_model::MOVE`) dan menganggapnya riwayat retail.
 - Tautan asli membuka wajah & nomor HP customer bagi siapa pun pemegangnya: tampil hanya sebagai tombol *Buka laporan asli*
   (`rel="noopener noreferrer"`), tidak ditulis ke log, ekspor, atau pesan. Uji: `tools/tests/unit/markvu_laporan.php`,

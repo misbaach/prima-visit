@@ -7,6 +7,16 @@
  * Form data customer (form simpan di halaman pindai & form Hubungkan ke customer di halaman hasil, Tahap 1B): nomor HP diketik →
  * customer lama dikenali (data-markvu-cari).
  */
+/* Foto laporan (Tahap 2A): halaman hasil meminta server mengambil foto yang belum ada — sekali per buka halaman */
+document.addEventListener('DOMContentLoaded', function () {   // window.api (app.js) dimuat di footer
+	'use strict';
+	var box = document.querySelector('[data-markvu-photo-pending]');
+	if (!box) return;
+	window.api(box.getAttribute('data-markvu-photo-pending'), {}).then(function (json) {
+		if (json.ok && json.html) box.outerHTML = json.html;
+	}).catch(function () {});
+});
+
 var markvuCustomer = (function () {
 	'use strict';
 	var form = document.querySelector('[data-markvu-customer-form]');
