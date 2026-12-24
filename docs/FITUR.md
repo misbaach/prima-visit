@@ -507,6 +507,13 @@ Diuji dengan simulasi ±1,5 tahun tim besar (100 BA, 80 toko, 50 rb kunjungan, 2
 - **OPcache**: tanpa OPcache setiap request mengompilasi ±60 berkas PHP (±100 ms di laptop uji; halaman login 116 → 23 ms dengan OPcache). Aktifkan di cPanel → *Select PHP Version* → ekstensi `opcache`.
 - **Permohonan**: jumlah item & qty dihitung hanya untuk surat yang tampil. **Stok menipis** (notifikasi di setiap halaman) memindai `store_stocks` lebih dulu (`STRAIGHT_JOIN`).
 - Hasil uji 26 Okt 2026 (100 BA, 80 toko, 62 rb hari kerja, 251 rb LogBook, 540 rb item, 2 tahun; laptop, tanpa OPcache): total 48 halaman semua role 11,1 → 7,3 dtk; Riwayat LogBook rentang panjang 1,12 dtk → 0,2 dtk; dashboard TL 0,55 → 0,13 dtk; Performa & Target 0,32–0,36 → 0,15 dtk; Analisis Kulit 0,27 → 0,07 dtk. Laporan Penjualan 90 hari **semua** wilayah 1,85 → ±1,1 dtk (tabel produk tetap membaca ±36 rb item; TL/satu kota ±0,1 dtk). Dengan OPcache aktif tiap halaman ±25–30 ms lebih cepat lagi — aktifkan di PHP Selector cPanel.
+- **Analitik Retail** (24 Des 2026, tanpa migrasi; uji 92 rb LogBook, 40 rb customer, 164 rb item, 2 tahun; laptop, angka berfluktuasi):
+  *Sample* membaca pemberian sample sekali (satu kueri per item) lalu menghitung matang / membeli ≤ 30 hari / produk aslinya /
+  per BA / per toko di PHP (`Retail_sample_analytics_model::flag()`, `summarize()`, `group_gifts()`) — dulu `EXISTS` berkorelasi
+  diulang di 7 kueri; pembelian 30 hari dicari dari customer penerima sample saja. *Produk*: jumlah kunjungan membeli dari ringkasan
+  `logbooks.membeli`, pasangan produk lewat self-join item (sekali pindai), detail produk tidak lagi memindai semua produk hanya untuk
+  nama pasangan. Hasil: Analitik Produk 1 bulan ±2,4 → ±0,7 dtk, 3 bulan ±3 → ±0,6 dtk, 12 bulan 5,5–8 → 1,5–2,2 dtk; Sample 1 bulan
+  ±2 → ±0,2 dtk, 3 bulan ±4 → ±0,4 dtk, 12 bulan ±14 → 2,4–3,8 dtk; detail produk 2–2,9 → 0,7–1,5 dtk; Toko tetap ≤ 0,5 dtk.
 
 Pengukuran kecepatan rutin (sebelum/sesudah optimasi) memakai `tools/tests/perf/` — lihat [baseline 21 Okt 2026](../tools/tests/perf/BASELINE-2026-10-21.md).
 
