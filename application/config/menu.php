@@ -13,7 +13,7 @@ $config['groups'] = array(
 		array('key' => 'kunjungan_tl', 'label' => 'Kunjungan Toko',    'short' => 'Kunjungan',  'icon' => 'map-pin',  'url' => 'kunjungan-tl',   'perm' => 'kunjungan_tl.record'),
 		array('key' => 'logbook_add', 'label' => 'Input LogBook',      'short' => 'LogBook',    'icon' => 'plus',     'url' => 'logbook/tambah', 'perm' => 'logbook.create'),
 		array('key' => 'stok',        'label' => 'Stok Toko',          'short' => 'Stok',       'icon' => 'beaker',   'url' => 'stok',           'perm' => 'stok.view'),
-		array('key' => 'analisis_kulit', 'label' => 'Analisis Kulit',    'short' => 'Analisis',   'icon' => 'sparkles', 'url' => 'analisis-kulit',  'perm' => 'analisis_kulit.view_all'),   // arsip: Admin membaca data lama
+		array('key' => 'analisis_kulit', 'label' => 'Analisis Kulit',    'short' => 'Analisis',   'icon' => 'sparkles', 'url' => 'analisis-kulit',  'perm' => 'markvu.view'),   // Mark-Vu (102); arsip LineVu lama di analisis-kulit/arsip (Admin)
 		array('key' => 'follow_up',   'label' => 'Follow up WA',       'short' => 'Follow up',  'icon' => 'send',     'url' => 'follow-up',      'perm' => 'followup.manage', 'badge' => 'retail_followup_due'),   // BA (094)
 		array('key' => 'permohonan',  'label' => 'Permohonan Produk',  'short' => 'Permohonan', 'icon' => 'document', 'url' => 'permohonan',     'perm' => Permission_model::REQUEST_ACCESS, 'badge' => 'pending_requests'),
 	),

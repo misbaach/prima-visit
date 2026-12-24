@@ -1,0 +1,129 @@
+<?php defined('BASEPATH') OR exit('No direct script access allowed');
+/**
+ * Pindai QR Mark-Vu → pratinjau → simpan (migrasi 102). Laporan diambil TABLET dari API Mark-Vu (assets/js/markvu.js), lalu dibaca
+ * & diperiksa server (Markvu::pratinjau). Variabel: $stores (id => toko aktif yang boleh dipilih), $store (toko hari ini BA; NULL
+ * selain BA), $gender, $vendor (URL assets/vendor/)
+ */
+$is_ba = $user['role'] === Role::BA;
+$step  = function ($n, $title) {
+	return '<h2 class="flex items-center gap-2 text-base font-semibold text-ink-900"><span class="grid h-6 w-6 place-items-center rounded-full bg-accent'
+		.' text-xs text-white">'.$n.'</span> '.$title.'</h2>';
+};
+$choice = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line-300 px-3 text-sm text-ink-900 hover:border-line-500'
+	.' has-[:checked]:border-accent has-[:checked]:bg-brand-pink-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent';
+?>
+
+<?= page_header('Pindai QR Mark-Vu', 'Setelah cek kulit selesai, pindai QR yang muncul di layar alat. Hasilnya diperiksa dulu sebelum disimpan.') ?>
+
+<?php if ($is_ba && $store): ?>
+	<?php $this->load->view('partials/store_picker', array('url' => 'analisis-kulit/pindai', 'note' => 'Hasil cek kulit dicatat untuk toko ini')); ?>
+<?php elseif ($is_ba): ?>
+	<div class="mb-6 flex items-start gap-2 rounded-lg border border-brand-peach-300 bg-brand-peach-50 p-4 text-sm text-brand-peach-900" role="alert" data-markvu-no-store>
+		<?= icon('warning', 'mt-0.5 h-4 w-4 shrink-0') ?><span>Kamu belum punya toko aktif, jadi hasil belum bisa disimpan. Minta TL atau Admin mengatur penugasan tokomu.</span>
+	</div>
+<?php endif; ?>
+
+<section class="<?= UI_CARD ?> p-5" data-markvu-source>
+	<?= $step(1, 'QR laporan Mark-Vu') ?>
+	<div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+		<button type="button" class="<?= UI_BTN_PRIMARY ?>" data-markvu-camera><?= icon('camera', 'h-4 w-4') ?> Pindai dengan kamera</button>
+		<label class="<?= UI_BTN ?> cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
+			<?= icon('upload', 'h-4 w-4') ?> Unggah foto QR
+			<input type="file" accept="image/*" class="sr-only" data-markvu-photo>
+		</label>
+		<button type="button" class="<?= UI_BTN ?>" data-markvu-paste-toggle aria-expanded="false" aria-controls="markvu-paste"><?= icon('link', 'h-4 w-4') ?> Tempel tautan</button>
+	</div>
+
+	<div class="mt-4 hidden" data-markvu-scanner>
+		<div class="relative mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-lg bg-ink-900">
+			<video class="h-full w-full object-cover" playsinline muted data-markvu-video></video>
+			<div class="pointer-events-none absolute inset-[15%] rounded-lg border-2 border-white/80" aria-hidden="true"></div>
+		</div>
+		<div class="mt-2 flex justify-center"><button type="button" class="<?= UI_BTN ?>" data-markvu-stop><?= icon('stop', 'h-4 w-4') ?> Berhenti</button></div>
+	</div>
+
+	<form id="markvu-paste" class="mt-4 hidden" data-markvu-paste>
+		<label for="markvu-link" class="<?= UI_LABEL ?>">Tautan laporan</label>
+		<div class="mt-1.5 flex flex-col gap-2 sm:flex-row">
+			<input id="markvu-link" type="url" inputmode="url" autocomplete="off" placeholder="https://aisiausa.umersoft.com:8861/index.html?…" class="<?= UI_FILTER ?>" data-markvu-link>
+			<button type="submit" class="<?= UI_BTN_PRIMARY ?> shrink-0"><?= icon('search', 'h-4 w-4') ?> Baca laporan</button>
+		</div>
+		<p class="<?= UI_HELP ?>">Bila QR tidak terbaca: buka QR di HP customer, salin tautannya, lalu tempel di sini.</p>
+	</form>
+
+	<p class="mt-4 text-sm font-medium text-ink-700" role="status" aria-live="polite" data-markvu-status>Pilih cara membaca QR untuk memulai.</p>
+	<p class="mt-2 hidden items-start gap-2 rounded-lg border border-brand-peach-300 bg-brand-peach-50 p-3 text-sm text-brand-peach-900 [&:not(.hidden)]:flex" role="alert" data-markvu-sudah>
+		<?= icon('warning', 'mt-0.5 h-4 w-4 shrink-0') ?><span>QR ini <b class="font-semibold">sudah pernah disimpan</b>. <a href="#" class="font-semibold underline underline-offset-2" data-markvu-sudah-link>Buka hasilnya</a></span>
+	</p>
+</section>
+
+<section class="mt-6" hidden data-markvu-preview>
+	<h2 class="mb-3 flex items-center gap-2 text-base font-semibold text-ink-900"><span class="grid h-6 w-6 place-items-center rounded-full bg-accent text-xs text-white">2</span> Hasil cek kulit</h2>
+	<div data-markvu-preview-body></div>
+</section>
+
+<form action="<?= site_url('analisis-kulit/simpan') ?>" class="mt-6 space-y-6 pb-24 lg:pb-0" data-ajax-form data-reset="false" data-markvu-form data-guard-unsaved hidden>
+	<input type="hidden" name="tautan" data-markvu-field="tautan">
+	<input type="hidden" name="laporan" data-markvu-field="laporan">
+	<input type="hidden" name="pengukuran" data-markvu-field="pengukuran">
+
+	<section class="<?= UI_CARD ?> p-5">
+		<?= $step(3, 'Data customer') ?>
+		<div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+			<?php if ($is_ba): ?>
+				<input type="hidden" name="store_id" value="<?= $store ? (int) $store['id'] : '' ?>">
+			<?php else: ?>
+				<div class="sm:col-span-2" data-field>
+					<label for="store_id" class="<?= UI_LABEL ?>">Toko tempat cek <span class="text-red-600">*</span></label>
+					<select id="store_id" name="store_id" required class="<?= UI_INPUT ?>" data-combobox data-placeholder="Cari nama toko atau kota…">
+						<option value="">Pilih toko</option>
+						<?php foreach ($stores as $s): ?><option value="<?= (int) $s['id'] ?>"><?= html_escape($s['nama_toko'].' · '.$s['nama_kota']) ?></option><?php endforeach; ?>
+					</select>
+				</div>
+			<?php endif; ?>
+			<div class="sm:col-span-2" data-field>
+				<label for="no_hp" class="<?= UI_LABEL ?>">Nomor HP <span class="text-xs font-normal text-ink-600">(kosongkan bila customer tidak memberi nomor)</span></label>
+				<input id="no_hp" name="no_hp" type="tel" inputmode="numeric" maxlength="25" autocomplete="off" placeholder="08xx-xxxx-xxxx" class="<?= UI_INPUT ?>" data-markvu-phone>
+				<p class="<?= UI_HELP ?>">Customer lama dikenali dari nomor HP — nama, gender &amp; tanggal lahirnya tidak diubah. Nomor baru = customer baru.</p>
+				<p class="mt-2 hidden rounded-lg border border-brand-mint-200 bg-brand-mint-50 p-3 text-sm text-brand-mint-900" role="status" data-markvu-found></p>
+				<p class="mt-2 hidden rounded-lg bg-paper p-3 text-sm text-ink-600" role="status" data-markvu-new>Customer baru — dibuat dari data di bawah saat disimpan.</p>
+				<p class="mt-2 hidden rounded-lg bg-amber-100 p-3 text-sm text-amber-900" role="status" data-markvu-nophone>Tanpa nomor HP, hasil disimpan sebagai <b class="font-semibold">Belum terhubung</b> dan bisa dihubungkan ke customer nanti.</p>
+			</div>
+			<div data-field>
+				<label for="nama" class="<?= UI_LABEL ?>">Nama customer <span class="text-red-600">*</span></label>
+				<input id="nama" name="nama" type="text" required maxlength="150" class="<?= UI_INPUT ?> uppercase" autocapitalize="characters" data-markvu-name>
+			</div>
+			<div data-field>
+				<label for="tanggal_lahir" class="<?= UI_LABEL ?>">Tanggal lahir <span class="text-xs font-normal text-ink-600">(opsional)</span></label>
+				<input id="tanggal_lahir" name="tanggal_lahir" type="date" min="1900-01-01" max="<?= date('Y-m-d') ?>" class="<?= UI_INPUT ?>" data-markvu-birth>
+			</div>
+			<fieldset class="sm:col-span-2" data-field>
+				<legend class="<?= UI_LABEL ?>">Gender <span class="text-red-600">*</span></legend>
+				<div class="mt-1.5 grid grid-cols-2 gap-2 sm:max-w-md">
+					<?php foreach ($gender as $g): ?>
+						<label class="<?= $choice ?>"><input type="radio" name="gender" value="<?= $g ?>" required class="h-4 w-4 shrink-0" data-markvu-gender> <?= $g ?></label>
+					<?php endforeach; ?>
+				</div>
+			</fieldset>
+		</div>
+	</section>
+
+	<section class="<?= UI_CARD ?> p-5">
+		<?= $step(4, 'Persetujuan &amp; simpan') ?>
+		<div class="mt-4" data-field>
+			<label class="flex cursor-pointer items-start gap-3 rounded-lg border border-line-300 p-3 text-sm text-ink-800 has-[:checked]:border-accent has-[:checked]:bg-brand-pink-50">
+				<input type="checkbox" name="persetujuan" value="1" required class="mt-0.5 h-5 w-5 shrink-0">
+				<span>Customer sudah diberi tahu dan <b class="font-semibold">setuju</b> hasil cek kulit serta foto wajahnya disimpan oleh Primaderma untuk keperluan konsultasi &amp; rekomendasi produk.</span>
+			</label>
+		</div>
+		<div class="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-end">
+			<a href="<?= site_url('analisis-kulit') ?>" class="<?= UI_BTN ?>">Batal</a>
+			<button type="submit" class="<?= UI_BTN_PRIMARY ?>" <?= $is_ba && ! $store ? 'disabled data-no-store' : '' ?>><?= icon('check', 'h-4 w-4') ?> Simpan hasil cek kulit</button>
+		</div>
+	</section>
+</form>
+
+<?= page_data('markvu-config', array('pratinjau' => 'analisis-kulit/pratinjau', 'cari' => site_url('analisis-kulit/cari_customer'),
+	'api' => Markvu_report::API, 'host' => Markvu_report::HOST, 'port' => Markvu_report::LINK_PORT)) ?>
+<script src="<?= $vendor ?>jsqr/jsQR.js"></script>
+<?= page_script('markvu') ?>
