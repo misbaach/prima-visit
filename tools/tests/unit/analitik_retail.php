@@ -1,7 +1,7 @@
 <?php
 /**
- * Unit test Analitik Retail tahap A tanpa database — Retail_product_analytics_model (repeat_row, slowing, age_group, profile_of) &
- * Retail_area_filter (parse, options, query):
+ * Unit test Analitik Retail tanpa database — tahap A: Retail_product_analytics_model (repeat_row, slowing, age_group, profile_of) &
+ * Retail_area_filter (parse, options, query); tahap B: Retail_sample_analytics_model (rate_row, wasteful, compare_rows, pct):
  *   php tools/tests/unit/analitik_retail.php      (atau: bash tools/tests/run.sh unit)
  */
 
@@ -11,6 +11,7 @@ date_default_timezone_set('Asia/Jakarta');
 class MY_Model {}   // cukup untuk memuat method statis model
 require_once APPPATH.'models/Retail_product_analytics_model.php';
 require_once APPPATH.'libraries/Retail_area_filter.php';
+require_once APPPATH.'models/Retail_sample_analytics_model.php';
 
 $failures = 0;
 function check($label, $ok)
@@ -62,5 +63,24 @@ $o = $F::options($stores, array('kota' => 1, 'retailer' => 0, 'toko' => 0));
 check('Pilihan: kota & retailer urut abjad, toko sesuai kota', $o['cities'] === array(2 => 'Kota A', 1 => 'Kota B')
 	&& array_values($o['retailers']) === array('Ritel A', 'Ritel Z') && array_column($o['stores'], 'id') === array(10, 11));
 check('Query hanya saringan terpakai', $F::query(array('kota' => 1, 'retailer' => 0, 'toko' => 0)) === array('kota' => 1));
+
+// ---------------------------------------------------------------- tahap B: sample & tester
+$S = 'Retail_sample_analytics_model';
+$r = $S::rate_row(array('pcs' => '7', 'pemberian' => '4', 'langsung' => '1', 'matang' => '3', 'beli' => '3', 'pcs_matang' => '5',
+	'asli' => '2', 'asli_basis' => '3'));
+check('Sample: langsung 25%, ≤ 30 hari 100%, 1,7 pcs per pembeli, produk aslinya 67%', $r['langsung_pct'] === 25 && $r['beli_pct'] === 100
+	&& $r['per_pembeli'] === 1.7 && $r['asli_pct'] === 67 && $r['pcs'] === 7);
+$r = $S::rate_row(array('pcs' => 2, 'pemberian' => 1, 'langsung' => 0, 'matang' => 0, 'beli' => 0, 'pcs_matang' => 0));
+check('Semua masih berjalan: ≤ 30 hari & pcs per pembeli kosong; tanpa tautan → produk aslinya kosong',
+	$r['beli_pct'] === NULL && $r['per_pembeli'] === NULL && $r['asli_pct'] === NULL && $r['langsung_pct'] === 0);
+$row = function ($id, $pcs, $matang, $beli, $pcs_matang) { return compact('id', 'pcs', 'matang', 'beli', 'pcs_matang'); };
+$w   = $S::wasteful(array($row(1, 10, 2, 2, 10), $row(2, 3, 1, 0, 3), $row(3, 30, 0, 0, 0), $row(4, 12, 3, 1, 12), $row(5, 20, 2, 2, 10)));
+check('Paling boros: matang tanpa pembeli, lalu pcs per pembeli terbesar (seri: pcs terbanyak), masih berjalan terakhir',
+	array_column($w, 'id') === array(2, 4, 5, 1, 3));
+$c = $S::compare_rows(array(array('baru' => '1', 'n' => '2', 'beli' => '1')), array(array('baru' => '0', 'n' => '3', 'beli' => '2')));
+check('Pembanding: baru dengan sample 50%, lama tanpa sample 67%, sisi kosong → 0 kunjungan & persen kosong',
+	$c[1]['sample'] === array('n' => 2, 'beli' => 1, 'pct' => 50) && $c[0]['tanpa']['pct'] === 67
+	&& $c[1]['tanpa'] === array('n' => 0, 'beli' => 0, 'pct' => NULL) && $c[0]['sample']['pct'] === NULL);
+check('Persen: 3 dari 8 = 38 (dibulatkan), penyebut 0 = kosong', $S::pct(3, 8) === 38 && $S::pct(1, 0) === NULL);
 
 exit($failures ? 1 : 0);
