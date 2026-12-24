@@ -382,7 +382,7 @@ Menu **Performa BA** (permission `performa.view`, default TL & Admin) untuk memo
 - **Detail per BA**: KPI vs target, grafik kunjungan customer harian, performa per toko, produk terlaris & sample terpakai.
 - **Ekspor Excel** (butuh `laporan.export`).
 
-### Analitik Retail (Tahap A: Produk — tanpa migrasi)
+### Analitik Retail (Tahap A: Produk — tanpa migrasi · Tahap B: Sample & tester — migrasi 107)
 
 Keputusan 24 Des 2026 ([lembar keputusan](keputusan/2026-12-24-analitik-retail.md)): menu **Analitik** di bagian *Kinerja*
 setelah *Target & KPI* (`/analitik`, `controllers/Analitik.php`, `models/Retail_product_analytics_model.php`), izin
@@ -406,8 +406,25 @@ KPI / Laporan Penjualan); tanggal = hari kerja (`visits.tanggal`).
 - **Ekspor Excel** tabel Semua produk (`/analitik/ekspor`, izin `laporan.export`, tercatat di Log Ekspor).
 - *Laporan Penjualan* → **Produk Terlaris** menautkan tiap produk ke detail Analitik dengan rentang tanggal, kota & toko yang
   sama (bila memegang `performa.view`).
-- Uji: `tools/tests/e2e/analitik-retail.js`, unit `tools/tests/unit/analitik_retail.php`. Tahap B (Sample & tester) dan C (Toko &
-  wilayah) menyusul.
+- Uji: `tools/tests/e2e/analitik-retail.js`, unit `tools/tests/unit/analitik_retail.php`. Tahap C (Toko & wilayah) menyusul.
+
+**Tahap B — Sample & tester** (migrasi 107; tab *Sample & tester* `/analitik/sample` di samping *Produk*, `Analitik::sample`,
+`models/Retail_sample_analytics_model.php`, periode & saringan sama). **Pemberian** = LogBook berisi item *Sample*; **membeli ≤ 30
+hari** = customer yang sama membeli di LogBook toko Retail mana pun pada hari itu s.d. 30 hari sesudahnya, hanya dihitung dari
+pemberian yang sudah lewat 30 hari (sisanya *masih berjalan*).
+
+- **Ringkasan**: pcs sample terpakai (kunjungan & customer), langsung membeli %, membeli ≤ 30 hari %, pcs sample per 1 pembeli.
+- **Pembanding**: % langsung membeli pada kunjungan dengan sample vs kunjungan **tanpa sample & tester**, per customer baru / lama.
+- **Per produk sample**: pcs & pemberian, langsung %, ≤ 30 hari %, pcs per pembeli, **% membeli produk aslinya**, 3 produk Jual
+  yang paling sering dibeli ≤ 30 hari sesudahnya.
+- **Per BA** & **per toko** (10 teratas): paling boros dulu (matang tanpa pembeli, lalu pcs per pembeli terbesar).
+- **Tester**: % langsung membeli kunjungan bertester vs tanpa tester; per produk tester (+ % membeli produk aslinya di kunjungan itu).
+- **Stok sample per toko**: masuk di periode (penerimaan surat — `stock_movements` *Penambahan Manual*), terpakai di LogBook, selisih,
+  sisa stok sekarang; selisih terbesar dulu.
+- **Data Master → Produk**: isian baru **Produk Jual aslinya** (`products.produk_jual_id`, migrasi 107) untuk Sample & Tester; hanya
+  produk Jual yang bisa dipilih, produk Jual tidak menyimpan tautan. Halaman Sample menampilkan jumlah sample / tester aktif yang
+  belum ditautkan (tautan ke Data Master bagi pemegang `master.produk`).
+- Uji: `tools/tests/e2e/analitik-retail-sample.js`, unit `tools/tests/unit/analitik_retail.php`.
 
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
