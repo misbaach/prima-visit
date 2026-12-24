@@ -44,7 +44,8 @@ class Notification_model extends MY_Model {
 			$can('permohonan.email') ? array_map(array($this, '_email_item'), $this->notification_feed_model->email_failures()) : array(),
 			$can('permohonan.create') ? $this->_ba_items($user['id']) : array(), $can('akses.users') ? $this->_daily_run_items() : array(),
 			$can('stok.verifikasi_selisih') ? $this->_selisih_items($user) : array(),
-			$can('pdc.sync') ? $this->_jubelio_items() : array(), $can('pdc.live') ? $this->_live_items($user['id'], $can) : array());
+			$can('pdc.sync') ? $this->_jubelio_items() : array(), $can('pdc.live') ? $this->_live_items($user['id'], $can) : array(),
+			$can('pdc.sales') ? array($this->_weekly_item()) : array());
 	}
 
 	/** @return array|NULL item milik pemakai dengan kunci ini (masih berlaku) */
@@ -252,6 +253,25 @@ class Notification_model extends MY_Model {
 			'color' => $r['aksi'] === 'setujui' ? 'text-brand-mint-600' : 'text-brand-peach-600', 'url' => 'pdc/live?bulan='.$r['bulan'],
 			'html' => 'Live selling '.html_escape(tanggal_indo($r['bulan'].'-01', 'bulan')).' '.self::b($verdict[$r['aksi']])
 				.($r['pelaku'] ? ' oleh '.html_escape($r['pelaku']) : '').($r['catatan'] ? ': '.html_escape($r['catatan']) : '.'));
+	}
+
+	/**
+	 * Ringkasan mingguan PDC (Analitik tahap H, pdc.sales): minggu yang baru lewat; kunci berganti tiap Senin = muncul lagi sebagai
+	 * belum dibaca. Satu query omzet (Pdc_weekly_summary_model::omzet_pair).
+	 */
+	protected function _weekly_item()
+	{
+		$this->load->model('pdc_weekly_summary_model');
+		$monday = Pdc_weekly_summary_model::pick(NULL, date('Y-m-d'));
+		list($now, $before) = $this->pdc_weekly_summary_model->omzet_pair($monday);
+		$d   = $before > 0 ? (int) round(($now - $before) / $before * 100) : NULL;
+		$how = $d === NULL ? '' : ($d === 0 ? ', sama dengan minggu sebelumnya'
+			: ', '.($d > 0 ? 'naik ' : 'turun ').abs($d).'% dari minggu sebelumnya');
+		return array('key' => 'pdc-mingguan:'.$monday, 'group' => 'info',
+			'waktu' => Pdc_weekly_summary_model::add_days($monday, 7).' 00:00:00',
+			'icon' => 'chart', 'color' => 'text-accent', 'url' => 'pdc/ringkasan?minggu='.$monday, 'unit' => Work_unit::PDC,
+			'html' => 'Ringkasan minggu lalu ('.html_escape(rentang_tanggal($monday, Pdc_weekly_summary_model::add_days($monday, 6)))
+				.') sudah siap: omzet '.self::b(rupiah_singkat($now)).html_escape($how).'.');
 	}
 
 	public static function b($text)
