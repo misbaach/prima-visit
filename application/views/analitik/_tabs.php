@@ -1,9 +1,10 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Tab Analitik Retail: Produk (/analitik, Tahap A) | Sample & tester (/analitik/sample, Tahap B). Periode & saringan ikut pindah tab.
- * Variabel: $tab ('produk' | 'sample'), $query
+ * Tab Analitik Retail: Produk (/analitik, Tahap A) | Sample & tester (/analitik/sample, Tahap B) | Toko (/analitik/toko, Tahap C).
+ * Periode & saringan ikut pindah tab. Variabel: $tab ('produk' | 'sample' | 'toko'), $query
  */
-$tabs = array('produk' => array('Produk', 'cube', 'analitik'), 'sample' => array('Sample & tester', 'beaker', 'analitik/sample'));
+$tabs = array('produk' => array('Produk', 'cube', 'analitik'), 'sample' => array('Sample & tester', 'beaker', 'analitik/sample'),
+	'toko' => array('Toko', 'store', 'analitik/toko'));
 ?>
 <nav class="<?= UI_TABS ?> mb-5 w-fit max-w-full" aria-label="Jenis analitik" data-an-tabs="<?= $tab ?>">
 	<?php foreach ($tabs as $k => $t): $on = $tab === $k; ?>

@@ -45,7 +45,7 @@ bila dibuka lewat alamat langsung.
 | Target & KPI | Lihat — miliknya | Ubah | Ubah (semua BA) | Ubah |
 | Performa BA | — | Lihat | Lihat (semua BA) | Lihat |
 | Laporan penjualan & sample | — | Lihat + ekspor | — | Lihat + ekspor |
-| **Analitik** (`/analitik`: analitik produk dari LogBook — Tahap A; tab *Sample & tester* `/analitik/sample` — Tahap B; izin `performa.view`, ekspor `laporan.export`) | — | Lihat + ekspor (kotanya) | Lihat (nasional) | Lihat + ekspor |
+| **Analitik** (`/analitik`: analitik produk dari LogBook — Tahap A; tab *Sample & tester* `/analitik/sample` — Tahap B; tab *Toko* `/analitik/toko` & detail toko — Tahap C; izin `performa.view`, ekspor `laporan.export`) | — | Lihat + ekspor (kotanya) | Lihat (nasional) | Lihat + ekspor |
 | Jadwal & kehadiran (sistem pabrik) | Lihat — miliknya | Lihat — miliknya + BA di kotanya | Lihat — semua + log absensi | Lihat — semua + log absensi |
 | **Data Customer** | **Lihat** | **Lihat** (+ ekspor wilayahnya) | **Lihat** | **Ubah** (+ ekspor) |
 | **Analisis Kulit Mark-Vu** (`/analisis-kulit`: pindai QR → pratinjau → simpan; customer dari nomor HP, tanpa nomor = *Belum terhubung*; foto laporan ikut terlihat siapa pun yang boleh melihat hasilnya; izin `markvu.scan` / `markvu.view` — [keputusan 24 Des 2026](keputusan/2026-12-24-markvu-retail.md)) | Pindai · lihat — toko penugasannya + yang ia simpan | Pindai · lihat — wilayahnya | Lihat — wilayahnya (bawaan: semua) | Pindai · lihat — semua |

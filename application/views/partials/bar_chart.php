@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Grafik batang per hari / bulan (Penjualan & Analitik PDC, Analitik Retail; butuh helper chart). Variabel: $series (Y-m-d | Y-m => nilai),
- * $daily (TRUE = per hari), $unit ('rupiah' | 'pcs'), $label (nama nilai di tooltip), $caption (judul tabel pembaca layar).
+ * $daily (TRUE = per hari), $unit ('rupiah' | satuan hitungan, mis. 'pcs', 'kunjungan'), $label (nama nilai di tooltip), $caption (judul tabel pembaca layar).
  * Label sumbu X: sel min-w-0 + deret overflow-hidden — tanpa itu ≥ 24 label hari melebarkan halaman di HP (24 Des 2026).
  */
 $money    = $unit === 'rupiah';
@@ -11,7 +11,7 @@ $axis_max = end($ticks);
 $peak     = $top > 0 ? array_search($top, $series) : NULL;   // label angka di atas batang tertinggi
 $every    = (int) ceil(count($series) / 16);   // label sumbu X di layar sempit: maks. ±16; layar lebar: semua (≤ 31)
 $axis_lbl = function ($v) use ($money) { return $v <= 0 ? '0' : ($money ? str_replace('Rp ', '', rupiah_singkat($v)) : angka($v)); };
-$full     = function ($v) use ($money) { return $money ? rupiah($v) : angka((float) $v).' pcs'; };
+$full     = function ($v) use ($money, $unit) { return $money ? rupiah($v) : angka((float) $v).' '.$unit; };
 ?>
 		<div class="mt-8 flex gap-2">
 			<div class="relative h-52 w-12 shrink-0 text-right text-xs text-viz-muted tabular" aria-hidden="true">
