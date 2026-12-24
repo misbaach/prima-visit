@@ -50,50 +50,56 @@ class Layout {
 	}
 
 	/**
-	 * Jejak navigasi: Beranda › grup menu › halaman menu › halaman ini. $page['breadcrumbs'] (opsional) = jejak setelah grup menu,
-	 * mis. array('Permohonan Produk' => 'permohonan', 'Surat X' => NULL); FALSE = tanpa jejak. Dashboard tidak punya jejak.
+	 * Jejak navigasi: Beranda › judul bagian menu › halaman menu › halaman ini. $page['breadcrumbs'] (opsional) = jejak setelah
+	 * bagian menu, mis. array('Permohonan Produk' => 'permohonan', 'Surat X' => NULL); FALSE = tanpa jejak. Dashboard tanpa jejak.
 	 */
 	protected function _breadcrumbs(array $page)
 	{
 		$home = Work_unit::HOME[$page['unit']];
 		if ($page['breadcrumbs'] === FALSE || $page['active'] === 'dashboard' || uri_string() === $home) return array();
-		list($heading, $item) = $this->_menu_entry($page['active']);
+		list($heading, $item) = self::_find($this->_units()[$page['unit']], $page['active']) ?: array(NULL, NULL);
 		$child = $item && uri_string() !== $item['url'] ? array($item['label'] => $item['url']) : array();
 		$trail = $page['breadcrumbs'] ?: $child + array($page['title'] => NULL);
-		$group = $heading && ! in_array($heading, array('Utama', 'Primaderma Center'), TRUE) ? array($heading => NULL) : array();
-		return array('Beranda' => $home) + $group + $trail;
+		return array('Beranda' => $home) + ($heading ? array($heading => NULL) : array()) + $trail;
 	}
 
 	/**
-	 * Unit kerja aktif (Work_unit): unit halaman ini (grup menunya), halaman umum = unit terakhir. Akun dua unit: unit halaman
+	 * Unit kerja aktif (Work_unit): unit pemilik item menu halaman ini, halaman umum = unit terakhir. Akun dua unit: unit halaman
 	 * yang dibuka diingat (users.unit_terakhir) sebagai beranda setelah login.
 	 */
 	protected function _unit($active)
 	{
 		$user  = $this->ctx['user'];
 		$units = Work_unit::available($user, $this->ctx['perms']);
-		$here  = $this->_group_unit($this->_menu_entry($active)[0]);
+		$here  = $this->_key_unit($active);
 		$unit  = Work_unit::active($units, $here, $user['unit_terakhir']);
 		$moved = count($units) > 1 && $here === $unit && $unit !== $user['unit_terakhir'];
 		if ($moved) $this->CI->user_model->remember_unit($user['id'], $unit);
 		return $unit;
 	}
 
-	/** @return string|NULL unit pemilik grup menu (config menu group_units); NULL = tampil di semua unit */
-	protected function _group_unit($heading)
+	/** @return string|NULL unit satu-satunya yang memuat kunci menu ini; ada di kedua unit (halaman umum) / tidak di menu = NULL */
+	protected function _key_unit($key)
 	{
-		$units = $this->CI->config->item('group_units', 'menu');
-		return $heading !== NULL && isset($units[$heading]) ? $units[$heading] : NULL;
+		$owners = array();
+		foreach ($this->_units() as $unit => $sections) if (self::_find($sections, $key)) $owners[] = $unit;
+		return count($owners) === 1 ? $owners[0] : NULL;
 	}
 
-	/** @return array [judul grup, item menu] untuk kunci menu aktif — [NULL, NULL] bila tidak ada di menu */
-	protected function _menu_entry($key)
+	/** @return array bagian sidebar per unit (config/menu.php) */
+	protected function _units()
 	{
 		$this->CI->config->load('menu', TRUE);
-		foreach ($this->CI->config->item('groups', 'menu') as $heading => $items){
-			foreach ($items as $item) if ($item['key'] === $key) return array($heading, $item);
+		return $this->CI->config->item('units', 'menu');
+	}
+
+	/** @return array|NULL [judul bagian (NULL = tanpa judul), item] untuk kunci menu di bagian-bagian satu unit */
+	protected static function _find(array $sections, $key)
+	{
+		foreach ($sections as $s) foreach ($s['items'] as $item){
+			if ($item['key'] === $key) return array(isset($s['heading']) ? $s['heading'] : NULL, $item);
 		}
-		return array(NULL, NULL);
+		return NULL;
 	}
 
 	/** Halaman induk = tautan terakhir di jejak selain Beranda; NULL untuk halaman menu (tanpa tombol Kembali) */
@@ -113,7 +119,6 @@ class Layout {
 			'wilayah'     => $this->ctx['region'],
 			'can_sign'    => $this->_can_any(Permission_model::REQUEST_ACCESS),
 			'can_pin'     => $this->_can('permohonan.approve_mr'),   // PIN TTD untuk link persetujuan WhatsApp
-			'can_search'  => $this->_can('logbook.view_all'),
 			'today_store' => $this->_today_store(),
 		);
 	}
@@ -134,6 +139,8 @@ class Layout {
 			'menu'    => $this->_menu($page['active'], $page['unit']),
 			'unit'    => $page['unit'],
 			'units'   => array_intersect_key(Work_unit::LABELS, array_flip(Work_unit::available($this->ctx['user'], $this->ctx['perms']))),
+			'search'  => $this->_search($page['unit']),
+			'sb_ciut' => $this->CI->input->cookie('pf_sidebar') === 'ciut',   // sidebar desktop ciut (assets/js/sidebar.js)
 			'notif'   => $this->CI->notification_model->for_user($this->ctx['user'], $this->ctx['perms']),
 			'today'   => date('Y-m-d'),
 			'flash'   => $this->CI->session->flashdata('toast'),
@@ -148,15 +155,24 @@ class Layout {
 		return Login_model::quick_login_allowed();
 	}
 
-	/** Grup milik unit lain disembunyikan (Work_unit); item per izin */
+	/** Kotak cari topbar: LogBook (Retail, logbook.view_all) atau Data Customer — keduanya juga menyarankan menu (sidebar.js) */
+	protected function _search($unit)
+	{
+		if ($unit === Work_unit::RETAIL && $this->_can('logbook.view_all'))
+			return array('url' => 'logbook', 'target' => 'Riwayat LogBook', 'hint' => 'Cari customer, no. HP, BA, atau menu…');
+		if ($this->_can('customer.view'))
+			return array('url' => 'customer', 'target' => 'Data Customer', 'hint' => 'Cari customer, no. HP, atau menu…');
+		return array('url' => NULL, 'target' => NULL, 'hint' => 'Cari menu…');
+	}
+
+	/** Bagian sidebar unit aktif; item per izin, bagian tanpa item yang boleh dibuka tidak tampil */
 	protected function _menu($active, $unit)
 	{
-		$this->CI->config->load('menu', TRUE);
 		$menu = array();
-		foreach ($this->CI->config->item('groups', 'menu') as $heading => $items){
-			$owner   = $this->_group_unit($heading);
-			$visible = $owner === NULL || $owner === $unit ? $this->_visible_menu_items($items, $active) : array();
-			if ($visible) array_push($menu, array('heading' => $heading), ...$visible);
+		foreach ($this->_units()[$unit] as $section){
+			$items = $this->_visible_menu_items($section['items'], $active);
+			if ($items) $menu[] = array('items' => $items) + $section + array('heading' => '', 'icon' => 'dots', 'fold' => FALSE,
+				'bottom' => FALSE);
 		}
 		return $menu;
 	}
@@ -168,9 +184,21 @@ class Layout {
 			if (isset($item['perm']) && ! $this->_can_any((array) $item['perm'])) continue;
 			$item['active'] = $item['key'] === $active;
 			if (isset($item['badge'])) $item['badge'] = $this->_menu_badge($item['badge']);
+			if (isset($item['children'])) $item['children'] = self::_mark_child($item['children'], uri_string());
 			$visible[] = $item;
 		}
 		return $visible;
+	}
+
+	/** Submenu: anak aktif = pola 'match' terpanjang yang sama dengan URL halaman atau menjadi awalannya (pola + '/') */
+	protected static function _mark_child(array $children, $uri)
+	{
+		list($best, $len) = array(-1, 0);
+		foreach ($children as $i => $child) foreach ($child['match'] as $m){
+			if (($uri === $m || strpos($uri, $m.'/') === 0) && strlen($m) > $len) list($best, $len) = array($i, strlen($m));
+		}
+		foreach ($children as $i => $child) $children[$i]['active'] = $i === $best;
+		return $children;
 	}
 
 	protected function _menu_badge($source)

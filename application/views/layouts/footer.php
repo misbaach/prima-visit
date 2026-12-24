@@ -47,5 +47,6 @@
 
 <?php if ( ! empty($flash)) echo page_data('flash-data', $flash); ?>
 <?= page_script('app') ?>
+<?= page_script('sidebar') ?>
 </body>
 </html>

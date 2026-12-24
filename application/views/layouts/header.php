@@ -3,11 +3,11 @@
  * Navigasi mobile/tablet-first:
  * - HP (< 768px): bilah bawah = 4 menu utama per role + "Menu" (laci berisi semua menu).
  * - Tablet (768–1279px): rel ikon di kiri (semua menu, label pendek) — konten tidak terhimpit sidebar 256px.
- * - Desktop (≥ 1280px): sidebar penuh.
- * Akun dua unit kerja (Admin): pemilih unit Retail | Primaderma Center di topbar — menu ($menu) sudah berisi grup unit aktif
- * saja ($unit, Work_unit; Layout::_menu).
+ * - Desktop (≥ 1280px): sidebar penuh atau ciut (layouts/_sidebar.php; tombol di topbar, status di cookie pf_sidebar).
+ * Akun dua unit kerja (Admin): pemilih unit Retail | Primaderma Center di sidebar (desktop) / topbar — menu ($menu: bagian-bagian
+ * unit aktif, Layout::_menu) mengikuti unit aktif ($unit, Work_unit).
  */
-$items     = array_values(array_filter($menu, function ($m) { return ! isset($m['heading']); }));
+$items     = array_merge(array(), ...array_column($menu, 'items'));   // semua item menu (rel tablet, bilah bawah)
 $priority  = array('dashboard', 'pdc', 'kunjungan_tl', 'logbook_add', 'stok', 'analisis_kulit', 'permohonan', 'penjualan', 'logbook', 'performa',
 	'customer');
 $primary   = array();
@@ -26,20 +26,9 @@ $more_active = $more_active || in_array($page['active'], array('password', 'ttd'
 $tabbar = $page['active'] !== 'logbook_add';
 $badge_html = function ($n, $cls) { return $n ? '<span class="'.$cls.' grid min-w-[1.25rem] place-items-center rounded-full bg-accent px-1 text-xs font-semibold leading-5 text-white ring-2 ring-white tabular"><span class="sr-only">jumlah menunggu: </span>'.(int) $n.'</span>' : ''; };
 
-// Tautan navigasi: aktif = latar pink-100 + bilah kiri aksen + teks tebal + aria-current (tidak hanya warna)
-$nav_link = function ($url, $label, $ic, $active, $badge = 0) {
-	return '<a href="'.site_url($url).'" class="group relative flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors mouse:xl:min-h-10 '
-		.($active ? 'bg-brand-pink-100 font-semibold text-ink-900' : 'font-medium text-ink-700 hover:bg-paper hover:text-ink-900').'"'
-		.($active ? ' aria-current="page"' : '').'>'
-		.($active ? '<span class="absolute inset-y-1 left-0 w-[3px] rounded-r bg-accent" aria-hidden="true"></span>' : '')
-		.icon($ic, 'h-5 w-5 shrink-0 '.($active ? 'text-accent' : 'text-ink-500 group-hover:text-ink-700'))
-		.'<span class="truncate">'.html_escape($label).'</span>'
-		.($badge ? '<span class="ml-auto min-w-[1.5rem] rounded-md bg-accent px-1.5 py-0.5 text-center text-xs font-semibold text-white tabular"><span class="sr-only">jumlah menunggu: </span>'.(int) $badge.'</span>' : '')
-		.'</a>';
-};
 ?>
 <!DOCTYPE html>
-<html lang="id" class="h-full">
+<html lang="id" class="h-full<?= $sb_ciut ? ' sb-ciut' : '' ?>">
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -62,38 +51,7 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 <!-- Overlay laci menu (HP/tablet) -->
 <div id="sidebar-overlay" class="fixed inset-0 z-40 hidden bg-ink-900/40 xl:hidden" data-sidebar-close></div>
 
-<!-- Sidebar: laci di HP/tablet (dibuka dari "Menu"), tetap terlihat di desktop -->
-<aside id="sidebar" aria-label="Menu lengkap"
-	class="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] -translate-x-full flex-col border-r border-line-200 bg-white transition-transform duration-200 xl:z-40 xl:w-64 xl:translate-x-0">
-
-	<!-- Garis 4 warna brand: satu-satunya elemen dekoratif, identitas Primaderma (pemilik aplikasi Prima Field) -->
-	<div class="flex h-1 shrink-0" aria-hidden="true"><span class="flex-1 bg-brand-pink-400"></span><span class="flex-1 bg-brand-peach-300"></span><span class="flex-1 bg-brand-cream-200"></span><span class="flex-1 bg-brand-mint-200"></span></div>
-
-	<div class="flex h-16 shrink-0 items-center gap-3 border-b border-line-200 px-4">
-		<a href="<?= site_url('dashboard') ?>" class="flex items-center gap-3 rounded-md">
-			<span class="grid h-9 w-9 place-items-center rounded-md bg-accent text-base font-bold tracking-tight text-white" aria-hidden="true">PF</span>
-			<span class="leading-tight">
-				<span class="block text-lg font-semibold text-ink-900">Prima Field</span>
-				<span class="block text-xs text-ink-600">by Primaderma</span>
-			</span>
-		</a>
-		<button type="button" class="<?= UI_ICON_BTN ?> ml-auto xl:hidden" data-sidebar-close aria-label="Tutup menu">
-			<?= icon('x', 'h-5 w-5') ?>
-		</button>
-	</div>
-
-	<nav class="scrollbar-thin flex-1 overflow-y-auto px-3 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]" aria-label="Menu utama">
-		<ul class="space-y-0.5">
-			<?php foreach ($menu as $i => $item): ?>
-				<?php if (isset($item['heading'])): ?>
-					<li class="px-3 pb-1.5 <?= $i ? 'pt-5' : '' ?> text-xs font-semibold text-ink-600"><?= html_escape($item['heading']) ?></li>
-				<?php else: ?>
-					<li><?= $nav_link($item['url'], $item['label'], $item['icon'], ! empty($item['active']), ! empty($item['badge']) ? $item['badge'] : 0) ?></li>
-				<?php endif; ?>
-			<?php endforeach; ?>
-		</ul>
-	</nav>
-</aside>
+<?php $this->load->view('layouts/_sidebar'); ?>
 
 <!-- Rel ikon (tablet 768–1279px): semua menu, label lengkap maks. 2 baris -->
 <nav class="fixed inset-y-0 left-0 z-30 hidden w-24 flex-col border-r border-line-200 bg-white md:flex xl:hidden" aria-label="Menu utama">
@@ -102,10 +60,9 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 		<span class="grid h-9 w-9 place-items-center rounded-md bg-accent text-base font-bold tracking-tight text-white" aria-hidden="true">PF</span>
 	</a>
 	<ul class="scrollbar-thin flex-1 space-y-1 overflow-y-auto px-1.5 py-2">
-		<?php $shown = 0; foreach ($menu as $it): if (isset($it['heading'])){
-			if ($shown) echo '<li class="px-3 py-1" aria-hidden="true" data-rail-sep><span class="block h-px bg-line-200"></span></li>';   // pemisah grup
-			continue;
-		} $shown++; $on = ! empty($it['active']); ?>
+		<?php foreach ($menu as $si => $sec): ?>
+			<?php if ($si): ?><li class="px-3 py-1" aria-hidden="true" data-rail-sep><span class="block h-px bg-line-200"></span></li><?php endif; ?>
+			<?php foreach ($sec['items'] as $it): $on = ! empty($it['active']); ?>
 			<li>
 				<a href="<?= site_url($it['url']) ?>" title="<?= html_escape($it['label']) ?>" <?= $on ? 'aria-current="page"' : '' ?>
 					class="relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-center text-xs leading-tight transition-colors active:bg-line-100 <?= $on ? 'bg-brand-pink-100 font-semibold text-ink-900' : 'font-medium text-ink-700 hover:bg-paper hover:text-ink-900' ?>">
@@ -114,6 +71,7 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 					<?= $badge_html(! empty($it['badge']) ? $it['badge'] : 0, 'absolute right-1 top-1') ?>
 				</a>
 			</li>
+			<?php endforeach; ?>
 		<?php endforeach; ?>
 	</ul>
 </nav>
@@ -145,10 +103,15 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 <?php endif; ?>
 
 <!-- Konten utama (ruang bawah untuk bilah navigasi HP) -->
-<div class="md:pl-24 xl:pl-64 <?= $tabbar ? 'pb-[calc(4rem+env(safe-area-inset-bottom,0px))] md:pb-0' : '' ?>">
+<div class="transition-[padding] duration-200 md:pl-24 xl:pl-64 <?= $tabbar ? 'pb-[calc(4rem+env(safe-area-inset-bottom,0px))] md:pb-0' : '' ?>" data-shell>
 
 	<!-- Topbar -->
 	<header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line-200 bg-white px-4 sm:px-6">
+		<!-- Ciut / lebarkan sidebar (desktop; assets/js/sidebar.js) -->
+		<button type="button" class="<?= UI_ICON_BTN ?> -ml-2 hidden xl:inline-grid" data-sidebar-collapse aria-controls="sidebar"
+			aria-expanded="<?= $sb_ciut ? 'false' : 'true' ?>" aria-label="<?= $sb_ciut ? 'Lebarkan menu' : 'Ciutkan menu' ?>">
+			<?= icon('sidebar', 'h-5 w-5') ?>
+		</button>
 		<!-- Merek di HP (rel/sidebar menampilkannya di layar lebih besar) -->
 		<a href="<?= site_url('dashboard') ?>" class="flex min-h-11 items-center gap-2 md:hidden" aria-label="Prima Field — Beranda">
 			<span class="grid h-8 w-8 place-items-center rounded-md bg-accent text-sm font-bold tracking-tight text-white" aria-hidden="true">PF</span>
@@ -161,8 +124,8 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 		<?php endif; ?>
 
 		<?php if (count($units) > 1): ?>
-		<!-- Pemilih unit kerja (Work_unit): menu, beranda & menu bawah mengikuti unit aktif; unit diingat untuk login berikutnya -->
-		<nav class="<?= UI_TABS ?> shrink-0" aria-label="Unit kerja" data-unit-switch>
+		<!-- Pemilih unit kerja (HP/tablet & sidebar ciut; sidebar lebar memuatnya sendiri): menu, beranda & menu bawah ikut unit aktif -->
+		<nav class="<?= UI_TABS ?> shrink-0 xl:hidden" aria-label="Unit kerja" data-unit-switch="header">
 			<?php foreach ($units as $code => $label): $on = $code === $unit; ?>
 				<a href="<?= site_url('dashboard/unit/'.$code) ?>" class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>" data-unit="<?= $code ?>"
 					<?= $on ? 'aria-current="true"' : '' ?> title="<?= html_escape($label) ?>">
@@ -173,14 +136,17 @@ $nav_link = function ($url, $label, $ic, $active, $badge = 0) {
 		</nav>
 		<?php endif; ?>
 
-		<?php if ($can_search && $unit === Work_unit::RETAIL): ?>
-		<form action="<?= site_url('logbook') ?>" method="get" class="relative hidden max-w-sm flex-1 md:block" role="search">
-			<label for="cari-global" class="sr-only">Cari LogBook</label>
+		<!-- Cari: saran menu sidebar + cari LogBook / Data Customer (Layout::_search, assets/js/sidebar.js); tombol "/" memfokuskan -->
+		<form action="<?= $search['url'] ? site_url($search['url']) : '' ?>" method="get" class="relative hidden max-w-md flex-1 md:block"
+			role="search" data-menu-search data-search-target="<?= html_escape((string) $search['target']) ?>">
+			<label for="cari-global" class="sr-only"><?= $search['target'] ? 'Cari '.html_escape($search['target']).' atau menu' : 'Cari menu' ?></label>
 			<span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-500"><?= icon('search', 'h-4 w-4') ?></span>
-			<input id="cari-global" type="search" name="q" placeholder="Cari customer, no. HP, atau BA…"
+			<input id="cari-global" type="search" name="q" placeholder="<?= html_escape($search['hint']) ?>" autocomplete="off"
+				role="combobox" aria-expanded="false" aria-controls="cari-saran" aria-autocomplete="list"
 				class="<?= UI_FILTER ?> bg-paper pl-9 focus:bg-white">
+			<div id="cari-saran" role="listbox" aria-label="Saran pencarian" data-search-list
+				class="absolute inset-x-0 top-full z-30 mt-1 hidden max-h-80 overflow-y-auto rounded-lg border border-line-300 bg-white py-1 shadow-lg"></div>
 		</form>
-		<?php endif; ?>
 
 		<div class="relative ml-auto flex items-center gap-1 sm:gap-2">
 			<?php if ($preview): ?>
