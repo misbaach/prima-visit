@@ -1,5 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
-/** Variabel: $periode, $kota, $toko, $daily, $daily_nilai, $kpi, $product_rows, $sample_rows, $per_ba, $cities, $stores, $can_export */
+/**
+ * Variabel: $periode, $kota, $toko, $daily, $daily_nilai, $kpi, $product_rows, $sample_rows, $per_ba, $cities, $stores, $can_export,
+ * $analytics (query Analitik produk dengan rentang & saringan sama | NULL bila tanpa izin performa.view)
+ */
 $actions = '';
 if ($can_export)
 {
@@ -137,7 +140,9 @@ $conv     = $kpi['logbook'] ? round($kpi['beli'] / $kpi['logbook'] * 100) : 0;
 			<ul class="mt-5 space-y-4">
 				<?php foreach ($product_rows as $r): ?>
 					<li>
-						<div class="flex justify-between gap-2 text-sm"><span class="truncate text-ink-700"><span class="font-mono text-xs text-ink-600"><?= html_escape($r['kode']) ?></span> <?= html_escape($r['nama']) ?></span><span class="text-xs text-ink-600 tabular"><?= $kpi['terjual'] ? round($r['qty'] / $kpi['terjual'] * 100) : 0 ?>%</span></div>
+						<div class="flex justify-between gap-2 text-sm"><?php $label = '<span class="font-mono text-xs text-ink-600">'.html_escape($r['kode']).'</span> '.html_escape($r['nama']); ?>
+						<?php if ($analytics): ?><a href="<?= site_url('analitik/produk/'.$r['id']).'?'.http_build_query($analytics) ?>" class="truncate text-ink-700 underline-offset-2 hover:underline" data-sales-analytics><?= $label ?></a>
+						<?php else: ?><span class="truncate text-ink-700"><?= $label ?></span><?php endif; ?><span class="text-xs text-ink-600 tabular"><?= $kpi['terjual'] ? round($r['qty'] / $kpi['terjual'] * 100) : 0 ?>%</span></div>
 						<div class="mt-1.5 flex items-center gap-2">
 							<div class="h-2.5 rounded-r bg-viz-series" style="width: <?= $r['qty'] / $top_max * 60 ?>%"></div>
 							<span class="text-xs font-semibold text-ink-900 tabular"><?= $r['qty'] ?></span>

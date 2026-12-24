@@ -382,6 +382,33 @@ Menu **Performa BA** (permission `performa.view`, default TL & Admin) untuk memo
 - **Detail per BA**: KPI vs target, grafik kunjungan customer harian, performa per toko, produk terlaris & sample terpakai.
 - **Ekspor Excel** (butuh `laporan.export`).
 
+### Analitik Retail (Tahap A: Produk — tanpa migrasi)
+
+Keputusan 24 Des 2026 ([lembar keputusan](keputusan/2026-12-24-analitik-retail.md)): menu **Analitik** di bagian *Kinerja*
+setelah *Target & KPI* (`/analitik`, `controllers/Analitik.php`, `models/Retail_product_analytics_model.php`), izin
+`performa.view` (TL, Manager Retail, Admin) dalam wilayah akun (TL = kotanya, MR = nasional). Sumber = produk dibeli di LogBook
+(`logbook_items` jenis *Purchase*) toko Retail — **bukan penjualan kasir toko**. Nilai = qty × harga saat dicatat (rumus Target &
+KPI / Laporan Penjualan); tanggal = hari kerja (`visits.tanggal`).
+
+- **Periode** sama dengan Analitik PDC (`libraries/Sales_period.php`, partial `views/partials/period.php`; dibanding periode
+  sebelumnya yang sama panjang). **Saringan** kota (bila wilayah > 1 kota), retailer, toko (`libraries/Retail_area_filter.php`;
+  id di luar wilayah diabaikan), ikut ke detail, Kembali & ekspor.
+- **Ringkasan**: unit terjual, nilai penjualan, jenis produk terjual, kunjungan membeli (+ rata-rata nilai per kunjungan).
+- **Semua produk** (urut *Nilai* / *Unit*): unit, nilai, kontribusi, kunjungan & pembeli, **toko** (dijual di n dari m toko aktif),
+  vs periode lalu, **beli ulang** = % pembeli periode ini yang membeli produk itu di ≥ 2 hari berbeda (sejak awal data, saringan
+  sama) + jeda rata-rata; penyebut < 5 pembeli ditandai *data sedikit*.
+- **Produk yang melambat** (periode lalu ≥ 5 pcs, turun ≥ 50%) dan **Sering dibeli bersama** (pasangan dalam satu LogBook,
+  minimal 3 kunjungan).
+- **Detail produk** (`/analitik/produk/<id>`, hanya produk Jual): angka utama, grafik unit & nilai per hari/bulan
+  (`views/partials/bar_chart.php`), per kota, 10 toko teratas, per BA, **profil pembeli** (gender, usia, tipe kulit, kebutuhan
+  kulit terbanyak), produk pendamping, **sample sebelum membeli** (sample yang diterima ≤ 30 hari sebelum pembelian pertama produk
+  ini, dari customer yang pertama kali membeli di periode).
+- **Ekspor Excel** tabel Semua produk (`/analitik/ekspor`, izin `laporan.export`, tercatat di Log Ekspor).
+- *Laporan Penjualan* → **Produk Terlaris** menautkan tiap produk ke detail Analitik dengan rentang tanggal, kota & toko yang
+  sama (bila memegang `performa.view`).
+- Uji: `tools/tests/e2e/analitik-retail.js`, unit `tools/tests/unit/analitik_retail.php`. Tahap B (Sample & tester) dan C (Toko &
+  wilayah) menyusul.
+
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
 - Jadwal tim, hari libur, dan absensi BA dikelola di aplikasi lain sejak migrasi 030 (lihat §1 dan §5).
@@ -575,7 +602,7 @@ Menu **Data Customer** (permission `customer.view`, **semua role** termasuk BA P
 - **Jejak navigasi (breadcrumb)** di atas judul semua halaman kecuali Dashboard dan halaman *Toko hari ini*: *Beranda › bagian menu › halaman menu › halaman ini* (mis. *Beranda › Pelanggan › Data Customer › KDR-GALUH-000007*). Dibentuk otomatis dari menu (`Layout::_breadcrumbs`, `config/menu.php`; bagian tanpa judul — Dashboard, Beranda & Tugas Hari Ini PDC, Analitik — tidak ikut); *Beranda* = beranda unit aktif (Retail: Dashboard, Primaderma Center: `/pdc`); halaman Akun memakai *Beranda › Akun › …*. Di HP nama bagian menu tidak ditampilkan agar ringkas.
 - **Tombol Kembali** otomatis di halaman anak (detail surat, detail customer, detail Performa BA, detail kunjungan TL, detail/impor analisis kulit, buat surat, rekap stok, barang masuk / stok opname) — selalu paling kiri di baris aksi, menuju halaman induknya. Bila halaman dibuka dari daftar, Kembali mengembalikan daftar **dengan filter & posisi gulir yang sama**; bila ada isian yang belum disimpan, muncul konfirmasi dulu.
 - **Pemilih unit kerja** (keputusan 14 Des 2026, [lembar keputusan](keputusan/2026-12-14-pemilih-unit.md), `core/Work_unit.php`, migrasi 072): akun yang memegang dua unit (Admin: izin `pdc.toko`) memilih **Retail | Primaderma Center** di bawah logo sidebar (desktop) atau di topbar (HP & tablet, HP: *Retail | PDC*; juga saat sidebar ciut). Sidebar, rel tablet & menu bawah HP hanya berisi menu unit aktif (`config/menu.php` `units`); item yang ada di kedua unit (Data Customer, Akun & Akses) = halaman umum; kartu *Umum* (Email & SMTP, Sinkron data pabrik, Tugas harian) hanya di Pengaturan Retail. Unit aktif dibaca dari halaman yang dibuka (halaman Retail → Retail, `/pdc…` → Primaderma Center), jadi tautan langsung & notifikasi selalu membuka unit yang benar (notifikasi PDC berlabel *Primaderma Center*); halaman umum memakai unit terakhir. Unit terakhir disimpan di `users.unit_terakhir` → setelah login (juga di perangkat lain) Admin masuk ke beranda unit itu. Peran satu unit (BA, TL, MR, tim PDC) tidak melihat pemilih. Hanya navigasi: izin & batas wilayah tidak berubah.
-- **Sidebar** (redesign 24 Des 2026, [lembar keputusan](keputusan/2026-12-24-sidebar.md); `config/menu.php`, `views/layouts/_sidebar.php`, `assets/js/sidebar.js`): menu dikelompokkan per bagian berjudul. **Retail**: Dashboard · *Tim Lapangan* (Kunjungan Toko / Kunjungan TL, Jadwal & Kehadiran) · *Pelanggan* (Data Customer, Input & Riwayat LogBook, Follow up, Analisis Kulit) · *Produk & Stok* (Permohonan Produk, Stok Toko, Selisih Stok, Laporan Kiriman) · *Kinerja* (Laporan Penjualan, Performa BA, Target & KPI); kaki sidebar: *Data Master* & *Akun & Akses* (terlipat) + Pengaturan. **Primaderma Center**: Beranda, Tugas Hari Ini · *Pelanggan* (Data Customer, Follow up, Analisis Kulit) · *Rapikan Data* (Pembeli tanpa nomor, Pelanggan ganda) · *Penjualan* (Penjualan, Live selling, Tester) · **Analitik** dengan submenu Produk, Transaksi, Pelanggan, Profil kulit, Kampanye (label tab halaman Analitik sama); kaki sidebar: *Akun & Akses* + Pengaturan PDC. Item tetap tampil per izin; bagian tanpa item yang boleh dibuka tidak tampil. Bagian terlipat terbuka sendiri bila memuat halaman aktif.
+- **Sidebar** (redesign 24 Des 2026, [lembar keputusan](keputusan/2026-12-24-sidebar.md); `config/menu.php`, `views/layouts/_sidebar.php`, `assets/js/sidebar.js`): menu dikelompokkan per bagian berjudul. **Retail**: Dashboard · *Tim Lapangan* (Kunjungan Toko / Kunjungan TL, Jadwal & Kehadiran) · *Pelanggan* (Data Customer, Input & Riwayat LogBook, Follow up, Analisis Kulit) · *Produk & Stok* (Permohonan Produk, Stok Toko, Selisih Stok, Laporan Kiriman) · *Kinerja* (Laporan Penjualan, Performa BA, Target & KPI, Analitik); kaki sidebar: *Data Master* & *Akun & Akses* (terlipat) + Pengaturan. **Primaderma Center**: Beranda, Tugas Hari Ini · *Pelanggan* (Data Customer, Follow up, Analisis Kulit) · *Rapikan Data* (Pembeli tanpa nomor, Pelanggan ganda) · *Penjualan* (Penjualan, Live selling, Tester) · **Analitik** dengan submenu Produk, Transaksi, Pelanggan, Profil kulit, Kampanye (label tab halaman Analitik sama); kaki sidebar: *Akun & Akses* + Pengaturan PDC. Item tetap tampil per izin; bagian tanpa item yang boleh dibuka tidak tampil. Bagian terlipat terbuka sendiri bila memuat halaman aktif.
   - **Sidebar ciut** (desktop ≥ 1280px): tombol panel di kiri topbar menyempitkan sidebar menjadi rel ikon 72px — label muncul sebagai tooltip saat disorot/difokus (tetap dibaca pembaca layar), lencana jadi titik, judul bagian jadi garis pemisah, bagian terlipat & Analitik dibuka sebagai **flyout** (klik/Enter, tutup dengan Escape atau klik di luar). Pilihan diingat per peramban (cookie `pf_sidebar`, dibaca server supaya tidak berkedip saat halaman dimuat). Tablet tetap memakai rel ikon berlabel, HP memakai laci menu yang sama dengan sidebar lebar.
   - **Kotak cari topbar** (tablet & desktop): mengetik menampilkan saran **menu** (termasuk isi bagian terlipat & submenu Analitik; dicocokkan dari awal kata, maks. 6) ditambah *Cari "…" di Riwayat LogBook* (Retail, peran dengan `logbook.view_all`) atau *di Data Customer* (lainnya). Panah atas/bawah + Enter membuka saran; Enter tanpa memilih = cari data (`?q=`). Tombol **/** memfokuskan kotak cari.
 - **Urutan tombol header**: Kembali → aksi sekunder (Rekap, Ekspor Excel/PDF) → satu aksi utama (Tambah / Input / Buat / Impor) paling kanan. Tombol hanya muncul bila halaman dan izin pengguna memang memilikinya.
@@ -666,14 +693,14 @@ Keputusan 14 Des 2026 ([lembar keputusan](keputusan/2026-12-14-penjualan-pdc.md)
 
 Keputusan 23 Des 2026 ([lembar keputusan](keputusan/2026-12-23-analitik-pdc.md)): menu **Analitik** setelah *Penjualan*
 (`/pdc/analitik`, `controllers/Pdc_analitik.php`, `models/Pdc_item_analytics_model.php`), izin `pdc.sales`. Periode sama
-dengan *Penjualan* (partial `views/pdc/_period.php`); kartu *Barang terlaris* di Penjualan menautkan ke sini.
+dengan *Penjualan* (partial `views/partials/period.php`); kartu *Barang terlaris* di Penjualan menautkan ke sini.
 
 - **Tahap A — Barang:** ringkasan qty keluar, nominal barang (setelah diskon per barang), jenis barang, transaksi; tabel
   *Semua barang* (urut Nominal/Qty keluar: qty, nominal + diskon, kontribusi, transaksi & pembeli, harga rata-rata, vs periode
   lalu, beli ulang % + jeda hari); *Barang yang melambat* (qty turun ≥ 50%, periode lalu ≥ 3 pcs); *Sering dibeli bersama*
   (≥ 2 transaksi, 10 teratas).
 - **Detail barang** (`/pdc/analitik/barang?b=<kode>`; barang tanpa kode = `#nama`): angka utama, grafik qty & nominal
-  (partial `views/pdc/_bar_chart.php`), 10 pembeli terbanyak (tautan profil), per penjual, barang pendamping.
+  (partial `views/partials/bar_chart.php`), 10 pembeli terbanyak (tautan profil), per penjual, barang pendamping.
 - **Tahap B — Transaksi** (`/pdc/analitik/transaksi`, tab di samping *Barang*): filter belanja min/maks, jumlah barang, barang,
   penjual, pembeli baru/lama/punya nomor/umum, gender, usia, segmen saat ini, hari, jam (`libraries/Pdc_order_filter.php`,
   `models/Pdc_order_analytics_model.php`); label filter + contoh cepat; ringkasan vs periode lalu & % dari semua; peta panas

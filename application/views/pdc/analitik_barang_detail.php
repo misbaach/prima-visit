@@ -16,7 +16,7 @@ $head   = function ($id, $title, $sub) {
 
 <?= page_header(nama_ringkas($it['nama']), $it['kode'] !== '' ? 'Kode Jubelio '.$it['kode'] : 'Barang tanpa kode di Jubelio') ?>
 
-<?php $this->load->view('pdc/_period', array('period' => $period, 'base' => 'pdc/analitik/barang', 'keep' => array('b' => $key))); ?>
+<?php $this->load->view('partials/period', array('period' => $period, 'base' => 'pdc/analitik/barang', 'keep' => array('b' => $key))); ?>
 
 <section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-5" aria-label="Ringkasan barang">
 	<?= stat_tile('Qty keluar', angka($it['qty']), array('unit' => 'pcs', 'attr' => 'data-pdc-an-kpi="qty"',
@@ -35,7 +35,7 @@ $head   = function ($id, $title, $sub) {
 		<section class="<?= UI_CARD ?> p-5" data-pdc-an-trend="<?= $k ?>">
 			<h2 class="text-base font-semibold text-ink-900"><?= $c[0] ?> per <?= $period['grain'] ?></h2>
 			<p class="text-sm text-ink-600"><?= $range ?>. Arahkan kursor atau ketuk batang untuk melihat angkanya.</p>
-			<?php $this->load->view('pdc/_bar_chart', array('series' => $trend[$k], 'daily' => $daily, 'unit' => $c[1], 'label' => $c[0],
+			<?php $this->load->view('partials/bar_chart', array('series' => $trend[$k], 'daily' => $daily, 'unit' => $c[1], 'label' => $c[0],
 				'caption' => $c[0].' per '.$period['grain'])); ?>
 		</section>
 	<?php endforeach; ?>

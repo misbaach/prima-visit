@@ -23,7 +23,7 @@ $tones = array(
 <?= page_header('Penjualan', 'Transaksi kasir dari Jubelio, '.$synced.'.', $actions) ?>
 
 <!-- Periode -->
-<?php $this->load->view('pdc/_period', array('period' => $period, 'base' => 'pdc/penjualan')); ?>
+<?php $this->load->view('partials/period', array('period' => $period, 'base' => 'pdc/penjualan')); ?>
 
 <?php if ($insight): list($tone_cls, $tone_icon, $icon_cls) = $tones[$insight['tone']]; ?>
 	<p class="mb-5 flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm <?= $tone_cls ?>" data-pdc-sales-insight="<?= $insight['tone'] ?>">
@@ -51,7 +51,7 @@ $tones = array(
 		<h2 class="text-base font-semibold text-ink-900">Omzet per <?= $period['grain'] ?></h2>
 		<p class="text-sm text-ink-600"><?= $one_month ? tanggal_indo($period['dari'], 'bulan') : rentang_tanggal($period['dari'], $period['sampai']) ?>.
 			Arahkan kursor atau ketuk batang untuk melihat angkanya.</p>
-		<?php $this->load->view('pdc/_bar_chart', array('series' => $trend, 'daily' => $daily, 'unit' => 'rupiah', 'label' => 'Omzet',
+		<?php $this->load->view('partials/bar_chart', array('series' => $trend, 'daily' => $daily, 'unit' => 'rupiah', 'label' => 'Omzet',
 			'caption' => 'Omzet per '.$period['grain'])); ?>
 	</section>
 
