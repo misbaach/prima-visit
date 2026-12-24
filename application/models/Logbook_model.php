@@ -14,6 +14,8 @@ class Logbook_model extends MY_Model {
 	/** Item yang mengurangi stok toko & dibatasi stoknya: produk dibeli dan sample dibagikan (fitur 4) */
 	const STOCKED_ITEMS = array('Purchase', 'Sample');
 	const MAX_ITEM_QTY = 999;
+	/** Tanggal kunjungan boleh mundur paling jauh sekian hari (LogBook susulan; keputusan 24 Des 2026) — tidak boleh setelah hari ini */
+	const BACKDATE_DAYS = 7;
 	const TOPICS = array(
 		'Rutinitas skincare kulit berminyak', 'Penggunaan sunscreen harian', 'Perawatan kulit kering & sensitif',
 		'Cara double cleansing yang benar', 'Mengatasi jerawat ringan', 'Mencerahkan kulit kusam',
@@ -28,7 +30,8 @@ class Logbook_model extends MY_Model {
 
 	/**
 	 * @param array $ba    user BA (id, kota_id)
-	 * @param array $entry store_id (toko pilihan BA), no_hp, nama_customer, jam_kunjungan, topik_edukasi, tanggal_follow_up, catatan_follow_up, profile
+	 * @param array $entry store_id (toko pilihan BA), tanggal (kunjungan, Y-m-d), no_hp, nama_customer, jam_kunjungan, topik_edukasi,
+	 *                     tanggal_follow_up, catatan_follow_up, profile
 	 * @param array $items produk_id, jenis_item, jumlah
 	 * @return array 
 	 */
@@ -37,7 +40,8 @@ class Logbook_model extends MY_Model {
 		$lines = $this->_clean_items($items);
 		$this->load->model('visit_model');
 		return $this->_transaction(function () use ($ba, $entry, $lines) {
-			return $this->_save_entry($this->visit_model->open_day($ba, $entry['store_id']), $entry, $lines);
+			$visit = $this->visit_model->open_day($ba, $entry['store_id'], isset($entry['tanggal']) ? $entry['tanggal'] : NULL);
+			return $this->_save_entry($visit, $entry, $lines);
 		}, 'Gagal menyimpan LogBook. Silakan coba lagi.');
 	}
 

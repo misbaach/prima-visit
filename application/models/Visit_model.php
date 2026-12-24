@@ -63,12 +63,16 @@ class Visit_model extends MY_Model {
 	}
 
 	/** Hari kerja BA di toko ini hari ini (dibuat bila belum ada); toko harus aktif & sekota dengan BA */
-	public function open_day(array $ba, $store_id)
+	/**
+	 * @param string|NULL $tanggal tanggal kunjungan Y-m-d (divalidasi controller: hari ini s.d. Logbook_model::BACKDATE_DAYS lalu);
+	 *                            NULL = hari ini
+	 */
+	public function open_day(array $ba, $store_id, $tanggal = NULL)
 	{
 		if ( ! isset($this->ba_stores($ba)[(int) $store_id])){
 			throw new Domain_exception('Pilih toko tempat kamu bertugas (toko aktif di kotamu).', array('store_id' => 'Pilih toko yang valid.'));
 		}
-		$key = array('ba_id' => (int) $ba['id'], 'store_id' => (int) $store_id, 'tanggal' => date('Y-m-d'));
+		$key = array('ba_id' => (int) $ba['id'], 'store_id' => (int) $store_id, 'tanggal' => $tanggal ?: date('Y-m-d'));
 		$this->_insert_ignore('visits', $key);
 		$this->remember_store($ba['id'], $store_id);
 		return $this->db->get_where('visits', $key)->row_array();
