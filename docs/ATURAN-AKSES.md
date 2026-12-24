@@ -32,8 +32,8 @@ bila dibuka lewat alamat langsung.
 |---|---|---|---|---|
 | Pilih toko hari ini | Ubah (wajib sebelum bekerja) | — | — | — |
 | Input LogBook customer | Ubah | — | — | — |
-| Riwayat LogBook (termasuk foto bersama customer — [keputusan 19 Des 2026](keputusan/2026-12-19-akses-foto.md)) | Lihat — miliknya sendiri | Lihat — kota yang dipegangnya | Lihat — BA di kota **tanpa** TL | Lihat — semua |
-| **Follow up WhatsApp** (`/follow-up`: dari tanggal follow-up LogBook, profil customer, atau pemicu otomatis; buka WhatsApp, tandai status — siapa & kapan dicatat; [keputusan 23 Des 2026](keputusan/2026-12-23-follow-up-retail.md)) | Ubah — miliknya sendiri | Lihat — toko di kotanya (menu *Follow up*, migrasi 098) | Lihat — kota tanpa TL (menu *Follow up*) | Lihat — semua BA; *Pindahkan follow up* BA nonaktif per toko (`followup.handover`) |
+| Riwayat LogBook (termasuk foto bersama customer — [keputusan 19 Des 2026](keputusan/2026-12-19-akses-foto.md)) | Lihat — miliknya sendiri | Lihat — kota yang dipegangnya | Lihat — semua BA (nasional, [keputusan 24 Des 2026](keputusan/2026-12-24-mr-pantau-nasional.md)) | Lihat — semua |
+| **Follow up WhatsApp** (`/follow-up`: dari tanggal follow-up LogBook, profil customer, atau pemicu otomatis; buka WhatsApp, tandai status — siapa & kapan dicatat; [keputusan 23 Des 2026](keputusan/2026-12-23-follow-up-retail.md)) | Ubah — miliknya sendiri | Lihat — toko di kotanya (menu *Follow up*, migrasi 098) | Lihat — semua BA (menu *Follow up*, nasional) | Lihat — semua BA; *Pindahkan follow up* BA nonaktif per toko (`followup.handover`) |
 | Template WA follow up (`/follow-up/template`) | Ubah template pribadi; pakai & salin template bersama | — | — | Ubah template bersama |
 | Pengaturan follow up otomatis (bagian di Template WA: aktif & jumlah hari — setelah sample, setelah membeli, lama tidak datang, ulang tahun; migrasi 096) | Lihat ringkasan | — | — | Ubah |
 | Stok toko | Lihat; catat kondisi tester & stok opname (toko di kotanya) | Lihat | — | Lihat; penyesuaian stok |
@@ -41,8 +41,8 @@ bila dibuka lewat alamat langsung.
 | Surat permohonan produk | Ubah (buat) | Ubah (validasi tahap TL) | Ubah (validasi tahap MR) | Ubah (semua tahap, kirim ulang email, catat penerimaan) |
 | Laporan kiriman | — | — | Lihat | Lihat |
 | Kunjungan toko TL | — | Ubah (catat kunjungan) | Lihat (pantau) | Lihat (pantau) |
-| Target & KPI | Lihat — miliknya | Ubah | Ubah (BA di kota tanpa TL) | Ubah |
-| Performa BA | — | Lihat | Lihat (BA di kota tanpa TL) | Lihat |
+| Target & KPI | Lihat — miliknya | Ubah | Ubah (semua BA) | Ubah |
+| Performa BA | — | Lihat | Lihat (semua BA) | Lihat |
 | Laporan penjualan & sample | — | Lihat + ekspor | — | Lihat + ekspor |
 | Jadwal & kehadiran (sistem pabrik) | Lihat — miliknya | Lihat — miliknya + BA di kotanya | Lihat — semua + log absensi | Lihat — semua + log absensi |
 | **Data Customer** | **Lihat** | **Lihat** (+ ekspor wilayahnya) | **Lihat** | **Ubah** (+ ekspor) |
