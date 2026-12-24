@@ -8,15 +8,25 @@
  * customer lama dikenali (data-markvu-cari).
  * Tahap 2B: laporan gagal diambil → form "Simpan tautan dulu" (status Menunggu data); Ambil ulang (CFG.ulang) membaca tautan
  * yang tersimpan otomatis, lalu simpan melengkapi hasil yang sama.
+ * Tahap 3A: setelah laporan sisi QR, tablet mengambil laporan lengkap 3 sisi wajah (daftar sisi, laporan, Baumann, indikator, foto
+ * cahaya sisi depan; paling banyak 4 permintaan bersamaan). Gagal → tetap lanjut dengan laporan sisi QR saja. Lengkapi laporan
+ * (CFG.lengkapi): dibaca otomatis lalu langsung disimpan ke hasil lama.
  */
-/* Foto laporan (Tahap 2A): halaman hasil meminta server mengambil foto yang belum ada — sekali per buka halaman */
+/* Foto laporan (Tahap 2A): halaman hasil meminta server mengambil foto yang belum ada — bertahap, diulang selama masih ada yang
+ * terunduh (paling banyak 6 kali per buka halaman) */
 document.addEventListener('DOMContentLoaded', function () {   // window.api (app.js) dimuat di footer
 	'use strict';
-	var box = document.querySelector('[data-markvu-photo-pending]');
-	if (!box) return;
-	window.api(box.getAttribute('data-markvu-photo-pending'), {}).then(function (json) {
-		if (json.ok && json.html) box.outerHTML = json.html;
-	}).catch(function () {});
+	var rounds = 0;
+	function next() {
+		var box = document.querySelector('[data-markvu-photo-pending]');
+		if (!box || rounds++ >= 6) return;
+		window.api(box.getAttribute('data-markvu-photo-pending'), {}).then(function (json) {
+			if (!json.ok || !json.html) return;
+			box.outerHTML = json.html;
+			if (json.pending && json.terunduh > 0) next();
+		}).catch(function () {});
+	}
+	next();
 });
 
 var markvuCustomer = (function () {
@@ -98,11 +108,74 @@ var markvuCustomer = (function () {
 		offerPending(null);
 		setStatus('Mengambil laporan dari Mark-Vu…');
 		Promise.all([vendor('GetReportResultItemNewVersion?cfxh=' + link.cfxh + '&xtyy=Indonesia'), vendor('GetSkinMeasurement?cfxh=' + link.cfxh)])
-			.then(function (res) { return read(link.url, res[0], res[1]); }, function () {
+			.then(function (res) {
+				return full(link, res[0], res[1]).then(function (lengkap) {
+					return (CFG.lengkapi ? attach : read)(link.url, res[0], res[1], lengkap);
+				});
+			}, function () {
 				setStatus('Laporan tidak bisa diambil dari Mark-Vu. Periksa internet perangkat ini (bila memakai wifi toko, coba data seluler), lalu coba lagi.', true);
 				offerPending(link.url);
 			})
 			.then(function () { busy = false; });
+	}
+
+	/* ---------- laporan lengkap 3 sisi wajah (Tahap 3A) — server memeriksa ulang semuanya ---------- */
+	function vendorJson(path) {
+		return vendor(path).then(function (t) {
+			var d = JSON.parse(t);
+			if (!d || !d.success) throw new Error('kosong');
+			return d;
+		});
+	}
+	/** Jalankan tugas (fungsi → Promise) paling banyak n bersamaan; tugas yang gagal dilewati */
+	function pool(tasks, n, onEach) {
+		var i = 0;
+		function worker() {
+			if (i >= tasks.length) return Promise.resolve();
+			var task = tasks[i++];
+			return task().catch(function () {}).then(function () { onEach(); return worker(); });
+		}
+		var workers = [];
+		for (var k = 0; k < Math.min(n, tasks.length); k++) workers.push(worker());
+		return Promise.all(workers);
+	}
+	/** Tugas pengambilan satu sisi; laporan sisi QR dipakai ulang */
+	function sideTasks(link, report, side, d) {
+		var c = d.cfxh, q = '?cfxh=' + c + '&xtyy=Indonesia', tasks = [];
+		var put = function (path, keep) { tasks.push(function () { return vendorJson(path).then(keep); }); };
+		if (c === link.cfxh) d.laporan = JSON.parse(report);
+		else put('GetReportResultItemNewVersion' + q, function (v) { d.laporan = v; });
+		put('GetJffxResultItems' + q, function (v) { d.baumann = v; });
+		if (side.cjbw === 'FRONT') put('GetFacePhotosNew' + q, function (v) { d.cahaya = v; });
+		CFG.indikator.forEach(function (code) { put('GetPfjcResultItem' + q + '&jclx=' + code, function (v) { d.indikator[code] = v; }); });
+		return tasks;
+	}
+	/** @return Promise<string> kiriman `lengkap` (JSON) atau '' bila tidak bisa diambil */
+	function full(link, report, measure) {
+		var cffz = '';
+		try { cffz = String((JSON.parse(measure).api_data || {}).cffz || '').toLowerCase(); } catch (e) { cffz = ''; }
+		if (!UUID.test(cffz)) return Promise.resolve('');
+		setStatus('Mengambil laporan lengkap 3 sisi wajah…');
+		return vendorJson('GetCfxxkByCffz?cffz=' + cffz).then(function (sides) {
+			var data = {}, tasks = [], done = 0;
+			(Array.isArray(sides.api_data) ? sides.api_data : []).slice(0, 3).forEach(function (side) {
+				var c = String(side.cfxh || '').toLowerCase();
+				if (UUID.test(c)) tasks = tasks.concat(sideTasks(link, report, side, data[c] = { cfxh: c, indikator: {} }));
+			});
+			return pool(tasks, 4, function () {
+				setStatus('Mengambil laporan lengkap 3 sisi wajah… ' + Math.round(++done * 100 / tasks.length) + '%');
+			}).then(function () { return JSON.stringify({ sisi: sides, data: data }); });
+		}).catch(function () { return ''; });
+	}
+
+	/* Lengkapi laporan: langsung disimpan ke hasil lama (tanpa pratinjau & form customer) */
+	function attach(url, report, measure, lengkap) {
+		if (!lengkap) { setStatus('Data 3 sisi wajah tidak bisa diambil dari Mark-Vu. Periksa internet perangkat ini, lalu coba lagi.', true); return; }
+		setStatus('Menyimpan laporan lengkap…');
+		return window.api(CFG.lengkapi.url, { tautan: url, laporan: report, pengukuran: measure, lengkap: lengkap }).then(function (json) {
+			if (!json.ok) { setStatus(json.message, true); return; }
+			window.handleResponse(json);
+		});
 	}
 
 	/* Gagal diambil → tawarkan simpan tautan saja (bukan saat Ambil ulang: tautannya sudah tersimpan) */
@@ -117,19 +190,20 @@ var markvuCustomer = (function () {
 	}
 
 	/* ---------- pratinjau: server membaca & memeriksa kiriman ---------- */
-	function read(url, report, measure) {
+	function read(url, report, measure, lengkap) {
 		setStatus('Membaca laporan…');
-		var data = { tautan: url, laporan: report, pengukuran: measure };
+		var data = { tautan: url, laporan: report, pengukuran: measure, lengkap: lengkap };
 		if (CFG.ulang) data.ulang = CFG.ulang.id;
 		return window.api(CFG.pratinjau, data).then(function (json) {
 			if (!json.ok) { setStatus(json.message, true); return; }
-			field('tautan').value = url; field('laporan').value = report; field('pengukuran').value = measure;
+			field('tautan').value = url; field('laporan').value = report; field('pengukuran').value = measure; field('lengkap').value = lengkap;
 			$('[data-markvu-preview-body]').innerHTML = json.html;   // HTML dari server (teks vendor sudah di-escape)
 			preview.hidden = false;
 			form.hidden = false;
 			fill(json.profil, json.customer);
 			done(json.sudah, json.menunggu);
-			setStatus(json.sudah || json.menunggu ? 'QR ini sudah pernah disimpan.' : 'Laporan terbaca. Periksa hasil & data customer di bawah, lalu simpan.', !!(json.sudah || json.menunggu));
+			var msg = json.lengkap ? 'Laporan lengkap terbaca (' + json.lengkap + ').' : 'Laporan terbaca.';
+			setStatus(json.sudah || json.menunggu ? 'QR ini sudah pernah disimpan.' : msg + ' Periksa hasil & data customer di bawah, lalu simpan.', !!(json.sudah || json.menunggu));
 			preview.scrollIntoView({ behavior: 'smooth', block: 'start' });
 		});
 	}
@@ -236,9 +310,10 @@ var markvuCustomer = (function () {
 	paste.addEventListener('submit', function (e) { e.preventDefault(); load(paste.querySelector('input').value); });
 	document.addEventListener('visibilitychange', function () { if (document.hidden) stopCamera(); });
 
-	/* Ambil ulang: tautan yang tersimpan dibaca otomatis (window.api dari app.js tersedia setelah DOMContentLoaded) */
-	if (CFG.ulang) {
-		var retry = function () { load(CFG.ulang.tautan); };
+	/* Ambil ulang / Lengkapi laporan: tautan yang tersimpan dibaca otomatis (window.api dari app.js tersedia setelah DOMContentLoaded) */
+	var auto = CFG.ulang || CFG.lengkapi;
+	if (auto) {
+		var retry = function () { load(auto.tautan); };
 		$('[data-markvu-ulang-retry]').addEventListener('click', retry);
 		document.addEventListener('DOMContentLoaded', retry);
 	}
