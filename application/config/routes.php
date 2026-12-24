@@ -92,6 +92,7 @@ $route['pdc/analitik/follow-up/simpan'] = 'pdc_analitik_follow_up/simpan';
 $route['pdc/analitik/kampanye'] = 'pdc_analitik_kampanye/index';   // hasil kampanye follow up (migrasi 100)
 $route['pdc/analitik/kampanye/(:num)'] = 'pdc_analitik_kampanye/lihat/$1';
 $route['pdc/analitik/(.+)']     = 'pdc_analitik/$1';
+$route['pdc/ringkasan']         = 'pdc_ringkasan/index';    // ringkasan mingguan PDC (Analitik tahap H, 24 Des 2026)
 $route['pdc/penjual']           = 'pdc_penjual/index';      // tautan penjual Jubelio ↔ akun (migrasi 078)
 $route['pdc/penjual/simpan']    = 'pdc_penjual/simpan';
 $route['pdc/pelanggan']         = 'pdc_pelanggan/index';    // dialihkan ke Data Customer (16 Des 2026); aksi catatan, status kontak, lengkapi tetap di sini

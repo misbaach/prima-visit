@@ -3,7 +3,8 @@
  * Beranda Primaderma Center — ringkasan modul lain (revisi 22 Des 2026, docs/keputusan/2026-12-22-beranda-pdc.md; tata letak mengikuti
  * contoh tampilan pemilik). Akun berperan PDC melihat halaman ini sebagai Dashboard. Isi mengikuti izin ($can,
  * Pdc_home_model::PERMS); bagian tanpa izin bernilai NULL. Urutan:
- * 1. Judul: nama toko ($store) · "Primaderma Center" · tanggal; peringatan bila toko PDC belum dibuat.
+ * 1. Judul: nama toko ($store) · "Primaderma Center" · tanggal (+ tombol Ringkasan mingguan bagi pdc.sales, Analitik tahap H);
+ *    peringatan bila toko PDC belum dibuat.
  * 2. Perlu tindakan hari ini (tanpa kartu) + tombol "Mulai follow up" (Tugas Hari Ini): follow up jatuh tempo, tiap bagian Tugas
  *    Hari Ini, pembeli tanpa nomor ($service), tester ($testers). Baris bernilai 0 disembunyikan; semua 0 → "Semua beres hari ini".
  * 3. Deret angka (satu kartu): omzet hari ini, omzet bulan ini (vs 1 s.d. tanggal yang sama bulan lalu), transaksi bulan ini
@@ -52,10 +53,13 @@ $seg_colors = array('setia' => 'bg-green-700', 'potensial' => 'bg-lime-500', 'ba
 $wide = $sales ? 'lg:col-span-2' : 'lg:col-span-3';
 ?>
 
-<header class="mb-8">
-	<?php if ($store): ?><p class="text-sm text-ink-600" data-pdc-home-store><?= html_escape(mb_convert_case($store['nama_toko'], MB_CASE_TITLE, 'UTF-8')) ?></p><?php endif; ?>
-	<h1 class="mt-1 text-2xl font-semibold tracking-tight text-ink-900 sm:text-3xl">Primaderma Center</h1>
-	<p class="mt-1 text-sm text-ink-600" data-pdc-home-date><?= tanggal_indo($today) ?></p>
+<header class="mb-8 flex flex-wrap items-end justify-between gap-4">
+	<div>
+		<?php if ($store): ?><p class="text-sm text-ink-600" data-pdc-home-store><?= html_escape(mb_convert_case($store['nama_toko'], MB_CASE_TITLE, 'UTF-8')) ?></p><?php endif; ?>
+		<h1 class="mt-1 text-2xl font-semibold tracking-tight text-ink-900 sm:text-3xl">Primaderma Center</h1>
+		<p class="mt-1 text-sm text-ink-600" data-pdc-home-date><?= tanggal_indo($today) ?></p>
+	</div>
+	<?php if ($sales): ?><a href="<?= site_url('pdc/ringkasan') ?>" class="<?= UI_BTN ?>" data-pdc-home-weekly><?= icon('chart', 'h-4 w-4') ?> Ringkasan mingguan</a><?php endif; ?>
 </header>
 
 <div class="space-y-8" data-pdc-home>
