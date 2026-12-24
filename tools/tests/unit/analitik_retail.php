@@ -1,7 +1,8 @@
 <?php
 /**
  * Unit test Analitik Retail tanpa database — tahap A: Retail_product_analytics_model (repeat_row, slowing, age_group, profile_of) &
- * Retail_area_filter (parse, options, query); tahap B: Retail_sample_analytics_model (rate_row, wasteful, compare_rows, pct):
+ * Retail_area_filter (parse, options, query); tahap B: Retail_sample_analytics_model (rate_row, wasteful, compare_rows, pct);
+ * tahap C: Retail_store_analytics_model (store_row, totals_of, group_rows, origin_of, opportunities):
  *   php tools/tests/unit/analitik_retail.php      (atau: bash tools/tests/run.sh unit)
  */
 
@@ -12,6 +13,8 @@ class MY_Model {}   // cukup untuk memuat method statis model
 require_once APPPATH.'models/Retail_product_analytics_model.php';
 require_once APPPATH.'libraries/Retail_area_filter.php';
 require_once APPPATH.'models/Retail_sample_analytics_model.php';
+require_once APPPATH.'models/Retail_store_analytics_model.php';
+class Role { const BA = 'ba'; }
 
 $failures = 0;
 function check($label, $ok)
@@ -82,5 +85,38 @@ check('Pembanding: baru dengan sample 50%, lama tanpa sample 67%, sisi kosong �
 	$c[1]['sample'] === array('n' => 2, 'beli' => 1, 'pct' => 50) && $c[0]['tanpa']['pct'] === 67
 	&& $c[1]['tanpa'] === array('n' => 0, 'beli' => 0, 'pct' => NULL) && $c[0]['sample']['pct'] === NULL);
 check('Persen: 3 dari 8 = 38 (dibulatkan), penyebut 0 = kosong', $S::pct(3, 8) === 38 && $S::pct(1, 0) === NULL);
+
+// ---------------------------------------------------------------- tahap C: toko & wilayah
+$T     = 'Retail_store_analytics_model';
+$store = function ($id, $aktif, $kota = 'Kediri', $ret = 'Ritel A') {
+	return array('id' => $id, 'nama' => 'Toko '.$id, 'kota' => $kota, 'retailer' => $ret, 'aktif' => $aktif, 'ba' => $aktif);
+};
+$m     = function ($id, $hari, $kunjungan, $baru, $beli, $nilai, $sample = 0) { return compact('id', 'hari', 'kunjungan', 'baru', 'beli', 'nilai', 'sample'); };
+$now   = array(1 => $m(1, 3, 4, 2, 3, 350000.0, 1), 3 => $m(3, 1, 1, 0, 1, 50000.0));
+$prev  = array(1 => $m(1, 2, 5, 0, 5, 500000.0), 2 => $m(2, 1, 1, 0, 1, 50000.0), 3 => $m(3, 4, 4, 0, 4, 100000.0));
+$r1 = $T::store_row($store(1, 1), $now, $prev);
+check('Toko: konversi 75%, 1,3 kunjungan per hari kerja, Rp87.500 per kunjungan, turun tepat 30% dari ≥ 5 kunjungan = Menurun',
+	$r1['konversi'] === 75 && $r1['per_hari'] === 1.3 && $r1['per_kunjungan'] == 87500 && $r1['menurun'] === TRUE && $r1['sepi'] === FALSE);
+$r2 = $T::store_row($store(2, 1), $now, $prev);
+check('Toko aktif tanpa LogBook = Sepi (bukan Menurun: periode lalu < 5 kunjungan); konversi & per hari kosong',
+	$r2['sepi'] === TRUE && $r2['menurun'] === FALSE && $r2['konversi'] === NULL && $r2['per_hari'] === NULL && $r2['nilai_lalu'] == 50000);
+$r3 = $T::store_row($store(3, 0, 'Jombang', 'Ritel B'), $now, $prev);
+check('Toko nonaktif tanpa LogBook bukan Sepi; turun 50% dari 4 kunjungan bukan Menurun (< 5)', $r3['sepi'] === FALSE && $r3['menurun'] === FALSE);
+$t = $T::totals_of(array($r1, $r2, $r3));
+check('Total: 2 toko aktif, 1 sepi, 1 menurun, 5 kunjungan, konversi 80%, nilai per toko aktif Rp200.000',
+	$t['aktif'] === 2 && $t['sepi'] === 1 && $t['menurun'] === 1 && $t['kunjungan'] === 5 && $t['konversi'] === 80 && $t['per_toko'] == 200000);
+$g = $T::group_rows(array($r1, $r2, $r3), 'kota');
+check('Per kota: Kediri (2 toko, Rp350 rb) lalu Jombang; nilai per toko aktif Jombang kosong (tanpa toko aktif)',
+	array_column($g, 'nama') === array('Kediri', 'Jombang') && $g[0]['toko'] === 2 && $g[0]['per_toko'] == 175000 && $g[1]['per_toko'] === NULL);
+$o = $T::origin_of(array(array('kode' => '35.06.01', 'kecamatan' => 'Semen', 'kabupaten' => 'Kabupaten Kediri', 'n' => '2'),
+	array('kode' => '35.71.01', 'kecamatan' => 'Mojoroto', 'kabupaten' => 'KOTA KEDIRI', 'n' => '1'),
+	array('kode' => '35.17.01', 'kecamatan' => 'Bandar', 'kabupaten' => 'Kabupaten Jombang', 'n' => '1'),
+	array('kode' => NULL, 'kecamatan' => NULL, 'kabupaten' => NULL, 'n' => '3')), 'Kediri');
+check('Asal customer: kabupaten & kota Kediri = kota sama (huruf besar/kecil diabaikan), kecamatan kosong dipisah',
+	$o['total'] === 7 && $o['sama'] === 3 && $o['luar'] === 1 && $o['tanpa'] === 3 && count($o['rows']) === 3 && $o['rows'][2]['sama'] === FALSE);
+$item = function ($k, $nilai) { return array('k' => $k, 'nama' => 'P'.$k, 'nilai' => $nilai); };
+$city = array(1 => $item(1, 900), 2 => $item(2, 800), 3 => $item(3, 700));
+check('Peluang produk: terlaris di kota yang belum terjual di toko, urut nilai',
+	array_column($T::opportunities($city, array(2 => $item(2, 10))), 'k') === array(1, 3));
 
 exit($failures ? 1 : 0);
