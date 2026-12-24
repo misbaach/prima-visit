@@ -1,11 +1,13 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Tab Analisis kulit (Admin & pemegang pdc.linevu; isi keputusan 17 Des 2026, tata letak revisi UI 17 Des 2026 —
+ * Tab Analisis kulit (semua peran sejak Mark-Vu Tahap 1B, keputusan 24 Des 2026: bagian Mark-Vu — customer/_tab_markvu — lalu
+ * bagian LineVu; isi LineVu keputusan 17 Des 2026, tata letak revisi UI 17 Des 2026 —
  * docs/keputusan/2026-12-17-revisi-ui-data-customer.md): rekap skin check, grafik Usia kulit | Kelembapan, grafik metrik terpilih
  * vs rata-rata kelompok usia (selebar kartu), Bandingkan dua tanggal (foto, skor rata-rata, kondisi Baik/Normal/Buruk dari LineVu).
  * Grafik metrik & kartu Bandingkan punya pilihan metrik sendiri (grafik / metrik) yang ditukar tanpa memuat ulang (revisi 17 Des 2026).
  * Variabel: $c, $history (Skin_analysis_model::history — terlama dulu), $metric (Bandingkan), $chart (grafik), $before, $after (id), $groups
- * (Skin_analysis_model::age_group_averages), $can_linevu, $skin_base, $day
+ * (Skin_analysis_model::age_group_averages), $can_linevu, $skin_base (NULL = tanggal tanpa tautan), $day, $markvu
+ * (Markvu_model::for_customer)
  * Progres kulit (23 Des 2026): $skin_summary (compare semua metrik, NULL bila tanggal sama), $skin_between (belanja kasir PDC di antara
  * kedua tanggal; NULL = tanpa izin pdc.serve).
  */
@@ -15,6 +17,11 @@ $age_at = function ($a) { return $a['tanggal_lahir'] ? (int) date_diff(date_crea
 $labels = array_map(function ($a) { return date('d/m/y', strtotime($a['tanggal_pemeriksaan'])); }, array_values($history));
 $last   = $history ? end($history) : NULL;
 $first  = $history ? reset($history) : NULL;
+$dates  = array_merge(array_column($history, 'tanggal_pemeriksaan'), array_column($markvu, 'tanggal_pemeriksaan'));
+$counts = array_filter(array(
+	$markvu ? angka(count($markvu)).' kali cek Mark-Vu' : '',
+	$history ? angka(count($history)).' kali skin check LineVu' : '',
+));
 $keep   = array('tab' => 'analisis', 'metrik' => $metric, 'grafik' => $chart, 'sebelum' => $before, 'sesudah' => $after);
 $hidden = function (array $skip) use ($keep) {
 	$out = '';
@@ -28,7 +35,7 @@ $card_head = function ($id, $title, $sub) {
 <section class="<?= UI_CARD ?> mb-6 flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between" data-pdc-profile-analyses>
 	<div>
 		<h2 class="text-base font-semibold text-ink-900">Analisis kulit</h2>
-		<p class="mt-0.5 text-sm text-ink-600"><?= $history ? angka(count($history)).' kali skin check, terakhir '.$day($last['tanggal_pemeriksaan']) : 'Belum ada hasil skin check.' ?></p>
+		<p class="mt-0.5 text-sm text-ink-600"><?= $dates ? implode(' · ', $counts).', terakhir '.$day(max($dates)) : 'Belum ada hasil skin check.' ?></p>
 	</div>
 	<?php if ($can_linevu): ?>
 		<a href="<?= site_url('pdc/analisis-kulit/tambah?hp='.rawurlencode($c['no_hp'])) ?>" class="<?= UI_BTN_PRIMARY ?> shrink-0" data-pdc-linevu-import>
@@ -36,13 +43,20 @@ $card_head = function ($id, $title, $sub) {
 	<?php endif; ?>
 </section>
 
+<?php if ($markvu) $this->load->view('customer/_tab_markvu', array('markvu' => $markvu, 'day' => $day)); ?>
+
 <?php if ( ! $history): ?>
-	<div class="<?= UI_CARD ?>"><?= empty_state('Belum ada hasil Analisis Kulit', $can_linevu ? 'Impor laporan PDF mesin LineVu lewat tombol di atas.' : 'Hasil cek kulit LineVu akan tampil di sini.', 'sparkles') ?></div>
+	<?php if ( ! $markvu): ?>
+		<div class="<?= UI_CARD ?>"><?= empty_state('Belum ada hasil Analisis Kulit', $can_linevu ? 'Impor laporan PDF mesin LineVu lewat tombol di atas.' : 'Hasil cek kulit Mark-Vu (toko) dan LineVu (Primaderma Center) akan tampil di sini.', 'sparkles') ?></div>
+	<?php endif; ?>
 <?php return; endif; ?>
 
-<!-- Rekap skin check -->
+<!-- Rekap skin check LineVu -->
 <section class="<?= UI_CARD ?> mb-6 overflow-hidden" aria-labelledby="skin-recap" data-skin-recap>
-	<h2 id="skin-recap" class="px-5 py-4 text-base font-semibold text-ink-900">Rekap skin check</h2>
+	<div class="px-5 py-4">
+		<h2 id="skin-recap" class="text-base font-semibold text-ink-900">Skin check LineVu</h2>
+		<p class="mt-0.5 text-sm text-ink-600">Dari mesin LineVu Primaderma Center. Grafik &amp; perbandingan di bawah hanya untuk hasil LineVu.</p>
+	</div>
 	<div class="<?= UI_TABLE_WRAP ?>">
 		<table data-cards class="min-w-full divide-y divide-line-100 text-sm">
 			<thead class="bg-paper"><tr>
@@ -56,7 +70,7 @@ $card_head = function ($id, $title, $sub) {
 				<?php foreach (array_reverse($history, TRUE) as $id => $a):
 					$bad = array_keys(array_filter($a['results'] ?? array(), function ($r) { return $r['status'] === 'Buruk'; })); ?>
 					<tr data-pdc-profile-analysis="<?= (int) $id ?>">
-						<td class="<?= UI_TD ?> whitespace-nowrap"><a href="<?= site_url($skin_base.'/lihat/'.(int) $id) ?>" class="<?= UI_LINK ?> font-semibold"><?= $day($a['tanggal_pemeriksaan']) ?></a></td>
+						<td class="<?= UI_TD ?> whitespace-nowrap"><?php if ($skin_base): ?><a href="<?= site_url($skin_base.'/lihat/'.(int) $id) ?>" class="<?= UI_LINK ?> font-semibold"><?= $day($a['tanggal_pemeriksaan']) ?></a><?php else: ?><span class="font-semibold text-ink-900"><?= $day($a['tanggal_pemeriksaan']) ?></span><?php endif; ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap tabular text-ink-900"><?= skin_value($a['usia_kulit'], ' th') ?><?php if ($age_at($a) !== NULL): ?> <span class="text-ink-600">(usia <?= $age_at($a) ?>)</span><?php endif; ?></td>
 						<td class="<?= UI_TD ?> text-ink-900"><?= html_escape((string) $a['tipe_kulit']) ?: '—' ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap tabular text-ink-900" title="T <?= skin_value($a['kelembapan_t']) ?> / U <?= skin_value($a['kelembapan_u']) ?>"><?= skin_value($a['kelembapan_total'], '%') ?></td>
