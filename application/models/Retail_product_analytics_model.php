@@ -63,10 +63,15 @@ class Retail_product_analytics_model extends MY_Model {
 		return array_column(array_map(array('Retail_product_analytics_model', '_numbers'), $rows), NULL, 'k');
 	}
 
-	/** @return array qty, nilai, jenis (produk berbeda), kunjungan (LogBook berisi pembelian), per_kunjungan (nilai rata-rata) */
+	/**
+	 * @return array qty, nilai, jenis (produk berbeda), kunjungan (LogBook berisi pembelian — kolom ringkasan logbooks.membeli, tanpa
+	 *               join item), per_kunjungan (nilai rata-rata)
+	 */
 	public function totals($dari, $sampai, array $f, array $items)
 	{
-		$visits = (int) $this->_lines($dari, $sampai, $f)->select('COUNT(DISTINCT l.id) n', FALSE)->get()->row('n');
+		$visits = $this->db->from('logbooks l')->join('visits v', 'v.id = l.visit_id')->join('stores s', 's.id = v.store_id')
+			->where('l.membeli', 1)->where('v.tanggal >=', $dari)->where('v.tanggal <=', $sampai)
+			->where($this->_scope_sql($f), NULL, FALSE)->count_all_results();
 		$value  = array_sum(array_column($items, 'nilai'));
 		return array('qty' => array_sum(array_column($items, 'qty')), 'nilai' => $value, 'jenis' => count($items),
 			'kunjungan' => $visits, 'per_kunjungan' => $visits ? $value / $visits : 0);
@@ -112,15 +117,19 @@ class Retail_product_analytics_model extends MY_Model {
 		return $out;
 	}
 
-	/** Pasangan produk dalam satu LogBook; $id = hanya pasangan produk itu (ka = $id). @return array ka, kb, n — terbanyak dulu */
+	/**
+	 * Pasangan produk dalam satu LogBook (self-join item, satu kali pindai periode); $id = hanya pasangan produk itu (ka = $id).
+	 * @return array ka, kb, n (LogBook) — terbanyak dulu
+	 */
 	public function pairs($dari, $sampai, array $f, $id = NULL, $limit = self::PAIRS)
 	{
-		$basket = 'SELECT DISTINCT li.logbook_id b, li.produk_id k FROM '.self::_JOINS." WHERE li.jenis_item = 'Purchase'
-			AND v.tanggal BETWEEN ? AND ? AND ".$this->_scope_sql($f);
-		$on     = $id === NULL ? 'a.k < b.k' : 'a.k = '.(int) $id.' AND b.k <> a.k';
-		return $this->db->query("SELECT a.k ka, b.k kb, COUNT(*) n FROM ($basket) a JOIN ($basket) b ON b.b = a.b AND $on
-			GROUP BY ka, kb HAVING n >= ".self::PAIR_MIN.' ORDER BY n DESC, ka, kb LIMIT '.(int) $limit,
-			array($dari, $sampai, $dari, $sampai))->result_array();
+		$on = $id === NULL ? 'b.produk_id > li.produk_id' : 'li.produk_id = '.(int) $id.' AND b.produk_id <> li.produk_id';
+		return $this->db->query('SELECT li.produk_id ka, b.produk_id kb, COUNT(DISTINCT li.logbook_id) n FROM logbook_items li
+			JOIN logbook_items b ON b.logbook_id = li.logbook_id AND b.jenis_item = li.jenis_item AND '.$on.'
+			JOIN logbooks l ON l.id = li.logbook_id JOIN visits v ON v.id = l.visit_id JOIN stores s ON s.id = v.store_id
+			WHERE li.jenis_item = \'Purchase\' AND v.tanggal BETWEEN ? AND ? AND '.$this->_scope_sql($f).'
+			GROUP BY ka, kb HAVING n >= '.self::PAIR_MIN.' ORDER BY n DESC, ka, kb LIMIT '.(int) $limit, array($dari, $sampai))
+			->result_array();
 	}
 
 	/**
@@ -132,15 +141,24 @@ class Retail_product_analytics_model extends MY_Model {
 		$product = $this->db->select('id k, kode_barang kode, nama_produk nama')->where(array('id' => (int) $id, 'jenis' => 'Jual'))
 			->get('products')->row_array();
 		if ( ! $product) return NULL;
-		$now  = $this->items($p['dari'], $p['sampai'], $f);
-		$item = isset($now[$id]) ? $now[$id] : self::_numbers($product + array_fill_keys(self::NUMBERS, 0));
-		$out  = array('item' => $item, 'prev' => self::_prev($this->items($p['prev_dari'], $p['prev_sampai'], $f, $id), $id),
+		$now   = $this->items($p['dari'], $p['sampai'], $f, $id);
+		$item  = isset($now[$id]) ? $now[$id] : self::_numbers($product + array_fill_keys(self::NUMBERS, 0));
+		$pairs = $this->pairs($p['dari'], $p['sampai'], $f, $id, self::TOP);
+		$out   = array('item' => $item, 'prev' => self::_prev($this->items($p['prev_dari'], $p['prev_sampai'], $f, $id), $id),
 			'repeat' => self::_repeat_of($this->repeat($p['dari'], $p['sampai'], $f, $id), $id),
 			'trend' => $this->trend($id, $p, $f), 'profile' => $this->profile($id, $p['dari'], $p['sampai'], $f),
-			'pairs' => $this->pairs($p['dari'], $p['sampai'], $f, $id, self::TOP), 'names' => array_column($now, 'nama', 'k'),
+			'pairs' => $pairs, 'names' => $this->names(array_column($pairs, 'kb')),
 			'samples' => $this->samples_before($id, $p['dari'], $p['sampai'], $f));
 		foreach (array_keys(self::BREAKDOWNS) as $by) $out[$by] = $this->breakdown($by, $id, $p['dari'], $p['sampai'], $f);
 		return $out;
+	}
+
+	/** @return array<int, string> id produk => nama, hanya untuk $ids (pasangan di detail — bukan pindai semua produk) */
+	public function names(array $ids)
+	{
+		if ( ! $ids) return array();
+		$rows = $this->db->select('id, nama_produk')->where_in('id', array_map('intval', $ids))->get('products')->result_array();
+		return array_column($rows, 'nama_produk', 'id');
 	}
 
 	/** @return array unit & nilai: [Y-m-d | Y-m => angka], termasuk hari / bulan kosong */
