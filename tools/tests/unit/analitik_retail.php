@@ -1,7 +1,8 @@
 <?php
 /**
  * Unit test Analitik Retail tanpa database — tahap A: Retail_product_analytics_model (repeat_row, slowing, age_group, profile_of) &
- * Retail_area_filter (parse, options, query); tahap B: Retail_sample_analytics_model (rate_row, wasteful, compare_rows, pct);
+ * Retail_area_filter (parse, options, query); tahap B: Retail_sample_analytics_model (rate_row, wasteful, compare_rows, pct, flag,
+ * summarize, group_gifts, after_of);
  * tahap C: Retail_store_analytics_model (store_row, totals_of, group_rows, origin_of, opportunities):
  *   php tools/tests/unit/analitik_retail.php      (atau: bash tools/tests/run.sh unit)
  */
@@ -85,6 +86,37 @@ check('Pembanding: baru dengan sample 50%, lama tanpa sample 67%, sisi kosong �
 	$c[1]['sample'] === array('n' => 2, 'beli' => 1, 'pct' => 50) && $c[0]['tanpa']['pct'] === 67
 	&& $c[1]['tanpa'] === array('n' => 0, 'beli' => 0, 'pct' => NULL) && $c[0]['sample']['pct'] === NULL);
 check('Persen: 3 dari 8 = 38 (dibulatkan), penyebut 0 = kosong', $S::pct(3, 8) === 38 && $S::pct(1, 0) === NULL);
+
+// pemberian sample (baris kueri gifts) + pembelian customer (urut c, t) → flag, ringkas, kelompok, produk dibeli setelah sample
+$gift  = function ($lb, $k, $j, $c, $t, $pcs, $langsung) {
+	return array('lb' => $lb, 'k' => $k, 'kode' => 'S-'.$k, 'nama' => 'Sample '.$k, 'j' => $j, 'asli_nama' => $j ? 'Serum' : NULL,
+		't' => $t, 'pcs' => $pcs, 'c' => $c, 'baru' => 1, 'langsung' => $langsung, 'toko' => 7, 'toko_nama' => 'Toko 7',
+		'kota' => 'Kediri', 'ba' => 5, 'ba_nama' => 'BA X');
+};
+$buy   = function ($c, $t, $k, $nama) { return compact('c', 't', 'k', 'nama'); };
+$gifts = $S::flag(array($gift(1, 10, 20, 100, '2026-11-01', 2, 0), $gift(2, 10, 20, 101, '2026-11-20', 1, 1),
+	$gift(3, 11, NULL, 100, '2026-12-20', 3, 0)), array($buy(100, '2026-10-31', 20, 'Serum'), $buy(100, '2026-11-15', 20, 'Serum'),
+	$buy(100, '2026-11-15', 21, 'Toner'), $buy(100, '2026-12-05', 21, 'Toner'), $buy(101, '2026-11-25', 21, 'Toner'),
+	$buy(101, '2026-12-20', 22, 'Krim'), $buy(101, '2026-12-21', 23, 'Masker')), '2026-11-24');
+check('Flag: beli sebelum sample & lewat 30 hari diabaikan, hari ke-30 ikut; produk aslinya dibeli (ya / tidak / tanpa tautan)',
+	array_keys($gifts[0]['after']) === array(20, 21) && array_keys($gifts[1]['after']) === array(21, 22) && $gifts[2]['after'] === array()
+	&& $gifts[0]['asli'] === TRUE && $gifts[1]['asli'] === FALSE && $gifts[2]['asli'] === NULL);
+check('Flag: matang = diberikan ≤ batas 30 hari lalu; langsung beli tetap dihitung membeli',
+	$gifts[0]['matang'] && $gifts[1]['matang'] && ! $gifts[2]['matang'] && $gifts[1]['beli'] && ! $gifts[2]['beli']);
+$r = $S::summarize($gifts);
+check('Ringkas: 3 pemberian, 2 matang & membeli (100%), langsung 33%, 1,5 pcs per pembeli, produk aslinya 1 dari 2 = 50%',
+	$r['pemberian'] === 3 && $r['beli_pct'] === 100 && $r['langsung_pct'] === 33 && $r['per_pembeli'] === 1.5 && $r['asli_pct'] === 50
+	&& $r['customer'] === 2 && $r['pcs'] === 6);
+check('Ringkas: dua produk sample dalam satu LogBook = 1 pemberian, pcs dijumlah',
+	$S::summarize(array($gifts[0], array('k' => 11) + $gifts[0]))['pemberian'] === 1);
+$g = $S::group_gifts($gifts, 'produk');
+check('Per produk: pcs sama → urut nama, label kode/nama/produk aslinya ikut, masih berjalan → % kosong',
+	array_column($g, 'id') === array(10, 11) && $g[0]['asli_nama'] === 'Serum' && $g[0]['pemberian'] === 2 && $g[1]['beli_pct'] === NULL);
+$g = $S::group_gifts($gifts, 'ba');
+check('Per BA: satu baris berlabel nama BA', count($g) === 1 && $g[0]['id'] === 5 && $g[0]['nama'] === 'BA X' && $g[0]['pemberian'] === 3);
+$a = $S::after_of($gifts);
+check('Dibeli setelah sample: per produk sample, terbanyak dulu (seri: abjad), sample tanpa pembelian tidak muncul',
+	array_keys($a) === array(10) && array_column($a[10], 'j') === array(21, 22, 20) && $a[10][0]['n'] === 2);
 
 // ---------------------------------------------------------------- tahap C: toko & wilayah
 $T     = 'Retail_store_analytics_model';
