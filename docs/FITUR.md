@@ -473,6 +473,13 @@ alat **Mark-Vu**; arsip LineVu lapangan pindah ke `/analisis-kulit/arsip` (Admin
   Tampil di halaman hasil lewat URL bertanda tangan (*Menunggu diambil…* / *Foto tidak bisa diambil dari Mark-Vu*); alamat foto di
   server vendor tidak pernah ditampilkan atau ditulis ke log. Hapus hasil → baris & berkas foto ikut terhapus. Uji: gambar tiruan
   `tools/tests/fixtures/markvu/foto/` lewat `PF_MARKVU_FOTO_BASE`.
+- **Menunggu data & Ambil ulang** (Tahap 2B, migrasi 104 kolom `markvu_checks.status`): bila tablet tidak bisa mengambil laporan
+  (mis. wifi toko memblokir port 8871), halaman pindai menawarkan *Simpan tautannya dulu?* — toko, nama customer & persetujuan
+  (`POST analisis-kulit/simpan_tautan`). Baris berstatus *Menunggu data* (tanggal cek, nomor cek, skor & ringkasan masih kosong;
+  diurutkan menurut tanggal disimpan; filter & lencana sendiri; belum bisa dihubungkan). Halaman hasilnya menampilkan tombol
+  *Ambil ulang* (`markvu.scan` dalam cakupannya) → `analisis-kulit/pindai?ulang=<id>` membaca tautan tersimpan otomatis; simpan
+  melengkapi **baris yang sama** (`Markvu_model::complete`, dikunci `FOR UPDATE`) — toko, kota & BA tetap dari saat tautan disimpan,
+  customer & foto diproses seperti simpan biasa. QR yang sama dipindai biasa → arahan ke *Ambil ulang* (simpan baru ditolak 409).
 - Gabung customer memindahkan hasil Mark-Vu (`Customer_merge_model::MOVE`) dan menganggapnya riwayat retail.
 - Tautan asli membuka wajah & nomor HP customer bagi siapa pun pemegangnya: tampil hanya sebagai tombol *Buka laporan asli*
   (`rel="noopener noreferrer"`), tidak ditulis ke log, ekspor, atau pesan. Uji: `tools/tests/unit/markvu_laporan.php`,
