@@ -6,6 +6,8 @@
  * Tautan & isi laporan tidak pernah ditulis ke console.
  * Form data customer (form simpan di halaman pindai & form Hubungkan ke customer di halaman hasil, Tahap 1B): nomor HP diketik →
  * customer lama dikenali (data-markvu-cari).
+ * Tahap 2B: laporan gagal diambil → form "Simpan tautan dulu" (status Menunggu data); Ambil ulang (CFG.ulang) membaca tautan
+ * yang tersimpan otomatis, lalu simpan melengkapi hasil yang sama.
  */
 /* Foto laporan (Tahap 2A): halaman hasil meminta server mengambil foto yang belum ada — sekali per buka halaman */
 document.addEventListener('DOMContentLoaded', function () {   // window.api (app.js) dimuat di footer
@@ -93,36 +95,54 @@ var markvuCustomer = (function () {
 		if (!link) { setStatus('Ini bukan QR laporan Mark-Vu. Pindai QR yang muncul di layar alat setelah cek kulit.', true); return; }
 		stopCamera();
 		busy = true;
+		offerPending(null);
 		setStatus('Mengambil laporan dari Mark-Vu…');
 		Promise.all([vendor('GetReportResultItemNewVersion?cfxh=' + link.cfxh + '&xtyy=Indonesia'), vendor('GetSkinMeasurement?cfxh=' + link.cfxh)])
 			.then(function (res) { return read(link.url, res[0], res[1]); }, function () {
 				setStatus('Laporan tidak bisa diambil dari Mark-Vu. Periksa internet perangkat ini (bila memakai wifi toko, coba data seluler), lalu coba lagi.', true);
+				offerPending(link.url);
 			})
 			.then(function () { busy = false; });
+	}
+
+	/* Gagal diambil → tawarkan simpan tautan saja (bukan saat Ambil ulang: tautannya sudah tersimpan) */
+	var pending = $('[data-markvu-pending-form]');
+	function offerPending(url) {
+		if (!pending) return;
+		pending.hidden = !url;
+		if (!url) return;
+		pending.querySelector('[data-markvu-pending-tautan]').value = url;
+		preview.hidden = true;
+		form.hidden = true;
 	}
 
 	/* ---------- pratinjau: server membaca & memeriksa kiriman ---------- */
 	function read(url, report, measure) {
 		setStatus('Membaca laporan…');
-		return window.api(CFG.pratinjau, { tautan: url, laporan: report, pengukuran: measure }).then(function (json) {
+		var data = { tautan: url, laporan: report, pengukuran: measure };
+		if (CFG.ulang) data.ulang = CFG.ulang.id;
+		return window.api(CFG.pratinjau, data).then(function (json) {
 			if (!json.ok) { setStatus(json.message, true); return; }
 			field('tautan').value = url; field('laporan').value = report; field('pengukuran').value = measure;
 			$('[data-markvu-preview-body]').innerHTML = json.html;   // HTML dari server (teks vendor sudah di-escape)
 			preview.hidden = false;
 			form.hidden = false;
 			fill(json.profil, json.customer);
-			done(json.sudah);
-			setStatus(json.sudah ? 'QR ini sudah pernah disimpan.' : 'Laporan terbaca. Periksa hasil & data customer di bawah, lalu simpan.', !!json.sudah);
+			done(json.sudah, json.menunggu);
+			setStatus(json.sudah || json.menunggu ? 'QR ini sudah pernah disimpan.' : 'Laporan terbaca. Periksa hasil & data customer di bawah, lalu simpan.', !!(json.sudah || json.menunggu));
 			preview.scrollIntoView({ behavior: 'smooth', block: 'start' });
 		});
 	}
 	function field(name) { return form.querySelector('[data-markvu-field="' + name + '"]'); }
 
-	function done(url) {
-		var box = $('[data-markvu-sudah]');
-		box.classList.toggle('hidden', !url);
+	/** QR sudah tersimpan: lengkap → buka hasilnya; Menunggu data → lengkapi lewat Ambil ulang. Simpan dikunci. */
+	function done(url, waitUrl) {
+		$('[data-markvu-sudah]').classList.toggle('hidden', !url);
+		$('[data-markvu-menunggu]').classList.toggle('hidden', !waitUrl);
 		if (url) $('[data-markvu-sudah-link]').href = url;
-		form.querySelector('[type=submit]').disabled = !!url || form.querySelector('[type=submit]').hasAttribute('data-no-store');
+		if (waitUrl) $('[data-markvu-menunggu-link]').href = waitUrl;
+		var submit = form.querySelector('[type=submit]');
+		submit.disabled = !!(url || waitUrl) || submit.hasAttribute('data-no-store');
 	}
 
 	/* ---------- data customer: profil dari alat, customer lama dari nomor HP ---------- */
@@ -215,4 +235,11 @@ var markvuCustomer = (function () {
 	});
 	paste.addEventListener('submit', function (e) { e.preventDefault(); load(paste.querySelector('input').value); });
 	document.addEventListener('visibilitychange', function () { if (document.hidden) stopCamera(); });
+
+	/* Ambil ulang: tautan yang tersimpan dibaca otomatis (window.api dari app.js tersedia setelah DOMContentLoaded) */
+	if (CFG.ulang) {
+		var retry = function () { load(CFG.ulang.tautan); };
+		$('[data-markvu-ulang-retry]').addEventListener('click', retry);
+		document.addEventListener('DOMContentLoaded', retry);
+	}
 })();
