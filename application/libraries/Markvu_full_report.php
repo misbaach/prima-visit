@@ -84,6 +84,19 @@ class Markvu_full_report extends Markvu_report {
 		return count($full['sisi']).' sisi wajah · '.$indicators.' indikator · '.count($full['foto']).' foto';
 	}
 
+	/**
+	 * Ringkasan utama hasil (Tahap 3B): dari sisi depan bila laporan lengkap memuatnya, selain itu ringkasan sisi QR.
+	 * @param array $report Markvu_report::normalize (+ lengkap) @return array skor, usia_kulit, masalah_utama ('' = tidak ada)
+	 */
+	public static function main(array $report)
+	{
+		if ( ! isset($report['lengkap']['sisi']['depan'])){
+			return array('skor' => $report['skor'], 'usia_kulit' => $report['usia_kulit'], 'masalah_utama' => $report['masalah_utama']);
+		}
+		$front = $report['lengkap']['sisi']['depan'];
+		return array('skor' => $front['skor'], 'usia_kulit' => $front['usia_kulit'], 'masalah_utama' => $front['masalah']['serius']);
+	}
+
 	/** @return string[] kode pemeriksaan semua sisi */
 	public static function cfxh_list(array $full)
 	{

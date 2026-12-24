@@ -80,9 +80,15 @@ class Markvu_model extends MY_Model {
 	{
 		$r = $entry['report'];
 		return array('customer_id' => $entry['customer'] ? $this->_customer($entry) : NULL, 'status' => self::DONE,
-			'tanggal_pemeriksaan' => $r['tanggal'], 'nomor_cek' => $r['nomor_cek'], 'skor' => $r['skor'], 'usia_kulit' => $r['usia_kulit'],
-			'masalah_utama' => $r['masalah_utama'] !== '' ? $r['masalah_utama'] : NULL, 'nama' => nama_besar($entry['nama']),
-			'data' => self::_json($r), 'lengkap_pada' => isset($r['lengkap']) ? date('Y-m-d H:i:s') : NULL);
+			'tanggal_pemeriksaan' => $r['tanggal'], 'nomor_cek' => $r['nomor_cek'], 'nama' => nama_besar($entry['nama']),
+			'data' => self::_json($r), 'lengkap_pada' => isset($r['lengkap']) ? date('Y-m-d H:i:s') : NULL) + self::_main($r);
+	}
+
+	/** Kolom ringkasan (daftar, grafik profil): sisi depan bila laporan lengkap memuatnya (Tahap 3B) */
+	protected static function _main(array $report)
+	{
+		$main = Markvu_full_report::main($report);
+		return array('masalah_utama' => $main['masalah_utama'] !== '' ? $main['masalah_utama'] : NULL) + $main;
 	}
 
 	protected static function _json(array $data)
@@ -142,9 +148,9 @@ class Markvu_model extends MY_Model {
 		$open = $row && $row['status'] === self::DONE && ! $row['lengkap_pada'];
 		if ( ! $open) throw new Domain_exception('Laporan lengkap hasil ini sudah tersimpan.', array(), array(), 409);
 		$this->_reject_duplicate(Markvu_full_report::cfxh_list($full), $lihat_url, $id);
-		$data = json_decode((string) $row['data'], TRUE) ?: array();
-		$this->db->where('id', (int) $id)->update('markvu_checks', array('data' => self::_json(array('lengkap' => $full) + $data),
-			'lengkap_pada' => date('Y-m-d H:i:s')));
+		$data = array('lengkap' => $full) + (json_decode((string) $row['data'], TRUE) ?: array());
+		$this->db->where('id', (int) $id)->update('markvu_checks', array('data' => self::_json($data),
+			'lengkap_pada' => date('Y-m-d H:i:s')) + self::_main($data));
 		$this->_save_full($id, array('lengkap' => $full));
 		return (int) $id;
 	}
