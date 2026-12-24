@@ -489,6 +489,23 @@ alat **Mark-Vu**; arsip LineVu lapangan pindah ke `/analisis-kulit/arsip` (Admin
   *Ambil ulang* (`markvu.scan` dalam cakupannya) → `analisis-kulit/pindai?ulang=<id>` membaca tautan tersimpan otomatis; simpan
   melengkapi **baris yang sama** (`Markvu_model::complete`, dikunci `FOR UPDATE`) — toko, kota & BA tetap dari saat tautan disimpan,
   customer & foto diproses seperti simpan biasa. QR yang sama dipindai biasa → arahan ke *Ambil ulang* (simpan baru ditolak 409).
+- **Laporan lengkap 3 sisi wajah** (Tahap 3A, migrasi 106): satu cek kulit = 3 sisi (depan/kiri/kanan), masing-masing dengan `cfxh`
+  sendiri; QR menunjuk salah satunya. Setelah laporan sisi QR, tablet mengambil `GetCfxxkByCffz` (daftar sisi satu sesi `cffz`) lalu
+  per sisi: laporan, `GetJffxResultItems` (Baumann), `GetPfjcResultItem` × 18 indikator (kode tetap dari
+  `Markvu_full_report::INDICATORS`), dan sisi depan juga `GetFacePhotosNew` (9 jenis cahaya) — paling banyak 4 permintaan bersamaan,
+  status menampilkan persen. Kiriman `lengkap` (JSON, ±300 KB, batas 2 MB) diperiksa `Markvu_full_report::read`: sesi sama dengan
+  QR, kode toko & nomor cek tiap sisi cocok, jawaban indikator/Baumann/cahaya milik sisinya, angka dibatasi, teks tanpa tag; nama
+  indikator, kategori & cahaya dari peta sendiri; rekomendasi produk alat diabaikan. Disimpan di `markvu_checks.data['lengkap']`
+  (`sisi.depan|kiri|kanan`: skor, usia kulit, masalah, skor permukaan/dalam, rincian, teks, daftar tingkat, indikator, Baumann,
+  riwayat skor) + `lengkap_pada`; `cfxh` tiap sisi di `markvu_check_sides` (unik) → QR sisi lain dari sesi yang sama dikenali
+  *sudah disimpan* (pratinjau & simpan). Foto: depan = wajah + 9 cahaya (1200 px) + gambar tiap indikator (800 px,
+  `markvu_photos.ukuran`), kiri & kanan = foto wajah; kolom `sisi`, `jenis`, `kode` untuk tampilan Tahap 3B. Unduhan foto di halaman
+  hasil bertahap 12 foto per permintaan, diulang otomatis selama masih ada yang terunduh. Daftar sisi gagal diambil → tetap simpan
+  ringkasan sisi QR. Hasil tanpa laporan lengkap menampilkan **Lengkapi laporan** (`markvu.scan` dalam cakupannya) →
+  `analisis-kulit/pindai?lengkapi=<id>` membaca tautan otomatis lalu `POST analisis-kulit/lengkapi/<id>` (`Markvu_model::attach_full`,
+  `FOR UPDATE`; QR harus sama; ringkasan, customer & foto lama tetap, foto baru diantrekan tanpa dobel). Metadata halaman hasil:
+  *Isi laporan* (Lengkap · 3 sisi wajah / Ringkasan sisi wajah dari QR). Uji: `tools/tests/unit/markvu_lengkap.php`,
+  `tools/tests/e2e/markvu-lengkap.js`.
 - Gabung customer memindahkan hasil Mark-Vu (`Customer_merge_model::MOVE`) dan menganggapnya riwayat retail.
 - Tautan asli membuka wajah & nomor HP customer bagi siapa pun pemegangnya: tampil hanya sebagai tombol *Buka laporan asli*
   (`rel="noopener noreferrer"`), tidak ditulis ke log, ekspor, atau pesan. Uji: `tools/tests/unit/markvu_laporan.php`,
