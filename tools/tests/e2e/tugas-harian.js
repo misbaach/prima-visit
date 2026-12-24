@@ -24,7 +24,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const rina = await login('rina.admin@primaderma.id');
   ok(await notif(rina).count() === 1 && /belum pernah berjalan/.test(await notif(rina).textContent())
     && await notif(rina).evaluate(a => a.closest('[data-notif-group]').dataset.notifGroup) === 'aksi', 'Admin: "Tugas harian belum pernah berjalan" di Perlu tindakan');
-  await rina.goto(B + '/pengaturan');
+  await rina.goto(B + '/pengaturan/harian');
   ok(await rina.getAttribute('[data-daily-status]', 'data-daily-status') === 'telat' && /belum pernah/.test(await rina.textContent('[data-daily-last]')), 'Pengaturan: status tugas harian "Belum berjalan"');
   const bayu = await login('bayu.tl@primaderma.id');
   ok(await notif(bayu).count() === 0, 'Team Leader tidak mendapat notifikasi tugas harian');
@@ -32,7 +32,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- berjalan → tercatat, notifikasi hilang
   const out = env.cron('harian');
   ok(/kunjungan Team Leader ditutup otomatis/.test(out) && /Tugas harian selesai\.$/m.test(out) && last() !== '-', 'Cron harian menjalankan semua tugas & mencatat waktu selesai');
-  await rina.goto(B + '/pengaturan');
+  await rina.goto(B + '/pengaturan/harian');
   ok(await notif(rina).count() === 0 && await rina.getAttribute('[data-daily-status]', 'data-daily-status') === 'aktif' && /baru saja|menit lalu/.test(await rina.textContent('[data-daily-last]')),
     'Setelah berjalan: notifikasi hilang, Pengaturan "Berjalan" + waktu terakhir');
 

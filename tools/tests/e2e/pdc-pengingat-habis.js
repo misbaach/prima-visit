@@ -68,7 +68,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- Admin PDC: daftar barang + saran
   const apdc = await login('admin.pdc@primaderma.id');
-  await apdc.goto(B + '/pdc/pengaturan/aturan');
+  await apdc.goto(B + '/pdc/follow-up/aturan');
   ok(/0 dari 2 barang/.test(await text(apdc, '[data-item-summary]')), 'Pengaturan → Aturan: kartu Pengingat restock — 0 dari 2 barang diatur');
   await clickReload(apdc, '[data-item-open]');
   const row = k => `[data-item-row="${k}"]`;
@@ -138,7 +138,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- aksesibilitas
   r = await env.api(apdc, 'pdc/template/simpan_lama_pakai', { kode_barang: 'SRM-01', hari: 45 });
   const phone = await login('admin.pdc@primaderma.id', { width: 390, height: 844 });
-  for (const url of ['/pdc/pengaturan/produk', '/pdc/pengaturan/aturan', '/pdc/tugas']) {
+  for (const url of ['/pdc/pengaturan/produk', '/pdc/follow-up/aturan', '/pdc/tugas']) {
     await phone.goto(B + url);
     await phone.evaluate(AXE);
     const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(x => x.id));

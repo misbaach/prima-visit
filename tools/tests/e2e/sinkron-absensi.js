@@ -67,7 +67,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await rina.locator('[data-absensi-row]').count() === 1 && (await rina.textContent('[data-absensi-row]')).includes('EMP-UJI-02'), 'Filter belum tertaut');
   await rina.goto(B + '/absensi-pabrik?dari=2026-12-01&sampai=2026-12-01');
   ok(await rina.locator('[data-absensi-row]').count() === 0 && (await rina.textContent('main')).includes('Belum ada absensi'), 'Rentang tanpa data: keadaan kosong');
-  await rina.goto(B + '/pengaturan');
+  await rina.goto(B + '/pengaturan/pabrik');
   ok(await rina.getAttribute('[data-factory-run="absensi"] [data-factory-status]', 'data-factory-status') === 'berhasil', 'Pengaturan: sinkron Absensi "Berhasil"');
 
   // ---------------------------------------------------------------- hak akses

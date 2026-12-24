@@ -106,10 +106,10 @@ const migrate = v => require('child_process').execSync(JSON.stringify(env.PHP) +
   ok(/^Biasanya belanja Tiap ±30 hari Perkiraan kembali \d{1,2} \S+ \d{4}$/.test(await cycle(I)), 'Profil I: perkiraan kembali (tanggal)');
   ok(await cycle(F) === 'Biasanya belanja — Perlu ≥ 3 hari belanja', 'Profil F (2 hari belanja): belum ada jarak biasa');
 
-  // ---------------------------------------------------------------- Pengaturan → Template WA
+  // ---------------------------------------------------------------- Follow up → Template WA
   const apdc = await login('admin.pdc@primaderma.id');
-  await apdc.goto(B + '/pdc/pengaturan');
-  ok(/Siklus belanja/.test(await text(apdc, 'main')), 'Pengaturan → Template WA: template Siklus belanja (jenis Siklus belanja)');
+  await apdc.goto(B + '/pdc/follow-up/template');
+  ok(/Siklus belanja/.test(await text(apdc, 'main')), 'Follow up → Template WA: template Siklus belanja (jenis Siklus belanja)');
 
   // ---------------------------------------------------------------- HP: aksesibilitas & tanpa geser horizontal
   const phone = await login('ba.pdc@primaderma.id', { width: 390, height: 844 });

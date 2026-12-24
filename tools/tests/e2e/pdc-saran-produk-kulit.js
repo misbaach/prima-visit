@@ -64,7 +64,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- Pengaturan → Aturan
   const apdc = await login('admin.pdc@primaderma.id');
-  await apdc.goto(B + '/pdc/pengaturan/aturan');
+  await apdc.goto(B + '/pdc/follow-up/aturan');
   ok(/Saran produk dari hasil cek kulit/.test(await text(apdc, 'main')) && /Belum ada saran produk/.test(await text(apdc, '[data-skin-products]')),
     'Aturan: bagian Saran produk dari hasil cek kulit, masih kosong');
   const ba = await login('ba.pdc@primaderma.id');
@@ -123,7 +123,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok((await chips(ba)).join() === 'SERUM UJI PORI,KRIM UJI KILAU', 'Tugas Hari Ini → Ajakan cek kulit ulang: modal membawa saran produk A');
 
   // ---------------------------------------------------------------- hapus saran
-  await apdc.goto(B + '/pdc/pengaturan/aturan');
+  await apdc.goto(B + '/pdc/follow-up/aturan');
   await apdc.click(`[data-skin-product-rule="radiance|Buruk"] [data-skin-product-delete]`);
   await apdc.waitForSelector('[data-confirm-accept]', { state: 'visible' });
   await clickReload(apdc, '[data-confirm-accept]');
@@ -144,7 +144,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- HP: aksesibilitas & tanpa geser horizontal
   const phone = await login('admin.pdc@primaderma.id', { width: 390, height: 844 });
-  for (const url of ['/pdc/pengaturan/aturan', '/customer/lihat/' + A]) {
+  for (const url of ['/pdc/follow-up/aturan', '/customer/lihat/' + A]) {
     await phone.goto(B + url);
     await phone.evaluate(AXE);
     const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(x => x.id + ' ' + x.nodes[0].target.join(' ')));

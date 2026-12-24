@@ -159,9 +159,9 @@ const rp = n => 'Rp ' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '
   const apdc = await login('admin.pdc@primaderma.id');
   await apdc.goto(B + '/pdc/pengaturan/toko');
   const team = +sql("SELECT COUNT(*) FROM users u JOIN roles r ON r.id = u.role_id WHERE r.kode IN ('ba_pdc', 'supervisor_pdc', 'admin_pdc')");
-  ok(await apdc.getAttribute('[data-settings-tab="toko"]', 'aria-current') === 'page' && await apdc.locator('[data-pdc-member]').count() === team
+  ok(/Pengaturan.*Toko & Tim/.test(await text(apdc, '[data-breadcrumb]')) && await apdc.locator('[data-pdc-member]').count() === team
     && (await text(apdc, '[data-pdc-store-name]')) === 'PRIMADERMA CENTER' && await apdc.locator('[data-pdc-store-form]').count() === 0,
-    `Admin PDC: tab Toko & Tim — toko + ${team} akun, tanpa form toko`);
+    `Admin PDC: halaman Toko & Tim — toko + ${team} akun, tanpa form toko`);
   await rina.goto(B + '/pdc/pengaturan/toko');
   ok(await rina.locator('[data-pdc-store-form]').count() === 1, 'Admin: form toko di tab Toko & Tim');
   ok(await status(ba, '/pdc/pengaturan/toko') === 403 && await status(spv, '/pdc/pengaturan/toko') === 403, 'BA & Supervisor PDC: tab Toko & Tim ditolak');

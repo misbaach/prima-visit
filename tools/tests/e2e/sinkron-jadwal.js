@@ -139,7 +139,7 @@ const VISITS = [
   out = env.cron('ufi', api('asing', [{ foo: 1, tgl_rencana: d(1) }, { foo: 2 }], []));
   ok(/GAGAL sinkron Jadwal: Format jadwal dari pabrik belum dikenali: 2 baris .*Field yang diterima: foo, tgl_rencana/.test(out)
     && +sql('SELECT COUNT(*) FROM ufi_jadwal') === 6, 'Format asing: sinkron gagal dengan daftar field, data lama tetap');
-  await rina.goto(B + '/pengaturan');
+  await rina.goto(B + '/pengaturan/pabrik');
   ok(await rina.getAttribute('[data-factory-run="jadwal"] [data-factory-status]', 'data-factory-status') === 'gagal'
     && /belum dikenali/.test(await rina.textContent('[data-factory-run="jadwal"] [data-factory-summary]')), 'Pengaturan: Jadwal "Gagal" + alasannya');
 

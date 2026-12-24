@@ -1,6 +1,7 @@
-// Pengaturan Primaderma Center (migrasi 090, keputusan 21 Des 2026 — docs/keputusan/2026-12-21-pengaturan-pdc.md): menu Template WA
-// menjadi Pengaturan dengan tab Template WA · Aturan · Produk · Sinkronisasi (izin pdc.settings). Aturan bawaan 7 hari setelah belanja;
-// cara pakai per barang Jubelio masuk ke pesan follow up otomatis lewat {cara_pakai}.
+// Pengaturan Primaderma Center (migrasi 090, keputusan 21 Des 2026 — docs/keputusan/2026-12-21-pengaturan-pdc.md; kartu sejak
+// 24 Des 2026 — docs/keputusan/2026-12-24-sidebar.md): kartu Produk · Sinkronisasi Jubelio · Toko & Tim (bagian Umum hanya di Pengaturan Retail), Template WA
+// & Aturan di modul Follow up (izin pdc.settings). Aturan bawaan 7 hari setelah belanja; cara pakai per barang Jubelio masuk ke pesan
+// follow up otomatis lewat {cara_pakai}.
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
 const sql = env.sql;
@@ -56,29 +57,39 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- akses & menu
   const ba = await login('ba.pdc@primaderma.id');
   const spv = await login('spv.pdc@primaderma.id');
-  const tabs = ['/pdc/pengaturan', '/pdc/pengaturan/aturan', '/pdc/pengaturan/produk', '/pdc/pengaturan/sinkronisasi', '/pdc/pengaturan/toko'];
+  const tabs = ['/pdc/pengaturan', '/pdc/follow-up/template', '/pdc/follow-up/aturan', '/pdc/pengaturan/produk', '/pdc/pengaturan/sinkronisasi',
+    '/pdc/pengaturan/toko'];
   let denied = true;
   for (const url of tabs) denied = denied && await status(ba, url) === 403 && await status(spv, url) === 403;
-  ok(denied && await ba.locator('nav a[href$="/pdc/pengaturan"]').count() === 0, 'BA & Supervisor PDC: menu & keempat tab Pengaturan ditolak (pdc.settings)');
+  ok(denied && await ba.locator('nav a[href$="/pdc/pengaturan"]').count() === 0, 'BA & Supervisor PDC: menu Pengaturan, Template WA, Aturan & halaman pengaturan ditolak (pdc.settings)');
 
   const apdc = await login('admin.pdc@primaderma.id');
   ok(await apdc.locator('nav a[href$="/pdc/pengaturan"]').count() > 0 && await apdc.locator('nav a[href$="/pdc/template"]').count() === 0,
     'Admin PDC: menu "Pengaturan" menggantikan "Template WA"');
   await apdc.goto(B + '/pdc/pengaturan');
-  ok((await apdc.$$eval('[data-settings-tab]', a => a.map(x => x.textContent.trim()))).join('|') === 'Template WA|Aturan|Produk|Sinkronisasi|Toko & Tim'
-    && await apdc.getAttribute('[data-settings-tab="template"]', 'aria-current') === 'page' && await apdc.locator('[data-template]').count() > 0
-    && /\{cara_pakai\}/.test(await text(apdc, 'main')),
-    'Pengaturan: 4 tab berurutan, Template WA aktif, daftar template & variabel {cara_pakai}');
-  await clickReload(apdc, '[data-settings-tab="aturan"]');
-  ok(/\/pdc\/pengaturan\/aturan$/.test(apdc.url()) && /7 hari setelah belanja/.test(await text(apdc, `[data-rule="${R1}"]`))
+  const cards = p => p.$$eval('[data-settings-card]', a => a.map(x => x.dataset.settingsCard).join('|'));
+  ok(await cards(apdc) === 'produk|sinkronisasi|toko' && await apdc.locator('[data-settings-section="umum"]').count() === 0
+    && await apdc.locator('[data-settings-moved]').count() === 0 && !/Template WA/.test(await text(apdc, 'main')),
+    'Pengaturan PDC: kartu Produk, Sinkronisasi Jubelio, Toko & Tim tanpa catatan Template WA; Admin PDC tanpa bagian Umum');
+  ok(await apdc.locator('[data-settings-card="sinkronisasi"] [data-settings-flag]').count() === 1
+    && /Belum pernah berhasil/.test(await text(apdc, '[data-settings-card="sinkronisasi"] [data-settings-status]')),
+    'Kartu Sinkronisasi Jubelio: belum pernah sinkron → "Perlu dicek"');
+  await apdc.goto(B + '/pdc/follow-up');
+  await Promise.all([apdc.waitForURL(/\/pdc\/follow-up\/template$/), apdc.click('[data-fu-templates]')]);
+  ok(await apdc.locator('[data-template]').count() > 0 && /\{cara_pakai\}/.test(await text(apdc, 'main'))
+    && await apdc.getAttribute('#sidebar a[href$="/pdc/follow-up"]', 'aria-current') === 'page' && /\/pdc\/follow-up$/.test(await apdc.getAttribute('[data-back]', 'href')),
+    'Follow up → Template WA: daftar template & {cara_pakai}, menu Follow up tersorot, Kembali ke Follow up');
+  await apdc.goto(B + '/pdc/follow-up');
+  await clickReload(apdc, '[data-fu-rules]');
+  ok(/\/pdc\/follow-up\/aturan$/.test(apdc.url()) && /7 hari setelah belanja/.test(await text(apdc, `[data-rule="${R1}"]`))
     && /Pengingat restock/.test(await text(apdc, '[data-item-summary]')),
-    'Tab Aturan: aturan 7 hari setelah belanja + kartu Pengingat restock (per barang)');
+    'Follow up → Aturan: aturan 7 hari setelah belanja + kartu Pengingat restock (per barang)');
 
   // ---------------------------------------------------------------- Produk: cara pakai
   await clickReload(apdc, '[data-item-open]');
   const row = k => `[data-item-row="${k}"]`;
   ok(/\/pdc\/pengaturan\/produk$/.test(apdc.url()) && /0 dari 2 barang/.test(await text(apdc, '[data-usage-count]'))
-    && /Belum diisi/.test(await text(apdc, `${row('SRM-09')} [data-item-usage]`)), 'Tab Produk: 0 dari 2 barang berisi cara pakai');
+    && /Belum diisi/.test(await text(apdc, `${row('SRM-09')} [data-item-usage]`)), 'Halaman Produk: 0 dari 2 barang berisi cara pakai');
   await apdc.click(`${row('SRM-09')} [data-item-edit]`);
   await apdc.waitForSelector('#item-modal:not(.hidden)');
   ok(await apdc.inputValue('[data-item-form] [name="hari"]') === '45', 'Modal barang baru: lama pakai terisi 45 hari');
@@ -113,13 +124,37 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- Sinkronisasi
   sql(`INSERT INTO jubelio_salesmen (salesmen_id, nama, user_id, dilihat_pada) VALUES (701, 'SARI UJI', NULL, NOW()),
     (702, 'DEWI UJI', ${sql("SELECT id FROM users WHERE email = 'ba.pdc@primaderma.id'")}, NOW())`);
-  await apdc.goto(B + '/pdc/pengaturan/sinkronisasi');
-  ok(await apdc.locator('[data-pdc-jubelio]').count() === 1 && await apdc.locator('[data-pdc-sync-form]').count() === 1
-    && /1 dari 2 penjual/.test(await text(apdc, '[data-sellers-count]')) && /\/pdc\/penjual$/.test(await apdc.getAttribute('[data-sellers-open]', 'href')),
-    'Tab Sinkronisasi: kartu sinkron Jubelio + tombol Sinkron sekarang, penjual 1 dari 2 tertaut → Atur penjual');
+  await apdc.goto(B + '/pdc/pengaturan');
+  ok(/1 penjual belum ditautkan/.test(await text(apdc, '[data-settings-card="sinkronisasi"] [data-settings-status]')),
+    'Kartu Sinkronisasi Jubelio: "1 penjual belum ditautkan"');
+  await clickReload(apdc, '[data-settings-card="sinkronisasi"]');
+  ok(/\/pdc\/pengaturan\/sinkronisasi$/.test(apdc.url()) && await apdc.locator('[data-pdc-jubelio]').count() === 1
+    && await apdc.locator('[data-pdc-sync-form]').count() === 1 && /1 dari 2 penjual/.test(await text(apdc, '[data-sellers-count]'))
+    && /\/pdc\/penjual$/.test(await apdc.getAttribute('[data-sellers-open]', 'href')) && /\/pdc\/pengaturan$/.test(await apdc.getAttribute('[data-back]', 'href')),
+    'Sinkronisasi Jubelio: kartu sinkron + tombol Sinkron sekarang, penjual 1 dari 2 tertaut → Atur penjual, Kembali ke Pengaturan');
   await apdc.goto(B + '/pdc');
-  ok(await apdc.locator('[data-pdc-jubelio]').count() === 0, 'Beranda PDC tanpa kartu sinkron Jubelio (hanya di tab Sinkronisasi)');
-  ok(await status(apdc, '/pdc/template') === 200 && await status(apdc, '/pdc/template/lama-pakai') === 200, 'URL lama Template WA & Barang Jubelio tetap terbuka');
+  ok(await apdc.locator('[data-pdc-jubelio]').count() === 0, 'Beranda PDC tanpa kartu sinkron Jubelio (hanya di halaman Sinkronisasi)');
+  const lands = async url => { await apdc.goto(B + url); return new URL(apdc.url()).pathname.replace(/^.*index\.php/, ''); };
+  ok(await lands('/pdc/template') === '/pdc/follow-up/template' && await lands('/pdc/pengaturan/aturan') === '/pdc/follow-up/aturan'
+    && await lands('/pdc/template/lama-pakai') === '/pdc/pengaturan/produk', 'URL lama Template WA, Aturan & Barang Jubelio dialihkan');
+
+  // ---------------------------------------------------------------- Admin: bagian Umum hanya di Pengaturan Retail
+  await rina.goto(B + '/pdc/pengaturan');
+  ok(await cards(rina) === 'produk|sinkronisasi|toko' && await rina.locator('[data-settings-section="umum"]').count() === 0,
+    'Admin di PDC: Pengaturan PDC hanya kartu Primaderma Center, tanpa bagian Umum');
+  await rina.goto(B + '/pengaturan');
+  const curr = async () => rina.getAttribute('#sidebar a[aria-current="page"]', 'href');
+  ok(/\/pengaturan$/.test(rina.url()) && !/pdc/.test(rina.url()) && await cards(rina) === 'email|pabrik|harian'
+    && /\/pengaturan$/.test(await curr()) && !/pdc/.test(await curr()),
+    'Admin di unit PDC membuka /pengaturan: Pengaturan Retail (bagian Umum), unit pindah ke Retail');
+  await rina.goto(B + '/stok');
+  await rina.goto(B + '/pengaturan');
+  ok(/\/pengaturan$/.test(rina.url()) && !/pdc/.test(rina.url()) && await cards(rina) === 'email|pabrik|harian'
+    && await rina.locator('[data-settings-moved]').count() === 0,
+    'Admin di Retail: Pengaturan = kartu Umum saja (tanpa catatan Template WA)');
+  await clickReload(rina, '[data-settings-card="email"]');
+  ok(/\/pengaturan\/email$/.test(rina.url()) && await rina.locator('[data-smtp]').count() === 1 && /\/pengaturan$/.test(await rina.getAttribute('[data-back]', 'href'))
+    && !/pdc/.test(await rina.getAttribute('[data-back]', 'href')), 'Email & SMTP (dari Retail): Kembali ke Pengaturan Retail');
 
   // ---------------------------------------------------------------- HP: aksesibilitas & tanpa geser horizontal
   const phone = await login('admin.pdc@primaderma.id', { width: 390, height: 844 });
