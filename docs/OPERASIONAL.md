@@ -262,6 +262,20 @@ barang. Bila filter tanggal tidak dipakai API, sinkron tetap benar (baris di lua
 
 ---
 
+### Cek koneksi Mark-Vu (Analisis Kulit Retail) — sekali
+
+Sebelum Analisis Kulit Mark-Vu dibangun (keputusan 24 Des 2026, Tahap 0), pastikan server bisa membuka situs laporan Mark-Vu
+(port 8861), API datanya (port 8871), dan server fotonya. Perintah `php index.php cron markvu_cek` hanya membuka alamat tanpa
+data customer dan mencetak status HTTP, lama, dan bentuk jawaban — tidak menyimpan apa pun. Di cPanel → **Cron Jobs**, pasang
+sekali (*Once Per Minute*), tunggu ±2 menit, lalu **hapus** cron-nya:
+
+```
+cd $HOME/public_html && /usr/local/bin/php index.php cron markvu_cek >> application/logs/markvu-cek.log 2>&1
+```
+
+Buka `application/logs/markvu-cek.log` di File Manager. Baris *OK — HTTP …* (termasuk 403 dari server foto) berarti terhubung;
+*GAGAL* berarti port itu ditutup hosting → bagian itu nanti diambil lewat tablet BA. Hapus berkas log setelah dibaca.
+
 ## 6. Backup & pemulihan
 
 ### Server (cPanel) — harian
