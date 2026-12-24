@@ -2,6 +2,7 @@
 // Tablet mengambil daftar sisi, laporan, Baumann, indikator & foto cahaya sisi depan → server memeriksa & menyimpan; foto depan lengkap
 // (indikator 800 px), sisi kiri/kanan foto wajah saja; QR sisi lain dari sesi yang sama dikenali "sudah disimpan"; gagal → ringkasan
 // sisi QR saja; hasil lama dilengkapi lewat "Lengkapi laporan".
+// Tahap 3B: tampilan — ringkasan dari sisi depan, tab Depan/Kiri/Kanan, indikator per kategori, kartu Baumann, foto berkelompok.
 // API Mark-Vu DICEGAT (ctx.route) dan dijawab jawaban fiktif tools/tests/fixtures/markvu/ — tidak ada panggilan ke vendor.
 // Satu sesi = 3 kode pemeriksaan dengan 12 digit akhir sama (depan 11111111-…, kiri 22222222-…, kanan 33333333-…); cffz sesi
 // = aaaaaaaa-bbbb-4ccc-8ddd-<12 digit itu>.
@@ -24,6 +25,7 @@ const left = n => side('22222222', n);
 const QR = c => `https://aisiausa.umersoft.com:8861/index.html?activeKey=2&jgbm=${J}&cfxh=${c}&xtyy=Indonesia`;
 const PHONE = {};
 const NO_SIDES = {};   // 12 digit akhir → daftar sisi gagal diambil (tablet memakai ringkasan sisi QR saja)
+const FRONT_81 = {};   // 12 digit akhir → laporan sisi depan berskor 81, usia kulit 27, masalah serius Kerutan (sisi lain 74)
 const json = o => JSON.stringify(o);
 /** Jawaban fiktif: kode pemeriksaan & folder foto per sisi (alamat foto tiap sisi berbeda, seperti aslinya) */
 const forSide = (text, c) => text.split(C0).join(c).split('/uji/uji/').join('/uji/' + c + '/');
@@ -37,6 +39,10 @@ const reply = (path, q) => {
   if (/GetReportResultItemNewVersion/.test(path)) {
     const d = JSON.parse(forSide(FIX.laporan, c));
     if (c in PHONE) d.api_data.Hyxx.sjhm = PHONE[c];
+    if (FRONT_81[c.slice(-12)] && c.startsWith('11111111')) {
+      Object.assign(d.api_data, { zhjcz: '81', PredictAge: '27' });
+      d.api_data.SeriousProblem.SkinIndicators = 'Kerutan';
+    }
     return json(d);
   }
   if (/GetJffxResultItems/.test(path)) return forSide(FIX.baumann, c);
@@ -118,10 +124,50 @@ const calls = {};
       const done = () => res(Math.max(i.naturalWidth, i.naturalHeight));
       i.scrollIntoView(); if (i.complete && i.naturalWidth) done(); else i.addEventListener('load', done);
     }));
+  await ayu.click('[data-markvu-photo-group="indikator"] summary');
   ok(await size('Depan · Wajah') === 1200 && await size('Depan · Sebum zona T') === 800 && await size('Kiri · Wajah') === 1200,
     'Ukuran salinan: foto wajah 1200 px, gambar indikator 800 px');
   ok(/Lengkap · 3 sisi wajah \(Depan, Kiri, Kanan\)/.test(await text(ayu, '[data-markvu-meta]')) && await ayu.locator('[data-markvu-complete]').count() === 0
     && !(await ayu.content()).includes('aliyuncs'), 'Isi laporan: Lengkap 3 sisi; tanpa tombol Lengkapi; alamat foto vendor tidak muncul');
+
+  // ---------------------------------------------------------------- 3B: tampilan laporan lengkap
+  const groups = await ayu.$$eval('[data-markvu-photo-group]', g => g.map(x => x.dataset.markvuPhotoGroup + ':' + x.querySelectorAll('[data-markvu-photo]').length));
+  ok(groups.join() === 'wajah:3,cahaya:9,indikator:18' && await ayu.locator('[data-markvu-photo-group="cahaya"] figcaption').first().textContent() === 'Depan · Cahaya putih',
+    'Foto berkelompok: wajah per sisi (3), 9 jenis cahaya, gambar indikator (18, dilipat)');
+  await ayu.reload();
+  const tabs = await ayu.$$eval('[data-markvu-side-tab]', t => t.map(x => x.textContent.replace(/\s+/g, ' ').trim() + '=' + x.getAttribute('aria-selected')));
+  ok(tabs.join() === 'Depan 74=true,Kiri 74=false,Kanan 74=false' && await ayu.isVisible('[data-markvu-side="depan"]')
+    && await ayu.isHidden('[data-markvu-side="kiri"]') && await ayu.isVisible('[data-markvu-main-note]'),
+    'Tab sisi Depan/Kiri/Kanan (skor tiap sisi), Depan terbuka; catatan ringkasan dari sisi depan');
+  const depan = ayu.locator('[data-markvu-side="depan"]');
+  ok(await depan.locator('[data-markvu-category]').count() === 7 && await depan.locator('[data-markvu-indicator]').count() === 18
+    && (await depan.locator('[data-markvu-category="matahari"]').textContent()).includes('Tabir surya'),
+    'Sisi depan: 7 kategori, 18 indikator berlabel Indonesia');
+  await depan.locator('[data-markvu-indicator="1008"] summary').click();
+  const ind = depan.locator('[data-markvu-indicator="1008"]');
+  ok(/Rentang: Rentang uji/.test(await text(ayu, '[data-markvu-side="depan"] [data-markvu-indicator="1008"]'))
+    && (await ind.textContent()).includes('Uraian uji indikator 1008.') && await ind.locator('[data-markvu-indicator-image]').waitFor({ timeout: 10000 }).then(() => true, () => false),
+    'Indikator dibuka: rentang, uraian, perhatian, gambar analisisnya');
+  ok(await depan.locator('[data-markvu-baumann-type]').textContent() === 'OSPW'
+    && (await depan.locator('[data-markvu-pole-on]').evaluateAll(p => p.map(x => x.dataset.markvuPole).join(''))) === 'OSPW'
+    && (await depan.locator('[data-markvu-baumann]').textContent()).includes('Saran Baumann uji.'),
+    'Kartu Baumann: tipe OSPW, kutub terpilih ditandai, teks saran');
+  await ayu.click('[data-markvu-side-tab="kiri"]');
+  ok(await ayu.isVisible('[data-markvu-side="kiri"]') && await ayu.isHidden('[data-markvu-side="depan"]')
+    && await ayu.getAttribute('[data-markvu-side-tab="kiri"]', 'aria-selected') === 'true'
+    && await ayu.locator('[data-markvu-side="kiri"] [data-markvu-indicator-image]').count() === 0,
+    'Tab Kiri: panel kiri tampil (tanpa gambar indikator — foto lengkap hanya sisi depan)');
+
+  // ---------------------------------------------------------------- 3B: QR sisi kiri dipindai pertama → ringkasan tetap dari sisi depan
+  FRONT_81[tail(5)] = true;
+  PHONE[left(5)] = '';
+  await scan(ayu, QR(left(5)));
+  ok(await ayu.locator('[data-markvu-preview] [data-markvu-lengkap]').count() === 1 && /^Skor kulit\s*81/.test(await text(ayu, '[data-markvu-skor]')),
+    'Pratinjau QR sisi kiri: laporan per sisi tampil, ringkasan dari sisi depan (81)');
+  const id5 = await save(ayu);
+  ok(sql(`SELECT CONCAT_WS('|', cfxh = '${left(5)}', skor, usia_kulit, masalah_utama) FROM markvu_checks WHERE id = ${id5}`) === '1|81|27|Kerutan'
+    && /Kiri 74/.test(await text(ayu, '[data-markvu-side-tab="kiri"]')) && /Depan 81/.test(await text(ayu, '[data-markvu-side-tab="depan"]')),
+    'Tersimpan dengan kode QR sisi kiri; skor, usia kulit & masalah utama dari sisi depan');
 
   // ---------------------------------------------------------------- QR sisi lain dari sesi yang sama
   await scan(ayu, QR(left(1)));

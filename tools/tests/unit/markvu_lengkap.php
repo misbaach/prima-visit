@@ -91,6 +91,12 @@ check('Label foto Indonesia per sisi; kode cahaya/indikator', $by('depan', 'caha
 check('Semua foto dari server foto Mark-Vu, tanpa duplikat', count(array_unique(array_column($full['foto'], 'url'))) === 30
 	&& count(array_filter(array_column($full['foto'], 'url'), array('Markvu_report', 'photo_url'))) === 30);
 check('Ringkasan pratinjau', $F::summary($full) === '3 sisi wajah · 54 indikator · 30 foto');
+$qr = array('skor' => 70, 'usia_kulit' => 30, 'masalah_utama' => 'Pori-Pori');
+$front = $full;
+$front['sisi']['depan']['skor'] = 81;
+check('Ringkasan utama (Tahap 3B): dari sisi depan bila ada, selain itu ringkasan sisi QR',
+	$F::main($qr + array('lengkap' => $front)) === array('skor' => 81, 'usia_kulit' => 29, 'masalah_utama' => 'Pigmentasi')
+	&& $F::main($qr) === $qr && $F::main($qr + array('lengkap' => array('sisi' => array_diff_key($full['sisi'], array('depan' => 1))))) === $qr);
 
 // ---------------------------------------------------------------- tidak lengkap tetap terbaca
 $partial = $F::read($link, $mea, $payload(function (&$in) use ($SIDE) {
