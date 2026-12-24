@@ -63,6 +63,8 @@ $config['units'] = array(
 				'perm' => 'performa.view'),
 			array('key' => 'target', 'label' => 'Target & KPI', 'short' => 'Target', 'icon' => 'trend-up', 'url' => 'target',
 				'perm' => 'target.manage'),
+			array('key' => 'analitik', 'label' => 'Analitik', 'short' => 'Analitik', 'icon' => 'chart-pie', 'url' => 'analitik',
+				'perm' => 'performa.view'),   // analitik produk Retail (24 Des 2026, docs/keputusan/2026-12-24-analitik-retail.md)
 		)),
 		array('heading' => 'Data Master', 'icon' => 'database', 'fold' => TRUE, 'bottom' => TRUE, 'items' => array(
 			array('key' => 'm_kota', 'label' => 'Kota', 'short' => 'Kota', 'icon' => 'map-pin', 'url' => 'master/kota', 'perm' => 'master.kota'),

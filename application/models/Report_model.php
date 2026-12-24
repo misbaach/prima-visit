@@ -98,7 +98,8 @@ class Report_model extends MY_Model {
 		$per = array();
 		foreach ($items as $r){
 			if ($r['jenis_item'] !== $jenis) continue;
-			$p = isset($per[$r['id']]) ? $per[$r['id']] : array('kode' => $r['kode'], 'nama' => $r['nama'], 'qty' => 0, 'nilai' => 0.0);
+			$p = isset($per[$r['id']]) ? $per[$r['id']]
+				: array('id' => (int) $r['id'], 'kode' => $r['kode'], 'nama' => $r['nama'], 'qty' => 0, 'nilai' => 0.0);
 			$p['qty']   += (int) $r['qty'];
 			$p['nilai'] += (float) $r['nilai'];
 			$per[$r['id']] = $p;

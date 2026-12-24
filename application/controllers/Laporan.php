@@ -28,6 +28,7 @@ class Laporan extends MY_Controller {
 			'cities'     => $this->master_model->cities(),
 			'stores'     => $this->master_model->stores(),
 			'can_export' => $this->can('laporan.export'),
+			'analytics'  => $this->can('performa.view') ? $this->_analytics_query($filter) : NULL,
 		)), array('title' => 'Laporan Penjualan', 'active' => 'penjualan'));
 	}
 
@@ -46,6 +47,13 @@ class Laporan extends MY_Controller {
 		foreach ($sales['sample_rows'] as $r) $rows[] = array('Sample dibagikan', $r['kode'], $r['nama'], $r['qty'], '', '');
 		foreach ($sales['per_ba'] as $r) $rows[] = array('Per BA', '', $r['nama'].' ('.$r['kota'].')', $r['terjual'], (int) $r['penjualan'], $r['logbook'].' LogBook, '.$r['sample'].' sample');
 		return $rows;
+	}
+
+	/** @return array query Analitik produk (/analitik/produk/<id>) dengan rentang tanggal, kota & toko yang sama */
+	protected function _analytics_query(array $f)
+	{
+		return array('periode' => 'pilih', 'dari' => $f['dari'], 'sampai' => $f['sampai'])
+			+ array_filter(array('kota' => $f['kota'], 'toko' => $f['toko']));
 	}
 
 	protected function _filters()

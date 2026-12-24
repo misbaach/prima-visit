@@ -1,0 +1,105 @@
+<?php
+
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+require_once APPPATH.'libraries/Sales_period.php';
+require_once APPPATH.'libraries/Retail_area_filter.php';
+
+/**
+ * Analitik Retail (/analitik, keputusan 24 Des 2026 — docs/keputusan/2026-12-24-analitik-retail.md), izin performa.view (TL,
+ * Manager Retail, Admin) dalam wilayah akun. Tahap A: analitik produk dari LogBook — semua produk (urut nilai / unit), produk
+ * melambat, sering dibeli bersama, detail per produk (/analitik/produk/<id>: grafik, per kota / toko / BA, profil pembeli, pasangan,
+ * sample sebelum pembelian pertama), ekspor Excel (/analitik/ekspor, izin laporan.export, tercatat di Log Ekspor).
+ * Periode = Sales_period (sama dengan Analitik PDC); saringan kota / retailer / toko = Retail_area_filter.
+ *
+ * @property Retail_product_analytics_model $retail_product_analytics_model
+ * @property Master_model                   $master_model
+ */
+class Analitik extends MY_Controller {
+
+	const PERM          = 'performa.view';
+	const EXPORT_PERM   = 'laporan.export';
+	const EXPORT_HEADER = array('Kode', 'Produk', 'Unit', 'Nilai (Rp)', 'Kontribusi (%)', 'Kunjungan', 'Pembeli', 'Toko',
+		'Unit periode lalu', 'Nilai periode lalu (Rp)', 'Beli ulang (%)', 'Jeda beli ulang (hari)');
+
+	protected $stores;
+
+	public function __construct()
+	{
+		parent::__construct();
+		$this->require_perm(self::PERM);
+		$this->load->model(array('retail_product_analytics_model', 'master_model'));
+	}
+
+	public function index()
+	{
+		list($p, $f) = $this->_scope();
+		$sort = $this->_sort();
+		$m    = $this->retail_product_analytics_model;
+		$this->render('analitik/produk', array('period' => $p, 'f' => $f, 'query' => $this->_query($p, $f), 'sort' => $sort,
+			'pairs' => $m->pairs($p['dari'], $p['sampai'], $f), 'can_export' => $this->can(self::EXPORT_PERM))
+			+ $m->board($p, $f, $sort) + Retail_area_filter::options($this->_stores(), $f),
+			array('title' => 'Analitik', 'active' => 'analitik', 'breadcrumbs' => array('Analitik' => NULL)));
+	}
+
+	/** Detail satu produk Jual */
+	public function produk($id = 0)
+	{
+		list($p, $f) = $this->_scope();
+		$d = $this->retail_product_analytics_model->detail((int) $id, $p, $f);
+		if ( ! $d) show_404();
+		$this->load->helper('chart');
+		$query = $this->_query($p, $f);
+		$name  = nama_ringkas($d['item']['nama']);
+		$this->render('analitik/produk_detail', array('period' => $p, 'f' => $f, 'query' => $query, 'id' => (int) $id) + $d
+			+ Retail_area_filter::options($this->_stores(), $f), array('title' => $name, 'active' => 'analitik',
+				'breadcrumbs' => array('Analitik' => 'analitik?'.http_build_query($query), $name => NULL)));
+	}
+
+	/** Excel tabel Semua produk dengan periode, saringan & urutan yang sama */
+	public function ekspor()
+	{
+		$this->require_perm(self::EXPORT_PERM);
+		list($p, $f) = $this->_scope();
+		$board = $this->retail_product_analytics_model->board($p, $f, $this->_sort());
+		$this->xlsx('analitik_produk_'.$p['dari'].'_'.$p['sampai'], self::EXPORT_HEADER,
+			self::export_rows($board['rows'], $board['totals']['nilai']), 'Analitik produk Retail');
+	}
+
+	/** @return array baris Excel per produk (urutan EXPORT_HEADER) */
+	public static function export_rows(array $rows, $total)
+	{
+		return array_map(function ($r) use ($total) {
+			return array($r['kode'], $r['nama'], $r['qty'], (int) $r['nilai'], $total > 0 ? round($r['nilai'] * 100 / $total, 1) : 0,
+				$r['kunjungan'], $r['pembeli'], $r['toko'], $r['qty_lalu'], (int) $r['nilai_lalu'],
+				$r['ulang'] === NULL ? '' : $r['ulang'], $r['jeda'] === NULL ? '' : $r['jeda']);
+		}, $rows);
+	}
+
+	/** @return array [periode (Sales_period::resolve), saringan (Retail_area_filter::parse)] */
+	protected function _scope()
+	{
+		$get = function ($k) { return input_str($this->input->get($k)); };
+		return array(Sales_period::resolve($get('periode'), $get('dari'), $get('sampai'), date('Y-m-d')),
+			Retail_area_filter::parse($this->input->get() ?: array(), $this->_stores()));
+	}
+
+	/** @return array toko Retail di wilayah akun (aktif & nonaktif — riwayat tetap terbaca) */
+	protected function _stores()
+	{
+		if ($this->stores === NULL) $this->stores = array_values($this->master_model->stores());
+		return $this->stores;
+	}
+
+	protected function _sort()
+	{
+		$sort = input_str($this->input->get('urut'));
+		return isset(Retail_product_analytics_model::SORTS[$sort]) ? $sort : 'nilai';
+	}
+
+	/** @return array query periode + saringan (dibawa ke tautan detail, Kembali & ekspor) */
+	protected function _query(array $p, array $f)
+	{
+		return Sales_period::query($p) + Retail_area_filter::query($f);
+	}
+}
