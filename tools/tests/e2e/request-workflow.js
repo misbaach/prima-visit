@@ -134,7 +134,7 @@ const D = env.FIXTURES + '/';
   await sinta.goto(B + '/dashboard');
   ok(await sinta.locator(`[data-mr-queue] a[href$="permohonan/lihat/${newId}"]`).count() === 1, 'Dashboard MR: surat masuk antrean validasi');
   const mrMenu = await sinta.$$eval('#sidebar nav a', as => as.map(a => a.textContent.trim().replace(/jumlah[\s\S]*$/, '').trim()));
-  ok(mrMenu.join('|') === 'Dashboard|Kunjungan TL|Jadwal & Kehadiran|Data Customer|Riwayat LogBook|Follow up|Analisis Kulit|Permohonan Produk|Selisih Stok|Laporan Kiriman|Performa BA|Target & KPI|Kota|Retailer|Toko|Penugasan BA' && (await sinta.goto(B + '/stok')).status() === 403,
+  ok(mrMenu.join('|') === 'Dashboard|Kunjungan TL|Jadwal & Kehadiran|Data Customer|Riwayat LogBook|Follow up|Analisis Kulit|Permohonan Produk|Selisih Stok|Laporan Kiriman|Performa BA|Target & KPI|Analitik|Kota|Retailer|Toko|Penugasan BA' && (await sinta.goto(B + '/stok')).status() === 403,
     'Manager Retail: menu surat, pantau TL & BA (kota tanpa TL), Data Master Kota/Retailer/Toko; tanpa Stok — ' + mrMenu.join('|'));
   await sinta.goto(B + '/permohonan/lihat/' + newId);
   ok(await sinta.locator('[data-periksa]').count() === 0 && await sinta.locator('[data-lampiran-card] [data-lampiran-item]').count() === 3, 'MR: 3 lampiran tetap terlihat, tanpa centang pemeriksaan (sudah diperiksa TL)');
