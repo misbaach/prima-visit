@@ -15,20 +15,30 @@ class Markvu_photo_model extends MY_Model {
 	const MAX_TRIES = 5;
 	const CLAIM_SECONDS = 120;   // foto yang sedang diunduh proses lain dilewati selama ini
 	const CRON_BATCH = 60;
+	const PAGE_BATCH = 12;   // per permintaan halaman hasil — markvu.js meminta lagi selama masih ada yang terunduh
 
-	/** @param array $foto Markvu_report::photos (url, label) */
+	/**
+	 * Antrekan foto di belakang foto yang sudah ada; alamat yang sudah diantrekan dilewati (Lengkapi laporan, Tahap 3A).
+	 * @param array $foto Markvu_report::photos (url, label) / Markvu_full_report (+ sisi, jenis, kode, ukuran)
+	 */
 	public function queue($check_id, array $foto)
 	{
-		foreach (array_values($foto) as $i => $p){
-			$this->db->insert('markvu_photos', array('check_id' => (int) $check_id, 'urutan' => $i + 1,
-				'label' => mb_substr($p['label'], 0, 100), 'sumber' => $p['url']));
+		$have = $this->db->select('sumber, urutan')->where('check_id', (int) $check_id)->get('markvu_photos')->result_array();
+		$seen = array_flip(array_column($have, 'sumber'));
+		$next = $have ? max(array_column($have, 'urutan')) + 1 : 1;
+		foreach ($foto as $p){
+			if (isset($seen[$p['url']])) continue;
+			$seen[$p['url']] = TRUE;
+			$extra = array_intersect_key($p, array_flip(array('ukuran', 'sisi', 'jenis', 'kode')));
+			$this->db->insert('markvu_photos', array('check_id' => (int) $check_id, 'urutan' => $next++,
+				'label' => mb_substr($p['label'], 0, 100), 'sumber' => $p['url']) + $extra);
 		}
 	}
 
-	/** @return array foto satu hasil (tanpa alamat sumber): id, label, foto (NULL = belum), gagal (percobaan habis) */
+	/** @return array foto satu hasil (tanpa alamat sumber): id, label, sisi, jenis, kode, foto (NULL = belum), gagal (percobaan habis) */
 	public function for_check($check_id)
 	{
-		$rows = $this->db->select('id, label, foto, percobaan')->where('check_id', (int) $check_id)->order_by('urutan')
+		$rows = $this->db->select('id, label, sisi, jenis, kode, foto, percobaan')->where('check_id', (int) $check_id)->order_by('urutan')
 			->get('markvu_photos')->result_array();
 		return array_map(function ($r) {
 			return $r + array('gagal' => $r['foto'] === NULL && (int) $r['percobaan'] >= self::MAX_TRIES);
@@ -49,7 +59,7 @@ class Markvu_photo_model extends MY_Model {
 	{
 		$this->load->library('markvu_photo');
 		if ($check_id !== NULL) $this->db->where('check_id', (int) $check_id);
-		$rows = $this->_pending()->select('id, sumber')->order_by('id')->limit((int) $limit)->get('markvu_photos')->result_array();
+		$rows = $this->_pending()->select('id, sumber, ukuran')->order_by('id')->limit((int) $limit)->get('markvu_photos')->result_array();
 		$done = array('ok' => 0, 'gagal' => 0);
 		foreach ($rows as $r) if ($this->_claim($r['id'])) $done[$this->_fetch($r) ? 'ok' : 'gagal']++;
 		return $done;
@@ -79,7 +89,7 @@ class Markvu_photo_model extends MY_Model {
 	protected function _fetch(array $row)
 	{
 		try{
-			$path = $this->markvu_photo->fetch($row['sumber']);
+			$path = $this->markvu_photo->fetch($row['sumber'], (int) $row['ukuran']);
 		}
 		catch (Throwable $e){
 			log_message('error', '[markvu foto #'.$row['id'].'] '.$e->getMessage());   // pesan tanpa alamat foto

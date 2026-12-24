@@ -21,11 +21,14 @@ class Markvu_photo extends Skin_photo {
 	const TIMEOUT      = 15;
 	const TYPES        = array(IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP);
 
-	/** @return string path relatif (skin/<uuid>.webp); RuntimeException bila gagal (pesan tanpa alamat foto) */
-	public function fetch($url)
+	/**
+	 * @param int $max_side sisi terpanjang salinan (gambar indikator laporan lengkap lebih kecil — Tahap 3A)
+	 * @return string path relatif (skin/<uuid>.webp); RuntimeException bila gagal (pesan tanpa alamat foto)
+	 */
+	public function fetch($url, $max_side = self::MAX_SIDE)
 	{
 		if ( ! Markvu_report::photo_url($url)) throw new RuntimeException('alamat foto bukan dari server foto Mark-Vu');
-		$img = $this->_decode($this->_get($url));
+		$img = $this->_decode($this->_get($url), min(self::MAX_SIDE, max(200, (int) $max_side)));
 		$path = self::DIR.uuid().'.webp';
 		$ok = imagewebp($img, $this->dir().basename($path), self::QUALITY);
 		imagedestroy($img);
@@ -44,8 +47,8 @@ class Markvu_photo extends Skin_photo {
 		return $raw;
 	}
 
-	/** @return resource|GdImage gambar sah, diperkecil ke MAX_SIDE */
-	protected function _decode($raw)
+	/** @return resource|GdImage gambar sah, diperkecil ke $max_side */
+	protected function _decode($raw, $max_side)
 	{
 		if ($raw === '' || strlen($raw) > self::MAX_DOWNLOAD) throw new RuntimeException('berkas foto kosong atau terlalu besar');
 		$info = @getimagesizefromstring($raw);
@@ -54,7 +57,7 @@ class Markvu_photo extends Skin_photo {
 		$img = @imagecreatefromstring($raw);
 		if ( ! $img) throw new RuntimeException('foto tidak bisa dibaca');
 		imagepalettetotruecolor($img);   // WebP tidak menerima gambar berpalet (PNG 8-bit)
-		$scale = min(1, self::MAX_SIDE / max($info[0], $info[1]));
+		$scale = min(1, $max_side / max($info[0], $info[1]));
 		if ($scale >= 1) return $img;
 		$small = imagescale($img, (int) round($info[0] * $scale), (int) round($info[1] * $scale));
 		imagedestroy($img);

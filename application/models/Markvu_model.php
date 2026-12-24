@@ -2,6 +2,8 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+require_once APPPATH.'libraries/Markvu_full_report.php';
+
 /**
  * Hasil Analisis Kulit Mark-Vu Retail (migrasi 102, docs/keputusan/2026-12-24-markvu-retail.md).
  * Satu baris per QR (cfxh unik). Customer dicari/dibuat lewat nomor HP (Customer_model::save_from_analysis, identitas lama
@@ -10,6 +12,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * array('ba' => user_id) = BA: toko penugasannya + yang ia simpan sendiri.
  * Tahap 2B (migrasi 104): status 'menunggu' = tablet tidak bisa mengambil laporan → tautan saja disimpan (create_pending);
  * "Ambil ulang" melengkapi baris yang sama (complete) dengan toko & BA asalnya.
+ * Tahap 3A (migrasi 106): laporan lengkap 3 sisi wajah (Markvu_full_report) disimpan di data['lengkap'] + cfxh tiap sisi di
+ * markvu_check_sides (QR sisi lain dari sesi yang sama = "sudah disimpan"); hasil lama dilengkapi lewat attach_full.
  * Kolom tautan berisi laporan asli yang bisa dibuka siapa pun pemegangnya — jangan ditulis ke log, ekspor, atau pesan.
  *
  * @property Customer_model     $customer_model
@@ -38,11 +42,28 @@ class Markvu_model extends MY_Model {
 
 	protected function _insert(array $entry)
 	{
-		$this->_reject_duplicate($entry['link']['cfxh'], $entry['lihat_url']);
+		$this->_reject_duplicate(self::cfxh_of($entry), $entry['lihat_url']);
 		$this->db->insert('markvu_checks', $this->_link_fields($entry) + $this->_report_fields($entry));
 		$id = (int) $this->db->insert_id();
-		$this->markvu_photo_model->queue($id, $entry['report']['foto']);   // diunduh server setelah tersimpan (Tahap 2A)
+		$this->_save_full($id, $entry['report']);
 		return $id;
+	}
+
+	/** Sisi wajah (laporan lengkap) + antrean foto — diunduh server setelah tersimpan (Tahap 2A) */
+	protected function _save_full($id, array $report)
+	{
+		$full = isset($report['lengkap']) ? $report['lengkap'] : NULL;
+		foreach ($full ? $full['sisi'] : array() as $sisi => $side){
+			$this->db->insert('markvu_check_sides', array('check_id' => (int) $id, 'sisi' => $sisi, 'cfxh' => $side['cfxh']));
+		}
+		$this->markvu_photo_model->queue($id, $full ? $full['foto'] : $report['foto']);   // lengkap: foto 3 sisi menggantikan ringkasan
+	}
+
+	/** @return string[] kode QR + kode semua sisi laporan lengkap (bila ada) */
+	public static function cfxh_of(array $entry)
+	{
+		$full = isset($entry['report']['lengkap']) ? Markvu_full_report::cfxh_list($entry['report']['lengkap']) : array();
+		return array_values(array_unique(array_merge(array($entry['link']['cfxh']), $full)));
 	}
 
 	/** Kolom tautan, toko, pembuat & persetujuan — sama untuk hasil lengkap & "Menunggu data" */
@@ -61,7 +82,12 @@ class Markvu_model extends MY_Model {
 		return array('customer_id' => $entry['customer'] ? $this->_customer($entry) : NULL, 'status' => self::DONE,
 			'tanggal_pemeriksaan' => $r['tanggal'], 'nomor_cek' => $r['nomor_cek'], 'skor' => $r['skor'], 'usia_kulit' => $r['usia_kulit'],
 			'masalah_utama' => $r['masalah_utama'] !== '' ? $r['masalah_utama'] : NULL, 'nama' => nama_besar($entry['nama']),
-			'data' => json_encode($r, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+			'data' => self::_json($r), 'lengkap_pada' => isset($r['lengkap']) ? date('Y-m-d H:i:s') : NULL);
+	}
+
+	protected static function _json(array $data)
+	{
+		return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 	}
 
 	/**
@@ -70,7 +96,7 @@ class Markvu_model extends MY_Model {
 	 */
 	public function create_pending(array $entry)
 	{
-		$this->_reject_duplicate($entry['link']['cfxh'], $entry['lihat_url']);
+		$this->_reject_duplicate(array($entry['link']['cfxh']), $entry['lihat_url']);
 		$this->db->insert('markvu_checks', $this->_link_fields($entry) + array('status' => self::PENDING));
 		return (int) $this->db->insert_id();
 	}
@@ -90,9 +116,36 @@ class Markvu_model extends MY_Model {
 	{
 		$row = $this->db->query('SELECT * FROM markvu_checks WHERE id = ? FOR UPDATE', array((int) $id))->row_array();
 		if ( ! $row || $row['status'] !== self::PENDING) throw new Domain_exception('QR ini sudah pernah disimpan.', array(), array(), 409);
+		$this->_reject_duplicate(self::cfxh_of($entry), $entry['lihat_url'], $id);
 		$entry = array('store' => array('id' => $row['store_id'], 'kota_id' => $row['kota_id']), 'user_id' => $row['dibuat_oleh']) + $entry;
 		$this->db->where('id', (int) $id)->update('markvu_checks', $this->_report_fields($entry));
-		$this->markvu_photo_model->queue($id, $entry['report']['foto']);
+		$this->_save_full($id, $entry['report']);
+		return (int) $id;
+	}
+
+	/**
+	 * Lengkapi laporan hasil lama (Tahap 3A): data 3 sisi (Markvu_full_report::read) ditambahkan ke hasil yang sama; ringkasan,
+	 * customer & foto lama tetap, foto baru diantrekan (yang sudah ada dilewati). @return int id
+	 */
+	public function attach_full($id, array $full, $lihat_url)
+	{
+		$this->load->model('markvu_photo_model');
+		$failed = 'Laporan lengkap gagal disimpan. Silakan coba lagi.';
+		return $this->_transaction(function () use ($id, $full, $lihat_url) {
+			return $this->_attach_full($id, $full, $lihat_url);
+		}, $failed);
+	}
+
+	protected function _attach_full($id, array $full, $lihat_url)
+	{
+		$row = $this->db->query('SELECT * FROM markvu_checks WHERE id = ? FOR UPDATE', array((int) $id))->row_array();
+		$open = $row && $row['status'] === self::DONE && ! $row['lengkap_pada'];
+		if ( ! $open) throw new Domain_exception('Laporan lengkap hasil ini sudah tersimpan.', array(), array(), 409);
+		$this->_reject_duplicate(Markvu_full_report::cfxh_list($full), $lihat_url, $id);
+		$data = json_decode((string) $row['data'], TRUE) ?: array();
+		$this->db->where('id', (int) $id)->update('markvu_checks', array('data' => self::_json(array('lengkap' => $full) + $data),
+			'lengkap_pada' => date('Y-m-d H:i:s')));
+		$this->_save_full($id, array('lengkap' => $full));
 		return (int) $id;
 	}
 
@@ -106,16 +159,22 @@ class Markvu_model extends MY_Model {
 		return $id;
 	}
 
-	protected function _reject_duplicate($cfxh, $lihat_url)
+	/** @param string[] $cfxh kode QR (+ sisi lain) @param int $except hasil yang sedang dilengkapi */
+	protected function _reject_duplicate(array $cfxh, $lihat_url, $except = 0)
 	{
-		$found = $this->db->select('id')->get_where('markvu_checks', array('cfxh' => $cfxh))->row('id');
-		if ($found) throw new Domain_exception('QR ini sudah pernah disimpan.', array(), array('url' => $lihat_url.$found), 409);
+		$found = $this->saved($cfxh, $except);
+		if ($found) throw new Domain_exception('QR ini sudah pernah disimpan.', array(), array('url' => $lihat_url.$found['id']), 409);
 	}
 
-	/** @return array|NULL id & status baris yang sudah menyimpan QR ini (pratinjau: peringatan "sudah disimpan" / Ambil ulang) */
-	public function saved($cfxh)
+	/**
+	 * Hasil lain yang sudah menyimpan salah satu kode ini — sebagai QR-nya atau sebagai sisi laporan lengkap (pratinjau: peringatan
+	 * "sudah disimpan" / Ambil ulang). @param string[] $cfxh @return array|NULL id, status
+	 */
+	public function saved(array $cfxh, $except = 0)
 	{
-		$row = $this->db->select('id, status')->get_where('markvu_checks', array('cfxh' => (string) $cfxh))->row_array();
+		$sql = 'SELECT id, status FROM markvu_checks WHERE id <> ? AND (cfxh IN ? OR id IN (SELECT check_id FROM markvu_check_sides'
+			.' WHERE cfxh IN ?)) ORDER BY id LIMIT 1';
+		$row = $this->db->query($sql, array((int) $except, $cfxh, $cfxh))->row_array();
 		return $row ? array('id' => (int) $row['id'], 'status' => $row['status']) : NULL;
 	}
 
