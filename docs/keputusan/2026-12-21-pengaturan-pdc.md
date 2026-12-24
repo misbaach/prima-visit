@@ -1,5 +1,8 @@
 # Lembar keputusan — Pengaturan Primaderma Center
 
+> **Pembaruan 24 Des 2026:** tab diganti halaman kartu, dan *Template WA* & *Aturan* pindah ke modul Follow up
+> (`/pdc/follow-up/template`, `/pdc/follow-up/aturan`) — lihat [redesign sidebar tahap 2](2026-12-24-sidebar.md).
+
 | | |
 |---|---|
 | Tanggal | 21 Des 2026 |

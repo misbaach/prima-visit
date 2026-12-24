@@ -1,6 +1,6 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Pengaturan → Produk (Pdc_template::lama_pakai — izin pdc.settings; di dalam views/pdc/pengaturan.php): barang Jubelio —
+ * Pengaturan → Produk (Pdc_template::lama_pakai — izin pdc.settings; di dalam views/pdc/pengaturan_isi.php): barang Jubelio —
  * lama pakai (migrasi 080), tautan ke Master Produk (083) & cara pakai (090). Variabel: $f (q, status), $rows
  * (Pdc_item_model::search: + saran [hari, data] | NULL, saran_produk), $products (id => nama produk jual), $items (summary),
  * $page_no, $pages, $total, $per_page.
@@ -10,7 +10,6 @@ $day  = function ($date) { return $date ? tanggal_indo($date, 'short').' '.date(
 ?>
 
 <div class="mb-4 min-w-0">
-	<h2 class="text-lg font-semibold text-ink-900">Produk & cara pakai</h2>
 	<p class="max-w-3xl text-sm text-ink-600">Barang kasir Jubelio. <b class="font-medium text-ink-800">Cara pakai</b> singkat masuk ke pesan
 		follow up lewat <code class="font-mono text-ink-800">{cara_pakai}</code>. <b class="font-medium text-ink-800">Lama pakai</b>: follow up
 		restock direncanakan <?= Pdc_followup_auto_model::DUE_DAYS ?> hari sebelum perkiraan habis. <b class="font-medium text-ink-800">Produk

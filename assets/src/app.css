@@ -366,3 +366,70 @@
 		padding-bottom: env(safe-area-inset-bottom, 0px);
 	}
 }
+
+/*
+ * Sidebar ciut (desktop ≥ 1280px, html.sb-ciut — layouts/_sidebar.php, assets/js/sidebar.js): rel ikon 72px. Label tetap dibaca
+ * pembaca layar (gaya sr-only) dan tampil sebagai tooltip; judul bagian diganti garis; lencana jadi titik; isi <details> tidak
+ * dibuka di tempat (flyout); pemilih unit pindah ke topbar. Di luar @layer agar tidak dipangkas Tailwind (selektor atribut).
+ */
+@media (min-width: 1280px) {
+	.sb-ciut #sidebar {
+		width: 4.5rem;
+	}
+	.sb-ciut [data-shell] {
+		padding-left: 4.5rem;
+	}
+	.sb-ciut #sidebar [data-sb-text] {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border-width: 0;
+	}
+	.sb-ciut #sidebar [data-sb-brand] {
+		justify-content: center;
+		padding-left: 0;
+		padding-right: 0;
+	}
+	.sb-ciut #sidebar [data-sb-units],
+	.sb-ciut #sidebar [data-sb-heading],
+	.sb-ciut #sidebar [data-sb-sub],
+	.sb-ciut #sidebar summary > svg:last-child {
+		display: none;
+	}
+	.sb-ciut #sidebar [data-sb-sep] {
+		display: block;
+	}
+	.sb-ciut #sidebar [data-sb-list] {
+		padding-top: 0;
+	}
+	.sb-ciut #sidebar [data-sb-link] {
+		justify-content: center;
+		gap: 0;
+		padding-left: 0;
+		padding-right: 0;
+	}
+	.sb-ciut #sidebar [data-sb-badge] {
+		position: absolute;
+		top: 0.45rem;
+		right: 0.7rem;
+		width: 0.5rem;
+		height: 0.5rem;
+		min-width: 0;
+		padding: 0;
+		font-size: 0;
+		line-height: 0;
+		border-radius: 9999px;
+		box-shadow: 0 0 0 2px #fff;
+	}
+	.sb-ciut #sidebar [data-sb-on] > summary {
+		background-color: theme('colors.brand-pink.100');
+	}
+	.sb-ciut header [data-unit-switch] {
+		display: flex;
+	}
+}

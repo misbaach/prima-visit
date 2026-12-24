@@ -75,7 +75,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- Pengaturan → Aturan
   const apdc = await login('admin.pdc@primaderma.id');
-  await apdc.goto(B + '/pdc/pengaturan/aturan');
+  await apdc.goto(B + '/pdc/follow-up/aturan');
   ok(/Ajakan cek kulit ulang/.test(await text(apdc, '[data-skin-rule]')) && /Saran/.test(await text(apdc, '[data-skin-rule]'))
     && /60 hari/.test(await text(apdc, '[data-skin-days]')) && /Otomatis/.test(await text(apdc, '[data-rules]')),
     'Pengaturan → Aturan: kartu Ajakan cek kulit ulang (Saran, 60 hari); aturan belanja bertanda Otomatis');
@@ -90,7 +90,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ba.goto(B + '/pdc/tugas');
   ok(sql("SELECT nilai FROM app_settings WHERE kunci = 'pdc_cek_kulit_hari'") === '59' && (await rows()).join() === `${D}@${env.today(-59)}`,
     'Ubah ke 59 hari → D (59 hari lalu) muncul; C tetap tidak');
-  await apdc.goto(B + '/pdc/pengaturan/aturan');
+  await apdc.goto(B + '/pdc/follow-up/aturan');
   await apdc.click('[data-skin-edit]');
   await apdc.waitForSelector('#skin-modal:not(.hidden)');
   await apdc.fill('[data-skin-form] [name="hari"]', '');
@@ -104,7 +104,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await env.api(apdc, 'pdc/template/cek_kulit', { hari: 60 });
   check(E, 60);
   const phone = await login('admin.pdc@primaderma.id', { width: 390, height: 844 });
-  for (const url of ['/pdc/pengaturan/aturan', '/pdc/tugas']) {
+  for (const url of ['/pdc/follow-up/aturan', '/pdc/tugas']) {
     await phone.goto(B + url);
     await phone.evaluate(AXE);
     const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(x => x.id + ' ' + x.nodes[0].target.join(' ')));

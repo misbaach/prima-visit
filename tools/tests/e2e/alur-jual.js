@@ -34,8 +34,8 @@ const PIN = '4826';
     ok(page403 && !(await api(p, 'pengaturan/simpan', { email_distributor_bawaan: 'x@y.id' })).ok, `${who}: halaman & simpan Pengaturan ditolak`);
   }
   await rina.goto(B + '/dashboard');
-  ok(await rina.locator('#sidebar a[href$="/pengaturan"]').count() === 1, 'Admin: menu "Pengaturan" di Akun & Akses');
-  ok((await rina.goto(B + '/pengaturan')).status() === 200 && await rina.inputValue('[name=email_distributor_bawaan]') === 'order@sakajaya.example.com'
+  ok(await rina.locator('#sidebar a[href$="/pengaturan"]').count() === 1, 'Admin: menu "Pengaturan" di kaki sidebar');
+  ok((await rina.goto(B + '/pengaturan/email')).status() === 200 && await rina.inputValue('[name=email_distributor_bawaan]') === 'order@sakajaya.example.com'
     && await rina.inputValue('[name=email_gudang]') === 'gudang@primaderma.example.com', 'Pengaturan: dua kolom email terisi nilai tersimpan');
 
   // ---------------------------------------------------------------- Pengaturan: validasi & simpan
@@ -46,7 +46,7 @@ const PIN = '4826';
   await rina.waitForLoadState('networkidle');
   ok(setting('email_gudang') === 'gudang@primaderma.example.com, pabrik@primaderma.example.com'
     && sql("SELECT diperbarui_oleh FROM app_settings WHERE kunci = 'email_gudang'") === '1', 'Simpan lewat form: huruf kecil, dipisah koma, tanpa duplikat; pengubah tercatat');
-  await rina.goto(B + '/pengaturan');
+  await rina.goto(B + '/pengaturan/email');
   ok(/Diubah Rina Kartika/.test(await rina.textContent('main')), 'Pengaturan menampilkan siapa & kapan terakhir mengubah');
   await rina.evaluate(AXE);
   const v = await rina.evaluate(async () => (await axe.run('main', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(x => x.id + ' ' + x.nodes[0].target.join(' ')));
@@ -79,7 +79,7 @@ const PIN = '4826';
   // ---------------------------------------------------------------- email distributor bawaan kosong → tercatat gagal, Admin kirim ulang
   sql('UPDATE cities SET email_distributor = NULL WHERE id = 1');
   sql("UPDATE app_settings SET nilai = '' WHERE kunci = 'email_distributor_bawaan'");
-  await rina.goto(B + '/pengaturan');
+  await rina.goto(B + '/pengaturan/email');
   ok(await rina.locator('[data-empty-warning]').count() === 1, 'Pengaturan: peringatan bila email distributor bawaan kosong');
   r = await api(ayu, 'permohonan/simpan', { store_id: env.lastStore(10), keperluan: 'Restock produk jual (tanpa penerima)', 'items[0][produk_id]': 1, 'items[0][jumlah]': 6, lampiran_surat: '@foto' });
   const none = sql('SELECT MAX(id) FROM stock_requests');

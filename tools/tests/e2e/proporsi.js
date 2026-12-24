@@ -69,7 +69,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // Teks bantuan panjang dibatasi lebarnya (± 65–75 karakter per baris)
   for (const [url, sel, max] of [['/performa', 'main h1 + p', 672], ['/customer', 'main p.border-t > span', 576],
-    ['/performa', 'main p.border-t > span', 576], ['/pengaturan', 'main p.border-t > span', 576]]) {
+    ['/performa', 'main p.border-t > span', 576], ['/pengaturan/pabrik', 'main p.border-t > span', 576]]) {
     await desk.goto(B + url);
     const w = await desk.evaluate(s => { const el = document.querySelector(s); return el ? Math.round(el.getBoundingClientRect().width) : -1; }, sel);
     ok(w > 0 && w <= max, `Desktop ${url}: teks bantuan selebar ${w} px (≤ ${max})`);

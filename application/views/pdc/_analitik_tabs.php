@@ -1,11 +1,12 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Tab halaman Analitik PDC: Barang (/pdc/analitik) | Transaksi (/pdc/analitik/transaksi) | Pelanggan (/pdc/analitik/pelanggan,
- * retensi) | Kulit (/pdc/analitik/kulit, progres sebelum–sesudah) | Kampanye (/pdc/analitik/kampanye, migrasi 100). Periode ikut
- * pindah tab (tab Kulit tanpa periode). Variabel: $tab ('barang' | 'transaksi' | 'pelanggan' | 'kulit' | 'kampanye'), $query
+ * Tab halaman Analitik PDC: Produk (/pdc/analitik, analitik barang) | Transaksi (/pdc/analitik/transaksi) | Pelanggan
+ * (/pdc/analitik/pelanggan, retensi) | Profil kulit (/pdc/analitik/kulit, progres sebelum–sesudah) | Kampanye (/pdc/analitik/kampanye,
+ * migrasi 100) — label sama dengan submenu Analitik di sidebar (config/menu.php). Periode ikut pindah tab (Profil kulit tanpa periode).
+ * Variabel: $tab ('barang' | 'transaksi' | 'pelanggan' | 'kulit' | 'kampanye'), $query
  */
-$tabs = array('barang' => array('Barang', 'cube', 'pdc/analitik'), 'transaksi' => array('Transaksi', 'bag', 'pdc/analitik/transaksi'),
-	'pelanggan' => array('Pelanggan', 'users', 'pdc/analitik/pelanggan'), 'kulit' => array('Kulit', 'sparkles', 'pdc/analitik/kulit'),
+$tabs = array('barang' => array('Produk', 'cube', 'pdc/analitik'), 'transaksi' => array('Transaksi', 'bag', 'pdc/analitik/transaksi'),
+	'pelanggan' => array('Pelanggan', 'users', 'pdc/analitik/pelanggan'), 'kulit' => array('Profil kulit', 'sparkles', 'pdc/analitik/kulit'),
 	'kampanye' => array('Kampanye', 'send', 'pdc/analitik/kampanye'));
 ?>
 <nav class="<?= UI_TABS ?> mb-5 w-fit max-w-full" aria-label="Jenis analitik" data-pdc-an-tabs="<?= $tab ?>">

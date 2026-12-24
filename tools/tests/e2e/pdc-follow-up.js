@@ -199,8 +199,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- template (Admin PDC)
   const apdc = await login('admin.pdc@primaderma.id');
-  await apdc.goto(B + '/pdc/pengaturan');
-  ok(await apdc.locator('[data-template]').count() === 8, 'Admin PDC: Pengaturan → Template WA, 8 template');
+  await apdc.goto(B + '/pdc/follow-up');
+  await Promise.all([apdc.waitForURL(/\/pdc\/follow-up\/template$/), apdc.click('[data-fu-templates]')]);
+  ok(await apdc.locator('[data-template]').count() === 8, 'Admin PDC: Follow up → Template WA, 8 template');
   await apdc.click('[data-template-add]');
   await apdc.fill('[data-template-form] [name="nama"]', 'Promo akhir tahun');
   await apdc.fill('[data-template-form] [name="isi"]', 'Halo Kak {nama}, ada promo akhir tahun di Primaderma Center.');

@@ -1,6 +1,6 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Pengaturan → Aturan (Pdc_template::daftar_aturan — izin pdc.settings; di dalam views/pdc/pengaturan.php). Variabel: $rules
+ * Follow up → Aturan (Pdc_template::daftar_aturan — izin pdc.settings; di dalam views/pdc/pengaturan_isi.php). Variabel: $rules
  * (aturan "N hari setelah belanja", migrasi 076 — Pdc_task_model::rules), $templates (template aktif), $items (Pdc_item_model::summary:
  * diatur, cara, barang), $skin_days (ajakan cek kulit, 0 = mati — migrasi 091), $skin_rules (saran produk dari hasil cek kulit —
  * Pdc_skin_suggestion_model::grouped, migrasi 092) & $products (produk jual Master). Aturan tidak dihapus, hanya dinonaktifkan.

@@ -66,7 +66,7 @@ process.on('exit', removeLocal);   // jangan tinggalkan pengaturan SMTP uji
   let smtp = null;
   try {
     // ---------------------------------------------------------------- tanpa SMTP: email disimpan di outbox
-    await rina.goto(B + '/pengaturan');
+    await rina.goto(B + '/pengaturan/email');
     ok(await rina.locator('[data-smtp-status="belum"]').count() === 1 && /belum benar-benar terkirim/.test(await rina.textContent('[data-smtp]')), 'Pengaturan: SMTP "Belum diatur" + peringatan email belum terkirim');
     let x = await api(rina, 'pengaturan/tes_email', { email_uji: 'cek@contoh.com' });
     ok(x.ok && /disimpan di outbox/.test(x.message), 'Email uji tanpa SMTP: disimpan di outbox (pesan jelas)');
@@ -78,7 +78,7 @@ process.on('exit', removeLocal);   // jangan tinggalkan pengaturan SMTP uji
     // ---------------------------------------------------------------- dengan email.local.php → SMTP
     smtp = await fakeSmtp();
     writeLocal();
-    await rina.goto(B + '/pengaturan');
+    await rina.goto(B + '/pengaturan/email');
     const info = (await rina.textContent('[data-smtp]')).replace(/\s+/g, ' ');
     ok(await rina.locator('[data-smtp-status="aktif"]').count() === 1 && info.includes('127.0.0.1:2525') && info.includes('produk@ufienterprise.com') && !/kata sandi\b(?! kosong)/.test(info),
       'Pengaturan: SMTP "Aktif" dari email.local.php (server, pengirim; tanpa menampilkan kata sandi)');

@@ -28,15 +28,15 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const ba = await login('ayu.ba@primaderma.id');
   ok(await ba.locator('[data-breadcrumb]').count() === 0, 'Dashboard: tanpa jejak navigasi (halaman awal)');
   await ba.goto(B + '/logbook/tambah');
-  ok((await crumbs(ba)).join(' › ') === 'Beranda↗ › Input LogBook' && await back(ba) === null, 'Halaman menu (Input LogBook): Beranda › judul, tanpa tombol Kembali');
+  ok((await crumbs(ba)).join(' › ') === 'Beranda↗ › Pelanggan › Input LogBook' && await back(ba) === null, 'Halaman menu (Input LogBook): Beranda › bagian › judul, tanpa tombol Kembali');
   await ba.goto(B + '/customer');
-  ok((await crumbs(ba)).join(' › ') === 'Beranda↗ › Data Bersama › Data Customer', 'Desktop: nama grup menu ikut tampil (tanpa tautan)');
+  ok((await crumbs(ba)).join(' › ') === 'Beranda↗ › Pelanggan › Data Customer', 'Desktop: nama bagian menu ikut tampil (tanpa tautan)');
   ok(await ba.locator('[data-breadcrumb] [aria-current="page"]').count() === 1 && (await ba.textContent('[data-breadcrumb] [aria-current="page"]')).trim() === 'Data Customer',
     'Hanya halaman ini yang bertanda aria-current (bukan nama grup)');
   const req = sql('SELECT id FROM stock_requests WHERE ba_id = 10 ORDER BY id LIMIT 1');
   const nomor = sql(`SELECT nomor FROM stock_requests WHERE id = ${req}`);
   await ba.goto(B + '/permohonan/lihat/' + req);
-  ok((await crumbs(ba)).join(' › ') === `Beranda↗ › Permohonan Produk↗ › ${nomor}` && await back(ba) === 'permohonan', 'Detail surat: Beranda › Permohonan Produk › nomor + Kembali ke daftar');
+  ok((await crumbs(ba)).join(' › ') === `Beranda↗ › Produk & Stok › Permohonan Produk↗ › ${nomor}` && await back(ba) === 'permohonan', 'Detail surat: Beranda › Produk & Stok › Permohonan Produk › nomor + Kembali ke daftar');
   const heads = await ba.$eval('[data-back]', b => [...b.parentElement.children].map(e => e.textContent.trim().replace(/\s+/g, ' ')));
   ok(heads[0] === 'Kembali', 'Tombol Kembali selalu paling kiri di baris aksi — ' + heads.join(' · '));
   await ba.goto(B + '/permohonan/buat');
@@ -56,7 +56,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const code = sql(`SELECT kode FROM customers WHERE id = ${cust}`);
   await ba.goto(B + '/customer?q=' + encodeURIComponent(code));
   await Promise.all([ba.waitForNavigation(), ba.click(`a[href$="customer/lihat/${cust}"]`)]);
-  ok(await back(ba) === 'customer' && (await crumbs(ba)).join(' › ') === `Beranda↗ › Data Bersama › Data Customer↗ › ${code}`, 'Detail customer: jejak + Kembali');
+  ok(await back(ba) === 'customer' && (await crumbs(ba)).join(' › ') === `Beranda↗ › Pelanggan › Data Customer↗ › ${code}`, 'Detail customer: jejak + Kembali');
   await Promise.all([ba.waitForNavigation(), ba.click('[data-back]')]);
   ok(path(ba) === 'customer?q=' + encodeURIComponent(code), 'Kembali dari detail → daftar dengan filter pencarian yang tadi — ' + path(ba));
   const fresh = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
@@ -82,14 +82,14 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- Admin
   const admin = await login('rina.admin@primaderma.id');
-  for (const [url, trail] of [['kunjungan-tl/pantau', 'Beranda↗ › Riwayat & Laporan › Kunjungan Team Leader'], ['master/toko', 'Beranda↗ › Data Master › Toko'], ['pengguna', 'Beranda↗ › Akun & Akses › Pengguna & Role']]) {
+  for (const [url, trail] of [['kunjungan-tl/pantau', 'Beranda↗ › Tim Lapangan › Kunjungan Team Leader'], ['master/toko', 'Beranda↗ › Data Master › Toko'], ['pengguna', 'Beranda↗ › Akun & Akses › Pengguna & Role']]) {
     await admin.goto(B + '/' + url);
     ok((await crumbs(admin)).join(' › ') === trail && await back(admin) === null, `${url}: ${trail}, tanpa Kembali (judul halaman boleh beda dari label menu)`);
   }
   const aw = admin;   // Admin Wilayah ditiadakan (migrasi 045): Admin yang mengelola stok
   const store = sql("SELECT s.id FROM stores s JOIN cities c ON c.id = s.kota_id WHERE s.status_aktif = 1 AND c.nama_kota = 'Surabaya' ORDER BY s.id LIMIT 1");
   await aw.goto(B + '/stok/penyesuaian?toko=' + store);
-  ok(await back(aw) === `stok?toko=${store}&jenis=Jual` && (await crumbs(aw)).join(' › ') === 'Beranda↗ › Stok Toko↗ › Penyesuaian Stok', 'Penyesuaian stok: Kembali ke Stok Toko (toko & filter Produk Jual)');
+  ok(await back(aw) === `stok?toko=${store}&jenis=Jual` && (await crumbs(aw)).join(' › ') === 'Beranda↗ › Produk & Stok › Stok Toko↗ › Penyesuaian Stok', 'Penyesuaian stok: Kembali ke Stok Toko (toko & filter Produk Jual)');
   await aw.fill('[data-batch-form] input[type=number] >> nth=0', '3');
   await aw.click('[data-back]');
   await aw.waitForSelector('#confirm-modal:not(.hidden)');

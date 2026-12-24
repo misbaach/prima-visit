@@ -1,12 +1,11 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Pengaturan → Sinkronisasi (Pdc_template::sinkronisasi — izin pdc.settings; di dalam views/pdc/pengaturan.php): kartu sinkron
+ * Pengaturan → Sinkronisasi Jubelio (Pdc_template::sinkronisasi — izin pdc.settings; di dalam views/pdc/pengaturan_isi.php): kartu sinkron
  * Jubelio (views/pdc/_jubelio_sync.php — $jubelio, $can_sync) + ringkasan tautan penjual Jubelio ↔ akun ($sellers: semua, tertaut).
  */
 ?>
 
 <div class="mb-4 min-w-0">
-	<h2 class="text-lg font-semibold text-ink-900">Sinkronisasi</h2>
 	<p class="max-w-3xl text-sm text-ink-600">Transaksi kasir Primaderma Center ditarik dari Jubelio setiap jam; setiap sinkron juga membuat
 		follow up otomatis dari belanja baru.</p>
 </div>

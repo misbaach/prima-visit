@@ -52,7 +52,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const rina = await login('rina.admin@primaderma.id');
   let x = await env.api(rina, 'pengaturan/sinkron_pabrik', {});
   ok(x.ok && /Karyawan: akun baru 0, diubah 1/.test(x.message), 'Sinkron sekarang: Nadia aktif lagi mengikuti pabrik — ' + x.message);
-  await rina.goto(B + '/pengaturan');
+  await rina.goto(B + '/pengaturan/pabrik');
   ok(await rina.getAttribute('[data-factory-run="karyawan"] [data-factory-status]', 'data-factory-status') === 'berhasil', 'Pengaturan: sinkron Karyawan "Berhasil"');
   const nadiaId = sql("SELECT id FROM users WHERE email = 'nadia.uji@unitedfarmatic.com'");
   x = await env.api(rina, 'pengguna/reset_password/' + nadiaId, {});

@@ -14,9 +14,9 @@ bila dibuka lewat alamat langsung.
 
 1. **Dua unit kerja dalam satu aplikasi.** *Retail/lapangan* (BA, Team Leader, Manager Retail) dan *Primaderma Center* (BA PDC,
    Supervisor PDC, Admin PDC). Masing-masing hanya melihat toko, stok, LogBook, laporan, dashboard dan target miliknya sendiri.
-   **Admin** melihat keduanya lewat **pemilih unit** *Retail | Primaderma Center* di bagian atas layar: menu & beranda mengikuti
+   **Admin** melihat keduanya lewat **pemilih unit** *Retail | Primaderma Center* (sidebar di desktop, bagian atas layar di HP & tablet): menu & beranda mengikuti
    unit yang dipilih, setelah login Admin masuk ke unit terakhir ([keputusan 14 Des 2026](keputusan/2026-12-14-pemilih-unit.md)).
-   Peran satu unit tidak melihat pemilih. Data Customer, Pengguna & Role, Permission, Log Ekspor & Pengaturan ada di kedua unit.
+   Peran satu unit tidak melihat pemilih. Data Customer, Pengguna & Role, Permission, Log Ekspor ada di kedua unit; Pengaturan per unit (Retail `/pengaturan` berisi kartu *Umum*; PDC `/pdc/pengaturan` hanya kartu Primaderma Center).
 2. **Satu buku customer bersama.** Satu nomor HP = satu customer. **Data Customer** dilihat semua peran, dari kedua unit, termasuk
    riwayat kunjungan retail dan belanja PDC. Hanya **Admin** yang boleh mengubah data customer (pengecualian: peran PDC boleh
    mengisi tanggal lahir & gender yang **masih kosong** — §3). **Menambah** customer baru tanpa LogBook / kasir: Admin & peran
@@ -66,7 +66,7 @@ bila dibuka lewat alamat langsung.
 | Fitur / data | BA PDC | Supervisor PDC | Admin PDC | Admin |
 |---|---|---|---|---|
 | Beranda Primaderma Center (ringkasan modul menurut izin masing-masing; grafik omzet per bulan izin `pdc.sales`, 22 Des 2026) | Lihat | Lihat | Lihat | Lihat (unit Primaderma Center) |
-| Pengaturan → **Toko & Tim** (`/pdc/pengaturan/toko`: informasi toko PDC + daftar akun PDC; izin `pdc.settings`, form toko izin `pdc.toko`) | — | — | Lihat | Ubah |
+| Pengaturan → kartu **Toko & Tim** (`/pdc/pengaturan/toko`: informasi toko PDC + daftar akun PDC; izin `pdc.settings`, form toko izin `pdc.toko`) | — | — | Lihat | Ubah |
 | Sinkron Jubelio sekarang | — | — | Ubah | Ubah |
 | **Penjualan** (`/pdc/penjualan`: omzet, transaksi, customer, barang terlaris, daftar transaksi POS) | — | Lihat | Lihat | Lihat |
 | **Analitik** (`/pdc/analitik`: barang terlaris per qty & nominal, beli ulang, barang melambat, sering dibeli bersama, detail per barang; tab *Transaksi* `/pdc/analitik/transaksi`: filter nominal, barang, penjual, pelanggan, hari & jam, peta panas, daftar transaksi & pelanggan; izin `pdc.sales`, 23 Des 2026) | — | Lihat | Lihat | Lihat |
@@ -87,7 +87,7 @@ bila dibuka lewat alamat langsung.
 | Lengkapi data pelanggan: tanggal lahir & gender yang **masih kosong** (siapa & kapan dicatat; yang terisi → Admin di Data Customer) | Isi | Isi | Isi | Isi |
 | **Tugas Hari Ini** (`/pdc/tugas`: follow up jatuh tempo, ulang tahun, pelanggan baru, lengkapi data, hampir habis per barang, perlu perhatian; *Tester perlu tindakan* — termasuk belum dicek > 7 hari) — satu daftar tim | Lihat · lewati | Lihat · lewati | Lihat · lewati | Lihat · lewati |
 | **Follow up WhatsApp** (`/pdc/follow-up`: buat, buka WhatsApp, ubah status / batal — siapa & kapan dicatat) | Ubah (semua follow up tim) | Ubah (semua follow up tim) | Ubah (semua follow up tim) | Ubah (semua follow up tim) |
-| **Template WA** (`/pdc/template`: template & aturan otomatis "N hari setelah belanja" — tambah, ubah, nonaktifkan; izin `pdc.settings`) | — (hanya memakai) | — (hanya memakai) | Ubah | Ubah |
+| **Template WA** & **Aturan** (modul Follow up: `/pdc/follow-up/template` & `/pdc/follow-up/aturan`: template & aturan otomatis "N hari setelah belanja" — tambah, ubah, nonaktifkan; izin `pdc.settings`) | — (hanya memakai) | — (hanya memakai) | Ubah | Ubah |
 | **Barang Jubelio** (`/pdc/template/lama-pakai`: lama pakai per barang + saran, dasar tugas *Hampir habis*; tautan ke Master Produk, dasar *Produk yang sering dibeli* gabungan di Data Customer, migrasi 083 — siapa & kapan dicatat; izin `pdc.settings`) | — | — | Ubah | Ubah |
 | **Pembeli tanpa nomor** (`/pdc/tanpa-nomor`: kaitkan ke pelanggan, buat pelanggan baru, tandai pembeli umum — siapa & kapan dicatat) | Ubah | Ubah | Ubah | Ubah |
 | Batalkan kaitan pembeli tanpa nomor | — | — | Ya | Ya |
