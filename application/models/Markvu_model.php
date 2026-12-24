@@ -1,0 +1,133 @@
+<?php
+
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+/**
+ * Hasil Analisis Kulit Mark-Vu Retail (migrasi 102, docs/keputusan/2026-12-24-markvu-retail.md).
+ * Satu baris per QR (cfxh unik). Customer dicari/dibuat lewat nomor HP (Customer_model::save_from_analysis, identitas lama
+ * tidak ditimpa); tanpa nomor HP → customer_id NULL ("Belum terhubung").
+ * Cakupan ($scope dari controller): NULL = sesuai wilayah akun (MY_Model::$wilayah — TL kotanya, MR/Admin semua);
+ * array('ba' => user_id) = BA: toko penugasannya + yang ia simpan sendiri.
+ * Kolom tautan berisi laporan asli yang bisa dibuka siapa pun pemegangnya — jangan ditulis ke log, ekspor, atau pesan.
+ *
+ * @property Customer_model $customer_model
+ */
+class Markvu_model extends MY_Model {
+
+	const PER_PAGE = 20;
+	const VIA      = 'Analisis Kulit';
+	const STATUSES = array('terhubung' => 'Terhubung', 'belum' => 'Belum terhubung');
+
+	/**
+	 * @param array $entry link (Markvu_report::parse_link), report (Markvu_report::normalize), store (id, kota_id), user_id,
+	 *                     nama, customer (NULL = belum terhubung; selain itu no_hp, nama_customer, gender, tanggal_lahir), lihat_url
+	 * @return int id
+	 */
+	public function create(array $entry)
+	{
+		$this->load->model('customer_model');
+		$failed = 'Hasil analisis gagal disimpan. Silakan coba lagi.';
+		return $this->_transaction(function () use ($entry) { return $this->_insert($entry); }, $failed);
+	}
+
+	protected function _insert(array $entry)
+	{
+		$this->_reject_duplicate($entry['link']['cfxh'], $entry['lihat_url']);
+		$customer_id = $entry['customer'] ? $this->_customer($entry) : NULL;
+		$r = $entry['report'];
+		$link = $entry['link'];
+		$this->db->insert('markvu_checks', array('cfxh' => $link['cfxh'], 'jgbm' => $link['jgbm'], 'tautan' => $link['tautan'],
+			'customer_id' => $customer_id, 'store_id' => (int) $entry['store']['id'], 'kota_id' => (int) $entry['store']['kota_id'],
+			'tanggal_pemeriksaan' => $r['tanggal'], 'nomor_cek' => $r['nomor_cek'], 'skor' => $r['skor'], 'usia_kulit' => $r['usia_kulit'],
+			'masalah_utama' => $r['masalah_utama'] !== '' ? $r['masalah_utama'] : NULL, 'nama' => nama_besar($entry['nama']),
+			'data' => json_encode($r, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'dibuat_oleh' => (int) $entry['user_id'],
+			'persetujuan_pada' => date('Y-m-d H:i:s'), 'dibuat_pada' => date('Y-m-d H:i:s')));
+		return (int) $this->db->insert_id();
+	}
+
+	/** Customer lama (identitas tidak ditimpa) atau baru (bergabung lewat Analisis Kulit di toko ini) */
+	protected function _customer(array $entry)
+	{
+		$id = $this->customer_model->save_from_analysis($entry['customer'] + array('tipe_kulit' => NULL, 'isi_kosong' => TRUE));
+		$store = $entry['store'];
+		$this->customer_model->record_activity($id, array('via' => self::VIA, 'tanggal' => $entry['report']['tanggal'],
+			'store_id' => (int) $store['id'], 'kota_id' => (int) $store['kota_id'], 'ba_id' => (int) $entry['user_id'], 'nilai' => 0));
+		return $id;
+	}
+
+	protected function _reject_duplicate($cfxh, $lihat_url)
+	{
+		$found = $this->db->select('id')->get_where('markvu_checks', array('cfxh' => $cfxh))->row('id');
+		if ($found) throw new Domain_exception('QR ini sudah pernah disimpan.', array(), array('url' => $lihat_url.$found), 409);
+	}
+
+	/** @return int|NULL id hasil yang sudah menyimpan QR ini (untuk peringatan di pratinjau) */
+	public function id_of($cfxh)
+	{
+		$id = $this->db->select('id')->get_where('markvu_checks', array('cfxh' => (string) $cfxh))->row('id');
+		return $id ? (int) $id : NULL;
+	}
+
+	/* ---------- daftar ---------- */
+
+	/** @param array $f q (nama / kode / nomor HP), status ('' | terhubung | belum) */
+	public function search(array $f, $scope, $offset = 0)
+	{
+		$this->_list_query($f, $scope)->select('m.id, m.customer_id, m.tanggal_pemeriksaan, m.skor, m.usia_kulit, m.masalah_utama, m.nama, '
+			.'c.nama_customer, c.kode, s.nama_toko, ci.nama_kota, u.nama_lengkap AS pembuat');
+		return $this->db->order_by('m.tanggal_pemeriksaan DESC, m.id DESC')->limit(self::PER_PAGE, (int) $offset)->get()->result_array();
+	}
+
+	public function count(array $f, $scope)
+	{
+		return (int) $this->_list_query($f, $scope)->count_all_results();
+	}
+
+	protected function _list_query(array $f, $scope)
+	{
+		$this->_base()->where_kota('m.kota_id');
+		$this->_where_ba($scope);
+		if ($f['status'] !== '') $this->db->where('m.customer_id '.($f['status'] === 'belum' ? 'IS NULL' : 'IS NOT NULL'), NULL, FALSE);
+		if ($f['q'] === '') return $this->db;
+		$hp = normalize_hp($f['q']);
+		return $this->db->group_start()->like('m.nama', $f['q'])->or_like('c.nama_customer', $f['q'])->or_like('c.kode', $f['q'])
+			->or_like('c.no_hp', strlen($hp) >= 4 ? $hp : $f['q'])->group_end();
+	}
+
+	protected function _base()
+	{
+		$this->db->from('markvu_checks m')->join('customers c', 'c.id = m.customer_id', 'left')->join('stores s', 's.id = m.store_id')
+			->join('cities ci', 'ci.id = m.kota_id')->join('users u', 'u.id = m.dibuat_oleh');
+		return $this;
+	}
+
+	/** BA: toko penugasannya (store_ba) + hasil yang ia simpan sendiri */
+	protected function _where_ba($scope)
+	{
+		if ( ! isset($scope['ba'])) return;
+		$ba = (int) $scope['ba'];
+		$this->db->where("(m.store_id IN (SELECT store_id FROM store_ba WHERE user_id = $ba) OR m.dibuat_oleh = $ba)", NULL, FALSE);
+	}
+
+	/* ---------- satu hasil ---------- */
+
+	/** @return array|NULL hasil + customer + toko + pembuat; data = ringkasan laporan (array) */
+	public function find($id, $scope)
+	{
+		$this->_base()->where_kota('m.kota_id');
+		$this->_where_ba($scope);
+		$row = $this->db->select('m.*, c.nama_customer, c.kode, c.no_hp, c.gender, c.tanggal_lahir, s.nama_toko, ci.nama_kota, '
+				.'u.nama_lengkap AS pembuat')
+			->where('m.id', (int) $id)->get()->row_array();
+		if ( ! $row) return NULL;
+		$row['data'] = json_decode($row['data'], TRUE) ?: array();
+		return $row;
+	}
+
+	/** Hapus satu hasil (Admin); customer tetap. @return bool */
+	public function delete($id)
+	{
+		$this->db->where('id', (int) $id)->delete('markvu_checks');
+		return $this->db->affected_rows() > 0;
+	}
+}

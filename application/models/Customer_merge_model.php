@@ -14,12 +14,13 @@ class Customer_merge_model extends MY_Model {
 
 	/** tabel => kolom kunci baris yang pindah ke customer utama */
 	const MOVE = array('jubelio_orders' => 'salesorder_id', 'jubelio_contacts' => 'contact_id', 'logbooks' => 'id', 'skin_analyses' => 'id',
-		'pdc_customer_notes' => 'id', 'pdc_followups' => 'id', 'pdc_customer_fills' => 'id', 'customer_phones' => 'no_hp');
+		'markvu_checks' => 'id', 'pdc_customer_notes' => 'id', 'pdc_followups' => 'id', 'pdc_customer_fills' => 'id',
+		'customer_phones' => 'no_hp');
 	/** kolom identitas utama yang diisi dari ganda bila masih kosong */
 	const FILL = array('gender', 'tanggal_lahir', 'tipe_kulit', 'kebutuhan_kulit', 'kebutuhan_lain', 'skincare_sebelumnya',
 		'kecamatan_kode', 'alamat', 'kota_id');
 	const TOTALS = array('kunjungan', 'total_belanja', 'terakhir_datang', 'terakhir_store_id', 'terakhir_kota_id', 'bergabung_pada');
-	const RETAIL = array('logbooks', 'skin_analyses');
+	const RETAIL = array('logbooks', 'skin_analyses', 'markvu_checks');
 	const GONE   = 'Pelanggan tidak ditemukan — mungkin sudah digabung. Muat ulang halaman.';
 	const PER_PAGE = 20;
 	const MAX_GROUPS = 60;
