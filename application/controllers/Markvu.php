@@ -2,7 +2,7 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
-require_once APPPATH.'libraries/Markvu_report.php';
+require_once APPPATH.'libraries/Markvu_full_report.php';
 require_once APPPATH.'hooks/Security_headers.php';
 
 /**
@@ -16,6 +16,8 @@ require_once APPPATH.'hooks/Security_headers.php';
  * Tahap 2A: foto laporan diunduh SERVER (Markvu_photo_model) saat halaman hasil dibuka (POST unduh_foto) & lewat cron harian.
  * Tahap 2B (migrasi 104): laporan tidak bisa diambil tablet → simpan tautan saja (simpan_tautan, status Menunggu data);
  * "Ambil ulang" (pindai?ulang=<id>) membaca laporannya lagi & melengkapi baris yang sama (toko & BA asal tetap).
+ * Tahap 3A (migrasi 106): tablet juga mengambil laporan lengkap 3 sisi wajah (POST lengkap → Markvu_full_report); hasil lama
+ * dilengkapi lewat "Lengkapi laporan" (pindai?lengkapi=<id> → POST lengkapi/<id>).
  *
  * @property Markvu_model   $markvu_model
  * @property Markvu_photo_model $markvu_photo_model
@@ -50,17 +52,31 @@ class Markvu extends MY_Controller {
 		$this->render('markvu/index', compact('rows', 'f', 'total') + $page + $flags, self::PAGE);
 	}
 
-	/** Halaman Pindai QR: kamera & koneksi ke API Mark-Vu hanya diizinkan di sini. ?ulang=<id> = Ambil ulang hasil Menunggu data */
+	/**
+	 * Halaman Pindai QR: kamera & koneksi ke API Mark-Vu hanya diizinkan di sini. ?ulang=<id> = Ambil ulang hasil Menunggu data;
+	 * ?lengkapi=<id> = Lengkapi laporan hasil lama (Tahap 3A)
+	 */
 	public function pindai()
 	{
 		$this->require_perm('markvu.scan');
-		$ulang = $this->input->get('ulang') !== NULL ? $this->_pending($this->input->get('ulang')) : NULL;
-		if ($this->input->get('ulang') !== NULL && ! $ulang) return $this->_not_found();
+		$ulang = $this->_wanted('ulang');
+		$lengkapi = $this->_wanted('lengkapi');
+		if ($ulang === FALSE || $lengkapi === FALSE) return $this->_not_found();
 		$this->_allow_scanner();
 		$data = array('stores' => $this->_stores(), 'store' => $this->_default_store(), 'gender' => Customer_model::GENDERS,
-			'vendor' => base_url('assets/vendor/'), 'ulang' => $ulang);
-		$crumbs = array('breadcrumbs' => array('Analisis Kulit' => self::BASE, $ulang ? 'Ambil ulang' : 'Pindai QR' => NULL));
+			'vendor' => base_url('assets/vendor/'), 'ulang' => $ulang, 'lengkapi' => $lengkapi);
+		$crumb = $ulang ? 'Ambil ulang' : ($lengkapi ? 'Lengkapi laporan' : 'Pindai QR');
+		$crumbs = array('breadcrumbs' => array('Analisis Kulit' => self::BASE, $crumb => NULL));
 		$this->render('markvu/pindai', $data, array('title' => 'Pindai QR Mark-Vu') + $crumbs + self::PAGE);
+	}
+
+	/** @return array|NULL|FALSE hasil untuk ?ulang= / ?lengkapi= (NULL = tidak diminta, FALSE = tidak ada dalam cakupan) */
+	protected function _wanted($key)
+	{
+		$id = $this->input->get($key);
+		if ($id === NULL) return NULL;
+		$m = $key === 'ulang' ? $this->_pending($id) : $this->_incomplete($id);
+		return $m ?: FALSE;
 	}
 
 	/** POST tautan + jawaban API (dari tablet) → ringkasan, profil dari alat, customer yang cocok, QR yang sudah disimpan */
@@ -72,16 +88,19 @@ class Markvu extends MY_Controller {
 		$hp   = normalize_hp($report['profil']['no_hp']);
 		$c    = strlen($hp) >= 10 ? $this->customer_model->basic($hp) : NULL;
 		$html = $this->load->view('markvu/_hasil', array('d' => $report), TRUE);
+		$full = isset($report['lengkap']) ? Markvu_full_report::summary($report['lengkap']) : NULL;
 		$this->json_ok('Laporan terbaca.', array('profil' => array('no_hp' => $hp) + $report['profil'], 'customer' => $c,
-			'html' => $html) + $this->_saved($link['cfxh']));
+			'html' => $html, 'lengkap' => $full) + $this->_saved(Markvu_model::cfxh_of(compact('link', 'report'))));
 	}
 
-	/** QR yang sudah tersimpan: lengkap → sudah (tautan hasil); Menunggu data (selain yang sedang diambil ulang) → menunggu */
-	protected function _saved($cfxh)
+	/**
+	 * QR (atau sisi lain sesi yang sama) yang sudah tersimpan: lengkap → sudah (tautan hasil); Menunggu data (selain yang sedang
+	 * diambil ulang) → menunggu
+	 */
+	protected function _saved(array $cfxh)
 	{
-		$saved = $this->markvu_model->saved($cfxh);
+		$saved = $this->markvu_model->saved($cfxh, (int) $this->input->post('ulang'));
 		$pending = $saved && $saved['status'] === Markvu_model::PENDING;
-		if ($pending && $saved['id'] === (int) $this->input->post('ulang')) $saved = NULL;
 		return array('sudah' => $saved && ! $pending ? site_url(self::BASE.'/lihat/'.$saved['id']) : NULL,
 			'menunggu' => $saved && $pending ? site_url(self::BASE.'/pindai?ulang='.$saved['id']) : NULL);
 	}
@@ -123,6 +142,20 @@ class Markvu extends MY_Controller {
 		$this->json_ok('Tautan tersimpan — hasil menunggu data dari Mark-Vu.', array('redirect' => site_url(self::BASE.'/lihat/'.$id)));
 	}
 
+	/** Lengkapi laporan hasil lama (Tahap 3A): data 3 sisi dari tablet ditambahkan ke hasil yang sama (QR harus sama) */
+	public function lengkapi($id = 0)
+	{
+		$this->require_perm('markvu.scan');
+		$this->require_post();
+		$m = $this->_incomplete($id);
+		if ( ! $m) return $this->json_error('Hasil tidak ditemukan atau laporannya sudah lengkap.', array(), 404);
+		list($link, $report) = $this->_report();
+		if ($link['cfxh'] !== $m['cfxh']) throw new Domain_exception('QR ini bukan milik hasil yang sedang dilengkapi.');
+		if (empty($report['lengkap'])) throw new Domain_exception('Data 3 sisi wajah belum terbaca dari Mark-Vu. Coba lagi.');
+		$this->markvu_model->attach_full($m['id'], $report['lengkap'], site_url(self::BASE.'/lihat/'));
+		$this->json_ok('Laporan lengkap tersimpan.', array('redirect' => site_url(self::BASE.'/lihat/'.$m['id'])));
+	}
+
 	/** Satu hasil: lewat modul (markvu.view, cakupannya) atau lewat profil customer (hasil terhubung, customer.view) */
 	public function lihat($id = 0)
 	{
@@ -132,21 +165,22 @@ class Markvu extends MY_Controller {
 		$pending = $m['status'] === Markvu_model::PENDING;
 		$data = array('m' => $m, 'can_delete' => $this->can('markvu.delete'), 'can_customer' => $this->can('customer.view'),
 			'can_link' => ! $pending && ! $m['customer_id'] && $this->can('markvu.scan'), 'pending' => $pending,
-			'can_retry' => $pending && $module && $this->can('markvu.scan'), 'gender' => Customer_model::GENDERS);
+			'can_retry' => $pending && $module && $this->can('markvu.scan'), 'gender' => Customer_model::GENDERS,
+			'can_complete' => ! $pending && ! $m['lengkap_pada'] && $module && $this->can('markvu.scan'));
 		$data += $this->_photos($m['id']);
 		$this->render('markvu/lihat', $data, array('title' => 'Analisis Kulit '.$nama) + $this->_crumbs($m, $nama, $module));
 	}
 
-	/** Server mengunduh foto yang belum ada (dipanggil halaman hasil) → bagian foto terbaru */
+	/** Server mengunduh foto yang belum ada, bertahap (dipanggil halaman hasil, diulang selama masih ada yang terunduh) */
 	public function unduh_foto($id = 0)
 	{
 		$this->require_post();
 		list($m) = $this->_viewable($id);
 		if ( ! $m) return $this->_not_found();
 		set_time_limit(180);
-		$this->markvu_photo_model->download($m['id'], Markvu_report::MAX_PHOTOS);
-		$data = $this->_photos($m['id']);
-		$this->json_ok('Foto diperbarui.', array('pending' => $data['photo_pending'],
+		$done = $this->markvu_photo_model->download($m['id'], Markvu_photo_model::PAGE_BATCH);
+		$data = $this->_photos($m['id']) + array('m' => $m);
+		$this->json_ok('Foto diperbarui.', array('pending' => $data['photo_pending'], 'terunduh' => $done['ok'],
 			'html' => $this->load->view('markvu/_foto', $data, TRUE)));
 	}
 
@@ -207,6 +241,13 @@ class Markvu extends MY_Controller {
 		return $m && $m['status'] === Markvu_model::PENDING ? $m : NULL;
 	}
 
+	/** Hasil lengkap dalam cakupan akun yang belum punya laporan 3 sisi (Lengkapi laporan, Tahap 3A). @return array|NULL */
+	protected function _incomplete($id)
+	{
+		$m = ctype_digit((string) $id) ? $this->markvu_model->find($id, $this->_scope()) : NULL;
+		return $m && $m['status'] === Markvu_model::DONE && ! $m['lengkap_pada'] ? $m : NULL;
+	}
+
 	/** NULL = sesuai wilayah akun; BA = toko penugasannya + simpanannya sendiri */
 	protected function _scope()
 	{
@@ -241,12 +282,18 @@ class Markvu extends MY_Controller {
 		}
 	}
 
-	/** @return array [link, report] dari POST tautan, laporan, pengukuran; Domain_exception bila tidak sah */
+	/**
+	 * @return array [link, report] dari POST tautan, laporan, pengukuran (+ lengkap: laporan 3 sisi → report['lengkap'], bila
+	 *               tablet berhasil mengambilnya); Domain_exception bila tidak sah
+	 */
 	protected function _report()
 	{
 		$link = Markvu_report::parse_link($this->input->post('tautan'));
 		if ( ! $link) throw new Domain_exception('Ini bukan QR laporan Mark-Vu. Pindai QR yang muncul di layar alat setelah cek kulit.');
-		$report = Markvu_report::normalize($link, (string) $this->input->post('laporan'), (string) $this->input->post('pengukuran'));
+		$measure = (string) $this->input->post('pengukuran');
+		$report = Markvu_report::normalize($link, (string) $this->input->post('laporan'), $measure);
+		$full = (string) $this->input->post('lengkap');
+		if ($full !== '') $report['lengkap'] = Markvu_full_report::read($link, $measure, $full);
 		return array($link, $report);
 	}
 

@@ -1,0 +1,190 @@
+{
+ "api_code": "1",
+ "api_message": "sukses",
+ "api_data": {
+  "jffxs": [
+   {
+    "jcxh": "uji-0",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "jlsx": "1",
+    "fxbj": "O",
+    "csz": "27",
+    "jcz": "31",
+    "bz": null
+   },
+   {
+    "jcxh": "uji-1",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "jlsx": "2",
+    "fxbj": "D",
+    "csz": "27",
+    "jcz": "0",
+    "bz": null
+   },
+   {
+    "jcxh": "uji-2",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "jlsx": "3",
+    "fxbj": "S",
+    "csz": "30",
+    "jcz": "35",
+    "bz": null
+   },
+   {
+    "jcxh": "uji-3",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "jlsx": "4",
+    "fxbj": "R",
+    "csz": "30",
+    "jcz": "0",
+    "bz": null
+   },
+   {
+    "jcxh": "uji-4",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "jlsx": "5",
+    "fxbj": "P",
+    "csz": "31",
+    "jcz": "29",
+    "bz": null
+   },
+   {
+    "jcxh": "uji-5",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "jlsx": "6",
+    "fxbj": "N",
+    "csz": "31",
+    "jcz": "0",
+    "bz": null
+   },
+   {
+    "jcxh": "uji-6",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "jlsx": "7",
+    "fxbj": "W",
+    "csz": "41",
+    "jcz": "52",
+    "bz": null
+   },
+   {
+    "jcxh": "uji-7",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "jlsx": "8",
+    "fxbj": "T",
+    "csz": "41",
+    "jcz": "0",
+    "bz": null
+   }
+  ],
+  "ODjffxs": [
+   {
+    "jcxh": "uji-0",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "jlsx": "1",
+    "fxbj": "O",
+    "csz": "27",
+    "jcz": "31",
+    "bz": null
+   },
+   {
+    "jcxh": "uji-1",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "jlsx": "2",
+    "fxbj": "D",
+    "csz": "27",
+    "jcz": "0",
+    "bz": null
+   }
+  ],
+  "SRjffxs": [
+   {
+    "jcxh": "uji-2",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "jlsx": "3",
+    "fxbj": "S",
+    "csz": "30",
+    "jcz": "35",
+    "bz": null
+   },
+   {
+    "jcxh": "uji-3",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "jlsx": "4",
+    "fxbj": "R",
+    "csz": "30",
+    "jcz": "0",
+    "bz": null
+   }
+  ],
+  "PNjffxs": [
+   {
+    "jcxh": "uji-4",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "jlsx": "5",
+    "fxbj": "P",
+    "csz": "31",
+    "jcz": "29",
+    "bz": null
+   },
+   {
+    "jcxh": "uji-5",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "jlsx": "6",
+    "fxbj": "N",
+    "csz": "31",
+    "jcz": "0",
+    "bz": null
+   }
+  ],
+  "WTjffxs": [
+   {
+    "jcxh": "uji-6",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "jlsx": "7",
+    "fxbj": "W",
+    "csz": "41",
+    "jcz": "52",
+    "bz": null
+   },
+   {
+    "jcxh": "uji-7",
+    "hyid": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "cfxh": "11111111-2222-4333-8444-555555555555",
+    "jlsx": "8",
+    "fxbj": "T",
+    "csz": "41",
+    "jcz": "0",
+    "bz": null
+   }
+  ],
+  "yx_dz": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/baumann/putih.jpg",
+  "yx_dz_slt": "https://android-o1-images-usa.oss-accelerate.aliyuncs.com/uji/uji/baumann/kecil/putih.jpg",
+  "wtms": "OSPW",
+  "wtmsMc": "Uji tipe Baumann",
+  "dlcfgjz": null,
+  "dlcfjg": "Kesimpulan Baumann uji.",
+  "dlcfzysx": "Perhatian Baumann uji.",
+  "dlcfhfjy": "Saran Baumann uji.",
+  "yxsy": "uji",
+  "ProductOne": [],
+  "ProductTwo": [],
+  "ProductThree": []
+ },
+ "HasError": false,
+ "success": true
+}

@@ -4,9 +4,11 @@
  * & diperiksa server (Markvu::pratinjau). Variabel: $stores (id => toko aktif yang boleh dipilih), $store (toko hari ini BA; NULL
  * selain BA), $gender, $vendor (URL assets/vendor/), $ulang (hasil Menunggu data yang diambil ulang — Tahap 2B; NULL = pindai baru).
  * Laporan gagal diambil (bukan saat Ambil ulang) → form "Simpan tautan dulu" (data-markvu-pending-form, status Menunggu data).
+ * Tahap 3A: tablet juga mengambil laporan lengkap 3 sisi wajah (field lengkap); $lengkapi = hasil lama yang dilengkapi
+ * (Lengkapi laporan: dibaca otomatis lalu langsung disimpan, tanpa form customer).
  */
 $is_ba    = $user['role'] === Role::BA;
-$no_store = $is_ba && ! $store && ! $ulang;
+$no_store = $is_ba && ! $store && ! $ulang && ! $lengkapi;
 $step  = function ($n, $title) {
 	return '<h2 class="flex items-center gap-2 text-base font-semibold text-ink-900"><span class="grid h-6 w-6 place-items-center rounded-full bg-accent'
 		.' text-xs text-white">'.$n.'</span> '.$title.'</h2>';
@@ -21,6 +23,13 @@ $choice = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md border bor
 	<section class="mb-6 flex flex-col gap-3 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900 sm:flex-row sm:items-center sm:justify-between" data-markvu-ulang>
 		<p><b class="font-semibold">Ambil ulang: <?= html_escape($ulang['nama']) ?></b> · <?= html_escape($ulang['nama_toko'].' · '.$ulang['nama_kota']) ?>
 			· tautan disimpan <?= tanggal_indo($ulang['dibuat_pada'], 'short') ?>. Laporan dibaca otomatis; hasilnya tetap tercatat untuk toko &amp; BA ini.</p>
+		<button type="button" class="<?= UI_BTN ?> shrink-0" data-markvu-ulang-retry><?= icon('refresh', 'h-4 w-4') ?> Coba lagi</button>
+	</section>
+<?php elseif ($lengkapi): ?>
+	<section class="mb-6 flex flex-col gap-3 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900 sm:flex-row sm:items-center sm:justify-between" data-markvu-lengkapi>
+		<p><b class="font-semibold">Lengkapi laporan: <?= html_escape($lengkapi['customer_id'] ? $lengkapi['nama_customer'] : $lengkapi['nama']) ?></b>
+			· cek <?= tanggal_indo($lengkapi['tanggal_pemeriksaan'], 'short') ?> · <?= html_escape($lengkapi['nama_toko']) ?>. Data 3 sisi wajah, indikator &amp; foto
+			dibaca otomatis dari Mark-Vu lalu disimpan ke hasil ini.</p>
 		<button type="button" class="<?= UI_BTN ?> shrink-0" data-markvu-ulang-retry><?= icon('refresh', 'h-4 w-4') ?> Coba lagi</button>
 	</section>
 <?php elseif ($is_ba && $store): ?>
@@ -68,7 +77,7 @@ $choice = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md border bor
 	</p>
 </section>
 
-<?php if ( ! $ulang): ?>
+<?php if ( ! $ulang && ! $lengkapi): ?>
 <form action="<?= site_url('analisis-kulit/simpan_tautan') ?>" class="<?= UI_CARD ?> mt-6 space-y-4 p-5" data-ajax-form data-reset="false" data-markvu-pending-form hidden>
 	<input type="hidden" name="tautan" data-markvu-pending-tautan>
 	<div>
@@ -114,6 +123,7 @@ $choice = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md border bor
 	<input type="hidden" name="tautan" data-markvu-field="tautan">
 	<input type="hidden" name="laporan" data-markvu-field="laporan">
 	<input type="hidden" name="pengukuran" data-markvu-field="pengukuran">
+	<input type="hidden" name="lengkap" data-markvu-field="lengkap">
 	<?php if ($ulang): ?><input type="hidden" name="ulang" value="<?= (int) $ulang['id'] ?>"><?php endif; ?>
 
 	<section class="<?= UI_CARD ?> p-5">
@@ -176,6 +186,8 @@ $choice = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md border bor
 </form>
 
 <?= page_data('markvu-config', array('pratinjau' => 'analisis-kulit/pratinjau', 'api' => Markvu_report::API,
-	'host' => Markvu_report::HOST, 'port' => Markvu_report::LINK_PORT, 'ulang' => $ulang ? array('id' => (int) $ulang['id'], 'tautan' => $ulang['tautan']) : NULL)) ?>
+	'host' => Markvu_report::HOST, 'port' => Markvu_report::LINK_PORT, 'indikator' => array_keys(Markvu_full_report::INDICATORS),
+	'ulang' => $ulang ? array('id' => (int) $ulang['id'], 'tautan' => $ulang['tautan']) : NULL,
+	'lengkapi' => $lengkapi ? array('url' => 'analisis-kulit/lengkapi/'.(int) $lengkapi['id'], 'tautan' => $lengkapi['tautan']) : NULL)) ?>
 <script src="<?= $vendor ?>jsqr/jsQR.js"></script>
 <?= page_script('markvu') ?>

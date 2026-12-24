@@ -10,3 +10,8 @@ Tautan QR padanannya:
 `foto/`: gambar tiruan berwarna polos (bukan wajah) untuk Tahap 2A — `run.sh` mengarahkan unduhan foto ke folder ini lewat
 `PF_MARKVU_FOTO_BASE` (nama berkas = nama berkas di alamat foto laporan). `putih.jpg` sengaja 1600×2000 (uji pengecilan ke 1200 px);
 `bukan-gambar.jpg` berisi teks (uji penolakan).
+
+Laporan lengkap 3 sisi (Tahap 3A, `tools/tests/unit/markvu_lengkap.php` & `tools/tests/e2e/markvu-lengkap.js`), isinya juga karangan:
+`sisi.json` (`GetCfxxkByCffz` — kiri `22222222-…`, depan = kode di atas, kanan `33333333-…`), `baumann.json` (`GetJffxResultItems`),
+`cahaya.json` (`GetFacePhotosNew`, 9 jenis cahaya), `indikator.json` (`GetPfjcResultItem`; `{kode}` diganti kode indikator).
+Uji mengganti kode pemeriksaan & folder `/uji/uji/` per sisi agar alamat foto tiap sisi berbeda (nama berkas tetap → `foto/`).
