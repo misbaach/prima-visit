@@ -60,8 +60,14 @@ check('Satu skor: kode, nama, nilai, tingkat, keterangan', $n['permukaan'][1]
 check('Rincian minyak T/U & warna kulit', array_keys($n['rincian']) === array('minyak_t', 'minyak_u', 'warna')
 	&& $n['rincian']['warna']['tingkat'] === 3 && $n['rincian']['minyak_t']['uraian'] === 'Uraian uji untuk Sebum T - Sedikit Berlebih.');
 check('Teks kesimpulan, perhatian, saran', $n['teks']['kesimpulan'] === 'Kesimpulan uji: kulit cukup sehat.' && $n['teks']['saran'] !== '');
+$urls = array_column($n['foto'], 'url');
 check('Foto: hanya server foto Mark-Vu, tanpa duplikat (putih, 3 rincian, dimensi)', count($n['foto']) === 5
-	&& count(array_filter($n['foto'], function ($u) { return strpos($u, 'https://android-o1-images-usa.oss-accelerate.aliyuncs.com/') === 0; })) === 5);
+	&& count(array_filter($urls, function ($u) { return strpos($u, 'https://android-o1-images-usa.oss-accelerate.aliyuncs.com/') === 0; })) === 5);
+check('Foto berlabel: wajah, nama rincian & dimensi dari laporan', array_column($n['foto'], 'label')
+	=== array('Wajah (cahaya putih)', 'Sebum T - Sedikit Berlebih', 'Sebum U - Sedikit Berlebih', 'Warna Kulit', 'Pigmentasi'));
+check('Alamat foto: port lain / host lain / http ditolak', ! Markvu_report::photo_url('https://'.Markvu_report::PHOTO_HOST.':8443/a.jpg')
+	&& ! Markvu_report::photo_url('https://evil.example/a.jpg') && ! Markvu_report::photo_url('http://'.Markvu_report::PHOTO_HOST.'/a.jpg')
+	&& Markvu_report::photo_url('https://'.Markvu_report::PHOTO_HOST.'/a.jpg'));
 
 // ---------------------------------------------------------------- kiriman tablet tidak dipercaya
 $edit = function ($json, callable $change) { $d = json_decode($json, TRUE); $change($d); return json_encode($d); };
@@ -94,7 +100,7 @@ check('Angka di luar batas / bukan angka → kosong', $x['skor'] === NULL && $x[
 check('Teks tanpa tag & dipotong 3000 huruf', strpos($x['teks']['kesimpulan'], '<') === FALSE && strpos($x['teks']['kesimpulan'], 'Teks tebal') !== FALSE
 	&& mb_strlen($x['teks']['kesimpulan']) === 3000);
 check('Skor tanpa nilai sah / nama bukan teks dibuang', count($x['permukaan']) === 2);
-check('Foto dari domain lain atau http dibuang', count($x['foto']) === 3 && ! preg_grep('/evil|^http:/', $x['foto']));
+check('Foto dari domain lain atau http dibuang', count($x['foto']) === 3 && ! preg_grep('/evil|^http:/', array_column($x['foto'], 'url')));
 check('xb 1 → Laki-laki; tanggal lahir masa depan → kosong; HP hanya angka', $x['profil']['gender'] === 'Laki-laki'
 	&& $x['profil']['tanggal_lahir'] === NULL && $x['profil']['no_hp'] === '6281200000001');
 check('Tingkat → label', Markvu_report::LEVELS[1] === 'Sangat perlu perawatan' && Markvu_report::LEVELS[5] === 'Sangat baik');

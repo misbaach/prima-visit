@@ -6,3 +6,7 @@ karangan** — nama, nomor HP, kode, dan angka bukan milik customer mana pun. Ja
 
 Tautan QR padanannya:
 `https://aisiausa.umersoft.com:8861/index.html?activeKey=2&jgbm=aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee&cfxh=11111111-2222-4333-8444-555555555555&xtyy=Indonesia`
+
+`foto/`: gambar tiruan berwarna polos (bukan wajah) untuk Tahap 2A — `run.sh` mengarahkan unduhan foto ke folder ini lewat
+`PF_MARKVU_FOTO_BASE` (nama berkas = nama berkas di alamat foto laporan). `putih.jpg` sengaja 1600×2000 (uji pengecilan ke 1200 px);
+`bukan-gambar.jpg` berisi teks (uji penolakan).

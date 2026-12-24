@@ -147,17 +147,33 @@ class Markvu_report {
 		return $out;
 	}
 
-	/** @return string[] alamat foto (hanya https di server foto Mark-Vu, tanpa duplikat) — diunduh server di Tahap 2 */
+	/**
+	 * Foto laporan (diunduh server — Tahap 2, Markvu_photo_model): wajah cahaya putih, rincian (sebum T/U, warna), tiap dimensi.
+	 * @return array[] url (hanya https di server foto Mark-Vu, tanpa duplikat), label
+	 */
 	public static function photos(array $r)
 	{
-		$urls = array(isset($r['WhiteImage']) ? $r['WhiteImage'] : NULL);
-		foreach (self::DETAILS as $src) $urls[] = isset($r[$src]['Image']) ? $r[$src]['Image'] : NULL;
-		foreach (self::_arr($r, 'Dimension') as $d) $urls[] = is_array($d) && isset($d['yx_dz']) ? $d['yx_dz'] : NULL;
-		$ok = array_filter($urls, function ($u) {
-			return is_string($u) && strlen($u) <= 300 && parse_url($u, PHP_URL_SCHEME) === 'https'
-				&& parse_url($u, PHP_URL_HOST) === Markvu_report::PHOTO_HOST;
-		});
-		return array_slice(array_values(array_unique($ok)), 0, self::MAX_PHOTOS);
+		$list = array(array(isset($r['WhiteImage']) ? $r['WhiteImage'] : NULL, 'Wajah (cahaya putih)'));
+		foreach (self::DETAILS as $src) $list[] = self::_photo(self::_arr($r, $src), 'Image', 'Jcmc');
+		foreach (self::_arr($r, 'Dimension') as $d) if (is_array($d)) $list[] = self::_photo($d, 'yx_dz', 'jcmc');
+		$out = array();
+		foreach ($list as $p){
+			if (self::photo_url($p[0]) && ! isset($out[$p[0]])) $out[$p[0]] = array('url' => $p[0], 'label' => $p[1] ?: 'Foto analisis');
+		}
+		return array_slice(array_values($out), 0, self::MAX_PHOTOS);
+	}
+
+	/** @return array [alamat foto | NULL, label] dari satu item laporan */
+	protected static function _photo(array $item, $url_key, $label_key)
+	{
+		return array(isset($item[$url_key]) ? $item[$url_key] : NULL, self::text($item, $label_key, 100));
+	}
+
+	/** Alamat foto yang boleh diunduh server: https, host server foto Mark-Vu, ≤ 300 karakter (juga dicek ulang saat mengunduh) */
+	public static function photo_url($url)
+	{
+		return is_string($url) && strlen($url) <= 300 && parse_url($url, PHP_URL_SCHEME) === 'https'
+			&& parse_url($url, PHP_URL_HOST) === self::PHOTO_HOST && parse_url($url, PHP_URL_PORT) === NULL;
 	}
 
 	/** Teks dari jawaban vendor: string/angka saja, tanpa tag & karakter kendali, dipotong */
