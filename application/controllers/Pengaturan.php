@@ -3,25 +3,59 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Pengaturan aplikasi (Admin, izin akses.users): email tujuan surat permohonan, status tugas harian & sinkron data pabrik.
- * - Email distributor bawaan: surat Produk Jual yang disetujui MR (kota tanpa email distributor sendiri)
- * - Email pabrik / gudang: surat Tester & Sample
+ * Pengaturan aplikasi (Admin, izin akses.users). Sejak 24 Des 2026 (docs/keputusan/2026-12-24-sidebar.md) halaman utama berisi
+ * kartu bagian Umum (Settings_hub) yang membuka tiga halaman:
+ * - Email & SMTP: email tujuan surat permohonan (distributor bawaan untuk Produk Jual, pabrik / gudang untuk Tester & Sample),
+ *   status SMTP & email uji
+ * - Sinkron data pabrik: status terakhir tiap jenis + tombol sinkron
+ * - Tugas harian (Cron): waktu terakhir berjalan
+ * Bagian Umum hanya di unit Retail: membuka /pengaturan dari Primaderma Center memindahkan unit aktif ke Retail.
  * @property Setting_model  $setting_model
  * @property Ufi_sync_model $ufi_sync_model
+ * @property Settings_hub   $settings_hub
  */
 class Pengaturan extends MY_Controller {
 
-	const PERM = 'akses.users';
+	const PERM  = 'akses.users';
+	const PAGES = array('email' => 'Email & SMTP', 'pabrik' => 'Sinkron data pabrik', 'harian' => 'Tugas harian (Cron)');
 
 	public function index()
 	{
 		$this->require_perm(self::PERM);
-		$this->load->model(array('setting_model', 'ufi_sync_model'));
+		$this->load->library('settings_hub');
+		$data = array('general' => $this->settings_hub->general());
+		$this->render('pengaturan/index', $data, array('title' => 'Pengaturan', 'active' => 'pengaturan'));
+	}
+
+	public function email()
+	{
+		$this->require_perm(self::PERM);
+		$this->load->model('setting_model');
 		$this->load->library('request_letter');
-		$this->render('pengaturan/index', array('nilai' => $this->setting_model->all(), 'perubahan' => $this->setting_model->changes(), 'smtp' => $this->request_letter->smtp_info(),
-			'harian' => array('terakhir' => $this->setting_model->last_daily_run(), 'telat' => $this->setting_model->daily_run_late()),
-			'pabrik' => $this->ufi_sync_model->last_runs()),
-			array('title' => 'Pengaturan', 'active' => 'pengaturan'));
+		$this->_page('email', array('nilai' => $this->setting_model->all(), 'perubahan' => $this->setting_model->changes(),
+			'smtp' => $this->request_letter->smtp_info()));
+	}
+
+	public function pabrik()
+	{
+		$this->require_perm(self::PERM);
+		$this->load->model('ufi_sync_model');
+		$this->_page('pabrik', array('pabrik' => $this->ufi_sync_model->last_runs()));
+	}
+
+	public function harian()
+	{
+		$this->require_perm(self::PERM);
+		$this->load->model('setting_model');
+		$this->_page('harian', array('harian' => array('terakhir' => $this->setting_model->last_daily_run(),
+			'telat' => $this->setting_model->daily_run_late())));
+	}
+
+	/** Satu halaman bagian Umum: jejak & Kembali ke Pengaturan (Retail) */
+	protected function _page($key, array $data)
+	{
+		$this->render('pengaturan/'.$key, $data, array('title' => self::PAGES[$key], 'active' => 'pengaturan',
+			'breadcrumbs' => array('Pengaturan' => 'pengaturan', self::PAGES[$key] => NULL)));
 	}
 
 	/** Kirim email uji ke satu alamat — memastikan pengaturan SMTP (email.local.php) benar tanpa Terminal */

@@ -1,13 +1,12 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Pengaturan → Template WA (Pdc_template::index, migrasi 075 — izin pdc.settings; di dalam views/pdc/pengaturan.php).
+ * Follow up → Template WA (Pdc_template::template, migrasi 075 — izin pdc.settings; di dalam views/pdc/pengaturan_isi.php).
  * Variabel: $rows (semua template). Template tidak dihapus, hanya dinonaktifkan (follow up lama tetap menunjuk ke sana).
  */
 ?>
 
 <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
 	<div class="min-w-0">
-		<h2 class="text-lg font-semibold text-ink-900">Template WA</h2>
 		<p class="max-w-3xl text-sm text-ink-600">Pesan siap pakai untuk follow up WhatsApp. BA memilih template lalu masih bisa mengubah
 			pesannya sebelum dikirim.</p>
 	</div>

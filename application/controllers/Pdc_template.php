@@ -5,17 +5,19 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 require_once APPPATH.'libraries/Wa_message.php';
 
 /**
- * Pengaturan Primaderma Center (/pdc/pengaturan, keputusan 21 Des 2026 — docs/keputusan/2026-12-21-pengaturan-pdc.md):
- * Admin & Admin PDC (izin pdc.settings), lima tab —
+ * Pengaturan Primaderma Center (keputusan 21 Des 2026 — docs/keputusan/2026-12-21-pengaturan-pdc.md; kartu sejak 24 Des 2026 —
+ * docs/keputusan/2026-12-24-sidebar.md). Admin & Admin PDC (izin pdc.settings).
+ * /pdc/pengaturan = kartu bagian Primaderma Center (Settings_hub::pdc); bagian Umum hanya di Pengaturan Retail (/pengaturan):
+ * - Produk: barang Jubelio — lama pakai (080, dasar follow up "Hampir habis"), tautan Master Produk (083) & cara pakai (090).
+ * - Sinkronisasi Jubelio: status & tombol sinkron Jubelio + tautan penjual Jubelio ke akun.
+ * - Toko & Tim (pindahan dari Beranda PDC, 22 Des 2026): informasi toko PDC (form hanya izin pdc.toko, simpan di Pdc::simpan_toko)
+ *   + daftar akun PDC.
+ * Di modul Follow up (/pdc/follow-up/template & /aturan, menu Follow up tetap tersorot):
  * - Template WA: template pesan WhatsApp (migrasi 075); tidak dihapus, dinonaktifkan supaya follow up lama tetap menunjuk ke sana.
  * - Aturan: aturan "N hari setelah belanja" (migrasi 076; sejak 088 langsung membuat follow up dari setiap belanja), juga
  *   dinonaktifkan bukan dihapus, + ringkasan pengingat restock per barang + ajakan cek kulit ulang (saran di Tugas Hari Ini, 091)
  *   + saran produk dari hasil cek kulit (status metrik LineVu → produk Master, 092).
- * - Produk: barang Jubelio — lama pakai (080, dasar follow up "Hampir habis"), tautan Master Produk (083) & cara pakai (090).
- * - Sinkronisasi: status & tombol sinkron Jubelio (satu-satunya tempat sejak 22 Des 2026) + tautan penjual Jubelio ke akun.
- * - Toko & Tim (22 Des 2026, pindahan dari Beranda PDC): informasi toko PDC (form hanya izin pdc.toko, simpan di Pdc::simpan_toko)
- *   + daftar akun PDC.
- * URL lama /pdc/template & /pdc/template/lama-pakai tetap dibuka; aksi simpan tetap di /pdc/template/....
+ * URL lama (/pdc/template, /pdc/template/lama-pakai, /pdc/pengaturan/aturan) dialihkan; aksi simpan tetap di /pdc/template/....
  *
  * @property Pdc_followup_model  $pdc_followup_model
  * @property Pdc_task_model      $pdc_task_model
@@ -25,20 +27,23 @@ require_once APPPATH.'libraries/Wa_message.php';
  * @property Jubelio_sync_model  $jubelio_sync_model
  * @property Pdc_model           $pdc_model
  * @property Master_model        $master_model
+ * @property Settings_hub        $settings_hub
  */
 class Pdc_template extends MY_Controller {
 
 	const PERM  = 'pdc.settings';
 	const SYNC_PERM = 'pdc.sync';
 	const MAX_DAYS = 365;
-	/** tab => [label, url, ikon] */
-	const TABS  = array(
-		'template'     => array('Template WA', 'pdc/pengaturan', 'chat'),
-		'aturan'       => array('Aturan', 'pdc/pengaturan/aturan', 'clock'),
-		'produk'       => array('Produk', 'pdc/pengaturan/produk', 'cube'),
-		'sinkronisasi' => array('Sinkronisasi', 'pdc/pengaturan/sinkronisasi', 'refresh'),
-		'toko'         => array('Toko & Tim', 'pdc/pengaturan/toko', 'store'),
+	/** halaman => [judul, view isi, modul induk: follow (menu Follow up) | settings (Pengaturan)] */
+	const PAGES = array(
+		'template'     => array('Template WA', 'pdc/template', 'follow'),
+		'aturan'       => array('Aturan follow up', 'pdc/aturan', 'follow'),
+		'produk'       => array('Produk & cara pakai', 'pdc/lama_pakai', 'settings'),
+		'sinkronisasi' => array('Sinkronisasi Jubelio', 'pdc/sinkronisasi', 'settings'),
+		'toko'         => array('Toko & Tim', 'pdc/toko_tim', 'settings'),
 	);
+	/** URL lama → URL sekarang */
+	const MOVED = array('template' => 'pdc/follow-up/template', 'aturan' => 'pdc/follow-up/aturan', 'produk' => 'pdc/pengaturan/produk');
 	const JENIS = array('umum' => 'Umum', 'pemakaian' => 'Tanya hasil pemakaian', 'ulang_tahun' => 'Ulang tahun',
 		'baru' => 'Sapa pelanggan baru', 'perhatian' => 'Perlu diajak kembali', 'habis' => 'Pengingat hampir habis',
 		'cek_kulit' => 'Ajakan cek kulit ulang', 'siklus' => 'Siklus belanja');
@@ -50,15 +55,30 @@ class Pdc_template extends MY_Controller {
 		$this->load->model(array('pdc_followup_model', 'pdc_task_model', 'pdc_item_model', 'pdc_followup_auto_model'));
 	}
 
+	/** Kartu Pengaturan PDC (bagian Umum tidak ditampilkan di unit ini) */
 	public function index()
 	{
-		$this->_tab('template', array('rows' => $this->pdc_followup_model->templates(FALSE)));
+		$this->load->library('settings_hub');
+		$this->render('pdc/pengaturan', array('cards' => $this->settings_hub->pdc()),
+			array('title' => 'Pengaturan', 'active' => 'pdc_pengaturan'));
+	}
+
+	/** URL lama sebelum Template WA & Aturan pindah ke Follow up (24 Des 2026) */
+	public function pindah($old = '')
+	{
+		if ( ! isset(self::MOVED[$old])) show_404();
+		redirect(self::MOVED[$old], 'location', 301);
+	}
+
+	public function template()
+	{
+		$this->_page('template', array('rows' => $this->pdc_followup_model->templates(FALSE)));
 	}
 
 	public function daftar_aturan()
 	{
 		$this->load->model('pdc_skin_suggestion_model');
-		$this->_tab('aturan', array('rules' => $this->pdc_task_model->rules(), 'items' => $this->pdc_item_model->summary(),
+		$this->_page('aturan', array('rules' => $this->pdc_task_model->rules(), 'items' => $this->pdc_item_model->summary(),
 			'templates' => $this->pdc_followup_model->templates(TRUE), 'skin_days' => $this->pdc_task_model->skin_days(),
 			'skin_rules' => $this->pdc_skin_suggestion_model->grouped(), 'products' => $this->pdc_item_model->products()));
 	}
@@ -110,7 +130,7 @@ class Pdc_template extends MY_Controller {
 	{
 		$this->load->model(array('jubelio_sync_model', 'pdc_salesman_model'));
 		$sellers = $this->pdc_salesman_model->salesmen();
-		$this->_tab('sinkronisasi', array('jubelio' => $this->jubelio_sync_model->status(), 'can_sync' => $this->can(self::SYNC_PERM),
+		$this->_page('sinkronisasi', array('jubelio' => $this->jubelio_sync_model->status(), 'can_sync' => $this->can(self::SYNC_PERM),
 			'sellers' => array('semua' => count($sellers), 'tertaut' => count(array_filter(array_column($sellers, 'user_id'))))));
 	}
 
@@ -120,7 +140,7 @@ class Pdc_template extends MY_Controller {
 		$this->load->model(array('pdc_model', 'master_model'));
 		$manage = $this->can('pdc.toko');
 		$form   = $manage ? array('cities' => $this->master_model->cities(), 'retailers' => $this->master_model->retailers(TRUE)) : array();
-		$this->_tab('toko', $form + array('store' => $this->pdc_model->store(), 'team' => $this->pdc_model->team(),
+		$this->_page('toko', $form + array('store' => $this->pdc_model->store(), 'team' => $this->pdc_model->team(),
 			'can_manage' => $manage));
 	}
 
@@ -168,7 +188,7 @@ class Pdc_template extends MY_Controller {
 		$pager = $this->paginate($total, Pdc_item_model::PER_PAGE) + array('total' => $total);
 		$data  = array('f' => $f, 'rows' => $this->pdc_item_model->search($f, $pager['offset']),
 			'products' => $this->pdc_item_model->products(), 'items' => $this->pdc_item_model->summary());
-		$this->_tab('produk', $data + $pager);
+		$this->_page('produk', $data + $pager);
 	}
 
 	/** POST kode_barang, hari (kosong = tanpa pengingat), produk_id (kosong = belum ditautkan), cara_pakai (kosong = belum diisi) */
@@ -198,12 +218,13 @@ class Pdc_template extends MY_Controller {
 		return FALSE;
 	}
 
-	/** Halaman Pengaturan (views/pdc/pengaturan.php) dengan isi tab $tab */
-	protected function _tab($tab, array $data)
+	/** Satu halaman (self::PAGES): di bawah Follow up atau Pengaturan — jejak & tombol Kembali ke induknya */
+	protected function _page($key, array $data)
 	{
-		$label = self::TABS[$tab][0];
-		$this->render('pdc/pengaturan', $data + array('tab' => $tab), array('title' => $label.' · Pengaturan', 'active' => 'pdc_pengaturan',
-			'breadcrumbs' => array('Pengaturan' => 'pdc/pengaturan', $label => NULL)));
+		list($label, $body, $parent) = self::PAGES[$key];
+		$crumb = $parent === 'follow' ? array('Follow up' => 'pdc/follow-up') : array('Pengaturan' => 'pdc/pengaturan');
+		$this->render('pdc/pengaturan_isi', $data + array('body' => $body, 'label' => $label), array('title' => $label,
+			'active' => $parent === 'follow' ? 'pdc_follow_up' : 'pdc_pengaturan', 'breadcrumbs' => $crumb + array($label => NULL)));
 	}
 
 	public function _active_template($id)
