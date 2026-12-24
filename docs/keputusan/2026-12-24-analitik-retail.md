@@ -4,7 +4,7 @@
 |---|---|
 | Tanggal | 24 Des 2026 |
 | Diputuskan oleh | Pemilik aplikasi |
-| Status | **Disetujui 24 Des 2026** — semua usulan §7 diterima; Tahap A tanpa migrasi, tautan sample → produk Jual (no. 2) dikerjakan di Tahap B |
+| Status | **Disetujui 24 Des 2026** — semua usulan §7 diterima. Tahap A (Produk) selesai #164 tanpa migrasi; Tahap B (Sample & tester) selesai dengan migrasi 107 (`products.produk_jual_id`, diisi di Data Master → Produk); Tahap C menyusul |
 | Berlaku sejak | rilis setelah tiap tahap selesai |
 | Menambah | Laporan Penjualan & Performa BA (sumber data sama: LogBook) |
 | Mencontoh | [Analitik Primaderma Center](2026-12-23-analitik-pdc.md) (pola menu, tab, periode, grafik) |

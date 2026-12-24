@@ -19,6 +19,8 @@ $actions = $can_export ? '<a href="'.site_url('analitik/ekspor').'?'.http_build_
 
 <?= page_header('Analitik', 'Produk yang dibeli customer menurut LogBook BA: unit, nilai, sebaran toko, pembeli ulang, produk yang melambat, dan produk yang sering dibeli bersama.', $actions) ?>
 
+<?php $this->load->view('analitik/_tabs', array('tab' => 'produk', 'query' => $query)); ?>
+
 <?php $this->load->view('analitik/_saring', array('base' => 'analitik', 'keep' => $sort_q)); ?>
 
 <section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Ringkasan produk">
