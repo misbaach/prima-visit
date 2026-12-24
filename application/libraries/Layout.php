@@ -60,7 +60,9 @@ class Layout {
 		list($heading, $item) = self::_find($this->_units()[$page['unit']], $page['active']) ?: array(NULL, NULL);
 		$child = $item && uri_string() !== $item['url'] ? array($item['label'] => $item['url']) : array();
 		$trail = $page['breadcrumbs'] ?: $child + array($page['title'] => NULL);
-		return array('Beranda' => $home) + ($heading ? array($heading => NULL) : array()) + $trail;
+		// judul bagian sama dengan label jejak (mis. bagian & halaman PDC "Penjualan"): tautan jejak yang dipakai
+		$section = $heading && ! array_key_exists($heading, $trail) ? array($heading => NULL) : array();
+		return array('Beranda' => $home) + $section + $trail;
 	}
 
 	/**
