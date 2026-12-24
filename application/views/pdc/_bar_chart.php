@@ -2,6 +2,7 @@
 /**
  * Grafik batang per hari / bulan (Penjualan & Analitik PDC; butuh helper chart). Variabel: $series (Y-m-d | Y-m => nilai),
  * $daily (TRUE = per hari), $unit ('rupiah' | 'pcs'), $label (nama nilai di tooltip), $caption (judul tabel pembaca layar).
+ * Label sumbu X: sel min-w-0 + deret overflow-hidden — tanpa itu ≥ 24 label hari melebarkan halaman di HP (24 Des 2026).
  */
 $money    = $unit === 'rupiah';
 $top      = max($series ?: array(0));
@@ -33,9 +34,9 @@ $full     = function ($v) use ($money) { return $money ? rupiah($v) : angka((flo
 						<?php endforeach; ?>
 					</div>
 				</div>
-				<div class="mt-2 flex gap-px text-xs text-viz-muted tabular" aria-hidden="true">
+				<div class="mt-2 flex gap-px overflow-hidden text-xs text-viz-muted tabular" aria-hidden="true">
 					<?php $i = 0; foreach ($series as $k => $v): $skip = $i++ % $every; ?>
-						<div class="flex-1 text-center <?= $skip ? 'invisible' : '' ?> <?= $skip && count($series) <= 31 ? 'lg:visible' : '' ?>"><?= $daily ? date('j', strtotime($k)) : substr(tanggal_indo($k.'-01', 'short'), -3) ?></div>
+						<div class="min-w-0 flex-1 text-center <?= $skip ? 'invisible' : '' ?> <?= $skip && count($series) <= 31 ? 'lg:visible' : '' ?>"><?= $daily ? date('j', strtotime($k)) : substr(tanggal_indo($k.'-01', 'short'), -3) ?></div>
 					<?php endforeach; ?>
 				</div>
 			</div>
