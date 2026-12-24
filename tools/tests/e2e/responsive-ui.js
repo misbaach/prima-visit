@@ -21,7 +21,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const ba = await login('ayu.ba@primaderma.id', 390, 844, true);
   const tabbar = 'nav[aria-label="Menu utama"].md\\:hidden';
   const labels = await ba.$$eval(tabbar + ' li', li => li.map(x => x.textContent.replace(/jumlah menunggu: \d+/, '').replace(/\s+/g, ' ').trim()));   // badge (mis. surat menunggu dicatat diterima) diabaikan
-  ok(labels.join('|') === 'Beranda|LogBook|Stok|Permohonan|Menu', 'HP BA: bilah bawah = Beranda · LogBook · Stok · Permohonan · Menu (Analisis Kulit diarsipkan) — ' + labels.join('|'));
+  ok(labels.join('|') === 'Beranda|LogBook|Stok|Analisis|Menu', 'HP BA: bilah bawah = Beranda · LogBook · Stok · Analisis (Mark-Vu) · Menu — ' + labels.join('|'));
   ok(await ba.locator(tabbar + ' a[aria-current="page"]').textContent().then(t => t.includes('Beranda')), 'Menu aktif ditandai (aria-current) — Beranda');
   const hs = await ba.$$eval(tabbar + ' li > *', els => els.map(e => e.getBoundingClientRect().height));
   ok(hs.every(h => h >= 56), `Target sentuh bilah bawah ≥ 56px (${Math.min(...hs)}px)`);
@@ -64,7 +64,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(v.length === 0, 'axe HP (daftar permohonan sebagai kartu): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
 
   const tl = await login('bayu.tl@primaderma.id', 390, 844, true);
-  ok((await tl.$$eval(tabbar + ' li', li => li.map(x => x.querySelector(':scope > * > span:last-child').textContent.trim()))).join('|') === 'Beranda|Kunjungan|Stok|Permohonan|Menu', 'HP TL: Beranda · Kunjungan · Stok · Permohonan · Menu');
+  const tlTabs = (await tl.$$eval(tabbar + ' li', li => li.map(x => x.querySelector(':scope > * > span:last-child').textContent.trim()))).join('|');
+  ok(tlTabs === 'Beranda|Kunjungan|Stok|Analisis|Menu', 'HP TL: Beranda · Kunjungan · Stok · Analisis · Menu — ' + tlTabs);
   await tl.goto(B + '/kunjungan-tl');
   ok(await noHScroll(tl), 'Kunjungan Toko (TL) di HP tanpa gulir horizontal');
   v = await axe(tl);

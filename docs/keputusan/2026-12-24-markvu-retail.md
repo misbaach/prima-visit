@@ -20,6 +20,9 @@ Hasil pemeriksaan tautan contoh (24 Des 2026, hanya struktur — tanpa membaca i
   saran perawatan, foto wajah per mode cahaya, dan **profil customer yang diketik di alat** (nama, gender, tanggal lahir, nomor HP).
 - Tautan **tidak kedaluwarsa dan tidak dikunci**: siapa pun yang memegangnya bisa melihat wajah & nomor HP customer.
 - Data diambil dari port **8871** dan foto dari server foto vendor; hosting cPanel mungkin menutup port selain 80/443 (Tahap 0).
+- **Hasil Tahap 0 di server (24 Des 2026):** port 8861 & 8871 **ditolak** hosting (koneksi keluar diblokir), server foto (443)
+  **terhubung**. API data vendor mengizinkan dipanggil dari browser situs mana pun (CORS terbuka), jadi laporan diambil oleh
+  **tablet BA**; foto tetap diunduh server.
 
 ## 2. Pilihan
 
@@ -41,8 +44,9 @@ Hasil pemeriksaan tautan contoh (24 Des 2026, hanya struktur — tanpa membaca i
 > *Analisis kulit* profil customer. Hapus hasil hanya **Admin**.
 
 Rincian aturan:
-- **Alur**: *Analisis Kulit* → **Scan QR** (kamera tablet) atau **Unggah foto QR** (cadangan: tempel tautan) → server memeriksa
-  bahwa tautan memang dari situs Mark-Vu, mengambil laporan → **pratinjau** (skor, jenis kulit, profil dari alat) → BA
+- **Alur**: *Analisis Kulit* → **Scan QR** (kamera tablet) atau **Unggah foto QR** (cadangan: tempel tautan) → tablet memeriksa
+  bahwa tautan memang dari situs Mark-Vu dan **mengambil laporan langsung dari Mark-Vu** (server kita tidak bisa: Tahap 0) →
+  **pratinjau** (skor, jenis kulit, profil dari alat) → BA
   memeriksa/memperbaiki nama, nomor HP, gender, tanggal lahir → centang **persetujuan customer** (wajib) → **Simpan**.
 - **Satu QR = satu hasil**: kode pemeriksaan di tautan disimpan sebagai kunci unik; QR yang sudah pernah disimpan ditolak dengan
   tautan ke hasil yang ada.
@@ -58,9 +62,13 @@ Rincian aturan:
   dan bagian LineVu. Grafik dan perbandingan hanya antar hasil **alat yang sama** (angka Mark-Vu dan LineVu tidak setara).
 - **Tautan asli**: tombol *Buka laporan asli* tampil bagi yang boleh melihat hasilnya; tautan tidak ditulis ke log, ekspor,
   pesan WA, atau notifikasi.
-- **Foto**: disalin dari server vendor dan disimpan **terenkripsi** seperti foto LineVu; tampil hanya lewat aplikasi.
-- **Vendor tidak bisa dihubungi** saat menyimpan: tautan tetap disimpan berstatus *Menunggu data*; sistem mencoba lagi otomatis
-  (Tahap 2) dan BA bisa menekan *Ambil ulang*.
+- **Data yang dikirim tablet** diperiksa server: kode pemeriksaan harus sama dengan kode di tautan, angka & teks dibatasi
+  panjang/jenisnya, alamat foto hanya dari server foto Mark-Vu.
+- **Foto**: diunduh **server** dari server foto vendor (alamat dari laporan) lalu disimpan **terenkripsi** seperti foto LineVu;
+  tampil hanya lewat aplikasi.
+- **Vendor tidak bisa dihubungi tablet** (mis. jaringan toko memblokir port 8871): tautan tetap bisa disimpan berstatus
+  *Menunggu data*; siapa pun yang boleh memindai menekan *Ambil ulang* dari perangkatnya (mis. memakai data seluler).
+  Pengambilan ulang otomatis oleh server tidak mungkin selama port 8871 ditutup hosting.
 - **Arsip LineVu lapangan** (data lama sebelum 18 Nov 2026) tetap bisa dibuka Admin dari halaman modul.
 - Analisis Kulit tidak menambah angka kunjungan/belanja customer.
 
@@ -90,9 +98,9 @@ Rincian aturan:
 
 | Tahap | Isi | Syarat |
 |---|---|---|
-| 0 | Perintah cek koneksi `php index.php cron markvu_cek` (hanya mencoba terhubung ke situs Mark-Vu & server foto, tanpa membuka laporan siapa pun), dijalankan sekali lewat Cron cPanel ([OPERASIONAL.md §5](../OPERASIONAL.md)); laptop 24 Des 2026: ketiganya terhubung | — |
-| 1 | Modul *Analisis Kulit*: Scan QR / unggah foto QR / tempel tautan, pratinjau, simpan data & tautan, customer otomatis, *Belum terhubung* + hubungkan, tab profil untuk semua peran | Tahap 0: server bisa terhubung. Bila tidak: laporan diambil oleh tablet BA lalu dikirim ke server (rancangan disesuaikan dulu) |
-| 2 | Salin foto terenkripsi, coba ulang otomatis bila vendor gagal, arsip LineVu di halaman modul | Tahap 1 selesai |
+| 0 | Perintah cek koneksi `php index.php cron markvu_cek` (hanya mencoba terhubung ke situs Mark-Vu & server foto, tanpa membuka laporan siapa pun), dijalankan sekali lewat Cron cPanel ([OPERASIONAL.md §5](../OPERASIONAL.md)); laptop 24 Des 2026: ketiganya terhubung; **server 24 Des 2026: 8861 & 8871 ditolak, foto terhubung** | — |
+| 1 | Modul *Analisis Kulit*: Scan QR / unggah foto QR / tempel tautan, pratinjau, simpan data & tautan, customer otomatis, *Belum terhubung* + hubungkan, tab profil untuk semua peran | Laporan diambil tablet BA (hasil Tahap 0) |
+| 2 | Foto terenkripsi diunduh server (coba ulang otomatis lewat cron bila gagal), *Menunggu data* + *Ambil ulang*, arsip LineVu di halaman modul | Tahap 1 selesai |
 
 Pertanyaan ke vendor (Umersoft), boleh berjalan bersamaan: apakah ada API resmi untuk mitra, apakah pengambilan laporan seperti ini
 diizinkan, dan berapa lama laporan & foto disimpan di server mereka.

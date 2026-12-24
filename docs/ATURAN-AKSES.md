@@ -46,7 +46,9 @@ bila dibuka lewat alamat langsung.
 | Laporan penjualan & sample | — | Lihat + ekspor | — | Lihat + ekspor |
 | Jadwal & kehadiran (sistem pabrik) | Lihat — miliknya | Lihat — miliknya + BA di kotanya | Lihat — semua + log absensi | Lihat — semua + log absensi |
 | **Data Customer** | **Lihat** | **Lihat** (+ ekspor wilayahnya) | **Lihat** | **Ubah** (+ ekspor) |
-| Analisis Kulit (diarsipkan; Primaderma Center punya sendiri — §3) | — | — | — | Lihat & hapus |
+| **Analisis Kulit Mark-Vu** (`/analisis-kulit`: pindai QR → pratinjau → simpan; customer dari nomor HP, tanpa nomor = *Belum terhubung*; izin `markvu.scan` / `markvu.view` — [keputusan 24 Des 2026](keputusan/2026-12-24-markvu-retail.md)) | Pindai · lihat — toko penugasannya + yang ia simpan | Pindai · lihat — wilayahnya | Lihat — wilayahnya (bawaan: semua) | Pindai · lihat — semua |
+| Hapus hasil Mark-Vu (customer tetap; izin `markvu.delete`) | — | — | — | Ya |
+| Arsip Analisis Kulit LineVu lapangan (`/analisis-kulit/arsip`, diarsipkan; Primaderma Center punya sendiri — §3) | — | — | — | Lihat & hapus |
 | Data master: kota & retailer | — | — | Ubah | Ubah |
 | Data master: toko | — | — | Ubah | Ubah |
 | Penugasan BA ke toko | — | Ubah (kotanya) | Ubah (+ impor Excel) | Ubah (+ impor Excel) |

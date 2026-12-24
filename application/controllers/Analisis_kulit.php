@@ -26,7 +26,7 @@ class Analisis_kulit extends MY_Controller {
 	/** TRUE = customer lama tidak ditimpa nama/gender/tanggal lahirnya (hanya kolom kosong diisi) */
 	const KEEP_IDENTITY = FALSE;
 	/** Awal URL halaman ini (dipakai view lewat $skin_base) */
-	const BASE = 'analisis-kulit';
+	const BASE = 'analisis-kulit/arsip';   // menu Analisis Kulit kini Mark-Vu (migrasi 102)
 	const PAGE = array('title' => 'Analisis Kulit', 'active' => 'analisis_kulit');
 
 	protected $read_only_session = array('foto');

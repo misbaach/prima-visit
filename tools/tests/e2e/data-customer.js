@@ -68,8 +68,8 @@ const CODE = /^[A-Z0-9]{1,10}-[A-Z0-9]{1,10}-\d{6}$/;
     'customer_toko: dua toko tercatat terpisah (kunjungan & belanja per toko)');
 
   // ---------------------------------------------------------------- Analisis Kulit diarsipkan (fitur 8): impor ditutup; customer kedua lewat LogBook
-  r = await ayu.evaluate(() => api('analisis-kulit/simpan', { no_hp: '081300007002' }));
-  ok(!r.ok && /diarsipkan/.test(r.message) && (await ayu.goto(B + '/analisis-kulit/tambah')).status() === 404, 'Analisis Kulit diarsipkan: impor ditolak & halaman impor 404');
+  r = await ayu.evaluate(() => api('analisis-kulit/arsip/simpan', { no_hp: '081300007002' }));
+  ok(!r.ok && /diarsipkan/.test(r.message) && (await ayu.goto(B + '/analisis-kulit/arsip/tambah')).status() === 404, 'Analisis Kulit LineVu diarsipkan: impor ditolak & halaman impor 404');
   await ayu.goto(B + '/logbook/tambah');
   r = await ayu.evaluate(d => api('logbook/simpan', d), entry({ no_hp: '081300007002', nama_customer: 'Uji Customer Kedua' }));
   ok(r.ok && cust("no_hp = '081300007002'", "CONCAT_WS('|', bergabung_via, bergabung_store_id, kunjungan)") === `LogBook|${store}|1` && CODE.test(cust("no_hp = '081300007002'", 'kode')),
