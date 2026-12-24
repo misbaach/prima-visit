@@ -565,7 +565,7 @@ Keputusan 14 Des 2026 ([lembar keputusan](keputusan/2026-12-14-penjualan-pdc.md)
   kode & nama barang, qty, harga, diskon, jumlah, total order.
 - **Belum:** kinerja per kasir / BA PDC (nama kasir belum disimpan saat sinkron) — PR berikutnya.
 
-### Analitik Primaderma Center (tahap A, B, E & F tanpa migrasi; tahap C migrasi 099; tahap D migrasi 100; tahap G migrasi 101)
+### Analitik Primaderma Center (tahap A, B, E, F & H tanpa migrasi; tahap C migrasi 099; tahap D migrasi 100; tahap G migrasi 101)
 
 Keputusan 23 Des 2026 ([lembar keputusan](keputusan/2026-12-23-analitik-pdc.md)): menu **Analitik** setelah *Penjualan*
 (`/pdc/analitik`, `controllers/Pdc_analitik.php`, `models/Pdc_item_analytics_model.php`), izin `pdc.sales`. Periode sama
@@ -608,6 +608,13 @@ dengan *Penjualan* (partial `views/pdc/_period.php`); kartu *Barang terlaris* di
   di Tugas Hari Ini sejak 1,25 × jarak biasa sampai sebelum 2 × jarak atau 61 hari (*Perlu diajak kembali*); jarak < 7 hari
   tanpa tugas. Follow up / Lewati (kunci = tanggal belanja terakhir), template awal *Siklus belanja* (jenis `siklus`). Profil ›
   *Riwayat belanja*: kotak *Biasanya belanja* (tiap ±N hari + perkiraan kembali / lewat N hari).
+- **Tahap H — Ringkasan mingguan** (tanpa migrasi; `/pdc/ringkasan[?minggu=<tanggal>]`, `controllers/Pdc_ringkasan.php`,
+  `models/Pdc_weekly_summary_model.php`, izin `pdc.sales`): Senin–Minggu (bawaan minggu lalu, panah & pilih tanggal, paling jauh
+  minggu berjalan) vs minggu sebelumnya — omzet & rata-rata, transaksi & pembeli umum, pelanggan berbelanja (baru · kembali), cek
+  kulit LineVu, 5 barang paling naik & turun (nominal, tautan detail barang), follow up yang ditandai terkirim minggu itu (dibalas,
+  membeli, omzet tertaut), pelanggan yang *mulai menjauh* (genap 61 hari tanpa belanja di minggu itu, belum kembali; 5 belanja
+  terbesar). Tombol *Ringkasan mingguan* di Beranda PDC; notifikasi lonceng (Informasi) tiap Senin untuk minggu yang baru lewat
+  (kunci `pdc-mingguan:<Senin>`, `Notification_model::_weekly_item`). Tanpa cron baru.
 
 ### Pelanggan Primaderma Center (migrasi 074)
 

@@ -4,7 +4,7 @@
 |---|---|
 | Tanggal | 23 Des 2026 |
 | Diputuskan oleh | Pemilik aplikasi |
-| Status | Disetujui — F tanpa migrasi (#150); G migrasi 101 (PR ini); H (tanpa migrasi) PR berikutnya |
+| Status | Disetujui — F tanpa migrasi (#150); G migrasi 101 (#151); H tanpa migrasi (PR ini) |
 | Berlaku sejak | rilis berikutnya |
 | Menambah | [Analitik PDC](2026-12-23-analitik-pdc.md) · [LineVu PDC](2026-12-16-linevu-pdc.md) · [Follow up WA PDC](2026-12-15-follow-up-wa-pdc.md) |
 
@@ -61,10 +61,20 @@ Dari 10 ide pengembangan PDC (23 Des 2026), pemilik memilih tiga:
 >    dari perkiraan"; "Perlu ≥ 3 hari belanja" bila belum cukup.
 > 8. Dihitung langsung dari data (median di PHP, tanpa window function); tanpa tabel & cron baru.
 
-## 5. Keputusan Tahap H — Ringkasan mingguan (PR berikutnya, tanpa migrasi)
+## 5. Keputusan Tahap H — Ringkasan mingguan (tanpa migrasi)
 
-> Halaman ringkasan per minggu (Senin–Minggu, bisa pilih minggu lain) + notifikasi lonceng tiap Senin untuk pemegang
-> `pdc.sales` (Admin, Admin PDC, Supervisor PDC). Dihitung langsung dari data; tanpa cron baru. Rincian di PR tersebut.
+> 1. **Halaman `/pdc/ringkasan`** (`pdc.sales` — Admin, Admin PDC, Supervisor PDC), dibuka dari tombol *Ringkasan mingguan* di
+>    Beranda PDC dan dari lonceng. Minggu = **Senin–Minggu**; bawaan **minggu lalu**; panah minggu sebelumnya/berikutnya + pilih
+>    tanggal (Senin minggu itu dipakai); paling jauh minggu berjalan (dengan catatan "belum selesai").
+> 2. **Pembanding** = minggu sebelumnya (persen naik/turun).
+> 3. **Isi:** omzet + rata-rata per transaksi; transaksi + pembeli umum; pelanggan berbelanja (**baru** = belanja pertama di PDC
+>    minggu itu, **kembali** = sisanya); cek kulit LineVu di toko PDC; **5 barang paling naik & 5 paling turun** menurut nominal;
+>    **follow up** yang ditandai terkirim minggu itu (dibalas, membeli, omzet tertaut — cara hitung sama dengan tab Kampanye);
+>    **mulai menjauh** = pelanggan yang genap 61 hari tanpa belanja di minggu itu dan belum kembali (jumlah + 5 dengan belanja
+>    seumur hidup terbesar, tautan *Ajak kembali* ke Tugas Hari Ini).
+> 4. **Lonceng** (kelompok Informasi): "Ringkasan minggu lalu (…) sudah siap: omzet Rp…, naik/turun N% dari minggu sebelumnya".
+>    Kunci berganti tiap Senin, jadi muncul lagi sebagai belum dibaca setiap minggu. Tanpa email.
+> 5. Dihitung langsung dari data saat dibuka; tanpa tabel, cron, atau migrasi.
 
 ## 6. Batasan yang disengaja
 
@@ -72,6 +82,8 @@ Dari 10 ide pengembangan PDC (23 Des 2026), pemilik memilih tiga:
   ≥ 3 pasangan; tetap dibaca sebagai petunjuk.
 - Satu pasangan bisa masuk ke beberapa produk bila pelanggan membeli lebih dari satu barang di antara dua cek.
 - Hanya cek LineVu di toko PDC; cek di toko lapangan (arsip) tidak dipasangkan.
+- Ringkasan mingguan untuk minggu lama memakai data sekarang: pelanggan *mulai menjauh* yang sudah kembali tidak lagi tercantum,
+  dan follow up yang belakangan berubah status ikut terhitung dengan status terbarunya.
 - Siklus belanja hanya melihat kasir PDC: belanja di toko retail, marketplace, atau pembelian sebagai pembeli umum tidak
   terhitung, sehingga jarak biasa bisa lebih panjang dari kenyataan.
 
@@ -79,10 +91,13 @@ Dari 10 ide pengembangan PDC (23 Des 2026), pemilik memilih tiga:
 
 - **Kode (F):** `models/Pdc_skin_progress_model.php`, `Pdc_analitik::kulit`, `views/pdc/analitik_kulit*.php`,
   `views/pdc/_analitik_tabs.php`, `Customer::_skin_between` + `views/customer/_tab_analisis.php`.
-- **Akses:** tab Kulit `pdc.sales`; belanja di kartu Bandingkan `pdc.serve`; tugas *Siklus belanja* & kotak *Biasanya belanja*
+- **Akses:** ringkasan mingguan & lonceng `pdc.sales`; tab Kulit `pdc.sales`; belanja di kartu Bandingkan `pdc.serve`; tugas *Siklus belanja* & kotak *Biasanya belanja*
   `pdc.serve` (sama dengan Tugas Hari Ini & Riwayat belanja).
 - **Uji (F):** `tools/tests/unit/progres_kulit.php`, `tools/tests/e2e/pdc-analitik-kulit.js`.
 - **Kode (G):** migrasi `101_pdc_siklus_belanja.php`, `models/Pdc_shopping_cycle_model.php`, `Pdc_task_model` (jenis `siklus`),
   `views/pdc/tugas.php`, `Customer::_orders` + `views/customer/_tab_riwayat.php`, label di `Pdc_followup_model::SOURCES` &
   `Pdc_template::JENIS`.
 - **Uji (G):** `tools/tests/unit/siklus_belanja.php`, `tools/tests/e2e/pdc-siklus-belanja.js`.
+- **Kode (H):** `controllers/Pdc_ringkasan.php` (rute `pdc/ringkasan`), `models/Pdc_weekly_summary_model.php`,
+  `views/pdc/ringkasan.php`, tombol di `views/pdc/index.php`, `Notification_model::_weekly_item`.
+- **Uji (H):** `tools/tests/unit/ringkasan_mingguan.php`, `tools/tests/e2e/pdc-ringkasan-mingguan.js`.

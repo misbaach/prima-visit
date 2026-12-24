@@ -68,6 +68,7 @@ bila dibuka lewat alamat langsung.
 | Follow up WhatsApp dari hasil filter Analitik (`/pdc/analitik/follow-up`: satu follow up per pelanggan, maks. 300 sekali buat; izin `pdc.sales` + `pdc.serve`, migrasi 099) | — | Buat | Buat | Buat |
 | Retensi pelanggan (`/pdc/analitik/pelanggan`: pelanggan baru & kembali, kohort kembali ≤ 30/60/90 hari, nilai per frekuensi, perpindahan segmen; izin `pdc.sales`) | — | Lihat | Lihat | Lihat |
 | Progres kulit sebelum–sesudah (`/pdc/analitik/kulit[?b=<kode>]`: pasangan cek LineVu, rekap per produk yang dibeli di antaranya; izin `pdc.sales`) | — | Lihat | Lihat | Lihat |
+| Ringkasan mingguan (`/pdc/ringkasan[?minggu=<tanggal>]`: Senin–Minggu vs minggu sebelumnya, tombol di Beranda PDC & notifikasi lonceng tiap Senin; izin `pdc.sales`) | — | Lihat | Lihat | Lihat |
 | Hasil kampanye follow up (`/pdc/analitik/kampanye[/<id>]`: terkirim, dibalas, membeli, omzet tertaut, per pengirim; izin `pdc.sales`, migrasi 100) | — | Lihat | Lihat | Lihat |
 | Ekspor Excel penjualan PDC (tercatat di Log Ekspor) | — | — | Ya | Ya |
 | Kinerja per penjual (bagian di *Penjualan*: omzet, transaksi, pelanggan, follow up per penjual/akun) | — | Lihat | Lihat | Lihat |
