@@ -79,10 +79,17 @@ class Markvu_report {
 	{
 		$json = (string) $json;
 		if (strlen($json) > self::MAX_JSON) throw new Domain_exception('Laporan Mark-Vu terlalu besar. Pindai ulang QR-nya.');
-		$data = json_decode($json, TRUE);
-		$ok   = is_array($data) && ! empty($data['success']) && isset($data['api_data']) && is_array($data['api_data']);
-		if ( ! $ok) throw new Domain_exception('Laporan Mark-Vu tidak ditemukan. Pastikan QR berasal dari alat Mark-Vu lalu pindai ulang.');
-		return $data['api_data'];
+		$data = self::_data(json_decode($json, TRUE));
+		$missing = 'Laporan Mark-Vu tidak ditemukan. Pastikan QR berasal dari alat Mark-Vu lalu pindai ulang.';
+		if ($data === NULL) throw new Domain_exception($missing);
+		return $data;
+	}
+
+	/** @param mixed $answer jawaban vendor yang sudah di-decode @return array|NULL isi api_data; NULL bila bukan jawaban sukses */
+	protected static function _data($answer)
+	{
+		$ok = is_array($answer) && ! empty($answer['success']) && isset($answer['api_data']) && is_array($answer['api_data']);
+		return $ok ? $answer['api_data'] : NULL;
 	}
 
 	/** Kode di jawaban harus sama dengan tautan (data dikirim tablet — tidak boleh tertukar dengan pemeriksaan lain) */
