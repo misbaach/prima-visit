@@ -17,6 +17,7 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'logbook.create',      'nama_fitur' => 'Input LogBook customer',              'modul' => 'LogBook'),
 	array('kode_fitur' => 'logbook.view_own',    'nama_fitur' => 'Lihat LogBook milik sendiri',         'modul' => 'LogBook'),
 	array('kode_fitur' => 'logbook.view_all',    'nama_fitur' => 'Lihat LogBook seluruh tim',           'modul' => 'LogBook'),
+	array('kode_fitur' => 'logbook.edit',        'nama_fitur' => 'Edit LogBook (semua isian; stok & data customer ikut dikoreksi)', 'modul' => 'LogBook'),   // Admin (105)
 	array('kode_fitur' => 'followup.manage',     'nama_fitur' => 'Follow up WhatsApp customer milik sendiri & template pribadi', 'modul' => 'Follow up'),   // BA (094)
 	array('kode_fitur' => 'followup.view_all',   'nama_fitur' => 'Pantau follow up WhatsApp BA (rekap per toko & daftar, baca saja; TL & MR sesuai wilayah)', 'modul' => 'Follow up'),   // Admin (094); TL & MR (098)
 	array('kode_fitur' => 'followup.handover',   'nama_fitur' => 'Pindahkan follow up BA nonaktif ke BA lain (per toko)', 'modul' => 'Follow up'),   // Admin (098)

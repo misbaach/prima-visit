@@ -8,6 +8,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Area_model     $area_model
  * @property Master_model   $master_model
  * @property Photo_upload   $photo_upload
+ * @property Logbook_edit_model $logbook_edit_model
+ * @property User_model     $user_model
  */
 class Logbook extends MY_Controller {
 
@@ -95,6 +97,83 @@ class Logbook extends MY_Controller {
 		});
 	}
 
+	/** Edit LogBook oleh Admin (izin logbook.edit, migrasi 105) — semua isian; stok, customer & follow up ikut dikoreksi */
+	public function ubah($id = 0)
+	{
+		$this->require_perm('logbook.edit');
+		$this->load->model('logbook_edit_model');
+		$lb = $this->logbook_edit_model->find($id);
+		if ( ! $lb) return $this->_not_found();
+		$data = array('lb' => $lb, 'history' => $this->logbook_edit_model->history($lb['id'])) + $this->_edit_options($lb);
+		$this->render('logbook/ubah', $data, array('title' => 'Edit LogBook #'.$lb['id'], 'active' => 'logbook',
+			'breadcrumbs' => array('Riwayat LogBook' => site_url('logbook'), 'Edit #'.$lb['id'] => NULL)));
+	}
+
+	public function perbarui($id = 0)
+	{
+		$this->require_perm('logbook.edit');
+		$this->require_post();
+		$this->load->model('logbook_edit_model');
+		$missing = 'LogBook tidak ditemukan — mungkin sudah dihapus.';
+		if ( ! $this->logbook_edit_model->find($id)) return $this->json_error($missing, array(), 404);
+		$input = $this->input->post();
+		if ( ! $this->validate($this->_edit_rules(), $input)) return;
+		$items  = $this->input->post('items');
+		$result = $this->_update_with_photo((int) $id, array('items' => is_array($items) ? $items : array()) + $input);
+		$this->json_ok('LogBook #'.(int) $id.' diperbarui ('.$result['perubahan'].' isian berubah).',
+			array('redirect' => site_url('logbook/ubah/'.(int) $id)));
+	}
+
+	/** Foto baru disimpan dulu & dihapus lagi bila gagal; foto lama dihapus setelah perubahan tersimpan */
+	protected function _update_with_photo($id, array $input)
+	{
+		$this->load->library('photo_upload');
+		$old  = $this->logbook_edit_model->find($id)['foto'];
+		$file = $this->photo_upload->posted('foto');
+		$save = function () use ($file) { return $this->photo_upload->save($file, 'logbook', 'Foto bersama customer'); };
+		$new  = $file ? $this->_for_field('foto', $save) : NULL;
+		$foto = $new ?: ( ! empty($input['hapus_foto']) ? NULL : $old);
+		$result = $this->photo_upload->rollback_on_failure(array($new), function () use ($id, $input, $foto) {
+			return $this->logbook_edit_model->update($id, array('foto' => $foto) + $input, $this->user['id']);
+		});
+		if ($result['foto_lama']) $this->photo_upload->delete($result['foto_lama']);
+		return $result;
+	}
+
+	protected function _edit_options(array $lb)
+	{
+		$this->load->model(array('master_model', 'user_model'));
+		$area = $lb['area'];
+		return array(
+			'products'  => $this->master_model->products(),
+			'bas'       => $this->user_model->bas(),
+			'stores'    => $this->master_model->stores(TRUE) + array($lb['store_id'] => array('id' => $lb['store_id'],
+				'nama_toko' => $lb['nama_toko'], 'nama_kota' => '')),
+			'provinsi'  => $this->area_model->provinces(),
+			'kabupaten' => $area ? $this->area_model->regencies($area['provinsi_kode']) : array(),
+			'kecamatan' => $area ? $this->area_model->districts($area['kabupaten_kode']) : array(),
+			'opsi'      => array('kebutuhan' => Customer_model::SKIN_NEEDS),
+			'topics'    => Logbook_model::TOPICS,
+		);
+	}
+
+	protected function _edit_rules()
+	{
+		$this->load->library('field_rules');
+		$rules = array(
+			'tanggal'       => array('Tanggal', 'required|callback__past_date'),
+			'ba_id'         => array('Beauty Advisor', 'required|is_natural_no_zero'),
+			'no_hp'         => array('Nomor HP', array('trim', 'required', 'max_length[25]', $this->field_rules->rule('valid_phone'))),
+			'nama_customer' => array('Nama customer', 'trim|required|max_length[150]'),
+			'kebutuhan_lain' => array('Kebutuhan lain', 'trim|max_length[255]'),
+			'alasan'        => array('Alasan perubahan', 'trim|required|min_length[5]|max_length['.Logbook_edit_model::REASON_MAX.']'),
+			'catatan_follow_up' => array('Catatan follow-up', 'trim|max_length[1000]'),
+		);
+		$rules = $rules + array_diff_key($this->_visit_rules(), array('tanggal_follow_up' => 1)) + $this->_address_rules();
+		if ( ! $this->input->post('tanggal_follow_up')) return $rules;
+		return $rules + array('tanggal_follow_up' => array('Tanggal follow-up', 'callback__valid_date'));
+	}
+
 	public function cari_customer()
 	{
 		$this->require_perm('logbook.create');
@@ -130,7 +209,8 @@ class Logbook extends MY_Controller {
 	{
 		$this->load->model('master_model');
 		$all = $this->can('logbook.view_all');
-		return array('all' => $all, 'stores' => $this->master_model->stores(), 'bas' => $all ? $this->user_model->bas() : array(), 'can_export' => $this->can('laporan.export'));
+		return array('all' => $all, 'stores' => $this->master_model->stores(), 'bas' => $all ? $this->user_model->bas() : array(),
+			'can_export' => $this->can('laporan.export'), 'can_edit' => $this->can('logbook.edit'));
 	}
 
 	protected function _export_row(array $lb)
@@ -196,6 +276,21 @@ class Logbook extends MY_Controller {
 		$in   = $this->form_validation->validation_data;   // isian yang divalidasi: POST + profil terkunci customer lama
 		if ($area && $area['kabupaten_kode'] === ($in['kabupaten_kode'] ?? NULL) && $area['provinsi_kode'] === ($in['provinsi_kode'] ?? NULL)) return TRUE;
 		$this->form_validation->set_message('_valid_district', 'Pilih kecamatan yang sesuai dengan kabupaten/kota dan provinsinya.');
+		return FALSE;
+	}
+
+	public function _past_date($date)
+	{
+		if ($this->_valid_date($date) && $date <= date('Y-m-d')) return TRUE;
+		$this->form_validation->set_message('_past_date', 'Tanggal LogBook tidak boleh setelah hari ini.');
+		return FALSE;
+	}
+
+	public function _valid_date($date)
+	{
+		$d = DateTime::createFromFormat('!Y-m-d', (string) $date);
+		if ($d && $d->format('Y-m-d') === $date) return TRUE;
+		$this->form_validation->set_message('_valid_date', 'Isi tanggal yang valid.');
 		return FALSE;
 	}
 

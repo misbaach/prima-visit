@@ -31,6 +31,10 @@
 		set('dibuat_pada', fmtDate(lb.dibuat_pada));
 		set('ba_nama', esc(lb.ba_nama));
 		set('toko_nama', esc(lb.toko_nama));
+		drawer.querySelector('[data-lb-section="diubah"]').classList.toggle('hidden', !lb.diubah);
+		set('diubah', lb.diubah ? fmtDate(lb.diubah.pada) + ' · ' + esc(lb.diubah.oleh || '') : '');
+		var edit = drawer.querySelector('[data-lb-edit]');   // hanya untuk pemegang izin logbook.edit (Admin)
+		if (edit) edit.href = edit.dataset.base + lb.id;
 		set('topik_edukasi', esc(lb.topik_edukasi));
 		set('items', lb.items_view.map(function (it) {
 			return '<li class="flex items-center justify-between gap-3 px-3 py-2"><span class="flex min-w-0 items-center gap-2">' + TYPE[it.jenis] +

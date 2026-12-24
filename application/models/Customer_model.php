@@ -233,6 +233,20 @@ class Customer_model extends MY_Model {
 		$this->_record_store($customer_id, $event);
 	}
 
+	/**
+	 * Kebalikan record_activity LogBook (Edit LogBook Admin): kunjungan −1 & belanja −nilai di customers dan customer_toko,
+	 * tidak pernah di bawah 0. Tanggal pertama/terakhir datang tidak dihitung mundur.
+	 */
+	public function undo_logbook_activity($customer_id, $store_id, $nilai)
+	{
+		$n = (int) round($nilai);
+		foreach (array('customers' => array('id' => (int) $customer_id),
+			'customer_toko' => array('customer_id' => (int) $customer_id, 'store_id' => (int) $store_id)) as $table => $where){
+			$this->db->set('kunjungan', 'IF(kunjungan > 0, kunjungan - 1, 0)', FALSE)
+				->set('total_belanja', "IF(total_belanja > $n, total_belanja - $n, 0)", FALSE)->where($where)->update($table);
+		}
+	}
+
 	/** Terakhir datang & tokonya (unit mana pun, migrasi 071); aktivitas yang lebih lama (riwayat Jubelio mundur) tidak mengganti toko */
 	protected function _record_last($customer_id, array $event)
 	{

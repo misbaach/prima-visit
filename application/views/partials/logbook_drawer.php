@@ -1,7 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Drawer detail LogBook (hanya baca — LogBook langsung valid, tanpa validasi Team Leader).
- * Pemakaian: tombol dengan data-lb-open='<?= json_attr($lb) ?>' (hasil Logbook_model::hydrate)
+ * Pemakaian: tombol dengan data-lb-open='<?= json_attr($lb) ?>' (hasil Logbook_model::hydrate).
+ * Variabel opsional: $can_edit (izin logbook.edit — tombol Edit LogBook, migrasi 105)
  */
 ?>
 <div id="lb-drawer" class="fixed inset-0 z-50 hidden justify-end bg-ink-900/40" data-modal role="dialog" aria-modal="true" aria-labelledby="lb-title">
@@ -12,7 +13,12 @@
 				<h2 id="lb-title" class="truncate text-lg font-semibold text-ink-900" data-lb="nama_customer"></h2>
 				<a href="#" class="mt-0.5 inline-flex min-h-11 mouse:lg:min-h-9 items-center gap-1 font-mono text-xs font-semibold text-accent-strong hover:text-brand-pink-800" data-lb-customer><?= icon('user', 'h-3.5 w-3.5') ?><span></span></a>
 			</div>
-			<button type="button" class="<?= UI_ICON_BTN ?>" data-modal-close aria-label="Tutup"><?= icon('x', 'h-5 w-5') ?></button>
+			<div class="flex shrink-0 items-center gap-1">
+				<?php if ( ! empty($can_edit)): ?>
+					<a href="#" class="<?= UI_BTN ?> py-1.5" data-lb-edit data-base="<?= site_url('logbook/ubah/') ?>"><?= icon('pencil', 'h-4 w-4') ?> Edit</a>
+				<?php endif; ?>
+				<button type="button" class="<?= UI_ICON_BTN ?>" data-modal-close aria-label="Tutup"><?= icon('x', 'h-5 w-5') ?></button>
+			</div>
 		</div>
 
 		<div class="scrollbar-thin flex-1 space-y-6 overflow-y-auto px-5 py-5 text-sm">
@@ -21,6 +27,7 @@
 				<div><dt class="text-xs text-ink-600">Dibuat</dt><dd class="font-medium text-ink-900" data-lb="dibuat_pada"></dd></div>
 				<div><dt class="text-xs text-ink-600">Beauty Advisor</dt><dd class="font-medium text-ink-900" data-lb="ba_nama"></dd></div>
 				<div><dt class="text-xs text-ink-600">Toko</dt><dd class="font-medium text-ink-900" data-lb="toko_nama"></dd></div>
+				<div class="col-span-2 hidden" data-lb-section="diubah"><dt class="text-xs text-ink-600">Diubah Admin</dt><dd class="font-medium text-ink-900" data-lb="diubah"></dd></div>
 			</dl>
 
 			<div>

@@ -81,12 +81,14 @@ class Logbook_model extends MY_Model {
 		$qty       = (int) (isset($item['jumlah']) ? $item['jumlah'] : 0);
 		if ( ! $produk_id) return NULL;
 		$product = isset($products[$produk_id]) ? $products[$produk_id] : NULL;
-		if ( ! $this->_is_valid_item($product, $type, $qty)) throw new Domain_exception('Data produk tidak valid. Muat ulang halaman lalu coba lagi.');
+		$invalid = 'Data produk tidak valid. Muat ulang halaman lalu coba lagi.';
+		if ( ! self::valid_item($product, $type, $qty)) throw new Domain_exception($invalid);
 		return array('produk_id' => $produk_id, 'jenis_item' => $type, 'jumlah' => $type === 'Tester' ? NULL : $qty,
 			'harga_satuan' => $type === 'Purchase' ? $product['harga'] : NULL); // harga disalin agar nilai penjualan lama tidak berubah
 	}
 
-	protected function _is_valid_item($product, $type, $qty)
+	/** Juga dipakai Edit LogBook Admin (Logbook_edit_model) */
+	public static function valid_item($product, $type, $qty)
 	{
 		if ( ! $product || ! isset(self::ITEM_SOURCE[$type]) || $product['jenis'] !== self::ITEM_SOURCE[$type]) return FALSE;
 		return $type === 'Tester' || ($qty >= 1 && $qty <= self::MAX_ITEM_QTY);
@@ -258,10 +260,10 @@ class Logbook_model extends MY_Model {
 	{
 		$this->db->select('l.*, v.tanggal, v.ba_id, v.store_id, u.nama_lengkap AS ba_nama, s.nama_toko AS toko_nama,
 				cu.gender, cu.tanggal_lahir, cu.tipe_kulit, cu.skincare_sebelumnya, cu.kode AS kode_customer, cu.bergabung_pada, cbs.nama_toko AS toko_bergabung, cbk.nama_kota AS kota_bergabung,
-				wk.nama AS kecamatan, wb.nama AS kabupaten, wp.nama AS provinsi', FALSE)
+				wk.nama AS kecamatan, wb.nama AS kabupaten, wp.nama AS provinsi, ue.nama_lengkap AS pengubah', FALSE)
 			->from('logbooks l')
 			->join('visits v', 'v.id = l.visit_id')
-			->join('users u', 'u.id = v.ba_id')
+			->join('users u', 'u.id = v.ba_id')->join('users ue', 'ue.id = l.diubah_oleh', 'left')   // Edit LogBook Admin (migrasi 105)
 			->join('stores s', 's.id = v.store_id')
 			->join('customers cu', 'cu.id = l.customer_id', 'left')->join('stores cbs', 'cbs.id = cu.bergabung_store_id', 'left')->join('cities cbk', 'cbk.id = cu.bergabung_kota_id', 'left');
 		$this->_join_area();
@@ -355,7 +357,8 @@ class Logbook_model extends MY_Model {
 	{
 		return array('jam_kunjungan' => substr($r['jam_kunjungan'], 0, 5), 'topik_edukasi' => $r['topik_edukasi'], 'tanggal_follow_up' => $r['tanggal_follow_up'],
 			'catatan_follow_up' => $r['catatan_follow_up'], 'dibuat_pada' => substr($r['dibuat_pada'], 0, 16), 'ba_nama' => $r['ba_nama'], 'toko_nama' => $r['toko_nama'],
-			'foto_url' => empty($r['foto']) ? NULL : site_url('logbook/foto/'.(int) $r['id']));
+			'foto_url' => empty($r['foto']) ? NULL : site_url('logbook/foto/'.(int) $r['id']),
+			'diubah' => empty($r['diubah_pada']) ? NULL : array('pada' => substr($r['diubah_pada'], 0, 16), 'oleh' => $r['pengubah']));
 	}
 
 	/**
