@@ -392,8 +392,10 @@ Menu **Target & KPI** (permission `target.manage`, default TL & Admin) untuk men
   - Migrasi 028 memindahkan target "Customer dilayani" bulan berjalan & seterusnya ke "Data konsumen"; **migrasi 043** menghapus KPI "Customer dilayani" dari Target & KPI dan memindahkan sisa target lamanya (bulan sebelumnya) ke "Data konsumen" bila masih kosong (kolom `kpi_targets.logbook` tidak dipakai lagi).
   - Kecepatan (migrasi 029): saat LogBook disimpan, `logbooks.pertama` (LogBook pertama customer) & `logbooks.membeli` (ada produk Jual) ikut dicatat, dibaca lewat indeks covering — hitungan ±15× lebih cepat. Aman karena LogBook tidak pernah diubah/dihapus; data yang dimasukkan langsung ke database (mis. data demo) harus memanggil `Logbook_model::refresh_summaries()` (migrasi 031 menambah ringkasan item & tanggal).
 - Kolom kosong = tidak ada target untuk KPI itu; mengosongkan semua kolom menghapus target BA tersebut.
-- Fitur bantu: **Isi semua** (terapkan satu nilai ke semua baris yang tampil, bisa dikombinasikan dengan filter kota/pencarian) dan **Salin dari bulan lalu** (hanya untuk BA yang belum punya target).
-- Setiap baris mencatat siapa yang terakhir mengubah dan kapan.
+- **Tampilan** (revisi UI 26 Des 2026, [lembar keputusan](keputusan/2026-12-26-revisi-ui-target.md); `Target_presenter`):
+  - **Ber-target**: kartu *Waktu berjalan* + total tim per **KPI dipakai** (KPI yang punya target untuk minimal satu BA; total hanya dari BA bertarget KPI itu), lalu *Capaian per BA* — bar dengan garis waktu berjalan (kiri garis = tertinggal) dan status *Sesuai jalur / Sedikit tertinggal / Tertinggal* (aturan sama dengan Performa BA). Di HP: tab KPI.
+  - **Tanpa target**: ajakan *Atur target* + **Salin dari bulan lalu** (hanya untuk BA yang belum punya target) dan realisasi keempat KPI.
+  - **Atur target** (`/target/atur`): pilih KPI yang dipakai bulan ini (melepas KPI = mengosongkan KPI itu untuk semua BA), **Isi semua** per KPI, *Real sekarang* di tiap isian, hitungan perubahan, peringatan bila bulan berjalan sudah lewat hari ke-7. Simpan kembali ke Target & KPI. Subjudul mencatat siapa yang terakhir mengubah dan kapan.
 - Target nilai penjualan diisi dalam Rupiah; titik ribuan boleh dipakai (`12.500.000`).
 
 ### Harga jual & nilai penjualan

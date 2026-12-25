@@ -34,15 +34,13 @@ function expected() {
     await p.click('button[type=submit]'); await p.waitForURL(/dashboard/);
     return p;
   }
-  // Angka "Real" Data konsumen per BA di Target & KPI (tab BA): id => {total, baru, loyal}
+  // Angka realisasi Data konsumen per BA di Target & KPI (baris tabel bertanda data-konsumen/baru/loyal): id => {total, baru, loyal}
   async function targetReal(p) {
     await p.goto(B + '/target?tab=ba');
     return p.evaluate(() => {
       const out = {};
-      document.querySelectorAll('tr[data-entity]').forEach(tr => {
-        const cell = tr.querySelector('input[data-m="konsumen"]').closest('td'), ps = cell.querySelectorAll('p');
-        const total = +ps[0].querySelector('span').textContent.replace(/\D/g, ''), m = ps[ps.length - 1].textContent.match(/(\d+) baru · (\d+) loyal/);
-        out[tr.dataset.entity] = { total, baru: +m[1], loyal: +m[2] };
+      document.querySelectorAll('#target-table tr[data-entity]').forEach(tr => {
+        out[tr.dataset.entity] = { total: +tr.dataset.konsumen, baru: +tr.dataset.baru, loyal: +tr.dataset.loyal };
       });
       return out;
     });

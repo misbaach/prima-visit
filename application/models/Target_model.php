@@ -47,27 +47,6 @@ class Target_model extends MY_Model {
 		}, $this->user_model->bas(TRUE, $kota ?: NULL));
 	}
 
-	public function summary(array $entities, array $targets, array $real)
-	{
-		$with_target = array_intersect_key($targets, $entities);
-		$metrics     = array();
-		foreach (array_keys(self::METRICS) as $metric){
-			$metrics[$metric] = $this->_metric_summary($metric, $with_target, $real);
-		}
-		return array('punya' => count($with_target), 'total' => count($entities), 'metrics' => $metrics);
-	}
-
-	protected function _metric_summary($metric, array $targets, array $real)
-	{
-		$summary = array('target' => 0, 'tercapai' => 0);
-		foreach ($targets as $id => $target){
-			if ($target[$metric] === NULL) continue;
-			$summary['target']++;
-			if ((isset($real[$id]) ? $real[$id][$metric] : 0) >= $target[$metric]) $summary['tercapai']++;
-		}
-		return $summary;
-	}
-
 	public function ba_progress($ba_id)
 	{
 		$periode = date('Y-m-01');

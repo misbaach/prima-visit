@@ -1,165 +1,57 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Input target / KPI bulanan per BA + realisasi (target per toko ditiadakan — migrasi 057).
- * Variabel: $periode (Y-m-01), $kota, $entities, $targets, $real, $metrics, $summary,
- *           $elapsed, $days_in, $prev, $prev_count, $cities
+ * Target & KPI (revisi UI 26 Des 2026): bulan ber-target → ringkasan tim per KPI + capaian per BA (_capaian); bulan tanpa
+ * target → ajakan Atur target + realisasi apa adanya (_realisasi). Di bawah lg satu KPI per tab (_kpi_tabs).
+ * Variabel: $periode, $kota, $entities, $time (Target_model::progress), $metrics, $targets, $kpis (KPI dipakai), $reals, $rows,
+ *           $team, $prev, $prev_count, $cities.
  */
-$ym       = substr($periode, 0, 7);
-$noun     = 'BA';
-$time_pct = $days_in ? round($elapsed / $days_in * 100) : 0;
-// Nilai input: Rupiah pakai titik ribuan, persen tanpa nol berlebih, lainnya bilangan bulat
-$input_value = function ($m, $def, $v) {
-	if ($v === NULL) return '';
-	if ( ! empty($def['currency'])) return number_format((float) $v, 0, ',', '.');
-	return $def['decimal'] ? rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.') : (string) $v;
+$ym      = substr($periode, 0, 7);
+$month   = tanggal_indo($periode, 'bulan');
+$name    = explode(' ', $month)[0];
+$running = $time['current'] && $time['elapsed'] < $time['days'];
+$when    = $time['current'] ? 'hari ke-'.$time['elapsed'].' dari '.$time['days'].' ('.$time['pct'].'%)'
+	: ($time['elapsed'] ? 'bulan selesai' : 'belum mulai');
+$atur    = site_url('target/atur').'?'.http_build_query(array('periode' => $ym, 'kota' => $kota ?: NULL));
+$tones   = array(
+	'sesuai'     => array('bg-brand-mint-600', 'text-brand-mint-800', 'bg-brand-mint-100 text-brand-mint-800'),
+	'sedikit'    => array('bg-brand-peach-500', 'text-brand-peach-800', 'bg-brand-peach-100 text-brand-peach-800'),
+	'tertinggal' => array('bg-accent', 'text-accent-strong', 'bg-brand-pink-100 text-brand-pink-800'),
+);
+$tone    = function ($status, $i) use ($tones) { return $status ? $tones[$status][$i] : array('bg-line-500', 'text-ink-600', '')[$i]; };
+$pill    = function ($status) use ($tone) {
+	if ( ! $status) return '<span class="text-sm text-ink-600">Belum ada target</span>';
+	return '<span class="inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-semibold '.$tone($status, 2).'">'
+		.Performance_presenter::STATUS[$status].'</span>';
 };
-$link     = function ($params) use ($ym, $kota) {
-	return site_url('target').'?'.http_build_query(array_merge(array('periode' => $ym, 'kota' => $kota ?: NULL), $params));
+$bar     = function (array $c, $metric) use ($tone, $running, $time) {
+	$mark = $running && $metric !== 'konversi'
+		? '<span class="absolute -top-1 h-3.5 w-0.5 rounded-full bg-ink-900" style="left: '.$time['pct'].'%" aria-hidden="true"></span>' : '';
+	return '<div class="relative mt-2 h-1.5 rounded-full bg-line-100" role="img" aria-label="Capaian '.angka($c['pct']).'%">'
+		.'<div class="h-1.5 rounded-full '.$tone($c['status'], 0).'" style="width: '.$c['bar'].'%"></div>'.$mark.'</div>';
 };
-
-$actions = $prev_count
-	? '<button type="button" class="'.UI_BTN.'" data-copy-prev data-confirm="Target '.$noun.' dari '.tanggal_indo($prev, 'bulan').' akan disalin ke '.tanggal_indo($periode, 'bulan').' untuk '.$noun.' yang belum punya target. Target yang sudah ada tidak diubah." data-confirm-title="Salin target bulan lalu?" data-confirm-ok="Salin">'.icon('refresh', 'h-4 w-4').' Salin dari '.tanggal_indo($prev, 'bulan').'</button>'
-	: '';
+$kota_select = '';
+if ( ! $wilayah || count($wilayah['kota_ids']) > 1){   // wilayah satu kota: saringan kota tidak perlu
+	$opts = '<option value="">Semua kota</option>';
+	foreach ($cities as $c) $opts .= '<option value="'.$c['id'].'" '.($kota === $c['id'] ? 'selected' : '').'>'.html_escape($c['nama_kota']).'</option>';
+	$kota_select = '<form method="get" action="'.site_url('target').'"><input type="hidden" name="periode" value="'.$ym.'">'
+		.'<select name="kota" class="'.UI_FILTER.' sm:!w-40" data-autosubmit aria-label="Saringan kota">'.$opts.'</select></form>';
+}
+$button  = $kpis
+	? '<a href="'.$atur.'" class="'.UI_BTN.'" data-target-edit>'.icon('pencil', 'h-4 w-4').'<span class="sm:hidden">Ubah</span><span class="hidden sm:inline">Ubah target</span></a>'
+	: '<a href="'.$atur.'" class="'.UI_BTN_PRIMARY.'" data-target-edit>'.icon('pencil', 'h-4 w-4').' Atur target</a>';
+$actions = $this->load->view('target/_periode', array('base' => 'target'), TRUE).$kota_select.$button;
+$shared  = compact('month', 'name', 'running', 'pill', 'bar', 'tone', 'atur');
 ?>
 
-<?= page_header('Target & KPI', 'Target bulanan per Beauty Advisor. Kolom kosong = tanpa target untuk KPI itu.', $actions) ?>
+<?= page_header('Target & KPI', $month.' · '.$when, $actions) ?>
 
-<!-- Periode & filter -->
-<div class="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-	<div class="flex flex-wrap items-center gap-2">
-		<form method="get" action="<?= site_url('target') ?>" class="flex items-center gap-1">
-			<?php if ($kota): ?><input type="hidden" name="kota" value="<?= $kota ?>"><?php endif; ?>
-			<a href="<?= $link(array('periode' => date('Y-m', strtotime($periode.' -1 month')))) ?>" class="<?= UI_ICON_BTN ?> border border-line-200 bg-white" aria-label="Bulan sebelumnya"><?= icon('chevron-left', 'h-4 w-4') ?></a>
-			<label for="periode" class="sr-only">Periode</label>
-			<input id="periode" type="month" name="periode" value="<?= $ym ?>" class="<?= UI_FILTER ?> !w-44" data-autosubmit>
-			<a href="<?= $link(array('periode' => date('Y-m', strtotime($periode.' +1 month')))) ?>" class="<?= UI_ICON_BTN ?> border border-line-200 bg-white" aria-label="Bulan berikutnya"><?= icon('chevron-right', 'h-4 w-4') ?></a>
-		</form>
-	</div>
-	<div class="flex flex-col gap-2 sm:flex-row">
-		<form method="get" action="<?= site_url('target') ?>">
-			<input type="hidden" name="periode" value="<?= $ym ?>">
-			<?php if ( ! $wilayah || count($wilayah['kota_ids']) > 1): // wilayah satu kota: filter kota tidak perlu ?>
-			<select name="kota" class="<?= UI_FILTER ?> sm:!w-44" data-autosubmit aria-label="Filter kota">
-				<option value="">Semua kota</option>
-				<?php foreach ($cities as $c): ?><option value="<?= $c['id'] ?>" <?= $kota === $c['id'] ? 'selected' : '' ?>><?= html_escape($c['nama_kota']) ?></option><?php endforeach; ?>
-			</select>
-			<?php endif; ?>
-		</form>
-		<div class="relative">
-			<span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-500"><?= icon('search', 'h-4 w-4') ?></span>
-			<input type="search" placeholder="Cari <?= $noun ?>…" class="<?= UI_FILTER ?> pl-9 sm:!w-56" data-table-search="#target-table" aria-label="Cari">
-		</div>
-	</div>
-</div>
+<?php if ($kpis): ?>
+	<?php $this->load->view('target/_capaian', $shared + array('tab_kpis' => $kpis)); ?>
+<?php else: ?>
+	<?php $this->load->view('target/_realisasi', $shared + array('tab_kpis' => array_keys(Target_presenter::LABEL))); ?>
+<?php endif; ?>
 
-<!-- Ringkasan -->
-<section class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6"><!-- 1 kartu periode + 5 KPI: 3 baris di HP, 2 di tablet, 1 di layar lebar -->
-	<div class="<?= UI_CARD ?> p-4">
-		<p class="text-sm text-ink-600"><?= tanggal_indo($periode, 'bulan') ?></p>
-		<?php if ($elapsed && $elapsed < $days_in): ?>
-			<p class="mt-1 text-2xl font-semibold text-ink-900">Hari ke-<?= $elapsed ?> <span class="text-sm font-normal text-ink-500">/ <?= $days_in ?></span></p>
-			<div class="mt-2 h-1.5 rounded-full bg-line-100"><div class="h-1.5 rounded-full bg-ink-500" style="width: <?= $time_pct ?>%"></div></div>
-			<p class="mt-1 text-xs text-ink-600"><?= $time_pct ?>% waktu berjalan</p>
-		<?php else: ?>
-			<p class="mt-1 text-2xl font-semibold text-ink-900"><?= $elapsed ? 'Selesai' : 'Belum mulai' ?></p>
-			<p class="mt-1 text-xs text-ink-600"><?= $summary['punya'] ?> dari <?= $summary['total'] ?> <?= $noun ?> punya target</p>
-		<?php endif; ?>
-	</div>
-	<?php foreach ($metrics as $m => $def): $sm = $summary['metrics'][$m]; ?>
-		<?= stat_tile($def['label'], $sm['tercapai'], array('unit' => '/ '.$sm['target'].' tercapai',
-			'sub' => $sm['target'] ? $sm['target'].' '.$noun.' punya target' : 'Belum ada target')) ?>
-	<?php endforeach; ?>
-</section>
-
-<form class="<?= UI_CARD ?>" data-target-form data-noun="<?= html_escape($noun) ?>" action="<?= site_url('target/simpan') ?>" novalidate>
-	<input type="hidden" name="periode" value="<?= $ym ?>" data-keep>
-	<div class="<?= UI_TABLE_WRAP ?>">
-		<table data-matrix class="min-w-full text-sm" id="target-table">
-			<thead class="bg-paper">
-				<tr class="border-b border-line-200">
-					<th scope="col" class="<?= UI_TH ?> min-w-[14rem]">Beauty Advisor</th>
-					<?php foreach ($metrics as $m => $def): ?>
-						<th scope="col" class="<?= UI_TH ?> min-w-[9.5rem]"><?= $def['label'] ?><?= $def['unit'] === '%' ? ' (%)' : (! empty($def['currency']) ? ' (Rp)' : '') ?></th>
-					<?php endforeach; ?>
-				</tr>
-			</thead>
-			<tbody class="divide-y divide-line-100">
-				<!-- Isi semua -->
-				<tr class="bg-brand-pink-50/40">
-					<td class="px-4 py-3">
-						<p class="text-sm font-medium text-ink-900">Isi semua</p>
-						<p class="text-xs text-ink-600">Terapkan nilai ke semua <?= $noun ?> yang tampil</p>
-					</td>
-					<?php foreach ($metrics as $m => $def): ?>
-						<td class="px-4 py-3">
-							<div class="flex items-center gap-1">
-								<input <?= ! empty($def['currency']) ? 'type="text" inputmode="numeric" data-currency placeholder="Rp"' : 'type="number" min="0" max="'.$def['max'].'" step="'.($def['decimal'] ? '0.1' : '1').'"' ?> class="<?= ! empty($def['currency']) ? 'w-28' : 'w-20' ?> <?= UI_CONTROL ?> px-2 py-1.5" data-fill-all="<?= $m ?>" aria-label="Isi semua <?= $def['label'] ?>">
-								<button type="button" class="inline-flex min-h-11 items-center rounded-md px-3 text-xs font-medium text-accent-strong hover:bg-brand-pink-100 mouse:lg:min-h-9" data-apply-all="<?= $m ?>">Terapkan</button>
-							</div>
-						</td>
-					<?php endforeach; ?>
-				</tr>
-
-				<?php foreach ($entities as $id => $e):
-					$t = isset($targets[$id]) ? $targets[$id] : NULL;
-					$r = isset($real[$id]) ? $real[$id] : array('konsumen' => 0, 'konsumen_baru' => 0, 'konsumen_loyal' => 0, 'logbook' => 0, 'terjual' => 0, 'penjualan' => 0, 'konversi' => 0); ?>
-					<tr class="hover:bg-paper/60" data-row data-entity="<?= $id ?>">
-						<td class="px-4 py-3 align-top">
-							<div class="flex items-center gap-3">
-								<?= avatar($e['nama']) ?>
-								<div class="min-w-0">
-									<p class="truncate font-medium text-ink-900"><?= html_escape($e['nama']) ?></p>
-									<p class="truncate text-xs text-ink-600"><?= html_escape($e['sub']) ?></p>
-									<?php if ($t): ?><p class="mt-0.5 text-xs text-ink-500">Diubah <?= html_escape($t['diperbarui_nama']) ?> · <?= tanggal_indo($t['diperbarui_pada'], 'short') ?></p><?php endif; ?>
-								</div>
-							</div>
-						</td>
-						<?php foreach ($metrics as $m => $def):
-							$tv  = $t ? $t[$m] : NULL;
-							$rv  = $r[$m];
-							$pct = $tv ? min(999, round($rv / $tv * 100)) : NULL; ?>
-							<td class="px-4 py-3 align-top" data-field>
-								<input name="rows[<?= $id ?>][<?= $m ?>]" value="<?= $input_value($m, $def, $tv) ?>"
-									<?= ! empty($def['currency']) ? 'type="text" inputmode="numeric" data-currency' : 'type="number" min="0" max="'.$def['max'].'" step="'.($def['decimal'] ? '0.1' : '1').'"' ?> placeholder="—"
-									class="<?= ! empty($def['currency']) ? 'w-32' : 'w-24' ?> <?= UI_CONTROL ?> px-2.5 py-1.5 placeholder:text-ink-500"
-									data-m="<?= $m ?>" data-initial="<?= $input_value($m, $def, $tv) ?>"
-									aria-label="Target <?= $def['label'] ?> <?= html_escape($e['nama']) ?>">
-								<p class="mt-1.5 text-xs text-ink-600 tabular">
-									Real <span class="font-medium text-ink-700"><?= format_kpi($m, $rv) ?></span>
-									<?php if ($pct !== NULL): ?> · <span class="<?= $pct >= 100 ? 'font-medium text-brand-mint-800' : '' ?>"><?= $pct ?>%</span><?php endif; ?>
-								</p>
-								<?php if ($m === 'konsumen'): ?><p class="text-xs text-ink-500 tabular"><?= $r['konsumen_baru'] ?> baru · <?= $r['konsumen_loyal'] ?> loyal</p><?php endif; ?>
-								<?php if ($pct !== NULL): ?>
-									<div class="relative mt-1 h-1.5 w-24 rounded-full bg-line-100" role="img" aria-label="Pencapaian <?= $pct ?>%">
-										<div class="h-1.5 rounded-full <?= $pct >= 100 ? 'bg-brand-mint-600' : 'bg-viz-series' ?>" style="width: <?= min(100, $pct) ?>%"></div>
-										<?php if ($elapsed && $elapsed < $days_in && $def['unit'] !== '%'): ?>
-											<span class="absolute -top-0.5 h-2.5 w-px bg-ink-600" style="left: <?= $time_pct ?>%" title="Target sesuai waktu berjalan: <?= $time_pct ?>%"></span>
-										<?php endif; ?>
-									</div>
-								<?php endif; ?>
-							</td>
-						<?php endforeach; ?>
-					</tr>
-				<?php endforeach; ?>
-				<tr class="hidden" data-empty-row><td colspan="<?= count($metrics) + 1 ?>"><?= empty_state('Tidak ada '.$noun, 'Tidak ada '.$noun.' aktif yang cocok dengan filter.') ?></td></tr>
-			</tbody>
-		</table>
-	</div>
-	<div class="flex flex-col gap-2 border-t border-line-200 px-5 py-3 text-xs text-ink-600 sm:flex-row sm:items-center sm:gap-5">
-		<span class="inline-flex items-center gap-1.5"><span class="h-1.5 w-5 rounded-full bg-viz-series"></span> Pencapaian</span>
-		<span class="inline-flex items-center gap-1.5"><span class="h-1.5 w-5 rounded-full bg-brand-mint-600"></span> Tercapai (≥ 100%)</span>
-		<?php if ($elapsed && $elapsed < $days_in): ?><span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-px bg-ink-600"></span> Posisi waktu berjalan (<?= $time_pct ?>%)</span><?php endif; ?>
-		<span>Realisasi: data konsumen = customer baru + customer loyal (membeli untuk ke-2 kali atau lebih; 1× per customer per bulan), terjual = qty produk dibeli, nilai penjualan = qty × harga jual, konversi = % data konsumen bulan ini yang membeli.</span>
-	</div>
-
-	<!-- Bar simpan -->
-	<div class="sticky bottom-0 flex flex-col gap-3 rounded-b-xl border-t border-line-200 bg-white/95 px-5 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
-		<p class="text-sm text-ink-600" data-dirty-text>Belum ada perubahan.</p>
-		<div class="flex gap-2">
-			<button type="button" class="<?= UI_BTN ?>" data-reset disabled>Batalkan</button>
-			<button type="submit" class="<?= UI_BTN_PRIMARY ?>" data-save disabled><?= icon('check', 'h-4 w-4') ?> Simpan Target</button>
-		</div>
-	</div>
-</form>
+<p class="mt-4 text-xs text-ink-600">Data konsumen = customer baru + loyal (beli ke-2 kali atau lebih), 1× per customer per bulan · Unit = jumlah
+	produk dibeli · Nilai = unit × harga jual · Konversi = % data konsumen yang membeli.</p>
 
 <?= page_script('target') ?>

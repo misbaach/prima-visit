@@ -71,12 +71,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     ok(w > 0 && w <= max, `Desktop ${url}: teks bantuan selebar ${w} px (≤ ${max})`);
   }
 
-  await desk.goto(B + '/target');
+  await desk.goto(B + '/target/atur');
   const t = await desk.evaluate(() => {
     const btn = document.querySelector('main [data-apply-all]'), inp = btn && btn.parentElement.querySelector('input');
     return btn && inp ? [Math.round(inp.getBoundingClientRect().height), Math.round(btn.getBoundingClientRect().height)] : [];
   });
-  ok(t.length === 2 && t[0] === t[1], `Desktop Target "Isi semua": isian & tombol Terapkan sama tinggi (${t.join(' / ')} px)`);
+  ok(t.length === 2 && t[0] === t[1], `Desktop Target "Isi semua": isian & tombol Isi semua sama tinggi (${t.join(' / ')} px)`);
 
   await desk.goto(B + '/performa?urut=konsumen');
   ok(await desk.evaluate(() => [...document.querySelectorAll('[data-perf-list] [data-row] [data-value]')].every(v => v.getBoundingClientRect().height < 32)),

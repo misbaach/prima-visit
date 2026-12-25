@@ -97,10 +97,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     if (wide || !(await noHScroll(tabL))) ok(false, 'Tablet lanskap: tabel melebar di ' + u);
   }
   ok(true, 'Tablet lanskap 1024: daftar tampil sebagai kartu 2 kolom, tanpa gulir menyamping');
-  await tabL.goto(B + '/target');
-  ok(await tabL.$eval('table[data-matrix] tbody tr > :first-child', e => getComputedStyle(e).position) === 'sticky', 'Tabel matriks (Target): kolom pertama menempel saat digulir');
-  const tIn = await tabL.$eval('#target-table input:not([type=hidden])', e => getComputedStyle(e).fontSize);
-  ok(tIn === '16px', 'Input target 16px di tablet sentuh');
+  await tabL.goto(B + '/target/atur');
+  ok(await noHScroll(tabL), 'Atur target (tablet lanskap): kolom KPI muat tanpa gulir menyamping');
+  const tIn = await tabL.$eval('#target-table input[data-m]', e => parseFloat(getComputedStyle(e).fontSize));
+  ok(tIn >= 16, `Input target ≥ 16px di tablet sentuh (${tIn}px)`);
 
   const d = await login('rina.admin@primaderma.id', 1366, 900, false);
   ok(await d.evaluate(() => document.getElementById('sidebar').getBoundingClientRect().left === 0) && await d.isHidden(rail) && await d.isHidden('nav.md\\:hidden'), 'Desktop: sidebar penuh (tanpa rel & bilah bawah)');
