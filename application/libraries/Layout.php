@@ -186,10 +186,16 @@ class Layout {
 			if (isset($item['perm']) && ! $this->_can_any((array) $item['perm'])) continue;
 			$item['active'] = $item['key'] === $active;
 			if (isset($item['badge'])) $item['badge'] = $this->_menu_badge($item['badge']);
-			if (isset($item['children'])) $item['children'] = self::_mark_child($item['children'], uri_string());
+			if (isset($item['children'])) $item['children'] = self::_mark_child($this->_allowed($item['children']), uri_string());
 			$visible[] = $item;
 		}
 		return $visible;
+	}
+
+	/** Submenu yang boleh dibuka (anak tanpa 'perm' ikut induknya) */
+	protected function _allowed(array $children)
+	{
+		return array_values(array_filter($children, function ($c) { return ! isset($c['perm']) || $this->_can_any((array) $c['perm']); }));
 	}
 
 	/** Submenu: anak aktif = pola 'match' terpanjang yang sama dengan URL halaman atau menjadi awalannya (pola + '/') */
