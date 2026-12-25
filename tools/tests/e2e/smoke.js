@@ -6,6 +6,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
 const MGR_PAGES = ['dashboard', 'stok', 'performa', 'logbook', 'target', 'target?tab=ba',
   'laporan/penjualan?periode=30', 'master/produk', 'logbook/export', 'laporan/export', 'performa/export'];
+// Disembunyikan dari TL sejak migrasi 108 (keputusan 25 Des 2026): menu hilang & URL ditolak 403
+const TL_HIDDEN = ['target', 'target?tab=ba', 'master/produk', 'analisis-kulit', 'stok/selisih', 'stok/rekap-selisih', 'penugasan-ba'];
+const TL_PAGES = MGR_PAGES.filter(u => !TL_HIDDEN.includes(u));
 const ADMIN_EXTRA = ['master/kota', 'master/retailer', 'master/toko', 'master/ba', 'pengguna', 'permission'];
 const BA_PAGES = ['dashboard', 'logbook/tambah', 'logbook', 'stok', 'permohonan/buat'];   // analisis kulit diarsipkan (fitur 8)
 // Jadwal, hari libur & absensi BA dipindah ke aplikasi lain (migrasi 030)
@@ -54,14 +57,17 @@ const TLS = {
 
   for (const [email, [kota, kid, bas]] of Object.entries(TLS)) {
     const p = await login(email);
-    await pagesOk(p, email, MGR_PAGES);
+    await pagesOk(p, email, TL_PAGES);
     ok((await p.textContent('[data-wilayah]')).includes('Wilayah ' + kota), `${email}: header "Wilayah ${kota}"`);
     await p.goto(B + '/performa');
     const names = (await p.$$eval('#perf-board [data-row]', rs => rs.map(r => r.dataset.vNama))).sort();
     ok(names.join(',') === bas.slice().sort().join(','), `${email}: Performa hanya BA ${kota} (${names.join(', ')})`);
-    await p.goto(B + '/target');
-    const nBa = await p.locator('#target-table [data-row]').count();
-    ok(nBa === bas.length, `${email}: Target per BA = ${nBa} BA ${kota} (tanpa target toko)`);
+    const open = [];
+    for (const url of TL_HIDDEN) if ((await p.request.get(B + '/' + url)).status() !== 403) open.push(url);
+    const links = await p.locator('#sidebar a[href$="/target"], #sidebar a[href$="/master/produk"], #sidebar a[href$="/analisis-kulit"], '
+      + '#sidebar a[href$="/stok/selisih"], #sidebar a[href$="/penugasan-ba"]').count();
+    ok(!open.length && links === 0, `${email}: Analisis Kulit, Selisih Stok, Target & KPI, Penugasan BA, Produk tersembunyi (403, tanpa menu)`
+      + (open.length ? ' — masih terbuka: ' + open.join(', ') : ''));
     const noVal = (await p.locator('#sidebar a[href*="validasi"]').count()) === 0 && (await p.request.get(B + '/validasi')).status() === 404;
     ok(noVal, `${email}: menu & halaman Validasi LogBook sudah tidak ada (LogBook langsung valid)`);
   }

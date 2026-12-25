@@ -33,10 +33,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- siapa boleh
   await rina.goto(B + '/master/produk');
   ok(await rina.locator('#crud-table [data-product-photo]').count() > 0 && await rina.locator('#crud-table [data-product-thumb="kosong"]').count() > 0, 'Admin: Data Master Produk punya tombol foto per produk; produk tanpa foto tampil kotak ikon');
+  ok((await bayu.goto(B + '/master/produk')).status() === 403, 'Team Leader bawaan: Data Master Produk disembunyikan & ditolak (migrasi 108)');
+  env.grant('bayu.tl@primaderma.id', ['master.produk']);   // kelola produk dibuka per akun: tetap tanpa izin foto
   await bayu.goto(B + '/master/produk');
   ok(await bayu.locator('#crud-table tr[data-row]').count() > 0 && await bayu.locator('[data-product-photo], #photo-modal').count() === 0, 'Team Leader (kelola produk) tidak punya tombol foto');
   let x = await api(bayu, 'foto-produk/simpan/' + P, { foto: '@foto' });
   ok(!x.ok && foto(P) === '-', 'Team Leader tidak bisa mengunggah foto lewat endpoint (izin produk.foto)');
+  env.ungrant('bayu.tl@primaderma.id', ['master.produk']);
   x = await api(ayu, 'foto-produk/simpan/' + P, { foto: '@foto' });
   ok(!x.ok && foto(P) === '-', 'BA tidak bisa mengunggah foto');
 

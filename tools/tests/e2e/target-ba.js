@@ -1,5 +1,5 @@
 // Target hanya per BA (migrasi 057): halaman Target & KPI tanpa tab "Per Toko", tabel kpi_targets tanpa kolom toko,
-// simpan & salin target BA tetap jalan; tautan lama ?tab=toko menampilkan daftar BA.
+// simpan & salin target BA tetap jalan; tautan lama ?tab=toko menampilkan daftar BA. TL bawaan ditolak (migrasi 108) — diuji lewat izin per akun.
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
 const sql = env.sql;
@@ -19,7 +19,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(sql(`SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'kpi_targets' AND COLUMN_NAME IN ('store_id', 'scope_key')`) === '0'
     && sql(`SELECT IS_NULLABLE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'kpi_targets' AND COLUMN_NAME = 'ba_id'`) === 'NO', 'Skema: kpi_targets tanpa kolom toko, ba_id wajib');
 
+  // TL tanpa Target & KPI sejak migrasi 108 (keputusan 25 Des 2026); dibuka lagi per akun (Permission) untuk menguji halamannya
   const bayu = await login('bayu.tl@primaderma.id');
+  ok((await bayu.goto(B + '/target')).status() === 403 && await bayu.locator('a[href$="/target"]').count() === 0, 'TL bawaan: Target & KPI tersembunyi & ditolak (403)');
+  env.grant('bayu.tl@primaderma.id', ['target.manage']);
   await bayu.goto(B + '/target');
   const text = (await bayu.textContent('main')).replace(/\s+/g, ' ');
   ok(!/Per Toko/.test(text) && /Target bulanan per Beauty Advisor/.test(text) && (await bayu.textContent('#target-table thead th')).trim() === 'Beauty Advisor', 'Target & KPI: tanpa tab "Per Toko", kolom pertama Beauty Advisor');
@@ -39,6 +42,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   x = await env.api(bayu, 'target/salin', { periode: next });
   ok(x.ok && sql(`SELECT konsumen FROM kpi_targets WHERE ba_id = ${ba} AND periode = '${next}-01'`) === '77', 'Salin dari bulan lalu menyalin target BA');
 
+  env.ungrant('bayu.tl@primaderma.id', ['target.manage']);
   ok(errors.length === 0, 'Tanpa error JS: ' + (errors.join(' | ') || '0'));
   console.log(failures ? failures + ' FAILED' : 'ALL PASSED');
   await browser.close();

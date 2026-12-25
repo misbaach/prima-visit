@@ -31,6 +31,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const y = await opname(keisha, SBY, [[s1, 3, 'hilang']]);
   ok(x.ok && y.ok && +sql('SELECT COUNT(*) FROM stock_discrepancies') === 3, 'Data: 3 selisih (2 di Kediri oleh Ayu, 1 di Surabaya oleh Keisha)');
   const bayu = await login('bayu.tl@primaderma.id');
+  ok((await bayu.request.get(B + '/stok/rekap-selisih')).status() === 403, 'TL bawaan: rekap selisih ditolak (Selisih Stok disembunyikan, migrasi 108)');
+  env.grant('bayu.tl@primaderma.id', ['stok.verifikasi_selisih']);   // dibuka per akun untuk menguji cakupan wilayah TL
   const idK1 = sql(`SELECT id FROM stock_discrepancies WHERE produk_id = ${k1} AND store_id = ${KDR}`);
   await api(bayu, 'stok/verifikasi_selisih', { id: idK1, hasil: 'tidak_sesuai', catatan: 'Barang ada di gudang belakang' });
   const nilaiKdr = +sql(`SELECT SUM(d.jumlah * COALESCE(p.harga, 0)) FROM stock_discrepancies d JOIN products p ON p.id = d.produk_id WHERE d.store_id = ${KDR}`);
@@ -67,6 +69,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await bayu.locator('[data-recap-row]').count() === 0, 'TL Kediri tidak melihat toko Surabaya');
   await bayu.goto(B + '/stok/rekap-selisih');
   ok(await bayu.locator('[data-recap-row]').count() === 1, 'TL Kediri melihat toko wilayahnya');
+  env.ungrant('bayu.tl@primaderma.id', ['stok.verifikasi_selisih']);
   ok((await ayu.goto(B + '/stok/rekap-selisih')).status() === 403 && (await ayu.request.get(B + '/stok/rekap-selisih/ekspor')).status() === 403, 'BA: rekap & ekspor ditolak');
   await rina.goto(B + '/stok/rekap-selisih?bulan=2020-01');
   ok(await rina.locator('[data-recap-row]').count() === 1, 'Bulan di luar 24 bulan terakhir → kembali ke bulan ini');

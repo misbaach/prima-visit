@@ -26,7 +26,7 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'stok.manage',         'nama_fitur' => 'Penyesuaian stok Produk Jual & Sample', 'modul' => 'Stok'),
 	array('kode_fitur' => 'stok.kondisi_tester', 'nama_fitur' => 'Catat kondisi tester (BA: toko di kotanya)', 'modul' => 'Stok'),
 	array('kode_fitur' => 'stok.opname',         'nama_fitur' => 'Stok opname Produk Jual (BA: toko di kotanya)', 'modul' => 'Stok'),
-	array('kode_fitur' => 'stok.verifikasi_selisih', 'nama_fitur' => 'Verifikasi selisih stok opname',  'modul' => 'Stok'),   // TL, MR, Admin (067)
+	array('kode_fitur' => 'stok.verifikasi_selisih', 'nama_fitur' => 'Verifikasi selisih stok opname',  'modul' => 'Stok'),   // MR, Admin (067; TL dicabut 108)
 	array('kode_fitur' => 'target.manage',       'nama_fitur' => 'Atur target / KPI toko & BA',         'modul' => 'Target'),
 	array('kode_fitur' => 'target.view_own',     'nama_fitur' => 'Lihat target & pencapaian sendiri',   'modul' => 'Target'),
 	array('kode_fitur' => 'performa.view',       'nama_fitur' => 'Lihat performa Beauty Advisor',       'modul' => 'Laporan'),
@@ -77,9 +77,9 @@ $config['permissions'] = array(
 $config['role_permissions'] = array(
 	'ba'    => array('logbook.create', 'logbook.view_own', 'stok.view', 'stok.kondisi_tester', 'stok.opname', 'target.view_own',
 	                 'permohonan.create', 'customer.view', 'jadwal_pabrik.view', 'followup.manage', 'markvu.scan', 'markvu.view'),   // LineVu diarsipkan (052); Mark-Vu (102)
-	'tl'    => array('logbook.view_all', 'stok.view', 'target.manage',
-	                 'performa.view', 'laporan.penjualan', 'laporan.export', 'master.produk', 'permohonan.approve', 'kunjungan_tl.record', 'customer.view',
-	                 'jadwal_pabrik.view', 'penugasan.ba', 'stok.verifikasi_selisih', 'followup.view_all', 'markvu.scan', 'markvu.view'),
+	// TL tanpa Analisis Kulit, Selisih Stok, Target & KPI, Penugasan BA, Produk (belum diperlukan — migrasi 108, keputusan 25 Des 2026)
+	'tl'    => array('logbook.view_all', 'stok.view', 'performa.view', 'laporan.penjualan', 'laporan.export', 'permohonan.approve',
+	                 'kunjungan_tl.record', 'customer.view', 'jadwal_pabrik.view', 'followup.view_all'),
 	'admin' => array_values(array_diff(array_column($config['permissions'], 'kode_fitur'),
 		array('logbook.create', 'logbook.view_own', 'target.view_own', 'permohonan.create', 'kunjungan_tl.record', 'stok.opname', 'analisis_kulit.import',
 			'followup.manage'))),   // Admin memantau follow up BA (followup.view_all), tidak mengirim   // Admin: Penyesuaian stok; analisis kulit diarsipkan (migrasi 052)

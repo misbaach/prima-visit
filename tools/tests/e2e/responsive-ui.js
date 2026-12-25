@@ -65,7 +65,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   const tl = await login('bayu.tl@primaderma.id', 390, 844, true);
   const tlTabs = (await tl.$$eval(tabbar + ' li', li => li.map(x => x.querySelector(':scope > * > span:last-child').textContent.trim()))).join('|');
-  ok(tlTabs === 'Beranda|Kunjungan|Stok|Analisis|Menu', 'HP TL: Beranda · Kunjungan · Stok · Analisis · Menu — ' + tlTabs);
+  ok(tlTabs === 'Beranda|Kunjungan|Stok|Permohonan|Menu', 'HP TL: Beranda · Kunjungan · Stok · Permohonan · Menu (Analisis Kulit disembunyikan, migrasi 108) — ' + tlTabs);
   await tl.goto(B + '/kunjungan-tl');
   ok(await noHScroll(tl), 'Kunjungan Toko (TL) di HP tanpa gulir horizontal');
   v = await axe(tl);
