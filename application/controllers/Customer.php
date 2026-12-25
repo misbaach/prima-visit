@@ -10,8 +10,9 @@ require_once APPPATH.'libraries/Rfm_segment.php';
  * se-Indonesia, termasuk riwayat retail & PDC; hanya lihat, ubah data hanya Admin (customer.edit). Kunjungan & belanja per unit.
  * Satu Data Customer (keputusan 16 Des 2026, docs/keputusan/2026-12-16-satu-data-customer.md): halaman Pelanggan PDC digabung ke
  * sini — pemegang pdc.serve mendapat daftar "Pembeli Primaderma Center" (segmen, data kurang, kontak; bawaan bila unit aktif PDC)
- * dan, di profil, kartu PDC (belanja, status kontak, catatan, lengkapi data) + tab Riwayat belanja & Follow up. Tim lapangan tidak
- * melihat bagian PDC itu. Aksi PDC (catatan, kontak, lengkapi) tetap di Pdc_pelanggan.
+ * dan, di profil, kartu PDC (segmen, status kontak, catatan, lengkapi data) + tab Follow up. Tim lapangan tidak melihat bagian PDC
+ * itu. Tab Riwayat belanja (kasir PDC) terbuka untuk semua peran sejak 25 Des 2026. Aksi PDC (catatan, kontak, lengkapi) tetap di
+ * Pdc_pelanggan.
  *
  * @property Customer_model     $customer_model
  * @property Master_model       $master_model
@@ -23,11 +24,11 @@ class Customer extends MY_Controller {
 	const PDC_PERM = 'pdc.serve';
 	/** Daftar yang bisa dipilih pemegang pdc.serve (?daftar=) */
 	const LISTS = array('pdc' => 'Pembeli Primaderma Center', 'semua' => 'Semua customer');
-	/** Tab profil; riwayat & followup hanya pdc.serve; analisis (Mark-Vu + LineVu) semua peran — keputusan 24 Des 2026 */
+	/** Tab profil; followup hanya pdc.serve; riwayat belanja (25 Des 2026) & analisis (Mark-Vu + LineVu, 24 Des 2026) semua peran */
 	const TABS = array('ringkasan' => 'Ringkasan', 'riwayat' => 'Riwayat belanja', 'followup' => 'Follow up',
 		'analisis' => 'Analisis kulit');
 	/** Tab yang hanya untuk pemegang pdc.serve */
-	const PDC_TABS = array('riwayat', 'followup');
+	const PDC_TABS = array('followup');
 
 	const EXPORT_HEADER = array('Kode', 'Nama', 'No. HP', 'Status', 'Tanggal Bergabung', 'Toko Bergabung', 'Kota Bergabung', 'BA yang Mencatat', 'Lewat',
 		'Kunjungan Retail', 'Belanja Retail (Rp)', 'Kunjungan PDC', 'Belanja PDC (Rp)', 'Terakhir Datang', 'Toko Terakhir',
@@ -116,13 +117,17 @@ class Customer extends MY_Controller {
 			'edit' => $this->_edit_data($c), 'can_logbook' => $this->can('logbook.view_all') || $this->can('logbook.view_own'));
 	}
 
-	/** Kepala profil PDC (segmen, status kontak, barang favorit & saran cek kulit untuk tombol Follow up); kosong bagi tim lapangan */
+	/**
+	 * Kepala profil PDC: ringkasan belanja kasir ($sum — tab Riwayat belanja & jumlahnya, semua peran sejak 25 Des 2026) + bagi
+	 * pdc.serve segmen, status kontak, barang favorit & saran cek kulit untuk tombol Follow up
+	 */
 	protected function _pdc_head(array $c)
 	{
-		if ( ! $this->can(self::PDC_PERM)) return array();
-		$this->load->model(array('pdc_customer_model', 'pdc_followup_model', 'pdc_skin_suggestion_model'));
-		$this->load->helper('pdc');
+		$this->load->model('pdc_customer_model');
 		$m = $this->pdc_customer_model;
+		if ( ! $this->can(self::PDC_PERM)) return array('sum' => $m->summary($c['id']));
+		$this->load->model(array('pdc_followup_model', 'pdc_skin_suggestion_model'));
+		$this->load->helper('pdc');
 		return array('sum' => $m->summary($c['id']), 'contact' => $m->contact($c['id']), 'items' => $m->top_items($c['id']),
 			'fu_templates' => $this->pdc_followup_model->templates(TRUE), 'fu_ba' => Wa_message::panggilan($this->user['nama_lengkap']),
 			'kulit' => $this->pdc_skin_suggestion_model->for_customer($c['id']));
@@ -191,7 +196,7 @@ class Customer extends MY_Controller {
 
 	/**
 	 * Kartu Bandingkan (progres kulit, keputusan 23 Des 2026): ringkasan semua metrik (Skin_analysis_model::compare) + belanja kasir
-	 * PDC di antara dua tanggal (hanya pdc.serve, sama dengan tab Riwayat belanja). @return array skin_summary, skin_between|NULL
+	 * PDC di antara dua tanggal (semua peran, sama dengan tab Riwayat belanja). @return array skin_summary, skin_between|NULL
 	 */
 	protected function _skin_between(array $history, $before, $after)
 	{
@@ -199,8 +204,8 @@ class Customer extends MY_Controller {
 		list($a, $b) = Skin_analysis_model::chronological($history[$before], $history[$after]);
 		$this->load->model('pdc_skin_progress_model');
 		$m = $this->pdc_skin_progress_model;
-		return array('skin_summary' => Skin_analysis_model::compare($a, $b), 'skin_between' => $this->can('pdc.serve')
-			? $m->purchases_between($a['customer_id'], $a['tanggal_pemeriksaan'], $b['tanggal_pemeriksaan']) : NULL);
+		return array('skin_summary' => Skin_analysis_model::compare($a, $b),
+			'skin_between' => $m->purchases_between($a['customer_id'], $a['tanggal_pemeriksaan'], $b['tanggal_pemeriksaan']));
 	}
 
 	/**

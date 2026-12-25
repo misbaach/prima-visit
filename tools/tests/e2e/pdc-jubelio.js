@@ -155,10 +155,10 @@ const ANI = '081270000001', TIGA = '081270000007';
         AND s.unit = 'pdc' WHERE ct.customer_id = c.id) FROM customers c WHERE c.id = ${LAMA}`) + '×',
       who + ': Data Customer memuat customer PDC & retail; kunjungan retail + PDC jadi satu angka');
     const d = await seen(p, '/customer/lihat/' + ani[0]);
-    const pdc = /PDC/.test(who);   // semua: kartu Total Belanja + kunjungan per toko; akun PDC juga tab Riwayat belanja
-    const orders = pdc ? (await seen(p, '/customer/lihat/' + ani[0] + '?tab=riwayat')).html : '';
+    // semua peran: kartu Total Belanja + kunjungan per toko + tab Riwayat belanja (sejak 25 Des 2026)
+    const orders = (await seen(p, '/customer/lihat/' + ani[0] + '?tab=riwayat')).html;
     ok(d.status === 200 && /data-customer-total/.test(d.html) && /data-store-item="/.test(d.html) && d.html.includes('PRIMADERMA CENTER')
-      && (!pdc || /data-pdc-profile-order="SO-9002"/.test(orders))
+      && /data-pdc-profile-order="SO-9002"/.test(orders)
       && !/data-customer-edit-open/.test(d.html), who + ': detail customer PDC terbuka (belanja PDC), tanpa tombol Ubah data');
     const l = await seen(p, '/customer/lihat/' + LAMA);
     ok(l.status === 200 && l.html.includes('PRIMADERMA CENTER') && (l.html.match(/data-store-item="/g) || []).length >= 2,
