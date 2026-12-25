@@ -3,7 +3,8 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Pemetaan data Jubelio → Prima Field untuk sinkron penjualan POS Primaderma Center (migrasi 069, docs/RANCANGAN-PDC.md §4).
+ * Pemetaan data Jubelio → Prima Field untuk sinkron penjualan POS Primaderma Center (migrasi 069, docs/RANCANGAN-PDC.md §4)
+ * dan pesanan online Shopee & Tokopedia (online_*, migrasi 110).
  * Fungsi murni tanpa database (uji unit tools/tests/unit/jubelio_map.php). Aturan customer (keputusan 11 Des 2026):
  * - C1 nomor HP dinormalisasi ke 08…; C2 nomor tersamar marketplace (mengandung *) atau tidak valid = bukan customer;
  * - C5 nama HURUF BESAR (nama_besar() saat disimpan); jumlah barang POS dari qty_in_base (Jubelio mengirim qty = 0).
@@ -114,6 +115,64 @@ class Jubelio_map {
 	}
 
 	/**
+	 * Pembeli Online (migrasi 110): platform pesanan dari store_name sesuai config jubelio.kanal_online (tanpa beda huruf besar-kecil).
+	 * @return string|NULL shopee | tokopedia; NULL = bukan toko online yang ditarik (POS, INTERNAL, toko lain)
+	 */
+	public static function online_platform(array $row, array $map)
+	{
+		$store = strtolower(trim((string) self::_get($row, 'store_name')));
+		foreach ($map as $name => $platform){
+			if ($store !== '' && strtolower(trim($name)) === $store) return $platform;
+		}
+		return NULL;
+	}
+
+	/** @return array kolom online_orders dari detail pesanan marketplace (tanpa platform, toko & kode wilayah) */
+	public static function online_order(array $d)
+	{
+		return array(
+			'salesorder_id'  => (int) $d['salesorder_id'],
+			'salesorder_no'  => self::_text($d, 'salesorder_no', 50) ?: '',
+			'tanggal'        => self::time(self::_get($d, 'transaction_date')),
+			'nilai_barang'   => array_sum(array_column(self::online_items($d), 'jumlah')),
+			'sub_total'      => self::_rp($d, 'sub_total'),
+			'diskon'         => self::_rp($d, 'total_disc'),
+			'ongkir'         => self::_rp($d, 'shipping_cost'),
+			'grand_total'    => self::_rp($d, 'grand_total'),
+			'kurir'          => self::_text($d, 'courier', 100),
+			'cod'            => self::_get($d, 'is_cod') ? 1 : 0,
+			'diubah_jubelio' => self::time(self::_get($d, 'last_modified')),
+		) + self::online_region($d);
+	}
+
+	/** @return array provinsi, kota, kecamatan (teks asli Jubelio, NULL bila kosong) */
+	public static function online_region(array $d)
+	{
+		return array('provinsi' => self::_text($d, 'shipping_province', 100), 'kota' => self::_text($d, 'shipping_city', 100),
+			'kecamatan' => self::_text($d, 'shipping_area', 100));
+	}
+
+	/** @return array|NULL buyer_id, username (Shopee), nama (apa adanya; Tokopedia tersamar); NULL bila tanpa ID pembeli */
+	public static function online_buyer(array $d)
+	{
+		$id = trim((string) self::_get($d, 'buyer_id'));
+		if ($id === '' || $id === '0' || strlen($id) > 40) return NULL;
+		return array('buyer_id' => $id, 'username' => self::_text($d, 'username', 100), 'nama' => self::_text($d, 'customer_name', 150));
+	}
+
+	/** @return array[] barang pesanan online (kolom seperti items()); baris yang dibatalkan dilewati, qty dari qty bila qty_in_base 0 */
+	public static function online_items(array $d)
+	{
+		$items = isset($d['items']) && is_array($d['items']) ? $d['items'] : array();
+		$kept  = array_filter($items, function ($i) { return is_array($i) && empty($i['is_canceled_item']); });
+		return array_values(array_map(function (array $i) {
+			$row = self::items(array('items' => array($i)))[0];
+			if ( ! $row['qty']) $row['qty'] = (float) self::_get($i, 'qty');
+			return $row;
+		}, $kept));
+	}
+
+	/**
 	 * Ringkasan sinkron (Jubelio_sync_model::_summary) dalam satu kalimat singkat untuk bilah status Beranda PDC,
 	 * mis. "1 order diperbarui, tidak ada order atau customer baru." Teks lain (pesan galat) dikembalikan apa adanya.
 	 */
@@ -131,5 +190,17 @@ class Jubelio_map {
 	protected static function _get(array $a, $key)
 	{
 		return isset($a[$key]) ? $a[$key] : NULL;
+	}
+
+	/** @return string|NULL teks satu baris (spasi dirapikan), dipotong $max karakter; NULL bila kosong */
+	protected static function _text(array $a, $key, $max)
+	{
+		$text = trim(preg_replace('/\s+/u', ' ', (string) self::_get($a, $key)));
+		return $text === '' ? NULL : mb_substr($text, 0, $max);
+	}
+
+	protected static function _rp(array $a, $key)
+	{
+		return (int) round((float) self::_get($a, $key));
 	}
 }
