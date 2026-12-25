@@ -36,6 +36,8 @@ Nomor migrasi `(migrasi 0NN)` menunjukkan kapan sebuah aturan diperkenalkan. Ber
 
 Role **Admin Wilayah ditiadakan** (migrasi 045, 16 Nov 2026): akun, role, dan izin `permohonan.approve_aw` dihapus; riwayat yang dicatat akun AW (stok, target, analisis kulit) dialihkan ke Admin pertama; surat yang sedang menunggu AW / TTD toko diselesaikan (Disetujui).
 
+**Pengguna & Role** (`/pengguna`, izin `akses.users`; revisi UI 26 Des 2026 — [lembar keputusan](keputusan/2026-12-26-revisi-ui-pengguna.md)): tab *Pengguna* (daftar per role, saringan bagian & status, panel ubah di kanan / layar penuh di HP) dan tab *Role* (per bagian, jumlah pengguna & permission). Peringatan **akun ganda** (nama sama, aktif di ≥ 2 email → *Pilih akun yang dipakai*, akun lain dinonaktifkan) dan **Team Leader / BA tanpa wilayah**. Akun baru tanpa kolom kata sandi: server membuat kata sandi sementara yang tampil sekali dan wajib diganti saat login pertama (sama dengan *Reset kata sandi*). Menonaktifkan BA yang masih punya follow up WA terbuka menampilkan peringatan untuk memindahkannya di menu Follow up.
+
 Hak akses = **permission per fitur** (27 permission, daftar & default per role di `application/config/access.php`). Admin bisa mengubah hak role dan menambah/mencabut hak per akun di menu **Permission**. Semua pemeriksaan dilakukan di server (`MY_Controller::require_perm()` / `can()`), bukan hanya menyembunyikan menu.
 
 ### Batas wilayah (Team Leader, Manager Retail)

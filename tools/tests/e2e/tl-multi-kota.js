@@ -37,23 +37,17 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- Admin: form Pengguna
   await admin.goto(B + '/pengguna');
-  await admin.click(`[data-fill*='"email":"bayu.tl@primaderma.id"']`);
-  await admin.waitForSelector('#user-modal:not(.hidden)');
-  await admin.waitForSelector('[data-kota-multi]:not(.hidden)', { timeout: 3000 }).catch(() => {});   // role diterapkan setelah modal terbuka
-  ok(await admin.isVisible('[data-kota-multi]') && !await admin.isVisible('[data-kota-field]') && await admin.isChecked(`[name="kota_ids[]"][value="${KEDIRI}"]`),
-    'Ubah TL: pilihan kota berupa kotak centang (bukan satu dropdown), Kediri sudah tercentang');
-  await admin.fill('[data-kota-search]', 'mal');
-  ok(await admin.isVisible(`[data-kota-option="malang"]`) && !await admin.isVisible(`[data-kota-option="kediri"]`), 'Cari kota menyaring daftar');
-  await admin.check(`[name="kota_ids[]"][value="${MALANG}"]`);
+  await admin.click(`[data-user-row="${BAYU}"] [data-user-open]`);   // panel ubah (revisi UI 26 Des 2026)
+  await admin.waitForSelector('#user-panel.flex');
+  ok(await admin.isVisible('[data-up-chips="multi"]') && !await admin.isVisible('[data-up-chips="single"]') && await admin.isChecked(`[name="kota_ids[]"][value="${KEDIRI}"]`),
+    'Ubah TL: wilayah berupa pilihan banyak kota (bukan satu pilihan), Kediri sudah terpilih');
+  await admin.click(`[data-up-chips="multi"] label:has(input[value="${MALANG}"])`);
   await admin.evaluate(AXE);
-  const v = await admin.evaluate(async () => (await axe.run('#user-modal', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(x => x.id + ' ' + x.nodes[0].target.join(' ')));
-  ok(v.length === 0, 'axe form Pengguna (kotak centang kota): ' + (v.join(', ') || '0 pelanggaran'));
-  await admin.click('[data-user-form] [data-modal-submit]');
-  await admin.waitForSelector('#user-modal.hidden', { state: 'attached' });
+  const v = await admin.evaluate(async () => (await axe.run('#user-panel', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).violations.map(x => x.id + ' ' + x.nodes[0].target.join(' ')));
+  ok(v.length === 0, 'axe panel Pengguna (pilihan kota): ' + (v.join(', ') || '0 pelanggaran'));
+  await Promise.all([admin.waitForNavigation(), admin.click('[data-user-form] [data-modal-submit]')]);
   ok(cities(BAYU) === `${KEDIRI},${MALANG}` && sql(`SELECT kota_id FROM users WHERE id = ${BAYU}`) === String(KEDIRI), 'Simpan: Bayu memegang Kediri + Malang (kota pertama tetap di users.kota_id)');
-  await admin.waitForLoadState();
-  await admin.goto(B + '/pengguna');
-  ok((await admin.textContent(`tr:has-text("bayu.tl@primaderma.id")`)).includes('Kediri, Malang'), 'Daftar Pengguna: kolom kota TL berisi semua kotanya');
+  ok((await admin.textContent(`[data-user-row="${BAYU}"] [data-user-area]`)).includes('Kediri, Malang'), 'Daftar Pengguna: kolom wilayah TL berisi semua kotanya');
 
   let r = await api(admin, 'pengguna/simpan', { nama_lengkap: 'TL Baru', email: 'tl.baru@primaderma.id', role: 'tl', password: 'AwalSandi123', status_aktif: '1' });
   ok(!r.ok && r.errors && r.errors.kota_ids, 'TL tanpa kota ditolak ("Pilih minimal satu kota")');

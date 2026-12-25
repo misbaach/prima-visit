@@ -49,7 +49,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await phone.evaluate(() => document.querySelectorAll('main table[data-cards] tbody tr[data-card-open]').length) === 0, 'Kartu lain tidak ikut terbuka');
 
   await phone.request.get(B + '/laporan/export');   // satu baris Log Ekspor (tabel kartu tanpa kolom aksi)
-  for (const url of ['/permohonan', '/pengguna', '/pengguna/log_ekspor']) {
+  for (const url of ['/permohonan', '/pengguna/log_ekspor']) {   // /pengguna: kartu per role (revisi UI 26 Des 2026, uji pengguna-ui)
     await phone.goto(B + url);
     c = await card(phone);
     ok(c.more > 0 && c.shown === 0 && c.btnShown && c.btnH >= 44 && await noHScroll(phone), `HP ${url}: kolom sekunder terlipat, tanpa geser horizontal`);

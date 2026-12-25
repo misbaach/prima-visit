@@ -33,11 +33,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- Admin: Pengguna & Data Master BA
   const admin = await login('rina.admin@primaderma.id');
   await admin.goto(B + '/pengguna');
-  await admin.click(`[data-fill*='"email":"silvy.ba@primaderma.id"']`);
-  await admin.waitForSelector('#user-modal:not(.hidden)');
-  await admin.waitForSelector('[data-kota-multi]:not(.hidden)', { timeout: 3000 }).catch(() => {});   // role diterapkan setelah modal terbuka
-  ok(await admin.isVisible('[data-kota-multi]') && !(await admin.isVisible('[data-kota-field]')) && await admin.isVisible('[data-kota-help="ba"]')
-    && await admin.isChecked(`[name="kota_ids[]"][value="${JOMBANG}"]`), 'Pengguna: BA memakai kotak centang kota (seperti TL), kota lama tercentang');
+  await admin.click(`[data-user-row="${SILVY}"] [data-user-open]`);   // panel ubah (revisi UI 26 Des 2026)
+  await admin.waitForSelector('#user-panel.flex');
+  ok(await admin.isVisible('[data-up-chips="multi"]') && !(await admin.isVisible('[data-up-chips="single"]'))
+    && (await admin.textContent('[data-up="area_help"]')).includes('BA')
+    && await admin.isChecked(`[name="kota_ids[]"][value="${JOMBANG}"]`), 'Pengguna: BA memakai pilihan banyak kota (seperti TL), kota lama terpilih');
   let r = await api(admin, 'pengguna/simpan', Object.assign({ role: 'ba' }, silvy));
   ok(!r.ok && r.errors && r.errors.kota_ids, 'BA tanpa kota ditolak ("Pilih minimal satu kota")');
   r = await api(admin, 'pengguna/simpan', Object.assign({ role: 'ba', 'kota_ids[0]': JOMBANG, 'kota_ids[1]': KEDIRI }, silvy));

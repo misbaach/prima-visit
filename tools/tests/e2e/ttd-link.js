@@ -148,7 +148,8 @@ const PIN = '4826';
   // ---------------------------------------------------------------- reset PIN oleh Admin
   const admin = await login('rina.admin@primaderma.id');
   await admin.goto(B + '/pengguna');
-  ok(await admin.locator(`[data-reset-pin="${SINTA}"]`).count() === 1, 'Pengguna: tombol Reset PIN TTD untuk akun yang punya PIN');
+  await admin.click(`[data-user-row="${SINTA}"] [data-user-open]`);   // panel ubah → Keamanan akun (revisi UI 26 Des 2026)
+  ok(await admin.isVisible('[data-up-reset-pin]'), 'Pengguna: tombol Reset PIN TTD untuk akun yang punya PIN');
   r = await api(admin, 'pengguna/reset_pin/' + SINTA);
   const id4 = await letterAtMr('D');
   ok(r.ok && sql(`SELECT IFNULL(pin_ttd, 'NULL') FROM users WHERE id = ${SINTA}`) === 'NULL' && /belum membuat PIN/.test((await newLink(ayu, id4)).message), 'Admin mereset PIN → link baru tidak bisa dibuat sampai MR membuat PIN lagi');
