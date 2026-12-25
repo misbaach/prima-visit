@@ -89,7 +89,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const aw = admin;   // Admin Wilayah ditiadakan (migrasi 045): Admin yang mengelola stok
   const store = sql("SELECT s.id FROM stores s JOIN cities c ON c.id = s.kota_id WHERE s.status_aktif = 1 AND c.nama_kota = 'Surabaya' ORDER BY s.id LIMIT 1");
   await aw.goto(B + '/stok/penyesuaian?toko=' + store);
-  ok(await back(aw) === `stok?toko=${store}&jenis=Jual` && (await crumbs(aw)).join(' › ') === 'Beranda↗ › Produk & Stok › Stok Toko↗ › Penyesuaian Stok', 'Penyesuaian stok: Kembali ke Stok Toko (toko & filter Produk Jual)');
+  ok(await back(aw) === `stok?toko=${store}&jenis=Jual` && (await crumbs(aw)).join(' › ') === 'Beranda↗ › Produk & Stok › Stok Toko↗ › Hitung ulang stok', 'Hitung ulang stok: Kembali ke Stok Toko (toko & filter Produk Jual)');
   await aw.fill('[data-batch-form] input[type=number] >> nth=0', '3');
   await aw.click('[data-back]');
   await aw.waitForSelector('#confirm-modal:not(.hidden)');

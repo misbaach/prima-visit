@@ -42,8 +42,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(/stok\/penyesuaian$/.test(aw.url()), 'Alamat lama Stok opname dialihkan ke Penyesuaian stok');
   await aw.goto(B + '/stok/penyesuaian?toko=' + STORE);
   const nSample = +sql("SELECT COUNT(*) FROM products WHERE jenis = 'Sample' AND status_aktif = 1");
-  ok(await aw.locator('[data-batch-row]').count() === jual.length + nSample && await aw.locator('[data-batch-head]').count() === 2 && await aw.inputValue('[data-batch-form] [name=store_id]') === String(STORE),
-    `Penyesuaian: ${jual.length} Produk Jual + ${nSample} Sample dalam satu daftar (berjudul per jenis)`);
+  ok(await aw.locator('[data-batch-row]').count() === jual.length + nSample && (await aw.$$eval('[data-batch-tab]', ts => ts.map(t => t.dataset.batchTab))).join(',') === 'Jual,Sample'
+    && await aw.locator('[data-batch-row][data-jenis="Sample"]:visible').count() === 0 && await aw.inputValue('[data-batch-form] [name=store_id]') === String(STORE),
+    `Hitung ulang stok: ${jual.length} Produk Jual + ${nSample} Sample, tab Produk jual · Sample (awal: Produk jual)`);
   await aw.goto(B + '/stok/penyesuaian?toko=99999');
   ok(await aw.inputValue('[data-batch-form] [name=store_id]') !== '99999', 'Toko yang tidak ada tidak bisa dipilih (kembali ke toko yang valid)');
 

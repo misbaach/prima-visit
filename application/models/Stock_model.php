@@ -81,6 +81,19 @@ class Stock_model extends MY_Model {
 	}
 
 	/**
+	 * Toko yang sudah punya catatan stok Produk Jual / Sample; selebihnya "stok awal belum diisi" (revisi UI Stok Toko 25 Des 2026)
+	 * @param int[] $store_ids
+	 * @return int[]
+	 */
+	public function filled_store_ids(array $store_ids)
+	{
+		if ( ! $store_ids) return array();
+		$rows = $this->db->distinct()->select('ss.store_id')->from('store_stocks ss')->join('products p', 'p.id = ss.produk_id')
+			->where_in('p.jenis', self::STOCKED_TYPES)->where_in('ss.store_id', array_map('intval', $store_ids))->get()->result_array();
+		return array_map('intval', array_column($rows, 'store_id'));
+	}
+
+	/**
 	 * @return array('Tester' => [...], 'Sample' => [...], 'Jual' => [...])
 	 */
 	public function logbook_products($store_id)

@@ -96,9 +96,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(/Cek \d+ tester yang belum dicek/.test(await ayuM.textContent('[data-cek-tester]')), 'Tombol utama: "Cek N tester yang belum dicek"');
   await ayuM.click('[data-cek-tester]');
   await ayuM.waitForURL(/stok/);
-  const st = await ayuM.evaluate(() => ({ jenis: document.querySelector('[data-filter-jenis][aria-pressed=true]').dataset.filterJenis, status: document.querySelector('[data-status-group]:not(.hidden) [data-filter-status][aria-pressed=true]').dataset.filterStatus,
-    rows: [...document.querySelectorAll('#stock-table [data-row]:not(.hidden)')].map(r => r.dataset.fStatus) }));
-  ok(st.jenis === 'Tester' && st.status === 'Belum dicek' && st.rows.length === total - checked && st.rows.every(s => s === 'Belum dicek'), 'Tombol membuka Stok Toko langsung pada tester yang belum dicek');
+  const st = await ayuM.evaluate(() => ({ jenis: document.querySelector('[data-filter-jenis][aria-pressed=true]').dataset.filterJenis,
+    rows: [...document.querySelectorAll('[data-stock-group="belum"] [data-row]:not(.hidden)')].map(r => r.dataset.fStatus),
+    label: document.querySelector('[data-stock-group="belum"] [data-group-label]').textContent }));   // revisi UI 25 Des 2026: kelompok "Belum dicek"
+  ok(st.jenis === 'Tester' && st.label === 'Belum dicek' && st.rows.length === total - checked && st.rows.every(s => s === 'Belum dicek'), 'Tombol membuka Stok Toko langsung pada tester yang belum dicek');
   await ayuM.goto(B + '/dashboard');
   const bad = await ayuM.$$eval('[data-stok-group=Tester] [data-stok-item]', li => li.map(x => x.querySelectorAll('.bg-brand-peach-100').length));
   ok(bad.length <= 3 && bad.every(n => n >= 1), 'Tester bermasalah: masalah tampil sebagai label terpisah (bukan kalimat panjang)');

@@ -40,7 +40,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- halaman BA
   await ayu.goto(B + '/stok/opname');
   ok(await ayu.inputValue('[data-batch-form] [name=store_id]') === String(STORE) && await ayu.locator('[data-batch-row]').count() === nJual
-    && await ayu.locator(`[name="jumlah[${S}]"]`).count() === 0 && (await ayu.textContent('[data-batch-head]')).trim() === 'Produk Jual', `BA: toko aktifnya, ${nJual} Produk Jual saja (tanpa sample)`);
+    && await ayu.locator(`[name="jumlah[${S}]"]`).count() === 0 && await ayu.locator('[data-batch-tab]').count() === 0, `BA: toko aktifnya, ${nJual} Produk Jual saja (tanpa sample)`);
   const kota = sql('SELECT kota_id FROM users WHERE id = 10');
   ok((await ayu.$$eval('#massal-toko option', os => os.map(o => o.value))).length === +sql(`SELECT COUNT(*) FROM stores WHERE status_aktif = 1 AND kota_id = ${kota}`), 'Pilihan toko = toko aktif di kota BA');
   await ayu.evaluate(AXE);
@@ -69,6 +69,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ayu.goto(B + '/stok/opname');
   await ayu.fill(`[name="jumlah[${p2}]"]`, String(b + 3));
   ok(/Selisih \+3/.test(await ayu.locator(`[data-batch-row]:has([name="jumlah[${p2}]"]) [data-diff]`).innerText()), 'Selisih per baris terlihat sebelum disimpan');
+  await ayu.click('[data-batch-review]');   // HP: "Periksa & simpan" → lembar "Yang akan berubah" (revisi UI 25 Des 2026)
+  ok(/→/.test(await ayu.textContent('[data-review-list]')) && await ayu.isVisible('#batch-review'), 'HP: Periksa & simpan membuka ringkasan "Yang akan berubah"');
   await Promise.all([ayu.waitForURL(/\/stok\?toko=/), ayu.click('[data-batch-form] button[type=submit]')]);
   ok(stock(p2) === b + 3, 'Simpan tanpa catatan (opsional) → kembali ke Stok Toko, stok = hasil hitung');
   await ayu.click('[data-movements-panel] summary');
