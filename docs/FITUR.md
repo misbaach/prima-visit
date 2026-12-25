@@ -406,6 +406,31 @@ Menu **Performa BA** (permission `performa.view`, default TL & Admin) untuk memo
 - **Detail per BA**: KPI vs target, grafik kunjungan customer harian, performa per toko, produk terlaris & sample terpakai.
 - **Ekspor Excel** (butuh `laporan.export`).
 
+### Laporan Penjualan (revisi UI 25 Des 2026 — tanpa migrasi)
+- `/laporan/penjualan` (izin `laporan.penjualan`; [lembar keputusan](keputusan/2026-12-25-revisi-ui-laporan-penjualan.md)), sumber:
+  transaksi yang dicatat BA di LogBook. Saringan berlabel **Periode** (7 · 14 · 30 · 90 hari terakhir, dengan rentang tanggalnya)
+  · **Kota** (disembunyikan bila wilayah satu kota) · **Toko** · **BA** (BA nonaktif berlabel *(nonaktif)*); di HP hanya Periode +
+  tombol **Toko & BA**. Aksi **Cetak** (`window.print()`; menu, saringan & tombol tidak ikut tercetak, diganti satu baris
+  keterangan saringan) dan **Ekspor Excel**.
+- **Ringkasan 4 angka**: Omzet · Transaksi (LogBook membeli) · Unit terjual · Rata-rata per transaksi, masing-masing dengan angka
+  periode sebelumnya yang sama panjang ("11–17 Des: Rp 51 rb", `Sales_presenter::previous`).
+- **Tab** (`?tab=`, berangka): **Harian** — satu baris per tanggal (lama → baru): transaksi, unit, omzet, batang omzet per hari,
+  kumulatif; hari tanpa penjualan diredupkan, hari ini ditandai *hari ini, berjalan*; kaki *Total n hari · x dari n hari ada
+  penjualan*. **Per produk** — urut omzet: unit, transaksi, omzet, porsi omzet (batang + %); baris *n dari m produk jual tidak
+  terjual pada periode ini · Lihat daftar* (produk jual aktif); nama produk menautkan ke Analitik produk (rentang, kota & toko
+  sama, bila memegang `performa.view`). **Transaksi** — 200 transaksi terbaru (`Laporan::TRX_LIMIT`; sisanya lewat ekspor):
+  tanggal & jam, customer & jumlah produk, toko, BA, tautan **LogBook #id** (Riwayat LogBook hari, toko & BA yang sama), unit,
+  omzet; klik baris membuka produk yang dibeli (unit & subtotal).
+- **Ekspor Excel mengikuti tab aktif** dan saringan: Harian (tanggal, transaksi, unit, omzet, kumulatif + total), Per produk (no.,
+  kode, produk, unit, transaksi, omzet, porsi + total), Transaksi (satu baris per produk per transaksi: tanggal, jam, LogBook,
+  customer, toko, BA, kode, produk, unit, subtotal — semua transaksi, bukan hanya 200).
+- Dihapus dari halaman: tabel per BA (lihat Performa BA), Sample terpakai, ubin sample/tester/customer unik/konversi (lihat
+  Analitik → Sample & tester), dan grafik unit harian.
+- HP: tabel yang sama dengan kolom ringkas (batang pindah ke bawah tanggal / nama produk; tanggal, toko & BA transaksi digabung
+  di bawah nama customer). Kode: `Laporan.php`, `Report_model::sales_*`, `libraries/Sales_presenter.php`,
+  `views/laporan/penjualan.php` + `_penjualan_{harian,produk,transaksi}.php`, `assets/js/laporan-penjualan.js`; uji
+  `tools/tests/e2e/laporan-penjualan.js`.
+
 ### Analitik Retail (Tahap A: Produk — tanpa migrasi · Tahap B: Sample & tester — migrasi 107 · Tahap C: Toko & wilayah — tanpa migrasi)
 
 Keputusan 24 Des 2026 ([lembar keputusan](keputusan/2026-12-24-analitik-retail.md)): menu **Analitik** di bagian *Kinerja*
@@ -428,7 +453,7 @@ KPI / Laporan Penjualan); tanggal = hari kerja (`visits.tanggal`).
   kulit terbanyak), produk pendamping, **sample sebelum membeli** (sample yang diterima ≤ 30 hari sebelum pembelian pertama produk
   ini, dari customer yang pertama kali membeli di periode).
 - **Ekspor Excel** tabel Semua produk (`/analitik/ekspor`, izin `laporan.export`, tercatat di Log Ekspor).
-- *Laporan Penjualan* → **Produk Terlaris** menautkan tiap produk ke detail Analitik dengan rentang tanggal, kota & toko yang
+- *Laporan Penjualan* → tab **Per produk** menautkan tiap produk ke detail Analitik dengan rentang tanggal, kota & toko yang
   sama (bila memegang `performa.view`).
 - Uji: `tools/tests/e2e/analitik-retail.js`, unit `tools/tests/unit/analitik_retail.php`.
 
@@ -521,7 +546,7 @@ Diuji dengan simulasi ±1,5 tahun tim besar (100 BA, 80 toko, 50 rb kunjungan, 2
 
 - **Urutkan id dulu, baru ambil baris lengkap** (`Logbook_model::search()` / `latest()` → `_entries_by_ids()`): pengurutan & paging hanya memakai indeks, kolom lengkap + join wilayah/customer hanya untuk ±15 baris yang tampil.
 - **Indeks migrasi 019**: `logbooks (visit_id, jam_kunjungan)` (menggantikan `idx_lb_visit`), `logbooks (dibuat_pada)`, `visits` & `schedules (status, tanggal)` (yang terakhir dihapus bersama jadwal di migrasi 030).
-- **Laporan Penjualan**: KPI per BA & grafik harian dari ringkasan LogBook; hanya tabel produk/sample yang membaca item (dikelompokkan per jenis × produk, `Report_model::sales()`).
+- **Laporan Penjualan**: ringkasan & tab Harian dari ringkasan LogBook; tab Per produk membaca item (dikelompokkan per produk), tab Transaksi hanya 200 LogBook terbaru + itemnya dalam satu kueri (`Report_model::sales_*`).
 - Pencarian LogBook hanya men-join `users` bila ada kata kunci.
 - **Ringkasan per LogBook (migrasi 031)**: saat LogBook disimpan ikut dicatat `tanggal` (hari kerja) dan ringkasan itemnya — `terjual`, `nilai`, `sample`, `tester` (+ `pertama`/`membeli`, migrasi 029). Target & KPI, Performa BA (+ ekspor), dashboard, dan KPI Laporan Penjualan menjumlahkan kolom ini (konstanta `MY_Model::SQL_*`) tanpa join `logbook_items`; indeks covering `logbooks (visit_id, jam_kunjungan, customer_id, pertama, membeli, terjual, nilai, sample, tester)` & `visits (tanggal, ba_id, store_id)` membuat agregat dibaca dari indeks saja. Aman karena LogBook & itemnya tidak pernah diubah/dihapus; data yang dimasukkan langsung ke database harus diikuti `Logbook_model::refresh_summaries()`.
 - **Riwayat LogBook** mengurutkan lewat `logbooks (tanggal, jam_kunjungan)` dan berhenti setelah satu halaman; hitungan total tanpa join bila tidak ada filter wilayah/BA/toko/kata kunci. **LogBook Terbaru** di dashboard dibatasi 30 hari terakhir.
