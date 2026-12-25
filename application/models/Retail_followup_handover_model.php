@@ -28,6 +28,14 @@ class Retail_followup_handover_model extends MY_Model {
 			WHERE u.status_aktif = 0 AND f.status IN '.self::OPEN_SQL)->row('n');
 	}
 
+	/** @return int[] ba_id => follow up terbuka (peringatan saat menonaktifkan BA di Pengguna & Role) */
+	public function open_counts()
+	{
+		$sql  = 'SELECT ba_id, COUNT(*) n FROM retail_followups WHERE status IN '.self::OPEN_SQL.' GROUP BY ba_id';
+		$rows = $this->db->query($sql)->result_array();
+		return array_map('intval', array_column($rows, 'n', 'ba_id'));
+	}
+
 	/** @return array[] BA nonaktif yang pernah punya follow up / LogBook: id, nama_lengkap, terbuka, toko, dipindah (terakhir) */
 	public function inactive_bas()
 	{
