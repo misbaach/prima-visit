@@ -38,26 +38,26 @@ bila dibuka lewat alamat langsung.
 | Template WA follow up (`/follow-up/template`) | Ubah template pribadi; pakai & salin template bersama | — | — | Ubah template bersama |
 | Pengaturan follow up otomatis (bagian di Template WA: aktif & jumlah hari — setelah sample, setelah membeli, lama tidak datang, ulang tahun; migrasi 096) | Lihat ringkasan | — | — | Ubah |
 | Stok toko | Lihat; catat kondisi tester & stok opname (toko di kotanya) | Lihat | — | Lihat; penyesuaian stok |
-| Selisih stok opname | — | Ubah (verifikasi) | Ubah (verifikasi) | Ubah (verifikasi) |
+| Selisih stok opname | — | — (disembunyikan sejak 25 Des 2026, migrasi 108) | Ubah (verifikasi; notifikasi hanya kota tanpa TL) | Ubah (verifikasi; notifikasi semua kota — selisih kota ber-TL kini dicek Admin) |
 | Surat permohonan produk | Ubah (buat) | Ubah (validasi tahap TL) | Ubah (validasi tahap MR) | Ubah (semua tahap, kirim ulang email, catat penerimaan) |
 | Laporan kiriman | — | — | Lihat | Lihat |
 | Kunjungan toko TL | — | Ubah (catat kunjungan) | Lihat (pantau) | Lihat (pantau) |
-| Target & KPI | Lihat — miliknya | Ubah | Ubah (semua BA) | Ubah |
+| Target & KPI | Lihat — miliknya | — (disembunyikan sejak 25 Des 2026, migrasi 108) | Ubah (semua BA) | Ubah |
 | Performa BA | — | Lihat | Lihat (semua BA) | Lihat |
 | Laporan penjualan & sample | — | Lihat + ekspor | — | Lihat + ekspor |
 | **Analitik** (`/analitik`: analitik produk dari LogBook — Tahap A; tab *Sample & tester* `/analitik/sample` — Tahap B; tab *Toko* `/analitik/toko` & detail toko — Tahap C; izin `performa.view`, ekspor `laporan.export`) | — | Lihat + ekspor (kotanya) | Lihat (nasional) | Lihat + ekspor |
 | Jadwal & kehadiran (sistem pabrik) | Lihat — miliknya | Lihat — miliknya + BA di kotanya | Lihat — semua + log absensi | Lihat — semua + log absensi |
 | **Data Customer** | **Lihat** | **Lihat** (+ ekspor wilayahnya) | **Lihat** | **Ubah** (+ ekspor) |
-| **Analisis Kulit Mark-Vu** (`/analisis-kulit`: pindai QR → pratinjau → simpan; customer dari nomor HP, tanpa nomor = *Belum terhubung*; foto laporan ikut terlihat siapa pun yang boleh melihat hasilnya; izin `markvu.scan` / `markvu.view` — [keputusan 24 Des 2026](keputusan/2026-12-24-markvu-retail.md)) | Pindai · lihat — toko penugasannya + yang ia simpan | Pindai · lihat — wilayahnya | Lihat — wilayahnya (bawaan: semua) | Pindai · lihat — semua |
-| Simpan tautan saja (*Menunggu data*, laporan belum bisa diambil) & *Ambil ulang* — hasil tetap tercatat untuk toko & BA penyimpan tautan (izin `markvu.scan`) | Toko penugasannya + yang ia simpan | Wilayahnya | — | Semua |
-| *Lengkapi laporan* — data 3 sisi wajah & foto lengkap ditambahkan ke hasil lama yang sama (izin `markvu.scan`) | Toko penugasannya + yang ia simpan | Wilayahnya | — | Semua |
-| Hubungkan hasil *Belum terhubung* ke customer (nomor HP lama → customer itu, identitasnya tidak diubah; nomor baru → customer baru; izin `markvu.scan`) | Hasil dalam cakupannya | Hasil wilayahnya | — | Semua |
+| **Analisis Kulit Mark-Vu** (`/analisis-kulit`: pindai QR → pratinjau → simpan; customer dari nomor HP, tanpa nomor = *Belum terhubung*; foto laporan ikut terlihat siapa pun yang boleh melihat hasilnya; izin `markvu.scan` / `markvu.view` — [keputusan 24 Des 2026](keputusan/2026-12-24-markvu-retail.md)) | Pindai · lihat — toko penugasannya + yang ia simpan | — (disembunyikan sejak 25 Des 2026, migrasi 108); hasil customer tetap terlihat di tab *Analisis kulit* profil | Lihat — wilayahnya (bawaan: semua) | Pindai · lihat — semua |
+| Simpan tautan saja (*Menunggu data*, laporan belum bisa diambil) & *Ambil ulang* — hasil tetap tercatat untuk toko & BA penyimpan tautan (izin `markvu.scan`) | Toko penugasannya + yang ia simpan | — | — | Semua |
+| *Lengkapi laporan* — data 3 sisi wajah & foto lengkap ditambahkan ke hasil lama yang sama (izin `markvu.scan`) | Toko penugasannya + yang ia simpan | — | — | Semua |
+| Hubungkan hasil *Belum terhubung* ke customer (nomor HP lama → customer itu, identitasnya tidak diubah; nomor baru → customer baru; izin `markvu.scan`) | Hasil dalam cakupannya | — | — | Semua |
 | Hapus hasil Mark-Vu (customer tetap; izin `markvu.delete`) | — | — | — | Ya |
 | Arsip Analisis Kulit LineVu lapangan (`/analisis-kulit/arsip`, diarsipkan; Primaderma Center punya sendiri — §3) | — | — | — | Lihat & hapus |
 | Data master: kota & retailer | — | — | Ubah | Ubah |
 | Data master: toko | — | — | Ubah | Ubah |
-| Penugasan BA ke toko | — | Ubah (kotanya) | Ubah (+ impor Excel) | Ubah (+ impor Excel) |
-| Data master: produk | — | Ubah | — | Ubah (+ foto produk) |
+| Penugasan BA ke toko | — | — (disembunyikan sejak 25 Des 2026, migrasi 108) | Ubah (+ impor Excel) | Ubah (+ impor Excel) |
+| Data master: produk | — | — (disembunyikan sejak 25 Des 2026, migrasi 108) | — | Ubah (+ foto produk) |
 | Data master: Beauty Advisor | — | — | — | Ubah |
 | Pengguna, Permission, Log ekspor, Pengaturan | — | — | — | Ubah |
 | Primaderma Center (toko & tim PDC) | — | — | — | Ubah |
