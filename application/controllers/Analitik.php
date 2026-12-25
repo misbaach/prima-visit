@@ -13,11 +13,19 @@ require_once APPPATH.'libraries/Retail_area_filter.php';
  * Tahap B: sample & tester (/analitik/sample) — efektivitas sample per produk / BA / toko, tester, stok sample per toko.
  * Tahap C: toko & wilayah (/analitik/toko) — tabel toko + penanda Menurun / Sepi / Tanpa BA, per kota & retailer, ekspor
  * (/analitik/ekspor_toko); detail toko (/analitik/toko/<id>): grafik, BA, produk terlaris, asal customer, peluang produk.
+ * Tahap D–G (keputusan 25 Des 2026 — docs/keputusan/2026-12-25-analitik-retail-lanjutan.md): Pelanggan (/analitik/pelanggan —
+ * kohort, baru vs loyal, profil × produk, belanja di > 1 toko, Ajak kembali), Produktivitas BA (/analitik/produktivitas — peta panas,
+ * hadir × LogBook, topik edukasi), Follow up (/analitik/follow-up — kembali membeli ≤ 14 hari), Stok (/analitik/stok — kecepatan keluar,
+ * stok diam, pola selisih untuk pemegang stok.verifikasi_selisih, lama permohonan). Buat follow up massal: Analitik_follow_up.
  * Periode = Sales_period (sama dengan Analitik PDC); saringan kota / retailer / toko = Retail_area_filter.
  *
  * @property Retail_product_analytics_model $retail_product_analytics_model
  * @property Retail_sample_analytics_model  $retail_sample_analytics_model
  * @property Retail_store_analytics_model   $retail_store_analytics_model
+ * @property Retail_customer_analytics_model $retail_customer_analytics_model
+ * @property Retail_ba_analytics_model       $retail_ba_analytics_model
+ * @property Retail_followup_analytics_model $retail_followup_analytics_model
+ * @property Retail_stock_analytics_model    $retail_stock_analytics_model
  * @property Master_model                   $master_model
  */
 class Analitik extends MY_Controller {
@@ -87,6 +95,45 @@ class Analitik extends MY_Controller {
 			+ $this->retail_store_analytics_model->board($p, $f, $sort) + Retail_area_filter::options($this->_stores(), $f),
 			array('title' => 'Toko', 'active' => 'analitik',
 				'breadcrumbs' => array('Analitik' => 'analitik?'.http_build_query($this->_query($p, $f)), 'Toko' => NULL)));
+	}
+
+	/** Tahap D: pelanggan & retensi + pencarian Ajak kembali (saringan Retail_customer_filter) */
+	public function pelanggan()
+	{
+		$this->load->model('retail_customer_analytics_model');
+		list($p, $f) = $this->_scope();
+		$c = Retail_customer_filter::parse($this->input->get() ?: array());
+		$data = $this->retail_customer_analytics_model->report($p, $f, $c, date('Y-m-d'));
+		$this->_tab('pelanggan', 'Pelanggan', $p, $f, $data + array('c' => $c,
+			'can_campaign' => $this->can('followup.analitik'), 'can_customer' => $this->can('customer.view')));
+	}
+
+	/** Tahap E: waktu & produktivitas BA */
+	public function produktivitas()
+	{
+		$this->load->model('retail_ba_analytics_model');
+		list($p, $f) = $this->_scope();
+		$this->_tab('produktivitas', 'Produktivitas BA', $p, $f, $this->retail_ba_analytics_model->report($p, $f)
+			+ array('can_absensi' => $this->can('jadwal_pabrik.view')));
+	}
+
+	/** Tahap F: hasil follow up WhatsApp (/analitik/follow-up) */
+	public function follow_up()
+	{
+		$this->load->model('retail_followup_analytics_model');
+		list($p, $f) = $this->_scope();
+		$this->_tab('follow_up', 'Follow up', $p, $f, $this->retail_followup_analytics_model->report($p, $f, date('Y-m-d H:i:s'))
+			+ array('can_campaign' => $this->can('followup.analitik')));
+	}
+
+	/** Tahap G: stok — pola selisih hanya untuk pemegang stok.verifikasi_selisih (Admin & MR) */
+	public function stok()
+	{
+		$this->load->model('retail_stock_analytics_model');
+		list($p, $f) = $this->_scope();
+		$gaps = $this->can('stok.verifikasi_selisih');
+		$this->_tab('stok', 'Stok', $p, $f, $this->retail_stock_analytics_model->report($p, $f, date('Y-m-d H:i:s'), $gaps)
+			+ array('can_gaps' => $gaps, 'can_requests' => $this->can_any(Permission_model::REQUEST_ACCESS)));
 	}
 
 	/** Excel tabel toko dengan periode, saringan & urutan yang sama */
@@ -166,6 +213,15 @@ class Analitik extends MY_Controller {
 		$this->render('analitik/toko_detail', array('period' => $p, 'f' => $f, 'query' => $query, 'id' => $id) + $d,
 			array('title' => $d['store']['nama'], 'active' => 'analitik',
 				'breadcrumbs' => array('Analitik' => 'analitik'.$qs, 'Toko' => 'analitik/toko'.$qs, $d['store']['nama'] => NULL)));
+	}
+
+	/** Tampilkan satu tab tahap D–G: periode, saringan & remah roti sama dengan tab lain */
+	protected function _tab($tab, $title, array $p, array $f, array $data)
+	{
+		$query = $this->_query($p, $f);
+		$this->render('analitik/'.$tab, array('period' => $p, 'f' => $f, 'query' => $query) + $data
+			+ Retail_area_filter::options($this->_stores(), $f), array('title' => $title, 'active' => 'analitik',
+				'breadcrumbs' => array('Analitik' => 'analitik?'.http_build_query($query), $title => NULL)));
 	}
 
 	/** @return array query periode + saringan (dibawa ke tautan detail, Kembali & ekspor) */

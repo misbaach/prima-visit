@@ -69,12 +69,13 @@ if ( ! function_exists('retail_followup_pill')){
 }
 
 if ( ! function_exists('retail_followup_source')){
-	/** "Otomatis · Ulang tahun" (pemicu otomatis, migrasi 096) / "Manual", lalu " · produk" — HTML */
+	/** "Otomatis · Ulang tahun" (pemicu otomatis, migrasi 096) / "Dari Analitik" (migrasi 109) / "Manual", lalu " · produk" — HTML */
 	function retail_followup_source(array $fu)
 	{
 		$auto = isset(Retail_followup_model::AUTO[$fu['sumber']]);
 		$head = $auto ? '<span data-fu-source="'.html_escape($fu['sumber']).'">Otomatis · '
-			.Retail_followup_model::AUTO[$fu['sumber']].'</span>' : 'Manual';
+			.Retail_followup_model::AUTO[$fu['sumber']].'</span>'
+			: ($fu['sumber'] === 'analitik' ? '<span data-fu-source="analitik">Dari Analitik</span>' : 'Manual');
 		return $head.($fu['produk'] ? ' · '.html_escape($fu['produk']) : '');
 	}
 }
