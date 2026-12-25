@@ -24,7 +24,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const user = email => sql(`SELECT id FROM users WHERE email = '${email}'`);
   const holders = kode => sql(`SELECT GROUP_CONCAT(r.kode ORDER BY r.kode) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id
     JOIN permissions p ON p.id = rp.permission_id WHERE p.kode_fitur = '${kode}'`);
-  const storeIds = async p => (await p.locator('[data-fu-store]').evaluateAll(els => els.map(e => e.dataset.fuStore))).sort().join(',');
+  // Tabel Per BA (revisi UI 25 Des 2026): satu baris per BA & toko — toko unik dari baris-barisnya
+  const storeIds = async p => [...new Set(await p.locator('[data-fu-store]').evaluateAll(els => els.map(e => e.dataset.fuStore)))].sort().join(',');
 
   // ---------------------------------------------------------------- migrasi 098
   ok(sql("SHOW COLUMNS FROM retail_followups LIKE 'dipindah_dari'") !== '' && sql("SHOW TABLES LIKE 'retail_followup_handovers'") !== ''
@@ -101,22 +102,26 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- rekap per toko (Admin)
   await rina.goto(B + `/follow-up/pantau?bulan=${P}`);
-  ok(await storeIds(rina) === [A, Bs, 0].map(String).sort().join(','), 'Admin: rekap dibagi per toko (dua toko + "Tanpa toko")');
-  const cells = async (store, ba) => (await rina.locator(`[data-fu-store="${store}"] [data-fu-store-ba="${ba}"] [data-fu-cell]`)
+  ok(await storeIds(rina) === [A, Bs, 0].map(String).sort().join(','), 'Admin: tabel Per BA memuat dua toko + "Tanpa toko"');
+  const cells = async (store, ba) => (await rina.locator(`[data-fu-store="${store}"][data-fu-store-ba="${ba}"] [data-fu-cell]`)
     .evaluateAll(els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()))).join('|');
-  ok(await cells(A, AYU) === '5|3 (60%)|1|2 (67%)|1 (33%)|1|0', 'Ayu di tokonya: jatuh tempo 5, terkirim 3 (60%), belum 1, dibalas 2 (67%), membeli 1, batal 1');
-  ok(await rina.locator(`[data-fu-store="${A}"] [data-fu-store-ba]`).count() === 2 && await cells(A, SITI) === '1|0|1|0|0|0|0',
+  const ago = d => Math.round((Date.parse(env.today()) - Date.parse(P + '-' + d)) / 864e5);
+  ok(await cells(A, AYU) === `1 terlambat ${ago('05')} hari|3 dari 5|2 (67%)|1 (33%)|0`,
+    'Ayu di tokonya: belum 1 (terlambat sejak tgl 5), terkirim 3 dari 5, dibalas 2 (67%), membeli 1 (33%)');
+  ok(await rina.locator(`[data-fu-store="${A}"][data-fu-store-ba]`).count() === 2 && await cells(A, SITI) === `1 terlambat ${ago('07')} hari|0 dari 1|–|–|0`,
     'Toko dengan dua BA: tiap BA satu baris');
-  ok(/Tanpa toko/.test(await text(rina, '[data-fu-store="0"] h2')), 'Follow up tanpa toko dikelompokkan "Tanpa toko"');
+  ok(/Tanpa toko/.test(await text(rina, '[data-fu-store="0"]')), 'Follow up tanpa toko: baris "Tanpa toko"');
+  const order = await rina.locator('[data-fu-store-ba]').evaluateAll(els => els.map(e => e.dataset.fuStore + ':' + e.dataset.fuStoreBa));
+  ok(order[0] === `${A}:${AYU}`, 'Per BA: yang paling tertinggal (belum dikirim terbanyak, paling lama) di atas — ' + order.join(','));
   const kpi = async k => text(rina, `[data-fu-kpi-item="${k}"]`);
-  ok(/^Jatuh tempo 10 /.test(await kpi('jatuh_tempo')) && /^Terkirim 40% 4 follow up · tepat waktu 75%/.test(await kpi('terkirim'))
-    && /^Dibalas 50%/.test(await kpi('dibalas')) && /^Membeli 25%/.test(await kpi('membeli')),
-    'Ringkasan: 10 jatuh tempo, terkirim 40% (tepat waktu 3 dari 4), dibalas 50%, membeli 25% dari terkirim');
+  ok(/^Jatuh tempo 10 /.test(await kpi('jatuh_tempo')) && /^Terkirim 4 dari 10 4 belum dikirim, 4 terlambat tepat waktu 75%$/.test(await kpi('terkirim'))
+    && /^Dibalas 2 50% dari pesan terkirim$/.test(await kpi('dibalas')) && /^Membeli lagi 1 25% dari pesan terkirim$/.test(await kpi('membeli')),
+    'Ringkasan: 10 jatuh tempo, terkirim 4 dari 10 (4 belum, 4 terlambat, tepat waktu 3 dari 4), dibalas 2, membeli lagi 1');
   await rina.goto(B + `/follow-up/pantau?bulan=${P}&toko=${Bs}`);
   ok(await storeIds(rina) === String(Bs) && await rina.inputValue('[data-fu-store-filter]') === String(Bs), 'Filter toko');
   if (inMonth) {
     await rina.goto(B + '/follow-up/pantau');
-    ok(/1 lagi terjadwal/.test(await kpi('jatuh_tempo')), 'Bulan ini: follow up besok dihitung "terjadwal", belum jatuh tempo');
+    ok(/\+1 terjadwal bulan ini/.test(await kpi('jatuh_tempo')), 'Bulan ini: follow up besok dihitung "terjadwal", belum jatuh tempo');
   }
   ok(await rina.locator('[data-fu-handover-open]').count() === 1 && await rina.locator('[data-fu-handover-waiting]').count() === 0,
     'Admin: tombol Pindahkan follow up; belum ada BA nonaktif');
@@ -125,8 +130,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const inRegion = (ids, cities) => ids.filter(s => cities.includes(sql(`SELECT kota_id FROM stores WHERE id = ${s}`))).map(String).sort().join(',');
   const tlCities = sql(`SELECT GROUP_CONCAT(kota_id) FROM user_cities WHERE user_id = ${BAYU}`).split(',');
   await bayu.goto(B + `/follow-up/pantau?bulan=${P}`);
-  ok(await storeIds(bayu) === inRegion([A, Bs], tlCities) && await bayu.locator('[data-fu-handover-open], [data-fu-templates]').count() === 0,
-    'TL: hanya toko di kotanya (tanpa "Tanpa toko"), tanpa tombol Pindahkan & Template WA');
+  ok(await storeIds(bayu) === inRegion([A, Bs], tlCities) && await bayu.locator('[data-fu-handover-open], [data-fu-templates]').count() === 0
+    && (await bayu.locator('[data-fu-page-tab]').evaluateAll(els => els.map(e => e.dataset.fuPageTab))).join(',') === 'ringkasan,daftar',
+    'TL: hanya toko di kotanya (tanpa "Tanpa toko"), tab Ringkasan & Daftar saja, tanpa tombol Pindahkan');
   await sinta.goto(B + `/follow-up/pantau?bulan=${P}`);
   ok(await storeIds(sinta) === [A, Bs, 0].map(String).sort().join(','), 'MR: semua toko (nasional, seperti Admin), termasuk kota ber-TL & "Tanpa toko"');
   const tlList = +sql(`SELECT COUNT(*) FROM retail_followups f JOIN stores s ON s.id = f.store_id WHERE f.status = 'direncanakan'
@@ -137,10 +143,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- daftar per BA & toko dari rekap
   await rina.goto(B + `/follow-up/pantau?bulan=${P}`);
-  await Promise.all([rina.waitForNavigation(), rina.click(`[data-fu-store="${A}"] [data-fu-store-ba="${SITI}"] a >> nth=0`)]);
+  await Promise.all([rina.waitForNavigation(), rina.click(`[data-fu-store="${A}"][data-fu-store-ba="${SITI}"] a`)]);
   ok(/ba=\d+&toko=\d+/.test(rina.url()) && await rina.locator('[data-fu-item]').count() === 1 && await rina.locator(`[data-fu-item="${SA}"]`).count() === 1
     && /Hapus filter toko/.test(await rina.getAttribute('[data-fu-store-chip]', 'aria-label')), 'Lihat dari rekap → daftar BA itu di toko itu (chip toko)');
-  ok(/\/follow-up\/pantau$/.test(await rina.getAttribute('[data-back]', 'href')), 'Daftar pemantau: tombol Kembali ke menu Follow up');
+  ok(/\/follow-up\/pantau$/.test(await rina.getAttribute('[data-fu-page-tab="ringkasan"]', 'href'))
+    && await rina.locator('[data-fu-page-tab="daftar"][aria-current="page"]').count() === 1 && await rina.locator('[data-back]').count() === 0,
+    'Daftar pemantau = tab "Daftar" halaman Follow up (Ringkasan satu tab di sebelahnya, tanpa tombol Kembali)');
 
   // ---------------------------------------------------------------- Siti nonaktif → pindah per toko
   sql(`UPDATE users SET status_aktif = 0 WHERE id = ${SITI}`);
