@@ -71,7 +71,10 @@ bila dibuka lewat alamat langsung.
 | Beranda Primaderma Center (ringkasan modul menurut izin masing-masing; grafik omzet per bulan izin `pdc.sales`, 22 Des 2026) | Lihat | Lihat | Lihat | Lihat (unit Primaderma Center) |
 | Pengaturan → kartu **Toko & Tim** (`/pdc/pengaturan/toko`: informasi toko PDC + daftar akun PDC; izin `pdc.settings`, form toko izin `pdc.toko`) | — | — | Lihat | Ubah |
 | Sinkron Jubelio sekarang | — | — | Ubah | Ubah |
-| Pesanan online Shopee & Tokopedia (sinkron otomatis setelah POS, migrasi 110; kartu di Pengaturan → Sinkronisasi izin `pdc.settings`) · izin `pdc.online` untuk menu *Pembeli Online* (PR berikutnya) | — | `pdc.online` | Kartu · `pdc.online` | Kartu · `pdc.online` |
+| Pesanan online Shopee & Tokopedia (sinkron otomatis setelah POS, migrasi 110; kartu di Pengaturan → Sinkronisasi izin `pdc.settings`) | — | — | Lihat | Lihat |
+| **Pembeli Online** (`/pdc/online`: ringkasan, saringan, daftar, profil `/pdc/online/{id}`; izin `pdc.online`) | — | Lihat | Lihat | Lihat |
+| Ekspor Excel Pembeli Online (hasil saringan; izin `pdc.export`, tercatat di Log Ekspor) | — | — | Ya | Ya |
+| Tautkan / lepas pembeli online ke customer (siapa & kapan dicatat; izin `pdc.online`) · bagian *Belanja online* di tab Riwayat belanja Data Customer | — | Ubah · lihat | Ubah · lihat | Ubah · lihat |
 | **Penjualan** (`/pdc/penjualan`: omzet, transaksi, customer, barang terlaris, daftar transaksi POS) | — | Lihat | Lihat | Lihat |
 | **Analitik** (`/pdc/analitik`: barang terlaris per qty & nominal, beli ulang, barang melambat, sering dibeli bersama, detail per barang; tab *Transaksi* `/pdc/analitik/transaksi`: filter nominal, barang, penjual, pelanggan, hari & jam, peta panas, daftar transaksi & pelanggan; izin `pdc.sales`, 23 Des 2026) | — | Lihat | Lihat | Lihat |
 | Ekspor Excel hasil filter Analitik (`/pdc/analitik/ekspor`, transaksi atau pelanggan + no. HP; izin `pdc.export`, tercatat di Log Ekspor) | — | — | Ya | Ya |
