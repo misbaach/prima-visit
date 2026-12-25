@@ -60,7 +60,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   for (let i = 0; i < 5; i++) { const q = await page(); await loginAs(q, A, 'siti.ba@primaderma.id', 'salah' + i); await q.context().close(); }
   const q = await page();
   await loginAs(q, A, 'siti.ba@primaderma.id', 'Primaderma123');
-  ok(/login/.test(q.url()) && /Terlalu banyak percobaan/.test(await q.textContent('body')), '5× salah → kata sandi BENAR pun ditolak sementara, walau sesi/cookie baru (tidak bisa diakali)');
+  ok(/login/.test(q.url()) && /Akun dikunci sementara/.test(await q.textContent('[data-login-kunci]')), '5× salah → kata sandi BENAR pun ditolak sementara, walau sesi/cookie baru (tidak bisa diakali)');
   ok(+sql("SELECT COUNT(*) FROM login_attempts WHERE email='siti.ba@primaderma.id'") === 5, 'Percobaan gagal tercatat di database (per email & IP)');
   const q2 = await page();
   ok(/dashboard/.test(await loginAs(q2, A, 'putri.ba@primaderma.id', 'Primaderma123')), 'Akun lain tidak ikut terkunci');
@@ -77,7 +77,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(/akun\/password/.test(url) && await w.isVisible('[data-wajib-ganti]') && sql("SELECT wajib_ganti_sandi FROM users WHERE email='rahma.ba@primaderma.id'") === '1', 'Masuk dengan kata sandi bawaan → langsung diarahkan ke Ganti Password (ditandai di database)');
   await w.goto(B + '/dashboard');
   ok(/akun\/password/.test(w.url()), 'Halaman lain tidak bisa dibuka sebelum kata sandi diganti');
-  const apiB = (url, data) => w.evaluate(([u, d]) => api(u, d), [url, data || {}]);
+  // Halaman Buat kata sandi baru berdiri sendiri (tanpa app.js) → kirim AJAX dengan token CSRF dari form-nya
+  const apiB = (url, data) => w.evaluate(([u, d]) => {
+    const fd = new FormData(), t = document.querySelector('[data-sandi-form] input[name=csrf_token]');
+    Object.keys(d).forEach(k => fd.append(k, d[k])); fd.append(t.name, t.value);
+    return fetch(document.querySelector('[data-sandi-form]').action.replace(/akun\/simpan_password$/, u), { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(r => r.json());
+  }, [url, data || {}]);
   x = await apiB('logbook/cari_customer?hp=08123', {});
   ok(!x.ok, 'Permintaan AJAX juga ditolak sebelum kata sandi diganti');
   x = await apiB('akun/simpan_password', { old: 'Primaderma123', new: 'Primaderma123', confirm: 'Primaderma123' });
