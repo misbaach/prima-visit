@@ -106,6 +106,9 @@ const K = '/pdc/analitik/kulit';
   const between = await text(spv, '[data-skin-between]');
   ok(/SERUM UJI, TONER UJI/.test(between) && /Rp\s?240\.000/.test(between), 'Profil: belanja di antara kedua tanggal (serum & toner, Rp240.000)');
   ok(await spv.locator('[data-skin-between] li').count() === 1, 'Belanja di hari cek pertama tidak ikut (hanya 1 transaksi)');
+  const tlKulit = await login('bayu.tl@primaderma.id');
+  await tlKulit.goto(spv.url());
+  ok(/SERUM UJI, TONER UJI/.test(await text(tlKulit, '[data-skin-between]')), 'TL lapangan: belanja di antara kedua tanggal juga tampil (sama dengan Riwayat belanja, 25 Des 2026)');
 
   // ---------------------------------------------------------------- aksesibilitas (HP)
   const phone = await login('spv.pdc@primaderma.id', { width: 390, height: 844 });
