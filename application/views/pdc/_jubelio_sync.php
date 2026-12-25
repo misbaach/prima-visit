@@ -77,7 +77,7 @@ $chevron = icon('chevron-right', 'h-4 w-4 shrink-0 transition-transform group-op
 	<details class="group border-t border-line-200" data-pdc-jubelio-help>
 		<summary class="<?= $summary ?> text-ink-700 hover:text-ink-900"><?= $chevron ?> Cara kerja sinkronisasi</summary>
 		<ul class="list-disc space-y-1 px-5 pb-4 pl-11 text-sm text-ink-700">
-			<li>Hanya transaksi kasir <?= html_escape($jb['kanal']) ?>; order marketplace tidak ditarik.</li>
+			<li>Hanya transaksi kasir <?= html_escape($jb['kanal']) ?>; pesanan Shopee &amp; Tokopedia ditarik terpisah (kartu Pesanan online).</li>
 			<li>Customer baru dibuat dari nomor HP pembeli yang valid (kode SDA-PDC-…); customer yang sudah ada hanya dilengkapi kolom yang kosong.</li>
 			<li>Berjalan otomatis setiap jam lewat Cron cPanel<?= $can_sync ? '; tombol Sinkron sekarang menjalankannya tanpa menunggu' : '' ?>.</li>
 			<?php if ($last): ?><li>Catatan sinkron terakhir: <?= html_escape($last['ringkasan']) ?></li><?php endif; ?>
