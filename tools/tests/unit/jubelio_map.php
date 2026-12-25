@@ -70,5 +70,35 @@ check('Ringkasan mudah dibaca: hanya diperbarui / semua nol / ada yang baru', $s
 	&& $sum(3, 1, 0) === '3 order baru, 1 order diperbarui, tidak ada customer baru.');
 check('Ringkasan bukan format sinkron (pesan galat) → apa adanya', Jubelio_map::readable_summary('HTTP 401 dari Jubelio.') === 'HTTP 401 dari Jubelio.');
 
+// ---------------------------------------------------------------- Pembeli Online (migrasi 110) — data fiktif
+$map = array('SHOPEE - Toko Uji' => 'shopee', 'Shop | Tokopedia - Toko Uji' => 'tokopedia');
+check('Platform online dari store_name (tanpa beda huruf besar-kecil); toko lain / POS → NULL',
+	Jubelio_map::online_platform(array('store_name' => ' shopee - toko uji '), $map) === 'shopee'
+	&& Jubelio_map::online_platform(array('store_name' => 'Shop | Tokopedia - Toko Uji'), $map) === 'tokopedia'
+	&& Jubelio_map::online_platform(array('store_name' => 'JUBELIO-POS'), $map) === NULL
+	&& Jubelio_map::online_platform(array('channel_name' => 'SHOPEE'), $map) === NULL);
+$online = array('salesorder_id' => '77', 'salesorder_no' => 'SP-77', 'transaction_date' => '2026-03-01T03:30:00.000Z', 'sub_total' => 120000,
+	'total_disc' => 10000, 'shipping_cost' => 15000, 'grand_total' => 125000, 'courier' => '  Kurir   Uji ', 'is_cod' => TRUE,
+	'shipping_province' => 'Jawa Barat', 'shipping_city' => 'Kota Uji', 'shipping_area' => '', 'last_modified' => '2026-03-03T01:00:00Z',
+	'items' => array(
+		array('item_code' => 'K-1', 'item_name' => 'Serum', 'qty' => 2, 'qty_in_base' => 0, 'price' => 50000, 'disc_amount' => 5000, 'amount' => 95000),
+		array('item_code' => 'K-2', 'item_name' => 'Batal', 'qty' => 1, 'qty_in_base' => 1, 'price' => 30000, 'amount' => 30000, 'is_canceled_item' => TRUE),
+		array('item_code' => 'K-3', 'item_name' => 'Toner', 'qty' => 1, 'qty_in_base' => 1, 'price' => 20000, 'amount' => 15000),
+	));
+$o = Jubelio_map::online_order($online);
+check('Pesanan online: nilai barang = jumlah baris (tanpa ongkir & baris batal), uang & waktu lokal',
+	$o['salesorder_id'] === 77 && $o['nilai_barang'] === 110000 && $o['ongkir'] === 15000 && $o['diskon'] === 10000
+	&& $o['grand_total'] === 125000 && $o['tanggal'] === '2026-03-01 10:30:00' && $o['diubah_jubelio'] === '2026-03-03 08:00:00');
+check('Pesanan online: kurir dirapikan, COD 1, wilayah teks asli (kosong → NULL)', $o['kurir'] === 'Kurir Uji' && $o['cod'] === 1
+	&& $o['provinsi'] === 'Jawa Barat' && $o['kota'] === 'Kota Uji' && $o['kecamatan'] === NULL);
+$items = Jubelio_map::online_items($online);
+check('Barang online: baris batal dilewati, qty dari qty bila qty_in_base 0', count($items) === 2 && $items[0]['qty'] === 2.0
+	&& $items[0]['kode_barang'] === 'K-1' && $items[0]['diskon'] === 5000 && $items[1]['qty'] === 1.0);
+check('Pembeli online: buyer_id teks, username & nama apa adanya; tanpa ID → NULL',
+	Jubelio_map::online_buyer(array('buyer_id' => 123456, 'username' => 'pembeli.uji', 'customer_name' => 'P***i')) ===
+		array('buyer_id' => '123456', 'username' => 'pembeli.uji', 'nama' => 'P***i')
+	&& Jubelio_map::online_buyer(array('buyer_id' => '7494000000000000001'))['username'] === NULL
+	&& Jubelio_map::online_buyer(array('buyer_id' => 0)) === NULL && Jubelio_map::online_buyer(array()) === NULL);
+
 echo $failures ? $failures.' FAILED'.PHP_EOL : 'ALL PASSED'.PHP_EOL;
 exit($failures ? 1 : 0);

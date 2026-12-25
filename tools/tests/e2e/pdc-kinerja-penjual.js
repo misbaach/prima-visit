@@ -77,7 +77,7 @@ const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 864000
   out = env.cron('jubelio');
   const read = () => sql('SELECT GROUP_CONCAT(CONCAT(salesorder_id, "=", IFNULL(salesmen_id, "-"), penjual_dibaca) ORDER BY salesorder_id) FROM jubelio_orders WHERE salesorder_id > 80000');
   ok(read() === '83001=121,83002=-0' && /Susul penjual berhenti/.test(out)
-    && sql("SELECT status FROM jubelio_sync_runs ORDER BY id DESC LIMIT 1") === 'berhasil',
+    && sql("SELECT status FROM jubelio_sync_runs WHERE jenis = 'penjualan' ORDER BY id DESC LIMIT 1") === 'berhasil',
     'Susulan: order terbaru (83001) dapat penjual; detail 83002 gagal dibaca → susulan berhenti, sinkron tetap berhasil');
   put('sales_orders_83002', { salesorder_id: 83002 });
   out = env.cron('jubelio');
