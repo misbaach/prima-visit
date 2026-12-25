@@ -784,7 +784,8 @@ Keputusan 11 Des 2026 (migrasi 068, rancangan lengkap [RANCANGAN-PDC.md](RANCANG
 
 ### Penjualan POS dari Jubelio (migrasi 069, Tahap 2)
 
-- **Sumber:** hanya transaksi kasir **JUBELIO-POS** (order selesai); marketplace tidak ditarik. Cron per jam + tombol *Sinkron
+- **Sumber:** hanya transaksi kasir **JUBELIO-POS** (order selesai); pesanan Shopee & Tokopedia ditarik terpisah (*Pesanan online
+  dari Jubelio* di bawah). Cron per jam + tombol *Sinkron
   sekarang* (izin `pdc.sync`: Admin & Admin PDC); riwayat lama ditarik bertahap 31 hari per jalan sampai awal memakai
   Jubelio. Rincian & pemasangan: [OPERASIONAL.md §5](OPERASIONAL.md).
 - **Customer** (aturan C1–C6): nomor dinormalisasi ke 08…, nomor tersamar/tidak valid bukan customer, 1 nomor = 1 customer,
@@ -807,6 +808,35 @@ Keputusan 11 Des 2026 (migrasi 068, rancangan lengkap [RANCANGAN-PDC.md](RANCANG
   dipakai bersama, dan **Data Customer adalah buku bersama** yang dilihat semua peran (lapangan & PDC, hanya lihat — §12). Angka
   kunjungan & belanja dipisah per unit (retail di `customers`, PDC di `customer_toko` toko PDC). Daftar toko, stok, LogBook,
   laporan, dashboard & target tetap per unit. Barang PDC memakai kode & nama Jubelio, tidak ditautkan ke Master Produk retail.
+
+### Pesanan online dari Jubelio (migrasi 110, Pembeli Online PR 1)
+
+Keputusan 25 Des 2026: [lembar keputusan](keputusan/2026-12-25-pembeli-online-pdc.md). Dasar data untuk menu *Pembeli Online* &
+tab Analitik *Online* (PR berikutnya).
+
+- **Sumber:** pesanan **selesai** dari toko `config/jubelio.php` → `kanal_online` (SHOPEE – Primaderma Official Store,
+  Shop | Tokopedia – Primaderma, TOKOPEDIA – Primaderma (TTS)) di perusahaan Jubelio yang sama dengan POS. Toko lain (INTERNAL,
+  JUBELIO STORE) tidak ditarik. Tabel POS (`jubelio_orders`) tidak berubah.
+- **Kapan:** ikut Cron `jubelio` per jam, **setelah sinkron POS berhasil** (POS gagal — mis. akun di perusahaan lain — = tahap
+  online tidak berjalan). Tanpa tombol & tanpa cron baru. Pesanan 31 hari terakhir dulu, lalu riwayat mundur 31 hari per langkah
+  sampai `mulai_online` (1 Jul 2025). Daftar pesanan Jubelio tidak memuat pembeli & wilayah, jadi detail tiap pesanan baru/berubah
+  dibaca satu per satu — paling banyak **300 detail atau 4 menit per jalan** (`online_batas`); bila batas tercapai, rentang yang
+  sama diulang di jalan berikutnya (pesanan tersimpan yang tidak berubah dilewati). Riwayat ±20 ribu pesanan lengkap dalam ±3 hari.
+  Detail yang dijawab 404 dilewati ("tidak ditemukan").
+- **Pembeli** (`online_buyers`): satu per **platform + ID pembeli marketplace** (`buyer_id`); dua toko Tokopedia = satu platform.
+  Username hanya Shopee; nama apa adanya (Tokopedia tersamar). Ringkasan (pesanan pertama/terakhir, jumlah, total) dihitung ulang
+  tiap pesanannya tersimpan; **domisili = wilayah pesanan terakhir**. Pesanan tanpa ID pembeli tetap tersimpan tanpa pembeli.
+- **Nilai belanja** = jumlah baris barang (setelah diskon barang, **tanpa ongkir**; baris yang dibatalkan dilewati); sub total,
+  diskon, ongkir, grand total, kurir & COD tetap disimpan per pesanan (`online_orders`, barang di `online_order_items`).
+- **Wilayah:** teks asli provinsi/kota/kecamatan + kode `wil_*` bila cocok (`libraries/Region_match.php`: "Kab." = Kabupaten,
+  "Kota Adm." = Kota Administrasi, DKI/DI; nama kota tanpa jenis dipakai bila hanya satu, bila ganda dipilih dari kecamatannya).
+  Tidak yakin = kode kosong, teks asli tetap tampil.
+- **Data minimal:** tanpa alamat lengkap, nama penerima, nomor HP (tersamar marketplace).
+- **Pengaturan → Sinkronisasi:** kartu *Pesanan online dari Jubelio* (`views/pdc/_jubelio_online.php`) — pesanan tersimpan per
+  platform, pembeli, pesanan terakhir, riwayat tersedia sejak, catatan sinkron terakhir; kartu **merah** bila sukses terakhir
+  > 3 jam lalu atau 3 kali gagal berturut-turut. Kesehatan & catatan terpisah dari POS (`jubelio_sync_runs.jenis = 'online'`),
+  tanpa notifikasi lonceng.
+- **Izin** `pdc.online` (Admin, Admin PDC, Supervisor PDC) disiapkan untuk menu *Pembeli Online* (PR 2).
 
 ### Penjualan Primaderma Center (migrasi 073)
 
