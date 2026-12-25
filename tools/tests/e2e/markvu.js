@@ -73,8 +73,8 @@ let vendorCalls = 0;
   const grants = k => sql(`SELECT GROUP_CONCAT(r.kode ORDER BY r.kode) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id
     JOIN permissions p ON p.id = rp.permission_id WHERE p.kode_fitur = '${k}'`);
   ok(sql("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'markvu_checks'") === '1'
-    && grants('markvu.scan') === 'admin,ba,tl' && grants('markvu.view') === 'admin,ba,manager_retail,tl' && grants('markvu.delete') === 'admin',
-    'Migrasi 102: tabel markvu_checks + izin pindai (BA, TL, Admin), lihat (+ MR), hapus (Admin)');
+    && grants('markvu.scan') === 'admin,ba' && grants('markvu.view') === 'admin,ba,manager_retail' && grants('markvu.delete') === 'admin',
+    'Migrasi 102 + 108: tabel markvu_checks + izin pindai (BA, Admin), lihat (+ MR), hapus (Admin); TL tanpa Analisis Kulit');
 
   // ---------------------------------------------------------------- BA: menu, header keamanan, tautan bukan Mark-Vu
   const ayu = await login('ayu.ba@primaderma.id');
@@ -181,6 +181,10 @@ let vendorCalls = 0;
 
   // ---------------------------------------------------------------- TL, MR, BA lain, PDC
   const bayu = await login('bayu.tl@primaderma.id');
+  ok(await status(bayu, 'analisis-kulit') === 403 && await status(bayu, 'analisis-kulit/pindai') === 403 && await status(bayu, 'analisis-kulit/lihat/' + id1) === 200,
+    'TL bawaan (migrasi 108): menu Analisis Kulit ditolak, hasil yang terhubung tetap terbuka lewat profil customer');
+  const TLS = ['bayu.tl@primaderma.id', 'dewi.tl@primaderma.id'], MV = ['markvu.scan', 'markvu.view'];
+  TLS.forEach(e => env.grant(e, MV));   // dibuka per akun (Permission) untuk menguji cakupan wilayah TL
   ok(await status(bayu, 'analisis-kulit/pindai') === 200 && await bayu.locator('#store_id').count() === 1 && await status(bayu, 'analisis-kulit/lihat/' + id1) === 200,
     'TL wilayahnya: halaman pindai dengan pilihan toko, hasil BA terlihat');
   r = await env.api(bayu, 'analisis-kulit/simpan', Object.assign(body(cf(4)), { no_hp: '', nama: 'UJI TL' }));
@@ -338,6 +342,7 @@ let vendorCalls = 0;
       'HP ' + (path || 'daftar') + (path === 'lihat/' + id9 ? ' (form Hubungkan)' : path === 'lihat/' + idW2 ? ' (Menunggu data)' : '') + ': axe + tanpa geser horizontal — ' + (v.join(', ') || '0 pelanggaran'));
   }
 
+  TLS.forEach(e => env.ungrant(e, MV));
   ok(errors.length === 0, 'Tanpa error JavaScript' + (errors.length ? ' — ' + errors.join(' | ') : ''));
   await browser.close();
   process.exit(failures ? 1 : 0);

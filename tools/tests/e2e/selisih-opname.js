@@ -1,6 +1,7 @@
 // Selisih kurang stok opname BA (migrasi 067, 8 Des 2026 — cegah "hilang ditulis rusak"): alasan wajib (Hilang / Rusak / Kedaluwarsa /
 // Salah catat), foto wajib untuk Rusak & Kedaluwarsa; tercatat menunggu verifikasi → notifikasi & badge untuk TL wilayahnya
-// (kota tanpa TL: Manager Retail; Admin melihat semua) → Sesuai / Tidak sesuai (wajib catatan).
+// (kota tanpa TL: Manager Retail; Admin melihat semua) → Sesuai / Tidak sesuai (wajib catatan). Sejak migrasi 108 TL bawaan tanpa
+// Selisih Stok (selisih kota ber-TL dicek Admin); alur TL diuji lewat izin per akun (Permission).
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
 const sql = env.sql;
@@ -72,6 +73,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- TL wilayahnya: notifikasi, badge, verifikasi
   const bayu = await login('bayu.tl@primaderma.id');
   await bayu.goto(B + '/dashboard');
+  ok(await menuBadge(bayu) === 0 && await bayu.locator(`#notif-menu [data-notif-key="selisih:${d1[0]}"]`).count() === 0
+    && (await bayu.goto(B + '/stok/selisih')).status() === 403, 'TL bawaan (migrasi 108): tanpa menu, notifikasi & halaman Selisih Stok');
+  const TLS = ['bayu.tl@primaderma.id', 'dewi.tl@primaderma.id'];
+  TLS.forEach(e => env.grant(e, ['stok.verifikasi_selisih']));
+  await bayu.goto(B + '/dashboard');
   ok(await menuBadge(bayu) === 2 && await bayu.locator(`#notif-menu [data-notif-key="selisih:${d1[0]}"]`).count() === 1, 'TL: badge menu 2 + notifikasi per selisih');
   await bayu.goto(B + '/stok/selisih');
   ok(await bayu.locator('[data-selisih-row]').count() === 2 && (await bayu.textContent('[data-selisih-pending]')).trim() === '2', 'Halaman Selisih Stok: 2 menunggu');
@@ -99,6 +105,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   x = await api(dewi, 'stok/verifikasi_selisih', { id: d2, hasil: 'sesuai' });
   await dewi.goto(B + '/stok/selisih?status=semua');
   ok(!x.ok && await dewi.locator('[data-selisih-row]').count() === 0, 'TL kota lain tidak melihat & tidak bisa memverifikasi');
+  TLS.forEach(e => env.ungrant(e, ['stok.verifikasi_selisih']));
   sql("UPDATE users SET status_aktif = 0 WHERE email = 'kanya.tl@primaderma.id'");   // Surabaya jadi kota tanpa TL aktif
   const keisha = await login('keisha.ba@primaderma.id');
   const sby = env.lastStore(16), pk = sql(`SELECT p.id FROM products p JOIN store_stocks ss ON ss.produk_id = p.id AND ss.store_id = ${sby}
@@ -112,6 +119,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(x.ok && await menuBadge(sinta) === 1 && await sinta.locator(`#notif-menu [data-notif-key="selisih:${dSby}"]`).count() === 1
     && await sinta.locator(`#notif-menu [data-notif-key="selisih:${dKdr}"]`).count() === 0, 'MR: hanya selisih di kota tanpa TL (Surabaya), bukan Kediri');
   const rina = await login('rina.admin@primaderma.id');
+  await rina.goto(B + '/dashboard');
+  ok(await rina.locator(`#notif-menu [data-notif-key="selisih:${dKdr}"]`).count() === 1, 'Admin: notifikasi selisih kota ber-TL (Kediri) — TL tidak lagi memeriksa');
   await rina.goto(B + '/stok/selisih');
   ok(await rina.locator('[data-selisih-row]').count() === 2, 'Admin: semua selisih yang menunggu');
 

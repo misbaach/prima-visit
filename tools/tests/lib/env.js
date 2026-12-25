@@ -55,6 +55,16 @@ env.sql = q => execFileSync(env.MYSQL, ['-u' + DB_USER, '-h127.0.0.1', DB, '-N',
   { stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, MYSQL_PWD: DB_PASS } }).toString().trim();
 
 /**
+ * Izin per akun (user_permissions, sama dengan centang di halaman Permission) — mis. membuka lagi fitur yang disembunyikan dari TL
+ * (migrasi 108) untuk suite yang menguji fitur itu lewat akun TL. env.grant(email, perms) memberi, env.ungrant(email, perms) mencabut
+ * kembali (hapus baris → kembali ke bawaan peran).
+ */
+env.grant = (email, perms) => env.sql(`INSERT INTO user_permissions (user_id, permission_id, boleh_akses) SELECT u.id, p.id, 1 FROM users u
+  JOIN permissions p ON p.kode_fitur IN (${perms.map(x => `'${x}'`).join(', ')}) WHERE u.email = '${email}' ON DUPLICATE KEY UPDATE boleh_akses = 1`);
+env.ungrant = (email, perms) => env.sql(`DELETE up FROM user_permissions up JOIN users u ON u.id = up.user_id JOIN permissions p ON p.id = up.permission_id
+  WHERE u.email = '${email}' AND p.kode_fitur IN (${perms.map(x => `'${x}'`).join(', ')})`);
+
+/**
  * Tanggal WIB (Y-m-d) `days` hari dari hari ini — sama dengan date() PHP server & CURDATE() (Asia/Jakarta), apa pun zona waktu
  * komputer. Jangan pakai new Date().toISOString() (UTC): pukul 00.00–07.00 WIB tanggalnya masih kemarin.
  */

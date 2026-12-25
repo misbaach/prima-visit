@@ -86,6 +86,8 @@ file_put_contents(${JSON.stringify(file)}, (new Xlsx_stream())->build(json_decod
 
   // ---------------------------------------------------------------- TL: hanya kotanya; kunjungan tetap ke toko tanpa BA
   const bayu = await login('bayu.tl@primaderma.id');
+  ok((await bayu.goto(B + '/penugasan-ba')).status() === 403, 'TL bawaan: Penugasan BA disembunyikan & ditolak (migrasi 108)');
+  env.grant('bayu.tl@primaderma.id', ['penugasan.ba']);   // dibuka per akun (Permission) untuk menguji batas wilayah TL
   await bayu.goto(B + '/penugasan-ba');
   ok(await bayu.locator('[data-ba-row]').count() === +sql('SELECT COUNT(*) FROM stores WHERE kota_id = 1') && !(await bayu.isVisible('[data-modal-open="#impor-modal"]')),
     'TL: hanya toko kotanya (Kediri), tanpa impor');
@@ -102,6 +104,7 @@ file_put_contents(${JSON.stringify(file)}, (new Xlsx_stream())->build(json_decod
   r = await api(bayu, 'kunjungan-tl/check_in', { store_id: 2 });
   ok(r.ok, 'TL check-in di toko yang belum ada BA (pengajuan toko)');
   ok((await bayu.request.get(B + '/penugasan-ba/templat')).status() === 403 && !(await api(bayu, 'penugasan-ba/impor', {})).ok, 'TL: templat & impor ditolak');
+  env.ungrant('bayu.tl@primaderma.id', ['penugasan.ba']);
 
   // ---------------------------------------------------------------- toko ditutup pabrik
   sql("UPDATE stores SET kode_pabrik = 'OTL00001', aktif_pabrik = 0 WHERE id = 1");

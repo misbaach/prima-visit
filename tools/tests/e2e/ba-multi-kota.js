@@ -80,8 +80,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(SIL.test(await bayu.textContent('main')) && (await bayu.goto(B + '/performa/ba/' + SILVY)).status() === 200,
     'Performa: TL Kediri melihat & membuka BA lintas wilayah');
   ok((await hendra.goto(B + '/performa/ba/' + SILVY)).status() === 404, 'Performa: TL di luar kota BA ditolak (404)');
+  env.grant('bayu.tl@primaderma.id', ['target.manage']);   // Target & KPI disembunyikan dari TL (migrasi 108) — dibuka per akun
   await bayu.goto(B + '/target');
-  ok(SIL.test(await bayu.textContent('main')), 'Target: BA lintas wilayah ada di daftar TL Kediri');
+  ok(SIL.test(await bayu.textContent('main')), 'Target: BA lintas wilayah ada di daftar TL Kediri (izin per akun)');
+  env.ungrant('bayu.tl@primaderma.id', ['target.manage']);
 
   // ---------------------------------------------------------------- TL mengubah kota BA: hanya kota di wilayahnya
   r = await api(bayu, 'master/simpan/ba', Object.assign({ 'kota_ids[0]': KEDIRI }, silvy));
