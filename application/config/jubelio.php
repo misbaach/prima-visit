@@ -17,7 +17,15 @@ $config['jubelio'] = array_merge(array(
 	'email'    => '',
 	'password' => '',
 	'mulai'    => '2025-07-01',    // awal riwayat yang ditarik bertahap (awal memakai Jubelio)
-	'kanal'    => 'JUBELIO-POS',   // kanal kasir Primaderma Center; order kanal lain (marketplace) tidak ditarik
+	'kanal'    => 'JUBELIO-POS',   // kanal kasir Primaderma Center (sinkron POS)
+	// Pembeli Online (migrasi 110, keputusan 25 Des 2026): store_name Jubelio → platform. Toko lain (INTERNAL, JUBELIO STORE, toko
+	// marketplace yang belum disetujui) tidak ditarik. Dua toko Tokopedia memakai ID pembeli yang sama jenisnya → satu platform.
+	'kanal_online' => array(
+		'SHOPEE - Primaderma Official Store' => 'shopee',
+		'Shop | Tokopedia - Primaderma'      => 'tokopedia',
+		'TOKOPEDIA - Primaderma (TTS)'       => 'tokopedia',
+	),
+	'mulai_online' => '2025-07-01',   // awal riwayat pesanan online (toko terhubung ke Jubelio akhir Jul 2025)
 ), $jubelio_local);
 if (getenv('PF_JUBELIO_BASE')) $config['jubelio']['base_url'] = getenv('PF_JUBELIO_BASE');
 unset($jubelio_local, $jubelio_file);
