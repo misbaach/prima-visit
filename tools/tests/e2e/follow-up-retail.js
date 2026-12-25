@@ -25,6 +25,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const clickReload = async (p, sel) => Promise.all([p.waitForNavigation(), p.click(sel)]);
   const confirm = async (p, sel) => { await p.click(sel); await Promise.all([p.waitForNavigation(), p.click('[data-confirm-accept]')]); };
   const submitModal = async p => Promise.all([p.waitForNavigation(), p.click('#followup-modal button[type=submit]')]);
+  // Panel follow up BA (revisi UI 25 Des 2026): pilih baris → bagian [data-fu-item] tampil; menu ⋯ memuat Ubah rencana / dnc / batal
+  const pick = async (p, id) => { await p.click(`[data-fu-open-row][data-fu-open="${id}"]`); await p.waitForSelector(`[data-fu-item="${id}"]:not([hidden])`); };
+  const menu = async (p, id) => { await pick(p, id); await p.click(`[data-fu-item="${id}"] [data-fu-more]`); };
   const user = email => sql(`SELECT id FROM users WHERE email = '${email}'`);
   const fu = (where, col = 'id') => sql(`SELECT ${col} FROM retail_followups WHERE ${where} ORDER BY id DESC LIMIT 1`);
   const tpl = nama => sql(`SELECT id FROM retail_wa_templates WHERE nama = '${nama}'`);
@@ -92,7 +95,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const msg = await raw(ayu, item1 + ' [data-fu-message]');
   ok(msg.startsWith('Halo Kak Salsa, terima kasih sudah membeli ' + name(JUAL)) && msg.toLowerCase().includes(toko.toLowerCase())
     && msg.endsWith('Salam, ' + call(ayuName) + '.') && !/\{/.test(msg), 'Pesan dirangkai dari template: {nama}, {produk}, {toko}, {nama_ba} = BA pemilik');
-  ok(/terlambat 2 hari/.test(await raw(ayu, item1)) && /Tanya cocok tidak/.test(await raw(ayu, item1 + ' [data-fu-note]')), 'Terlambat 2 hari & catatan tampil');
+  ok(/Terlambat 2 hari/.test(await raw(ayu, item1)) && /Tanya cocok tidak/.test(await raw(ayu, item1 + ' [data-fu-note]')), 'Terlambat 2 hari & catatan tampil');
   ok((await ayu.getAttribute(item1 + ' [data-fu-wa]', 'href')).startsWith('https://api.whatsapp.com/send?phone=6281300009001&text=Halo%20Kak%20Salsa'),
     'Buka WhatsApp → nomor customer + pesan lengkap');
 
@@ -102,6 +105,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(!r.ok && /tidak ditemukan/.test(r.message) && !r2.ok && fu(`id = ${F1}`, 'status') === 'direncanakan', 'BA lain tidak bisa mengubah follow up milik orang lain (404)');
   r = await env.api(rina, 'follow-up/status/' + F1, { status: 'terkirim' });
   ok(!r.ok && fu(`id = ${F1}`, 'status') === 'direncanakan', 'Admin hanya memantau: tidak bisa menandai status (403)');
+  ok(await ayu.isVisible(item1) && await ayu.getAttribute(`[data-fu-open-row][data-fu-open="${F1}"]`, 'aria-current') === 'true',
+    'Layar lebar: follow up pertama langsung terbuka di panel kanan (baris tersorot)');
   await clickReload(ayu, item1 + ' [data-fu-status="terkirim"]');
   ok(fu(`id = ${F1}`, "CONCAT_WS('|', status, terkirim_oleh, terkirim_pada IS NOT NULL)") === `terkirim|${AYU}|1` && fu(`id = ${F1}`, 'pesan') === msg,
     'Tandai terkirim → pesan dikunci persis seperti yang dikirim, pengirim & waktu tercatat');
@@ -133,7 +138,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ubah: pesan tersimpan tampil apa adanya
   await ayu.goto(B + '/follow-up?tab=terjadwal');
-  await ayu.click(`[data-fu-item="${M}"] button:has-text("Ubah")`);
+  await menu(ayu, M);
+  await ayu.click(`[data-fu-item="${M}"] button:has-text("Ubah rencana")`);
   await ayu.waitForSelector('#followup-modal:not(.hidden)');
   ok(await raw(ayu, '#followup-title') === 'Ubah follow up' && await ayu.inputValue('#fu-pesan') === draft && await ayu.inputValue('#fu-template') === tpl('Sapaan umum'),
     'Ubah → modal berisi pesan tersimpan & template yang sama');
@@ -163,16 +169,29 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ayu.goto(B + '/follow-up');
   const item4 = `[data-fu-item="${F4}"]`;
   ok(r.ok && fu(`id = ${F4}`, 'template_id IS NULL') === '1' && await ayu.locator(item4 + ' [data-fu-no-message]').count() === 1
-    && await ayu.locator(item4 + ' [data-fu-wa]').count() === 0 && await ayu.locator(item4 + ' [data-fu-status="terkirim"]').count() === 0,
-    'Template pribadi dihapus → follow up tanpa pesan: tanpa WhatsApp & tanda terkirim, BA diminta menyiapkan pesan');
+    && await ayu.locator(item4 + ' [data-fu-wa][href]').count() === 0 && await ayu.locator(item4 + ' [data-fu-status="terkirim"]:disabled').count() === 1,
+    'Template pribadi dihapus → follow up tanpa pesan: WhatsApp & tanda terkirim nonaktif, BA diminta menyiapkan pesan');
   r = await env.api(ayu, 'follow-up/status/' + F4, { status: 'terkirim' });
   ok(!r.ok && /Siapkan dulu/.test(r.message), 'Tanpa pesan tidak bisa ditandai terkirim');
-  await ayu.click(item4 + ' button:has-text("Siapkan pesan")');
-  await ayu.waitForSelector('#followup-modal:not(.hidden)');
-  ok(await ayu.inputValue('#fu-template') === tpl('Sapaan umum') && (await ayu.inputValue('#fu-pesan')).startsWith('Halo Kak Rani'), 'Siapkan pesan → template umum terisi');
-  await submitModal(ayu);
-  ok(await ayu.locator(item4 + ' [data-fu-wa]').count() === 1 && fu(`id = ${F4}`, 'template_id') === tpl('Sapaan umum'), 'Setelah disiapkan: tombol Buka WhatsApp muncul');
-
+  // Panel: pilih template → pesan dirangkai ({nama_ba} = nama BA), tautan WhatsApp ikut isi kotak; draf bertahan setelah muat ulang
+  await pick(ayu, F4);
+  await ayu.selectOption(item4 + ' [data-fu-send-template]', tpl('Sapaan umum'));
+  const prepared = await ayu.inputValue(item4 + ' [data-fu-send-text]');
+  ok(prepared.startsWith('Halo Kak Rani, saya ' + call(ayuName)) && !/\{/.test(prepared)
+    && decodeURIComponent((await ayu.getAttribute(item4 + ' [data-fu-wa]', 'href')).split('text=')[1]) === prepared
+    && await ayu.locator(item4 + ' [data-fu-status="terkirim"]:disabled').count() === 0, 'Pilih template di panel → pesan lengkap, tombol WhatsApp & terkirim aktif');
+  await ayu.fill(item4 + ' [data-fu-send-text]', 'Halo Kak Rani, gimana {produk}-nya?');
+  await ayu.click(item4 + ' [data-fu-wa]');
+  ok(/\{produk\}/.test(await raw(ayu, item4 + ' [data-fu-send-error]')) && await ayu.isVisible(item4 + ' [data-fu-send-error]') && ayu.context().pages().length === 1,
+    'Variabel tersisa → WhatsApp tidak dibuka, BA diminta mengisi {produk}');
+  r = await env.api(ayu, 'follow-up/status/' + F4, { status: 'terkirim', pesan: 'Halo {produk}' });
+  ok(!r.ok && /\{produk\}/.test(r.message) && fu(`id = ${F4}`, 'status') === 'direncanakan', 'Server menolak pesan terkirim yang masih berisi variabel');
+  await ayu.fill(item4 + ' [data-fu-send-text]', 'Halo Kak Rani, ada promo minggu ini ya. ' + call(ayuName));
+  await ayu.reload();
+  await pick(ayu, F4);
+  ok(await ayu.inputValue(item4 + ' [data-fu-send-text]') === 'Halo Kak Rani, ada promo minggu ini ya. ' + call(ayuName)
+    && await ayu.inputValue(item4 + ' [data-fu-send-template]') === tpl('Sapaan umum'), 'Draf pesan tidak hilang setelah halaman dimuat ulang (kembali dari WhatsApp)');
+  ok(fu(`id = ${F4}`, 'status') === 'direncanakan', 'Draf hanya di perangkat: follow up belum berubah sampai ditandai terkirim');
   r = await env.api(rina, 'follow-up/template/simpan', { bersama: '1', nama: 'Promo Akhir Tahun', jenis: 'umum', isi: 'Halo Kak {nama}, ada promo di {toko}. {nama_ba}', aktif: '1' });
   const T_SAPA = tpl('Sapaan umum');
   const r3 = await env.api(rina, 'follow-up/template/simpan', { bersama: '1', id: T_SAPA, nama: 'Sapaan umum', jenis: 'umum', isi: 'Halo {nama}' });   // aktif kosong = nonaktif
@@ -187,11 +206,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     VALUES (${C3}, ${SITI}, CURDATE(), 'terkirim', 'Halo dari Siti', ${SITI}, NOW(), ${SITI}, NOW(), NOW())`);
   const S3 = fu(`customer_id = ${C3} AND ba_id = ${SITI}`);
   await ayu.goto(B + '/follow-up?tab=terjadwal');
-  ok(/sudah disapa BA lain/.test(await raw(ayu, `[data-fu-item="${F3}"] [data-fu-recent]`)), 'Kartu follow up: peringatan customer sudah disapa BA lain (7 hari)');
+  ok(/sudah disapa BA lain/.test(await raw(ayu, `[data-fu-item="${F3}"] p[data-fu-recent]`)), 'Kartu follow up: peringatan customer sudah disapa BA lain (7 hari)');
   await ayu.goto(B + '/customer/lihat/' + C3);
   await ayu.click('button:has-text("Follow up WA")');
   ok(await ayu.isVisible('[data-fu-recent-warning]') && /BA lain/.test(await raw(ayu, '[data-fu-recent-warning]')), 'Modal profil: peringatan sudah disapa tampil');
   await ayu.goto(B + '/follow-up?tab=terjadwal');
+  await menu(ayu, F3);
   await confirm(ayu, `[data-fu-item="${F3}"] [data-fu-dnc]`);
   ok(sql(`SELECT jangan_hubungi_pada IS NOT NULL FROM pdc_customer_contact WHERE customer_id = ${C3}`) === '1' && fu(`id = ${F3}`, 'status') === 'batal'
     && fu(`id = ${S3}`, 'status') === 'terkirim', '"Minta tidak dihubungi" → status kontak bersama PDC, follow up terbuka BA itu dibatalkan (milik BA lain tidak)');
@@ -213,6 +233,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const adminItems = await rina.locator('[data-fu-item]').count();
   ok(adminItems === +sql("SELECT COUNT(*) FROM retail_followups WHERE status IN ('terkirim','dibalas')") && await rina.locator('[data-fu-status], [data-fu-wa], [data-fu-dnc], #followup-modal').count() === 0,
     'Admin melihat follow up semua BA tanpa tombol aksi');
+  ok((await rina.locator('[data-fu-page-tab]').evaluateAll(els => els.map(e => e.dataset.fuPageTab))).join(',') === 'ringkasan,daftar,template,aturan'
+    && await status(rina, '/follow-up/aturan') === 200 && await status(ayu, '/follow-up/aturan') === 403,
+    'Admin: tab Ringkasan · Daftar · Template WA · Aturan otomatis; BA tidak bisa membuka Aturan otomatis');
+  await rina.goto(B + '/follow-up/template');
+  await rina.check('[data-fu-sample-toggle]');
+  ok(await rina.isVisible('[data-tpl-sample]') && !await rina.isVisible('[data-tpl-raw]') && (await rina.locator('[data-tpl-sample]').allTextContents()).some(t => /Halo Kak Oline, ada promo/.test(t))
+    && await rina.locator('[data-tpl-raw] span').count() > 0, 'Template WA Admin: {variabel} disorot; "Tampilkan contoh isi" menampilkan contoh terisi');
   await rina.goto(B + `/follow-up?tab=terjadwal&ba=${SITI}`);
   ok(await rina.locator('[data-fu-item]').count() === 0 && await rina.inputValue('[data-fu-ba-filter]') === SITI, 'Filter BA');
   sql(`UPDATE users SET status_aktif = 0 WHERE id = ${SITI}`);

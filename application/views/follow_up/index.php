@@ -1,61 +1,78 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Follow up WhatsApp Retail (Follow_up, migrasi 094). Variabel: $f (tab, ba, toko), $counts (per tab), $rows, $total, $page_no, $pages,
- * $per_page, $manage (BA: tombol aksi & modal), $all (pemantau — Admin/TL/MR: semua BA di wilayah + filter BA), $bas,
- * $store (toko terpilih dari menu Follow up, 098), $can_template,
- * $fu_templates (template yang bisa dipakai BA). Follow up dibuat dari LogBook (tanggal follow-up) atau dari profil customer.
+ * Follow up WhatsApp BA (Follow_up, migrasi 094; revisi UI 25 Des 2026 — docs/keputusan/2026-12-25-revisi-ui-follow-up-retail.md).
+ * Daftar per status (pil) + panel pesan: menempel di kanan pada layar ≥ xl (baris pertama langsung terbuka), laci di HP/tablet
+ * (follow_up/_detail.php, assets/js/follow-up.js). Follow up dibuat dari LogBook (tanggal follow-up), profil customer, atau otomatis.
+ * Variabel: $f (tab), $counts, $rows, $total, $page_no, $pages, $per_page, $stores (toko BA), $sender (nama panggilan BA),
+ * $fu_templates (template yang bisa dipakai: pribadi dulu, lalu bersama).
  */
 $link = function (array $over) use ($f) {
-	$q = array_filter(array_merge(array('tab' => $f['tab'], 'ba' => $f['ba'] ? (string) $f['ba'] : '',
-		'toko' => $f['toko'] ? (string) $f['toko'] : ''), $over), 'strlen');
+	$q = array_filter(array_merge(array('tab' => $f['tab']), $over), 'strlen');
 	return site_url('follow-up').($q ? '?'.http_build_query($q) : '');
 };
-$intro = $manage ? 'Pesan WhatsApp ke customer yang Anda layani: buka WhatsApp, kirim dari HP Anda, lalu tandai hasilnya.'
-	: 'Follow up WhatsApp BA Retail di wilayah Anda. Hanya BA pemiliknya yang mengirim dan menandai hasil.';
-$action = $can_template ? '<a href="'.site_url('follow-up/template').'" class="'.UI_BTN.'" data-fu-templates>'.icon('document', 'h-4 w-4').' Template WA</a>' : '';
+$names = array_column($stores, 'nama_toko');
+$where = count($names) > 2 ? $names[0].' +'.(count($names) - 1).' toko' : implode(', ', $names);
+$hints = array(
+	'jatuh_tempo' => 'Customer yang sudah waktunya dihubungi, paling lama dulu.',
+	'terjadwal'   => 'Follow up yang direncanakan setelah hari ini — pesannya boleh disiapkan dari sekarang.',
+	'menunggu'    => 'Pesan sudah terkirim. Tandai bila customer membalas atau membeli lagi.',
+	'selesai'     => 'Customer yang membeli lagi, atau follow up yang dibatalkan.',
+);
+// Data bersama baris daftar & panel detail
+$prep = function (array $fu) use ($sender) {
+	$vars = Retail_followup_model::vars($fu);
+	$dnc  = (bool) $fu['jangan_hubungi_pada'];
+	$recent = $fu['status'] === 'direncanakan' && ! $dnc ? retail_followup_recent($fu['pdc_terakhir'], $fu['retail_terakhir']) : '';
+	$edit = array('fill' => array('id' => (int) $fu['id'], 'template_id' => (string) $fu['template_id'], 'produk' => (string) $fu['produk'],
+		'catatan' => (string) $fu['catatan'], 'tanggal_rencana' => max(date('Y-m-d'), $fu['tanggal_rencana'])),
+		'vars' => $vars + array('jenis' => 'umum', 'template' => (string) $fu['template_id']) + ($fu['pesan'] !== NULL ? array('pesan' => $fu['pesan']) : array()),
+		'recent' => $recent, 'title' => 'Ubah follow up');
+	return array('fu' => $fu, 'vars' => $vars, 'dnc' => $dnc, 'edit' => $edit, 'recent' => $recent, 'context' => retail_followup_context($fu, $vars),
+		'c' => array('id' => $fu['customer_id'], 'nama_customer' => $fu['nama_customer'], 'no_hp' => $fu['no_hp']),
+		'pesan' => Retail_followup_model::message($fu, $sender));
+};
+$items = array_map($prep, $rows);
 ?>
 
-<?= page_header('Follow up WhatsApp', $intro, $action) ?>
+<div class="mb-4 flex items-start justify-between gap-3 border-b border-line-200 pb-4 md:mb-5 md:pb-5">
+	<div class="min-w-0">
+		<h1 class="text-2xl text-ink-900 sm:leading-tight">Follow up<span class="max-sm:hidden"> WhatsApp</span></h1>
+		<p class="mt-1 truncate text-sm text-ink-600" data-fu-who><?= html_escape($user['nama_lengkap']).($where !== '' ? ' · '.html_escape($where) : '') ?></p>
+	</div>
+	<a href="<?= site_url('follow-up/template') ?>" class="<?= UI_BTN ?> shrink-0" data-fu-templates><?= icon('document', 'h-4 w-4') ?> Template saya</a>
+</div>
 
-<div class="mb-4 flex flex-wrap items-center gap-3">
-	<nav class="<?= UI_TABS ?>" aria-label="Status follow up" data-fu-tabs>
-		<?php foreach (Retail_followup_model::TABS as $kode => $t): $on = $f['tab'] === $kode; ?>
-			<a href="<?= $link(array('tab' => $kode)) ?>" class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>" title="<?= html_escape($t[1]) ?>" <?= $on ? 'aria-current="true"' : '' ?>
-				data-fu-tab="<?= $kode ?>"><?= $t[0] ?> <span class="rounded bg-line-100 px-1.5 text-xs font-medium tabular text-ink-700" data-fu-tab-count><?= angka($counts[$kode]) ?></span></a>
-		<?php endforeach; ?>
-	</nav>
-	<?php if ($all): ?>
-		<form method="get" action="<?= site_url('follow-up') ?>" class="w-full sm:w-64">
-			<input type="hidden" name="tab" value="<?= html_escape($f['tab']) ?>">
-			<?php if ($f['toko']): ?><input type="hidden" name="toko" value="<?= (int) $f['toko'] ?>"><?php endif; ?>
-			<select name="ba" class="<?= UI_FILTER ?>" aria-label="BA" data-autosubmit data-fu-ba-filter>
-				<option value="">Semua BA</option>
-				<?php foreach ($bas as $b): ?>
-					<option value="<?= $b['id'] ?>" <?= (int) $b['id'] === (int) $f['ba'] ? 'selected' : '' ?>>
-						<?= html_escape($b['nama_lengkap']).((int) $b['status_aktif'] ? '' : ' (nonaktif)') ?></option>
-				<?php endforeach; ?>
-			</select>
-		</form>
-		<?php if ($store): ?>
-			<a href="<?= $link(array('toko' => '')) ?>" class="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand-pink-50 px-3 text-sm text-accent-strong hover:underline"
-				data-fu-store-chip aria-label="Hapus filter toko <?= html_escape($store['nama_toko']) ?>"><?= html_escape($store['nama_toko']) ?> <?= icon('x', 'h-4 w-4') ?></a>
+<div class="group/fu xl:grid xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] xl:items-start xl:gap-6 2xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]" data-fu-layout>
+	<div class="min-w-0 xl:overflow-hidden xl:rounded-lg xl:border xl:border-line-200 xl:bg-white">
+		<div class="xl:border-b xl:border-line-200 xl:p-4">
+			<?php $this->load->view('follow_up/_pills', array('link' => $link, 'labels' => array('jatuh_tempo' => 'Perlu dikirim'))); ?>
+			<p class="mt-3 text-sm text-ink-600 xl:hidden" data-fu-hint><?= $hints[$f['tab']] ?></p>
+		</div>
+		<?php if ( ! $items): ?>
+			<div class="mt-4 rounded-lg border border-line-200 bg-white xl:mt-0 xl:rounded-none xl:border-0">
+				<?= empty_state('Tidak ada follow up', $f['tab'] === 'jatuh_tempo'
+					? 'Semua follow up hari ini sudah dikirim. Isi tanggal follow-up di LogBook, atau buat dari profil customer.'
+					: 'Belum ada follow up di bagian ini.', 'send') ?>
+			</div>
+		<?php else: ?>
+			<ul class="mt-4 space-y-3 xl:mt-0 xl:space-y-0 xl:divide-y xl:divide-line-100" data-fu-list>
+				<?php foreach ($items as $d) $this->load->view('follow_up/_baris', $d); ?>
+			</ul>
 		<?php endif; ?>
+		<?php $this->load->view('partials/pagination', array('page_no' => $page_no, 'pages' => $pages, 'total' => $total, 'per_page' => $per_page, 'base' => 'follow-up')); ?>
+	</div>
+
+	<?php if ($items): ?>
+		<aside id="fu-detail" data-modal role="dialog" aria-modal="true" aria-label="Pesan follow up"
+			class="fixed inset-0 z-50 hidden justify-end bg-ink-900/40 xl:sticky xl:inset-auto xl:top-20 xl:z-auto xl:flex xl:bg-transparent">
+			<div class="scrollbar-thin h-full w-full max-w-xl translate-x-full overflow-y-auto bg-paper p-4 shadow-xl transition-transform duration-200 sm:p-6 xl:h-auto xl:max-w-none xl:translate-x-0 xl:overflow-visible xl:bg-transparent xl:p-0 xl:shadow-none"
+				data-drawer-panel>
+				<?php foreach ($items as $d) $this->load->view('follow_up/_detail', $d + array('sender' => $sender, 'fu_templates' => $fu_templates)); ?>
+			</div>
+		</aside>
 	<?php endif; ?>
 </div>
 
-<section class="<?= UI_CARD ?>">
-	<?php if ( ! $rows): ?>
-		<?= empty_state('Tidak ada follow up', $f['tab'] === 'jatuh_tempo'
-			? 'Semua follow up hari ini sudah ditangani. Isi tanggal follow-up di LogBook, atau buat dari profil customer.'
-			: 'Belum ada follow up di bagian ini.', 'send') ?>
-	<?php else: ?>
-		<ul class="divide-y divide-line-100" data-fu-list>
-			<?php foreach ($rows as $fu) $this->load->view('follow_up/_item', array('fu' => $fu, 'manage' => $manage, 'all' => $all)); ?>
-		</ul>
-	<?php endif; ?>
-	<?php $this->load->view('partials/pagination', array('page_no' => $page_no, 'pages' => $pages, 'total' => $total, 'per_page' => $per_page, 'base' => 'follow-up')); ?>
-</section>
-<?php if ($manage): ?>
-	<?php $this->load->view('follow_up/_modal', array('fu_templates' => $fu_templates)); ?>
-	<?= page_script('pdc-follow-up') ?>
-<?php endif; ?>
+<?php $this->load->view('follow_up/_modal', array('fu_templates' => $fu_templates)); ?>
+<?= page_script('pdc-follow-up') ?>
+<?= page_script('follow-up') ?>

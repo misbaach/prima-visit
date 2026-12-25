@@ -9,6 +9,8 @@ require_once APPPATH.'libraries/Wa_message.php';
  * BA (followup.manage): template pribadinya — tambah, ubah, hapus; template bersama hanya dibaca (bisa disalin jadi pribadi).
  * Admin (followup.template): template bersama untuk semua BA — tambah, ubah, nonaktifkan (tidak dihapus); pengaturan follow up
  * otomatis (migrasi 096: aktif & jumlah hari per pemicu — BA hanya melihat ringkasannya).
+ * Revisi UI 25 Des 2026: Admin = tab "Template WA" & "Aturan otomatis" (/follow-up/aturan) di halaman Follow up; BA = Template saya
+ * dengan formulir di samping (sisipkan variabel + pratinjau). Akun yang punya kedua izin melihat tampilan Admin.
  *
  * @property Retail_wa_template_model   $retail_wa_template_model
  * @property Retail_followup_auto_model $retail_followup_auto_model
@@ -23,16 +25,37 @@ class Follow_up_template extends MY_Controller {
 		parent::__construct();
 		$this->require_perm(array(self::MANAGE, self::SHARED));
 		$this->load->model(array('retail_wa_template_model', 'retail_followup_auto_model'));
+		$this->load->helper('follow_up');
 	}
 
+	/** Admin: tab "Template WA" halaman Follow up (template bersama); BA: Template saya + template bersama (salin & ubah) */
 	public function index()
 	{
 		$m = $this->retail_wa_template_model;
-		$this->render('follow_up/template', array('shared' => $m->shared(), 'can_shared' => $this->can(self::SHARED),
+		if ($this->can(self::SHARED)) return $this->_monitor_tab('follow_up/template', array('shared' => $m->shared()));
+		$this->load->model('master_model');
+		$stores = $this->master_model->stores_of_ba($this->user['id']);
+		$this->render('follow_up/template_saya', array('stores' => $stores, 'mine' => $m->personal($this->user['id']),
+			'shared' => array_values(array_filter($m->shared(), function ($t) { return (int) $t['aktif']; })),
 			'auto' => $this->retail_followup_auto_model->settings(),
-			'mine' => $this->can(self::MANAGE) ? $m->personal($this->user['id']) : NULL),
-			array('title' => 'Template WhatsApp', 'active' => 'follow_up',
-				'breadcrumbs' => array('Follow up' => 'follow-up', 'Template WhatsApp' => NULL)));
+			'sample' => Retail_wa_template_model::sample_vars($stores ? reset($stores)['nama_toko'] : '', $this->user['nama_lengkap'])),
+			array('title' => 'Template WA', 'active' => 'follow_up',
+				'breadcrumbs' => array('Follow up' => 'follow-up', 'Template WA' => NULL)));
+	}
+
+	/** Admin: tab "Aturan otomatis" — pemicu follow up otomatis (migrasi 096) */
+	public function aturan()
+	{
+		$this->require_perm(self::SHARED);
+		$this->_monitor_tab('follow_up/aturan', array('auto' => $this->retail_followup_auto_model->settings()));
+	}
+
+	protected function _monitor_tab($view, array $data)
+	{
+		$this->load->model('retail_followup_model');
+		$this->render($view, $data + array('due' => $this->retail_followup_model->due_all(), 'can_template' => TRUE,
+			'sample' => Retail_wa_template_model::sample_vars('', '')),
+			array('title' => 'Follow up', 'active' => 'follow_up_pantau', 'breadcrumbs' => array('Follow up' => NULL)));
 	}
 
 	/** POST id (0 = baru), bersama (1 = template bersama — Admin), nama, jenis, isi, aktif */

@@ -85,7 +85,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const bad = await env.api(rina, 'follow-up/template/otomatis', { 'aktif[sample]': 1, 'hari[sample]': 0 });
   const deny = await env.api(ayu, 'follow-up/template/otomatis', { 'aktif[sample]': 1, 'hari[sample]': 3 });
   ok(!bad.ok && bad.errors['hari[sample]'] && !deny.ok && autoCount() === '0', 'Pengaturan: hari 0 ditolak per isian; BA tidak bisa mengubah');
-  await rina.goto(B + '/follow-up/template');
+  await rina.goto(B + '/follow-up/aturan');   // tab Aturan otomatis (revisi UI 25 Des 2026)
   ok(await rina.locator('[data-fu-auto-row]').count() === 4 && await rina.inputValue('[name="hari[pembelian]"]') === '14'
     && await rina.locator('[name="aktif[ultah]"]').isChecked(), 'Admin: 4 pemicu dengan hari bawaan, semua aktif');
   await clickReload(rina, '[data-fu-auto-form] button[type=submit]');
@@ -132,7 +132,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     'Customer datang lagi → follow up "lama tidak datang" yang belum terkirim dibatalkan sistem');
 
   // ---------------------------------------------------------------- nonaktif & sekali sehari
-  await rina.goto(B + '/follow-up/template');
+  await rina.goto(B + '/follow-up/aturan');   // tab Aturan otomatis (revisi UI 25 Des 2026)
   await rina.uncheck('[name="aktif[sample]"]');
   await clickReload(rina, '[data-fu-auto-form] button[type=submit]');
   const N = await past(ayu, AYU, store, '081300007010', 'NINA SAMPLE BARU', 'Sample', 3);
@@ -148,7 +148,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- aksesibilitas
   const phone = await login('rina.admin@primaderma.id', { width: 390, height: 844 });
-  for (const [p, url] of [[phone, '/follow-up/template'], [await login('ayu.ba@primaderma.id', { width: 390, height: 844 }), '/follow-up']]) {
+  for (const [p, url] of [[phone, '/follow-up/aturan'], [phone, '/follow-up/template'], [await login('ayu.ba@primaderma.id', { width: 390, height: 844 }), '/follow-up']]) {
     await p.goto(B + url);
     await p.evaluate(AXE);
     const v = await p.evaluate(async () => (await axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(x => x.id));

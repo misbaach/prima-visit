@@ -15,7 +15,7 @@ $text = function ($code, $days) use ($rules) {
 	return $rules[$code][0].': '.($code === 'ultah' ? 'hari H' : $days.' hari');
 };
 ?>
-<section class="<?= UI_CARD ?> mb-6" aria-labelledby="fu-auto-title" data-fu-auto>
+<section class="<?= UI_CARD ?>" aria-labelledby="fu-auto-title" data-fu-auto>
 	<div class="border-b border-line-200 px-5 py-4">
 		<h2 id="fu-auto-title" class="text-base font-semibold text-ink-900">Follow up otomatis</h2>
 		<p class="text-sm text-ink-600">Dibuat sendiri setiap hari untuk BA yang terakhir melayani customer, memakai template dengan jenis yang sama
@@ -39,11 +39,11 @@ $text = function ($code, $days) use ($rules) {
 						<?php if ($code === 'ultah'): ?>
 							<p class="text-sm text-ink-600 sm:text-right"><?= $hint[$code] ?></p>
 						<?php else: ?>
-							<div class="flex items-center gap-2 text-sm text-ink-600" data-field>
+							<div class="flex items-center gap-3 text-sm text-ink-600 sm:w-[28rem]" data-field>
 								<label for="fu-auto-<?= $code ?>" class="sr-only">Jumlah hari — <?= $rule[0] ?></label>
 								<input id="fu-auto-<?= $code ?>" name="hari[<?= $code ?>]" type="number" inputmode="numeric" min="1" max="<?= Retail_followup_auto_model::MAX_DAYS ?>"
-									value="<?= $on ? (int) $auto[$code] : $rule[1] ?>" class="<?= UI_INPUT ?> mt-0 w-24 tabular">
-								<span><?= $hint[$code] ?></span>
+									value="<?= $on ? (int) $auto[$code] : $rule[1] ?>" class="<?= UI_INPUT ?> mt-0 !w-24 shrink-0 tabular">
+								<span class="min-w-0"><?= $hint[$code] ?></span>
 							</div>
 						<?php endif; ?>
 					</li>
