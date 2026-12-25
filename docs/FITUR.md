@@ -443,7 +443,7 @@ Menu **Performa BA** (permission `performa.view`, default TL & Admin) untuk memo
   `views/laporan/penjualan.php` + `_penjualan_{harian,produk,transaksi}.php`, `assets/js/laporan-penjualan.js`; uji
   `tools/tests/e2e/laporan-penjualan.js`.
 
-### Analitik Retail (Tahap A: Produk — tanpa migrasi · Tahap B: Sample & tester — migrasi 107 · Tahap C: Toko & wilayah — tanpa migrasi)
+### Analitik Retail (Tahap A: Produk — tanpa migrasi · Tahap B: Sample & tester — migrasi 107 · Tahap C: Toko & wilayah — tanpa migrasi · Tahap D–G — migrasi 109)
 
 Keputusan 24 Des 2026 ([lembar keputusan](keputusan/2026-12-24-analitik-retail.md)): menu **Analitik** di bagian *Kinerja*
 setelah *Target & KPI* (`/analitik`, `controllers/Analitik.php`, `models/Retail_product_analytics_model.php`), izin
@@ -506,6 +506,34 @@ BA di toko yang berisi LogBook; *konversi* = kunjungan yang membeli ÷ kunjungan
   customer: kab/kota sama vs luar — dicocokkan lewat nama "Kabupaten/Kota <kota>" seperti migrasi 016 — 10 kecamatan terbanyak,
   customer tanpa kecamatan dihitung terpisah).
 - Uji: `tools/tests/e2e/analitik-retail-toko.js`, unit `tools/tests/unit/analitik_retail.php`.
+
+**Tahap D–G — Pelanggan, Produktivitas BA, Follow up, Stok** (migrasi 109, [keputusan 25 Des 2026](keputusan/2026-12-25-analitik-retail-lanjutan.md);
+periode & saringan wilayah sama dengan tahap A–C; tab Analitik menjadi tujuh).
+
+- **Pelanggan** (`/analitik/pelanggan`, `models/Retail_customer_analytics_model.php`): customer dilayani / baru / kembali (vs periode
+  lalu); **kohort 12 bulan** — customer yang kunjungan *pertama*-nya di Retail jatuh di toko dalam saringan → % *datang lagi* ≤ 30/60/90
+  hari (toko Retail mana pun) + % yang *membeli* di kunjungan berikutnya, hanya dari customer yang jendelanya sudah lewat; **baru /
+  kembali / loyal** per bulan (loyal = ≥ 3 hari datang); **profil pembeli × produk** (gender, usia, tipe kulit, kebutuhan → 3 produk
+  teratas); **belanja di > 1 toko** (pasangan toko & daftar customer); **Ajak kembali** — cari customer yang datang di periode,
+  dipersempit produk dibeli, tidak datang ≥ 30/60/90 hari, baru sekali datang, gender, usia, tipe kulit (`libraries/Retail_customer_filter.php`).
+- **Buat follow up** dari hasil Ajak kembali (`/analitik/follow-up/buat`, `Analitik_follow_up`, `models/Retail_followup_campaign_model.php`,
+  izin `followup.analitik` — Admin, Manager Retail, TL): satu follow up *direncanakan* per customer (sumber `analitik`, label *Dari
+  Analitik* di kartu BA), milik BA aktif yang terakhir mencatat LogBook-nya (BA nonaktif → penggantinya di toko itu), konteks pesan =
+  LogBook terakhir; template bersama aktif (bawaan *Lama tidak datang*), pesan dirangkai saat dibuka BA. Dilewati: meminta tidak
+  dihubungi, nomor tidak sah, tanpa BA aktif, (bawaan) masih punya follow up terbuka. Maks. 300 sekali buat, satu transaksi.
+- **Produktivitas BA** (`/analitik/produktivitas`, `models/Retail_ba_analytics_model.php`): peta panas hari × jam kunjungan (+ konversi
+  per sel, hari & jam paling ramai); **hadir × LogBook** per BA — hari hadir = absensi pabrik *valid* yang sudah tertaut ke akun & toko,
+  hari hadir tanpa LogBook (5 tanggal terakhir), kunjungan & nilai per hari hadir; absensi belum tertaut hanya dihitung; **topik
+  edukasi → pembelian** (topik dipecah per koma, huruf & spasi disamakan; % membeli dibanding rata-rata semua kunjungan).
+- **Follow up** (`/analitik/follow-up`, `models/Retail_followup_analytics_model.php`): follow up Retail yang *terkirim* di periode
+  (toko follow up dalam saringan); **kembali membeli ≤ 14 hari** = LogBook membeli customer itu di toko Retail mana pun, dicatat setelah
+  pesan terkirim, tanggal kunjungan ≤ 14 hari kemudian (nilai dijumlahkan; hanya follow up yang 14 harinya sudah lewat); status yang
+  ditandai BA (dibalas, membeli); per pemicu & per BA.
+- **Stok** (`/analitik/stok`, `models/Retail_stock_analytics_model.php`): kecepatan keluar lewat LogBook per hari → **sisa hari** stok,
+  *hampir habis* (≤ 14 hari, termasuk stok 0 yang masih laku); ringkasan per toko; **stok tidak bergerak** (bukan tester, tanpa keluar
+  60 hari dan sudah tercatat ≥ 60 hari); **pola selisih opname** per toko (hanya `stok.verifikasi_selisih` — Admin & MR; tautan Rekap
+  selisih); **lama permohonan** (dibuat → diputuskan → diterima per kota & toko; disetujui belum diterima > 7 hari).
+- Uji: `tools/tests/e2e/analitik-retail-lanjutan.js`, unit `tools/tests/unit/analitik_retail_lanjutan.php`.
 
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
@@ -575,6 +603,13 @@ Diuji dengan simulasi ±1,5 tahun tim besar (100 BA, 80 toko, 50 rb kunjungan, 2
   `logbooks.membeli`, pasangan produk lewat self-join item (sekali pindai), detail produk tidak lagi memindai semua produk hanya untuk
   nama pasangan. Hasil: Analitik Produk 1 bulan ±2,4 → ±0,7 dtk, 3 bulan ±3 → ±0,6 dtk, 12 bulan 5,5–8 → 1,5–2,2 dtk; Sample 1 bulan
   ±2 → ±0,2 dtk, 3 bulan ±4 → ±0,4 dtk, 12 bulan ±14 → 2,4–3,8 dtk; detail produk 2–2,9 → 0,7–1,5 dtk; Toko tetap ≤ 0,5 dtk.
+- **Analitik Retail tahap D–G** (25 Des 2026, data uji sama): *Pelanggan* membaca riwayat LogBook Retail sekali tanpa
+  `GROUP BY`/urutan di MySQL (`Retail_customer_analytics_model::history()`, baris dibaca satu per satu) lalu menghitung tonggak tiap
+  customer di PHP (hari pertama, kedua, ke-3, membeli pertama — `milestones()`); kohort, tren 12 bulan, dan customer baru/kembali
+  memakai tonggak yang sama. Dulu kohort & tren memakai self-join tabel turunan (tren ±4 dtk). Pasangan toko & daftar multi-toko
+  dihitung di PHP dari satu daftar customer × toko. Hasil per halaman (termasuk render): Pelanggan 1 bulan 7–8 → ±1,5 dtk, 3 bulan
+  8–10 → 1,5–2,5 dtk, 12 bulan 12–14 → ±5 dtk (bagian model ±0,9 / ±1,5 / ±4 dtk, memori puncak ±36 MB; sisa terbesar: daftar
+  *Ajak kembali* ±0,5 dtk); Produktivitas 0,1–0,7 dtk, Follow up ±0,1 dtk, Stok 0,2–0,3 dtk, Buat follow up 0,5–1,3 dtk.
 
 Pengukuran kecepatan rutin (sebelum/sesudah optimasi) memakai `tools/tests/perf/` — lihat [baseline 21 Okt 2026](../tools/tests/perf/BASELINE-2026-10-21.md).
 
