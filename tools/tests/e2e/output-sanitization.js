@@ -58,9 +58,10 @@ sql(`UPDATE logbooks l JOIN visits v ON v.id=l.visit_id SET l.topik_edukasi='+cm
   ok(optText.some(t => t.includes('</script><script>')) && !(await pwned(ba)), 'Pilihan toko BA (halaman toko hari ini) menampilkan nama toko sebagai teks');
   await ba.goto(B + '/logbook/tambah');
   if (await ba.locator('[data-add-item=Purchase]').count()) {
-    await ba.click('[data-add-item=Purchase]');
-    const names = await ba.$$eval('[data-group=Purchase] [data-item-product] option', os => os.map(o => o.textContent));
-    ok(names.some(t => t.includes('</script><img')) && !(await pwned(ba)), 'Form LogBook: nama produk berisi tag tetap jadi teks (JSON aman di <script>)');
+    await ba.evaluate(() => document.querySelector('[data-add-item=Purchase]').click());   // lembar pilih produk (langkah 3)
+    await ba.waitForSelector('#lb-picker [data-pick]');
+    const names = await ba.$$eval('#lb-picker [data-pick] p', ps => ps.map(x => x.textContent));
+    ok(names.some(t => t.includes('</script><img')) && !(await pwned(ba)), 'Form LogBook: nama produk berisi tag tetap jadi teks di lembar pilih produk (JSON aman di <script>)');
   }
 
   const xl = async url => {

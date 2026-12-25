@@ -36,11 +36,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   }
   ok(Object.values(seen).every(v => v === other), 'Toko aktif dipakai otomatis di LogBook, Stok & Permohonan — ' + JSON.stringify(seen));
   await p.goto(B + '/logbook/tambah');
-  ok((await p.textContent('[data-store-box]')).includes('Toko hari ini') && (await p.textContent('[data-store-box] [data-store-name]')).trim() === name(other), 'Baris toko sama di semua form: nama toko + "Toko hari ini"');
+  ok((await p.textContent('[data-store-box]')).includes('stok toko ini dipakai') && (await p.textContent('[data-store-box] [data-store-name]')).trim() === name(other) && await p.isVisible('[data-store-box] [data-store-change]'),
+    'Kepala Input LogBook: nama toko · kota · "stok toko ini dipakai" + Ganti toko');
 
   // ---------------------------------------------------------------- isian belum disimpan → konfirmasi dulu
   await p.goto(B + '/logbook/tambah');
-  await p.fill('#nama_customer', 'Uji Toko Aktif');
+  await p.fill('#no_hp', '0812-5555-0123');
   await p.click('[data-store-change]');
   await p.waitForSelector('#confirm-modal:not(.hidden)');
   ok(/logbook\/tambah$/.test(p.url()) && await p.inputValue('[data-store-picker]') === other && /belum disimpan/.test(await p.textContent('#confirm-modal')),

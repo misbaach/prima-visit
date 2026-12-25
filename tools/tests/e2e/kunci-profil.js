@@ -47,6 +47,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ayu.fill('#no_hp', '0812-7000-1001');
   await ayu.waitForSelector('[data-found]:not(.hidden)');
   await ayu.waitForFunction(() => document.querySelector('#nama_customer').readOnly && document.querySelector('#kecamatan_kode').disabled, null, { timeout: 8000 }).catch(() => {});
+  ok(await ayu.isHidden('[data-profile]') && await ayu.isVisible('[data-found] [data-edit-customer]'), 'Customer lama lengkap: profil dilipat, dibuka lewat "Ubah data customer"');
+  await ayu.click('[data-edit-customer]');
   const st = await ayu.evaluate(() => ({ nama: nama_customer.readOnly, lahir: tanggal_lahir.readOnly, alamat: alamat.readOnly, gender: [...document.querySelectorAll('[name=gender]')].every(r => r.disabled),
     prov: provinsi_kode.disabled, kec: kecamatan_kode.disabled, kulit: [...document.querySelectorAll('[name=tipe_kulit]')].some(r => r.disabled) }));
   ok(st.nama && st.lahir && st.alamat && st.gender && st.prov && st.kec && !st.kulit && await ayu.isVisible('[data-profile-locked]'),

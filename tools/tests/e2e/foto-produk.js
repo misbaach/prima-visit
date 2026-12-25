@@ -1,6 +1,7 @@
 // Foto produk (migrasi 056): Admin (izin produk.foto) mengunggah / mengganti / menghapus foto di Data Master → Produk;
 // thumbnail tampil di Data Master Produk, Stok Toko (daftar & penyesuaian) dan form Input LogBook. Foto disajikan foto-produk/lihat/<id>.
 const env = require('../lib/env');
+const wz = require('../lib/logbook');
 const fs = require('fs');
 const B = env.BASE + '/index.php';
 const sql = env.sql;
@@ -90,15 +91,18 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await rina.goto(B + '/stok/penyesuaian?toko=' + STORE);
   ok(await rina.locator(`#jml-${P}`).count() === 1 && await rina.locator(`[data-batch-row]:has(#jml-${P}) img[data-product-thumb="foto"]`).count() === 1, 'Penyesuaian stok: thumbnail foto di baris produk');
   await ayu.goto(B + '/logbook/tambah');
-  await ayu.click('[data-add-item="Purchase"]');
-  const lr = ayu.locator('[data-group="Purchase"] [data-item-row]').first();
-  ok(await lr.locator('[data-item-thumb] [data-product-thumb="kosong"]').count() === 1, 'LogBook: baris baru → kotak ikon sebelum produk dipilih');
-  await lr.locator('[data-item-product]').selectOption(String(P));
-  ok((await lr.locator('[data-item-thumb] img').getAttribute('src')) === src2, 'LogBook: pilih produk → foto produk itu tampil di samping pilihan');
-  await lr.locator('[data-item-product]').selectOption(String(Q));
-  ok(await lr.locator('[data-item-thumb] [data-product-thumb="kosong"]').count() === 1, 'LogBook: ganti ke produk tanpa foto → kotak ikon lagi');
-  const box = await lr.boundingBox();
-  ok(box && box.x >= 0 && box.x + box.width <= 390, 'LogBook (HP 390 px): baris produk + foto muat di layar');
+  await wz.phone(ayu, '081255550202'); await wz.newCustomer(ayu); await wz.next(ayu); await wz.topic(ayu); await wz.next(ayu);
+  await wz.add(ayu, 'Purchase', Q);
+  await wz.add(ayu, 'Purchase', P);
+  const rowOf = id => ayu.locator(`[data-group="Purchase"] [data-item-row][data-pid="${id}"]`);
+  ok(await rowOf(Q).locator('[data-item-thumb] [data-product-thumb="kosong"]').count() === 1, 'LogBook: produk tanpa foto → kotak ikon di barisnya');
+  ok((await rowOf(P).locator('[data-item-thumb] img').getAttribute('src')) === src2, 'LogBook: produk berfoto → foto produk itu di barisnya');
+  ok(await rowOf(P).locator('[data-item-thumb] img').isHidden(), 'LogBook (HP): foto kecil disembunyikan agar nama produk & jumlah muat');
+  const box = await rowOf(P).boundingBox();
+  ok(box && box.x >= 0 && box.x + box.width <= 390, 'LogBook (HP 390 px): baris produk muat di layar');
+  await ayu.setViewportSize({ width: 820, height: 1180 });
+  ok(await rowOf(P).locator('[data-item-thumb] img').isVisible(), 'LogBook (tablet): foto produk tampil di samping nama');
+  await ayu.setViewportSize({ width: 390, height: 844 });
 
   // ---------------------------------------------------------------- hapus foto
   await rina.goto(B + '/master/produk');

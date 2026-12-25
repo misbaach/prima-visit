@@ -1,4 +1,5 @@
 const env = require('../lib/env');
+const wz = require('../lib/logbook');
 const { execSync } = require('child_process');
 const fs = require('fs');
 const B = env.BASE + '/index.php';
@@ -54,8 +55,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ba.goto(B + '/stok');
   ok(/(JL|SM|TS)-\d{3}/.test(await ba.textContent('#stock-table')), 'Halaman Stok menampilkan kode barang');
   await ba.goto(B + '/logbook/tambah');
-  await ba.click('[data-add-item=Purchase]');
-  ok((await ba.$$eval('[data-group=Purchase] [data-item-product] option[value]:not([value=""])', os => os.map(o => o.textContent))).every(t => /^K\d{5} · /.test(t)), 'Form LogBook: pilihan produk diawali kode barang');
+  await ba.evaluate(() => document.querySelector('[data-add-item=Purchase]').click());   // lembar pilih produk (langkah 3)
+  await ba.waitForSelector('#lb-picker [data-pick]');
+  const titles = await ba.$$eval('#lb-picker [data-pick] p[title]', ps => ps.map(x => x.title));
+  const kode1 = titles[0].split(' · ')[0];
+  await ba.fill('[data-picker-search]', kode1.toLowerCase());
+  ok(titles.every(t => /^K\d{5} · /.test(t)) && await ba.locator('#lb-picker [data-pick]').count() === 1, `Lembar pilih produk: kode barang di keterangan baris & bisa dicari ("${kode1.toLowerCase()}" → 1 produk)`);
+  await ba.click('#lb-picker [data-picker-done]');
   const mixedId = sql("SELECT r.id FROM stock_requests r JOIN stock_request_items i ON i.request_id=r.id JOIN products p ON p.id=i.produk_id GROUP BY r.id HAVING SUM(p.jenis='Jual')>0 AND SUM(p.jenis<>'Jual')>0 ORDER BY r.id LIMIT 1")
     || sql("SELECT r.id FROM stock_requests r WHERE r.jalur='jual' ORDER BY r.id LIMIT 1");
   await ad.goto(B + '/permohonan/lihat/' + mixedId);
@@ -140,22 +146,25 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   r = await post(aw, 'stok/simpan', { store_id: store, produk_id: jual, jumlah: 0, catatan: 'Uji penyesuaian' });
   ok(r.ok && +sql(`SELECT stok FROM store_stocks WHERE store_id=${store} AND produk_id=${jual}`) === 0, 'Penyesuaian ke 0 menutup selisih (−2 → 0)');
   await ba.goto(B + '/logbook/tambah');
-  await ba.click('[data-add-item=Purchase]');
-  ok(await ba.locator(`[data-group=Purchase] option[value="${jual}"][disabled]`).count() === 1 && /stok habis/.test(await ba.textContent(`[data-group=Purchase] option[value="${jual}"]`)),
-    'Form LogBook: produk jual stok 0 tidak bisa dipilih ("stok habis")');
+  await ba.evaluate(() => document.querySelector('[data-add-item=Purchase]').click());   // lembar pilih produk (langkah 3)
+  await ba.waitForSelector('#lb-picker [data-pick]');
+  ok(await ba.locator(`#lb-picker [data-pick="${jual}"]`).count() === 0, 'Form LogBook: produk jual stok 0 tidak tampil di lembar pilih produk');
   sql(`UPDATE store_stocks SET stok=3 WHERE store_id=${store} AND produk_id=${jual}`);
   await ba.goto(B + '/logbook/tambah');
-  await ba.click('[data-add-item=Purchase]');
-  await ba.selectOption('[data-group=Purchase] [data-item-product]', String(jual));
-  await ba.fill('[data-group=Purchase] [data-item-qty]', '4'); await ba.dispatchEvent('[data-group=Purchase] [data-item-qty]', 'input');
-  const note = await ba.textContent('[data-group=Purchase] [data-item-note]');
-  ok(/tinggal 3/.test(note) && await ba.locator('[data-group=Purchase] .border-red-300, [data-group=Purchase] [data-item-row].border-red-300').count() === 1, 'Jumlah melebihi stok: peringatan merah "tinggal 3"');
+  await ba.evaluate(() => document.querySelector('[data-add-item=Purchase]').click());   // lembar pilih produk (langkah 3)
+  await ba.waitForSelector('#lb-picker [data-pick]');
+  await ba.click(`#lb-picker [data-pick="${jual}"] [data-pick-add]`);
+  for (let i = 0; i < 3; i++) await ba.click(`#lb-picker [data-pick="${jual}"] [data-pick-qty="1"]`, { timeout: 1000 }).catch(() => {});
+  ok(await ba.textContent(`#lb-picker [data-pick="${jual}"] [aria-live]`) === '3' && await ba.isDisabled(`#lb-picker [data-pick="${jual}"] [data-pick-qty="1"]`), 'Jumlah dibatasi stok toko: berhenti di 3, tombol + nonaktif');
+  await ba.click('#lb-picker [data-picker-done]');
 
   sql(`INSERT INTO tester_conditions (store_id, produk_id, isi, wadah, kualitas, dicatat_oleh, dicatat_pada) VALUES (${store}, ${tester}, 'Habis', 'Baik', 'Baik', 1, NOW()) ON DUPLICATE KEY UPDATE isi='Habis'`);
   await ba.goto(B + '/logbook/tambah');
-  await ba.click('[data-add-item=Tester]');
-  const tOpts = await ba.$$eval('[data-group=Tester] [data-item-product] option[value]:not([value=""])', os => os.map(o => +o.value));
-  ok(!tOpts.includes(tester) && tOpts.length >= 1 && await ba.locator('[data-group=Tester] option[disabled]').count() === 0, 'Form LogBook: tester berisi "Habis" tidak ditampilkan; tester lain selalu bisa dipilih (tanpa stok)');
+  await ba.evaluate(() => document.querySelector('[data-add-item=Tester]').click());   // lembar pilih produk (langkah 3)
+  await ba.waitForSelector('#lb-picker [data-pick]');
+  const tOpts = await ba.$$eval('#lb-picker [data-pick]', ls => ls.map(l => +l.dataset.pick));
+  ok(!tOpts.includes(tester) && tOpts.length >= 1 && await ba.locator('#lb-picker [data-pick] [data-pick-toggle]').count() === tOpts.length, 'Form LogBook: tester berisi "Habis" tidak ditampilkan; tester lain selalu bisa dipilih (tanpa jumlah)');
+  await ba.click('#lb-picker [data-picker-done]');
 
   r = await post(ad, 'pengguna/simpan', { nama_lengkap: 'MR Uji', email: 'mr.uji2@primaderma.id', role: 'manager_retail', password: 'Rahasia123', status_aktif: 1 });
   ok(r.ok, 'Admin membuat akun Manager Retail');
@@ -197,30 +206,39 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ba.fill('#no_hp', hp);
   await ba.waitForSelector('[data-new]:not(.hidden)');
   await ba.fill('#nama_customer', 'Dina <b>Uji</b>');
-  await ba.check('input[name=gender][value=Perempuan]');
+  await ba.check('input[name=gender][value=Perempuan]', { force: true });
+  await ba.click('[data-more-profile]');
   await ba.fill('#tanggal_lahir', '1995-04-12');
-  ok(await ba.getAttribute('#provinsi_kode-cb', 'role') === 'combobox' && await ba.isDisabled('#kabupaten_kode-cb'), 'Provinsi = combobox; Kota/Kabupaten nonaktif sampai provinsi dipilih');
-  await ba.click('#provinsi_kode-cb'); await ba.keyboard.type('jawa ti');
+  if (await ba.isVisible('[data-area-other]')) {
+    ok(/\(sesuai toko\)/.test(await ba.textContent('[data-area-note]')) && await ba.isHidden('#provinsi_kode-cb'), 'Kecamatan "sesuai toko": provinsi & kota bawaan dari customer toko ini, pilihan provinsi dilipat');
+    await ba.click('[data-area-other]');
+  }
+  ok(await ba.getAttribute('#provinsi_kode-cb', 'role') === 'combobox' && await ba.isVisible('#kabupaten_kode-cb'), '"Customer dari kota lain?": Provinsi & Kota/Kabupaten = combobox');
+  await ba.click('#provinsi_kode-cb'); await ba.fill('#provinsi_kode-cb', ''); await ba.keyboard.type('jawa ti');
   ok(await ba.getAttribute('#provinsi_kode-cb', 'aria-expanded') === 'true' && (await ba.$$eval('#provinsi_kode-list [role=option]', l => l.map(x => x.textContent))).join() === 'Jawa Timur', 'Ketik "jawa ti" → hanya Jawa Timur');
   await ba.keyboard.press('Enter');
-  await ba.waitForFunction(() => !document.getElementById('kabupaten_kode').disabled);
-  await ba.click('#kabupaten_kode-cb'); await ba.keyboard.type('kota kediri'); await ba.keyboard.press('Enter');
-  await ba.waitForFunction(() => !document.getElementById('kecamatan_kode').disabled);
-  await ba.click('#kecamatan_kode-cb'); await ba.keyboard.type('mojo');
+  await ba.waitForFunction(() => document.getElementById('kabupaten_kode').options.length > 2);
+  await ba.click('#kabupaten_kode-cb'); await ba.fill('#kabupaten_kode-cb', ''); await ba.keyboard.type('kota kediri'); await ba.keyboard.press('Enter');
+  await ba.waitForFunction(() => document.getElementById('kabupaten_kode').value === '35.71' && document.getElementById('kecamatan_kode').options.length > 1);
+  await ba.click('#kecamatan_kode-cb'); await ba.fill('#kecamatan_kode-cb', ''); await ba.keyboard.type('mojo');
   await ba.keyboard.press('ArrowDown'); await ba.keyboard.press('ArrowUp'); await ba.keyboard.press('Enter');
   ok(await ba.evaluate(() => [provinsi_kode.value, kabupaten_kode.value, kecamatan_kode.value].join('/')) === '35/35.71/35.71.01', 'Wilayah terpilih: Jawa Timur / Kota Kediri / Mojoroto');
   await ba.fill('#alamat', 'Jl. Uji No. 5');
-  await ba.check('input[name=tipe_kulit][value=Kombinasi]');
-  await ba.check('input[name="kebutuhan[]"][value=Jerawat]');
-  await ba.check('input[name="kebutuhan[]"][value="Perlindungan UV"]');
-  await ba.fill('#skincare_sebelumnya', 'Sabun <img src=x onerror=window.__xs=1>');
-  await ba.fill('#topik_edukasi', 'Uji profil customer lewat form');
-  await ba.click('[data-add-item=Sample]');
-  await ba.selectOption('[data-group=Sample] [data-item-product]', String(sample));
+  await ba.waitForTimeout(300);   // transisi warna tombol Lanjut selesai
   v = await axe(ba);
-  ok(v.length === 0, 'axe form LogBook (combobox terbuka/tertutup): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
-  const [resp] = await Promise.all([ba.waitForResponse(x => /logbook\/simpan/.test(x.url())), ba.click('form [type=submit]')]);
-  const saved = await resp.json();
+  ok(v.length === 0, 'axe langkah Customer (combobox terbuka/tertutup): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
+  await wz.next(ba);
+  await ba.check('input[name=tipe_kulit][value=Kombinasi]', { force: true });
+  await ba.check('input[name="kebutuhan[]"][value=Jerawat]', { force: true });
+  await ba.check('input[name="kebutuhan[]"][value="Perlindungan UV"]', { force: true });
+  await ba.fill('#skincare_sebelumnya', 'Sabun <img src=x onerror=window.__xs=1>');
+  await wz.topic(ba, 'Uji profil customer lewat form');
+  await ba.waitForTimeout(300);
+  v = await axe(ba);
+  ok(v.length === 0, 'axe langkah Kulit & edukasi: 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
+  await wz.next(ba);
+  await wz.add(ba, 'Sample', sample);
+  const saved = await wz.save(ba);
   ok(saved.ok, 'LogBook lewat UI tersimpan' + (saved.ok ? '' : ' — ' + saved.message + ' ' + JSON.stringify(saved.errors)));
   const row = sql(`SELECT CONCAT_WS('|', c.gender, c.tanggal_lahir, c.tipe_kulit, c.kebutuhan_kulit, c.kecamatan_kode, c.alamat, l.kecamatan_kode, l.status_validasi) FROM logbooks l JOIN customers c ON c.id=l.customer_id WHERE l.id=${saved.id}`);
   ok(row === 'Perempuan|1995-04-12|Kombinasi|Jerawat,Perlindungan UV|35.71.01|Jl. Uji No. 5|35.71.01|Valid', 'Profil customer & wilayah tersimpan; LogBook langsung Valid (' + row + ')');

@@ -73,9 +73,12 @@ const TLS = {
   }
   const ayu = await login('ayu.ba@primaderma.id');
   await ayu.goto(B + '/logbook/tambah');
-  await ayu.click('[data-add-item=Purchase]');
-  const opts = await ayu.$$eval('[data-group=Purchase] [data-item-product] option[value]:not([value=""])', os => os.map(o => o.textContent));
-  ok(opts.length === 22 && opts.some(t => t.includes('PRIMADERMA Cica B3 GEL 20G') && t.includes('Rp 59.000')), `Form LogBook: 22 produk jual PRIMADERMA dengan harga`);
+  const opts = await ayu.evaluate(() => JSON.parse(document.getElementById('logbook-products').textContent).Jual);
+  await ayu.evaluate(() => document.querySelector('[data-add-item=Purchase]').click());   // lembar pilih produk (langkah 3)
+  await ayu.waitForSelector('#lb-picker [data-pick]');
+  const cica = await ayu.textContent('#lb-picker [data-pick="5"]');
+  ok(opts.length === 22 && opts.every(o => /^PRIMADERMA /.test(o.nama)) && /Cica B3 GEL 20G/.test(cica) && /Rp\s59\srb · stok \d+/.test(cica.replace(/\u00a0/g, ' ')),
+    `Form LogBook: 22 produk jual PRIMADERMA; lembar pilih produk menampilkan harga & stok (${cica.replace(/\s+/g, ' ').trim()})`);
   const store = env.lastStore(10);
   ok(+await ayu.inputValue('[data-store-picker]') === store, 'Form LogBook: toko otomatis = toko terakhir tempat BA mencatat LogBook');
   const tester = +sql(`SELECT id FROM products WHERE jenis='Tester' AND status_aktif=1 AND id NOT IN (SELECT produk_id FROM tester_conditions WHERE store_id=${store} AND isi='Habis') ORDER BY id LIMIT 1`);

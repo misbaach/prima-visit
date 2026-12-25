@@ -1,4 +1,5 @@
 const env = require('../lib/env');
+const wz = require('../lib/logbook');
 const fs = require('fs');
 const B = env.BASE + '/index.php';
 const AXE = env.axe();
@@ -43,14 +44,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const lastNeed = sql(`SELECT COALESCE(SUBSTRING_INDEX(l.kebutuhan_kulit, ',', 1), l.kebutuhan_lain) FROM logbooks l JOIN visits v ON v.id=l.visit_id WHERE l.customer_id=${cust[0]} AND (l.kebutuhan_kulit IS NOT NULL OR l.kebutuhan_lain IS NOT NULL) ORDER BY v.tanggal DESC, l.id DESC LIMIT 1`);
   const ayu = await login('ayu.ba@primaderma.id');
   await ayu.goto(B + '/logbook/tambah');
-  await ayu.fill('#no_hp', cust[1]);
-  await ayu.waitForSelector('[data-cust-history]:not(.hidden)');
+  await wz.phone(ayu, cust[1]);
   await ayu.waitForTimeout(800);
   const f = await ayu.evaluate(() => ({ tipe: (document.querySelector('[name=tipe_kulit]:checked') || {}).value, needs: document.querySelectorAll('[name="kebutuhan[]"]:checked').length, hint: document.querySelector('[data-need-last]').textContent, hintOn: !document.querySelector('[data-need-last]').classList.contains('hidden') }));
   ok(f.tipe === cust[2], `Tipe kulit terisi otomatis (${cust[2]})`);
   ok(f.needs === 0, 'Kebutuhan kulit TIDAK diisi otomatis (semua kosong)');
   ok(f.hintOn && f.hint.includes(lastNeed) && /tanyakan lagi/.test(f.hint), `Kebutuhan terakhir ditampilkan sebagai referensi di bawah label ("${f.hint.slice(0, 50)}…")`);
-  ok(/Kebutuhan kulit ditanyakan lagi/.test(await ayu.textContent('[data-found]')), 'Pemberitahuan customer lama menjelaskan kebutuhan ditanyakan lagi');
+  ok(/^Terakhir \d+ \w+ di .+ · edukasi "/.test(await ayu.textContent('[data-found-last]')), 'Kartu customer lama: kunjungan terakhir (tanggal, toko, edukasi)');
   const custNeed = sql(`SELECT IFNULL(kebutuhan_kulit,'-') FROM customers WHERE id=${cust[0]}`);
   const sample = sql("SELECT id FROM products WHERE jenis='Sample' AND status_aktif=1 LIMIT 1");
   const w = sql(`SELECT CONCAT(k.provinsi_kode,'|',k.kode,'|',c.kecamatan_kode) FROM customers c JOIN wil_kecamatan kc ON kc.kode=c.kecamatan_kode JOIN wil_kabupaten k ON k.kode=kc.kabupaten_kode WHERE c.id=${cust[0]}`).split('|');
@@ -64,9 +64,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     'Simpan dengan kebutuhan: tercatat di LogBook kunjungan ini & menjadi kebutuhan terakhir customer');
 
   await ayu.goto(B + '/logbook/tambah');
-  await ayu.fill('#no_hp', cust[1]);
-  await ayu.waitForSelector('[data-cust-history]:not(.hidden)');
+  await wz.phone(ayu, cust[1]);
   await ayu.waitForTimeout(600);
+  await ayu.click('[data-show-history]');   // "Lihat riwayat" membuka lembar riwayat
+  await ayu.waitForSelector('#lb-history [data-cust-history]');
   const vis = () => ayu.$$eval('[data-h-visit]', ls => ls.filter(l => !l.classList.contains('hidden')).length);
   ok(await vis() === 3 && /Tampilkan 2 kunjungan lagi/.test(await ayu.textContent('[data-h-toggle]')), 'Ringkas: 3 kunjungan terbaru terlihat, sisanya lewat "Tampilkan 2 kunjungan lagi"');
   await ayu.click('[data-h-toggle]');

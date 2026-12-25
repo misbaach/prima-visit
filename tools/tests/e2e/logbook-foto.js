@@ -5,6 +5,7 @@
 const fs = require('fs');
 const { execFileSync } = require('child_process');
 const env = require('../lib/env');
+const wz = require('../lib/logbook');
 const B = env.BASE + '/index.php';
 const sql = env.sql;
 const AXE = env.axe();
@@ -113,13 +114,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const big = env.out('foto_besar.jpg');
   execFileSync(env.PHP, ['-r', `$i = imagecreatetruecolor(3000, 2000); imagefilledrectangle($i, 0, 0, 3000, 2000, imagecolorallocate($i, 200, 120, 140)); imagejpeg($i, ${JSON.stringify(big)}, 90);`]);
   await ayu.goto(B + '/logbook/tambah');
-  ok(/\(opsional\)/.test(await ayu.textContent('[data-logbook-photo]')) && await ayu.locator('[data-logbook-photo] .text-red-600[aria-hidden]').count() === 0, 'Form: langkah 5 "Foto Bersama Customer" bertanda opsional (bukan wajib)');
-  await ayu.fill('#no_hp', c[0]);
-  await ayu.waitForSelector('[data-cust-history]:not(.hidden)', { timeout: 10000 });
+  ok(/\(opsional\)/.test(await ayu.textContent('[data-logbook-photo]')) && await ayu.locator('[data-logbook-photo] .text-red-600[aria-hidden]').count() === 0, 'Form: langkah 4 "Foto bersama customer" bertanda opsional (bukan wajib)');
+  await wz.phone(ayu, c[0]);
   await ayu.waitForTimeout(700);
-  await ayu.click('[data-topic]');
-  await ayu.click('[data-add-item=Sample]');
-  await ayu.selectOption('[data-group=Sample] [data-item-product]', { index: 1 });
+  await wz.next(ayu); await wz.topic(ayu); await wz.next(ayu);
+  await wz.add(ayu, 'Sample');
+  await wz.next(ayu);
   await ayu.setInputFiles('input[name=foto]', big);
   await ayu.waitForFunction(() => !document.querySelector('[data-photo-busy]') && document.querySelector('[data-logbook-photo] [data-photo-preview].flex'));
   const dim = await ayu.evaluate(async () => { const f = document.querySelector('input[name=foto]').files[0]; const b = await createImageBitmap(f); return [b.width, b.height, f.type, f.size]; });
@@ -127,7 +127,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const v = await axe(ayu);
   ok(v.length === 0, 'axe form LogBook + foto: ' + (v.join(', ') || '0 pelanggaran'));
   const nBefore = +sql('SELECT MAX(id) FROM logbooks');
-  await ayu.click('[data-logbook-form] button[type=submit]');
+  await ayu.click('[data-step-save]');
   await ayu.waitForSelector('[data-success]:not(.hidden)', { timeout: 10000 });
   const saved = sql(`SELECT CONCAT(id, '|', IFNULL(foto, 'NULL')) FROM logbooks WHERE id > ${nBefore} ORDER BY id DESC LIMIT 1`).split('|');
   const size = execFileSync(env.PHP, ['-r', `$i = getimagesize(${JSON.stringify(env.TTD + saved[1])}); echo $i[0], 'x', $i[1], ' ', $i['mime'];`]).toString();
