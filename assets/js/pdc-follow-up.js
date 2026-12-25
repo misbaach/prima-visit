@@ -3,13 +3,17 @@
  * kosong dibiarkan {seperti_ini} supaya BA melihatnya. Pesan yang sudah diubah manual tidak ditimpa lagi. {nama_ba} sengaja
  * dibiarkan: diisi nama BA yang login saat pesan ditampilkan & WhatsApp dibuka (migrasi 093).
  * Dipakai juga Follow up Retail (migrasi 094, views/follow_up/_modal.php): tanpa saran cek kulit & peringatan persetujuan WA,
- * dengan peringatan "sudah disapa" (data-fu-recent) dan vars.pesan = pesan tersimpan saat mengubah follow up. */
+ * dengan peringatan "sudah disapa" (data-fu-recent) dan vars.pesan = pesan tersimpan saat mengubah follow up. Tombol status dengan
+ * data-fu-from (panel Follow up Retail, revisi UI 25 Des 2026) mengirim isi kotak pesannya: pesan itu yang dikunci saat terkirim. */
 document.addEventListener('DOMContentLoaded', function () {
 	document.addEventListener('click', function (e) {
 		var btn = e.target.closest('[data-fu-status]');
 		if (!btn) return;
+		var data = { status: btn.dataset.fuStatus };
+		var box = btn.dataset.fuFrom && document.querySelector(btn.dataset.fuFrom);   // panel Follow up Retail: isi kotak pesan ikut dikunci
+		if (box) data.pesan = box.querySelector('[data-fu-send-text]').value;
 		btn.disabled = true;
-		api(btn.dataset.fuUrl, { status: btn.dataset.fuStatus }).then(function (json) { btn.disabled = false; handleResponse(json); });
+		api(btn.dataset.fuUrl, data).then(function (json) { btn.disabled = false; handleResponse(json); });
 	});
 
 	var form = document.querySelector('[data-fu-form]');

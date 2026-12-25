@@ -2,6 +2,8 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+require_once APPPATH.'libraries/Wa_message.php';
+
 /**
  * Template WhatsApp follow up Retail (migrasi 094, keputusan 23 Des 2026): template bersama (pemilik_id NULL) dikelola Admin
  * (izin followup.template) dan dipakai semua BA; template pribadi milik satu BA (followup.manage) hanya terlihat olehnya.
@@ -12,6 +14,18 @@ class Retail_wa_template_model extends MY_Model {
 
 	const KINDS = array('umum' => 'Umum', 'sample' => 'Setelah sample', 'pembelian' => 'Setelah membeli', 'lama' => 'Lama tidak datang',
 		'ultah' => 'Ulang tahun');
+
+	/**
+	 * Contoh isi template ("Tampilkan contoh isi" & pratinjau, revisi UI 25 Des 2026): customer & produk fiktif.
+	 * @param string $toko toko BA ('' = contoh), @param string $ba nama BA ('' = contoh)
+	 */
+	public static function sample_vars($toko, $ba)
+	{
+		return array('nama' => 'Oline', 'produk' => 'Acne Serum 20 ml',
+			'toko' => $toko !== '' ? mb_convert_case(mb_strtolower($toko), MB_CASE_TITLE) : 'Toko Contoh',
+			'nama_ba' => $ba !== '' ? Wa_message::panggilan($ba) : 'Dewi',
+			'tanggal_kunjungan' => tanggal_indo(date('Y-m-d'), 'short').' '.date('Y'));
+	}
 
 	/** @return array template aktif yang bisa dipakai BA: pribadi dulu, lalu bersama */
 	public function usable($user_id)

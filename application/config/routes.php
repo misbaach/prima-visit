@@ -106,6 +106,7 @@ $route['follow-up']                  = 'follow_up/index';
 $route['follow-up/template']         = 'follow_up_template/index';
 $route['follow-up/template/(.+)']    = 'follow_up_template/$1';
 $route['follow-up/pantau']           = 'follow_up_pantau/index';     // rekap TL / MR / Admin (098)
+$route['follow-up/aturan']           = 'follow_up_template/aturan';  // tab Aturan otomatis Admin (revisi UI 25 Des 2026)
 $route['follow-up/pindah']           = 'follow_up_pindah/index';     // pindahkan follow up BA nonaktif (098)
 $route['follow-up/pindah/(.+)']      = 'follow_up_pindah/$1';
 $route['follow-up/(.+)']             = 'follow_up/$1';

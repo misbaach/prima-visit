@@ -8,7 +8,8 @@ require_once APPPATH.'libraries/Wa_message.php';
  * Follow up WhatsApp Retail tahap 1 (/follow-up, migrasi 094, keputusan 23 Des 2026 — docs/keputusan/2026-12-23-follow-up-retail.md).
  * BA (followup.manage): follow up miliknya — dari LogBook atau manual dari profil customer; buka WhatsApp, kirim sendiri, tandai hasil.
  * Pemantau (followup.view_all — Admin, TL kotanya & Manager Retail nasional, migrasi 098 + keputusan 24 Des 2026): follow up
- * semua BA (filter BA & toko, tanda "BA nonaktif") tanpa tombol aksi; rekap per toko di menu Follow up (Follow_up_pantau).
+ * semua BA (filter BA & toko, tanda "BA nonaktif") tanpa tombol aksi — tab "Daftar" halaman Follow up (Ringkasan = Follow_up_pantau).
+ * Revisi UI 25 Des 2026 (docs/keputusan/2026-12-25-revisi-ui-follow-up-retail.md): BA = daftar + panel pesan yang bisa diubah.
  * "Jangan dihubungi" memblokir pembuatan & tanda terkirim; BA bisa mencatat permintaan itu dari kartu follow up.
  *
  * @property Retail_followup_model     $retail_followup_model
@@ -37,26 +38,42 @@ class Follow_up extends MY_Controller {
 		$m   = $this->retail_followup_model;
 		$total  = $m->search_count($f);
 		$paging = $this->paginate($total, Retail_followup_model::PER_PAGE);
-		$manage = $this->can(self::MANAGE);
-		$all    = $this->can(self::VIEW_ALL);
-		$this->render('follow_up/index', array('f' => $f, 'total' => $total, 'counts' => $m->tab_counts($f['ba'], $f['toko']),
-			'rows' => $m->search($f + array('offset' => $paging['offset'])), 'manage' => $manage, 'all' => $all,
-			'bas' => $all ? $this->user_model->bas() : array(), 'store' => $f['toko'] ? $this->master_model->store($f['toko']) : NULL,
-			'can_template' => $manage || $this->can('followup.template'),
-			'fu_templates' => $manage ? $this->retail_wa_template_model->usable($this->user['id']) : array()) + $paging,
-			array('title' => 'Follow up WhatsApp', 'active' => $all ? 'follow_up_pantau' : 'follow_up'));
+		$data   = array('f' => $f, 'total' => $total, 'counts' => $m->tab_counts($f['ba'], $f['toko']),
+			'rows' => $m->search($f + array('offset' => $paging['offset']))) + $paging;
+		return $this->can(self::MANAGE) ? $this->_mine($data) : $this->_monitor($data);
 	}
 
-	/** BA: hanya miliknya; Admin: semua BA, atau satu BA (?ba=) */
+	/** BA: daftar + panel pesan (revisi UI 25 Des 2026) */
+	protected function _mine(array $data)
+	{
+		$this->load->model('master_model');
+		$this->render('follow_up/index', $data + array('stores' => $this->master_model->stores_of_ba($this->user['id']),
+			'sender' => $this->_sender(), 'fu_templates' => $this->retail_wa_template_model->usable($this->user['id'])),
+			array('title' => 'Follow up WhatsApp', 'active' => 'follow_up'));
+	}
+
+	/** Pemantau: tab "Daftar" halaman Follow up (Ringkasan · Daftar · Template WA · Aturan otomatis), baca saja */
+	protected function _monitor(array $data)
+	{
+		$f = $data['f'];
+		$this->load->model('master_model');
+		$this->render('follow_up/daftar', $data + array('bas' => $this->user_model->bas(),
+			'can_template' => $this->can('followup.template'),
+			'store' => $f['toko'] ? $this->master_model->store($f['toko']) : NULL,
+			'due' => $f['ba'] || $f['toko'] ? $this->retail_followup_model->due_all() : $data['counts']['jatuh_tempo']),
+			array('title' => 'Follow up', 'active' => 'follow_up_pantau', 'breadcrumbs' => array('Follow up' => NULL)));
+	}
+
+	/** BA: hanya miliknya; pemantau: semua BA, atau satu BA (?ba=) */
 	protected function _scope_ba()
 	{
-		return $this->can(self::VIEW_ALL) ? (int) $this->input->get('ba') : (int) $this->user['id'];
+		return $this->can(self::MANAGE) ? (int) $this->user['id'] : (int) $this->input->get('ba');
 	}
 
-	/** Pemantau: satu toko (?toko=, dari menu Follow up) — toko di luar wilayah tidak ditemukan (master_model->store) */
+	/** Pemantau: satu toko (?toko=, dari Ringkasan) — toko di luar wilayah tidak ditemukan (master_model->store) */
 	protected function _scope_store()
 	{
-		if ( ! $this->can(self::VIEW_ALL) || ! ($id = (int) $this->input->get('toko'))) return 0;
+		if ($this->can(self::MANAGE) || ! ($id = (int) $this->input->get('toko'))) return 0;
 		$this->load->model('master_model');
 		return $this->master_model->store($id) ? $id : 0;
 	}
@@ -153,10 +170,25 @@ class Follow_up extends MY_Controller {
 			return $this->json_error('Status follow up sudah berubah. Muat ulang halaman.', array(), 409);
 		}
 		if ($to === 'terkirim' && $fu['jangan_hubungi_pada']) return $this->json_error('Customer ini meminta tidak dihubungi.');
-		$pesan = $to === 'terkirim' ? Retail_followup_model::message($fu, $this->_sender()) : NULL;
+		$pesan = $to === 'terkirim' ? $this->_sent_message($fu) : NULL;
 		if ($to === 'terkirim' && $pesan === NULL) return $this->json_error('Siapkan dulu pesan WhatsApp-nya.');
 		$this->retail_followup_model->set_status($fu['id'], $to, $this->user['id'], $pesan);
 		$this->json_ok('Follow up ditandai '.strtolower(Retail_followup_model::LABELS[$to]).'.', array('reload' => TRUE));
+	}
+
+	/**
+	 * Pesan yang dikunci saat ditandai terkirim: isi kotak pesan di panel Follow up (POST pesan — boleh diubah BA, revisi UI
+	 * 25 Des 2026), atau pesan tersimpan / dari template bila tidak dikirim. {nama_ba} = nama panggilan BA.
+	 */
+	protected function _sent_message(array $fu)
+	{
+		$posted = trim((string) $this->input->post('pesan'));
+		if ($posted === '') return Retail_followup_model::message($fu, $this->_sender());
+		$left  = Wa_message::leftover($posted, Wa_message::RETAIL_VARIABLES);
+		$error = mb_strlen($posted) > Wa_message::MAX_LENGTH ? 'Pesan paling panjang '.Wa_message::MAX_LENGTH.' karakter.'
+			: ($left ? 'Isi atau hapus dulu {'.implode('}, {', $left).'} di pesan.' : '');
+		if ($error) $this->_json_exit(array('ok' => FALSE, 'message' => $error), 422);
+		return Wa_message::sign($posted, $this->_sender());
 	}
 
 	/** POST — customer meminta tidak dihubungi lagi (berlaku juga untuk Primaderma Center) */

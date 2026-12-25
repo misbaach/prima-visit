@@ -214,6 +214,12 @@ class Retail_followup_model extends MY_Model {
 			->count_all_results('retail_followups');
 	}
 
+	/** Lencana tab "Daftar" pemantau (revisi UI 25 Des 2026): jatuh tempo semua BA di wilayah akun ini */
+	public function due_all()
+	{
+		return $this->search_count(array('tab' => 'jatuh_tempo', 'ba' => 0, 'toko' => 0));
+	}
+
 	/**
 	 * Sapaan lain dalam RECENT_DAYS hari terakhir (peringatan agar customer tidak disapa dua kali, retail_followup_recent()).
 	 * @return array [terakhir dikirim tim Primaderma Center, terakhir dikirim BA lain] — NULL bila tidak ada

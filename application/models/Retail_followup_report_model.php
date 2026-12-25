@@ -11,7 +11,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class Retail_followup_report_model extends MY_Model {
 
 	const AUTO_SOURCES = "('sample','pembelian','lama','ultah')";
-	const NUMBERS = array('jatuh_tempo', 'terkirim', 'tepat', 'belum', 'dibalas', 'membeli', 'batal', 'otomatis', 'terjadwal');
+	const NUMBERS = array('jatuh_tempo', 'terkirim', 'tepat', 'belum', 'terlambat', 'dibalas', 'membeli', 'batal', 'otomatis', 'terjadwal');
 	const LATE_DAYS = 1;   // tepat waktu = dikirim paling lambat sehari setelah tanggal rencana
 
 	/**
@@ -26,9 +26,24 @@ class Retail_followup_report_model extends MY_Model {
 			if ( ! isset($stores[$key])) $stores[$key] = array('store_id' => $key, 'nama_toko' => $r['nama_toko'],
 				'nama_kota' => $r['nama_kota'], 'bas' => array()) + array_fill_keys(self::NUMBERS, 0);
 			foreach (self::NUMBERS as $n) $stores[$key][$n] += (int) $r[$n];
-			$stores[$key]['bas'][] = array_intersect_key($r, array_flip(array_merge(array('ba_id', 'ba_nama', 'ba_aktif'), self::NUMBERS)));
+			$keep = array_merge(array('ba_id', 'ba_nama', 'ba_aktif', 'tertua'), self::NUMBERS);
+			$stores[$key]['bas'][] = array_intersect_key($r, array_flip($keep));
 		}
 		return array_values($stores);
+	}
+
+	/**
+	 * Tabel "Per BA" (revisi UI 25 Des 2026): satu baris per BA & toko, yang paling tertinggal di atas — belum dikirim terbanyak,
+	 * lalu follow up belum terkirim yang paling lama. @return array[] baris bas[] + store_id, nama_toko, nama_kota
+	 */
+	public static function ba_rows(array $stores)
+	{
+		$rows = array();
+		$keep = array_flip(array('store_id', 'nama_toko', 'nama_kota'));
+		foreach ($stores as $s) foreach ($s['bas'] as $b) $rows[] = $b + array_intersect_key($s, $keep);
+		$key = function ($r) { return array(-(int) $r['belum'], $r['tertua'] ?: '9999', $r['ba_nama']); };
+		usort($rows, function ($a, $b) use ($key) { return $key($a) <=> $key($b); });
+		return $rows;
 	}
 
 	/** @return array angka NUMBERS dijumlah dari stores() */
@@ -65,16 +80,22 @@ class Retail_followup_report_model extends MY_Model {
 			->order_by('s.nama_toko IS NULL, s.nama_toko, u.nama_lengkap', '', FALSE)->get()->result_array();
 	}
 
-	/** Angka per toko & BA; d = sudah jatuh tempo (≤ hari ini) */
+	/**
+	 * Angka per toko & BA; d = sudah jatuh tempo (≤ hari ini); terlambat = belum dikirim lewat tanggal rencana,
+	 * tertua = rencana belum terkirim paling lama
+	 */
 	protected function _columns()
 	{
-		$d = 'f.tanggal_rencana <= '.$this->db->escape(date('Y-m-d'));
+		$today = $this->db->escape(date('Y-m-d'));
+		$d     = 'f.tanggal_rencana <= '.$today;
 		$replied = "(f.status IN ('dibalas', 'membeli') OR EXISTS (SELECT 1 FROM retail_followup_log g WHERE g.followup_id = f.id"
 			." AND g.status = 'dibalas'))";
 		return "f.store_id, s.nama_toko, k.nama_kota, f.ba_id, u.nama_lengkap ba_nama, u.status_aktif ba_aktif,
 			SUM($d) jatuh_tempo, SUM($d AND f.terkirim_pada IS NOT NULL) terkirim,
 			SUM($d AND DATE(f.terkirim_pada) <= f.tanggal_rencana + INTERVAL ".self::LATE_DAYS." DAY) tepat,
-			SUM($d AND f.status = 'direncanakan') belum, SUM($d AND $replied) dibalas, SUM($d AND f.status = 'membeli') membeli,
+			SUM($d AND f.status = 'direncanakan') belum, SUM($d AND f.status = 'direncanakan' AND f.tanggal_rencana < $today) terlambat,
+			MIN(IF($d AND f.status = 'direncanakan', f.tanggal_rencana, NULL)) tertua,
+			SUM($d AND $replied) dibalas, SUM($d AND f.status = 'membeli') membeli,
 			SUM($d AND f.status = 'batal') batal, SUM($d AND f.sumber IN ".self::AUTO_SOURCES.") otomatis, SUM(NOT ($d)) terjadwal";
 	}
 
