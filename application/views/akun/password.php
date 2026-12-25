@@ -1,16 +1,6 @@
-<?php defined('BASEPATH') OR exit('No direct script access allowed'); /** Variabel: $wajib (akun wajib mengganti kata sandi sebelum memakai aplikasi) */ ?>
+<?php defined('BASEPATH') OR exit('No direct script access allowed'); /** Ganti kata sandi dari menu Akun; wajib ganti → views/auth/sandi_baru.php */ ?>
 
 <?= page_header('Ganti Password', 'Gunakan kata sandi yang kuat dan jangan bagikan ke siapa pun.') ?>
-
-<?php if ( ! empty($wajib)): ?>
-	<div class="mb-6 flex items-start gap-3 rounded-lg border border-brand-peach-300 bg-brand-peach-50 p-4 text-sm text-brand-peach-800" role="alert" data-wajib-ganti>
-		<?= icon('warning', 'mt-0.5 h-5 w-5 shrink-0') ?>
-		<div>
-			<p class="font-semibold">Ganti kata sandi Anda terlebih dahulu</p>
-			<p class="mt-0.5">Akun ini masih memakai kata sandi bawaan atau kata sandi yang dibuat Admin. Demi keamanan data customer &amp; toko, buat kata sandi baru yang hanya Anda ketahui sebelum melanjutkan.</p>
-		</div>
-	</div>
-<?php endif; ?>
 
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
 	<form class="<?= UI_CARD ?> lg:col-span-2" data-password-form novalidate action="<?= site_url('akun/simpan_password') ?>">

@@ -37,12 +37,19 @@ class Password_model extends MY_Model {
 
 	/**
 	 * @param array $input old, new
+	 * @param bool  $old_verified TRUE bila kata sandi sementara baru saja dipakai masuk di sesi ini (tanpa isian sandi lama)
 	 * @return bool
 	 */
-	public function change_own($user_id, array $input)
+	public function change_own($user_id, array $input, $old_verified = FALSE)
 	{
 		$user = $this->user_model->find($user_id);
-		if ( ! $this->verify($user, $input['old'])) throw new Domain_exception('Kata sandi saat ini salah.', array('old' => 'Kata sandi saat ini salah.'));
+		if ( ! $old_verified && ! $this->verify($user, $input['old'])){
+			throw new Domain_exception('Kata sandi saat ini salah.', array('old' => 'Kata sandi saat ini salah.'));
+		}
+		if ($this->verify($user, $input['new'])){
+			$why = 'Buat kata sandi yang berbeda dari kata sandi saat ini.';
+			throw new Domain_exception('Kata sandi baru masih sama.', array('new' => $why));
+		}
 		if ($this->is_guessable((string) $input['new'], $user)){
 			throw new Domain_exception('Kata sandi terlalu mudah ditebak.', array('new' => 'Jangan memakai kata sandi bawaan, kata "primaderma", atau nama / email Anda.'));
 		}
@@ -70,6 +77,7 @@ class Password_model extends MY_Model {
 		$password = self::random();
 		$this->set($user['id'], $password, TRUE);
 		$this->remember_token_model->delete_all($user['id']);
+		$this->db->where('email', strtolower($user['email']))->delete('login_attempts');   // reset Admin sekaligus membuka kunci masuk
 		return array($user, $password);
 	}
 
