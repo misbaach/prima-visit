@@ -39,7 +39,6 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const ascending = ys => ys.every((y, i) => y >= 0 && (i === 0 || y > ys[i - 1]));
 
   const DASH = ['Entri LogBook per Hari', 'Stok Menipis per Toko', 'LogBook Terbaru', 'Produk Terlaris'];
-  const SALES = ['Unit Terjual per Hari', 'Produk Terlaris', 'Performa per Beauty Advisor', 'Sample Terpakai'];
 
   // ---------------------------------------------------------------- Desktop 1440
   for (const [email, url] of [['rina.admin@primaderma.id', '/dashboard'], ['bayu.tl@primaderma.id', '/dashboard'],
@@ -52,11 +51,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   }
   const desk = await login('rina.admin@primaderma.id', { width: 1440, height: 900 });
   await desk.goto(B + '/laporan/penjualan');
-  const cols = await desk.evaluate(() => {
-    const [a, b] = ['Unit Terjual per Hari', 'Produk Terlaris'].map(t => [...document.querySelectorAll('main h2')].find(h => h.innerText.trim().startsWith(t)));
-    return a && b && Math.abs(a.getBoundingClientRect().top - b.getBoundingClientRect().top) < 40 && b.getBoundingClientRect().left > a.getBoundingClientRect().left;
-  });
-  ok(cols, 'Desktop Laporan Penjualan: grafik (kiri) & Produk Terlaris (kanan) sejajar di dua kolom');
+  const kpi = await desk.$$eval('main [data-stat-tile]', ts => ts.map(t => Math.round(t.getBoundingClientRect().top)));
+  ok(kpi.length === 4 && new Set(kpi).size === 1, 'Desktop Laporan Penjualan: ringkasan 4 angka dalam satu baris');
 
   for (const url of ['/kunjungan-tl/pantau', '/absensi-pabrik']) {
     await desk.goto(B + url);
@@ -106,8 +102,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   let ys = await order(phone, DASH);
   ok(ascending(ys), 'HP Dashboard: grafik → Stok Menipis → LogBook Terbaru → Produk Terlaris — ' + ys.map(Math.round).join(' / '));
   await phone.goto(B + '/laporan/penjualan');
-  ys = await order(phone, SALES);
-  ok(ascending(ys), 'HP Laporan Penjualan: grafik → Produk Terlaris → Performa BA → Sample Terpakai — ' + ys.map(Math.round).join(' / '));
+  ys = await phone.evaluate(() => ['[data-sales-filter]', '[data-stat-tile]', '[data-sales-sheet]'].map(s => document.querySelector(s).getBoundingClientRect().top));
+  ok(ascending(ys), 'HP Laporan Penjualan: saringan → ringkasan → tab laporan — ' + ys.map(Math.round).join(' / '));
   ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'HP Laporan Penjualan: tanpa geser horizontal');
 
   await phone.goto(B + '/master/produk');

@@ -3,50 +3,68 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
+ * Laporan Penjualan Retail (revisi UI 25 Des 2026): ringkasan + pembanding periode sebelumnya, tab Harian · Per produk · Transaksi,
+ * saringan periode, kota, toko & BA. Ekspor Excel mengikuti tab aktif.
  * @property Report_model $report_model
  * @property Master_model $master_model
+ * @property User_model $user_model
  */
 class Laporan extends MY_Controller {
 
-	const PERIODS = array(7, 14, 30, 90);
-	const EXPORT_HEADER = array('Kategori', 'Kode Barang', 'Nama', 'Jumlah', 'Nilai Penjualan (Rp)', 'Keterangan');
+	const PERIODS   = array(7, 14, 30, 90);
+	const TRX_LIMIT = 200;   // transaksi yang ditampilkan di tab Transaksi; selebihnya lewat Ekspor Excel
 
 	public function __construct()
 	{
 		parent::__construct();
 		$this->require_perm('laporan.penjualan');
-		$this->load->model(array('report_model', 'master_model'));
+		$this->load->model(array('report_model', 'master_model', 'user_model'));
 	}
 
 	public function penjualan()
 	{
-		$filter = $this->_filters();
-		$this->render('laporan/penjualan', array_merge($this->report_model->sales($filter), array(
-			'periode'    => $filter['periode'],
-			'kota'       => $filter['kota'],
-			'toko'       => $filter['toko'],
-			'cities'     => $this->master_model->cities(),
-			'stores'     => $this->master_model->stores(),
-			'can_export' => $this->can('laporan.export'),
-			'analytics'  => $this->can('performa.view') ? $this->_analytics_query($filter) : NULL,
-		)), array('title' => 'Laporan Penjualan', 'active' => 'penjualan'));
+		$f   = $this->_filters();
+		$tab = Sales_presenter::tab($this->input->get('tab'));
+		$this->render('laporan/penjualan', $this->_sales($f, $tab) + array(
+			'f'           => $f,
+			'tab'         => $tab,
+			'cities'      => $this->master_model->cities(),
+			'stores'      => $this->master_model->stores(FALSE, $f['kota'] ?: NULL),
+			'bas'         => $this->user_model->bas(FALSE, $f['kota'] ?: NULL),
+			'can_export'  => $this->can('laporan.export'),
+			'can_logbook' => $this->can('logbook.view_all'),
+			'analytics'   => $this->can('performa.view') ? $this->_analytics_query($f) : NULL,
+		), array('title' => 'Laporan Penjualan', 'active' => 'penjualan'));
 	}
 
 	public function export()
 	{
 		$this->require_perm('laporan.export');
-		$filter = $this->_filters();
-		$this->xlsx('laporan_penjualan_'.$filter['dari'].'_'.$filter['sampai'], self::EXPORT_HEADER, $this->_export_rows($this->report_model->sales($filter)), 'Laporan Penjualan');
+		$f     = $this->_filters();
+		$tab   = Sales_presenter::tab($this->input->get('tab'));
+		$sheet = $this->_sheet($f, $tab);
+		$file  = 'laporan_penjualan_'.$tab.'_'.$f['dari'].'_'.$f['sampai'];
+		$this->xlsx($file, $sheet['header'], $sheet['rows'], Sales_presenter::SHEETS[$tab]);
 	}
 
-	protected function _export_rows(array $sales)
+	/** Data halaman: ringkasan & pembanding + daftar produk (jumlahnya tampil di tab) + isi tab aktif saja */
+	protected function _sales(array $f, $tab)
 	{
-		$kpi  = $sales['kpi'];
-		$rows = array(array('Total', '', 'Semua produk jual', $kpi['terjual'], (int) $kpi['penjualan'], $kpi['beli'].' transaksi dari '.$kpi['logbook'].' LogBook'));
-		foreach ($sales['product_rows'] as $r) $rows[] = array('Produk terjual', $r['kode'], $r['nama'], $r['qty'], (int) $r['nilai'], '');
-		foreach ($sales['sample_rows'] as $r) $rows[] = array('Sample dibagikan', $r['kode'], $r['nama'], $r['qty'], '', '');
-		foreach ($sales['per_ba'] as $r) $rows[] = array('Per BA', '', $r['nama'].' ('.$r['kota'].')', $r['terjual'], (int) $r['penjualan'], $r['logbook'].' LogBook, '.$r['sample'].' sample');
-		return $rows;
+		$prev     = Sales_presenter::previous($f);
+		$products = $this->report_model->sales_products($f);
+		$data = array('kpi' => $this->report_model->sales_summary($f), 'kpi_prev' => $this->report_model->sales_summary($prev),
+			'prev' => $prev, 'products' => $products);
+		if ($tab === 'harian') $data['daily'] = Sales_presenter::cumulative($this->report_model->sales_daily($f));
+		if ($tab === 'produk') $data['unsold'] = $this->report_model->unsold_products(array_column($products, 'id'));
+		if ($tab === 'transaksi') $data['trx'] = $this->report_model->sales_transactions($f, self::TRX_LIMIT);
+		return $data;
+	}
+
+	protected function _sheet(array $f, $tab)
+	{
+		if ($tab === 'produk') return Sales_presenter::product_sheet($this->report_model->sales_products($f));
+		if ($tab === 'transaksi') return Sales_presenter::transaction_sheet($this->report_model->sales_lines($f));
+		return Sales_presenter::daily_sheet(Sales_presenter::cumulative($this->report_model->sales_daily($f)));
 	}
 
 	/** @return array query Analitik produk (/analitik/produk/<id>) dengan rentang tanggal, kota & toko yang sama */
@@ -66,6 +84,7 @@ class Laporan extends MY_Controller {
 			'sampai'  => date('Y-m-d'),
 			'kota'    => (int) $this->input->get('kota'),
 			'toko'    => (int) $this->input->get('toko'),
+			'ba'      => (int) $this->input->get('ba'),
 		);
 	}
 }

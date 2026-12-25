@@ -48,13 +48,14 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(c.shown === 0 && c.expanded === 'false' && c.height === closedH, 'Tutup lagi: kartu kembali ke tinggi semula');
   ok(await phone.evaluate(() => document.querySelectorAll('main table[data-cards] tbody tr[data-card-open]').length) === 0, 'Kartu lain tidak ikut terbuka');
 
-  for (const url of ['/permohonan', '/pengguna', '/laporan/penjualan']) {
+  await phone.request.get(B + '/laporan/export');   // satu baris Log Ekspor (tabel kartu tanpa kolom aksi)
+  for (const url of ['/permohonan', '/pengguna', '/pengguna/log_ekspor']) {
     await phone.goto(B + url);
     c = await card(phone);
     ok(c.more > 0 && c.shown === 0 && c.btnShown && c.btnH >= 44 && await noHScroll(phone), `HP ${url}: kolom sekunder terlipat, tanpa geser horizontal`);
   }
-  // Tanpa kolom aksi (Laporan Penjualan) → tombol di sel sendiri selebar kartu
-  await phone.goto(B + '/laporan/penjualan');
+  // Tanpa kolom aksi (Log Ekspor) → tombol di sel sendiri selebar kartu
+  await phone.goto(B + '/pengguna/log_ekspor');
   ok(await phone.evaluate(() => {
     const td = document.querySelector('main table[data-cards] tbody tr td[data-card="toggle"]');
     return !!td && Math.abs(td.querySelector('[data-card-toggle]').offsetWidth - td.offsetWidth) < 2;

@@ -68,6 +68,16 @@
 			font-size: 16px !important;
 		}
 	}
+	/* Cetak (tombol "Cetak" Laporan Penjualan): hanya isi halaman — menu, topbar, remah & Kembali tidak ikut tercetak */
+	@media print {
+		#sidebar, #sidebar-overlay, body > nav, [data-shell] > header, [data-breadcrumb], [data-back] {
+			display: none !important;
+		}
+		[data-shell], main#konten {
+			max-width: none !important;
+			padding: 0 !important;
+		}
+	}
 	@media (prefers-reduced-motion: reduce) {
 		*, *::before, *::after {
 			animation-duration: 0.01ms !important;

@@ -80,8 +80,8 @@ sql(`UPDATE logbooks l JOIN visits v ON v.id=l.visit_id SET l.topik_edukasi='+cm
   const hp = cell(lbx, 'No. HP', /^08/);
   ok(hp && hp.t === 's', 'Excel: nomor HP 08… tetap teks (angka 0 di depan tidak hilang)');
   const lap = await xl('/laporan/export?periode=30');
-  const nilai = lap.rows.map((r, i) => lap.types[i][lap.header.indexOf('Nilai Penjualan (Rp)')]).filter(Boolean);
-  ok(nilai.length && nilai.every(t => t === 'n'), 'Excel: kolom nilai penjualan bertipe angka');
+  const nilai = lap.rows.map((r, i) => lap.types[i][lap.header.indexOf('Omzet (Rp)')]).filter(Boolean);
+  ok(nilai.length && nilai.every(t => t === 'n'), 'Excel: kolom omzet Laporan Penjualan bertipe angka');
 
   console.log('\nJS errors: ' + (errors.length ? errors.join('\n') : 'none'));
   if (errors.length) failures++;
