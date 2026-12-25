@@ -52,7 +52,7 @@ $config['units'] = array(
 				'perm' => Permission_model::REQUEST_ACCESS, 'badge' => 'pending_requests'),
 			array('key' => 'stok', 'label' => 'Stok Toko', 'short' => 'Stok', 'icon' => 'beaker', 'url' => 'stok', 'perm' => 'stok.view'),
 			array('key' => 'selisih', 'label' => 'Selisih Stok', 'short' => 'Selisih', 'icon' => 'warning', 'url' => 'stok/selisih',
-				'perm' => 'stok.verifikasi_selisih', 'badge' => 'pending_selisih'),   // TL, MR, Admin (067)
+				'perm' => 'stok.verifikasi_selisih', 'badge' => 'pending_selisih'),   // MR, Admin (067; TL dicabut 108)
 			array('key' => 'kiriman', 'label' => 'Laporan Kiriman', 'short' => 'Kiriman', 'icon' => 'send', 'url' => 'laporan/kiriman',
 				'perm' => 'permohonan.approve_mr'),   // MR & Admin
 		)),
