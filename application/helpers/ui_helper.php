@@ -151,11 +151,15 @@ if ( ! function_exists('role_badge')){
 }
 
 if ( ! function_exists('initials')){
+	/** Inisial avatar: huruf awal kata pertama & terakhir ("Rina Kartika" → RK), satu kata → dua huruf awal ("OLINE" → OL);
+	 * keterangan dalam kurung & tanda baca diabaikan ("VIKKU MANTRA SAKTI (UFI)" → VS) */
 	function initials($name)
 	{
-		$parts = preg_split('/\s+/', trim((string) $name));
-		$first = mb_strtoupper(mb_substr($parts[0], 0, 1));
-		return count($parts) > 1 ? $first.mb_strtoupper(mb_substr(end($parts), 0, 1)) : $first;
+		$clean = preg_replace(array('/\([^)]*\)/u', '/[^\p{L}\p{N}\s]+/u'), ' ', (string) $name);
+		$parts = preg_split('/\s+/u', trim($clean), -1, PREG_SPLIT_NO_EMPTY);
+		if ( ! $parts) return '?';
+		$word  = count($parts) > 1 ? mb_substr($parts[0], 0, 1).mb_substr(end($parts), 0, 1) : mb_substr($parts[0], 0, 2);
+		return mb_strtoupper($word);
 	}
 }
 
