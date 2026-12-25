@@ -34,6 +34,7 @@ class Rekap_stok extends MY_Controller {
 		$f      = $this->_filter();
 		$stores = $this->stock_stores->allowed();
 		$data   = $this->stock_recap_model->recap($f, array_keys($stores)) + array('f' => $f) + $this->_options($stores, $f);
+		$data  += array('unfilled' => $this->_unfilled($stores, $f, $data['rows']), 'can_adjust' => $this->can('stok.manage'));
 		$this->render('stok/rekap', $data, array('title' => 'Rekap Stok', 'active' => 'stok',
 			'breadcrumbs' => array('Stok Toko' => 'stok', 'Rekap Stok' => NULL)));
 	}
@@ -106,6 +107,17 @@ class Rekap_stok extends MY_Controller {
 			return ( ! $f['kota'] || (int) $s['kota_id'] === $f['kota']) && ( ! $f['toko'] || (int) $s['id'] === $f['toko']);
 		});
 		return array_keys($stores);
+	}
+
+	/**
+	 * Tab Per toko: toko dalam filter yang belum punya catatan stok Produk Jual — tampil abu-abu "stok awal belum diisi", tidak ikut
+	 * total (revisi UI 25 Des 2026). Saat menyaring satu produk tidak ditampilkan.
+	 */
+	protected function _unfilled(array $stores, array $f, array $rows)
+	{
+		if ($f['group'] !== 'toko' || $f['produk']) return array();
+		$shown = array_map(function ($r) { return (int) substr($r['key'], 1); }, $rows);
+		return array_values(array_intersect_key($stores, array_flip(array_diff($this->_store_ids($f), $shown))));
 	}
 
 	protected function _recap_row(array $r, $group)

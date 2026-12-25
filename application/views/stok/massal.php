@@ -1,22 +1,35 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Isian stok banyak produk sekaligus (skrip: assets/js/stok-massal.js). Kiriman dari surat dicatat lewat penerimaan di halaman surat.
- * - $mode 'penyesuaian': Admin, Produk Jual & Sample, isi stok sebenarnya + alasan wajib (Stok::penyesuaian → simpan_massal, migrasi 048)
- * - $mode 'opname'     : BA, Produk Jual saja, isi hasil hitung fisik, catatan opsional (Stok::opname → simpan_opname, migrasi 049);
- *                        fisik < sistem → alasan wajib, Rusak / Kedaluwarsa wajib foto, lalu diverifikasi TL (migrasi 067)
- * Variabel: $mode, $stores, $store, $items (produk toko + stok sekarang)
+ * Isian stok banyak produk sekaligus (skrip: assets/js/stok-massal.js; revisi UI 25 Des 2026). Kiriman dari surat dicatat lewat
+ * penerimaan di halaman surat.
+ * - $mode 'penyesuaian' ("Hitung ulang stok"): Admin, Produk Jual & Sample (tab), chip Alasan (Stok awal dipilih otomatis bila toko
+ *   belum pernah diisi) + catatan opsional — disimpan "Alasan — catatan" (Stok_massal::simpan_massal, migrasi 048)
+ * - $mode 'opname': BA, Produk Jual saja, hasil hitung fisik, catatan opsional (simpan_opname, migrasi 049); fisik < sistem →
+ *   alasan per produk wajib, Rusak / Kedaluwarsa wajib foto, lalu diverifikasi TL (migrasi 067)
+ * Desktop (≥ 1280 px): daftar kiri, Alasan & "Yang akan berubah" di kanan. HP: Alasan di atas (catatan opname di bawah daftar), bilah bawah "Periksa & simpan"
+ * membuka ringkasan (#batch-review) sebagai lembar.
+ * Variabel: $mode, $stores, $store, $items (produk toko + stok sekarang), $ready (toko sudah punya catatan stok)
  */
 $adjust = $mode === 'penyesuaian';
 $m = $adjust
-	? array('title' => 'Penyesuaian Stok', 'url' => 'stok/penyesuaian', 'save' => 'stok/simpan_massal', 'what' => 'Produk Jual &amp; Sample', 'input' => 'Stok sebenarnya', 'button' => 'Simpan penyesuaian',
-		'sub' => 'Isi stok sebenarnya untuk produk yang perlu disesuaikan — mis. stok awal, selisih hitung, barang rusak / hilang. Produk yang dikosongkan tidak diubah.')
-	: array('title' => 'Stok Opname', 'url' => 'stok/opname', 'save' => 'stok/simpan_opname', 'what' => 'Produk Jual', 'input' => 'Jumlah fisik', 'button' => 'Simpan stok opname',
-		'sub' => 'Hitung fisik Produk Jual di rak & gudang toko, lalu isi jumlahnya. Bila fisik kurang dari sistem, pilih alasannya (rusak / kedaluwarsa: sertakan foto) — Team Leader akan mengecek. Produk yang dikosongkan tidak diubah.');
+	? array('title' => 'Hitung ulang stok', 'url' => 'stok/penyesuaian', 'save' => 'stok/simpan_massal', 'button' => 'Simpan penyesuaian')
+	: array('title' => 'Stok opname', 'url' => 'stok/opname', 'save' => 'stok/simpan_opname', 'button' => 'Simpan stok opname');
+$sub = $adjust ? 'Isi jumlah yang benar-benar ada di toko. Produk yang dikosongkan tidak berubah.'
+	: 'Hitung fisik produk jual di rak & gudang, lalu isi jumlahnya. Bila kurang dari sistem, pilih alasannya — Team Leader akan mengecek.';
+$types = array_values(array_unique(array_column($items, 'jenis')));
+$label = array('Jual' => 'Produk jual', 'Sample' => 'Sample');
+$count = array_count_values(array_column($items, 'jenis'));
+$tab   = '-mb-px flex min-h-12 flex-1 items-center justify-center gap-1.5 whitespace-nowrap border-b-2 px-3 transition-colors sm:flex-none sm:px-6'
+	.' aria-pressed:border-accent aria-pressed:font-semibold aria-pressed:text-accent-strong border-transparent text-ink-600 hover:text-ink-900';
+$chip  = 'inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line-300 bg-white px-4 text-sm font-medium text-ink-800 transition-colors hover:border-line-500'
+	.' has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent has-[:focus-visible]:ring-offset-2';
+$step  = 'grid h-11 w-11 shrink-0 place-items-center text-xl text-ink-700 transition-colors hover:bg-line-100 mouse:lg:hidden';
 ?>
 
-<?= page_header($m['title'], $m['sub']) ?>
+<?= page_header($m['title'].' · '.$store['nama_toko'], $sub) ?>
 
-<form method="get" action="<?= site_url($m['url']) ?>" class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+<?php if (count($stores) > 1): ?>
+<form method="get" action="<?= site_url($m['url']) ?>" class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
 	<label for="massal-toko" class="text-sm font-medium text-ink-700">Toko</label>
 	<select id="massal-toko" name="toko" class="<?= UI_FILTER ?> sm:!w-80" data-autosubmit>
 		<?php $kota = NULL; foreach ($stores as $s): ?>
@@ -25,44 +38,94 @@ $m = $adjust
 		<?php endforeach; ?></optgroup>
 	</select>
 </form>
+<?php endif; ?>
 
-<form action="<?= site_url($m['save']) ?>" data-ajax-form data-reset="false" data-batch-form data-mode="<?= $mode ?>" data-guard-unsaved novalidate class="space-y-4 pb-44 md:pb-28">
+<form action="<?= site_url($m['save']) ?>" data-ajax-form data-reset="false" data-batch-form data-mode="<?= $mode ?>" data-guard-unsaved novalidate
+	class="grid grid-cols-1 items-start gap-4 pb-32 xl:grid-cols-[minmax(0,1fr)_22rem] xl:grid-rows-[auto_1fr] xl:pb-0">
 	<input type="hidden" name="store_id" value="<?= $store['id'] ?>">
 
-	<section class="<?= UI_CARD ?>">
-		<div class="sticky top-16 z-10 space-y-2 rounded-t-lg border-b border-line-200 bg-white px-4 py-3 sm:px-5">
-			<h2 class="text-base font-semibold text-ink-900"><?= count($items) ?> <?= $m['what'] ?> di <?= html_escape($store['nama_toko']) ?></h2>
-			<div class="relative">
-				<label for="massal-cari" class="sr-only">Cari produk</label>
-				<span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-500" aria-hidden="true"><?= icon('search', 'h-4 w-4') ?></span>
-				<input id="massal-cari" type="search" autocomplete="off" placeholder="Cari kode atau nama produk…" class="<?= UI_INPUT ?> !mt-0 pl-9" data-batch-search>
+	<!-- Alasan / catatan: HP di atas daftar, desktop kolom kanan atas -->
+	<section class="<?= UI_CARD ?> space-y-4 p-4 sm:p-5 xl:col-start-2 xl:row-start-1 <?= $adjust ? '' : 'max-xl:order-last' ?>" aria-label="<?= $adjust ? 'Alasan penyesuaian' : 'Catatan stok opname' ?>">
+		<?php if ($adjust): ?>
+			<fieldset data-field>
+				<legend class="text-base font-semibold text-ink-900">Alasan <span class="text-accent">*</span></legend>
+				<?php if ( ! $ready): ?><p class="mt-0.5 text-sm text-ink-600" data-reason-auto>Dipilih otomatis karena stok toko ini belum pernah diisi.</p><?php endif; ?>
+				<div class="mt-3 flex flex-wrap gap-2">
+					<?php foreach (Stok_massal::REASONS as $r): ?>
+						<label class="<?= $chip ?>"><input type="radio" name="alasan" value="<?= $r ?>" class="sr-only" <?= ! $ready && $r === 'Stok awal' ? 'checked' : '' ?> data-reason><?= $r ?></label>
+					<?php endforeach; ?>
+				</div>
+			</fieldset>
+			<div data-field>
+				<label for="massal-catatan" class="<?= UI_LABEL ?>">Catatan <span class="font-normal text-ink-600" data-note-optional>(opsional)</span></label>
+				<textarea id="massal-catatan" name="catatan" rows="2" maxlength="170" class="<?= UI_INPUT ?>" placeholder="Mis. hasil hitung bersama TL, 2 botol pecah saat kirim"></textarea>
+				<p class="<?= UI_HELP ?>">Tercatat sebagai <b class="font-medium text-ink-900">Penyesuaian Admin</b> di riwayat stok, lengkap dengan stok sebelum &amp; sesudahnya.</p>
 			</div>
+		<?php else: ?>
+			<div data-field>
+				<label for="massal-catatan" class="<?= UI_LABEL ?>">Catatan <span class="font-normal text-ink-600">(opsional)</span></label>
+				<textarea id="massal-catatan" name="catatan" rows="2" maxlength="200" class="<?= UI_INPUT ?>" placeholder="Mis. hitung fisik akhir bulan, 1 botol rusak di rak"></textarea>
+				<p class="<?= UI_HELP ?>">Tercatat sebagai <b class="font-medium text-ink-900">Stok opname</b> di riwayat stok (fisik &amp; sistem).</p>
+			</div>
+		<?php endif; ?>
+	</section>
+
+	<!-- Daftar produk -->
+	<section class="<?= UI_CARD ?> xl:col-start-1 xl:row-span-2 xl:row-start-1">
+		<div class="sticky top-16 z-10 rounded-t-lg border-b border-line-200 bg-white">
+			<?php if (count($types) > 1): ?>
+				<div class="flex border-b border-line-200 px-2" role="group" aria-label="Jenis produk">
+					<?php foreach ($types as $i => $t): ?>
+						<button type="button" class="<?= $tab ?>" data-batch-tab="<?= $t ?>" aria-pressed="<?= $i ? 'false' : 'true' ?>"><?= $label[$t] ?> <span class="font-normal tabular text-ink-600"><span data-tab-filled>0</span>/<?= $count[$t] ?></span></button>
+					<?php endforeach; ?>
+				</div>
+			<?php endif; ?>
+			<div class="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-5">
+				<div class="relative min-w-0 flex-1">
+					<label for="massal-cari" class="sr-only">Cari produk</label>
+					<span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-500" aria-hidden="true"><?= icon('search', 'h-4 w-4') ?></span>
+					<input id="massal-cari" type="search" autocomplete="off" placeholder="Cari kode atau nama produk" class="<?= UI_INPUT ?> !mt-0 pl-9" data-batch-search>
+				</div>
+				<label class="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-sm text-ink-800"><input type="checkbox" class="h-4 w-4" data-batch-only> Hanya yang diisi</label>
+			</div>
+			<?php if ($items): ?>
+				<div class="hidden grid-cols-[minmax(0,1fr)_6rem_10rem_5rem] gap-x-4 border-t border-line-200 bg-paper px-5 py-2 text-xs font-semibold text-ink-600 md:grid" aria-hidden="true">
+					<span>Produk</span><span class="text-right">Sekarang</span><span class="text-center"><?= $adjust ? 'Jumlah di toko' : 'Jumlah fisik' ?></span><span class="text-right">Selisih</span>
+				</div>
+			<?php endif; ?>
 		</div>
 		<?php if ( ! $items): ?>
 			<?= empty_state('Belum ada Produk Jual / Sample aktif', 'Tambahkan produk di Data Master → Produk.', 'cube') ?>
 		<?php else: ?>
 		<ul class="divide-y divide-line-100" data-batch-rows>
-			<?php $head = NULL; foreach ($items as $p): ?>
-				<?php if ($p['jenis'] !== $head): $head = $p['jenis']; ?>
-					<li class="bg-paper px-4 py-2 text-xs font-semibold uppercase tracking-wide text-ink-600 sm:px-5" data-batch-head><?= $head === 'Jual' ? 'Produk Jual' : 'Sample' ?></li>
-				<?php endif; ?>
-				<li class="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 px-4 py-3 transition-colors sm:px-5" data-batch-row data-stok="<?= $p['stok'] ?>" data-q="<?= html_escape(mb_strtolower($p['kode_barang'].' '.$p['nama_produk'])) ?>" data-field>
-					<?= product_thumb(product_photo_url($p), 'h-10 w-10') ?>
-					<label for="jml-<?= $p['id'] ?>" class="min-w-0 cursor-pointer">
-						<span class="block text-sm font-medium text-ink-900"><span class="mr-1 font-mono text-xs font-normal text-ink-600"><?= html_escape($p['kode_barang']) ?></span><?= html_escape(nama_ringkas($p['nama_produk'])) ?></span>
-						<span class="block text-xs text-ink-600">Stok sekarang <b class="font-semibold tabular text-ink-900"><?= $p['stok'] ?></b> <?= html_escape($p['satuan']) ?><?= $p['status'] === 'Aman' ? '' : ' · '.html_escape($p['status']) ?></span>
-						<span class="block text-xs font-medium" data-diff aria-live="polite"></span>
+			<?php foreach ($items as $p): $name = nama_ringkas($p['nama_produk']); ?>
+				<li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 transition-colors data-[on]:bg-brand-pink-50/70 sm:px-5 md:grid-cols-[minmax(0,1fr)_6rem_10rem_5rem] md:gap-x-4"
+					data-batch-row data-jenis="<?= $p['jenis'] ?>" data-stok="<?= $p['stok'] ?>" data-name="<?= html_escape($name) ?>" data-q="<?= html_escape(mb_strtolower($p['kode_barang'].' '.$p['nama_produk'])) ?>" data-field>
+					<label for="jml-<?= $p['id'] ?>" class="flex min-w-0 cursor-pointer items-center gap-3">
+						<span class="shrink-0 max-sm:hidden"><?= product_thumb(product_photo_url($p), 'h-10 w-10') ?></span>
+						<span class="min-w-0">
+						<span class="block font-medium leading-snug text-ink-900"><?= html_escape($name) ?></span>
+						<span class="block text-sm text-ink-600"><span class="font-mono text-xs"><?= html_escape($p['kode_barang']) ?></span><span class="md:hidden"> · sekarang <?= $p['stok'] ?> <?= html_escape($p['satuan']) ?></span><?= $p['status'] === 'Aman' || $p['status'] === 'Belum diisi' ? '' : ' · '.html_escape($p['status']) ?></span>
+						<span class="block text-xs font-medium md:hidden" data-diff aria-live="polite"></span>
+						</span>
 					</label>
-					<input id="jml-<?= $p['id'] ?>" name="jumlah[<?= $p['id'] ?>]" type="number" inputmode="numeric" min="0" max="<?= Stock_model::MAX_QTY ?>" step="1"
-						class="<?= UI_INPUT ?> !mt-0 w-24 shrink-0 text-right tabular" placeholder="—" aria-label="<?= $m['input'] ?> <?= html_escape(nama_ringkas($p['nama_produk'])) ?>" data-batch-qty>
+					<p class="hidden text-right tabular text-ink-600 md:block"><?= $p['stok'] ?> <?= html_escape($p['satuan']) ?></p>
+					<div class="flex items-center overflow-hidden rounded-lg border border-line-300 bg-white md:justify-self-center">
+						<button type="button" class="<?= $step ?> border-r border-line-200" data-step="-1" aria-label="Kurangi <?= html_escape($name) ?>">−</button>
+						<input id="jml-<?= $p['id'] ?>" name="jumlah[<?= $p['id'] ?>]" type="number" inputmode="numeric" min="0" max="<?= Stock_model::MAX_QTY ?>" step="1"
+							class="h-11 w-16 border-0 text-center text-lg font-semibold tabular text-ink-900 placeholder:font-normal placeholder:text-ink-500 focus:ring-2 focus:ring-inset focus:ring-accent mouse:lg:w-28 mouse:lg:text-base" placeholder="–"
+							aria-label="<?= $adjust ? 'Jumlah di toko' : 'Jumlah fisik' ?> <?= html_escape($name) ?>" data-batch-qty>
+						<button type="button" class="<?= $step ?> border-l border-line-200" data-step="1" aria-label="Tambah <?= html_escape($name) ?>">+</button>
+					</div>
+					<p class="hidden text-right font-semibold tabular text-ink-500 md:block" data-diff-num>–</p>
 					<?php if ( ! $adjust): ?>
 					<!-- Selisih kurang (fisik < sistem): alasan wajib, foto untuk rusak / kedaluwarsa — ditampilkan stok-massal.js -->
-					<div class="col-span-3 mt-3 hidden space-y-3 rounded-lg border border-brand-peach-300 bg-brand-peach-50 p-3" data-shortage>
+					<div class="col-span-full mt-3 hidden space-y-3 rounded-lg border border-brand-peach-300 bg-brand-peach-50 p-3" data-shortage>
 						<div data-field>
 							<label for="alasan-<?= $p['id'] ?>" class="<?= UI_LABEL ?>">Alasan barang kurang <span class="text-red-600">*</span></label>
 							<select id="alasan-<?= $p['id'] ?>" name="alasan[<?= $p['id'] ?>]" class="<?= UI_INPUT ?>" data-shortage-reason disabled>
 								<option value="">Pilih alasan…</option>
-								<?php foreach (Stock_discrepancy_model::ALASAN as $key => $label): ?><option value="<?= $key ?>"><?= $label ?></option><?php endforeach; ?>
+								<?php foreach (Stock_discrepancy_model::ALASAN as $key => $lbl): ?><option value="<?= $key ?>"><?= $lbl ?></option><?php endforeach; ?>
 							</select>
 							<p class="<?= UI_HELP ?>">Team Leader akan mengecek fisik barang ini.</p>
 						</div>
@@ -72,29 +135,32 @@ $m = $adjust
 					<?php endif; ?>
 				</li>
 			<?php endforeach; ?>
-			<li class="hidden px-5 py-10 text-center text-sm text-ink-600" data-batch-empty>Tidak ada produk yang cocok dengan pencarian.</li>
+			<li class="hidden px-5 py-10 text-center text-sm text-ink-600" data-batch-empty>Tidak ada produk yang cocok.</li>
 		</ul>
 		<?php endif; ?>
 	</section>
 
-	<section class="<?= UI_CARD ?> p-4 sm:p-5" data-field>
-		<?php if ($adjust): ?>
-		<label for="massal-catatan" class="<?= UI_LABEL ?>">Alasan penyesuaian <span class="text-red-600">*</span></label>
-		<textarea id="massal-catatan" name="catatan" rows="2" maxlength="200" aria-required="true" class="<?= UI_INPUT ?>" placeholder="Mis. stok awal sebelum aplikasi dipakai, hasil hitung ulang 18 Nov, 2 botol pecah"></textarea>
-		<p class="mt-1 text-xs text-ink-600">Tercatat sebagai <b class="font-medium text-ink-900">Penyesuaian Admin</b> di riwayat stok, lengkap dengan stok sebelum &amp; sesudahnya.</p>
-		<?php else: ?>
-		<label for="massal-catatan" class="<?= UI_LABEL ?>">Catatan <span class="text-xs font-normal text-ink-600">(opsional)</span></label>
-		<textarea id="massal-catatan" name="catatan" rows="2" maxlength="200" class="<?= UI_INPUT ?>" placeholder="Mis. hitung fisik akhir bulan, 1 botol rusak di rak"></textarea>
-		<p class="mt-1 text-xs text-ink-600">Tercatat sebagai <b class="font-medium text-ink-900">Stok opname</b> di riwayat stok (fisik &amp; sistem).</p>
-		<?php endif; ?>
-	</section>
+	<!-- Yang akan berubah: desktop kolom kanan (menempel); HP lembar dari bilah bawah -->
+	<aside id="batch-review" class="fixed inset-0 z-50 hidden items-end bg-ink-900/40 xl:sticky xl:inset-auto xl:top-20 xl:z-auto xl:col-start-2 xl:row-start-2 xl:flex xl:bg-transparent"
+		data-modal aria-labelledby="batch-review-title">
+		<div class="w-full rounded-t-2xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-xl xl:rounded-lg xl:border xl:border-line-200 xl:pb-5 xl:shadow-none">
+			<div class="flex items-start justify-between gap-3">
+				<h2 id="batch-review-title" class="text-base font-semibold text-ink-900">Yang akan berubah</h2>
+				<button type="button" class="<?= UI_ICON_BTN ?> -mr-2 -mt-2 xl:hidden" data-modal-close aria-label="Tutup"><?= icon('x', 'h-5 w-5') ?></button>
+			</div>
+			<p class="mt-2 text-ink-600"><b class="text-3xl font-semibold tabular text-ink-900" data-review-count>0</b> produk · <span class="tabular" data-review-delta>0 pcs</span></p>
+			<ul class="scrollbar-thin mt-3 max-h-64 space-y-2 overflow-y-auto text-sm" data-review-list></ul>
+			<p class="mt-2 text-sm text-ink-600" data-review-empty>Belum ada jumlah yang diisi.</p>
+			<button type="submit" class="<?= UI_BTN_PRIMARY ?> mt-4 w-full justify-center"><?= icon('check', 'h-4 w-4') ?> <?= $m['button'] ?></button>
+			<p class="mt-2 text-center text-xs text-ink-600">Produk yang dikosongkan tidak berubah.</p>
+		</div>
+	</aside>
 
-	<!-- Ringkasan & simpan: menempel di bawah layar -->
-	<!-- HP: di atas menu bawah (tinggi 4rem); tablet/desktop: menempel di dasar layar -->
-	<div class="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-20 border-t border-line-300 bg-white px-4 py-3 md:bottom-0 md:left-24 md:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] xl:left-64">
+	<!-- Bilah bawah HP & tablet: di atas menu bawah (tinggi 4rem) -->
+	<div class="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-20 border-t border-line-300 bg-white px-4 py-3 md:bottom-0 md:left-24 md:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] xl:hidden">
 		<div class="mx-auto flex max-w-6xl items-center justify-between gap-3">
-			<p class="min-w-0 text-sm text-ink-700" data-batch-summary role="status" aria-live="polite">Belum ada stok yang diisi.</p>
-			<button type="submit" class="<?= UI_BTN_PRIMARY ?> shrink-0"><?= icon('check', 'h-4 w-4') ?> <?= $m['button'] ?></button>
+			<p class="min-w-0 leading-tight"><span class="block font-semibold text-ink-900" data-batch-summary role="status" aria-live="polite">Belum ada stok yang diisi.</span><span class="text-sm tabular text-ink-600" data-batch-delta></span></p>
+			<button type="button" class="<?= UI_BTN_PRIMARY ?> shrink-0" data-modal-open="#batch-review" data-batch-review>Periksa &amp; simpan</button>
 		</div>
 	</div>
 </form>

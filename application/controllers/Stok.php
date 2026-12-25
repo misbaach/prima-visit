@@ -74,10 +74,11 @@ class Stok extends MY_Controller {
 		$store_id = $this->stock_stores->selected($this->input->get('toko'));
 		$items    = Stock_presenter::sort_by_attention($this->stock_model->store_items($store_id));
 		$tab      = $this->is_role(Role::BA) && $this->can('stok.kondisi_tester') ? 'Tester' : 'Jual';
+		$filled   = $this->stock_model->filled_store_ids(array_keys($stores));   // "stok awal belum diisi" di pilihan toko
 		return array_merge(
 			$this->_stock_data($stores, $store_id, $items),
 			$this->_row_options(),
-			array('jenis_default' => $tab, 'filter' => $this->_list_filter($tab))
+			array('jenis_default' => $tab, 'filter' => $this->_list_filter($tab), 'filled' => $filled)
 		);
 	}
 

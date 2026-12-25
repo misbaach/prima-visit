@@ -22,6 +22,16 @@ class Stock_presenter {
 		return $items;
 	}
 
+	/**
+	 * Kelompok baris di Stok Toko (revisi UI 25 Des 2026): perhatian (menipis / habis · tester kurang baik), belum (belum diisi ·
+	 * tester belum dicek), aman (aman · tester baik — dilipat).
+	 */
+	public static function group(array $item)
+	{
+		if ($item['perhatian']) return 'perhatian';
+		return in_array($item['status'], array('Belum diisi', 'Belum dicek'), TRUE) ? 'belum' : 'aman';
+	}
+
 	public static function summarize(array $items)
 	{
 		$by_type = array('Jual' => array(), 'Tester' => array());
