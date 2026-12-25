@@ -61,16 +61,17 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   const ad = await login('rina.admin@primaderma.id');
   await ad.goto(B + '/pengguna');
-  const cb = ad.locator('[data-toggle-active="11"]');
-  await ad.click('label:has([data-toggle-active="11"])');
-  ok(await ad.isVisible('#confirm-modal') && (await ad.textContent('[data-confirm-text]')).includes('Putri Ramadhani'), 'Menonaktifkan akun memunculkan konfirmasi dengan nama pengguna');
-  await ad.click('#confirm-modal [data-modal-close]'); await ad.waitForTimeout(300);
-  ok(await cb.isChecked() && sql('SELECT status_aktif FROM users WHERE id=11') === '1', 'Batal → akun tetap aktif (toggle kembali)');
-  await ad.click('label:has([data-toggle-active="11"])'); await ad.click('[data-confirm-accept]');
-  await ad.waitForTimeout(900);
-  ok(!(await cb.isChecked()) && sql('SELECT status_aktif FROM users WHERE id=11') === '0', 'Konfirmasi → akun nonaktif');
-  await ad.click('label:has([data-toggle-active="11"])'); await ad.waitForTimeout(900);
-  ok(!(await ad.isVisible('#confirm-modal')) && sql('SELECT status_aktif FROM users WHERE id=11') === '1', 'Mengaktifkan kembali tanpa konfirmasi (tidak destruktif)');
+  await ad.click('[data-user-row="11"] [data-user-open]');   // panel ubah → Keamanan akun (revisi UI 26 Des 2026)
+  await ad.click('[data-up-deactivate]');
+  ok(await ad.isVisible('#deact-modal') && /putri ramadhani/i.test(await ad.textContent('[data-deact-name]')), 'Menonaktifkan akun memunculkan konfirmasi dengan nama pengguna');
+  await ad.click('#deact-modal [data-modal-close]'); await ad.waitForTimeout(300);
+  ok(sql('SELECT status_aktif FROM users WHERE id=11') === '1', 'Batal → akun tetap aktif');
+  await ad.click('[data-up-deactivate]');
+  await Promise.all([ad.waitForNavigation(), ad.click('[data-deact-ok]')]);
+  ok(sql('SELECT status_aktif FROM users WHERE id=11') === '0', 'Konfirmasi → akun nonaktif');
+  await ad.click('[data-user-row="11"] [data-user-open]');
+  await Promise.all([ad.waitForNavigation(), ad.click('[data-up-activate]')]);
+  ok(!(await ad.isVisible('#deact-modal')) && sql('SELECT status_aktif FROM users WHERE id=11') === '1', 'Mengaktifkan kembali tanpa konfirmasi (tidak destruktif)');
 
   await ad.goto(B + '/master/produk');
   await ad.click('button:has-text("Tambah Produk")');
