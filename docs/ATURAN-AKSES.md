@@ -80,7 +80,7 @@ bila dibuka lewat alamat langsung.
 | Ekspor Excel penjualan PDC (tercatat di Log Ekspor) | — | — | Ya | Ya |
 | Kinerja per penjual (bagian di *Penjualan*: omzet, transaksi, pelanggan, follow up per penjual/akun) | — | Lihat | Lihat | Lihat |
 | **Penjual Jubelio** (`/pdc/penjual`: tautkan penjual/kasir Jubelio ke akun PDC — siapa & kapan dicatat; izin `pdc.settings`) | — | — | Ubah | Ubah |
-| **Pembeli PDC di Data Customer** (`/customer?daftar=pdc`: segmen; profil `/customer/lihat` + bagian PDC — belanja kasir, riwayat belanja, follow up; menu *Pelanggan* digabung 16 Des 2026; izin `pdc.serve`) | Lihat | Lihat | Lihat | Lihat |
+| **Pembeli PDC di Data Customer** (`/customer?daftar=pdc`: segmen; profil `/customer/lihat` + bagian PDC — status kontak, catatan, tab Follow up (tab Riwayat belanja terbuka untuk semua peran — §4); menu *Pelanggan* digabung 16 Des 2026; izin `pdc.serve`) | Lihat | Lihat | Lihat | Lihat |
 | **Analisis Kulit** (`/pdc/analisis-kulit`: impor laporan LineVu ke toko PDC; lihat & bandingkan semua hasil seorang customer; identitas customer lama tidak ditimpa; izin `pdc.linevu`) | Impor · lihat | Impor · lihat | Impor · lihat | Impor · lihat |
 | Hapus hasil Analisis Kulit PDC (beserta fotonya; izin `pdc.linevu_delete`) | — | — | Ya | Ya |
 | Catatan pelanggan PDC (tidak terlihat tim retail) | Tulis · hapus miliknya | Tulis · hapus miliknya | Tulis · hapus semua | Tulis · hapus semua |
@@ -122,6 +122,7 @@ lihat [RANCANGAN-PDC.md](RANCANGAN-PDC.md).
 | Toko yang pernah didatangi (retail & Primaderma Center) | Lihat | Lihat |
 | Kunjungan terakhir di toko retail (LogBook) | Lihat (tautan *Riwayat LogBook* hanya bagi yang berizin LogBook) | Lihat |
 | Belanja terakhir di Primaderma Center (kasir Jubelio, barang = kode & nama Jubelio) | Lihat | Lihat |
+| Tab **Riwayat belanja** (semua transaksi kasir Primaderma Center: total, rata-rata, *Biasanya belanja*, cari produk & periode, nota & barangnya) + belanja PDC di antara dua cek kulit di tab *Analisis kulit* — terbuka untuk semua peran sejak 25 Des 2026 (sebelumnya hanya `pdc.serve`) | Lihat | Lihat |
 | Tab **Analisis kulit**: hasil Mark-Vu (toko) yang terhubung + hasil & foto LineVu (Primaderma Center); halaman hasil Mark-Vu & tombol *Buka laporan asli* terbuka dari sini walau di luar wilayah/toko ([keputusan 24 Des 2026](keputusan/2026-12-24-markvu-retail.md)). Halaman hasil LineVu tetap hanya Admin (arsip) & pemegang `pdc.linevu` | Lihat | Lihat |
 | Ekspor Excel | TL: customer yang bergabung di kotanya atau pernah datang ke toko di kotanya | Semua |
 
