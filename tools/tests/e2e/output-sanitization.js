@@ -32,7 +32,7 @@ sql(`UPDATE logbooks l JOIN visits v ON v.id=l.visit_id SET l.topik_edukasi='+cm
     ok(!(await pwned(ad)), `Admin /${u}: tidak ada skrip dari data yang tereksekusi`);
   }
   await ad.goto(B + '/performa');
-  ok((await ad.locator('#perf-table').textContent()).includes('<b>Ayu</b> Pratiwi'), 'Nama BA berisi tag tampil apa adanya (ter-escape)');
+  ok((await ad.locator('#perf-board').textContent()).includes('<b>Ayu</b> Pratiwi'), 'Nama BA berisi tag tampil apa adanya (ter-escape)');
 
   const tl = await login('bayu.tl@primaderma.id');
   for (const u of ['dashboard', 'logbook', 'stok?toko=2', 'laporan/penjualan?periode=30']) {

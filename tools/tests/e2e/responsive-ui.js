@@ -78,10 +78,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(railLabels.includes('Riwayat LogBook') && railLabels.includes('Performa BA') && railLabels.includes('Laporan Penjualan'), 'Rel memuat semua menu dengan label lengkap (tidak ambigu)');
   ok(await tab.evaluate(() => document.getElementById('sidebar').getBoundingClientRect().right <= 0), 'Sidebar 256px tidak memakan ruang di tablet');
   await tab.goto(B + '/performa');
-  ok(await tab.isVisible('[data-perf-sort]'), 'Performa (tablet): pilihan "Urutkan" karena judul kolom tidak tampil di mode kartu');
-  await tab.selectOption('[data-perf-sort]', 'nama');
-  const names = await tab.$$eval('#perf-table tr[data-row]', rs => rs.map(r => r.dataset.vNama));
-  ok(names.join() === [...names].sort((a, c) => a.localeCompare(c, 'id')).join() && await tab.$eval('#perf-table tr[data-row] [data-rank]', e => e.textContent.trim()) === '1', 'Urutkan "Nama (A–Z)" bekerja & peringkat dinomori ulang');
+  ok(await tab.isVisible('[data-perf-tab="penjualan"]'), 'Performa (tablet): tab urutan tampil (Capaian target · Nilai penjualan · Data konsumen · Konversi)');
+  await tab.click('[data-perf-tab="penjualan"]'); await tab.waitForURL(/urut=penjualan/);
+  const sales = await tab.$$eval('#perf-board [data-row]', rs => rs.map(r => +r.dataset.vPenjualan));
+  ok(sales.length > 1 && sales.every((v, i) => !i || sales[i - 1] >= v) && await tab.getAttribute('#perf-board [data-row]', 'data-rank') === '1', 'Tab "Nilai penjualan": terurut turun & peringkat dinomori ulang');
   for (const u of ['dashboard', 'logbook', 'permohonan', 'master/produk', 'performa', 'laporan/penjualan', 'stok']) {
     await tab.goto(B + '/' + u);
     const wide = await tab.evaluate(() => [...document.querySelectorAll('table[data-cards]')].filter(t => t.scrollWidth > t.parentElement.clientWidth + 2).length);

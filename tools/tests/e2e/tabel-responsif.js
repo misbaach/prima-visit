@@ -48,7 +48,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(c.shown === 0 && c.expanded === 'false' && c.height === closedH, 'Tutup lagi: kartu kembali ke tinggi semula');
   ok(await phone.evaluate(() => document.querySelectorAll('main table[data-cards] tbody tr[data-card-open]').length) === 0, 'Kartu lain tidak ikut terbuka');
 
-  for (const url of ['/permohonan', '/performa', '/pengguna', '/laporan/penjualan']) {
+  for (const url of ['/permohonan', '/pengguna', '/laporan/penjualan']) {
     await phone.goto(B + url);
     c = await card(phone);
     ok(c.more > 0 && c.shown === 0 && c.btnShown && c.btnH >= 44 && await noHScroll(phone), `HP ${url}: kolom sekunder terlipat, tanpa geser horizontal`);

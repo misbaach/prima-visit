@@ -72,7 +72,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await ba.locator('[data-modal-open="#stock-modal"]').count() === 0 && await ba.locator('[data-modal-open="#tester-modal"]').count() === 12 && /catat kondisi tester/.test(await ba.textContent('main')),
     'BA (toko terakhirnya): tanpa tombol stok, tombol "Catat kondisi" di 12 tester');
   ok(await ba.locator('[data-filter-jenis=Sample]').count() === 1 && await ba.locator('#stock-table [data-row][data-f-jenis=Sample]').count() === +sql("SELECT COUNT(*) FROM products WHERE jenis='Sample' AND status_aktif=1")
-    && /Dibagikan 7 hari/.test(await ba.textContent('#stock-table [data-row][data-f-jenis=Sample]')), 'Halaman Stok: tab Sample (stok per sample, "Dibagikan 7 hari")');
+    && /dibagikan \d+ minggu ini/.test(await ba.textContent('#stock-table [data-row][data-f-jenis=Sample]')), 'Halaman Stok: tab Sample (stok per sample, "dibagikan n minggu ini")');
   await ba.click('[data-filter-jenis=Tester]');
   const testerRows = await ba.$$eval('#stock-table [data-row][data-f-jenis=Tester]', rs => rs.map(r => ({ qty: !!r.querySelector('.text-lg'), status: r.dataset.fStatus, bar: !!r.querySelector('[role=img]') })));
   ok(testerRows.length === 12 && testerRows.every(t => !t.qty && !t.bar && ['Baik', 'Kurang baik', 'Belum dicek'].includes(t.status)), 'Baris tester tanpa jumlah & bilah stok; status Baik / Kurang baik / Belum dicek');
