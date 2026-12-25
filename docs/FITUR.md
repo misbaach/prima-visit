@@ -295,23 +295,30 @@ Prinsipnya: **BA fokus jualan & LogBook**; stok berubah otomatis dari LogBook & 
 ### Follow up WhatsApp Retail (migrasi 094; pemicu otomatis migrasi 096; pantau & pindah migrasi 098)
 
 Keputusan 23 Des 2026 ([tahap 1](keputusan/2026-12-23-follow-up-retail.md), [tahap 2A — pemicu otomatis](keputusan/2026-12-23-follow-up-retail-otomatis.md),
-[tahap 2B — menu Follow up & pindah BA nonaktif](keputusan/2026-12-23-follow-up-retail-pantau.md)).
+[tahap 2B — menu Follow up & pindah BA nonaktif](keputusan/2026-12-23-follow-up-retail-pantau.md),
+[revisi UI 25 Des 2026](keputusan/2026-12-25-revisi-ui-follow-up-retail.md)).
 
 - **Menu Utama → Follow up WA** (`/follow-up`; BA izin `followup.manage`), lencana = follow up
   jatuh tempo milik BA. Tab *Jatuh tempo* · *Terjadwal* · *Menunggu hasil* · *Selesai*.
 - **Dari LogBook**: tanggal follow-up yang diisi menjadi follow up milik BA kunjungan itu, dengan template bersama/pribadi yang
   cocok (beli → *setelah membeli*, sample saja → *setelah sample*, selain itu *umum*), `{produk}` = barang dibeli (atau sample),
   catatan follow-up ikut. **Manual**: tombol *Follow up WA* di profil customer (konteks = LogBook terakhir customer itu).
-- **Kartu follow up**: customer & nomor, rencana (terlambat *n* hari), produk, toko & tanggal kunjungan, catatan, pesan (dibuka
-  lewat *Lihat pesan*), lalu *Buka WhatsApp* · *Tandai terkirim* / *Dibalas* / *Membeli* · *Ubah* · *Batal* · *Minta tidak
-  dihubungi*. Follow up tanpa pesan (template pribadinya dihapus) meminta *Siapkan pesan* dulu.
+- **Tampilan BA** (revisi UI 25 Des 2026): *Follow up WhatsApp* — daftar di kiri (pil *Perlu dikirim* · *Terjadwal* · *Menunggu
+  hasil* · *Selesai*), **panel pesan** di kanan (≥ 1280 px menempel, follow up pertama langsung terbuka; di bawahnya laci lewat
+  *Lihat pesan & kirim*). Panel: pil status (*Terlambat n hari* / *Hari ini* / tanggal), nomor, *Otomatis · …* / *Manual*, toko &
+  kunjungan, catatan; pilih template → pesan dirangkai dan **bisa diubah**, *Buka WhatsApp* · *Tandai terkirim* (aktif bila pesan
+  terisi tanpa `{variabel}` tersisa; draf disimpan di perangkat) / *Dibalas* / *Membeli*; menu ⋯ *Ubah rencana* · *Lihat profil
+  customer* · *Minta tidak dihubungi* · *Batalkan follow up*.
 - **Pesan**: variabel `{nama}`, `{produk}`, `{toko}`, `{tanggal_kunjungan}`, `{nama_ba}` (= nama panggilan BA pemilik).
-  Pesan dari LogBook dirangkai dari template saat ditampilkan, dan dikunci saat ditandai terkirim.
+  Pesan dari LogBook dirangkai dari template saat ditampilkan, dan dikunci saat ditandai terkirim (isi kotak pesan di panel bila
+  diubah BA — divalidasi ulang di server).
 - **Pemilik** = BA yang melayani; tetap miliknya walau pindah toko. Hanya pemilik yang bisa mengubah (BA lain → 404).
-  **Pemantau** (Admin, TL, Manager Retail — izin `followup.view_all`) membuka daftar yang sama dari menu *Follow up* (filter BA &
-  toko, wilayah masing-masing) tanpa tombol aksi; BA nonaktif ditandai *BA nonaktif*.
-- **Template WA** (`/follow-up/template`): *Template saya* (BA — tambah, ubah, hapus; dipilih lebih dulu) dan *Template bersama*
-  (Admin — tambah, ubah, nonaktifkan; BA bisa *Salin jadi milik saya*).
+  **Pemantau** (Admin, TL, Manager Retail — izin `followup.view_all`) membuka menu *Follow up* bertab **Ringkasan** (`/follow-up/pantau`)
+  · **Daftar** (`/follow-up`, filter BA & toko, wilayah masing-masing, tanpa tombol aksi, *Belum dikirim BA* + *Lihat pesan*) ·
+  **Template WA** · **Aturan otomatis** (dua terakhir hanya Admin); BA nonaktif ditandai *BA nonaktif*.
+- **Template WA** (`/follow-up/template`): BA — *Template saya* (tambah, ubah, hapus; dipilih lebih dulu) di panel kanan dengan chip
+  *Sisipkan data customer* & *Pratinjau*, plus *Template bersama* (*Salin & ubah*). Admin — tab *Template WA*: template bersama
+  2 kolom (tambah, ubah, nonaktifkan), `{variabel}` disorot, centang *Tampilkan contoh isi* (customer contoh fiktif).
 - **Peringatan sudah disapa**: tim Primaderma Center atau BA lain mengirim WhatsApp ke customer itu dalam 7 hari terakhir.
 - **Jangan dihubungi** bersama PDC: dicatat dari kartu follow up; follow up terbuka BA itu dibatalkan, follow up baru tidak
   dibuat, profil menampilkan *Jangan dihubungi*.
@@ -330,14 +337,15 @@ Keputusan 23 Des 2026 ([tahap 1](keputusan/2026-12-23-follow-up-retail.md), [tah
     nomor bukan nomor WhatsApp, atau (selain ulang tahun) customer masih punya follow up *direncanakan* milik BA yang sama.
   - Dijalankan sekali sehari: `Cron::harian` (tugas `follow_up_retail`), atau halaman pertama yang dibuka BA hari itu (lencana
     menu, `app_settings` `retail_fu_terakhir`), dan setiap Admin menyimpan pengaturan.
-  - **Pengaturan** di Template WA (Admin, izin `followup.template`): aktif & jumlah hari per pemicu (1–365; ulang tahun hanya
+  - **Pengaturan** di tab *Aturan otomatis* (`/follow-up/aturan`, Admin, izin `followup.template`; sebelum 25 Des di Template WA): aktif & jumlah hari per pemicu (1–365; ulang tahun hanya
     aktif/nonaktif) — `app_settings` `retail_fu_sample|pembelian|lama|ultah` (kosong = nonaktif). BA melihat ringkasannya.
   - Kartu follow up & Beranda BA menandai *Otomatis · Setelah sample / Setelah membeli / Lama tidak datang / Ulang tahun*;
     jenis template baru *Lama tidak datang* & *Ulang tahun* (template bersama awal *Lama tidak berkunjung*, *Selamat ulang tahun*).
 - **Menu Riwayat & Laporan → Follow up** (`/follow-up/pantau`, migrasi 098; TL = toko di kotanya, Manager Retail = kota tanpa
-  TL, Admin = semua): pilihan bulan (13 bulan) & toko; ringkasan *Jatuh tempo* (+ terjadwal), *Terkirim* (+ tepat waktu = paling
-  lambat H+1), *Dibalas*, *Membeli*; lalu **satu kartu per toko** (Tanpa toko terakhir, hanya Admin) berisi baris per BA: jatuh
-  tempo, terkirim, belum dikirim, dibalas, membeli, batal, terjadwal + *Lihat* (daftar BA itu di toko itu). Dasar = follow up
+  TL, Admin = semua; tab *Ringkasan*): pilihan bulan (13 bulan) & toko; kartu angka *Jatuh tempo* (+ terjadwal), *Terkirim n dari
+  m* (belum dikirim, terlambat, tepat waktu = paling lambat H+1), *Dibalas*, *Membeli lagi* + *Cara menghitung*; lalu tabel **Per
+  BA** — satu baris per BA × toko (Tanpa toko hanya Admin): belum dikirim (+ "terlambat n hari" / "jatuh tempo hari ini"),
+  terkirim *n dari m*, dibalas, membeli, terjadwal + panah ke daftar BA itu di toko itu; urut dari belum dikirim terbanyak. Dasar = follow up
   bertanggal rencana di bulan itu yang sudah jatuh tempo; terkirim ÷ jatuh tempo, dibalas & membeli ÷ terkirim
   (`models/Retail_followup_report_model.php`).
 - **Pindahkan follow up** (`/follow-up/pindah`, Admin izin `followup.handover`; lencana menu = BA nonaktif yang masih punya follow
