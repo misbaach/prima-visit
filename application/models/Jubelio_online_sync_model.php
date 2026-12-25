@@ -1,0 +1,115 @@
+<?php
+
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+require_once APPPATH.'models/Jubelio_sync_model.php';
+
+/**
+ * Sinkron pesanan online Shopee & Tokopedia dari Jubelio (migrasi 110, docs/keputusan/2026-12-25-pembeli-online-pdc.md §5) —
+ * ikut Cron jubelio per jam SETELAH sinkron POS berhasil (cek perusahaan Jubelio sudah dilakukan sinkron POS). Hanya-baca ke Jubelio.
+ * Alur sama dengan POS (Jubelio_sync_model): pesanan 31 hari terakhir dulu, lalu riwayat mundur per 31 hari sampai
+ * config jubelio.mulai_online. Hanya toko config jubelio.kanal_online; daftar pesanan tidak memuat pembeli & wilayah, jadi detail
+ * tiap pesanan baru/berubah dibaca satu per satu — paling banyak config online_batas (bawaan MAX_DETAILS) detail atau TIME_BUDGET
+ * detik per jalan agar tidak melewati batas waktu hosting. Bila batas tercapai di tengah rentang, posisi (cursor) tidak maju dan
+ * rentang yang sama diulang di jalan berikutnya — pesanan yang sudah tersimpan & tidak berubah dilewati tanpa membaca detail.
+ * Tercatat di jubelio_sync_runs jenis 'online' dengan kesehatan sendiri (kartu di Pengaturan → Sinkronisasi).
+ *
+ * @property Online_order_model $online_order_model
+ */
+class Jubelio_online_sync_model extends Jubelio_sync_model {
+
+	const JENIS  = 'online';
+	const LOCK   = 'prima_field_jubelio_online';
+	const CURSOR = 'online_riwayat_sampai';
+	const LATEST = 'online_terbaru_sampai';
+	const MAX_DETAILS = 300;   // ±2–3 menit per jalan; riwayat ±20 ribu pesanan lengkap dalam ±3 hari
+	const TIME_BUDGET = 240;   // detik
+
+	/** @var int detail pesanan yang masih boleh dibaca pada jalan ini */
+	protected $budget = 0;
+	/** @var int batas waktu jalan ini (timestamp) */
+	protected $deadline = 0;
+	/** @var bool batas tercapai — rentang yang sedang dibaca belum habis */
+	protected $stopped = FALSE;
+
+	/** @return array sehat, runs (5 terakhir), order, pembeli, per_platform, terakhir, riwayat, mulai, toko */
+	public function status()
+	{
+		$this->load->model('online_order_model');
+		$cfg = $this->settings();
+		return array('sehat' => $this->health(), 'runs' => $this->_runs(5), 'riwayat' => $this->_cursor(),
+			'mulai' => $cfg['mulai_online'], 'toko' => array_keys($cfg['kanal_online'])) + $this->online_order_model->counts();
+	}
+
+	protected function _sync()
+	{
+		$this->load->model('online_order_model');
+		$cfg = $this->settings();
+		$this->budget   = isset($cfg['online_batas']) ? (int) $cfg['online_batas'] : self::MAX_DETAILS;
+		$this->deadline = time() + self::TIME_BUDGET;
+		$this->stopped  = FALSE;
+		$this->sum      = array('baru' => 0, 'diubah' => 0, 'hilang' => 0);
+		$behind = $this->_recent();
+		$until  = $this->_backfill();
+		return $this->_summary($until, $behind);
+	}
+
+	protected function _start()
+	{
+		return $this->settings()['mulai_online'];
+	}
+
+	protected function _done()
+	{
+		return ! $this->stopped;
+	}
+
+	/** Satu baris daftar: hanya toko online; detail dibaca bila pesanan baru atau berubah; FALSE = batas jalan ini tercapai */
+	protected function _row(array $row)
+	{
+		$platform = Jubelio_map::online_platform($row, $this->settings()['kanal_online']);
+		if (empty($row['salesorder_id']) || $platform === NULL) return NULL;
+		$modified = isset($row['last_modified']) ? $row['last_modified'] : NULL;
+		if ($this->online_order_model->unchanged($row['salesorder_id'], Jubelio_map::time($modified))) return NULL;
+		if ( ! $this->_has_budget()) return FALSE;
+		$this->budget--;
+		$found = $this->_detail($row['salesorder_id']);
+		if ($found === NULL) return NULL;
+		$detail = $found + array('salesorder_id' => $row['salesorder_id'], 'transaction_date' => $row['transaction_date'],
+			'last_modified' => $modified);
+		$this->sum[$this->online_order_model->save($detail, $platform, trim((string) $row['store_name']))]++;
+		return NULL;
+	}
+
+	/** @return array|NULL detail pesanan (kolom kosong dibuang); NULL bila sudah tidak ada di Jubelio (HTTP 404 → dilewati) */
+	protected function _detail($salesorder_id)
+	{
+		try{
+			$found = $this->_api()->get('sales/orders/'.(int) $salesorder_id);
+		}
+		catch (RuntimeException $e){
+			if (strpos($e->getMessage(), 'HTTP 404') === FALSE) throw $e;
+			$this->sum['hilang']++;
+			return NULL;
+		}
+		return array_filter($found, function ($v) { return $v !== NULL; });
+	}
+
+	protected function _has_budget()
+	{
+		$this->stopped = $this->budget <= 0 || time() >= $this->deadline;
+		return ! $this->stopped;
+	}
+
+	protected function _summary($until, $behind)
+	{
+		$s    = $this->sum;
+		$text = 'Pesanan online baru '.$s['baru'].', diperbarui '.$s['diubah'].($s['hilang'] ? ', tidak ditemukan '.$s['hilang'] : '').'. ';
+		$next = ' Berlanjut di sinkron berikutnya.';
+		if ($behind !== NULL) return $text.'Pesanan 31 hari terakhir belum lengkap.'.$next;
+		$day   = function ($d) { return tanggal_indo($d, 'short').' '.substr($d, 0, 4); };
+		$text .= $until === NULL ? 'Riwayat lengkap sejak '.$day($this->_start()).'.'
+			: 'Riwayat sudah ditarik sampai '.$day(substr($until, 0, 10)).'.';
+		return $text.($this->stopped ? ' Batas pesanan per sinkron tercapai.'.$next : ($until === NULL ? '' : $next));
+	}
+}

@@ -14,4 +14,5 @@ $jubelio_local = array(
 	// Opsional — biarkan bila tidak perlu diubah:
 	// 'mulai' => '2025-07-01',      // tanggal awal riwayat yang ditarik (awal memakai Jubelio)
 	// 'kanal' => 'JUBELIO-POS',     // nama kanal/toko Jubelio untuk kasir Primaderma Center
+	// 'online_batas' => 300,        // pesanan online (Shopee & Tokopedia) yang detailnya dibaca per jalan Cron (migrasi 110)
 );

@@ -25,6 +25,7 @@ require_once APPPATH.'libraries/Wa_message.php';
  * @property Pdc_skin_suggestion_model $pdc_skin_suggestion_model
  * @property Pdc_salesman_model  $pdc_salesman_model
  * @property Jubelio_sync_model  $jubelio_sync_model
+ * @property Jubelio_online_sync_model $jubelio_online_sync_model
  * @property Pdc_model           $pdc_model
  * @property Master_model        $master_model
  * @property Settings_hub        $settings_hub
@@ -128,9 +129,10 @@ class Pdc_template extends MY_Controller {
 
 	public function sinkronisasi()
 	{
-		$this->load->model(array('jubelio_sync_model', 'pdc_salesman_model'));
+		$this->load->model(array('jubelio_sync_model', 'jubelio_online_sync_model', 'pdc_salesman_model'));
 		$sellers = $this->pdc_salesman_model->salesmen();
 		$this->_page('sinkronisasi', array('jubelio' => $this->jubelio_sync_model->status(), 'can_sync' => $this->can(self::SYNC_PERM),
+			'online' => $this->jubelio_online_sync_model->status(),
 			'sellers' => array('semua' => count($sellers), 'tertaut' => count(array_filter(array_column($sellers, 'user_id'))))));
 	}
 

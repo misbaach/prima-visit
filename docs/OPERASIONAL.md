@@ -201,7 +201,8 @@ Tanpa `ufi_api`, alamat bawaan produksi dipakai tanpa token. Uji otomatis memaka
 ### Sinkron penjualan POS Primaderma Center (Jubelio) — setiap jam
 
 Migrasi 069 (FITUR §16, `docs/RANCANGAN-PDC.md` §4): transaksi kasir **JUBELIO-POS** Primaderma Center ditarik dari API
-Jubelio (hanya-baca); order marketplace tidak ditarik. `php index.php cron jubelio` (`Jubelio_sync_model::run`) membaca order
+Jubelio (hanya-baca); pesanan marketplace ditarik terpisah sesudahnya (*Pesanan online* di bawah). `php index.php cron jubelio`
+(`Jubelio_sync_model::run`) membaca order
 selesai **sejak sinkron sukses terakhir** (paling sedikit 31 hari ke belakang — sejak 23 Des 2026; sebelumnya 3 hari, sehingga
 order yang baru ditandai *Selesai* di Jubelio lebih dari 3 hari setelah transaksi bisa terlewat) lalu **satu potong riwayat lama (31 hari)** mundur
 sampai tanggal `mulai` (bawaan 2025-07-01), jadi riwayat sejak awal memakai Jubelio tertarik bertahap dalam ±17 jam pertama.
@@ -227,6 +228,15 @@ memori) tetap tercatat *gagal* beserta pesannya. Laptop tanpa Cron Jubelio akan 
 **HTTP 404**, sinkron dihentikan dan tercatat *gagal* dengan petunjuk memilih perusahaan kasir Primaderma Center (kartu merah &
 notifikasi mengikuti aturan kesehatan di atas). Cara paling aman: user Jubelio khusus API yang hanya punya akses ke perusahaan
 Primaderma Center.
+
+**Pesanan online Shopee & Tokopedia** (migrasi 110, FITUR §16): cron yang sama, **setelah sinkron POS berhasil**, menjalankan
+`Jubelio_online_sync_model::run` — toko `kanal_online` di `config/jubelio.php`, catatan `jubelio_sync_runs.jenis = 'online'`,
+posisi `online_terbaru_sampai` / `online_riwayat_sampai`, kunci MySQL sendiri. Keluaran cron bertambah satu baris
+*"Sinkron online: Pesanan online baru N, diperbarui M. …"*; POS gagal = baris itu tidak muncul. Tiap pesanan baru dibaca
+detailnya, maksimal **300 detail / 4 menit per jalan** (opsional `online_batas` di `jubelio.local.php`), jadi riwayat penuh
+(±20 ribu pesanan sejak `mulai_online` 2025-07-01) tertarik dalam ±3 hari setelah rilis — ringkasan menyebut *"Batas pesanan per
+sinkron tercapai"* / *"Pesanan 31 hari terakhir belum lengkap"* selama itu, wajar. Kartu di Pengaturan PDC → Sinkronisasi;
+merah bila sukses terakhir > 3 jam / 3 gagal berturut-turut (tanpa notifikasi lonceng). **Tidak ada cron baru.**
 
 **Server (cPanel → Cron Jobs), setiap jam:**
 

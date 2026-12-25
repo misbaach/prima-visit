@@ -18,12 +18,15 @@ require_once APPPATH.'libraries/Jubelio_map.php';
  * Kesehatan (health): bermasalah bila sukses terakhir > 3 jam lalu atau 3 sinkron terakhir gagal → kartu merah & notifikasi.
  * Salah perusahaan (23 Des 2026): akun Jubelio punya dua perusahaan dan API membaca perusahaan yang sedang dipilih — bila order POS
  * terakhir yang tersimpan dijawab 404, sinkron dihentikan & tercatat gagal sebelum membaca apa pun (_check_company).
+ * Pesanan online (migrasi 110) memakai alur yang sama lewat Jubelio_online_sync_model: konstanta JENIS/LOCK/CURSOR/LATEST
+ * dibaca dengan static::, kait _start() (awal riwayat) & _done() (rentang terbaca sampai habis); catatan & kesehatan per jenis.
  *
  * @property Jubelio_api         $jubelio_api
  * @property Jubelio_order_model $jubelio_order_model
  */
 class Jubelio_sync_model extends MY_Model {
 
+	const JENIS         = 'penjualan';   // jubelio_sync_runs.jenis
 	const LIST_PATH     = 'sales/orders/completed/';
 	const RECENT_DAYS   = 31;   // order yang baru ditandai selesai lama setelah transaksi tetap terbaca
 	const HISTORY_FROM_DAYS = 3;   // sinkron pertama: riwayat lama mulai ditarik mundur dari sini
@@ -59,7 +62,7 @@ class Jubelio_sync_model extends MY_Model {
 		}
 		finally{
 			$this->db->db_debug = $debug;
-			$this->db->query('SELECT RELEASE_LOCK(?)', array(self::LOCK));
+			$this->db->query('SELECT RELEASE_LOCK(?)', array(static::LOCK));
 		}
 	}
 
@@ -79,7 +82,7 @@ class Jubelio_sync_model extends MY_Model {
 	 */
 	public function health()
 	{
-		$runs   = $this->db->order_by('id', 'DESC')->limit(self::FAIL_STREAK)->get('jubelio_sync_runs')->result_array();
+		$runs   = $this->_runs(self::FAIL_STREAK);
 		$streak = 0;
 		while (isset($runs[$streak]) && $runs[$streak]['status'] === 'gagal') $streak++;
 		$since  = $this->_last_success();
@@ -98,7 +101,7 @@ class Jubelio_sync_model extends MY_Model {
 		$cfg = $this->settings();
 		return array(
 			'sehat'    => $this->health(),
-			'runs'     => $this->db->order_by('id', 'DESC')->limit(5)->get('jubelio_sync_runs')->result_array(),
+			'runs'     => $this->_runs(5),
 			'order'    => $this->db->count_all('jubelio_orders'),
 			'customer' => $this->db->where('bergabung_via', 'Jubelio')->count_all_results('customers'),
 			'terakhir' => $this->db->select_max('tanggal')->get('jubelio_orders')->row('tanggal'),
@@ -125,7 +128,7 @@ class Jubelio_sync_model extends MY_Model {
 		$this->sum = array('baru' => 0, 'diubah' => 0, 'customer_baru' => 0, 'tanpa_customer' => 0, 'kontak_gagal' => 0);
 		$behind = $this->_recent();
 		$until  = $this->_backfill();
-		return $this->_summary($until, $behind).$this->_salesmen();
+		return $this->_summary($until, $behind).$this->_salesmen().$this->_auto_followups().$this->_attribute_followups();
 	}
 
 	/**
@@ -172,33 +175,51 @@ class Jubelio_sync_model extends MY_Model {
 	protected function _recent()
 	{
 		$now  = date('Y-m-d H:i:s');
-		$from = min(date('Y-m-d H:i:s', strtotime('-'.self::RECENT_DAYS.' days')), $this->_cursor(self::LATEST) ?: $now);
+		$from = min(date('Y-m-d H:i:s', strtotime('-'.self::RECENT_DAYS.' days')), $this->_cursor(static::LATEST) ?: $now);
 		$to   = min($now, date('Y-m-d H:i:s', strtotime($from.' +'.self::BACKFILL_DAYS.' days')));
 		$this->_window($from, $to);
-		$this->_save_cursor(self::LATEST, $to);
+		if ( ! $this->_done()) return $from;   // berhenti di tengah rentang: diulang di sinkron berikutnya
+		$this->_save_cursor(static::LATEST, $to);
 		return $to < $now ? $to : NULL;
 	}
 
 	/** @return string|NULL batas riwayat yang sudah ditarik, NULL bila riwayat sudah lengkap sejak tanggal mulai */
 	protected function _backfill()
 	{
-		$start = $this->settings()['mulai'].' 00:00:00';
+		$start = $this->_start().' 00:00:00';
 		$until = $this->_cursor() ?: date('Y-m-d H:i:s', strtotime('-'.self::HISTORY_FROM_DAYS.' days'));
 		if ($until <= $start) return NULL;
+		if ( ! $this->_done()) return $until;
 		$from = max($start, date('Y-m-d H:i:s', strtotime($until.' -'.self::BACKFILL_DAYS.' days')));
 		$this->_window($from, $until);
-		$this->_save_cursor(self::CURSOR, $from);
+		if ( ! $this->_done()) return $until;
+		$this->_save_cursor(static::CURSOR, $from);
 		return $from > $start ? $from : NULL;
 	}
 
-	/** Semua halaman order selesai pada rentang itu; baris di luar rentang diabaikan (bila filter tanggal API tidak dipakai) */
+	/** @return string tanggal awal riwayat (config jubelio.mulai) */
+	protected function _start()
+	{
+		return $this->settings()['mulai'];
+	}
+
+	/** @return bool rentang terakhir terbaca sampai habis (POS selalu; sinkron online bisa berhenti di batas per jalan) */
+	protected function _done()
+	{
+		return TRUE;
+	}
+
+	/**
+	 * Semua halaman order selesai pada rentang itu; baris di luar rentang diabaikan (bila filter tanggal API tidak dipakai).
+	 * _row() menjawab FALSE = berhenti membaca halaman berikutnya.
+	 */
 	protected function _window($from, $to)
 	{
 		$query = array('transactionDateFrom' => Jubelio_map::iso($from), 'transactionDateTo' => Jubelio_map::iso($to),
 			'sortBy' => 'transaction_date', 'sortDirection' => 'ASC');
 		$this->_api()->each_row(self::LIST_PATH, $query, function (array $row) use ($from, $to) {
 			$tanggal = Jubelio_map::time(isset($row['transaction_date']) ? $row['transaction_date'] : NULL);
-			if ($tanggal !== NULL && $tanggal >= $from && $tanggal <= $to) $this->_row($row);
+			return $tanggal !== NULL && $tanggal >= $from && $tanggal <= $to ? $this->_row($row) : NULL;
 		});
 	}
 
@@ -265,12 +286,18 @@ class Jubelio_sync_model extends MY_Model {
 
 	protected function _lock()
 	{
-		return (int) $this->db->query('SELECT GET_LOCK(?, 0) AS ok', array(self::LOCK))->row('ok') === 1;
+		return (int) $this->db->query('SELECT GET_LOCK(?, 0) AS ok', array(static::LOCK))->row('ok') === 1;
 	}
 
-	protected function _cursor($name = self::CURSOR)
+	protected function _cursor($name = NULL)
 	{
-		return $this->db->select('nilai')->get_where('jubelio_cursors', array('nama' => $name))->row('nilai');
+		return $this->db->select('nilai')->get_where('jubelio_cursors', array('nama' => $name ?: static::CURSOR))->row('nilai');
+	}
+
+	/** @return array $n sinkron terakhir jenis ini, terbaru dulu */
+	protected function _runs($n)
+	{
+		return $this->db->where('jenis', static::JENIS)->order_by('id', 'DESC')->limit($n)->get('jubelio_sync_runs')->result_array();
 	}
 
 	protected function _save_cursor($name, $value)
@@ -281,7 +308,7 @@ class Jubelio_sync_model extends MY_Model {
 	protected function _attempt()
 	{
 		try{
-			$text = $this->_sync().$this->_auto_followups().$this->_attribute_followups();
+			$text = $this->_sync();
 			$this->_finish('berhasil', $text);
 			return $text;
 		}
@@ -318,7 +345,8 @@ class Jubelio_sync_model extends MY_Model {
 	protected function _last_success($before_id = NULL)
 	{
 		if ($before_id) $this->db->where('id <', (int) $before_id);
-		return $this->db->select_max('selesai')->where('status', 'berhasil')->get('jubelio_sync_runs')->row('selesai');
+		$where = array('jenis' => static::JENIS, 'status' => 'berhasil');
+		return $this->db->select_max('selesai')->where($where)->get('jubelio_sync_runs')->row('selesai');
 	}
 
 	/** Sinkron sukses terakhir yang mengakhiri masalah: sebelumnya gagal, atau sukses sebelumnya > 3 jam lebih dulu */
@@ -334,7 +362,7 @@ class Jubelio_sync_model extends MY_Model {
 
 	protected function _record($mulai, $status, $text)
 	{
-		$row = array('jenis' => 'penjualan', 'mulai' => $mulai, 'selesai' => date('Y-m-d H:i:s'), 'status' => $status);
+		$row = array('jenis' => static::JENIS, 'mulai' => $mulai, 'selesai' => date('Y-m-d H:i:s'), 'status' => $status);
 		$this->db->insert('jubelio_sync_runs', $row + array('ringkasan' => mb_substr((string) $text, 0, 500)));
 	}
 }

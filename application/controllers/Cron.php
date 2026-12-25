@@ -15,6 +15,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Setting_model  $setting_model
  * @property Ufi_sync_model $ufi_sync_model
  * @property Jubelio_sync_model  $jubelio_sync_model
+ * @property Jubelio_online_sync_model $jubelio_online_sync_model
  * @property Jubelio_probe_model $jubelio_probe_model
  * @property Retail_followup_auto_model $retail_followup_auto_model
  * @property Markvu_probe $markvu_probe
@@ -53,17 +54,27 @@ class Cron extends CI_Controller {
 
 	/**
 	 * Sinkron penjualan POS Primaderma Center dari Jubelio (migrasi 069) — Cron cPanel SETIAP JAM: `php index.php cron jubelio`.
-	 * Order 31 hari terakhir + satu potong riwayat lama per jalan (Jubelio_sync_model).
+	 * Order 31 hari terakhir + satu potong riwayat lama per jalan (Jubelio_sync_model). Setelah POS berhasil: pesanan online
+	 * Shopee & Tokopedia (migrasi 110, Jubelio_online_sync_model) — POS gagal (mis. salah perusahaan) = online tidak dijalankan.
 	 */
 	public function jubelio()
 	{
-		$this->load->model('jubelio_sync_model');
+		$this->load->model(array('jubelio_sync_model', 'jubelio_online_sync_model'));
+		if ( ! $this->_jubelio('Sinkron Jubelio', $this->jubelio_sync_model)) return;
+		$this->_jubelio('Sinkron online', $this->jubelio_online_sync_model);
+	}
+
+	/** @return bool sinkron berhasil (galat tercatat di log & dicetak) */
+	protected function _jubelio($label, Jubelio_sync_model $model)
+	{
 		try{
-			$this->_out('Sinkron Jubelio: '.$this->jubelio_sync_model->run());
+			$this->_out($label.': '.$model->run());
+			return TRUE;
 		}
 		catch (Throwable $e){
-			log_message('error', '[sinkron jubelio] '.$e->getMessage());
-			$this->_out('GAGAL sinkron Jubelio: '.$e->getMessage());
+			log_message('error', '['.strtolower($label).'] '.$e->getMessage());
+			$this->_out('GAGAL '.lcfirst($label).': '.$e->getMessage());
+			return FALSE;
 		}
 	}
 

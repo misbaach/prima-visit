@@ -1,17 +1,19 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Pengaturan → Sinkronisasi Jubelio (Pdc_template::sinkronisasi — izin pdc.settings; di dalam views/pdc/pengaturan_isi.php): kartu sinkron
- * Jubelio (views/pdc/_jubelio_sync.php — $jubelio, $can_sync) + ringkasan tautan penjual Jubelio ↔ akun ($sellers: semua, tertaut).
+ * Jubelio (views/pdc/_jubelio_sync.php — $jubelio, $can_sync), kartu pesanan online Shopee & Tokopedia (views/pdc/_jubelio_online.php
+ * — $online, migrasi 110) + ringkasan tautan penjual Jubelio ↔ akun ($sellers: semua, tertaut).
  */
 ?>
 
 <div class="mb-4 min-w-0">
 	<p class="max-w-3xl text-sm text-ink-600">Transaksi kasir Primaderma Center ditarik dari Jubelio setiap jam; setiap sinkron juga membuat
-		follow up otomatis dari belanja baru.</p>
+		follow up otomatis dari belanja baru. Setelah itu pesanan Shopee &amp; Tokopedia ikut ditarik.</p>
 </div>
 
 <div class="space-y-6">
 	<?php $this->load->view('pdc/_jubelio_sync'); ?>
+	<?php $this->load->view('pdc/_jubelio_online'); ?>
 
 	<section class="<?= UI_CARD ?> flex flex-wrap items-center justify-between gap-3 px-5 py-4" data-settings-sellers>
 		<div class="min-w-0">

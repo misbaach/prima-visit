@@ -73,6 +73,7 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'pdc.live',            'nama_fitur' => 'Live selling: lapor sesi live & lihat laporan sendiri', 'modul' => 'Primaderma Center'),   // Admin & semua peran PDC (084)
 	array('kode_fitur' => 'pdc.live_verify',     'nama_fitur' => 'Live selling: pantau laporan semua BA PDC', 'modul' => 'Primaderma Center'),   // Admin, Admin & Supervisor PDC (084)
 	array('kode_fitur' => 'pdc.live_settings',   'nama_fitur' => 'Live selling: kelola akun live, BA penanggung jawab & target durasi', 'modul' => 'Primaderma Center'),   // Admin & Admin PDC (084)
+	array('kode_fitur' => 'pdc.online',          'nama_fitur' => 'Pembeli Online: database pembeli Shopee & Tokopedia, riwayat & analitik', 'modul' => 'Primaderma Center'),   // Admin, Admin & Supervisor PDC (110)
 );
 
 $config['role_permissions'] = array(
@@ -93,7 +94,8 @@ $config['role_permissions'] = array(
 	// Data Customer = buku customer bersama (migrasi 071); ubah data tetap Admin; tambah customer baru boleh (087, keputusan 20 Des 2026).
 	'ba_pdc'         => array('customer.view', 'customer.create', 'pdc.serve', 'pdc.tester', 'pdc.linevu', 'pdc.live'),
 	'supervisor_pdc' => array('customer.view', 'customer.create', 'pdc.sales', 'pdc.serve', 'pdc.merge', 'pdc.tester', 'pdc.linevu', 'pdc.live',
-	                          'pdc.live_verify'),
+	                          'pdc.live_verify', 'pdc.online'),
 	'admin_pdc'      => array('pdc.sync', 'customer.view', 'customer.create', 'pdc.sales', 'pdc.export', 'pdc.serve', 'pdc.settings', 'pdc.merge',
-	                          'pdc.tester', 'pdc.linevu', 'pdc.linevu_delete', 'pdc.live', 'pdc.live_verify', 'pdc.live_settings'),
+	                          'pdc.tester', 'pdc.linevu', 'pdc.linevu_delete', 'pdc.live', 'pdc.live_verify', 'pdc.live_settings',
+	                          'pdc.online'),
 );
