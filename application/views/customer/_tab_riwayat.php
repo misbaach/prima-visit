@@ -1,6 +1,6 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Tab Riwayat belanja kasir PDC (pdc.serve; tata letak revisi UI 17 Des 2026 — docs/keputusan/2026-12-17-revisi-ui-data-customer.md):
+ * Tab Riwayat belanja kasir PDC (semua peran sejak 25 Des 2026; tata letak revisi UI 17 Des 2026 — docs/keputusan/2026-12-17-revisi-ui-data-customer.md):
  * deret angka (total, transaksi, rata-rata di kasir PDC), filter Cari produk & Periode, transaksi dikelompokkan per bulan — ketuk
  * untuk melihat jam, nomor nota & barangnya — lalu tombol "Tampilkan N transaksi lainnya".
  * Variabel: $c, $sum (Pdc_customer_model::summary), $orders, $order_total (cocok filter), $shown, $of (q, hari), $day,

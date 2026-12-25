@@ -9,7 +9,7 @@
  * (Skin_analysis_model::age_group_averages), $can_linevu, $skin_base (NULL = tanggal tanpa tautan), $day, $markvu
  * (Markvu_model::for_customer)
  * Progres kulit (23 Des 2026): $skin_summary (compare semua metrik, NULL bila tanggal sama), $skin_between (belanja kasir PDC di antara
- * kedua tanggal; NULL = tanpa izin pdc.serve).
+ * kedua tanggal; semua peran sejak 25 Des 2026, sama dengan tab Riwayat belanja).
  */
 $M      = Skin_analysis_model::METRICS;
 $short  = function ($key) use ($M) { return preg_replace('/\s*\(.*\)$/', '', $M[$key]['label']); };
