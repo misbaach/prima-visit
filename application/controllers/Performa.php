@@ -20,17 +20,34 @@ class Performa extends MY_Controller {
 		$this->load->model(array('performance_model', 'target_model', 'master_model'));
 	}
 
+	/** Pilihan bulan di Performa BA */
+	const MONTHS = 24;
+
+	/**
+	 * Peringkat BA per tab (?urut=target|penjualan|konsumen|konversi) — podium 3 teratas + daftar, rapor BA terpilih (?ba=, bawaan
+	 * peringkat 1) menempel di kanan pada desktop / lembar bawah di HP (revisi UI 25 Des 2026).
+	 */
 	public function index()
 	{
 		$period = $this->_period();
-		$kota   = (int) $this->input->get('kota');
-		$rows   = $this->performance_model->board($period, $kota ?: NULL);
-		uasort($rows, function ($a, $b) { return $b['konsumen'] - $a['konsumen'] ?: $b['dilayani'] - $a['dilayani']; }); // data konsumen terbanyak dulu
+		$f      = $this->_filters();
+		$rows   = $this->_ranked($period, $f);
+		$pick   = isset($rows[(int) $this->input->get('ba')]) ? (int) $this->input->get('ba') : key($rows);
 		$this->render('performa/index', array(
-			'periode' => $period['periode'], 'kota' => $kota, 'rows' => $rows, 'team' => $this->performance_model->team($rows, $period['sampai']), 'time' => $period['progress'],
-			'prev' => $this->_previous_team($period, $kota),
+			'periode' => $period['periode'], 'f' => $f, 'rows' => $rows, 'time' => $period['progress'],
+			'team' => $this->performance_model->team($rows, $period['sampai']), 'months' => self::month_options(self::MONTHS),
 			'cities' => $this->master_model->cities(), 'can_export' => $this->can('laporan.export'),
+			'rapor' => $pick ? $this->_rapor($rows, $pick, $period) : NULL, 'open' => $pick && (int) $this->input->get('ba') === $pick,
 		), array('title' => 'Performa BA', 'active' => 'performa'));
+	}
+
+	/** Isi panel rapor satu BA (JSON html) — dibuka dari podium / daftar tanpa memuat ulang halaman */
+	public function rapor($id = 0)
+	{
+		$period = $this->_period();
+		$rows   = $this->_ranked($period, $this->_filters());
+		if ( ! isset($rows[(int) $id])) show_404();
+		$this->json_ok('', array('html' => $this->load->view('performa/_rapor', $this->_rapor($rows, (int) $id, $period), TRUE)));
 	}
 
 	public function ba($id = 0)
@@ -53,11 +70,24 @@ class Performa extends MY_Controller {
 		$this->xlsx('performa_ba_'.substr($period['periode'], 0, 7), self::EXPORT_HEADER, array_values(array_map(array($this, '_export_row'), $rows)), 'Performa BA');
 	}
 
-	/** Ringkasan tim bulan sebelumnya — pembanding naik/turunnya kedua konversi */
-	protected function _previous_team(array $period, $kota)
+	protected function _filters()
 	{
-		$prev = Target_model::period(Target_model::previous_month($period['periode']));
-		return $this->performance_model->team($this->performance_model->board($prev, $kota ?: NULL), $prev['sampai']) + array('periode' => $prev['periode']);
+		return array('kota' => (int) $this->input->get('kota'), 'urut' => Performance_presenter::tab(input_str($this->input->get('urut'))));
+	}
+
+	protected function _ranked(array $period, array $f)
+	{
+		return Performance_presenter::rank($this->performance_model->board($period, $f['kota'] ?: NULL), $f['urut']);
+	}
+
+	protected function _rapor(array $rows, $id, array $period)
+	{
+		$to = min($period['sampai'], date('Y-m-d'));
+		return array('r' => $rows[$id], 'id' => $id, 'rank' => array_search($id, array_keys($rows)) + 1, 'of' => count($rows),
+			'weeks' => $this->performance_model->weekly_consumers($id, $period),
+			'time' => $period['progress'], 'periode' => $period['periode'],
+			'logbook' => site_url('logbook').'?'.http_build_query(array('ba' => $id, 'dari' => $period['dari'], 'sampai' => $to)),
+			'follow_up' => $this->can('followup.view_all') ? site_url('follow-up').'?ba='.$id : NULL);
 	}
 
 	protected function _period()

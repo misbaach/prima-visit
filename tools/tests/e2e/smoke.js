@@ -50,14 +50,14 @@ const TLS = {
   await pagesOk(ad, 'admin', MGR_PAGES.concat(ADMIN_EXTRA));
   await goneOk(ad, 'admin');
   await ad.goto(B + '/performa');
-  ok(await ad.locator('#perf-table tr[data-row]').count() === 8, 'Admin melihat 8 BA di Performa');
+  ok(await ad.locator('#perf-board [data-row]').count() === 8, 'Admin melihat 8 BA di Performa');
 
   for (const [email, [kota, kid, bas]] of Object.entries(TLS)) {
     const p = await login(email);
     await pagesOk(p, email, MGR_PAGES);
     ok((await p.textContent('[data-wilayah]')).includes('Wilayah ' + kota), `${email}: header "Wilayah ${kota}"`);
     await p.goto(B + '/performa');
-    const names = (await p.$$eval('#perf-table tr[data-row]', rs => rs.map(r => r.dataset.vNama))).sort();
+    const names = (await p.$$eval('#perf-board [data-row]', rs => rs.map(r => r.dataset.vNama))).sort();
     ok(names.join(',') === bas.slice().sort().join(','), `${email}: Performa hanya BA ${kota} (${names.join(', ')})`);
     await p.goto(B + '/target');
     const nBa = await p.locator('#target-table [data-row]').count();

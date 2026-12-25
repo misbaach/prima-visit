@@ -2,6 +2,8 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+require_once APPPATH.'libraries/Performance_presenter.php';   // peringkat & status laju tampilan Performa BA — termuat bersama model
+
 /**
  * @property Target_model $target_model
  * @property User_model   $user_model
@@ -113,6 +115,39 @@ class Performance_model extends MY_Model {
 			$days[$r['tanggal']] = array_merge($days[$r['tanggal']], array('logbook' => (int) $r['logbook'], 'terjual' => (int) $r['terjual'], 'penjualan' => (float) $r['penjualan']));
 		}
 		return array_values($days);
+	}
+
+	/** Hari terakhir tiap minggu di rapor: Mg 1 = 1–7, Mg 2 = 8–14, Mg 3 = 15–21, Mg 4 = 22–akhir bulan */
+	const WEEK_ENDS = array(7, 14, 21);
+
+	/**
+	 * Data konsumen per minggu (rapor, revisi UI 25 Des 2026): selisih data konsumen kumulatif sejak awal bulan, jadi jumlahnya sama
+	 * dengan angka bulanan (konsumen dihitung 1× per bulan pada minggu pertama ia memenuhi syarat). Minggu yang belum mulai = NULL.
+	 * @return array[] label, nilai, berjalan
+	 */
+	public function weekly_consumers($ba_id, array $period)
+	{
+		$this->load->model('target_model');
+		$month = date('Y-m-', strtotime($period['dari']));
+		$ends  = array_map(function ($d) use ($month) { return $month.sprintf('%02d', $d); }, self::WEEK_ENDS);
+		$ends[] = $period['sampai'];
+		$today = date('Y-m-d');
+		$out   = array();
+		$prev  = 0;
+		foreach ($ends as $i => $end){
+			$start = $i ? date('Y-m-d', strtotime($ends[$i - 1].' +1 day')) : $period['dari'];
+			$run   = $start <= $today && $end >= $today;
+			$total = $start > $today ? NULL : $this->_consumers_until($ba_id, $period['dari'], $end);
+			$out[] = array('label' => 'Mg '.($i + 1), 'nilai' => $total === NULL ? NULL : $total - $prev, 'berjalan' => $run);
+			$prev  = $total === NULL ? $prev : $total;
+		}
+		return $out;
+	}
+
+	protected function _consumers_until($ba_id, $from, $until)
+	{
+		$rows = $this->target_model->consumers(array('dari' => $from, 'sampai' => $until), array((int) $ba_id));
+		return isset($rows[(int) $ba_id]) ? $rows[(int) $ba_id]['konsumen'] : 0;
 	}
 
 	public function per_store($ba_id, array $period)

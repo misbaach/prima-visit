@@ -130,34 +130,29 @@ function expected() {
   const dash = await sv.locator('section', { hasText: 'Target ' }).first().innerText();
   ok(/Data konsumen/.test(dash) && /\/ 90/.test(dash) && new RegExp(s4.baru + ' baru · ' + s4.loyal + ' loyal').test(dash) && !/Customer dilayani/.test(dash),
     'Dashboard BA: Data konsumen x / 90 + rincian baru · loyal (target lama "Customer dilayani" sudah dipindah)');
-  await admin.goto(B + '/performa');
-  const perf = await admin.locator(`tr[data-row]:has(a[href*="/performa/ba/${silvy}"])`).getAttribute('data-v-konsumen');
-  ok(+perf === s4.total && await admin.inputValue('[data-perf-sort]') === 'konsumen', 'Performa BA: angka sama dengan Target & KPI, peringkat bawaan = data konsumen terbanyak');
-  const sorts = await admin.$$eval('[data-perf-sort] option', os => os.map(o => o.value));
-  const orphan = await admin.evaluate(keys => keys.filter(k => !document.querySelector(`th[data-sort="${k}"]`) || !document.querySelector(`tr[data-row][data-v-${k}]`)), sorts);
-  // dropdown urutan hanya tampil di HP — dipicu langsung (tiap pilihan yang tak punya kolom akan melempar error JS)
-  const pick = k => admin.$eval('[data-perf-sort]', (s, v) => { s.value = v; s.dispatchEvent(new Event('change')); }, k);
-  for (const k of sorts) await pick(k);
-  await pick('konsumen');
-  const order = await admin.$$eval('tr[data-row]', rs => rs.map(r => +r.dataset.vKonsumen));
-  ok(orphan.length === 0 && order.length > 1 && order.every((v, i, a) => !i || a[i - 1] >= v),
-    `Performa BA: ${sorts.length} pilihan urutan semuanya punya kolom & bisa dipakai, kembali ke data konsumen terurut turun` + (orphan.length ? ' — tanpa kolom: ' + orphan.join(',') : ''));
+  // Revisi UI 25 Des 2026: tabel bersortir diganti tab urutan + podium & daftar; angka mentah tetap di atribut data-v-*
+  const rowSel = `#perf-board [data-row][data-rapor="${silvy}"]`;
+  await admin.goto(B + '/performa?urut=konsumen');
+  ok(+await admin.getAttribute(rowSel, 'data-v-konsumen') === s4.total, 'Performa BA (tab Data konsumen): angka sama dengan Target & KPI');
+  const tabKeys = { target: 'vTarget', penjualan: 'vPenjualan', konsumen: 'vKonsumen', konversi: 'vKonversi' };
+  const badTabs = [];
+  for (const [k, attr] of Object.entries(tabKeys)) {
+    await admin.goto(B + '/performa' + (k === 'target' ? '' : '?urut=' + k));
+    const rows = (await admin.$$eval('#perf-board [data-row]', (rs, a) => rs.map(r => [+r.dataset[a], +r.dataset.rank]), attr)).sort((x, y) => x[1] - y[1]);
+    if (!(rows.length > 1 && rows.every((r, i) => r[1] === i + 1 && (!i || rows[i - 1][0] >= r[0])))) badTabs.push(k);
+  }
+  ok(badTabs.length === 0, 'Performa BA: 4 tab urutan (capaian target, nilai penjualan, data konsumen, konversi) terurut turun & bernomor 1..n' + (badTabs.length ? ' — salah: ' + badTabs.join(',') : ''));
   // Customer dilayani = orang unik sepanjang waktu (bukan entri LogBook bulan ini) — sama untuk bulan apa pun yang dipilih
   const served = (id, until) => sql(`SELECT CONCAT(COUNT(DISTINCT l.customer_id), '|', COUNT(DISTINCT IF(l.membeli = 1, l.customer_id, NULL))) FROM logbooks l JOIN visits v ON v.id = l.visit_id WHERE v.ba_id = ${id}${until ? ` AND v.tanggal <= ${until}` : ''}`).split('|').map(Number);
   const [sd, sp] = served(silvy);
-  const rowSel = `tr[data-row]:has(a[href*="/performa/ba/${silvy}"])`;
-  ok(+await admin.getAttribute(rowSel, 'data-v-dilayani') === sd && (await admin.textContent(rowSel)).includes(sp + ' membeli') && sd >= s4.total,
+  ok(+await admin.getAttribute(rowSel, 'data-v-dilayani') === sd && sd >= s4.total,
     `Performa BA: Customer dilayani = ${sd} orang sepanjang waktu (${sp} pernah membeli) ≥ data konsumen bulan ini (${s4.total})`);
-  // Kumulatif s.d. akhir bulan yang dipilih — dibuktikan di bulan lalu (tidak bergantung tanggal hari ini; dulu "sd > data konsumen
-  // bulan ini" gagal menjelang akhir bulan karena hampir semua customer demo sudah dilayani bulan itu)
+  // Kumulatif s.d. akhir bulan yang dipilih — dibuktikan di bulan lalu (tidak bergantung tanggal hari ini)
   const prevEnd = sql('SELECT LAST_DAY(CURDATE() - INTERVAL 1 MONTH)');
   const [pd] = served(silvy, `'${prevEnd}'`);
   await admin.goto(B + '/performa?periode=' + prevEnd.slice(0, 7));
   ok(+await admin.getAttribute(rowSel, 'data-v-dilayani') === pd, `Performa BA bulan lalu: Customer dilayani = ${pd} orang s.d. ${prevEnd} (kumulatif, bukan entri LogBook bulan itu)`);
   await admin.goto(B + '/performa');
-  const ids2 = await admin.$$eval('tr[data-row]', rs => rs.map(r => r.querySelector('a[href*="/performa/ba/"]').href.match(/ba\/(\d+)/)[1]));
-  const teamServed = +sql(`SELECT COUNT(DISTINCT l.customer_id) FROM logbooks l JOIN visits v ON v.id = l.visit_id WHERE v.ba_id IN (${ids2.join(',')})`);
-  ok(+(await admin.textContent('[data-team-dilayani]')).replace(/\D/g, '') === teamServed, `Ringkasan tim: ${teamServed} customer berbeda (dilayani 2 BA dihitung sekali)`);
   // Konversi data konsumen = % data konsumen bulan ini yang membeli (baru yang membeli + loyal), dihitung ulang dengan SQL lain
   const bought = +sql(`SELECT COUNT(DISTINCT l.customer_id) FROM logbooks l JOIN visits v ON v.id = l.visit_id WHERE v.ba_id = ${silvy} AND ${MONTH}
     AND EXISTS (SELECT 1 FROM logbook_items li WHERE li.logbook_id = l.id AND li.jenis_item = 'Purchase')
@@ -165,14 +160,10 @@ function expected() {
       OR EXISTS (SELECT 1 FROM logbooks e JOIN logbook_items ei ON ei.logbook_id = e.id AND ei.jenis_item = 'Purchase' WHERE e.customer_id = l.customer_id AND (e.tanggal < l.tanggal OR (e.tanggal = l.tanggal AND e.id < l.id))))`);
   const konv = +await admin.getAttribute(rowSel, 'data-v-konversi');
   ok(Math.abs(konv - Math.round(bought / s4.total * 1000) / 10) < 0.05, `Konversi data konsumen = ${bought} dari ${s4.total} konsumen membeli = ${konv}%`);
-  ok((await admin.textContent(rowSel)).includes(sp + ' membeli · ' + (Math.round(sp / sd * 1000) / 10).toLocaleString('id-ID', { minimumFractionDigits: 1 }) + '%'),
-    'Konversi customer dilayani di baris BA = pernah membeli ÷ pernah dilayani');
-  ok(/Konversi \d+(,\d)?% · (tetap|.*poin) vs bulan lalu/.test(await admin.textContent('[data-team-konversi]')) && /vs bulan lalu/.test(await admin.textContent('[data-team-konversi-dilayani]')),
-    'Ringkasan tim: dua konversi (data konsumen & customer dilayani) + naik/turun dibanding bulan lalu');
   const ym2 = env.month(-2);
   await admin.goto(B + '/performa?periode=' + ym2);
   const [od] = served(silvy, `LAST_DAY('${ym2}-01')`);
-  ok(+await admin.getAttribute(rowSel, 'data-v-dilayani') === od && od <= sd && /s\.d\. akhir/.test(await admin.textContent('main')),
+  ok(+await admin.getAttribute(rowSel, 'data-v-dilayani') === od && od <= sd,
     `Bulan lalu: Customer dilayani kumulatif s.d. akhir bulan itu (${od} ≤ ${sd} sekarang) — tren konversi bisa dilacak per bulan`);
   await admin.goto(B + '/performa/ba/' + silvy);
   const detail = await admin.locator('main, body').first().innerText();

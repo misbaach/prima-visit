@@ -69,7 +69,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // Teks bantuan panjang dibatasi lebarnya (± 65–75 karakter per baris)
   for (const [url, sel, max] of [['/performa', 'main h1 + p', 672], ['/customer', 'main p.border-t > span', 576],
-    ['/performa', 'main p.border-t > span', 576], ['/pengaturan/pabrik', 'main p.border-t > span', 576]]) {
+    ['/performa', '[data-perf-note]', 576], ['/pengaturan/pabrik', 'main p.border-t > span', 576]]) {
     await desk.goto(B + url);
     const w = await desk.evaluate(s => { const el = document.querySelector(s); return el ? Math.round(el.getBoundingClientRect().width) : -1; }, sel);
     ok(w > 0 && w <= max, `Desktop ${url}: teks bantuan selebar ${w} px (≤ ${max})`);
@@ -82,13 +82,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   });
   ok(t.length === 2 && t[0] === t[1], `Desktop Target "Isi semua": isian & tombol Terapkan sama tinggi (${t.join(' / ')} px)`);
 
-  await desk.goto(B + '/performa');
-  ok(await desk.evaluate(() => getComputedStyle(document.querySelector('main tr[data-row] td')).verticalAlign === 'top'),
-    'Desktop Performa: sel peringkat rata atas — angka bertingkat sejajar antar-kolom');
+  await desk.goto(B + '/performa?urut=konsumen');
+  ok(await desk.evaluate(() => [...document.querySelectorAll('[data-perf-list] [data-row] [data-value]')].every(v => v.getBoundingClientRect().height < 32)),
+    'Desktop Performa: angka di daftar peringkat satu baris (tidak terlipat)');
 
   // Ubin KPI (stat_tile): angka selalu tabular, subteks berjarak sama di semua halaman
   const tiles = [];
-  for (const url of ['/performa', '/laporan/penjualan', '/laporan/kiriman', '/penugasan-ba', '/stok/rekap-selisih', '/target', '/customer']) {
+  for (const url of ['/laporan/penjualan', '/laporan/kiriman', '/penugasan-ba', '/stok/rekap-selisih', '/target', '/customer']) {
     await desk.goto(B + url);
     tiles.push(await desk.evaluate(u => [...document.querySelectorAll('main [data-stat-tile]')].map(t => {
       const [, val, ...sub] = t.children;
@@ -98,7 +98,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     }).concat(document.querySelectorAll('main [data-stat-tile]').length ? [] : [u + ': tanpa ubin']), url));
   }
   const badTiles = tiles.flat().filter(Boolean);
-  ok(badTiles.length === 0, 'Ubin KPI di 7 halaman: angka tabular & jarak subteks seragam' + (badTiles.length ? ' — ' + badTiles.join(' | ') : ''));
+  ok(badTiles.length === 0, 'Ubin KPI di 6 halaman: angka tabular & jarak subteks seragam' + (badTiles.length ? ' — ' + badTiles.join(' | ') : ''));
 
   // ---------------------------------------------------------------- HP 390: urutan seksi tetap
   const phone = await login('rina.admin@primaderma.id', { width: 390, height: 844 }, { hasTouch: true, isMobile: true });
