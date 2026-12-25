@@ -17,6 +17,7 @@ require_once APPPATH.'libraries/Rfm_segment.php';
  * @property Customer_model     $customer_model
  * @property Master_model       $master_model
  * @property Pdc_customer_model $pdc_customer_model
+ * @property Online_profile_model $online_profile_model
  * @property Pdc_followup_model $pdc_followup_model
  */
 class Customer extends MY_Controller {
@@ -221,7 +222,16 @@ class Customer extends MY_Controller {
 		$m     = $this->pdc_customer_model;
 		$this->load->model('pdc_shopping_cycle_model');
 		return array('orders' => $m->orders($customer_id, $f, $shown), 'order_total' => $m->order_count($customer_id, $f),
-			'shown' => $shown, 'of' => $f, 'cycle' => $this->pdc_shopping_cycle_model->for_customer($customer_id));
+			'shown' => $shown, 'of' => $f, 'cycle' => $this->pdc_shopping_cycle_model->for_customer($customer_id))
+			+ $this->_online($customer_id);
+	}
+
+	/** Belanja online Shopee & Tokopedia yang tertaut (migrasi 110) — hanya pemegang pdc.online (Admin, Admin & Supervisor PDC) */
+	protected function _online($customer_id)
+	{
+		if ( ! $this->can('pdc.online')) return array('online' => NULL);
+		$this->load->model('online_profile_model');
+		return array('online' => $this->online_profile_model->for_customer($customer_id));
 	}
 
 	/** Perbaikan data customer oleh Admin (fitur 6): nama, no HP, gender, tanggal lahir, alamat — di form LogBook terkunci */

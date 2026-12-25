@@ -91,6 +91,8 @@ $config['units'] = array(
 				'perm' => 'pdc.serve'),   // WhatsApp (075)
 			array('key' => 'pdc_analisis', 'label' => 'Analisis Kulit', 'short' => 'Analisis', 'icon' => 'sparkles', 'url' => 'pdc/analisis-kulit',
 				'perm' => 'pdc.linevu'),   // LineVu (082)
+			array('key' => 'pdc_online', 'label' => 'Pembeli Online', 'short' => 'Online', 'icon' => 'bag', 'url' => 'pdc/online',
+				'perm' => 'pdc.online'),   // Shopee & Tokopedia dari Jubelio (110)
 		)),
 		array('heading' => 'Rapikan Data', 'items' => array(
 			array('key' => 'pdc_tanpa_nomor', 'label' => 'Pembeli tanpa nomor', 'short' => 'Tanpa nomor', 'icon' => 'phone', 'url' => 'pdc/tanpa-nomor',

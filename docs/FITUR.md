@@ -836,7 +836,30 @@ tab Analitik *Online* (PR berikutnya).
   platform, pembeli, pesanan terakhir, riwayat tersedia sejak, catatan sinkron terakhir; kartu **merah** bila sukses terakhir
   > 3 jam lalu atau 3 kali gagal berturut-turut. Kesehatan & catatan terpisah dari POS (`jubelio_sync_runs.jenis = 'online'`),
   tanpa notifikasi lonceng.
-- **Izin** `pdc.online` (Admin, Admin PDC, Supervisor PDC) disiapkan untuk menu *Pembeli Online* (PR 2).
+- **Izin** `pdc.online` (Admin, Admin PDC, Supervisor PDC) untuk menu *Pembeli Online* di bawah.
+
+### Pembeli Online (migrasi 110, Pembeli Online PR 2 — tanpa migrasi baru)
+
+Menu **Pelanggan → Pembeli Online** (`/pdc/online`, izin `pdc.online`: Admin, Admin PDC, Supervisor PDC; `controllers/Pdc_online.php`).
+
+- **Periode** sama dengan Analitik PDC (Bulan ini, Bulan lalu, 3 / 12 bulan, rentang sendiri). Daftar memuat pembeli yang punya
+  pesanan selesai di periode itu; pesanan tanpa ID pembeli tidak ikut.
+- **Ringkasan** dibanding periode sebelumnya (saringan sama): pembeli (+ pembeli baru = pesanan pertamanya di periode), pembeli
+  ulang (% pembeli dengan ≥ 2 pesanan), pesanan, omzet (nilai barang tanpa ongkir) & rata-rata per pesanan.
+- **Saringan** (`libraries/Online_buyer_filter.php`): cari username / nama / ID pembeli / nomor pesanan · platform · toko ·
+  pernah membeli barang · domisili provinsi → kota → kecamatan (kode wilayah; wilayah yang tidak dikenali tidak ikut) · jumlah
+  pesanan (1 / 2–3 / ≥ 4) · total belanja (rentang) · tidak belanja lagi ≥ 30 / 60 / 90 hari · baru / ulang · tertaut customer.
+  Label saringan aktif bisa dihapus satu per satu; contoh cepat *Pembeli ulang*, *Tidak belanja ≥ 60 hari*, *Belum tertaut*.
+- **Daftar** 20 per halaman (platform, username / nama, kecamatan & kota — wilayah tak dikenal ditandai *teks asli* —, jumlah
+  pesanan & total belanja seumur, pesanan terakhir); urut pesanan terakhir / total belanja / jumlah pesanan.
+- **Ekspor Excel** hasil saringan (izin `pdc.export`: Admin & Admin PDC; tercatat di Log Ekspor) — untuk promo di dalam aplikasi
+  marketplace.
+- **Profil** `/pdc/online/{id}`: total belanja, pesanan, rata-rata, **biasanya belanja tiap ±N hari** (jarak rata-rata antarhari
+  belanja), riwayat pesanan per bulan (barang, kurir, COD, ongkir, kota kirim), domisili, 5 produk paling sering dibeli.
+- **Tautkan ke customer**: cari customer (nama / nomor / kode, ≥ 3 karakter) → *Tautkan* (konfirmasi). Satu pembeli → satu
+  customer; satu customer boleh punya beberapa akun marketplace. Siapa & kapan menautkan / melepas dicatat. Setelah tertaut,
+  tab *Riwayat belanja* profil Data Customer menampilkan bagian **Belanja online** (akun + 10 pesanan online terbaru) — hanya
+  untuk pemegang `pdc.online`.
 
 ### Penjualan Primaderma Center (migrasi 073)
 
