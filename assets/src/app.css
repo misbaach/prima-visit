@@ -389,6 +389,9 @@
 	.sb-ciut [data-shell] {
 		padding-left: 4.5rem;
 	}
+	.sb-ciut [data-lb-bar] {   /* bilah bawah Input LogBook (views/logbook/tambah.php) mengikuti lebar sidebar */
+		left: 4.5rem;
+	}
 	.sb-ciut #sidebar [data-sb-text] {
 		position: absolute;
 		width: 1px;
