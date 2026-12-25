@@ -46,7 +46,8 @@ class Jubelio_api {
 	}
 
 	/**
-	 * Baca semua halaman daftar (page, pageSize; jawaban {data, totalCount}), tiap baris diteruskan ke $each.
+	 * Baca semua halaman daftar (page, pageSize; jawaban {data, totalCount}), tiap baris diteruskan ke $each; $each menjawab FALSE
+	 * = berhenti (sinkron online: batas detail per jalan tercapai).
 	 * @return int jumlah baris yang dibaca; berhenti di $max_pages halaman (pengaman)
 	 */
 	public function each_row($path, array $query, callable $each, $max_pages = 300)
@@ -55,8 +56,10 @@ class Jubelio_api {
 		for ($page = 1; $page <= $max_pages; $page++){
 			$res  = $this->get($path, array('page' => $page, 'pageSize' => self::PAGE_SIZE) + $query);
 			$rows = isset($res['data']) && is_array($res['data']) ? $res['data'] : array();
-			foreach ($rows as $row) $each($row);
-			$seen += count($rows);
+			foreach ($rows as $row){
+				if ($each($row) === FALSE) return $seen;
+				$seen++;
+			}
 			if ( ! $rows || $seen >= (int) (isset($res['totalCount']) ? $res['totalCount'] : 0)) break;
 		}
 		return $seen;
@@ -86,7 +89,7 @@ class Jubelio_api {
 
 	protected function _decode($path, $raw)
 	{
-		$data = json_decode((string) $raw, TRUE);
+		$data = json_decode((string) $raw, TRUE, 512, JSON_BIGINT_AS_STRING);   // ID pembeli marketplace bisa > PHP_INT_MAX
 		if ( ! is_array($data)) throw new RuntimeException('Jubelio '.$path.': jawaban bukan JSON.');
 		return $data;
 	}
