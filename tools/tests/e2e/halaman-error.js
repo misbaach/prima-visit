@@ -1,6 +1,6 @@
 // Halaman error mandiri Prima Field (helpers/error_page_helper.php): 403, 404 (rute tak dikenal, show_404, _not_found), 419 (CSRF),
-// 429 (login dikunci) & 503 (saklar perawatan) — kode status, halaman penuh tanpa sidebar, ilustrasi maskot, tombol yang benar,
-// JSON untuk permintaan AJAX, tidak bergeser horizontal di ponsel, axe. Halaman 500 diuji di tools/tests/unit/error_page.php.
+// 429 (login dikunci: kini tampil di form Masuk, lihat e2e/login.js) & 503 (saklar perawatan) — kode status, halaman penuh tanpa sidebar,
+// ilustrasi maskot, tombol yang benar, JSON untuk permintaan AJAX, tidak bergeser horizontal di ponsel, axe. Halaman 500 diuji di tools/tests/unit/error_page.php.
 const fs = require('fs');
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
@@ -78,9 +78,8 @@ const AJAX = { 'X-Requested-With': 'XMLHttpRequest' };
   const [res429] = await Promise.all([guest.waitForResponse(x => /\/login$/.test(x.url()) && x.request().method() === 'POST'), guest.click('button[type=submit]')]);
   await guest.waitForLoadState();
   const wait = +res429.headers()['retry-after'];
-  ok(res429.status() === 429 && await shown(guest, 429) && wait > 0 && wait <= 900, '5× salah → 429 + Retry-After ' + wait + ' detik');
-  ok(/Terlalu banyak percobaan masuk\. Coba lagi dalam \d+ menit\./.test(await guest.textContent('[data-error-detail]')), '429: waktu tunggu tampil dalam menit');
-  ok(/\/login$/.test(await guest.getAttribute('[data-error-action=login]', 'href')), '429: tombol "Kembali ke halaman masuk"');
+  ok(res429.status() === 429 && !await shown(guest, 429) && wait > 0 && wait <= 900, '5× salah → 429 + Retry-After ' + wait + ' detik, tetap di form Masuk');
+  ok(await guest.locator('[data-login-kunci]').count() === 1 && await guest.isDisabled('[data-login-submit]'), '429: pesan "Akun dikunci sementara" + tombol Masuk terkunci');
   sql("DELETE FROM login_attempts");
 
   // ---------------------------------------------------------------- 503 (saklar perawatan)

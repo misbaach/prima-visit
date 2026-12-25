@@ -16,14 +16,19 @@ class Akun extends MY_Controller {
 
 	public function password()
 	{
-		$this->render('akun/password', array('wajib' => $this->user['wajib_ganti_sandi']), array('title' => 'Ganti Password', 'active' => 'password', 'breadcrumbs' => array('Akun' => NULL, 'Ganti Password' => NULL)));
+		if ($this->user['wajib_ganti_sandi']) return $this->_forced_password_page();
+		$crumbs = array('Akun' => NULL, 'Ganti Password' => NULL);
+		$page   = array('title' => 'Ganti Password', 'active' => 'password', 'breadcrumbs' => $crumbs);
+		$this->render('akun/password', array(), $page);
 	}
 
 	public function simpan_password()
 	{
 		$this->require_post();
-		if ( ! $this->validate($this->_password_rules())) return;
-		$was_forced = $this->password_model->change_own($this->user['id'], $this->input->post(array('old', 'new')));
+		$verified = $this->user['wajib_ganti_sandi'] && $this->_temp_password_verified();
+		if ( ! $this->validate($this->_password_rules($verified))) return;
+		$was_forced = $this->password_model->change_own($this->user['id'], $this->input->post(array('old', 'new')), $verified);
+		$this->session->unset_userdata('sandi_sementara');
 		$this->session->sess_regenerate(TRUE);
 		$this->session->set_userdata('sesi_versi', (int) $this->user_model->find($this->user['id'])['sesi_versi']);   // versi baru: perangkat ini tetap masuk, yang lain keluar
 		if ($was_forced) return $this->json_ok('Kata sandi berhasil diganti. Selamat bekerja!', array('redirect' => site_url('dashboard')));
@@ -79,14 +84,34 @@ class Akun extends MY_Controller {
 		$this->json_ok('Tanda tangan dihapus. Buat tanda tangan baru sebelum mengirim atau menyetujui surat permohonan.', array('reload' => TRUE));
 	}
 
-	protected function _password_rules()
+	/** Wajib ganti (masuk pertama / setelah reset Admin): halaman penuh bergaya login, tanpa sidebar */
+	protected function _forced_password_page()
+	{
+		$this->load->helper('form');
+		$page = array('konten' => 'auth/sandi_baru', 'judul' => 'Buat kata sandi baru', 'perlu_lama' => ! $this->_temp_password_verified());
+		$this->load->view('auth/_kerangka', $page + array('user' => $this->user));
+	}
+
+	/** Sandi sementara baru saja dipakai masuk lewat form di sesi ini (≤ 1 jam) → tidak perlu diketik ulang */
+	protected function _temp_password_verified()
+	{
+		$at = (int) $this->session->userdata('sandi_sementara');
+		return $at > 0 && time() - $at < 3600;
+	}
+
+	/** @param bool $old_verified tanpa isian kata sandi lama (lihat _temp_password_verified) */
+	protected function _password_rules($old_verified)
 	{
 		$this->load->model('password_model');
-		return array(
+		$rules = array(
 			'old'     => array('Kata sandi saat ini', 'required'),
 			'new'     => array('Kata sandi baru', Password_model::RULES.'|differs[old]'),
 			'confirm' => array('Ulangi kata sandi baru', 'required|matches[new]'),
 		);
+		if ( ! $old_verified) return $rules;
+		unset($rules['old']);
+		$rules['new'][1] = Password_model::RULES;
+		return $rules;
 	}
 
 	protected function _saved_signature_file()

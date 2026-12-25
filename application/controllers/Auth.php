@@ -24,8 +24,10 @@ class Auth extends CI_Controller {
 	{
 		if ($this->session->userdata('user_id')) redirect('dashboard');
 		if ($this->input->method() === 'get') $this->_resume_remembered();
-		$error = $this->input->method() === 'post' ? $this->_attempt_login() : NULL;
-		$this->load->view('auth/login', array('error' => $error, 'email' => $this->input->post('email'), 'demo' => $this->_demo_accounts(), 'roles' => $this->permission_model->roles()));
+		$state = $this->input->method() === 'post' ? $this->_attempt_login() : array();
+		$page  = array('konten' => 'auth/login', 'judul' => 'Masuk', 'email' => $this->input->post('email'));
+		$demo  = array('demo' => $this->_demo_accounts(), 'roles' => $this->permission_model->roles());
+		$this->load->view('auth/_kerangka', $state + $page + $demo);
 	}
 
 	public function as_role($role = '')
@@ -53,24 +55,25 @@ class Auth extends CI_Controller {
 		if ($user && $user['status_aktif']) $this->_sign_in($user);
 	}
 
-	/** @return string */
+	/** @return array state form saat gagal (lihat _failed_state); berhasil → redirect */
 	protected function _attempt_login()
 	{
+		$credentials = $this->input->post(array('email', 'password')) + array('ip' => $this->input->ip_address());
 		try{
-			$user = $this->login_model->authenticate(array('email' => $this->input->post('email'), 'password' => $this->input->post('password'), 'ip' => $this->input->ip_address()));
+			$user = $this->login_model->authenticate($credentials);
 		}
 		catch (Domain_exception $e){
-			if ($e->status === 429) $this->_locked_out($e);
-			return $e->getMessage();
+			return $this->_failed_state($e);
 		}
-		$this->_sign_in($user, (bool) $this->input->post('remember'));
+		$this->_sign_in($user, (bool) $this->input->post('remember'), TRUE);
 	}
 
-	/** Login dikunci sementara (Login_model) → halaman 429 + Retry-After, bukan form login */
-	protected function _locked_out(Domain_exception $e)
+	/** Salah → pesan + sisa percobaan; dikunci sementara → form tetap tampil dengan hitung mundur, status 429 + Retry-After */
+	protected function _failed_state(Domain_exception $e)
 	{
-		$this->load->helper('error_page');
-		pf_error_page_exit(429, array('detail' => $e->getMessage(), 'retry_after' => $e->data['retry_after']));
+		if ($e->status !== 429) return array('error' => $e->getMessage(), 'sisa' => isset($e->data['sisa']) ? $e->data['sisa'] : NULL);
+		$this->output->set_status_header(429)->set_header('Retry-After: '.(int) $e->data['retry_after']);
+		return array('kunci' => (int) $e->data['retry_after'], 'sebab' => $e->data['sebab']);
 	}
 
 	protected function _demo_accounts()
@@ -85,14 +88,17 @@ class Auth extends CI_Controller {
 		return $demo;
 	}
 
-	protected function _sign_in(array $user, $remember = FALSE)
+	/** @param bool $with_password masuk lewat form (bukan Ingat saya / masuk cepat): sandi sementara terbukti di sesi ini */
+	protected function _sign_in(array $user, $remember = FALSE, $with_password = FALSE)
 	{
+		$fresh_temp = $with_password && ! empty($user['wajib_ganti_sandi']);
 		if ($remember) $this->remember->issue($user['id']);
 		$return_to = $this->session->userdata('redirect_after_login');
 		$this->session->sess_regenerate(TRUE);
 		$this->session->unset_userdata('redirect_after_login');
 		// sesi_versi: lihat Session_guard::_same_session_version
 		$this->session->set_userdata(array('user_id' => $user['id'], 'sesi_versi' => (int) $user['sesi_versi']));
+		if ($fresh_temp) $this->session->set_userdata('sandi_sementara', time());
 		$this->session->set_flashdata('toast', 'Selamat datang, '.$user['nama_lengkap'].' ('.$user['role_label'].').');
 		$this->user_model->touch_login($user['id']);
 		redirect($this->_is_safe_return($return_to) ? $return_to : 'dashboard');
