@@ -251,6 +251,17 @@ Prinsipnya: **BA fokus jualan & LogBook**; stok berubah otomatis dari LogBook & 
 - Tanpa jadwal/check-in, LogBook bisa diisi kapan saja selama toko dipilih. Dashboard BA menampilkan toko terakhir + tombol **Input LogBook**.
 
 - **Tanpa validasi Team Leader** (migrasi 012): LogBook langsung **Valid** saat disimpan BA. Menu Validasi LogBook, Riwayat Validasi, antrean di dashboard, notifikasi "menunggu/ditolak", dan metrik "% LogBook valid" dihapus; LogBook lama (Pending/Ditolak) diubah menjadi Valid dan tabel `logbook_validations` dihapus. Dashboard Admin/TL kini menampilkan **LogBook Terbaru**.
+- **Riwayat LogBook** (`/logbook`; revisi UI 25 Des 2026, [lembar keputusan](keputusan/2026-12-25-revisi-ui-riwayat-logbook.md)):
+  daftar dikelompokkan per hari kerja (judul hari menempel saat digulir; "Hari ini · …" / "Kemarin · …"). Tiap baris: inisial,
+  nama customer (+ penanda kamera bila berfoto), **No. HP utuh** (tablet & desktop), topik edukasi, BA · toko (BA cukup toko),
+  pil ringkas *n beli* / *n tester* / *n sample*, dan jam. Ketuk baris membuka **detail**: di layar ≥ 1280 px menempel di kanan
+  daftar (awalnya daftar selebar halaman; halaman tetap bisa digulir, tombol × melebarkan daftar lagi); di HP/tablet sebagai laci.
+  Inisial: huruf awal kata pertama & terakhir, satu kata = dua huruf ("OLINE" → OL), keterangan dalam kurung diabaikan.
+  Detail: kartu *Follow up <tanggal>* + catatan, Customer (No. HP, gender · umur, tipe kulit & skincare bila diisi, kebutuhan
+  kulit, wilayah), Topik edukasi, *Produk dibeli* / *Sample* / *Tester dicobakan* (jumlah baris), foto, dan kaki *Dicatat … ·
+  Profil customer <kode>* (+ *Diubah Admin*). Filter: cari (nama, no. HP, topik, BA, nomor LogBook), **chip rentang tanggal**
+  dengan pilihan cepat Hari ini / 7 / 14 / 30 hari / Bulan ini + tanggal bebas, Semua toko, Semua BA (TL/MR/Admin); di HP toko &
+  BA di balik tombol *Filter*. Tautan *Reset* hanya bila filter bukan bawaan. Uji: `tools/tests/e2e/riwayat-logbook.js`.
 - **Edit LogBook oleh Admin** (izin `logbook.edit`, migrasi 105, 24 Des 2026): tombol **Edit** di laci detail Riwayat LogBook membuka `/logbook/ubah/<id>` — semua isian bisa diperbaiki, **alasan wajib**, disimpan dalam satu transaksi (`Logbook_edit_model`):
   - **Tanggal / BA / toko** → LogBook pindah ke hari kerja BA × toko × tanggal itu (dibuat bila belum ada); hari kerja lama yang jadi kosong dihapus. Tanggal tidak boleh setelah hari ini.
   - **Produk dibeli & sample** → selisih dicatat di buku stok (sumber *LogBook*, catatan *Koreksi LogBook #id oleh Admin*); toko diganti = stok dikembalikan ke toko lama & dikurangi di toko baru. Tambahan yang melebihi stok ditolak seperti saat BA menyimpan. Harga produk dibeli yang sudah ada tetap harga saat dicatat; produk yang kini nonaktif boleh tetap bila sudah tercatat. Tester baru tidak boleh yang tercatat habis di toko itu.
