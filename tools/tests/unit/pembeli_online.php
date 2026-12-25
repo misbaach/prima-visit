@@ -1,0 +1,57 @@
+<?php
+/**
+ * Unit test menu Pembeli Online PDC tanpa database (migrasi 110): Online_buyer_filter (parse, query, chips) dan
+ * Online_profile_model::average_gap & name — data fiktif:
+ *   php tools/tests/unit/pembeli_online.php      (atau: bash tools/tests/run.sh unit)
+ */
+
+define('BASEPATH', dirname(__DIR__, 3).'/system/');
+define('APPPATH', dirname(__DIR__, 3).'/application/');
+date_default_timezone_set('Asia/Jakarta');
+class MY_Model {}   // cukup untuk memuat method statis model
+require_once APPPATH.'models/Online_profile_model.php';
+
+$failures = 0;
+function check($label, $ok)
+{
+	global $failures;
+	echo ($ok ? 'PASS ' : 'FAIL ').$label.PHP_EOL;
+	if ( ! $ok) $failures++;
+}
+
+$stores = array('SHOPEE - Toko Uji', 'Shop | Tokopedia - Toko Uji');
+$empty  = Online_buyer_filter::parse(array(), $stores);
+check('Tanpa query: semua saringan kosong', $empty === array_fill_keys(Online_buyer_filter::FIELDS, '') && Online_buyer_filter::query($empty) === array());
+$f = Online_buyer_filter::parse(array('q' => '  pembeli   uji ', 'kanal' => 'shopee', 'toko' => 'SHOPEE - Toko Uji', 'barang' => 'K-1',
+	'pesanan' => '2-3', 'min' => 'Rp900.000', 'max' => '100.000', 'diam' => '60', 'pembeli' => 'ulang', 'tautan' => 'belum'), $stores);
+check('Nilai sah dirapikan: spasi cari, rupiah → angka, min > max ditukar', $f['q'] === 'pembeli uji' && $f['kanal'] === 'shopee'
+	&& $f['toko'] === 'SHOPEE - Toko Uji' && $f['min'] === '100000' && $f['max'] === '900000' && $f['pesanan'] === '2-3'
+	&& $f['diam'] === '60' && $f['pembeli'] === 'ulang' && $f['tautan'] === 'belum');
+$bad = Online_buyer_filter::parse(array('q' => 'a', 'kanal' => 'lazada', 'toko' => 'TOKO LAIN', 'pesanan' => '9', 'min' => '0',
+	'diam' => '45', 'pembeli' => 'x', 'tautan' => 'mungkin', 'barang' => str_repeat('x', 61), 'provinsi' => array('32')), $stores);
+check('Nilai tidak sah / toko di luar config / larik → dibuang', Online_buyer_filter::query($bad) === array());
+$r = Online_buyer_filter::parse(array('provinsi' => '32', 'kota' => '32.73', 'kecamatan' => '32.73.02'));
+check('Wilayah berjenjang sah', $r['provinsi'] === '32' && $r['kota'] === '32.73' && $r['kecamatan'] === '32.73.02');
+$r = Online_buyer_filter::parse(array('provinsi' => '31', 'kota' => '32.73', 'kecamatan' => '32.73.02'));
+check('Kota di luar provinsi terpilih → kota & kecamatan dibuang', $r['provinsi'] === '31' && $r['kota'] === '' && $r['kecamatan'] === '');
+$r = Online_buyer_filter::parse(array('kota' => '32.73', 'kecamatan' => '32.73.02'));
+check('Tanpa provinsi: kota & kecamatan dibuang', Online_buyer_filter::query($r) === array());
+$chips = Online_buyer_filter::chips(array_merge($f, array('provinsi' => '32', 'kota' => '32.73', 'kecamatan' => '')),
+	array('barang' => 'Serum Uji', 'provinsi' => 'Jawa Barat', 'kota' => 'Kota Bandung'));
+$labels = array_column($chips, 'label');
+check('Label saringan: urut FIELDS, nama tampilan, wilayah terdalam, rentang belanja', $labels === array('Cari: pembeli uji', 'Shopee',
+	'Toko: SHOPEE - Toko Uji', 'Barang: Serum Uji', 'Wilayah: Kota Bandung', '2–3 pesanan', 'Total belanja Rp100.000–Rp900.000',
+	'Tidak belanja lagi ≥ 60 hari', 'Pembeli ulang (≥ 2 pesanan)', 'Belum tertaut'));
+check('Hapus wilayah menghapus provinsi, kota & kecamatan; belanja menghapus min & max',
+	$chips[4]['drop'] === array('provinsi', 'kota', 'kecamatan') && $chips[6]['drop'] === array('min', 'max'));
+
+check('Jarak antarbelanja: 3 hari berbeda selama 20 hari → 10 hari; dua pesanan di hari sama = satu kali',
+	Online_profile_model::average_gap(array('2026-03-21 09:00:00', '2026-03-01 10:00:00', '2026-03-01 18:00:00', '2026-03-11 08:00:00')) === 10);
+check('Jarak antarbelanja: kurang dari 2 hari berbeda → NULL', Online_profile_model::average_gap(array('2026-03-01 10:00:00',
+	'2026-03-01 11:00:00')) === NULL && Online_profile_model::average_gap(array()) === NULL);
+check('Nama tampilan: username, lalu nama, lalu "Pembeli #ID"', Online_profile_model::name(array('username' => 'akun.uji', 'nama' => 'Uji',
+	'buyer_id' => '1')) === 'akun.uji' && Online_profile_model::name(array('username' => NULL, 'nama' => 'U***i', 'buyer_id' => '2')) === 'U***i'
+	&& Online_profile_model::name(array('username' => '', 'nama' => '', 'buyer_id' => '3')) === 'Pembeli #3');
+
+echo $failures ? $failures.' FAILED'.PHP_EOL : 'ALL PASSED'.PHP_EOL;
+exit($failures ? 1 : 0);

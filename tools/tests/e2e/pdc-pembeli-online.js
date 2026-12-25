@@ -1,0 +1,188 @@
+// Menu Pembeli Online PDC (/pdc/online, migrasi 110 — docs/keputusan/2026-12-25-pembeli-online-pdc.md §6). Data fiktif masuk lewat
+// sinkron Jubelio tiruan (PF_JUBELIO_BASE di run.sh). Izin pdc.online: Admin, Admin & Supervisor PDC; ekspor pdc.export (Admin & Admin
+// PDC, tercatat di Log Ekspor). Ringkasan periode vs periode lalu, saringan, urutan, profil pembeli, tautkan / lepas ke customer,
+// bagian "Belanja online" di tab Riwayat belanja profil Data Customer (hanya pdc.online).
+const fs = require('fs');
+const env = require('../lib/env');
+const B = env.BASE + '/index.php';
+const sql = env.sql;
+const AXE = env.axe();
+let failures = 0;
+const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failures++; };
+
+const DIR = env.STORAGE + 'jubelio/';
+const put = (name, data) => fs.writeFileSync(DIR + name + '.json', JSON.stringify(data));
+const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 86400000); d.setUTCHours(hour - 7, 0, 0, 0); return d.toISOString(); };
+const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia - Primaderma', TTS = 'TOKOPEDIA - Primaderma (TTS)';
+
+(async () => {
+  fs.mkdirSync(DIR, { recursive: true });
+  for (const f of fs.readdirSync(DIR)) fs.unlinkSync(DIR + f);
+
+  // ---------------------------------------------------------------- data Jubelio tiruan (fiktif)
+  const orders = [];
+  function order(id, days, store, detail) {
+    const row = { salesorder_id: id, salesorder_no: 'SO-' + id, store_name: store, channel_name: store.split(' ')[0], transaction_date: ago(days),
+      last_modified: ago(days, 11) };
+    orders.push(row);
+    put('sales_orders_' + id, Object.assign({ salesorder_id: id, salesorder_no: 'SO-' + id, transaction_date: row.transaction_date,
+      last_modified: row.last_modified }, detail));
+  }
+  const item = (code, amount) => ({ item_code: code, item_name: 'Produk Uji ' + code, qty: 1, qty_in_base: 1, price: amount, amount });
+  const area = (prov, city, kec) => ({ shipping_province: prov, shipping_city: city, shipping_area: kec });
+  order(9301, 1, 'JUBELIO-POS', { contact_id: 901, customer_name: 'Pos', customer_phone: '081270009301', grand_total: 50000, items: [] });
+  order(9601, 2, SHOPEE, Object.assign({ buyer_id: 5001, username: 'ani.uji', customer_name: 'Ani Uji', shipping_cost: 12000,
+    items: [item('K-1', 100000)] }, area('Jawa Barat', 'Kota Bandung', 'Coblong')));
+  order(9602, 40, SHOPEE, Object.assign({ buyer_id: 5001, username: 'ani.uji', customer_name: 'Ani Uji', items: [item('K-2', 50000)] },
+    area('Jawa Barat', 'Kota Bandung', 'Coblong')));
+  order(9603, 5, TOPED, Object.assign({ buyer_id: 6001, customer_name: 'B***i', items: [item('K-1', 75000)] },
+    area('DKI Jakarta', 'Jakarta Selatan', 'Kebayoran Baru')));
+  order(9604, 70, TTS, Object.assign({ buyer_id: 7001, customer_name: 'C***a', items: [item('K-3', 200000)] },
+    area('Jawa Barat', 'Kab. Bandung', 'Cicalengka')));
+  order(9605, 100, TTS, Object.assign({ buyer_id: 7001, customer_name: 'C***a', items: [item('K-3', 300000)] },
+    area('Jawa Barat', 'Kab. Bandung', 'Cicalengka')));
+  order(9606, 10, SHOPEE, Object.assign({ buyer_id: 8001, username: 'dedi.uji', items: [item('K-4', 30000)] }, area('Antah', 'Kota Antah', 'Entah')));
+  put('sales_orders_completed', { data: orders, totalCount: orders.length });
+
+  const browser = await env.launch();
+  const errors = [];
+  async function login(email, vp) {
+    const p = await (await browser.newContext({ viewport: vp || { width: 1280, height: 900 } })).newPage();
+    p.on('pageerror', e => errors.push(email + ' ' + p.url() + ': ' + e.message));
+    await p.goto(B + '/login'); await p.fill('#email', email); await p.fill('#password', 'Primaderma123');
+    await p.click('button[type=submit]'); await env.afterLogin(p);
+    return p;
+  }
+  const status = async (p, url) => (await p.request.get(B + url)).status();
+  const rina = await login('rina.admin@primaderma.id');
+  const KOTA = sql('SELECT id FROM cities ORDER BY id LIMIT 1');
+  await env.api(rina, 'pdc/simpan_toko', { nama_toko: 'Primaderma Center', kode: 'PDC', kota_id: KOTA, retailer_id: sql('SELECT id FROM retailers ORDER BY id LIMIT 1') });
+  for (const [u, role] of [['ba.pdc', 'ba_pdc'], ['spv.pdc', 'supervisor_pdc']]) {
+    sql(`INSERT INTO users (nama_lengkap, email, kata_sandi, role_id, kota_id, status_aktif, wajib_ganti_sandi, dibuat_pada)
+      SELECT 'UJI ${u}', '${u}@primaderma.id', kata_sandi, (SELECT id FROM roles WHERE kode = '${role}'), ${KOTA}, 1, 0, NOW() FROM users WHERE email = 'rina.admin@primaderma.id'`);
+  }
+  for (let i = 0; i < 4; i++) env.cron('jubelio');   // 31 hari terakhir + 3 potong riwayat (40, 70, 100 hari lalu)
+  ok(sql('SELECT COUNT(*) FROM online_orders') === '6' && sql('SELECT COUNT(*) FROM online_buyers') === '4', 'Sinkron tiruan: 6 pesanan online, 4 pembeli');
+  const BID = u => sql(`SELECT id FROM online_buyers WHERE buyer_id = '${u}'`);
+  const [ANI, BUDI, CICA, DEDI] = ['5001', '6001', '7001', '8001'].map(BID);
+
+  // ---------------------------------------------------------------- akses
+  const ba = await login('ba.pdc@primaderma.id');
+  const spv = await login('spv.pdc@primaderma.id');
+  ok(await status(ba, '/pdc/online') === 403 && await status(ba, '/pdc/online/' + ANI) === 403 && await ba.locator('a[href$="/pdc/online"]').count() === 0,
+    'BA PDC: tanpa menu & 403 di daftar maupun profil');
+  await spv.goto(B + '/pdc/online?periode=12-bulan');
+  ok(await spv.locator('nav a[href$="/pdc/online"]').count() > 0 && await spv.locator('[data-online-rows]').count() === 1
+    && await spv.locator('[data-online-export]').count() === 0 && await status(spv, '/pdc/online/ekspor') === 403,
+    'Supervisor PDC: menu Pembeli Online & daftar; tanpa ekspor (403)');
+
+  // ---------------------------------------------------------------- ringkasan periode
+  const P12 = '/pdc/online?periode=12-bulan';
+  const kpi = async (p, k) => (await p.locator(`[data-online-kpi="${k}"]`).innerText()).replace(/\s+/g, ' ');
+  const ids = async p => (await p.locator('[data-online-row]').evaluateAll(r => r.map(x => x.dataset.onlineRow))).join(',');
+  await rina.goto(B + P12);
+  ok(/^Pembeli 4 /.test(await kpi(rina, 'pembeli')) && /4 pembeli baru/.test(await kpi(rina, 'pembeli'))
+    && /^Pembeli ulang 50% .*2 pembeli dengan ≥ 2 pesanan/.test(await kpi(rina, 'ulang')) && /^Pesanan 6 /.test(await kpi(rina, 'pesanan'))
+    && /Rp\s?755\.000/.test(await rina.getAttribute('[data-online-kpi="omzet"] [title]', 'title')),
+    '12 bulan: 4 pembeli (semua baru), ulang 50%, 6 pesanan, omzet Rp755.000 (tanpa ongkir)');
+  const P31 = `/pdc/online?periode=pilih&dari=${env.today(-31)}&sampai=${env.today()}`;
+  await rina.goto(B + P31);
+  ok(/^Pembeli 3 /.test(await kpi(rina, 'pembeli')) && /2 pembeli baru/.test(await kpi(rina, 'pembeli')) && /^Pesanan 3 /.test(await kpi(rina, 'pesanan'))
+    && (await ids(rina)).split(',').sort().join(',') === [ANI, BUDI, DEDI].sort().join(','),
+    '31 hari: 3 pembeli (Ani lama — pesanan pertamanya 40 hari lalu), 3 pesanan');
+
+  // ---------------------------------------------------------------- saringan & urutan
+  const only = async (q, want, label) => {
+    await rina.goto(B + P12 + '&' + q);
+    const got = (await ids(rina)).split(',').filter(Boolean).sort().join(',');
+    ok(got === want.slice().sort().join(','), label + ' — ' + q + ' → ' + (got || 'kosong'));
+  };
+  await only('kanal=tokopedia', [BUDI, CICA], 'Platform Tokopedia (dua toko)');
+  await only('toko=' + encodeURIComponent(TTS), [CICA], 'Toko TTS saja');
+  await only('barang=K-3', [CICA], 'Pernah membeli barang K-3');
+  await only('provinsi=32', [ANI, CICA], 'Provinsi Jawa Barat (wilayah tak dikenal tidak ikut)');
+  await only('provinsi=32&kota=32.73', [ANI], 'Kota Bandung');
+  await only('provinsi=32&kota=32.04&kecamatan=32.04.25', [CICA], 'Kecamatan Cicalengka');
+  await only('pesanan=1', [BUDI, DEDI], 'Jumlah pesanan 1');
+  await only('pesanan=2-3', [ANI, CICA], 'Jumlah pesanan 2–3');
+  await only('min=100.000&max=200.000', [ANI], 'Total belanja Rp100–200 rb');
+  await only('diam=60', [CICA], 'Tidak belanja lagi ≥ 60 hari');
+  await only('pembeli=ulang', [ANI, CICA], 'Pembeli ulang');
+  await only('q=ANI.U', [ANI], 'Cari username (sebagian)');
+  await only('q=SO-9604', [CICA], 'Cari nomor pesanan');
+  await only('q=6001', [BUDI], 'Cari ID pembeli');
+  await only('tautan=ya', [], 'Belum ada yang tertaut');
+  await rina.goto(B + P12 + '&provinsi=32&kota=32.73&pesanan=2-3');
+  const chips = await rina.locator('[data-online-chip]').allInnerTexts();
+  ok(chips.map(c => c.trim()).join(' | ') === 'Wilayah: Kota Bandung | 2–3 pesanan' && await rina.locator('select[name=kecamatan]').count() === 1,
+    'Label saringan aktif (wilayah terdalam) & pilihan kecamatan muncul setelah kota dipilih — ' + chips.join(' | '));
+  await rina.click('[data-online-chip]:has-text("Wilayah") a');
+  ok(!/provinsi|kota=/.test(rina.url()) && /pesanan=2-3/.test(rina.url()), 'Hapus label wilayah: provinsi, kota & kecamatan terhapus, saringan lain tetap');
+  await rina.goto(B + P12 + '&urut=belanja');
+  ok((await ids(rina)).split(',')[0] === CICA && await rina.getAttribute('[data-online-sort="belanja"]', 'aria-current') === 'true',
+    'Urut total belanja: Cica (Rp500.000) teratas');
+  await rina.goto(B + P12);
+  ok(/Kota Antah[\s\S]*\(teks asli\)/.test(await rina.locator(`[data-online-row="${DEDI}"]`).innerText()), 'Wilayah tak dikenal tampil dengan teks aslinya');
+
+  // ---------------------------------------------------------------- ekspor
+  await rina.goto(B + P12 + '&kanal=tokopedia');
+  const href = await rina.getAttribute('[data-online-export]', 'href');
+  const res = await rina.request.get(href);
+  ok(/kanal=tokopedia/.test(href) && res.status() === 200 && /spreadsheetml/.test(res.headers()['content-type'] || '')
+    && /pembeli_online_/.test(res.headers()['content-disposition'] || '') && sql("SELECT COUNT(*) FROM export_logs WHERE judul = 'Pembeli online PDC'") === '1',
+    'Admin: ekspor Excel hasil saringan, tercatat di Log Ekspor');
+
+  // ---------------------------------------------------------------- profil pembeli
+  await rina.goto(B + '/pdc/online/' + ANI);
+  const stats = (await rina.locator('[data-online-profile-stats]').innerText()).replace(/\s+/g, ' ');
+  ok(/Rp\s?150\.000/.test(stats) && /2 kali/.test(stats) && /Tiap ±38 hari/.test(stats) && await rina.locator('[data-online-profile-order]').count() === 2
+    && /Coblong[\s\S]*Kota Bandung[\s\S]*Jawa Barat/.test(await rina.locator('[data-online-profile-domicile]').innerText())
+    && await rina.locator('[data-online-profile-top] li').count() === 2,
+    'Profil: total Rp150.000, 2 pesanan, jarak ±38 hari, riwayat 2 pesanan, domisili, 2 produk — ' + stats);
+  await rina.locator('[data-online-profile-order="SO-9601"] summary').click();
+  ok(/ongkir Rp\s?12\.000/.test(await rina.locator('[data-online-profile-order="SO-9601"]').innerText()), 'Rincian pesanan: barang, ongkir, alamat kirim (kota)');
+  ok(await status(rina, '/pdc/online/999999') === 404, 'Profil pembeli yang tidak ada → 404');
+
+  // ---------------------------------------------------------------- tautkan ke customer
+  sql("INSERT INTO customers (nama_customer, no_hp, gender, dibuat_pada) VALUES ('ANI CUSTOMER UJI', '081277776001', 'Perempuan', NOW())");
+  const CUST = sql("SELECT id FROM customers WHERE no_hp = '081277776001'");
+  await rina.goto(B + '/pdc/online/' + ANI + '?q=CUSTOMER UJI');
+  ok(await rina.getAttribute('[data-online-link]', 'data-online-link') === 'belum'
+    && await rina.locator(`[data-online-link-candidate="${CUST}"] [data-online-link-pick]`).count() === 1, 'Cari customer: calon muncul dengan tombol Tautkan');
+  await rina.click(`[data-online-link-candidate="${CUST}"] [data-online-link-pick]`);
+  await Promise.all([rina.waitForNavigation(), rina.click('[data-confirm-accept]')]);
+  const RINA = sql("SELECT id FROM users WHERE email = 'rina.admin@primaderma.id'");
+  ok(sql(`SELECT CONCAT_WS('|', customer_id, ditautkan_oleh) FROM online_buyers WHERE id = ${ANI}`) === CUST + '|' + RINA
+    && await rina.getAttribute('[data-online-link]', 'data-online-link') === 'tertaut'
+    && /ANI CUSTOMER UJI/.test(await rina.locator('[data-online-link-customer]').innerText()),
+    'Tautkan: customer & siapa yang menautkan tersimpan; kartu menampilkan customer');
+  let r = await env.api(rina, 'pdc/online/tautkan', { id: BUDI, customer_id: 99999999 });
+  ok(r.ok === false && sql(`SELECT IFNULL(customer_id, 0) FROM online_buyers WHERE id = ${BUDI}`) === '0', 'Customer tidak ada → ditolak');
+  await only('tautan=ya', [ANI], 'Saringan tertaut customer');
+
+  await rina.goto(B + '/customer/lihat/' + CUST + '?tab=riwayat');
+  ok(await rina.locator(`[data-customer-online-buyer="${ANI}"]`).count() === 1 && await rina.locator('[data-customer-online-order]').count() === 2,
+    'Profil Data Customer → Riwayat belanja: bagian Belanja online (akun & 2 pesanan)');
+  await ba.goto(B + '/customer/lihat/' + CUST + '?tab=riwayat');
+  ok(await ba.locator('[data-customer-online]').count() === 0, 'BA PDC (tanpa pdc.online): bagian Belanja online tidak tampil');
+
+  r = await env.api(spv, 'pdc/online/lepas', { id: ANI });
+  await rina.goto(B + '/pdc/online/' + ANI);
+  ok(r.ok && sql(`SELECT IFNULL(customer_id, 0) FROM online_buyers WHERE id = ${ANI}`) === '0'
+    && /dilepas oleh UJI spv\.pdc/.test(await rina.locator('[data-online-link]').innerText()),
+    'Supervisor PDC melepas tautan; dicatat siapa yang melepas');
+  ok(await ba.evaluate(() => api('pdc/online/lepas', { id: 1 }).then(j => j.ok)) === false, 'BA PDC tidak bisa melepas/menautkan (403)');
+
+  // ---------------------------------------------------------------- aksesibilitas & HP
+  const phone = await login('spv.pdc@primaderma.id', { width: 390, height: 844 });
+  for (const url of [P12 + '&provinsi=32', '/pdc/online/' + CICA]) {
+    await phone.goto(B + url);
+    await phone.evaluate(AXE);
+    const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(x => x.id));
+    ok(v.length === 0 && await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      `axe + tanpa geser horizontal (HP) ${url}: ` + (v.join(', ') || '0 pelanggaran'));
+  }
+  ok(errors.length === 0, 'Tanpa galat JavaScript' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  await browser.close();
+  process.exit(failures ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
