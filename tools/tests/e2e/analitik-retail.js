@@ -162,10 +162,10 @@ const YEAR = Number(env.today().slice(0, 4));
   ok(new RegExp('toko=' + T).test(href) && res.status() === 200 && /spreadsheetml/.test(res.headers()['content-type'] || '')
     && /analitik_produk_/.test(res.headers()['content-disposition'] || ''), 'Admin: ekspor Excel tabel produk (saringan sama)');
   ok(Number(sql("SELECT COUNT(*) FROM export_logs WHERE judul = 'Analitik produk Retail'")) === 1, 'Ekspor tercatat di Log Ekspor');
-  await rina.goto(B + '/laporan/penjualan?periode=90&toko=' + T);
+  await rina.goto(B + '/laporan/penjualan?periode=90&tab=produk&toko=' + T);
   const link = rina.locator(`[data-sales-analytics][href*="/analitik/produk/${A}?"]`);
   ok(await link.count() === 1 && /periode=pilih/.test(await link.getAttribute('href')) && new RegExp('toko=' + T).test(await link.getAttribute('href')),
-    'Laporan Penjualan: produk terlaris menautkan ke Analitik produk (rentang & toko sama)');
+    'Laporan Penjualan tab Per produk: nama produk menautkan ke Analitik produk (rentang & toko sama)');
 
   // ---------------------------------------------------------------- aksesibilitas & HP
   const phone = await login('rina.admin@primaderma.id', { width: 390, height: 844 });

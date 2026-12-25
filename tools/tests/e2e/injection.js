@@ -17,7 +17,7 @@ const GET_PARAMS = {
   'stok': ['toko', 'jenis', 'status', 'q'],
   'performa': ['periode', 'kota'],
   'target': ['periode', 'tab', 'kota'],
-  'laporan/penjualan': ['periode', 'kota', 'toko'],
+  'laporan/penjualan': ['periode', 'kota', 'toko', 'ba', 'tab'],
   'permission': ['user', 'tab', 'role'],
 };
 // Penanda XSS: bila ter-render sebagai HTML, muncul elemen [data-pwn] di halaman
