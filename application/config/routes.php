@@ -96,6 +96,7 @@ $route['pdc/analitik/follow-up'] = 'pdc_analitik_follow_up/index';   // follow u
 $route['pdc/analitik/follow-up/simpan'] = 'pdc_analitik_follow_up/simpan';
 $route['pdc/analitik/kampanye'] = 'pdc_analitik_kampanye/index';   // hasil kampanye follow up (migrasi 100)
 $route['pdc/analitik/kampanye/(:num)'] = 'pdc_analitik_kampanye/lihat/$1';
+$route['pdc/analitik/online'] = 'pdc_analitik_online/index';   // tab Online: pesanan Shopee & Tokopedia (Pembeli Online PR 3)
 $route['pdc/analitik/(.+)']     = 'pdc_analitik/$1';
 $route['pdc/online']            = 'pdc_online/index';       // Pembeli Online Shopee & Tokopedia (migrasi 110, pdc.online)
 $route['pdc/online/(:num)']     = 'pdc_online/lihat/$1';
