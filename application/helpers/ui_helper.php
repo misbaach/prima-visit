@@ -139,11 +139,14 @@ if ( ! function_exists('type_badge')){
 if ( ! function_exists('role_badge')){
 	function role_badge($role, $label)
 	{
-		static $class = array(
+		static $class = array(   // Retail = pink, Primaderma Center = mint, Admin (semua bagian) = gelap — revisi UI Pengguna 26 Des 2026
 			Role::ADMIN          => 'border-ink-900 bg-ink-900 text-white',
-			Role::MANAGER_RETAIL => 'border-brand-peach-300 bg-brand-peach-100 text-brand-peach-800',
-			Role::TL             => 'border-brand-pink-300 bg-brand-pink-100 text-brand-pink-800',
-			Role::BA             => 'border-line-300 bg-white text-ink-700',
+			Role::MANAGER_RETAIL => 'border-brand-pink-300 bg-brand-pink-100 text-brand-pink-800',
+			Role::TL             => 'border-brand-pink-200 bg-brand-pink-50 text-brand-pink-800',
+			Role::BA             => 'border-brand-pink-200 bg-white text-brand-pink-800',
+			Role::SUPERVISOR_PDC => 'border-brand-mint-300 bg-brand-mint-100 text-brand-mint-800',
+			Role::ADMIN_PDC      => 'border-brand-mint-200 bg-brand-mint-50 text-brand-mint-800',
+			Role::BA_PDC         => 'border-brand-mint-200 bg-white text-brand-mint-800',
 		);
 		$cls = isset($class[$role]) ? $class[$role] : 'border-line-300 bg-line-100 text-ink-700'; // role baru yang dibuat Admin
 		return '<span class="inline-flex whitespace-nowrap rounded-md border px-1.5 py-0.5 text-xs font-semibold '.$cls.'">'.html_escape($label).'</span>';
