@@ -17,13 +17,6 @@ $rp     = function ($v) { return $v === '' ? '' : number_format((int) $v, 0, ','
 $avg_qty = $sum['transaksi'] ? str_replace('.', ',', (string) round($sum['qty'] / $sum['transaksi'], 1)) : '0';
 $quick  = array(array('Belanja ≥ Rp200 rb', array('min' => '200000'), array('max')), array('≥ 3 barang', array('qty' => '3'), array()),
 	array('Pelanggan baru', array('pembeli' => 'baru'), array()), array('Pembeli umum', array('pembeli' => 'umum'), array()));
-$level  = function ($n) use ($heatmap) {
-	if ( ! $n) return 'bg-line-100 text-ink-500';
-	$r = $n / max(1, $heatmap['max']);
-	if ($r > 0.75) return 'bg-accent font-semibold text-white hover:bg-accent-strong';
-	if ($r > 0.5) return 'bg-brand-pink-400 font-semibold text-ink-900 hover:bg-brand-pink-500';
-	return ($r > 0.25 ? 'bg-brand-pink-200' : 'bg-brand-pink-100').' text-ink-900 hover:bg-brand-pink-300';
-};
 $select = function ($name, $label, array $options, $all = 'Semua') use ($f) {
 	$h = '<label class="block text-sm"><span class="'.UI_LABEL.'">'.$label.'</span><select name="'.$name.'" class="'.UI_FILTER.' mt-1.5">'
 		.'<option value="">'.$all.'</option>';
@@ -123,40 +116,9 @@ for ($h = 0; $h < 24; $h++) $hours[$h] = sprintf('%02d.00', $h);
 		<?php if ( ! $sum['transaksi']): ?>
 			<?= empty_state('Belum ada transaksi', 'Tidak ada transaksi yang cocok dengan filter di periode ini.', 'clock') ?>
 		<?php else: ?>
-		<div class="scrollbar-thin overflow-x-auto px-4 pb-4 pt-3" tabindex="0" role="region" aria-label="Peta transaksi per hari dan jam">
-			<table class="w-full min-w-[30rem] table-fixed border-separate border-spacing-1 text-xs mouse:lg:min-w-0" data-pdc-an-heatmap="<?= $heatmap['max'] ?>">
-				<caption class="sr-only">Jumlah transaksi per hari (baris) dan jam (kolom)</caption>
-				<thead>
-					<tr>
-						<th scope="col" class="w-10"><span class="sr-only">Hari</span></th>
-						<?php foreach ($heatmap['hours'] as $h): ?><th scope="col" class="px-0.5 pb-1 text-center font-medium tabular text-ink-600"><?= sprintf('%02d', $h) ?></th><?php endforeach; ?>
-					</tr>
-				</thead>
-				<tbody>
-					<?php foreach (Pdc_order_filter::DAYS as $d => $day): ?>
-						<tr>
-							<th scope="row" class="pr-2 text-left font-medium text-ink-700"><abbr title="<?= $day ?>" class="no-underline"><?= mb_substr($day, 0, 3) ?></abbr></th>
-							<?php foreach ($heatmap['hours'] as $h): $n = isset($heatmap['cells'][$d][$h]) ? $heatmap['cells'][$d][$h] : 0;
-								$aria = $day.' '.Pdc_order_filter::hours_label((string) $h, (string) $h).': '.$n.' transaksi'; ?>
-								<td class="p-0">
-									<?php if ($n): ?>
-										<a href="<?= $url(array('hari' => (string) $d, 'jam_dari' => (string) $h, 'jam_sampai' => (string) $h)) ?>"
-											class="grid h-11 w-full place-items-center rounded tabular transition-colors mouse:lg:h-9 <?= $level($n) ?>"
-											aria-label="<?= $aria ?>" title="<?= $aria ?>" data-pdc-an-heat="<?= $d.'-'.$h ?>"><?= $n ?></a>
-									<?php else: ?>
-										<span class="block h-11 w-full rounded mouse:lg:h-9 <?= $level(0) ?>" title="<?= $aria ?>"><span class="sr-only"><?= $aria ?></span></span>
-									<?php endif; ?>
-								</td>
-							<?php endforeach; ?>
-						</tr>
-					<?php endforeach; ?>
-				</tbody>
-			</table>
-			<p class="mt-3 flex items-center gap-2 text-xs text-ink-600" aria-hidden="true">Sepi
-				<span class="h-3 w-5 rounded-sm bg-brand-pink-100"></span><span class="h-3 w-5 rounded-sm bg-brand-pink-200"></span>
-				<span class="h-3 w-5 rounded-sm bg-brand-pink-400"></span><span class="h-3 w-5 rounded-sm bg-accent"></span> Ramai
-				<span class="ml-2">· tertinggi <?= angka($heatmap['max']) ?> transaksi per jam</span></p>
-		</div>
+		<?php $this->load->view('pdc/_peta_jam', array('heat' => $heatmap, 'unit' => 'transaksi', 'name' => 'pdc-an',
+			'label' => 'Peta transaksi per hari dan jam', 'href' => function ($d, $h) use ($url) {
+				return $url(array('hari' => (string) $d, 'jam_dari' => (string) $h, 'jam_sampai' => (string) $h)); })); ?>
 		<?php endif; ?>
 	</section>
 

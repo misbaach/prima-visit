@@ -74,6 +74,7 @@ bila dibuka lewat alamat langsung.
 | Pesanan online Shopee & Tokopedia (sinkron otomatis setelah POS, migrasi 110; kartu di Pengaturan → Sinkronisasi izin `pdc.settings`) | — | — | Lihat | Lihat |
 | **Pembeli Online** (`/pdc/online`: ringkasan, saringan, daftar, profil `/pdc/online/{id}`; izin `pdc.online`) | — | Lihat | Lihat | Lihat |
 | Ekspor Excel Pembeli Online (hasil saringan; izin `pdc.export`, tercatat di Log Ekspor) | — | — | Ya | Ya |
+| Analitik tab **Online** (`/pdc/analitik/online`: peta jam + banding kasir, area pembeli, tren 12 bulan, produk terlaris; izin `pdc.online` — tab & submenu tersembunyi tanpa izin ini) | — | Lihat | Lihat | Lihat |
 | Tautkan / lepas pembeli online ke customer (siapa & kapan dicatat; izin `pdc.online`) · bagian *Belanja online* di tab Riwayat belanja Data Customer | — | Ubah · lihat | Ubah · lihat | Ubah · lihat |
 | **Penjualan** (`/pdc/penjualan`: omzet, transaksi, customer, barang terlaris, daftar transaksi POS) | — | Lihat | Lihat | Lihat |
 | **Analitik** (`/pdc/analitik`: barang terlaris per qty & nominal, beli ulang, barang melambat, sering dibeli bersama, detail per barang; tab *Transaksi* `/pdc/analitik/transaksi`: filter nominal, barang, penjual, pelanggan, hari & jam, peta panas, daftar transaksi & pelanggan; izin `pdc.sales`, 23 Des 2026) | — | Lihat | Lihat | Lihat |

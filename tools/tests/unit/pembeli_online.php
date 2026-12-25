@@ -1,7 +1,7 @@
 <?php
 /**
  * Unit test menu Pembeli Online PDC tanpa database (migrasi 110): Online_buyer_filter (parse, query, chips) dan
- * Online_profile_model::average_gap & name — data fiktif:
+ * Online_profile_model::average_gap & name, Online_analytics_model::grid, peak & months (tab Online Analitik PDC) — data fiktif:
  *   php tools/tests/unit/pembeli_online.php      (atau: bash tools/tests/run.sh unit)
  */
 
@@ -10,6 +10,7 @@ define('APPPATH', dirname(__DIR__, 3).'/application/');
 date_default_timezone_set('Asia/Jakarta');
 class MY_Model {}   // cukup untuk memuat method statis model
 require_once APPPATH.'models/Online_profile_model.php';
+require_once APPPATH.'models/Online_analytics_model.php';
 
 $failures = 0;
 function check($label, $ok)
@@ -52,6 +53,16 @@ check('Jarak antarbelanja: kurang dari 2 hari berbeda → NULL', Online_profile_
 check('Nama tampilan: username, lalu nama, lalu "Pembeli #ID"', Online_profile_model::name(array('username' => 'akun.uji', 'nama' => 'Uji',
 	'buyer_id' => '1')) === 'akun.uji' && Online_profile_model::name(array('username' => NULL, 'nama' => 'U***i', 'buyer_id' => '2')) === 'U***i'
 	&& Online_profile_model::name(array('username' => '', 'nama' => '', 'buyer_id' => '3')) === 'Pembeli #3');
+
+$g = Online_analytics_model::grid(array(array('d' => '4', 'h' => '20', 'n' => '3'), array('d' => '2', 'h' => '21', 'n' => '3'),
+	array('d' => '2', 'h' => '9', 'n' => '1')));
+check('Peta jam online: 7 hari × 24 jam, nilai terbesar', count($g['cells']) === 7 && $g['hours'] === range(0, 23) && $g['max'] === 3
+	&& $g['cells'][2][9] === 1);
+check('Sel teramai: hari paling awal bila seri; peta kosong → NULL', Online_analytics_model::peak($g) === array('d' => 2, 'h' => 21, 'n' => 3)
+	&& Online_analytics_model::peak(Online_analytics_model::grid(array())) === NULL);
+$m = Online_analytics_model::months('2026-02-01');
+check('Tren: 12 bulan berurutan dengan nol per platform', count($m) === 12 && array_keys($m)[0] === '2026-02' && array_keys($m)[11] === '2027-01'
+	&& $m['2026-02']['shopee'] === array('pesanan' => 0, 'omzet' => 0.0) && $m['2026-02']['tokopedia']['pesanan'] === 0);
 
 echo $failures ? $failures.' FAILED'.PHP_EOL : 'ALL PASSED'.PHP_EOL;
 exit($failures ? 1 : 0);
