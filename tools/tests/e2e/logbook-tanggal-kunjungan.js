@@ -2,6 +2,7 @@
 // Logbook_model::BACKDATE_DAYS (7) hari lalu, tidak boleh setelah hari ini. LogBook masuk hari kerja BA × toko × tanggal itu;
 // waktu input asli tetap di dibuat_pada; tanggal follow-up tetap harus setelah hari ini.
 const env = require('../lib/env');
+const wz = require('../lib/logbook');
 const B = env.BASE + '/index.php';
 const sql = env.sql;
 let failures = 0;
@@ -61,30 +62,22 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- form: bawaan, tanda mundur, kirim, customer berikutnya
   await ayu.goto(B + '/logbook/tambah');
   const attrs = await ayu.$eval('#tanggal', i => [i.value, i.max, i.min].join('|'));
-  ok(attrs === [env.today(), env.today(), env.today(-7)].join('|') && await ayu.isHidden('[data-backdate]'),
-    'Form: tanggal kunjungan bawaan hari ini, batas hari ini s.d. 7 hari lalu, tanpa tanda mundur');
+  ok(attrs === [env.today(), env.today(), env.today(-7)].join('|') && await ayu.isHidden('[data-backdate]') && /^Sekarang · /.test(await ayu.textContent('[data-visit-label]')),
+    'Form: tanggal kunjungan bawaan hari ini (kartu "Sekarang · …"), batas hari ini s.d. 7 hari lalu, tanpa tanda mundur');
+  await ayu.click('[data-visit-edit]');
   await ayu.fill('#tanggal', env.today(-2));
-  ok(await ayu.isVisible('[data-backdate]'), 'Tanggal mundur → tanda "LogBook tanggal mundur"');
-  await ayu.fill('#no_hp', '081300006005');
-  await ayu.fill('#nama_customer', 'Uji form tanggal');
-  await ayu.check('input[name=gender][value=Perempuan]');
-  const pick = async (id, v, next) => {
-    await ayu.evaluate(([i, val]) => { const s = document.getElementById(i); s.value = val; s.dispatchEvent(new Event('change')); }, [id, v]);
-    if (next) await ayu.waitForSelector(`#${next[0]} option[value="${next[1]}"]`, { state: 'attached' });
-  };
-  await pick('provinsi_kode', w[0], ['kabupaten_kode', w[1]]);
-  await pick('kabupaten_kode', w[1], ['kecamatan_kode', w[2]]);
-  await pick('kecamatan_kode', w[2]);
-  await ayu.fill('#topik_edukasi', 'Uji tanggal lewat form');
-  await ayu.click('[data-add-item=Sample]');
-  await ayu.selectOption('[data-group=Sample] [data-item-row] [data-item-product]', String(SAMPLE));
-  const [res] = await Promise.all([ayu.waitForResponse(x => /logbook\/simpan/.test(x.url())), ayu.click('[data-logbook-form] button[type=submit]')]);
-  const json = await res.json();
-  ok(json.ok && lb(json.id, 'l.tanggal') === env.today(-2) && /#\d+ · UJI FORM TANGGAL|#\d+ · Uji form tanggal/i.test(await ayu.textContent('[data-success-text]')),
-    'Kirim lewat form → tersimpan di tanggal yang dipilih' + (json.ok ? '' : ' — ' + json.message));
+  ok(await ayu.isVisible('[data-backdate]') && /^Susulan · /.test(await ayu.textContent('[data-visit-label]')), '"Ubah (susulan)" → tanggal mundur → tanda "LogBook tanggal mundur" + kartu "Susulan · …"');
+  if (await wz.phone(ayu, '081300006005') === 'new') await wz.newCustomer(ayu, { nama: 'Uji form tanggal', wil: { p: w[0], k: w[1], c: w[2] } });
+  await wz.next(ayu);
+  await wz.topic(ayu, 'Uji tanggal lewat form');
+  await wz.next(ayu);
+  await wz.add(ayu, 'Sample', SAMPLE);
+  const json = await wz.save(ayu);
+  ok(json.ok && lb(json.id, 'l.tanggal') === env.today(-2) && /^Uji form tanggal · .+ · susulan /i.test(await ayu.textContent('[data-success-text]')),
+    'Kirim lewat form → tersimpan di tanggal yang dipilih, layar tersimpan menyebut "susulan"' + (json.ok ? '' : ' — ' + json.message));
   await ayu.click('[data-next]');
-  ok(await ayu.inputValue('#tanggal') === env.today(-2) && await ayu.isVisible('[data-backdate]') && await ayu.inputValue('#no_hp') === '',
-    'Customer berikutnya: tanggal kunjungan tetap (LogBook susulan berturut-turut), isian customer kosong');
+  ok(await ayu.inputValue('#tanggal') === env.today(-2) && /^Susulan · /.test(await ayu.textContent('[data-visit-label]')) && await ayu.inputValue('#no_hp') === '' && await wz.step(ayu) === 1,
+    'Customer berikutnya: kembali ke langkah 1, tanggal kunjungan tetap (kartu "Susulan · …"), isian customer kosong');
   await ayu.setViewportSize({ width: 390, height: 844 });
   await ayu.goto(B + '/logbook/tambah');
   ok(!await ayu.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1), 'Ponsel 390px: tanpa gulir samping');

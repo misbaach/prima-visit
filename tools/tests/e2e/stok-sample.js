@@ -1,6 +1,7 @@
 // Stok sample per toko (fitur 4): bertambah dari penerimaan surat (Sesuai / Kurang) & barang masuk Admin, berkurang saat dibagikan
 // di LogBook — pembagian dibatasi stok toko (form & server); tab Sample di Stok Toko; stok sample di form surat permohonan.
 const env = require('../lib/env');
+const wz = require('../lib/logbook');
 const B = env.BASE + '/index.php';
 const sql = env.sql;
 let failures = 0;
@@ -39,17 +40,27 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- LogBook: form
   await ayu.goto(B + '/logbook/tambah');
+  await wz.phone(ayu, '081255550303'); await wz.newCustomer(ayu); await wz.next(ayu); await wz.topic(ayu); await wz.next(ayu);
+  const ids = await wz.options(ayu, 'Sample');
   await ayu.click('[data-add-item=Sample]');
-  const opt = await ayu.$eval(`[data-group=Sample] option[value="${S1}"]`, o => ({ off: o.disabled, t: o.textContent }));
-  const opt2 = await ayu.$eval(`[data-group=Sample] option[value="${S2}"]`, o => o.textContent);
-  ok(opt.off && /stok habis/.test(opt.t) && new RegExp('stok ' + stock(S2)).test(opt2), 'Form LogBook: sample stok 0 tidak bisa dipilih ("stok habis"), sample lain menampilkan stoknya');
-  await ayu.selectOption('[data-group=Sample] [data-item-product]', S2);
-  await ayu.fill('[data-group=Sample] [data-item-qty]', String(stock(S2) + 1)); await ayu.dispatchEvent('[data-group=Sample] [data-item-qty]', 'input');
-  ok(new RegExp('tinggal ' + stock(S2)).test(await ayu.textContent('[data-group=Sample] [data-item-note]')), 'Jumlah melebihi stok sample: peringatan merah "tinggal N"');
+  const opt2 = await ayu.textContent(`#lb-picker [data-pick="${S2}"]`);
+  ok(!ids.includes(+S1) && ids.includes(+S2) && new RegExp('stok ' + stock(S2)).test(opt2) && /stok 0 di toko ini tidak bisa dipilih/.test(await ayu.textContent('[data-picker-note]')),
+    'Form LogBook: sample stok 0 tidak ditampilkan di lembar (dengan penjelasan), sample lain menampilkan stoknya');
+  for (let i = 0; i <= stock(S2); i++) await ayu.click(i ? `#lb-picker [data-pick="${S2}"] [data-pick-qty="1"]` : `#lb-picker [data-pick="${S2}"] [data-pick-add]`, { force: true }).catch(() => {});
+  ok(await ayu.textContent(`#lb-picker [data-pick="${S2}"] [aria-live]`) === String(stock(S2)) && await ayu.isDisabled(`#lb-picker [data-pick="${S2}"] [data-pick-qty="1"]`),
+    `Jumlah sample dibatasi stok toko (maks. ${stock(S2)}, tombol + nonaktif)`);
+  await ayu.click('#lb-picker [data-picker-done]');
+  const before = stock(S2);
+  setStock(S2, before - 1);   // stok berkurang sejak halaman dibuka (mis. dibagikan BA lain) → server menolak, baris ditandai
+  const rej = await wz.save(ayu);
+  ok(!rej.ok && await wz.step(ayu) === 3 && new RegExp('tinggal ' + (before - 1)).test(await ayu.textContent('[data-group=Sample] [data-item-note]')),
+    'Stok berubah saat disimpan: server menolak, kembali ke langkah Produk dengan peringatan merah "tinggal N"');
+  setStock(S2, before);
   const saved = sql(`SELECT GROUP_CONCAT(CONCAT(ss.produk_id, ':', ss.stok)) FROM store_stocks ss JOIN products p ON p.id = ss.produk_id WHERE ss.store_id = ${STORE} AND p.jenis = 'Sample'`);
   sql(`UPDATE store_stocks ss JOIN products p ON p.id = ss.produk_id SET ss.stok = 0 WHERE ss.store_id = ${STORE} AND p.jenis = 'Sample'`);
   await ayu.goto(B + '/logbook/tambah');
-  ok(await ayu.isDisabled('[data-add-item="Sample"]') && await ayu.isVisible('[data-sample-empty]'), 'Semua sample habis: tombol "Tambah" sample nonaktif + penjelasan');
+  ok(await ayu.isDisabled('[data-add-item="Sample"]') && await ayu.evaluate(() => !document.querySelector('[data-sample-empty]').classList.contains('hidden')),
+    'Semua sample habis: tombol "Tambah sample" (langkah Produk) nonaktif + penjelasan');
   saved.split(',').forEach(s => { const [p, q] = s.split(':'); setStock(p, q); });
 
   // ---------------------------------------------------------------- penerimaan surat sample → stok bertambah

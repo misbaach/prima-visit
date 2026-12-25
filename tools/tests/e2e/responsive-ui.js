@@ -50,8 +50,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(fs16 === '16px', 'Isian 16px di perangkat sentuh (iOS tidak memperbesar halaman)');
   await ba.goto(B + '/logbook/tambah');
   ok(await ba.locator(tabbar).count() === 0 && await ba.isVisible('header [data-sidebar-open]'), 'Form LogBook: bilah bawah disembunyikan (tombol Simpan sendiri), menu lewat tombol di header');
-  const save = await ba.$eval('[data-logbook-form] button[type=submit]', e => { const r = e.getBoundingClientRect(); return r.bottom <= innerHeight && r.height >= 44; });
-  ok(save, 'Tombol "Simpan LogBook" menempel di bawah layar, ≥ 44px');
+  const save = await ba.$eval('[data-logbook-form] [data-step-next]', e => { const r = e.getBoundingClientRect(); return r.bottom <= innerHeight && r.height >= 44; });
+  ok(save, 'Tombol "Lanjut" (bilah bawah wizard, juga tempat Simpan LogBook) menempel di bawah layar, ≥ 44px');
   for (const u of ['dashboard', 'stok', 'permohonan/buat', 'akun/tanda_tangan']) {
     await ba.goto(B + '/' + u);
     if (!(await noHScroll(ba))) ok(false, 'Gulir horizontal di ' + u);

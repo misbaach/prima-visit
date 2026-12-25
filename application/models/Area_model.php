@@ -33,6 +33,21 @@ class Area_model extends CI_Model {
 		return $row ?: NULL;
 	}
 
+	/**
+	 * Kabupaten yang paling sering dipakai customer toko ini (bergabung / terakhir datang di sana) — bawaan isian kecamatan Input
+	 * LogBook (revisi UI 25 Des 2026). @return array|NULL kabupaten_kode, kabupaten, provinsi_kode, provinsi
+	 */
+	public function usual_regency($store_id)
+	{
+		$row = $this->db->select('b.kode kabupaten_kode, b.nama kabupaten, p.kode provinsi_kode, p.nama provinsi, COUNT(*) n', FALSE)
+			->from('customers c')->join('wil_kecamatan k', 'k.kode = c.kecamatan_kode')
+			->join('wil_kabupaten b', 'b.kode = k.kabupaten_kode')
+			->join('wil_provinsi p', 'p.kode = b.provinsi_kode')
+			->group_start()->where('c.bergabung_store_id', (int) $store_id)->or_where('c.terakhir_store_id', (int) $store_id)->group_end()
+			->group_by('b.kode, p.kode')->order_by('n', 'DESC')->limit(1)->get()->row_array();
+		return $row ?: NULL;
+	}
+
 	public static function label($kecamatan, $kabupaten, $provinsi)
 	{
 		return $kecamatan ? 'Kec. '.$kecamatan.', '.$kabupaten.', '.$provinsi : '';

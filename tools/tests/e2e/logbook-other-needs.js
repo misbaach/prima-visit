@@ -1,4 +1,5 @@
 const env = require('../lib/env');
+const lb = require('../lib/logbook');
 const { execSync } = require('child_process');
 const fs = require('fs');
 const B = env.BASE + '/index.php';
@@ -17,16 +18,19 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   ok(+sql('SELECT COUNT(*) FROM logbooks WHERE kebutuhan_lain IS NOT NULL') > 0, 'Data demo memuat contoh "kebutuhan lain"');
   await p.goto(B + '/logbook/tambah');
-  const ta = await p.$eval('#kebutuhan_lain', t => ({ tag: t.tagName, max: t.maxLength, inFieldset: !!t.closest('fieldset') && /Kebutuhan kulit/.test(t.closest('fieldset').querySelector('legend').textContent), label: document.querySelector('label[for=kebutuhan_lain]').textContent.replace(/\s+/g, ' ').trim() }));
-  ok(ta.tag === 'TEXTAREA' && ta.max === 255 && ta.inFieldset && ta.label === 'Kebutuhan lain (opsional)', 'Textarea "Kebutuhan lain (opsional)" di bawah pilihan kebutuhan kulit, maks. 255 karakter');
+  await lb.phone(p, '081255550101'); await lb.newCustomer(p); await lb.next(p);
+  ok(await p.isHidden('#kebutuhan_lain') && await p.isVisible('[aria-controls=lb-need-other]'), 'Langkah 2: "+ Catatan kebutuhan lain" dilipat');
+  await p.click('[aria-controls=lb-need-other]');
+  const ta = await p.$eval('#kebutuhan_lain', t => ({ tag: t.tagName, max: t.maxLength, after: !!(document.querySelector('[name="kebutuhan[]"]').compareDocumentPosition(t) & 4), label: document.querySelector('label[for=kebutuhan_lain]').textContent.replace(/\s+/g, ' ').trim() }));
+  ok(ta.tag === 'TEXTAREA' && ta.max === 255 && ta.after && ta.label === 'Kebutuhan lain', 'Textarea "Kebutuhan lain" di bawah pilihan keluhan/kebutuhan, maks. 255 karakter');
   await p.fill('#kebutuhan_lain', 'Kulit perih kena air laut');
   ok((await p.textContent('[data-need-count]')).trim() === '25/255', 'Penghitung karakter (25/255)');
 
   const c = sql('SELECT c.id, c.no_hp FROM customers c JOIN logbooks l ON l.customer_id=c.id WHERE c.no_hp REGEXP "^08[0-9]{8,11}$" GROUP BY c.id HAVING COUNT(*) > 5 ORDER BY COUNT(*) DESC LIMIT 1').split('\t');
   const lastLb = sql(`SELECT l.id FROM logbooks l JOIN visits v ON v.id=l.visit_id WHERE l.customer_id=${c[0]} ORDER BY v.tanggal DESC, l.id DESC LIMIT 1`);
   sql(`UPDATE logbooks SET kebutuhan_kulit='Jerawat', kebutuhan_lain='Mudah merah kena matahari' WHERE id=${lastLb}`);
-  await p.fill('#no_hp', c[1]);
-  await p.waitForSelector('[data-cust-history]:not(.hidden)'); await p.waitForTimeout(700);
+  await lb.go(p, 1);
+  await lb.phone(p, c[1]); await p.waitForTimeout(700);
   ok(await p.inputValue('#kebutuhan_lain') === '' && (await p.textContent('[data-need-count]')).trim() === '0/255', 'Customer lama: "kebutuhan lain" dikosongkan (tidak diisi otomatis)');
   const hint = await p.textContent('[data-need-last]');
   ok(hint.includes('Jerawat, "Mudah merah kena matahari"'), 'Referensi kebutuhan terakhir memuat teks bebas: ' + hint.slice(0, 60));

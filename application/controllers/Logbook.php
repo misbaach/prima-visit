@@ -54,12 +54,23 @@ class Logbook extends MY_Controller {
 	{
 		$this->require_perm('logbook.create');
 		$choice = $this->visit_model->store_choice($this->user, $this->input->get('toko'));
-		$this->render('logbook/tambah', $choice + array(
-			'products' => $this->stock_model->logbook_products($choice['store'] ? $choice['store']['id'] : 0),
-			'provinsi' => $this->area_model->provinces(),
-			'opsi'     => array('gender' => Customer_model::GENDERS, 'tipe_kulit' => Customer_model::SKIN_TYPES, 'kebutuhan' => Customer_model::SKIN_NEEDS),
-			'topics'   => Logbook_model::TOPICS,
-		), array('title' => 'Input LogBook', 'active' => 'logbook_add'));
+		$this->render('logbook/tambah', $choice + $this->_form_data($choice['store'] ? (int) $choice['store']['id'] : 0),
+			array('title' => 'Input LogBook', 'active' => 'logbook_add'));
+	}
+
+	/** Pilihan form Input LogBook; kecamatan bawaan "sesuai toko" = kabupaten customer toko itu (revisi UI 25 Des 2026) */
+	protected function _form_data($store)
+	{
+		$area = $store ? $this->area_model->usual_regency($store) : NULL;
+		return array(
+			'products'  => $this->stock_model->logbook_products($store),
+			'area'      => $area,
+			'districts' => $area ? $this->area_model->districts($area['kabupaten_kode']) : array(),
+			'provinsi'  => $this->area_model->provinces(),
+			'opsi'      => array('gender' => Customer_model::GENDERS, 'tipe_kulit' => Customer_model::SKIN_TYPES,
+				'kebutuhan' => Customer_model::SKIN_NEEDS),
+			'topics'    => Logbook_model::TOPICS,
+		);
 	}
 
 	public function simpan()
