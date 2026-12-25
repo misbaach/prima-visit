@@ -4,7 +4,9 @@
  * deret angka (total, transaksi, rata-rata di kasir PDC), filter Cari produk & Periode, transaksi dikelompokkan per bulan — ketuk
  * untuk melihat jam, nomor nota & barangnya — lalu tombol "Tampilkan N transaksi lainnya".
  * Variabel: $c, $sum (Pdc_customer_model::summary), $orders, $order_total (cocok filter), $shown, $of (q, hari), $day,
- * $cycle (Pdc_shopping_cycle_model::for_customer — siklus belanja pribadi, Analitik tahap G; NULL = < 3 hari belanja)
+ * $cycle (Pdc_shopping_cycle_model::for_customer — siklus belanja pribadi, Analitik tahap G; NULL = < 3 hari belanja),
+ * $online (Online_profile_model::for_customer — akun Shopee/Tokopedia yang tertaut & pesanan terbarunya; NULL tanpa izin pdc.online,
+ * migrasi 110) → bagian "Belanja online" (views/customer/_belanja_online.php).
  */
 $late = $cycle ? (int) round((strtotime(date('Y-m-d')) - strtotime($cycle['perkiraan'])) / 86400) : 0;
 $this->load->view('customer/_stat_strip', array('attr' => 'data-pdc-profile-stats', 'stats' => array(
@@ -85,3 +87,4 @@ $month = NULL;
 		<?php endif; ?>
 	<?php endif; ?>
 </section>
+<?php if ( ! empty($online['buyers'])) $this->load->view('customer/_belanja_online', array('online' => $online, 'day' => $day)); ?>
