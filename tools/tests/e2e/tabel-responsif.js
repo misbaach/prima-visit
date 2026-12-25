@@ -33,22 +33,22 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- HP: kartu terlipat
   const phone = await login({ width: 390, height: 844 }, { hasTouch: true, isMobile: true });
-  await phone.goto(B + '/logbook');
+  await phone.goto(B + '/customer');
   let c = await card(phone);
   ok(c.more === 2 && c.shown === 0 && c.text === 'Info lainnya (2)' && c.expanded === 'false',
-    'HP LogBook: 2 kolom sekunder terlipat, tombol "Info lainnya (2)" — ' + JSON.stringify(c));
+    'HP Data Customer: 2 kolom sekunder terlipat, tombol "Info lainnya (2)" — ' + JSON.stringify(c));
   ok(c.btnH >= 44 && c.sameRow, `HP: tombol Info lainnya ≥ 44 px & sebaris dengan tombol Detail (${c.btnH} px)`);
   const closedH = c.height;
   await phone.click('main table[data-cards] tbody tr:first-child [data-card-toggle]');
   c = await card(phone);
-  ok(c.shown === 2 && c.labels === 'Beauty Advisor|Wilayah customer' && c.expanded === 'true' && c.text === 'Sembunyikan' && c.height > closedH,
+  ok(c.shown === 2 && c.labels === 'Bergabung|Kunjungan' && c.expanded === 'true' && c.text === 'Sembunyikan' && c.height > closedH,
     'Buka: kolom sekunder tampil dengan labelnya, aria-expanded=true, tombol "Sembunyikan"');
   await phone.click('main table[data-cards] tbody tr:first-child [data-card-toggle]');
   c = await card(phone);
   ok(c.shown === 0 && c.expanded === 'false' && c.height === closedH, 'Tutup lagi: kartu kembali ke tinggi semula');
   ok(await phone.evaluate(() => document.querySelectorAll('main table[data-cards] tbody tr[data-card-open]').length) === 0, 'Kartu lain tidak ikut terbuka');
 
-  for (const url of ['/customer', '/permohonan', '/performa', '/pengguna', '/laporan/penjualan']) {
+  for (const url of ['/permohonan', '/performa', '/pengguna', '/laporan/penjualan']) {
     await phone.goto(B + url);
     c = await card(phone);
     ok(c.more > 0 && c.shown === 0 && c.btnShown && c.btnH >= 44 && await noHScroll(phone), `HP ${url}: kolom sekunder terlipat, tanpa geser horizontal`);
@@ -68,7 +68,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- desktop: tabel penuh, kolom pertama menempel saat digulir
   const desk = await login({ width: 1280, height: 900 });
-  await desk.goto(B + '/logbook');
+  await desk.goto(B + '/customer');
   c = await card(desk);
   ok(c.shown === c.more && !c.btnShown, 'Desktop: semua kolom tampil, tombol Info lainnya tersembunyi');
   await desk.goto(B + '/permohonan');

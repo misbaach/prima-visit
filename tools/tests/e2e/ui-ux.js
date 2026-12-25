@@ -90,7 +90,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ad.unroute('**/master/simpan/produk');
 
   await ad.goto(B + '/logbook?dari=2020-01-01');
-  ok(await ad.$eval('main table thead th', th => getComputedStyle(th).position) === 'sticky', 'Header tabel LogBook sticky');
+  ok(await ad.$eval('[data-lb-day] h2', h => getComputedStyle(h).position) === 'sticky', 'Judul hari di Riwayat LogBook sticky');
   await ad.goto(B + '/permohonan');
   ok(await ad.$eval('[data-request-table] tbody tr td:last-child', td => /Lihat|Tinjau/.test(td.textContent)), 'Kolom aksi di posisi paling kanan');
 

@@ -45,7 +45,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const hiddenExtra = await ba.evaluate(() => [...document.querySelectorAll('form[data-filter-form] > :not([data-filter-main]):not([data-filter-actions])')].every(e => getComputedStyle(e).display === 'none'));
   ok(hiddenExtra && await ba.isVisible('form[data-filter-form] input[name=q]'), 'Filter ringkas: hanya kotak cari + tombol "Filter"');
   await ba.click('form[data-filter-form] [data-filter-actions] button[aria-expanded]');
-  ok(await ba.isVisible('form[data-filter-form] input[name=dari]') && await ba.getAttribute('form[data-filter-form] [data-filter-actions] button[aria-expanded]', 'aria-expanded') === 'true', '"Filter" membuka tanggal & toko');
+  ok(await ba.isVisible('form[data-filter-form] select[name=toko]') && await ba.getAttribute('form[data-filter-form] [data-filter-actions] button[aria-expanded]', 'aria-expanded') === 'true', '"Filter" membuka pilihan toko (tanggal lewat chip rentang)');
   const fs16 = await ba.$eval('form[data-filter-form] input[name=q]', e => getComputedStyle(e).fontSize);
   ok(fs16 === '16px', 'Isian 16px di perangkat sentuh (iOS tidak memperbesar halaman)');
   await ba.goto(B + '/logbook/tambah');
@@ -105,7 +105,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const d = await login('rina.admin@primaderma.id', 1366, 900, false);
   ok(await d.evaluate(() => document.getElementById('sidebar').getBoundingClientRect().left === 0) && await d.isHidden(rail) && await d.isHidden('nav.md\\:hidden'), 'Desktop: sidebar penuh (tanpa rel & bilah bawah)');
   await d.goto(B + '/logbook');
-  ok(await d.$eval('table[data-cards] thead', e => getComputedStyle(e).position) !== 'absolute' && await d.isHidden('form[data-filter-form] [data-filter-actions] button[aria-expanded]'), 'Desktop: tabel biasa & filter lengkap (tanpa tombol "Filter")');
+  ok(await d.isVisible('form[data-filter-form] select[name=toko]') && await d.isHidden('form[data-filter-form] [data-filter-actions] button[aria-expanded]'), 'Desktop: filter lengkap sebaris (tanpa tombol "Filter")');
   const fsD = await d.$eval('form[data-filter-form] input[name=q]', e => getComputedStyle(e).fontSize);
   ok(fsD === '14px', 'Desktop (mouse): isian tetap ringkas 14px');
 
