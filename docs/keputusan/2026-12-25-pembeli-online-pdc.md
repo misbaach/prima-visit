@@ -138,8 +138,8 @@ Peta wilayah bergambar (choropleth) **belum** — butuh berkas batas wilayah & p
 | PR | Isi | Migrasi |
 |---|---|---|
 | **1. Sinkron online** | tabel §4, izin `pdc.online`, tahap online di cron Jubelio (baru + riwayat mundur), kartu status & kesehatan, uji dengan Jubelio tiruan | **110** |
-| **2. Menu Pembeli Online** | ringkasan, saringan, daftar, ekspor, profil, tautkan ke customer + bagian "Belanja online" di profil customer | — (rencana) |
-| **3. Analitik tab Online** | peta panas jam (+ banding POS), peta area bertingkat, tren, produk terlaris online | — (rencana) |
+| **2. Menu Pembeli Online** | ringkasan, saringan, daftar, ekspor, profil, tautkan ke customer + bagian "Belanja online" di profil customer | — (#179) |
+| **3. Analitik tab Online** | peta panas jam (+ banding POS), peta area bertingkat, tren, produk terlaris online | — (selesai) |
 
 Setiap PR: uji unit + e2e, data uji besar (perkiraan ±2 tahun, puluhan ribu pesanan fiktif) untuk memastikan halaman tetap cepat.
 
