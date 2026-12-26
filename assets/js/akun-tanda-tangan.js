@@ -1,7 +1,6 @@
 /* Tanda tangan akun: gambar langsung di kanvas atau unggah gambar (views/akun/tanda_tangan.php) */
 // Setelah layout memuat helper global (signaturePad, showFieldErrors)
 document.addEventListener("DOMContentLoaded", function () {
-	/* ---- Gambar langsung ---- */
 	var draw = document.querySelector('[data-ttd-draw]');
 	var pad = signaturePad(draw.querySelector('[data-sign-root]'));
 	var value = draw.querySelector('[data-sign-value]');
@@ -19,7 +18,6 @@ document.addEventListener("DOMContentLoaded", function () {
 		value.value = pad.toDataURL();
 	});
 
-	/* ---- Unggah foto ---- */
 	var input = document.getElementById('ttd-file');
 	var wrap = document.querySelector('[data-preview-wrap]');
 	var img = document.querySelector('[data-preview]');

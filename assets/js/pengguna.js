@@ -29,7 +29,6 @@
 		history.replaceState(null, '', u);
 	}
 
-	/* ---------- Tab Pengguna / Role ---------- */
 	var tabs = $$('[data-user-tab]');
 	function showTab(key) {
 		tabs.forEach(function (t) {
@@ -52,7 +51,6 @@
 		});
 	});
 
-	/* ---------- Saringan: cari, bagian, status, role (dari tab Role / ?role=) ---------- */
 	var search = $('[data-user-search]'), statusSelect = $('[data-user-status-select]'), chip = $('[data-user-role-chip]');
 	function checked(name) { var r = $('input[name="' + name + '"]:checked'); return r ? r.value : ''; }
 	function match(li, q, unit, status) {
@@ -98,7 +96,6 @@
 		});
 	});
 
-	/* ---------- Panel ubah / tambah ---------- */
 	function role() { return ROLES[field('role').value] || null; }
 	function chips(kind, on) {
 		var g = $('[data-up-chips="' + kind + '"]', panel);
@@ -222,7 +219,6 @@
 		document.body.classList.toggle('overflow-hidden', !wide.matches);
 	}
 
-	/* ---------- Keamanan akun ---------- */
 	var pass = document.getElementById('pass-modal'), deact = document.getElementById('deact-modal');
 	function showPassword(sandi, nama, reload) {
 		$('[data-pass-name]', pass).textContent = nama;
@@ -284,7 +280,6 @@
 	$('[data-deact-ok]', deact).addEventListener('click', function () { setStatus(false, this); });
 	panel.querySelector('[data-up-activate]').addEventListener('click', function () { setStatus(true, this); });
 
-	/* ---------- Akun ganda: tombol aktif setelah satu akun dipilih ---------- */
 	$$('[data-twin-modal]').forEach(function (m) {
 		var btn = $('[data-twin-submit]', m);
 		function toggle() {

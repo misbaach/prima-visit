@@ -228,7 +228,6 @@ var markvuCustomer = (function () {
 		markvuCustomer.show(c);
 	}
 
-	/* ---------- membaca QR ---------- */
 	var canvas = document.createElement('canvas');
 	var ctx = canvas.getContext('2d', { willReadFrequently: true });
 	/** jsQR pada sumber (video/gambar) yang diperkecil ke $size px sisi terpanjang; $crop = bagian tengah (0–1) */
@@ -293,7 +292,6 @@ var markvuCustomer = (function () {
 		img.src = url;
 	}
 
-	/* ---------- tombol ---------- */
 	$('[data-markvu-camera]').addEventListener('click', function () { if (!stream) startCamera(); });
 	$('[data-markvu-stop]').addEventListener('click', function () { stopCamera(); setStatus('Kamera dihentikan.'); });
 	$('[data-markvu-photo]').addEventListener('change', function (e) {

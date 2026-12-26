@@ -31,7 +31,6 @@
 	}
 	function markUnsaved() { document.body.dataset.unsaved = '1'; }
 
-	/* =================== Langkah & bilah bawah =================== */
 	var STEP = 1, REACHED = 1;
 	var bar = $('[data-lb-bar]', form), next = $('[data-step-next]', bar), save = $('[data-step-save]', bar), back = $('[data-step-back]', bar);
 
@@ -168,7 +167,6 @@
 		$$('[data-reveal], [data-more-profile], [data-visit-edit]', form).forEach(function (b) { reveal(b, false); });
 	}
 
-	/* =================== Langkah 1: customer =================== */
 	/* ---- Waktu kunjungan: bawaan sekarang; susulan boleh mundur sampai batas min (tanggal mundur diberi tanda) ---- */
 	var visitDate = form.querySelector('[data-visit-date]'), jam = form.querySelector('[data-now]');
 	var today = visitDate.max, jamTouched = false;
@@ -192,7 +190,6 @@
 	jam.addEventListener('input', function (e) { if (e.isTrusted) jamTouched = true; visitLabel(); });
 	setNow();
 
-	/* ---- Cari customer dari nomor HP ---- */
 	var phone = form.querySelector('[data-phone]');
 	var found = $('[data-found]', form), isNew = $('[data-new]', form), profile = $('[data-profile]', form);
 	var lookupTimer = null, lastLookup = '', lookup = '', customer = null;
@@ -438,7 +435,6 @@
 		};
 	})();
 
-	/* =================== Langkah 2: kulit & topik edukasi =================== */
 	function needCount() { $('[data-need-count]', form).textContent = form.kebutuhan_lain.value.length + '/255'; }
 	form.kebutuhan_lain.addEventListener('input', needCount);
 	$$('[data-topic]', form).forEach(function (chip) {
@@ -461,7 +457,6 @@
 		$$('[data-topic]', form).forEach(function (c) { c.setAttribute('aria-pressed', 'false'); show($('[data-topic-check]', c), false); });
 	}
 
-	/* =================== Langkah 3: produk (lembar pilih produk) =================== */
 	var items = { Purchase: [], Tester: [], Sample: [] };   // [{ id, qty }] berurutan sesuai saat ditambahkan
 	var problem = '';
 	var NO_PHOTO = $('[data-no-photo]', form).innerHTML, TRASH = $('[data-icon-trash]', form).innerHTML;
@@ -621,7 +616,6 @@
 		if (add) add.focus({ preventScroll: true });
 	});
 
-	/* =================== Langkah 4: follow up, foto, cek sebelum simpan =================== */
 	var fuToggle = $('[data-followup-toggle]', form), fu = $('[data-followup]', form), fuDate = $('[data-followup-date]', form);
 	function followUp() {
 		show(fu, fuToggle.checked);
@@ -648,7 +642,6 @@
 		});
 	}
 
-	/* =================== Error per isian =================== */
 	function showError(name, on, text) {
 		var el = $('[data-error="' + name + '"]', form);
 		if (el) {
@@ -677,7 +670,6 @@
 		if (n === 'topik_edukasi' && topics().length) showError('topik_edukasi', false);
 	}
 
-	/* =================== Simpan =================== */
 	function payload() {
 		var data = {
 			store_id: form.store_id.value, tanggal: visitDate.value, no_hp: phone.value, nama_customer: form.nama_customer.value, gender: radioValue('gender'),

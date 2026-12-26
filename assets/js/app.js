@@ -12,7 +12,6 @@
 
 	window.escapeHtml = function (s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; };
 
-	/* ---------- State loading tombol ---------- */
 	var SPINNER = '<svg class="h-4 w-4 shrink-0 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true" data-spinner><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".25" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
 	window.setBusy = function (btn, busy) {
 		if (!btn) return;
@@ -23,7 +22,6 @@
 		if (!busy && s) s.remove();
 	};
 
-	/* ---------- Toast ---------- */
 	// action (opsional): {label, run} — tombol di dalam toast, mis. "Urungkan" (Tugas Hari Ini PDC); toast bertahan lebih lama
 	window.showToast = function (message, isError, action) {
 		var body = $('[data-toast-body]');
@@ -207,7 +205,6 @@
 		ro.observe(wrap);
 	});
 
-	/* ---------- Dropdown ---------- */
 	document.addEventListener('click', function (e) {
 		var toggle = e.target.closest('[data-dropdown-toggle]');
 		$$('[data-dropdown]').forEach(function (dd) {
@@ -245,7 +242,6 @@
 		});
 	})();
 
-	/* ---------- Modal & drawer ---------- */
 	// <button data-modal-open="#id" data-title="Ubah Kota" data-fill='{"nama_kota":"Jakarta"}'>
 	window.openModal = function (modal, opts) {
 		opts = opts || {};
@@ -316,7 +312,6 @@
 		closeSidebar();
 	});
 
-	/* ---------- Dialog konfirmasi ---------- */
 	// <button data-confirm="Hapus toko ini?" data-confirm-title="Hapus toko" data-confirm-url="master/hapus/toko/3" data-confirm-remove="tr">
 	// data-confirm-data='{"x":1}' (opsional) ikut dikirim ke data-confirm-url
 	var pendingConfirm = null;
@@ -375,7 +370,6 @@
 		}
 	});
 
-	/* ---------- Form AJAX ---------- */
 	// <form action="…" data-ajax-form> — kirim ke controller, tampilkan error per field, lalu tutup modal / muat ulang.
 	function clearErrors(form) {
 		$$('[data-field-error]', form).forEach(function (el) { el.remove(); });
@@ -440,7 +434,6 @@
 		});
 	});
 
-	/* ---------- Combobox: <select> yang bisa dicari dengan mengetik ---------- */
 	// <select id="x" name="x" data-combobox data-placeholder="Cari…" data-empty="Pilih … dulu"> — select asli tetap menyimpan nilai
 	// (dikirim ke server); input teks role="combobox" + listbox menggantikan tampilannya. Opsi boleh diganti lewat JS:
 	// panggil select._cb.refresh() setelah mengubah <option> / disabled. Nilai berubah → event "change" pada select.
@@ -523,7 +516,6 @@
 	};
 	document.querySelectorAll('select[data-combobox]').forEach(enhanceCombobox);
 
-	/* ---------- Pencarian & filter tabel di sisi klien ---------- */
 	// <input data-table-search="#tbl">, <select data-table-filter="#tbl" data-filter-key="status">, baris: <tr data-row data-f-status="Aktif">
 	// Baris dengan beberapa nilai (mis. BA dua kota): data-f-kota="Jombang|Nganjuk" — cocok bila salah satunya sama
 	function refreshTables() {
@@ -599,7 +591,6 @@
 		if (btn) showToast(btn.title);
 	});
 
-	/* ---------- Tab ---------- */
 	document.addEventListener('click', function (e) {
 		var tab = e.target.closest('[data-tab]');
 		if (!tab) return;
@@ -612,7 +603,6 @@
 		});
 	});
 
-	/* ---------- Kanvas tanda tangan ---------- */
 	// root berisi [data-sign-canvas], [data-sign-hint] (petunjuk "Tanda tangan di sini") dan [data-sign-clear] (tombol Ulangi).
 	// Pointer events (jari/stylus/mouse), tajam di layar HiDPI, hasil PNG transparan. Panggil setup() setelah kanvas terlihat.
 	window.signaturePad = function (root, opts) {

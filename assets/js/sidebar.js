@@ -15,7 +15,6 @@
 	function edge() { return side.getBoundingClientRect().right; }   // tooltip & flyout muncul di kanan rel
 	function count(el) { var b = el.querySelector('[data-sb-badge]'); return b ? b.textContent.replace(/\D/g, '') : ''; }
 
-	/* ---------- tooltip (sidebar ciut) ---------- */
 	var tip = document.createElement('div');
 	tip.className = 'pointer-events-none fixed z-[60] hidden whitespace-nowrap rounded-md bg-ink-900 px-2.5 py-1.5 text-xs font-medium text-white shadow-lg';
 	tip.setAttribute('aria-hidden', 'true');   // label sudah dibaca dari tautannya sendiri
@@ -36,7 +35,6 @@
 		side.addEventListener(t, function (e) { if (e.target.closest('[data-sb-link]')) hideTip(); });
 	});
 
-	/* ---------- flyout isi <details> (sidebar ciut) ---------- */
 	var fly = document.createElement('div'), flyFrom = null;
 	fly.className = 'fixed z-[60] hidden w-60 rounded-lg border border-line-300 bg-white py-2 shadow-lg';
 	fly.setAttribute('data-sb-flyout', '');
@@ -116,7 +114,6 @@
 		reset();
 	});
 
-	/* ---------- kotak cari: saran menu + cari data ---------- */
 	var form = document.querySelector('[data-menu-search]');
 	if (form) search(form);
 

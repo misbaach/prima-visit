@@ -4,7 +4,6 @@
 	if (!form) return;
 	var next = JSON.parse(document.getElementById('logbook-edit').textContent).next;
 
-	/* ---- Baris produk: tambah dari <template> per jenis (indeks items[n] baru), hapus baris ---- */
 	form.querySelectorAll('[data-add-item]').forEach(function (btn) {
 		btn.addEventListener('click', function () {
 			var group = btn.closest('[data-group]');
@@ -21,7 +20,6 @@
 		if (del) del.closest('[data-item-row]').remove();
 	});
 
-	/* ---- Chip topik ---- */
 	form.querySelectorAll('[data-topic]').forEach(function (chip) {
 		chip.addEventListener('click', function () {
 			var ta = form.topik_edukasi;
@@ -30,7 +28,6 @@
 		});
 	});
 
-	/* ---- Wilayah berantai: provinsi → kabupaten/kota → kecamatan ---- */
 	var base = document.querySelector('meta[name="base-url"]').content + '/wilayah/';
 	var prov = form.provinsi_kode, kab = form.kabupaten_kode, kec = form.kecamatan_kode;
 	function fill(select, items, label) {
