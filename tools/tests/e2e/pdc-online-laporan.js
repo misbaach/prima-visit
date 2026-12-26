@@ -1,7 +1,8 @@
 // Laporan Pembeli Online (/pdc/online/laporan, seri v2 PR 4 — dulu tab Online Analitik PDC; alamat lama dialihkan). Data fiktif masuk
 // lewat sinkron Jubelio tiruan (PF_JUBELIO_BASE di run.sh). Izin pdc.online. Ringkasan per kanal (pembeli kembali vs baru), mulai
 // menghilang, peta jam (+ banding kasir POS), peta area provinsi → kota → kecamatan (domisili pembeli, tautan ke /pdc/online), tren
-// 12 bulan, 5 produk terlaris, glosarium.
+// 12 bulan, 5 produk terlaris, glosarium; PR 5: rekomendasi, Unduh PDF (cetak browser), penanda + grafik 14 hari sebelum / sesudah
+// (migrasi 115).
 const fs = require('fs');
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
@@ -152,6 +153,73 @@ const dow = days => new Date(Date.now() - days * 86400000).getUTCDay();   // 0 =
   ok(await rina.locator('[data-online-an-glossary]').getAttribute('open') === null && await rina.locator('[data-online-an-glossary] dt').count() >= 8,
     'Glosarium istilah: tertutup, bisa dibuka');
 
+  // ---------------------------------------------------------------- rekomendasi & unduh PDF (cetak browser)
+  const tips = async p => p.$$eval('[data-online-an-tip]', r => r.map(x => x.getAttribute('data-online-an-tip')));
+  ok(JSON.stringify(await tips(rina)) === JSON.stringify(['jam', 'baru'])
+    && (await text(rina, '[data-online-an-tip="jam"]')).startsWith(`Paling ramai ${DAYS[dow(2)]} 20.00–20.59`)
+    && /\/pdc\/online\/pola$/.test(await rina.getAttribute('[data-online-an-tip="baru"] a', 'href')),
+    'Rekomendasi: jam teramai & pembeli baru > kembali (tautan Pola produk); tanpa saran menghilang / omzet');
+  ok(await rina.locator('[data-online-an-pdf][data-print]').isVisible() && await rina.locator('[data-online-an-print-period]').isHidden(),
+    'Tombol Unduh PDF tampil; baris periode cetak tersembunyi di layar');
+  await rina.emulateMedia({ media: 'print' });
+  ok(await rina.locator('[data-online-an-print-period]').isVisible() && await rina.locator('[data-online-an-pdf]').isHidden()
+    && await rina.locator('[data-online-an-kanal]').isHidden() && await rina.locator('[data-online-an-area-sort]').first().isHidden() && /^Periode .+ dibanding .+ dicetak/.test(await text(rina, '[data-online-an-print-period]')),
+    'Mode cetak: periode & pembanding tertulis, tombol dan saringan disembunyikan');
+  await rina.emulateMedia({ media: 'screen' });
+
+  // ---------------------------------------------------------------- penanda & grafik sebelum / sesudah
+  const RINA = sql("SELECT id FROM users WHERE email = 'rina.admin@primaderma.id'");
+  ok(await rina.locator('[data-online-marks-empty]').count() === 1, 'Penanda: kosong');
+  await rina.click('[data-online-mark-add] summary');
+  await rina.selectOption('#mark-jenis', 'harga');
+  await rina.fill('#mark-judul', 'ab');
+  await rina.fill('#mark-mulai', env.today(-5));
+  await rina.selectOption('#mark-barang', 'K-1');
+  await rina.click('[data-online-mark-save]');
+  await rina.waitForSelector('[data-field-error]');
+  ok(await rina.locator('#mark-judul').getAttribute('aria-invalid') === 'true' && sql('SELECT COUNT(*) FROM online_markers') === '0',
+    'Judul terlalu pendek: galat di kolom Judul, tidak tersimpan');
+  await rina.fill('#mark-judul', 'Harga K-1 naik');
+  await Promise.all([rina.waitForNavigation(), rina.click('[data-online-mark-save]')]);
+  const MARK = sql('SELECT id FROM online_markers');
+  ok(sql('SELECT CONCAT_WS("|", jenis, judul, mulai, IFNULL(sampai, "-"), kode_barang, dibuat_oleh) FROM online_markers')
+    === `harga|Harga K-1 naik|${env.today(-5)}|-|K-1|${RINA}`
+    && (await text(rina, `[data-online-mark="${MARK}"]`)).endsWith(`Produk Uji K-1 · ${sql(`SELECT nama_lengkap FROM users WHERE id = ${RINA}`)} Hapus`),
+    'Penanda kenaikan harga tersimpan (pembuat dicatat) & tampil di daftar dengan nama barang');
+  let r = await env.api(rina, 'pdc/online/laporan/penanda', { jenis: 'diskon', judul: 'Promo uji', mulai: env.today(-3), sampai: env.today(-4), kode_barang: 'TIDAK-ADA' });
+  ok(!r.ok && JSON.stringify(Object.keys(r.errors)) === JSON.stringify(['jenis', 'sampai', 'kode_barang']) && sql('SELECT COUNT(*) FROM online_markers') === '1',
+    'API: jenis asing, selesai sebelum mulai & barang asing ditolak');
+
+  await go(rina, `[data-online-mark="${MARK}"] a`);
+  const note = async () => text(rina, '[data-online-compare-note]');
+  const skips = async v => rina.locator(`[data-online-compare-day][data-skip="${v}"]`).count();
+  ok(new RegExp(`penanda=${MARK}`).test(rina.url()) && await rina.locator('[data-online-compare-day]').count() === 28 && await skips('nanti') === 8
+    && /Dihitung 14 hari sebelum & 6 hari sesudah · 8 hari belum lewat/.test(await note()),
+    'Pilih penanda: 28 batang harian (14 sebelum, 14 sesudah; 8 hari belum lewat tidak dihitung)');
+  ok(/^Pesanan per hari 0,1 → 0,3 \+\d+%$/.test(await text(rina, '[data-online-compare-stat="pesanan"]'))
+    && /^Pcs barang per hari 0 → 0,3 —$/.test(await text(rina, '[data-online-compare-stat="qty"]')),
+    'Sebelum 1 pesanan / 14 hari, sesudah 2 pesanan / 6 hari; pcs K-1 dari 0 (perubahan tanpa pembanding = —)');
+
+  r = await env.api(rina, 'pdc/online/laporan/penanda', { jenis: 'promo', judul: 'Promo 2 hari', mulai: env.today(-10), sampai: env.today(-9), kode_barang: '' });
+  ok(r.ok && sql('SELECT COUNT(*) FROM online_markers WHERE sampai IS NOT NULL AND kode_barang IS NULL') === '1', 'Penanda promo 2 hari (semua barang) tersimpan');
+  await rina.reload();
+  ok(await skips('promo') === 0 && await rina.locator('[data-online-mark]').count() === 2, 'Tanpa centang: hari promo lain tetap dihitung; 2 penanda di daftar');
+  await go(rina, '[data-online-compare] input[name=abaikan]');
+  ok(/abaikan=1/.test(rina.url()) && new RegExp(`penanda=${MARK}`).test(rina.url()) && await skips('promo') === 2
+    && /Dihitung 12 hari sebelum & 6 hari sesudah · 2 hari promo lain diabaikan · 8 hari belum lewat/.test(await note())
+    && /^Pesanan per hari 0 → 0,3 —$/.test(await text(rina, '[data-online-compare-stat="pesanan"]')),
+    'Abaikan hari promo lain: 2 hari promo tidak dihitung, pesanan hari promo ikut keluar');
+  await rina.goto(B + `/pdc/online/laporan?periode=pilih&dari=${env.today(-400)}&sampai=${env.today(-380)}`);
+  ok(await rina.locator('[data-online-marks-empty]').count() === 1, 'Periode lain: penanda di luar periode tidak tampil');
+
+  await rina.goto(B + P);
+  const PROMO = sql("SELECT id FROM online_markers WHERE jenis = 'promo'");
+  await rina.click(`[data-online-mark="${PROMO}"] [data-online-mark-drop]`);
+  await Promise.all([rina.waitForNavigation(), rina.click('[data-confirm-accept]')]);
+  ok(sql('SELECT COUNT(*) FROM online_markers') === '1' && await rina.locator('[data-online-mark]').count() === 1, 'Hapus penanda lewat konfirmasi');
+  r = await env.api(ba, 'pdc/online/laporan/penanda', { jenis: 'lain', judul: 'Coba BA', mulai: env.today() });
+  ok(!r.ok && sql('SELECT COUNT(*) FROM online_markers') === '1', 'BA PDC: tidak bisa menambah penanda');
+
   // ---------------------------------------------------------------- mulai menghilang (pembeli fiktif lewat SQL, pesanan > 12 bulan lalu)
   ok(await text(rina, '[data-online-an-gone-count]').then(t => /^0 pembeli/.test(t)) && await rina.locator('[data-online-an-gone-all]').count() === 0,
     'Belum ada pembeli dengan ≥ 3 hari belanja → 0 mulai menghilang');
@@ -174,6 +242,10 @@ const dow = days => new Date(Date.now() - days * 86400000).getUTCDay();   // 0 =
   await go(rina, '[data-online-an-gone-all]');
   ok(/pembeli=menghilang/.test(rina.url()) && /urut=belanja/.test(rina.url()) && await rina.locator('[data-online-row]').count() === 2,
     'Lihat semua → daftar segmen Mulai menghilang, urut belanja terbesar');
+  await rina.goto(B + P);
+  ok((await tips(rina))[0] === 'menghilang' && /^2 pembeli mulai menghilang/.test(await text(rina, '[data-online-an-tip="menghilang"]'))
+    && /pembeli=menghilang&urut=belanja/.test(await rina.getAttribute('[data-online-an-tip="menghilang"] a', 'href')),
+    'Rekomendasi: mulai menghilang di urutan pertama, tautan ke segmen urut belanja');
   await rina.goto(B + P + '&kanal=tokopedia');
   ok(/^0 pembeli/.test(await text(rina, '[data-online-an-gone-count]')), 'Kanal Tokopedia: pembeli Shopee yang menghilang tidak dihitung');
 
@@ -184,7 +256,7 @@ const dow = days => new Date(Date.now() - days * 86400000).getUTCDay();   // 0 =
 
   // ---------------------------------------------------------------- aksesibilitas & HP
   const phone = await login('rina.admin@primaderma.id', { width: 390, height: 844 });
-  for (const url of [P + '&banding=toko', P + '&provinsi=32']) {
+  for (const url of [P + '&banding=toko', P + '&provinsi=32', P + `&penanda=${MARK}&abaikan=1`]) {
     await phone.goto(B + url);
     await phone.evaluate(AXE);
     const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(x => x.id));
