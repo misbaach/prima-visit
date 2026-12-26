@@ -143,8 +143,10 @@ file_put_contents(${JSON.stringify(file)}, (new Xlsx_stream())->build(json_decod
   await api(ayu, 'toko-hari-ini/pilih', { store_id: 2 });   // toko hari ini tetap aktif (toko lain sudah ditutup skenario di atas)
   ok((await ayu.goto(B + '/penugasan-ba')).status() === 403, 'BA: halaman Penugasan BA ditolak');
   const sinta = await login('sinta.mr@primaderma.id');
-  await sinta.goto(B + '/penugasan-ba');
-  ok(await sinta.isVisible('[data-modal-open="#impor-modal"]'), 'Manager Retail: halaman + impor');
+  await sinta.goto(B + '/dashboard');
+  const menuPenugasan = await sinta.locator('a[href$="/penugasan-ba"]').count();
+  ok((await sinta.goto(B + '/penugasan-ba')).status() === 403 && menuPenugasan === 0,
+    'Manager Retail (migrasi 111): halaman Penugasan BA ditolak, tanpa menu');
 
   ok(errors.length === 0, 'Tanpa error JS: ' + (errors.join(' | ') || '0'));
   console.log(failures ? failures + ' FAILED' : 'ALL PASSED');

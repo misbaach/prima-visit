@@ -1,5 +1,5 @@
 // Kunjungan Team Leader (check-in/out + catatan), pemantauan Manager Retail/Admin,
-// cakupan BA otomatis Manager Retail (kota tanpa TL), dan Data Master Kota/Retailer/Toko oleh Manager Retail.
+// cakupan BA otomatis Manager Retail (kota tanpa TL), Data Master tertutup bagi Manager Retail (migrasi 111) & dikelola Admin.
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
 const sql = env.sql;
@@ -104,32 +104,34 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await status(mr, 'performa/ba/' + sql("SELECT id FROM users WHERE email='ayu.ba@primaderma.id'")) === 200
     && await status(mr, 'target') === 200 && await status(mr, 'follow-up/pantau') === 200, 'Performa BA Kediri (kota ber-TL), Target & Follow up terbuka untuk MR');
 
-  // ---------------------------------------------------------------- Data Master oleh Manager Retail
+  // ---------------------------------------------------------------- Data Master: tertutup bagi Manager Retail (migrasi 111), dikelola Admin
   const pages = {};
   for (const u of ['master/kota', 'master/retailer', 'master/toko', 'master/produk', 'master/ba']) pages[u] = await status(mr, u);
-  ok(pages['master/kota'] === 200 && pages['master/retailer'] === 200 && pages['master/toko'] === 200 && pages['master/produk'] === 403 && pages['master/ba'] === 403,
-    'Manager Retail: Kota, Retailer, Toko terbuka; Produk & BA tidak — ' + JSON.stringify(pages));
+  ok(Object.values(pages).every(s => s === 403), 'Manager Retail (migrasi 111): Kota, Retailer, Toko, Produk & BA ditolak — ' + JSON.stringify(pages));
   await mr.goto(B + '/dashboard');   // halaman 403 berdiri sendiri (tanpa app.js): api() dari halaman aplikasi
   x = await api(mr, 'master/simpan/kota', { nama_kota: 'Malang', kode_kota: 'MLG', provinsi_kode: '35' });
+  ok(!x.ok && sql("SELECT COUNT(*) FROM cities WHERE kode_kota='MLG'") === '0', 'MR tidak bisa menambah kota lewat API');
+  await admin.goto(B + '/dashboard');
+  x = await api(admin, 'master/simpan/kota', { nama_kota: 'Malang', kode_kota: 'MLG', provinsi_kode: '35' });
   const kota = sql("SELECT id FROM cities WHERE kode_kota='MLG'");
-  ok(x.ok && kota, 'MR menambah kota Malang');
-  x = await api(mr, 'master/simpan/retailer', { nama_retailer: 'Sinar Kosmetik', status_aktif: '1' });
+  ok(x.ok && kota, 'Admin menambah kota Malang');
+  x = await api(admin, 'master/simpan/retailer', { nama_retailer: 'Sinar Kosmetik', status_aktif: '1' });
   const retailer = sql("SELECT id FROM retailers WHERE nama_retailer='Sinar Kosmetik'");
-  ok(x.ok && retailer, 'MR menambah retailer');
-  x = await api(mr, 'master/simpan/toko', { nama_toko: 'Sinar Ijen', kode: 'Sinar', retailer_id: retailer, kota_id: kota, alamat: 'Jl. Ijen 5', status_aktif: '1' });
+  ok(x.ok && retailer, 'Admin menambah retailer');
+  x = await api(admin, 'master/simpan/toko', { nama_toko: 'Sinar Ijen', kode: 'Sinar', retailer_id: retailer, kota_id: kota, alamat: 'Jl. Ijen 5', status_aktif: '1' });
   const toko = sql("SELECT id FROM stores WHERE kode='Sinar'");
-  ok(x.ok && toko, 'MR menambah toko di Malang');
-  x = await api(mr, 'master/simpan/toko', { id: toko, nama_toko: 'Sinar Ijen Malang', kode: 'Sinar', retailer_id: retailer, kota_id: kota, alamat: 'Jl. Ijen 5' });
-  ok(x.ok && sql(`SELECT CONCAT(nama_toko,'|',status_aktif) FROM stores WHERE id=${toko}`) === 'SINAR IJEN MALANG|0', 'MR mengubah & menonaktifkan toko (nama huruf besar)');
-  x = await api(mr, 'master/simpan/kota', { id: kota, nama_kota: 'Kota Malang', kode_kota: 'MLG', provinsi_kode: '35' });
-  ok(x.ok && sql(`SELECT nama_kota FROM cities WHERE id=${kota}`) === 'Kota Malang', 'MR mengubah kota');
-  x = await api(mr, 'master/hapus/kota/' + kota);
+  ok(x.ok && toko, 'Admin menambah toko di Malang');
+  x = await api(admin, 'master/simpan/toko', { id: toko, nama_toko: 'Sinar Ijen Malang', kode: 'Sinar', retailer_id: retailer, kota_id: kota, alamat: 'Jl. Ijen 5' });
+  ok(x.ok && sql(`SELECT CONCAT(nama_toko,'|',status_aktif) FROM stores WHERE id=${toko}`) === 'SINAR IJEN MALANG|0', 'Admin mengubah & menonaktifkan toko (nama huruf besar)');
+  x = await api(admin, 'master/simpan/kota', { id: kota, nama_kota: 'Kota Malang', kode_kota: 'MLG', provinsi_kode: '35' });
+  ok(x.ok && sql(`SELECT nama_kota FROM cities WHERE id=${kota}`) === 'Kota Malang', 'Admin mengubah kota');
+  x = await api(admin, 'master/hapus/kota/' + kota);
   ok(!x.ok && /Masih dipakai/.test(x.message), 'Hapus kota yang masih dipakai toko ditolak — ' + x.message);
-  x = await api(mr, 'master/hapus/retailer/' + retailer);
+  x = await api(admin, 'master/hapus/retailer/' + retailer);
   ok(!x.ok && /Masih dipakai/.test(x.message), 'Hapus retailer yang masih dipakai toko ditolak');
-  x = await api(mr, 'master/hapus/toko/' + own);
+  x = await api(admin, 'master/hapus/toko/' + own);
   ok(!x.ok && /Masih dipakai/.test(x.message), 'Hapus toko yang punya riwayat ditolak — ' + x.message);
-  x = await api(mr, 'master/hapus/toko/' + toko);
+  x = await api(admin, 'master/hapus/toko/' + toko);
   ok(x.ok && sql(`SELECT COUNT(*) FROM stores WHERE id=${toko}`) === '0', 'Toko yang belum dipakai boleh dihapus');
   x = await api(mr, 'master/simpan/produk', { nama_produk: 'X', kode_barang: 'X1', jenis: 'Jual' });
   ok(!x.ok, 'MR tidak bisa mengubah master Produk');

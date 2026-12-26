@@ -25,6 +25,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
       SELECT 'UJI ${email}', '${email}', kata_sandi, role_id, ${kota}, 1, 0, NOW() FROM users WHERE email = 'sinta.mr@primaderma.id'`);
     sql(`INSERT INTO user_permissions (user_id, permission_id, boleh_akses) SELECT u.id, p.id, 0 FROM users u, permissions p
       WHERE u.email = '${email}' AND p.kode_fitur = 'wilayah.nasional'`);
+    env.grant(email, ['master.toko']);   // Data Master Toko dicabut dari MR (migrasi 111); dibuka per akun untuk menguji cakupan
   };
   mk('mr.tanpakota@primaderma.id', 'NULL');
   mk('mr.kediri@primaderma.id', 1);
@@ -50,6 +51,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok((await kdr.request.get(B + '/permohonan/lihat/' + anyLetter)).status() === 404, 'MR Kediri tanpa wilayah.nasional tidak membuka surat Bandung (404)');
 
   // ---------------------------------------------------------------- MR dengan wilayah.nasional → semua kota
+  env.grant('sinta.mr@primaderma.id', ['master.toko']);
   const sinta = await login('sinta.mr@primaderma.id');
   await sinta.goto(B + '/master/toko');
   const semua = await sinta.$$eval('#crud-table tr[data-row]', rs => [...new Set(rs.map(r => r.dataset.fKota))]);

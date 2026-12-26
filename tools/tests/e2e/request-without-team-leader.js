@@ -87,7 +87,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await sinta.goto(B + '/dashboard');
   ok(/Semua kota sudah punya Team Leader aktif/.test(await sinta.textContent('main')), 'Dashboard Manager Retail: pemberitahuan semua kota sudah ber-TL');
   ok((await sinta.goto(B + '/performa/ba/' + ba)).status() === 200, 'Setelah Malang punya TL: BA Malang tetap terlihat Manager Retail (nasional)');
-  ok((await sinta.goto(B + '/permohonan')).status() === 200 && (await sinta.goto(B + '/master/toko')).status() === 200, 'Surat permohonan & Data Master tetap terbuka (cakupan penuh)');
+  ok((await sinta.goto(B + '/permohonan')).status() === 200 && (await sinta.goto(B + '/master/toko')).status() === 403,
+    'Surat permohonan tetap terbuka (cakupan penuh); Data Master Toko tertutup bagi MR (migrasi 111)');
 
   console.log('\nJS errors: ' + (errors.length ? errors.join('\n') : 'none'));
   console.log(failures ? failures + ' FAILED' : 'ALL PASSED');

@@ -116,8 +116,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const sinta = await login('sinta.mr@primaderma.id');
   await sinta.goto(B + '/dashboard');
   const dSby = sql(`SELECT id FROM stock_discrepancies WHERE store_id = ${sby}`), dKdr = sql(`SELECT id FROM stock_discrepancies WHERE produk_id = ${P3} AND status = 'Menunggu'`);
+  ok(await menuBadge(sinta) === 0 && (await sinta.goto(B + '/stok/selisih')).status() === 403,
+    'MR bawaan (migrasi 111): tanpa notifikasi selisih, halaman Selisih Stok ditolak');
+  env.grant('sinta.mr@primaderma.id', ['stok.verifikasi_selisih']);   // dibuka per akun untuk menguji cakupan kota tanpa TL
+  await sinta.goto(B + '/dashboard');
   ok(x.ok && await menuBadge(sinta) === 1 && await sinta.locator(`#notif-menu [data-notif-key="selisih:${dSby}"]`).count() === 1
-    && await sinta.locator(`#notif-menu [data-notif-key="selisih:${dKdr}"]`).count() === 0, 'MR: hanya selisih di kota tanpa TL (Surabaya), bukan Kediri');
+    && await sinta.locator(`#notif-menu [data-notif-key="selisih:${dKdr}"]`).count() === 0, 'MR (izin per akun): hanya selisih di kota tanpa TL (Surabaya), bukan Kediri');
+  env.ungrant('sinta.mr@primaderma.id', ['stok.verifikasi_selisih']);
   const rina = await login('rina.admin@primaderma.id');
   await rina.goto(B + '/dashboard');
   ok(await rina.locator(`#notif-menu [data-notif-key="selisih:${dKdr}"]`).count() === 1, 'Admin: notifikasi selisih kota ber-TL (Kediri) — TL tidak lagi memeriksa');
