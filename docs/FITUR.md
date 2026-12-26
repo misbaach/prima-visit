@@ -886,6 +886,17 @@ Tab halaman: **Laporan** (`/pdc/online/laporan`) · **Daftar pembeli** (`/pdc/on
   teks asli, *Lihat pembeli* ke Daftar tersaring · **tren 12 bulan** (grafik pesanan per kanal; omzet per kanal, pembeli baru &
   kembali per bulan) · **5 produk terlaris** (urut nilai; qty per kanal, qty kasir toko fisik untuk kode sama & porsi online) ·
   **Arti istilah** (glosarium, bisa dibuka).
+- **Laporan 2** (seri v2 PR 5, migrasi 115; `models/Online_marker_model.php`, partial `pdc/_online_penanda.php`):
+  - **Rekomendasi** di atas laporan: kalimat otomatis dari angka halaman (`Online_analytics_model::advice`) — waktunya belanja
+    lagi, mulai menghilang, porsi pembeli kembali turun ≥ 5 poin, omzet turun ≥ 10%, jam teramai, pembeli baru > kembali; tiap
+    saran bertautan ke segmen / tab terkait.
+  - **Penanda** (`online_markers`): kenaikan harga / promo / kampanye / lainnya, tanggal mulai (+ selesai), barang opsional;
+    tampil bila bersinggungan dengan periode. Tambah (POST `pdc/online/laporan/penanda`) & hapus lewat konfirmasi — izin
+    `pdc.online`; pembuat dicatat. Klik penanda → **Sebelum & sesudah**: pesanan, omzet (& pcs barang bila dipilih) rata-rata per
+    hari 14 hari sebelum vs 14 hari mulai tanggal penanda, 28 batang harian; hari belum lewat tidak dihitung, *Abaikan hari promo
+    lain* (`?abaikan=1`) mengeluarkan hari promo lain. Ikut pilihan kanal.
+  - **Unduh PDF** = cetak browser (Simpan sebagai PDF): tombol, saringan & tautan disembunyikan, periode + pembanding + kanal +
+    tanggal cetak ditulis di atas.
 - **Segmen** (tombol di atas saringan): Semua · *Waktunya belanja lagi* (hari sejak belanja terakhir antara 1× dan 2× jarak
   biasanya) · *Pelanggan lama* (≥ 2×) · *Baru* (1×) · *Pertama kali di periode ini* · *Mulai menghilang* (> 2× jarak biasanya,
   minimal 3 hari belanja) · *Reseller* (diputuskan Ya, atau kemungkinan reseller yang belum diputuskan). Rumus di
