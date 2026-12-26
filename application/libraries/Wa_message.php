@@ -44,6 +44,12 @@ class Wa_message {
 		return '';
 	}
 
+	/** {nama_ba}: username akun bila diisi (migrasi 112 — BA keberatan nama depannya dipakai), selain itu nama panggilan */
+	public static function sender(array $user)
+	{
+		return empty($user['username']) ? self::panggilan($user['nama_lengkap']) : ucfirst($user['username']);
+	}
+
 	/** @param array $vars nama variabel => nilai; nilai kosong → {variabel} dibiarkan supaya BA melihatnya */
 	public static function render($isi, array $vars)
 	{

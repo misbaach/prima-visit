@@ -74,8 +74,8 @@ class Pdc_followup_model extends MY_Model {
 	/** Ditandai terkirim: {nama_ba} di pesan dikunci menjadi nama panggilan akun pengirim (migrasi 093) */
 	protected function _signed_sql($user_id)
 	{
-		$user = $this->db->select('nama_lengkap')->get_where('users', array('id' => (int) $user_id))->row('nama_lengkap');
-		$name = Wa_message::panggilan((string) $user);
+		$user = $this->db->select('nama_lengkap, username')->get_where('users', array('id' => (int) $user_id))->row_array();
+		$name = $user ? Wa_message::sender($user) : '';
 		if ($name === '') return NULL;
 		return 'REPLACE(pesan, '.$this->db->escape('{'.Wa_message::SENDER.'}').', '.$this->db->escape($name).')';
 	}

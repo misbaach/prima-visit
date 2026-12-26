@@ -48,7 +48,7 @@ class Follow_up extends MY_Controller {
 	{
 		$this->load->model('master_model');
 		$this->render('follow_up/index', $data + array('stores' => $this->master_model->stores_of_ba($this->user['id']),
-			'sender' => $this->_sender(), 'fu_templates' => $this->retail_wa_template_model->usable($this->user['id'])),
+			'sender' => Wa_message::sender($this->user), 'fu_templates' => $this->retail_wa_template_model->usable($this->user['id'])),
 			array('title' => 'Follow up WhatsApp', 'active' => 'follow_up'));
 	}
 
@@ -76,11 +76,6 @@ class Follow_up extends MY_Controller {
 		if ($this->can(self::MANAGE) || ! ($id = (int) $this->input->get('toko'))) return 0;
 		$this->load->model('master_model');
 		return $this->master_model->store($id) ? $id : 0;
-	}
-
-	protected function _sender()
-	{
-		return Wa_message::panggilan($this->user['nama_lengkap']);
 	}
 
 	/** POST id (0 = baru dari profil customer), customer_id, template_id, produk, catatan, tanggal_rencana, pesan */
@@ -183,12 +178,12 @@ class Follow_up extends MY_Controller {
 	protected function _sent_message(array $fu)
 	{
 		$posted = trim((string) $this->input->post('pesan'));
-		if ($posted === '') return Retail_followup_model::message($fu, $this->_sender());
+		if ($posted === '') return Retail_followup_model::message($fu, Wa_message::sender($this->user));
 		$left  = Wa_message::leftover($posted, Wa_message::RETAIL_VARIABLES);
 		$error = mb_strlen($posted) > Wa_message::MAX_LENGTH ? 'Pesan paling panjang '.Wa_message::MAX_LENGTH.' karakter.'
 			: ($left ? 'Isi atau hapus dulu {'.implode('}, {', $left).'} di pesan.' : '');
 		if ($error) $this->_json_exit(array('ok' => FALSE, 'message' => $error), 422);
-		return Wa_message::sign($posted, $this->_sender());
+		return Wa_message::sign($posted, Wa_message::sender($this->user));
 	}
 
 	/** POST — customer meminta tidak dihubungi lagi (berlaku juga untuk Primaderma Center) */

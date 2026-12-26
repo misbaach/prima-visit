@@ -85,7 +85,7 @@ class Pdc_tugas extends MY_Controller {
 	protected function _form()
 	{
 		return array('fu_templates' => $this->pdc_followup_model->templates(TRUE),
-			'fu_ba' => Wa_message::panggilan($this->user['nama_lengkap']));
+			'fu_ba' => Wa_message::sender($this->user));
 	}
 
 	/** POST customer_id, jenis, kunci — hanya tugas yang sedang tampil */
