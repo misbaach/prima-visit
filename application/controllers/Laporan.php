@@ -4,14 +4,14 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * Laporan Penjualan Retail (revisi UI 25 Des 2026): ringkasan + pembanding periode sebelumnya, tab Harian · Per produk · Transaksi,
- * saringan periode, kota, toko & BA. Ekspor Excel mengikuti tab aktif.
+ * saringan periode (7 · 14 · 30 · 90 hari atau Pilih tanggal — Sales_presenter::period), kota, toko & BA.
+ * Ekspor Excel mengikuti tab aktif.
  * @property Report_model $report_model
  * @property Master_model $master_model
  * @property User_model $user_model
  */
 class Laporan extends MY_Controller {
 
-	const PERIODS   = array(7, 14, 30, 90);
 	const TRX_LIMIT = 200;   // transaksi yang ditampilkan di tab Transaksi; selebihnya lewat Ekspor Excel
 
 	public function __construct()
@@ -74,14 +74,11 @@ class Laporan extends MY_Controller {
 			+ array_filter(array('kota' => $f['kota'], 'toko' => $f['toko']));
 	}
 
+	/** @return array periode (jumlah hari), custom (Pilih tanggal?), dari, sampai, kota, toko, ba */
 	protected function _filters()
 	{
-		$periode = (int) $this->input->get('periode');
-		$periode = in_array($periode, self::PERIODS, TRUE) ? $periode : self::PERIODS[0];
-		return array(
-			'periode' => $periode,
-			'dari'    => date('Y-m-d', strtotime('-'.($periode - 1).' days')),
-			'sampai'  => date('Y-m-d'),
+		return Sales_presenter::period(input_str($this->input->get('periode')), input_str($this->input->get('dari')),
+			input_str($this->input->get('sampai')), date('Y-m-d')) + array(
 			'kota'    => (int) $this->input->get('kota'),
 			'toko'    => (int) $this->input->get('toko'),
 			'ba'      => (int) $this->input->get('ba'),
