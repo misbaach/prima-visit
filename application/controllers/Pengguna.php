@@ -58,7 +58,8 @@ class Pengguna extends MY_Controller {
 		$this->require_post();
 		$id = (int) $this->input->post('id');
 		if ( ! $this->validate($this->_account_rules($id))) return;
-		$input = array('id' => $id) + $this->input->post(array('nama_lengkap', 'email', 'role', 'kota_id', 'kota_ids', 'no_hp', 'password', 'status_aktif'));
+		$fields = array('nama_lengkap', 'email', 'username', 'role', 'kota_id', 'kota_ids', 'no_hp', 'password', 'status_aktif');
+		$input  = array('id' => $id) + $this->input->post($fields);
 		$made  = ! $id && trim((string) $input['password']) === '';
 		if ($made) $input['password'] = Password_model::random();
 		$saved = $this->user_model->save_account($input, $this->user);
@@ -129,6 +130,7 @@ class Pengguna extends MY_Controller {
 		$rules = array(
 			'nama_lengkap' => array('Nama lengkap', 'trim|required|max_length[100]'),
 			'email'        => array('Email', 'trim|required|valid_email|max_length[150]'),
+			'username'     => array('Username', User_model::USERNAME_RULES),
 			'role'         => array('Role', 'required|in_list['.implode(',', array_keys($this->permission_model->roles())).']'),
 		);
 		$typed = trim((string) $this->input->post('password')) !== '';   // akun baru tanpa sandi → dibuat acak di simpan()
