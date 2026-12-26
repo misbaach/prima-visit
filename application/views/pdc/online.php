@@ -1,7 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Pembeli Online PDC (Pdc_online::index, migrasi 110). Variabel: $period, $query (periode), $f (Online_buyer_filter::parse), $sort,
- * $sum & $prev (Online_buyer_model::summary periode ini & lalu, saringan sama), $rows (satu halaman), $stores, $items, $regions
+ * $sync, $can_sync, $can_settings (_online_sinkron.php), $sum & $prev (Online_buyer_model::summary periode ini & lalu, saringan sama),
+ * $rows (satu halaman), $stores, $items, $regions
  * (provinsi, kota, kecamatan), $chips, $can_export, $page_no, $pages, $per_page. Hanya data marketplace: tanpa nomor HP & alamat.
  */
 $fq     = Online_buyer_filter::query($f);
@@ -25,7 +26,8 @@ $quick  = array(array('Pembeli ulang', array('pembeli' => 'ulang'), array()), ar
 	array('Belum tertaut', array('tautan' => 'belum'), array()));
 ?>
 
-<?= page_header('Pembeli Online', 'Pembeli Shopee & Tokopedia dari Jubelio: siapa, dari mana, seberapa sering belanja. Nomor HP & alamat tidak disimpan.') ?>
+<?= page_header('Pembeli Online', 'Pembeli Shopee & Tokopedia dari Jubelio: siapa, dari mana, seberapa sering belanja. Nomor HP & alamat tidak disimpan.',
+	$this->load->view('pdc/_online_sinkron', array(), TRUE)) ?>
 
 <?php $this->load->view('partials/period', array('period' => $period, 'base' => 'pdc/online', 'keep' => $fq + $sq)); ?>
 

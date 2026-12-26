@@ -1,7 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Kartu sinkron pesanan online Shopee & Tokopedia (Pengaturan → Sinkronisasi; migrasi 110). Variabel: $online
- * (Jubelio_online_sync_model::status). Berjalan di Cron jubelio setelah sinkron POS berhasil — tanpa tombol sendiri. Kesehatan seperti
+ * (Jubelio_online_sync_model::status), $can_sync (izin pdc.sync: tombol Sinkron sekarang → pdc/online/sinkron, 26 Des 2026).
+ * Berjalan di Cron jubelio setelah sinkron POS berhasil, atau lewat tombol (cek perusahaan Jubelio sendiri). Kesehatan seperti
  * POS: merah bila sukses terakhir > 3 jam lalu atau 3 kali gagal berturut-turut. Hanya angka (tanpa data pembeli).
  */
 $ol   = $online; $last = $ol['runs'] ? $ol['runs'][0] : NULL;
@@ -25,7 +26,14 @@ $summary = 'flex min-h-11 cursor-pointer list-none items-center gap-2 px-5 text-
 	<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line-200 px-5 py-4">
 		<h2 id="pdc-online-title" class="flex items-center gap-2 text-base font-semibold text-ink-900">
 			<?= icon('refresh', 'h-5 w-5 text-ink-500') ?> Pesanan online dari Jubelio</h2>
-		<span class="text-sm text-ink-600">Shopee &amp; Tokopedia · otomatis setiap jam</span>
+		<div class="flex flex-wrap items-center gap-3">
+			<span class="text-sm text-ink-600">Shopee &amp; Tokopedia · otomatis setiap jam</span>
+			<?php if ($can_sync): ?>
+				<form action="<?= site_url('pdc/online/sinkron') ?>" data-ajax-form data-reset="false" novalidate data-online-sync-form>
+					<button type="submit" class="<?= UI_BTN ?>"><?= icon('refresh', 'h-4 w-4') ?> Sinkron sekarang</button>
+				</form>
+			<?php endif; ?>
+		</div>
 	</div>
 
 	<div class="space-y-4 p-5">
@@ -71,6 +79,11 @@ $summary = 'flex min-h-11 cursor-pointer list-none items-center gap-2 px-5 text-
 			<li>Nilai belanja = nilai barang setelah diskon, tanpa ongkos kirim.</li>
 			<li>Riwayat lama ditarik bertahap (paling banyak <?= angka(Jubelio_online_sync_model::MAX_DETAILS) ?> pesanan per jam) sampai
 				<?= $day_year($ol['mulai']) ?>.</li>
+			<?php if ($can_sync): ?>
+				<li>Tombol <b class="font-semibold">Sinkron sekarang</b> (juga di Pembeli Online) membaca paling banyak
+					<?= angka(Jubelio_online_sync_model::NOW_DETAILS) ?> pesanan baru (±1 menit) setelah memastikan Jubelio di perusahaan yang benar;
+					sisanya berlanjut otomatis setiap jam.</li>
+			<?php endif; ?>
 		</ul>
 	</details>
 </section>

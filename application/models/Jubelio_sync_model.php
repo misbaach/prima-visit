@@ -62,7 +62,7 @@ class Jubelio_sync_model extends MY_Model {
 		}
 		finally{
 			$this->db->db_debug = $debug;
-			$this->db->query('SELECT RELEASE_LOCK(?)', array(static::LOCK));
+			$this->db->query('SELECT RELEASE_LOCK(?)', array($this->_lock_name()));
 		}
 	}
 
@@ -286,7 +286,14 @@ class Jubelio_sync_model extends MY_Model {
 
 	protected function _lock()
 	{
-		return (int) $this->db->query('SELECT GET_LOCK(?, 0) AS ok', array(static::LOCK))->row('ok') === 1;
+		return (int) $this->db->query('SELECT GET_LOCK(?, 0) AS ok', array($this->_lock_name()))->row('ok') === 1;
+	}
+
+	/** Kunci MySQL berlaku untuk seluruh server: diberi nama database agar database laptop & uji (_test) tidak saling
+	 *  menunggu; dipotong dari depan bila lebih dari 64 karakter (batas MySQL) */
+	protected function _lock_name()
+	{
+		return substr($this->db->database.':'.static::LOCK, -64);
 	}
 
 	protected function _cursor($name = NULL)

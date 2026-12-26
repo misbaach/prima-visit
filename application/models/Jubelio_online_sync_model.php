@@ -14,7 +14,8 @@ require_once APPPATH.'models/Jubelio_sync_model.php';
  * rentang yang sama diulang di jalan berikutnya — pesanan yang sudah tersimpan & tidak berubah dilewati tanpa membaca detail.
  * Tercatat di jubelio_sync_runs jenis 'online' dengan kesehatan sendiri (kartu di Pengaturan → Sinkronisasi).
  *
- * @property Online_order_model $online_order_model
+ * @property Online_order_model  $online_order_model
+ * @property Jubelio_order_model $jubelio_order_model   (cek perusahaan pada run_now)
  */
 class Jubelio_online_sync_model extends Jubelio_sync_model {
 
@@ -24,6 +25,11 @@ class Jubelio_online_sync_model extends Jubelio_sync_model {
 	const LATEST = 'online_terbaru_sampai';
 	const MAX_DETAILS = 300;   // ±2–3 menit per jalan; riwayat ±20 ribu pesanan lengkap dalam ±3 hari
 	const TIME_BUDGET = 240;   // detik
+	const NOW_DETAILS = 100;   // tombol Sinkron sekarang: ±1 menit agar permintaan dari peramban tidak terputus
+	const NOW_BUDGET  = 60;    // detik
+
+	/** @var bool dijalankan dari tombol (run_now) — bukan Cron setelah sinkron POS */
+	protected $manual = FALSE;
 
 	/** @var int detail pesanan yang masih boleh dibaca pada jalan ini */
 	protected $budget = 0;
@@ -41,17 +47,43 @@ class Jubelio_online_sync_model extends Jubelio_sync_model {
 			'mulai' => $cfg['mulai_online'], 'toko' => array_keys($cfg['kanal_online'])) + $this->online_order_model->counts();
 	}
 
+	/**
+	 * Tombol "Sinkron sekarang" (Pembeli Online & Pengaturan → Sinkronisasi; 26 Des 2026). Cron mengandalkan cek perusahaan Jubelio
+	 * dari sinkron POS, jadi di sini dicek sendiri dulu; batas detail & waktu lebih kecil (NOW_*) — sisanya berlanjut di Cron.
+	 */
+	public function run_now()
+	{
+		$this->manual = TRUE;
+		try{
+			return $this->run();
+		}
+		finally{
+			$this->manual = FALSE;
+		}
+	}
+
 	protected function _sync()
 	{
 		$this->load->model('online_order_model');
-		$cfg = $this->settings();
-		$this->budget   = isset($cfg['online_batas']) ? (int) $cfg['online_batas'] : self::MAX_DETAILS;
-		$this->deadline = time() + self::TIME_BUDGET;
-		$this->stopped  = FALSE;
-		$this->sum      = array('baru' => 0, 'diubah' => 0, 'hilang' => 0);
+		$this->_limits();
+		if ($this->manual){
+			$this->load->model('jubelio_order_model');
+			$this->_check_company();
+		}
+		$this->sum = array('baru' => 0, 'diubah' => 0, 'hilang' => 0);
 		$behind = $this->_recent();
 		$until  = $this->_backfill();
 		return $this->_summary($until, $behind);
+	}
+
+	/** Batas detail pesanan & waktu untuk jalan ini (config online_batas berlaku juga untuk tombol, paling banyak NOW_DETAILS) */
+	protected function _limits()
+	{
+		$cfg   = $this->settings();
+		$limit = isset($cfg['online_batas']) ? (int) $cfg['online_batas'] : self::MAX_DETAILS;
+		$this->budget   = $this->manual ? min($limit, self::NOW_DETAILS) : $limit;
+		$this->deadline = time() + ($this->manual ? self::NOW_BUDGET : self::TIME_BUDGET);
+		$this->stopped  = FALSE;
 	}
 
 	protected function _start()
