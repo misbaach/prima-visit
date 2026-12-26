@@ -26,6 +26,36 @@ class Online_analytics_model extends MY_Model {
 		return self::grid($rows);
 	}
 
+	/**
+	 * Saran Laporan (seri v2 PR 5) dari angka yang sudah dihitung. $sum & $prev = Online_buyer_model::summary, $due & $gone = jumlah
+	 * pembeli Waktunya belanja lagi & Mulai menghilang, $peak = teks jam teramai ('' bila kosong).
+	 * @return string[] kunci (waktunya | menghilang | kembali | omzet | jam | baru) => kalimat saran, urut prioritas
+	 */
+	public static function advice(array $sum, array $prev, $due, $gone, $peak)
+	{
+		$share = function ($s) { return $s['pembeli'] ? $s['kembali'] * 100 / $s['pembeli'] : NULL; };
+		list($now, $was) = array($share($sum), $share($prev));
+		$drop = $prev['omzet'] > 0 ? round(($prev['omzet'] - $sum['omzet']) * 100 / $prev['omzet']) : 0;
+		return array_filter(array(
+			'waktunya' => $due ? angka($due).' pembeli sudah waktunya belanja lagi — kirim pengingat dari profilnya.' : '',
+			'menghilang' => $gone ? angka($gone).' pembeli mulai menghilang — ajak kembali, mulai dari belanja terbesar.' : '',
+			'kembali' => $now !== NULL && $was !== NULL && $was - $now >= 5 ? 'Porsi pembeli kembali turun dari '.round($was).'% ke '
+				.round($now).'% — perkuat pengingat & layanan purnajual.' : '',
+			'omzet' => $drop >= 10 ? 'Omzet turun '.$drop.'% dari periode lalu — cek penanda harga & promo di periode ini.' : '',
+			'jam' => $peak !== '' ? $peak.' — siapkan promo & balas chat sebelum jam itu.' : '',
+			'baru' => $sum['baru'] > $sum['kembali'] ? 'Pembeli baru lebih banyak dari yang kembali — tawarkan produk pembuka & paket'
+				.' (tab Pola produk).' : '',
+		), 'strlen');
+	}
+
+	/** @return string "Paling ramai Selasa 20.00–20.59 (2 pesanan)", '' bila peta kosong */
+	public static function peak_text(array $grid, $unit)
+	{
+		$p = self::peak($grid);
+		return $p ? 'Paling ramai '.Pdc_order_filter::DAYS[$p['d']].' '.Pdc_order_filter::hours_label((string) $p['h'], (string) $p['h'])
+			.' ('.angka($p['n']).' '.$unit.')' : '';
+	}
+
 	/** @param array $rows d (1 = Senin), h, n @return array lihat heatmap() */
 	public static function grid(array $rows)
 	{

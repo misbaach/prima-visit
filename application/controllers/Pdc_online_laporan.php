@@ -22,7 +22,7 @@ class Pdc_online_laporan extends MY_Controller {
 	{
 		parent::__construct();
 		$this->require_perm('pdc.online');
-		$this->load->model(array('online_analytics_model', 'online_buyer_model', 'online_profile_model'));
+		$this->load->model(array('online_analytics_model', 'online_buyer_model', 'online_profile_model', 'online_marker_model'));
 	}
 
 	public function index()
@@ -30,9 +30,45 @@ class Pdc_online_laporan extends MY_Controller {
 		$p = $this->_period();
 		$f = $this->_filter();
 		$this->load->helper('chart');
-		$this->render('pdc/online_laporan', array('period' => $p, 'query' => Sales_period::query($p), 'f' => $f) + $this->_data($p, $f)
-			+ $this->_gone($p, $f), array('title' => 'Laporan pembeli online', 'active' => 'pdc_online',
+		$d = $this->_data($p, $f) + $this->_gone($p, $f);
+		$d['advice'] = Online_analytics_model::advice($d['sum'], $d['prev'], $d['due'], $d['gone'],
+			Online_analytics_model::peak_text($d['heat'], 'pesanan'));
+		$this->render('pdc/online_laporan', array('period' => $p, 'query' => Sales_period::query($p), 'f' => $f) + $d
+			+ $this->_markers($p, $f), array('title' => 'Laporan pembeli online', 'active' => 'pdc_online',
 			'breadcrumbs' => array('Pembeli Online' => 'pdc/online', 'Laporan' => NULL)));
+	}
+
+	/** POST jenis, judul, mulai, sampai (opsional, promo & kampanye), kode_barang (opsional) — penanda grafik sebelum / sesudah */
+	public function penanda()
+	{
+		$this->require_post();
+		$keys  = array('jenis', 'judul', 'mulai', 'sampai', 'kode_barang');
+		$in    = array_combine($keys, array_map(function ($k) { return input_str($this->input->post($k)); }, $keys));
+		$items = $this->online_buyer_model->items();
+		$bad   = Online_marker_model::invalid($in, $items);
+		if ($bad) return $this->json_error('Periksa kembali isian yang ditandai.', $bad);
+		$this->online_marker_model->add(array('jenis' => $in['jenis'], 'judul' => $in['judul'], 'mulai' => $in['mulai'],
+			'sampai' => $in['sampai'] ?: NULL, 'kode_barang' => $in['kode_barang'] ?: NULL), $this->user['id']);
+		$this->json_ok('Penanda "'.$in['judul'].'" disimpan.', array('reload' => TRUE));
+	}
+
+	/** POST id */
+	public function hapus_penanda()
+	{
+		$this->require_post();
+		$this->online_marker_model->drop($this->input->post('id'));
+		$this->json_ok('Penanda dihapus.', array('reload' => TRUE));
+	}
+
+	/** @return array markers (di periode), marker (?penanda=), cmp (Online_marker_model::compare | NULL), abaikan, marker_items */
+	protected function _markers(array $p, array $f)
+	{
+		$m      = $this->online_marker_model;
+		$marker = $m->find($this->input->get('penanda'));
+		$skip   = $this->input->get('abaikan') === '1';
+		return array('markers' => $m->in_period($p['dari'], $p['sampai']), 'marker' => $marker, 'abaikan' => $skip,
+			'cmp' => $marker ? $m->compare($marker, $f['kanal'], $skip, date('Y-m-d')) : NULL,
+			'marker_items' => array_map('nama_ringkas', $this->online_buyer_model->items()));
 	}
 
 	/** Alamat lama tab Online Analitik PDC (rilis v2026.12.18) → Laporan, saringan ikut */
@@ -56,13 +92,13 @@ class Pdc_online_laporan extends MY_Controller {
 			'items' => $m->top_items($p['dari'], $p['sampai'], $f['kanal']));
 	}
 
-	/** @return array gone (jumlah pembeli mulai menghilang, hari ini), gone_rows (belanja terbesar dulu) */
+	/** @return array gone (jumlah pembeli mulai menghilang, hari ini), gone_rows (belanja terbesar dulu), due (waktunya belanja lagi) */
 	protected function _gone(array $p, array $f)
 	{
-		$gf = Online_buyer_filter::parse(array('kanal' => $f['kanal'], 'pembeli' => 'menghilang'));
-		$m  = $this->online_buyer_model;
-		return array('gone' => $m->count($p['dari'], $p['sampai'], $gf),
-			'gone_rows' => $m->buyers($p['dari'], $p['sampai'], $gf, 'belanja', 0, self::GONE_TOP));
+		$seg = function ($s) use ($f) { return Online_buyer_filter::parse(array('kanal' => $f['kanal'], 'pembeli' => $s)); };
+		$m   = $this->online_buyer_model;
+		return array('gone' => $m->count($p['dari'], $p['sampai'], $seg('menghilang')), 'due' => $m->count($p['dari'], $p['sampai'],
+			$seg('waktunya')), 'gone_rows' => $m->buyers($p['dari'], $p['sampai'], $seg('menghilang'), 'belanja', 0, self::GONE_TOP));
 	}
 
 	/** @return array kanal, provinsi, kota (Online_buyer_filter) + banding (toko | '') */

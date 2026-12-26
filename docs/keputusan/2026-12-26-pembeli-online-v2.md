@@ -41,7 +41,7 @@ dari *Pesanan Selesai*.
 | 2 | Profil pembeli: perkiraan belanja lagi + salin teks pengingat, grafik per bulan, riwayat per pesanan, barang favorit, reseller Ya/Bukan | 113 |
 | 3 | Pola produk: siklus beli ulang (+ angka sendiri), produk pembuka, sering dibeli bersama (+ usulan paket), ikutkan reseller; tab halaman muncul di sini | 114 |
 | 4 | Laporan 1: banding bulan, kembali vs baru, menghilang, top 5, daerah, peta jam, glosarium | — |
-| 5 | Laporan 2: penanda + grafik harian sebelum/sesudah, rekomendasi, Unduh PDF | ya |
+| 5 | Laporan 2: penanda + grafik harian sebelum/sesudah, rekomendasi, Unduh PDF | 115 |
 
 Tab halaman (Laporan · Daftar pembeli · Pola produk) baru ditampilkan di PR 3, saat tab kedua sudah ada.
 
@@ -51,3 +51,9 @@ sejak migrasi 080) — tanpa tabel baru, satu angka untuk toko & online. Migrasi
 Catatan pengerjaan PR 4: tab Online Analitik PDC dipindah utuh menjadi tab *Laporan* (alamat lama dialihkan). "Banding bulan" =
 periode bawaan *Bulan ini* dibanding bulan lalu di tanggal yang sama; kartu *Pembeli ulang* (≥ 2 pesanan seumur) diganti *Pembeli
 kembali* (pesanan pertama sebelum periode) agar sejalan dengan *kembali vs baru*. Kartu ringkasan Daftar pembeli dihapus.
+
+Catatan pengerjaan PR 5 (migrasi 115, tabel `online_markers`): keputusan 8 dipenuhi dengan izin `pdc.online` yang sudah ada —
+semua pemegangnya Admin atau peran PDC (Admin PDC, Supervisor PDC), jadi tanpa izin baru; yang bisa membuka Laporan juga bisa
+menambah / menghapus penanda. Grafik sebelum / sesudah = **14 hari sebelum vs 14 hari mulai tanggal penanda**, rata-rata per
+hari; hari yang belum lewat tidak dihitung, dan hari promo lain boleh diabaikan (centang). Rekomendasi = kalimat otomatis dari
+angka di halaman (tanpa AI). Unduh PDF memakai `window.print()` dengan gaya cetak.

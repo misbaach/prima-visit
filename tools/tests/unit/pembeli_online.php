@@ -2,7 +2,8 @@
 /**
  * Unit test menu Pembeli Online PDC tanpa database (migrasi 110): Online_buyer_filter (parse, query, chips, level, region) dan
  * Online_profile_model::name, Online_analytics_model::grid, peak & months (tab Online Analitik PDC), Online_pattern_model::walk, histogram,
- * due & cycle_row (Pola produk) — data fiktif:
+ * due & cycle_row (Pola produk), Online_marker_model::frame, summarize & invalid, Online_analytics_model::advice (penanda &
+ * rekomendasi Laporan) — data fiktif:
  *   php tools/tests/unit/pembeli_online.php      (atau: bash tools/tests/run.sh unit)
  */
 
@@ -13,6 +14,8 @@ class MY_Model {}   // cukup untuk memuat method statis model
 require_once APPPATH.'models/Online_profile_model.php';
 require_once APPPATH.'models/Online_analytics_model.php';
 require_once APPPATH.'models/Online_pattern_model.php';
+require_once APPPATH.'models/Online_marker_model.php';
+require_once APPPATH.'helpers/format_helper.php';
 
 $failures = 0;
 function check($label, $ok)
@@ -83,6 +86,34 @@ $row = Online_pattern_model::cycle_row($p, array(10, 30, 40), NULL, '2026-03-12'
 check('Pola: siklus = median bila ≥ 3 jarak; angka sendiri menggantikan; < 3 jarak tanpa siklus & tanpa pengingat',
 	$row['median'] === 30 && $row['siklus'] === 30 && Online_pattern_model::cycle_row($p, array(30, 40), 15, '2026-03-12')['siklus'] === 15
 	&& Online_pattern_model::cycle_row($p, array(30, 40), NULL, '2026-03-12')['ingatkan'] === array());
+
+$days = Online_marker_model::frame('2026-03-15', array('2026-03-10' => TRUE), '2026-03-20');
+check('Penanda: 14 hari sebelum + 14 hari mulai tanggal penanda; hari promo lain & hari yang belum lewat ditandai',
+	count($days) === 28 && array_keys($days)[0] === '2026-03-01' && array_keys($days)[27] === '2026-03-28' && ! $days['2026-03-14']['sesudah']
+	&& $days['2026-03-15']['sesudah'] && $days['2026-03-10']['abaikan'] === 'promo' && $days['2026-03-21']['abaikan'] === 'nanti'
+	&& $days['2026-03-20']['abaikan'] === '');
+foreach ($days as $d => $r) $days[$d]['pesanan'] = $r['sesudah'] ? 1 : ($r['abaikan'] === 'promo' ? 10 : 2);
+$s = Online_marker_model::summarize($days);
+check('Penanda: rata-rata per hari tanpa hari yang diabaikan (13 hari sebelum × 2, 6 hari sesudah × 1 → −50%)',
+	$s['sebelum']['hari'] === 13 && $s['sebelum']['pesanan'] == 2 && $s['sesudah']['hari'] === 6 && $s['sesudah']['pesanan'] == 1
+	&& $s['ubah']['pesanan'] == -50 && $s['ubah']['omzet'] === NULL);
+$ok  = array('jenis' => 'harga', 'judul' => 'Harga naik', 'mulai' => '2026-03-15', 'sampai' => '', 'kode_barang' => 'K-1');
+$bad = Online_marker_model::invalid(array('jenis' => 'x', 'judul' => 'ab', 'mulai' => '2026-02-30', 'sampai' => '2026-01-01',
+	'kode_barang' => 'TIDAK-ADA'), array('K-1' => 'Produk'));
+check('Penanda: isian sah lolos; jenis, judul pendek, tanggal salah, selesai sebelum mulai & barang asing ditolak',
+	Online_marker_model::invalid($ok, array('K-1' => 'Produk')) === array()
+	&& array_keys($bad) === array('jenis', 'judul', 'mulai', 'sampai', 'kode_barang')
+	&& array_keys(Online_marker_model::invalid(array('sampai' => '2026-03-01') + $ok, array('K-1' => 'Produk'))) === array('sampai'));
+$now = array('pembeli' => 10, 'baru' => 7, 'kembali' => 3, 'omzet' => 80.0);
+$was = array('pembeli' => 10, 'baru' => 4, 'kembali' => 6, 'omzet' => 100.0);
+$tip = Online_analytics_model::advice($now, $was, 4, 2, 'Paling ramai Selasa 20.00–20.59 (3 pesanan)');
+check('Rekomendasi: urut prioritas, angka dari laporan (kembali 60% → 30%, omzet turun 20%)',
+	array_keys($tip) === array('waktunya', 'menghilang', 'kembali', 'omzet', 'jam', 'baru') && strpos($tip['waktunya'], '4 pembeli') === 0
+	&& strpos($tip['kembali'], 'dari 60% ke 30%') !== FALSE && strpos($tip['omzet'], 'turun 20%') !== FALSE);
+$zero = array('pembeli' => 0, 'baru' => 0, 'kembali' => 0, 'omzet' => 0.0);
+check('Rekomendasi: tanpa data → kosong; omzet naik tidak memicu saran omzet',
+	Online_analytics_model::advice($zero, $zero, 0, 0, '') === array()
+	&& ! isset(Online_analytics_model::advice(array('omzet' => 120.0) + $was, $was, 0, 0, '')['omzet']));
 
 echo $failures ? $failures.' FAILED'.PHP_EOL : 'ALL PASSED'.PHP_EOL;
 exit($failures ? 1 : 0);
