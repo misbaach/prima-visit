@@ -53,6 +53,8 @@ $wil    = function ($code, array $n) use (&$wil, $picked) {
 <?= page_header('Pembeli Online', 'Pembeli Shopee & Tokopedia dari Jubelio: siapa, dari mana, seberapa sering belanja. Nomor HP & alamat tidak disimpan.',
 	$this->load->view('pdc/_online_sinkron', array(), TRUE)) ?>
 
+<?php $this->load->view('pdc/_online_tabs', array('current' => 'daftar')); ?>
+
 <?php $this->load->view('partials/period', array('period' => $period, 'base' => 'pdc/online', 'keep' => $fq + $sq)); ?>
 
 <section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Ringkasan pembeli online di periode ini">

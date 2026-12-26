@@ -75,6 +75,14 @@ class Online_buyer_model extends MY_Model {
 			->join(self::DAYS_SQL, 'h.online_buyer_id = b.id', 'left', FALSE)->where('b.id', (int) $id)->get()->row_array();
 	}
 
+	/** @return int[] id pembeli reseller & kemungkinan reseller — tidak dihitung di Pola produk kecuali diikutkan */
+	public function reseller_ids()
+	{
+		return array_map('intval', array_column($this->db->select('b.id')->from('online_buyers b')
+			->join(self::DAYS_SQL, 'h.online_buyer_id = b.id', 'left', FALSE)->where(self::RESELLER_SQL.' IS NOT NULL', NULL, FALSE)
+			->get()->result_array(), 'id'));
+	}
+
 	/** @return array baris Excel (EXPORT), urut seperti daftar */
 	public function export($dari, $sampai, array $f, $sort)
 	{

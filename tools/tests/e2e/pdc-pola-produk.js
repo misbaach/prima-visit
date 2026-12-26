@@ -1,0 +1,143 @@
+// Pola produk Pembeli Online (/pdc/online/pola, seri v2 PR 3 — docs/keputusan/2026-12-26-pembeli-online-v2.md, migrasi 114).
+// Data fiktif lewat SQL: siklus beli ulang per pcs (median, jarak dibagi qty), pembeli yang perlu diingatkan, angka sendiri dari
+// Pengaturan → Produk, reseller tidak dihitung kecuali diikutkan, produk pembuka, sering dibeli bersama + usulan paket, izin pdc.online.
+const env = require('../lib/env');
+const B = env.BASE + '/index.php';
+const sql = env.sql;
+const AXE = env.axe();
+let failures = 0;
+const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failures++; };
+
+const at = d => `CURDATE() - INTERVAL ${d} DAY + INTERVAL 10 HOUR`;
+let so = 7000;
+// orders: [[hari lalu, [[kode, qty], ...]], ...]
+function buyer(bid, orders, reseller) {
+  const days = orders.map(o => o[0]);
+  sql(`INSERT INTO online_buyers (platform, buyer_id, username, pesanan_pertama, pesanan_terakhir, jumlah_pesanan, total_belanja, reseller, dibuat_pada)
+    VALUES ('shopee', '${bid}', 'pola.${bid}', ${at(Math.max(...days))}, ${at(Math.min(...days))}, ${orders.length}, 10000,
+    ${reseller ? "'ya'" : 'NULL'}, NOW())`);
+  const id = sql(`SELECT id FROM online_buyers WHERE buyer_id = '${bid}'`);
+  for (const [d, items] of orders) {
+    so++;
+    sql(`INSERT INTO online_orders (salesorder_id, salesorder_no, platform, online_buyer_id, tanggal, nilai_barang, disinkron_pada)
+      VALUES (${so}, 'SO-${so}', 'shopee', ${id}, ${at(d)}, 10000, NOW())`);
+    for (const [k, q] of items) sql(`INSERT INTO online_order_items (salesorder_id, kode_barang, nama_barang, qty, harga, jumlah)
+      VALUES (${so}, '${k}', 'Produk Uji ${k}', ${q}, 5000, ${q * 5000})`);
+  }
+  return id;
+}
+
+(async () => {
+  const P = [['P-1', 1]];
+  buyer('8101', [[200, [['P-1', 1], ['O-1', 1]]], [170, P], [140, P], [110, P], [80, [['Q-1', 1]]]]);   // jarak 30, 30, 30; 5× belanja
+  const BAYU = buyer('8102', [[85, P], [45, P]]);                       // jarak 40; sejak 45 hari ∈ [30, 60] → perlu diingatkan
+  const CITA = buyer('8103', [[50, [['P-1', 2]]]]);                     // 2 pcs: rentang 60 hari (siklus 30)
+  buyer('8106', [[150, [['O-1', 1], ['P-1', 1]]]]);        // sekali, tidak kembali
+  buyer('8105', [100, 92, 84, 76, 68, 60].map(d => [d, P]), true);   // reseller: 5 jarak 8 hari
+
+  const browser = await env.launch();
+  const errors = [];
+  async function login(email, vp) {
+    const p = await (await browser.newContext({ viewport: vp || { width: 1280, height: 900 } })).newPage();
+    p.on('pageerror', e => errors.push(email + ' ' + p.url() + ': ' + e.message));
+    await p.goto(B + '/login'); await p.fill('#email', email); await p.fill('#password', 'Primaderma123');
+    await p.click('button[type=submit]'); await env.afterLogin(p);
+    return p;
+  }
+  const status = async (p, url) => (await p.request.get(B + url)).status();
+  const KOTA = sql('SELECT id FROM cities ORDER BY id LIMIT 1');
+  for (const [u, role] of [['ba.pdc', 'ba_pdc'], ['spv.pdc', 'supervisor_pdc']]) {
+    sql(`INSERT INTO users (nama_lengkap, email, kata_sandi, role_id, kota_id, status_aktif, wajib_ganti_sandi, dibuat_pada)
+      SELECT 'UJI ${u}', '${u}@primaderma.id', kata_sandi, (SELECT id FROM roles WHERE kode = '${role}'), ${KOTA}, 1, 0, NOW() FROM users WHERE email = 'rina.admin@primaderma.id'`);
+  }
+  const rina = await login('rina.admin@primaderma.id');
+  const ba = await login('ba.pdc@primaderma.id');
+  const spv = await login('spv.pdc@primaderma.id');
+  const text = async (p, s) => (await p.locator(s).innerText()).replace(/\s+/g, ' ');
+
+  // ---------------------------------------------------------------- akses & tab
+  ok(await status(ba, '/pdc/online/pola') === 403 && await status(ba, '/pdc/online/pola/produk?kode=P-1') === 403
+    && await ba.evaluate(() => api('pdc/online/pola/paket', { kode_a: 'O-1', kode_b: 'P-1' }).then(j => j.ok)) === false,
+    'BA PDC: 403 di Pola produk, detail & usulan paket');
+  await spv.goto(B + '/pdc/online');
+  ok(await spv.getAttribute('[data-online-tab="daftar"]', 'aria-current') === 'page' && await spv.locator('[data-online-tab="pola"]').count() === 1,
+    'Daftar pembeli: tab Daftar pembeli aktif + tab Pola produk');
+  await Promise.all([spv.waitForNavigation(), spv.click('[data-online-tab="pola"]')]);
+  ok(/\/pdc\/online\/pola$/.test(spv.url()) && await spv.getAttribute('[data-online-tab="pola"]', 'aria-current') === 'page',
+    'Supervisor PDC membuka Pola produk dari tab');
+
+  // ---------------------------------------------------------------- siklus beli ulang (tanpa reseller)
+  await rina.goto(B + '/pdc/online/pola');
+  const row = k => text(rina, `[data-online-cycle="${k}"]`);
+  ok(/30 hari/.test(await row('P-1')) && /dari 4 jarak/.test(await row('P-1')) && /4\s*30 hari[\s\S]*1$/.test(await row('P-1')),
+    'P-1: siklus 30 hari dari 4 jarak (30, 30, 30, 40; reseller tidak dihitung), 4 pembeli, 1 perlu diingatkan — ' + await row('P-1'));
+  ok(await rina.locator('[data-online-cycle]').count() === 1 && /1 barang punya siklus · 1 pembeli perlu diingatkan/.test(await text(rina, '[data-online-due-total]'))
+    && /2 barang lain belum cukup data/.test(await text(rina, '[data-online-cycles]')), 'Hanya barang dengan ≥ 3 jarak tampil; O-1 & Q-1 belum cukup data');
+
+  // ---------------------------------------------------------------- produk pembuka
+  const opener = k => text(rina, `[data-online-opener="${k}"]`);
+  ok(/2\s+50%\s+50%$/.test(await opener('O-1')),
+    'O-1 pembuka 2 pembeli (Ana & Fira, matang): kembali 50%, pelanggan tetap 50% — ' + await opener('O-1'));
+  ok(/4\s+50%\s+50%$/.test(await opener('P-1')), 'P-1 pembuka 4 pembeli; dari 2 yang matang (≥ 90 hari): kembali 50%, tetap 50% — ' + await opener('P-1'));
+  ok(await rina.locator('[data-online-opener]').first().getAttribute('data-online-opener') === 'P-1', 'Produk pembuka urut pembeli terbanyak');
+
+  // ---------------------------------------------------------------- sering dibeli bersama & usulan paket
+  const pair = '[data-online-pair="O-1|P-1"]';
+  ok(/2 pesanan · 100% pesanan barang pertama · 25% pesanan barang kedua/.test(await text(rina, pair)) && await rina.locator('[data-online-pair]').count() === 1,
+    'Pasangan O-1 + P-1: 2 pesanan, 100% pesanan O-1, 25% dari 8 pesanan P-1');
+  await Promise.all([rina.waitForNavigation(), rina.click(`${pair} [data-online-pair-add]`)]);
+  const RINA = sql("SELECT id FROM users WHERE email = 'rina.admin@primaderma.id'");
+  ok(sql("SELECT CONCAT_WS('|', kode_a, kode_b, diusulkan_oleh) FROM online_bundles") === 'O-1|P-1|' + RINA
+    && await rina.locator(`${pair} [data-online-pair-done]`).count() === 1 && await rina.locator('[data-online-bundle]').count() === 1,
+    'Usulkan paket: tersimpan dengan pengusul; pasangan bertanda "Sudah diusulkan"; muncul di Usulan paket');
+  let r = await env.api(spv, 'pdc/online/pola/paket', { kode_a: 'P-1', kode_b: 'O-1' });
+  ok(r.ok && sql('SELECT COUNT(*) FROM online_bundles') === '1', 'Usulan ganda (urutan terbalik) tidak menambah baris');
+  r = await env.api(spv, 'pdc/online/pola/paket', { kode_a: 'P-1', kode_b: 'P-1' });
+  const r2 = await env.api(spv, 'pdc/online/pola/paket', { kode_a: 'P-1', kode_b: 'TIDAK-ADA' });
+  ok(r.ok === false && r2.ok === false && sql('SELECT COUNT(*) FROM online_bundles') === '1', 'Barang sama / tidak pernah terjual → ditolak');
+  await rina.click('[data-online-bundle-drop]');
+  await Promise.all([rina.waitForNavigation(), rina.click('[data-confirm-accept]')]);
+  ok(sql('SELECT COUNT(*) FROM online_bundles') === '0' && await rina.locator('[data-online-bundles]').count() === 0
+    && await rina.locator(`${pair} [data-online-pair-add]`).count() === 1, 'Hapus usulan paket lewat konfirmasi');
+
+  // ---------------------------------------------------------------- detail barang
+  await rina.goto(B + '/pdc/online/pola/produk?kode=P-1');
+  ok(await rina.locator('[data-online-remind-row]').count() === 1 && await rina.locator(`[data-online-remind-row="${BAYU}"]`).count() === 1
+    && await rina.locator(`[data-online-remind-row="${BAYU}"] a[href$="/pdc/online/${BAYU}"]`).count() === 1,
+    'Detail P-1: Bayu perlu diingatkan (45 hari sejak beli, siklus 30), tautan ke profil');
+  ok(/^30–44 hari 4$/.test(await text(rina, '[data-online-hist-bucket="30"]')) && /Siklus dari data: median 30 hari/.test(await text(rina, '[data-online-own]'))
+    && await rina.locator('[data-online-own-link]').getAttribute('href').then(h => /pengaturan\/produk\?q=P-1$/.test(h)),
+    'Sebaran: 4 jarak di 30–44 hari; siklus dari data + tautan atur lama pakai');
+  ok(await status(rina, '/pdc/online/pola/produk?kode=TIDAK-ADA') === 404, 'Barang yang tidak pernah terjual online → 404');
+
+  // ---------------------------------------------------------------- angka sendiri (Pengaturan → Produk)
+  sql(`INSERT INTO pdc_item_durations (kode_barang, nama_barang, hari, diubah_pada) VALUES ('P-1', 'Produk Uji P-1', 20, NOW())`);
+  await rina.goto(B + '/pdc/online/pola/produk?kode=P-1');
+  ok(await rina.locator('[data-online-remind-row]').count() === 1 && await rina.locator(`[data-online-remind-row="${CITA}"]`).count() === 1
+    && /angka sendiri 20 hari[\s\S]*data menunjukkan 30 hari/.test(await text(rina, '[data-online-own]'))
+    && /2 pcs/.test(await text(rina, `[data-online-remind-row="${CITA}"]`)),
+    'Angka sendiri 20 hari: Cita (2 pcs, 50 hari ∈ [40, 80]) perlu diingatkan, Bayu (45 > 40) tidak lagi');
+  await spv.goto(B + '/pdc/online/pola/produk?kode=P-1');
+  ok(await spv.locator('[data-online-own-link]').count() === 0, 'Supervisor PDC (tanpa pdc.settings): tanpa tautan Pengaturan → Produk');
+  sql("DELETE FROM pdc_item_durations WHERE kode_barang = 'P-1'");
+
+  // ---------------------------------------------------------------- ikutkan reseller
+  await rina.goto(B + '/pdc/online/pola');
+  await Promise.all([rina.waitForNavigation(), rina.check('[data-online-pola-reseller] input[name=reseller]')]);
+  ok(/reseller=1/.test(rina.url()) && /5\s+8 hari dari 9 jarak/.test(await row('P-1')) && /5\s+67%\s+67%$/.test(await opener('P-1')),
+    'Ikutkan reseller: P-1 jadi 5 pembeli, siklus 8 hari dari 9 jarak; pembuka 5 pembeli, 2 dari 3 matang kembali — ' + await row('P-1'));
+  ok(await rina.locator('[data-online-cycle="P-1"] a').getAttribute('href').then(h => /reseller=1$/.test(h)), 'Tautan detail membawa reseller=1');
+
+  // ---------------------------------------------------------------- aksesibilitas & HP
+  const phone = await login('spv.pdc@primaderma.id', { width: 390, height: 844 });
+  for (const url of ['/pdc/online/pola', '/pdc/online/pola/produk?kode=P-1']) {
+    await phone.goto(B + url);
+    await phone.evaluate(AXE);
+    const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(x => x.id));
+    ok(v.length === 0 && await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      `axe + tanpa geser horizontal (HP) ${url}: ` + (v.join(', ') || '0 pelanggaran'));
+  }
+  ok(errors.length === 0, 'Tanpa galat JavaScript' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  await browser.close();
+  process.exit(failures ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

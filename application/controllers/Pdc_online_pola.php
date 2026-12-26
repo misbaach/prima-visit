@@ -1,0 +1,85 @@
+<?php
+
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+/**
+ * Pola produk Pembeli Online (/pdc/online/pola, seri v2 PR 3 — docs/keputusan/2026-12-26-pembeli-online-v2.md), izin pdc.online.
+ * Siklus beli ulang per barang + pembeli yang perlu diingatkan, produk pembuka, sering dibeli bersama, usulan paket (migrasi 114).
+ * Pembeli reseller (ditandai & kemungkinan) tidak dihitung kecuali ?reseller=1 — borongan mereka mengaburkan pola pemakaian.
+ *
+ * @property Online_pattern_model $online_pattern_model
+ * @property Online_buyer_model   $online_buyer_model
+ */
+class Pdc_online_pola extends MY_Controller {
+
+	public function __construct()
+	{
+		parent::__construct();
+		$this->require_perm('pdc.online');
+		$this->load->model(array('online_pattern_model', 'online_buyer_model'));
+	}
+
+	public function index()
+	{
+		$m    = $this->online_pattern_model;
+		$skip = $this->_skip();
+		$this->render('pdc/online_pola', array('cycles' => $m->cycles($skip), 'openers' => $m->openers($skip), 'pairs' => $m->pairs($skip),
+			'bundles' => $m->bundles()) + $this->_common(), array('title' => 'Pola produk', 'active' => 'pdc_online',
+			'breadcrumbs' => array('Pembeli Online' => 'pdc/online', 'Pola produk' => NULL)));
+	}
+
+	/** ?kode= — sebaran jarak beli ulang & pembeli yang perlu diingatkan untuk satu barang */
+	public function produk()
+	{
+		$kode  = input_str($this->input->get('kode'));
+		$items = $this->_items();
+		if ( ! isset($items[$kode])) show_404();
+		$rows  = $this->online_pattern_model->cycles($this->_skip(), $kode);
+		$this->load->model('online_profile_model');   // nama pembeli di view
+		// barang yang hanya dibeli reseller: belum ada baris
+		$c     = isset($rows[$kode]) ? $rows[$kode] : Online_pattern_model::cycle_row(array(), array(), NULL, date('Y-m-d'));
+		$this->render('pdc/online_pola_produk', array('kode' => $kode, 'c' => $c,
+			'buyers' => $this->online_pattern_model->buyers(array_keys($c['ingatkan']))) + $this->_common($items),
+			array('title' => $items[$kode], 'active' => 'pdc_online',
+				'breadcrumbs' => array('Pembeli Online' => 'pdc/online', 'Pola produk' => 'pdc/online/pola', $items[$kode] => NULL)));
+	}
+
+	/** POST kode_a, kode_b — usulan paket dari pasangan yang sering dibeli bersama */
+	public function paket()
+	{
+		$this->require_post();
+		$items = $this->_items();
+		list($a, $b) = array(input_str($this->input->post('kode_a')), input_str($this->input->post('kode_b')));
+		if ($a === $b || ! isset($items[$a], $items[$b])){
+			return $this->json_error('Pilih dua barang berbeda yang pernah terjual online.', array(), 422);
+		}
+		$this->online_pattern_model->add_bundle($a, $b, $this->user['id']);
+		$this->json_ok('Usulan paket '.$items[$a].' + '.$items[$b].' dicatat.', array('reload' => TRUE));
+	}
+
+	/** POST id */
+	public function hapus_paket()
+	{
+		$this->require_post();
+		$this->online_pattern_model->drop_bundle($this->input->post('id'));
+		$this->json_ok('Usulan paket dihapus.', array('reload' => TRUE));
+	}
+
+	/** @return int[] id pembeli yang tidak dihitung: reseller, kecuali ?reseller=1 */
+	protected function _skip()
+	{
+		return $this->input->get('reseller') === '1' ? array() : $this->online_buyer_model->reseller_ids();
+	}
+
+	protected function _common(array $items = array())
+	{
+		return array('items' => $items ?: $this->_items(), 'reseller' => $this->input->get('reseller') === '1',
+			'can_settings' => $this->can('pdc.settings'));
+	}
+
+	/** @return array kode barang => nama ringkas (semua barang yang pernah terjual online) */
+	protected function _items()
+	{
+		return array_map('nama_ringkas', $this->online_buyer_model->items());
+	}
+}

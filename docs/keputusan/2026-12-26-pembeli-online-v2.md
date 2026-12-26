@@ -39,8 +39,11 @@ dari *Pesanan Selesai*.
 |---|---|---|
 | 1 | Daftar pembeli: segmen, lencana, biasanya tiap N hari, pohon daerah (centang beberapa), berapa kali belanja 1/2–4/5–19/20+, urutan Terbaru / Belanja terbesar / Paling sering | — |
 | 2 | Profil pembeli: perkiraan belanja lagi + salin teks pengingat, grafik per bulan, riwayat per pesanan, barang favorit, reseller Ya/Bukan | 113 |
-| 3 | Pola produk: siklus beli ulang (+ angka sendiri), produk pembuka, sering dibeli bersama (+ usulan paket), ikutkan reseller; tab halaman muncul di sini | ya |
+| 3 | Pola produk: siklus beli ulang (+ angka sendiri), produk pembuka, sering dibeli bersama (+ usulan paket), ikutkan reseller; tab halaman muncul di sini | 114 |
 | 4 | Laporan 1: banding bulan, kembali vs baru, menghilang, top 5, daerah, peta jam, glosarium | — |
 | 5 | Laporan 2: penanda + grafik harian sebelum/sesudah, rekomendasi, Unduh PDF | ya |
 
 Tab halaman (Laporan · Daftar pembeli · Pola produk) baru ditampilkan di PR 3, saat tab kedua sudah ada.
+
+Catatan pengerjaan PR 3: *angka sendiri* siklus memakai **lama pakai di Pengaturan → Produk** (`pdc_item_durations`, sudah ada
+sejak migrasi 080) — tanpa tabel baru, satu angka untuk toko & online. Migrasi 114 hanya untuk usulan paket (`online_bundles`).
