@@ -51,8 +51,9 @@ class Pdc_analitik_online extends MY_Controller {
 	/** @return array kanal, provinsi, kota (Online_buyer_filter) + banding (toko | '') */
 	protected function _filter()
 	{
-		$f = Online_buyer_filter::parse($this->input->get() ?: array());
-		return array('kanal' => $f['kanal'], 'provinsi' => $f['provinsi'], 'kota' => $f['kota'],
+		$in = $this->input->get() ?: array();
+		$r  = Online_buyer_filter::region($in);
+		return array('kanal' => Online_buyer_filter::parse($in)['kanal'], 'provinsi' => $r['provinsi'], 'kota' => $r['kota'],
 			'banding' => $this->input->get('banding') === 'toko' ? 'toko' : '');
 	}
 

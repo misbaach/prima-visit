@@ -9,10 +9,8 @@ $drill = function ($kode) use ($level, $url, $f) {
 	if ($kode === '' || $level === 'kecamatan') return '';
 	return $level === 'provinsi' ? $url(array('provinsi' => $kode, 'kota' => '')) : $url(array('provinsi' => $f['provinsi'], 'kota' => $kode));
 };
-$buyers = function ($kode) use ($level, $f, $query) {
-	$q = $level === 'provinsi' ? array('provinsi' => $kode) : array('provinsi' => $f['provinsi'], 'kota' => $level === 'kota' ? $kode : $f['kota']);
-	if ($level === 'kecamatan') $q['kecamatan'] = $kode;
-	return site_url('pdc/online').'?'.http_build_query($query + array_filter(array('kanal' => $f['kanal']) + $q, 'strlen'));
+$buyers = function ($kode) use ($f, $query) {
+	return site_url('pdc/online').'?'.http_build_query($query + array_filter(array('kanal' => $f['kanal'], 'wil' => $kode), 'strlen'));
 };
 $value = function ($r, $k) { return $k === 'omzet' ? rupiah_singkat($r[$k]) : angka($r[$k]); };
 ?>
