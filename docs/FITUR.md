@@ -267,6 +267,8 @@ Prinsipnya: **BA fokus jualan & LogBook**; stok berubah otomatis dari LogBook & 
 - Tanpa jadwal/check-in, LogBook bisa diisi kapan saja selama toko dipilih. Dashboard BA menampilkan toko terakhir + tombol **Input LogBook**.
 
 - **Tanpa validasi Team Leader** (migrasi 012): LogBook langsung **Valid** saat disimpan BA. Menu Validasi LogBook, Riwayat Validasi, antrean di dashboard, notifikasi "menunggu/ditolak", dan metrik "% LogBook valid" dihapus; LogBook lama (Pending/Ditolak) diubah menjadi Valid dan tabel `logbook_validations` dihapus. Dashboard Admin/TL kini menampilkan **LogBook Terbaru**.
+- **Kirim ganda** (26 Des 2026, [lembar keputusan §5](keputusan/2026-12-26-kesehatan-sistem.md)): simpan LogBook atau surat permohonan yang
+  sama persis dalam 10 detik setelah berhasil (ketuk ulang saat sinyal lambat) ditolak dengan pesan *Data yang sama baru saja tersimpan.*
 - **Input LogBook** (`/logbook/tambah`; revisi UI 25 Des 2026, [lembar keputusan](keputusan/2026-12-25-revisi-ui-input-logbook.md)):
   **wizard 4 langkah** — *Customer* (nomor HP → kartu customer lama dengan **Ubah data customer** / **Lihat riwayat** / **Bukan
   dia**, atau customer baru: nama, gender, kecamatan; tanggal lahir & detail alamat dilipat; kartu *Waktu kunjungan* "Sekarang · …"

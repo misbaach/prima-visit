@@ -45,7 +45,13 @@ terlambat setelah **3 jam**; galat aplikasi = baris log `Severity:` / `Query err
 - Kode: `libraries/Health_files.php` & `Log_cleaner.php` (tanpa CodeIgniter, diuji unit), `models/System_health_model.php`,
   `Request_letter::send_notice`, `views/pengaturan/kesehatan.php` & `email_kesehatan.php`.
 
-## 5. Ditunda
+## 5. Prioritas 2 & 3 (26 Des 2026, diukur lebih dulu — hanya yang terbukti bermasalah yang diubah)
 
-Cache hasil Analitik, uji kirim ganda di server, dan indeks untuk volume server (Prioritas 2); CD lewat cPanel Git &
-perlindungan DDoS (Prioritas 3).
+| Hal | Bukti | Keputusan |
+|---|---|---|
+| Kirim ganda | `kirim-ganda.js`: dua kiriman bersamaan → **2 LogBook** & **2 surat** tersimpan; stok opname tetap 1 mutasi (nilai mutlak) | **Diperbaiki**: `MY_Controller::reject_repeat()` di LogBook & surat — kiriman sama persis ≤ 10 detik setelah tersimpan dijawab 409 *Data yang sama baru saja tersimpan.* (sesi file berkunci → kiriman bersamaan berurutan) |
+| Indeks | `EXPLAIN` kueri terlama tab Pelanggan & Sample (92.840 LogBook fiktif, 2 tahun): semua join memakai indeks (`ref`/`eq_ref`) | **Tidak ada indeks baru** — waktu habis di agregasi 12 bulan (±25 kueri × ±0,5 dtk), bukan pemindaian penuh |
+| Cache Analitik | Data yang sama: 12 bulan Pelanggan 2,6–3,5 dtk, Sample 1,7–4 dtk; tab lain ≤ 1,4 dtk; 3 bulan ≤ 1,6 dtk | **Tidak dibuat** — volume uji jauh di atas data nyata saat ini; cache menambah risiko data basi setelah LogBook baru. Ditinjau ulang bila Kesehatan sistem / pengguna melaporkan lambat |
+| Batasi ekspor | Ekspor sudah butuh izin & tercatat di Log Ekspor; tidak ada kejadian | **Tidak dibuat** |
+| CD lewat cPanel Git (`.cpanel.yml`) | Paket rilis sengaja tidak memuat `tools/`, `docs/`, uji; migrasi tetap butuh cron sekali | **Tidak dibuat** — `paket.sh` sudah cukup; `.cpanel.yml` yang menyalin seluruh repo justru membuka berkas yang kini dikecualikan |
+| DDoS / Cloudflare | Login dikunci per email **dan per IP** (`Login_model::MAX_PER_IP`); `config.php` `proxy_ips` kosong | **Belum diaktifkan**. Syarat sebelum menyalakan proxy Cloudflare: isi `proxy_ips` dengan rentang IP Cloudflare, kalau tidak semua pengguna tampak satu IP dan terkunci bersama |

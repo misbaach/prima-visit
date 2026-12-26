@@ -77,6 +77,7 @@ class Logbook extends MY_Controller {
 	{
 		$this->require_perm('logbook.create');
 		$this->require_post();
+		$this->reject_repeat();
 		$input  = array_merge($this->input->post(), $this->customer_model->locked_input(input_str($this->input->post('no_hp'))));   // customer lama: profil terkunci (fitur 6)
 		$input['tanggal'] = input_str($this->input->post('tanggal')) ?: date('Y-m-d');   // tanggal kunjungan; kosong (form lama) = hari ini
 		$rules = array('tanggal' => array('Tanggal kunjungan', 'callback__visit_date')) + $this->_customer_rules();
