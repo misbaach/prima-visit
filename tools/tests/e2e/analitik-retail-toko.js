@@ -1,6 +1,6 @@
 // Analitik Retail — Tahap C: toko & wilayah (/analitik/toko, keputusan 24 Des 2026 §6 — docs/keputusan/2026-12-24-analitik-retail.md):
-// ringkasan, penanda Menurun / Sepi / Tanpa BA, tabel toko (urut nilai / kunjungan, konversi + data sedikit, vs periode lalu), per
-// kota & retailer, ekspor Excel, wilayah TL vs Admin, detail toko (grafik, BA & kontribusi, produk terlaris, peluang produk, asal
+// ringkasan, penanda Menurun / Sepi, tabel toko (urut nilai / kunjungan tanpa muat ulang — revisi 26 Des 2026, konversi + data sedikit,
+// vs periode lalu), per kota (kartu Tanpa BA & Per retailer dihapus 26 Des), ekspor Excel, wilayah TL vs Admin, detail toko (grafik, BA & kontribusi, produk terlaris, peluang produk, asal
 // customer per kecamatan). Data LogBook fiktif di toko uji ber-retailer sendiri (saringan retailer = tanpa data demo).
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
@@ -115,8 +115,7 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;   // pembanding: 30 
   ok(await rina.locator(`[data-an-falling-item="${T1}"]`).count() === 1 && /Turun|turun/.test(await text(rina, `[data-an-falling-item="${T1}"]`))
     && /30%/.test(await text(rina, `[data-an-falling-item="${T1}"]`)), 'Menurun: toko satu, turun 30% (batas tepat)');
   ok(await rina.locator('[data-an-quiet-item]').count() === 1 && await rina.locator(`[data-an-quiet-item="${T2}"]`).count() === 1, 'Sepi: toko dua');
-  ok(await rina.getAttribute('[data-an-orphans]', 'data-an-orphans') === '1' && await rina.locator(`[data-an-orphan="${T3}"]`).count() === 1
-    && await rina.locator('[data-an-assign]').count() === 1, 'Tanpa BA: toko tiga + tautan Penugasan BA (Admin)');
+  ok(await rina.locator('[data-an-orphans], [data-an-orphan], [data-an-assign]').count() === 0, 'Kartu Tanpa BA tidak ditampilkan lagi');
   ok(await order(rina, '[data-an-store]', 'data-an-store') === [T4, T1, T2].join(','), 'Urut nilai: luar (Rp400 rb), satu, dua; toko tanpa BA tidak di tabel');
   const t1 = `[data-an-store="${T1}"]`;
   ok(await cell(rina, t1, 'kunjungan') === '4' && /^3 hari kerja · 1,3\/hari/.test(await cell(rina, t1, 'hari')) && await cell(rina, t1, 'baru') === '2'
@@ -125,13 +124,25 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;   // pembanding: 30 
     'Toko satu: 4 kunjungan, 3 hari kerja, 2 baru, konversi 75% (data sedikit), Rp350 rb, Rp87.500 per kunjungan, 1 pcs sample');
   ok(await rina.locator(`${t1} [data-an-flag="menurun"]`).count() === 1 && await rina.locator(`[data-an-store="${T2}"] [data-an-flag="sepi"]`).count() === 1,
     'Tanda Menurun & Sepi di tabel');
+  // Urut Kunjungan tanpa muat ulang: penanda di window tetap ada (tidak ada navigasi), alamat & tautan ekspor ikut ?urut=
+  await rina.evaluate(() => { window.__anNoReload = 1; });
+  await rina.click('[data-an-sort-by="kunjungan"]');
+  ok(await order(rina, '[data-an-store]', 'data-an-store') === [T1, T4, T2].join(',') && await rina.getAttribute('[data-an-sort]', 'data-an-sort') === 'kunjungan'
+    && await rina.evaluate(() => window.__anNoReload === 1), 'Urut kunjungan tanpa muat ulang: satu, luar, dua');
+  ok(/urut=kunjungan/.test(rina.url()) && /urut=kunjungan/.test(await rina.getAttribute('[data-an-export]', 'href'))
+    && await rina.getAttribute('[data-an-sort-by="kunjungan"]', 'aria-current') === 'true'
+    && await rina.getAttribute('[data-an-sort-by="nilai"]', 'aria-current') === null
+    && await rina.locator('[data-an-area] input[name="urut"][value="kunjungan"]').count() === 1, 'Alamat, ekspor, saringan & tab aktif ikut urut kunjungan');
+  await rina.click('[data-an-sort-by="nilai"]');
+  ok(await order(rina, '[data-an-store]', 'data-an-store') === [T4, T1, T2].join(',') && !/urut=/.test(rina.url())
+    && await rina.locator('[data-an-area] input[name="urut"]').count() === 0 && await rina.evaluate(() => window.__anNoReload === 1),
+    'Kembali ke urut nilai tanpa muat ulang; ?urut dihapus');
   await rina.goto(B + '/analitik/toko?' + RANGE + '&retailer=' + RET + '&urut=kunjungan');
-  ok(await order(rina, '[data-an-store]', 'data-an-store') === [T1, T4, T2].join(',') && await rina.getAttribute('[data-an-sort]', 'data-an-sort') === 'kunjungan',
-    'Urut kunjungan: satu, luar, dua');
+  ok(await order(rina, '[data-an-store]', 'data-an-store') === [T1, T4, T2].join(','), 'Tautan langsung ?urut=kunjungan tetap terurut dari server');
   ok(await order(rina, '[data-an-group="kota"] [data-an-group-row]', 'data-an-group-row') === [FAR_CITY, CITY].join(',')
     && await cell(rina, `[data-an-group="kota"] [data-an-group-row="${CITY}"]`, 'aktif') === '2'
     && await cell(rina, `[data-an-group="kota"] [data-an-group-row="${CITY}"]`, 'kunjungan') === '4', 'Per kota: kota luar (nilai terbesar) lalu kota TL (2 toko, 4 kunjungan)');
-  ok(await cell(rina, '[data-an-group="retailer"] [data-an-group-row="RETAILER UJI TOKO"]', 'aktif') === '3', 'Per retailer: 3 toko aktif');
+  ok(await rina.locator('[data-an-group="retailer"]').count() === 0, 'Per retailer tidak ditampilkan lagi');
 
   // ---------------------------------------------------------------- wilayah & ekspor
   await bayu.goto(B + '/analitik/toko?' + RANGE + '&retailer=' + RET);

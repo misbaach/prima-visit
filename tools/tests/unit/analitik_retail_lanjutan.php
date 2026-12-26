@@ -1,7 +1,7 @@
 <?php
 /**
  * Unit test Analitik Retail tahap D–G tanpa database (keputusan 25 Des 2026): kohort & tren pelanggan, profil × produk, saringan
- * Ajak kembali, peta panas & hadir × LogBook & topik edukasi, hasil follow up ≤ 14 hari, sisa hari stok & pola selisih & lama
+ * Ajak kembali, peta panas jam 07–22 & topik edukasi, hasil follow up ≤ 14 hari, sisa hari stok & lama
  * permohonan, alasan dilewati follow up dari Analitik:
  *   php tools/tests/unit/analitik_retail_lanjutan.php      (atau: bash tools/tests/run.sh unit)
  */
@@ -103,18 +103,13 @@ check('Saringan customer: label', $chips === array('Membeli Serum A', 'Tidak dat
 // ---- Produktivitas BA
 $B = 'Retail_ba_analytics_model';
 $grid = $B::heat_grid(array(array('d' => '2', 'h' => '9', 'n' => '3', 'beli' => '1'), array('d' => '2', 'h' => '14', 'n' => '5', 'beli' => '4'),
-	array('d' => '7', 'h' => '14', 'n' => '2', 'beli' => '0')));
-check('Peta panas: jam 9 di luar jam toko ikut ditampilkan', $grid['jam'][0] === 9 && end($grid['jam']) === 21);
+	array('d' => '7', 'h' => '14', 'n' => '2', 'beli' => '0'), array('d' => '2', 'h' => '6', 'n' => '4', 'beli' => '1'),
+	array('d' => '3', 'h' => '23', 'n' => '1', 'beli' => '0')));
+check('Peta panas: selalu jam 07–22', $grid['jam'] === range(7, 22));
+check('Peta panas: jam 06 & 23 tidak masuk sel, dihitung di luar', $grid['luar'] === 5 && ! isset($grid['sel'][2][6])
+	&& ! isset($grid['hari'][3]) && ! isset($grid['per_jam'][23]));
 check('Peta panas: sel & maksimum', $grid['sel'][2][14] === array('n' => 5, 'beli' => 4) && $grid['max'] === 5);
 check('Peta panas: total per hari & per jam', $grid['hari'][2] === array('n' => 8, 'beli' => 5) && $grid['per_jam'][14]['n'] === 7);
-
-$att = $B::attendance_rows(array(array('id' => '5', 'nama' => 'Dewi', 'aktif' => '1', 'hadir' => '10', 'kosong' => '3', 'kunjungan' => '28',
-	'nilai' => '1400000')), array(array('user_id' => '5', 'tanggal' => '2026-12-20'), array('user_id' => '5', 'tanggal' => '2026-12-18'),
-	array('user_id' => '5', 'tanggal' => '2026-12-11'), array('user_id' => '9', 'tanggal' => '2026-12-10')));
-$a = $att['rows'][0];
-check('Hadir × LogBook: kunjungan & nilai per hari hadir', $a['per_hari'] === 2.8 && $a['nilai_per_hari'] == 140000 && $a['persen_kosong'] === 30);
-check('Hadir × LogBook: tanggal tanpa LogBook milik BA itu saja', $a['tanggal_kosong'] === array('2026-12-20', '2026-12-18', '2026-12-11'));
-check('Hadir × LogBook: total', $att['total']['hadir'] === 10 && $att['total']['ba'] === 1);
 
 check('Topik: dipecah koma, spasi & huruf besar disamakan', $B::topics_of("  mencerahkan   kulit, Jerawat;\nMencerahkan kulit ")
 	=== array('mencerahkan kulit' => 'Mencerahkan kulit', 'jerawat' => 'Jerawat'));
@@ -155,11 +150,6 @@ check('Hampir habis: habis dulu, lalu sisa 3 hari', $low['total'] === 2 && $low[
 $st = $S::store_summary($sp);
 check('Per toko: hampir habis, habis & nilai stok', $st[0]['store_id'] === 1 && $st[0]['hampir'] === 1 && $st[0]['nilai'] == 300000
 	&& $st[1]['habis'] === 1);
-$gap = $S::gap_rows(array(4 => array('id' => '4', 'toko' => 'A', 'kota' => 'K', 'kejadian' => '3', 'pcs' => '5', 'nilai' => '250000',
-	'menunggu' => '1', 'sesuai' => '2', 'tidak_sesuai' => '0', 'hilang' => '1', 'rusak' => '4', 'kedaluwarsa' => '0', 'salah_catat' => '0')),
-	array(4 => array('kejadian' => '1', 'pcs' => '1')));
-check('Pola selisih: alasan terbanyak & periode lalu', $gap['rows'][0]['alasan'] === 'Rusak' && $gap['rows'][0]['kejadian_lalu'] === 1
-	&& $gap['total']['kejadian'] === 3 && $gap['total']['kejadian_lalu'] === 1);
 $req = array(
 	array('status' => 'Disetujui', 'dibuat_pada' => '2026-12-01 08:00:00', 'diputuskan_pada' => '2026-12-02 08:00:00', 'diterima_pada' => '2026-12-05 08:00:00',
 		'store_id' => 1, 'toko' => 'A', 'kota' => 'K'),
