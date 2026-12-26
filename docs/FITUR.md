@@ -863,7 +863,8 @@ tab Analitik *Online* (PR berikutnya).
   (`Jubelio_online_sync_model::run_now`). Karena tidak didahului sinkron POS, tombol **mengecek perusahaan Jubelio sendiri**
   (`_check_company`) lalu membaca paling banyak `NOW_DETAILS` = 100 pesanan baru / ±60 detik; sisanya berlanjut di Cron per jam.
   Kunci MySQL yang sama dengan Cron: bila sedang berjalan, tombol menjawab "dilewati". Kepala Pembeli Online menampilkan
-  *Sinkron terakhir …* (atau *Sinkron gagal … · Lihat detail* ke Pengaturan → Sinkronisasi) untuk semua pemegang `pdc.online`.
+  *Sinkron … lalu* dengan titik hijau / kuning (lewat `STALE_HOURS`) / merah (atau *Sinkron gagal … · Lihat detail* ke Pengaturan →
+  Sinkronisasi) di ketiga tab untuk semua pemegang `pdc.online` (trait `core/Online_sync_state.php`).
 - **Izin** `pdc.online` (Admin, Admin PDC, Supervisor PDC) untuk menu *Pembeli Online* di bawah (tab Laporan, Daftar pembeli, Pola produk).
 
 ### Pembeli Online (migrasi 110, Pembeli Online PR 2 — tanpa migrasi baru)
@@ -871,7 +872,9 @@ tab Analitik *Online* (PR berikutnya).
 Menu **Pelanggan → Pembeli Online** (`/pdc/online`, izin `pdc.online`: Admin, Admin PDC, Supervisor PDC; `controllers/Pdc_online.php`).
 
 Tab halaman: **Laporan** (`/pdc/online/laporan`) · **Daftar pembeli** (`/pdc/online`, tujuan menu) · **Pola produk**
-(`/pdc/online/pola`).
+(`/pdc/online/pola`). Kepala bersama `pdc/_online_head.php` (revisi UI 26 Des 2026): judul + tab sebaris, status sinkron +
+*Sinkron sekarang* + Kembali + tombol halaman (Ekspor Excel / Unduh PDF) di kanan. Pemilih periode (`partials/period.php`, juga
+Penjualan & Analitik) berupa grup segmen; di Laporan pilihan kanal di ujung kanan barisnya.
 
 - **Periode** sama dengan Analitik PDC (Bulan ini, Bulan lalu, 3 / 12 bulan, rentang sendiri) — di Daftar hanya untuk segmen
   *Pertama kali di periode ini* & kolom ekspor "di Periode". Daftar memuat **semua pembeli** yang cocok saringan (keputusan
@@ -897,17 +900,22 @@ Tab halaman: **Laporan** (`/pdc/online/laporan`) · **Daftar pembeli** (`/pdc/on
     lain* (`?abaikan=1`) mengeluarkan hari promo lain. Ikut pilihan kanal.
   - **Unduh PDF** = cetak browser (Simpan sebagai PDF): tombol, saringan & tautan disembunyikan, periode + pembanding + kanal +
     tanggal cetak ditulis di atas.
-- **Segmen** (tombol di atas saringan): Semua · *Waktunya belanja lagi* (hari sejak belanja terakhir antara 1× dan 2× jarak
+- **Segmen** (tombol di atas saringan; *Semua*, *Waktunya belanja lagi* & *Mulai menghilang* memuat jumlah pembeli menurut saringan
+  lain yang aktif; pilihan periode hanya tampil di segmen *Pertama kali*): Semua · *Waktunya belanja lagi* (hari sejak belanja terakhir antara 1× dan 2× jarak
   biasanya) · *Pelanggan lama* (≥ 2×) · *Baru* (1×) · *Pertama kali di periode ini* · *Mulai menghilang* (> 2× jarak biasanya,
   minimal 3 hari belanja) · *Reseller* (diputuskan Ya, atau kemungkinan reseller yang belum diputuskan). Rumus di
   `Online_buyer_model::SEGMENT_SQL` & `RESELLER_SQL`, dipakai saringan & lencana status.
 - **Saringan** (`libraries/Online_buyer_filter.php`): cari username / nama / ID pembeli / nomor pesanan · platform · toko ·
   pernah membeli barang · **daerah** (pohon provinsi → kota → kecamatan dengan jumlah pembeli, centang beberapa sekaligus; kode
   wilayah domisili, yang tidak dikenali tidak ikut) · berapa kali belanja (1× / 2–4× / 5–19× / 20× ke atas) · total belanja
-  (rentang) · tidak belanja lagi ≥ 30 / 60 / 90 hari · tertaut customer. Label saringan aktif bisa dihapus satu per satu.
-- **Daftar** 20 per halaman (platform, username / nama, lencana *Baru* 1× / *Mulai kembali* 2–4× / *Sering belanja* 5–19× /
-  *Loyal* 20×+ & *Waktunya belanja lagi* / *Menghilang* / *Reseller* / *Reseller?*, kecamatan & kota — wilayah tak dikenal ditandai *teks asli* —, berapa
-  kali & total belanja seumur, terakhir belanja + **biasanya tiap N hari**); urut Terbaru / Belanja terbesar / Paling sering.
+  (rentang) · tidak belanja lagi ≥ 30 / 60 / 90 hari · tertaut customer. Satu baris tombol bertingkap (`details[data-pop]`;
+  pilihan sekali ketuk langsung diterapkan, Daerah & Total belanja lewat *Terapkan*; di HP panel jadi lembar bawah), barang &
+  customer di *+ Saring lainnya*. Label saringan aktif di baris hasil bisa dihapus satu per satu atau *Hapus semua saringan*.
+- **Daftar** 50 per halaman (pilihan 20 / 50 / 100, `?per=`; nomor halaman dengan halaman pertama & terakhir) — ikon platform
+  S / T, username + nama (Tokopedia: *Nama disamarkan Tokopedia*), lencana *Baru* 1× / *Mulai kembali* 2–4× / *Sering belanja* 5–19× /
+  *Loyal* 20×+ & *Waktunya belanja lagi* / *Menghilang* / *Reseller* / *Reseller?*, kecamatan & kota — wilayah tak dikenal ditandai *belum
+  dikenali* —, berapa kali & total belanja seumur, terakhir belanja + *N hari lalu*, **jarak biasanya** *tiap N hari* (2 hari belanja:
+  *baru 1 jarak*)); urut Terbaru / Belanja terbesar / Paling sering.
 - **Ekspor Excel** hasil saringan (izin `pdc.export`: Admin & Admin PDC; tercatat di Log Ekspor) — untuk promo di dalam aplikasi
   marketplace.
 - **Profil** `/pdc/online/{id}`: **perkiraan belanja lagi** (pesanan terakhir + jarak biasanya; status sama dengan segmen daftar —

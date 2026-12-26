@@ -57,3 +57,15 @@ semua pemegangnya Admin atau peran PDC (Admin PDC, Supervisor PDC), jadi tanpa i
 menambah / menghapus penanda. Grafik sebelum / sesudah = **14 hari sebelum vs 14 hari mulai tanggal penanda**, rata-rata per
 hari; hari yang belum lewat tidak dihitung, dan hari promo lain boleh diabaikan (centang). Rekomendasi = kalimat otomatis dari
 angka di halaman (tanpa AI). Unduh PDF memakai `window.print()` dengan gaya cetak.
+
+## 4. Revisi UI dari mockup (26 Des 2026)
+
+Seri 4 PR setelah PR 5: A kepala bersama + Daftar pembeli · B Laporan · C Pola produk · D pencocokan wilayah "teks asli" otomatis.
+Keputusan: tombol Kembali tetap (aturan seri revisi UI), toggle *Abaikan jam 00.00* + peringatan *Cek data* **tidak dibuat** (data
+laptop: pesanan jam 00 jauh lebih banyak dari jam 01, tetapi tidak satu pun tepat 00:00:00 — flash sale tengah malam, bukan jam
+kosong), *Gabungkan ke provinsi* manual tidak dibuat (pencocokan otomatis diperbaiki di PR D), dan *diingatkan hari ke-* = 85%
+siklus hanya di Pola produk (segmen Daftar tetap 1×–2× jarak biasanya).
+
+Catatan pengerjaan PR A: jumlah di tombol segmen hanya untuk Semua, Waktunya belanja lagi & Mulai menghilang (seperti mockup);
+"jarak biasanya" tetap ditampilkan untuk 2 hari belanja disertai *baru 1 jarak* karena segmen Waktunya belanja lagi memakainya.
+Pemilih periode & paginasi adalah partial bersama, jadi tampilan barunya juga muncul di Penjualan & Analitik.
