@@ -232,8 +232,6 @@ class Markvu extends MY_Controller {
 		$this->json_ok('Hasil analisis kulit dihapus.', array('redirect' => site_url(self::BASE)));
 	}
 
-	/* ---------- bantuan ---------- */
-
 	/** Hasil Menunggu data dalam cakupan akun (Ambil ulang). @return array|NULL */
 	protected function _pending($id)
 	{

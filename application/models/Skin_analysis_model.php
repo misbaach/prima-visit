@@ -122,8 +122,6 @@ class Skin_analysis_model extends MY_Model {
 		return (int) $this->db->where('customer_id', (int) $customer_id)->count_all_results('skin_analyses');
 	}
 
-	/* ---------- daftar ---------- */
-
 	/** @return array satu baris per customer: pemeriksaan TERAKHIR yang terlihat oleh $scope + jumlah pemeriksaannya */
 	public function search(array $f, $scope, $offset = 0)
 	{
@@ -177,8 +175,6 @@ class Skin_analysis_model extends MY_Model {
 	{
 		return $alias.'.store_id IN (SELECT id FROM stores WHERE unit = '.$this->db->escape($unit).')';
 	}
-
-	/* ---------- satu pemeriksaan & riwayat customer ---------- */
 
 	/** @return array|NULL analisis + customer + results (metrik => baris) */
 	public function find($id, $scope)
@@ -263,8 +259,6 @@ class Skin_analysis_model extends MY_Model {
 		$this->db->select('a.tanggal_pemeriksaan')->from('skin_analyses a')->join('customers c', 'c.id = a.customer_id')->where('c.no_hp', normalize_hp($hp));
 		return array_column($this->_where_scope($scope)->order_by('a.tanggal_pemeriksaan DESC')->get()->result_array(), 'tanggal_pemeriksaan');
 	}
-
-	/* ---------- pembanding ---------- */
 
 	/** Dua pemeriksaan diurutkan kronologis (tanggal, lalu id): array(sebelum, sesudah) */
 	public static function chronological(array $x, array $y)

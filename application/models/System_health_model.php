@@ -41,13 +41,10 @@ class System_health_model extends MY_Model {
 			$this->_rclone($dir), $this->_errors());
 	}
 
-	/** @return array cek yang perlu dicek (status warn) */
 	public static function problems(array $checks)
 	{
 		return array_values(array_filter($checks, function ($c) { return $c['status'] === 'warn'; }));
 	}
-
-	/* ------------------------------------------------------------------ cek */
 
 	protected static function _check(array $head, $status, $text)
 	{
@@ -120,8 +117,6 @@ class System_health_model extends MY_Model {
 	{
 		return $bytes >= 1048576 ? number_format($bytes / 1048576, 1, ',', '.').' MB' : max(1, round($bytes / 1024)).' KB';
 	}
-
-	/* ------------------------------------------------------------------ email peringatan */
 
 	/** Email ke Admin aktif bila ada masalah yang belum dilaporkan hari ini; @return string ringkasan untuk keluaran Cron */
 	public function alert()

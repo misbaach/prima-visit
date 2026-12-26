@@ -201,8 +201,6 @@ class Analisis_kulit extends MY_Controller {
 		return isset($stores[$id]) ? $stores[$id] : NULL;
 	}
 
-	/* ---------- simpan ---------- */
-
 	protected function _entry(array $photos)
 	{
 		$store = $this->_chosen_store();
@@ -290,8 +288,6 @@ class Analisis_kulit extends MY_Controller {
 		if ( ! $f) throw new Domain_exception('Foto analisis belum lengkap — pilih ulang file PDF-nya.');
 		return array('tmp_name' => $f['tmp_name'][$key], 'error' => $f['error'][$key], 'size' => $f['size'][$key]);
 	}
-
-	/* ---------- validasi ---------- */
 
 	protected function _rules()
 	{

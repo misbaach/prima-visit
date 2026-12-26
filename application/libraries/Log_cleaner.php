@@ -22,7 +22,6 @@ class Log_cleaner {
 			'dipangkas' => self::_trim_all($dir, $max, $keep));
 	}
 
-	/** Hapus log-<tanggal>.php sebelum $cutoff (Y-m-d) */
 	protected static function _expire($dir, $cutoff)
 	{
 		$n = 0;

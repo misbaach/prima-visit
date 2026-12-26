@@ -311,8 +311,6 @@ class Customer_model extends MY_Model {
 		return $this->db->affected_rows() === 1 ? 1 : (int) $this->db->insert_id();
 	}
 
-	/* ---------- menu Data Customer ---------- */
-
 	/**
 	 * Semua customer se-Indonesia untuk semua role (customer bisa belanja lintas kota).
 	 * @param array $f q (nama / HP / kode), kota & toko (bergabung atau pernah datang), status (baru | aktif | tidak_aktif), dari, sampai (tanggal bergabung), limit, offset

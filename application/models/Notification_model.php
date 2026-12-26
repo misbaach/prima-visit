@@ -57,8 +57,6 @@ class Notification_model extends MY_Model {
 		return NULL;
 	}
 
-	/* ------------------------------------------------------------------ sumber per peran */
-
 	protected function _stock_items(array $user)
 	{
 		$this->load->model(array('stock_model', 'visit_model'));
@@ -91,8 +89,6 @@ class Notification_model extends MY_Model {
 		$more  = $rows ? $this->stock_request_model->count_waiting($steps) - count($rows) : 0;
 		return $more > 0 ? array_merge($items, array($this->_more_item($more, max(array_column($rows, 'id'))))) : $items;
 	}
-
-	/* ------------------------------------------------------------------ bentuk item */
 
 	/** Stok Produk Jual / Sample menipis atau habis; sample habis = tidak bisa dibagikan di LogBook */
 	protected function _stock_item(array $s)
@@ -284,8 +280,6 @@ class Notification_model extends MY_Model {
 	{
 		return (int) floor((time() - strtotime($datetime)) / 86400);
 	}
-
-	/* ------------------------------------------------------------------ status dibaca */
 
 	/** @return array */
 	public function read_keys($user_id, array $keys)

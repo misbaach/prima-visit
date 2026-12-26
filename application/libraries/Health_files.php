@@ -81,7 +81,6 @@ class Health_files {
 		return $count;
 	}
 
-	/** @return string paling banyak $bytes byte terakhir berkas */
 	public static function tail($path, $bytes)
 	{
 		$size = filesize($path);

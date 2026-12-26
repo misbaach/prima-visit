@@ -184,8 +184,6 @@ class Markvu_model extends MY_Model {
 		return $row ? array('id' => (int) $row['id'], 'status' => $row['status']) : NULL;
 	}
 
-	/* ---------- daftar ---------- */
-
 	/** @param array $f q (nama / kode / nomor HP), status ('' | terhubung | belum) */
 	public function search(array $f, $scope, $offset = 0)
 	{
@@ -228,8 +226,6 @@ class Markvu_model extends MY_Model {
 		$ba = (int) $scope['ba'];
 		$this->db->where("(m.store_id IN (SELECT store_id FROM store_ba WHERE user_id = $ba) OR m.dibuat_oleh = $ba)", NULL, FALSE);
 	}
-
-	/* ---------- satu hasil ---------- */
 
 	/** @return array|NULL hasil + customer + toko + pembuat; data = ringkasan laporan (array) */
 	public function find($id, $scope)
