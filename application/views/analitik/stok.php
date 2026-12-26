@@ -1,8 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Analitik stok Retail (Analitik::stok, tahap G). Variabel: $period, $f, $query, $hari, $hampir_habis, $per_toko, $diam, $selisih
- * (NULL bila tidak berhak), $permohonan, $permohonan_kota, $permohonan_toko, $terlambat — Retail_stock_analytics_model::report;
- * $cities, $retailers, $stores, $can_gaps (stok.verifikasi_selisih), $can_requests (tautan surat permohonan).
+ * Analitik stok Retail (Analitik::stok, tahap G). Variabel: $period, $f, $query, $hari, $hampir_habis, $per_toko, $diam, $permohonan,
+ * $permohonan_kota, $permohonan_toko, $terlambat — Retail_stock_analytics_model::report;
+ * $cities, $retailers, $stores, $can_requests (tautan surat permohonan).
  */
 $M    = 'Retail_stock_analytics_model';
 $rq   = $permohonan;
@@ -22,7 +22,7 @@ $req_cols = function ($r) use ($days) {
 };
 ?>
 
-<?= page_header('Analitik', 'Kecepatan barang keluar & perkiraan sisa hari stok tiap toko, stok yang tidak bergerak, pola selisih opname, dan lama permohonan barang.') ?>
+<?= page_header('Analitik', 'Kecepatan barang keluar & perkiraan sisa hari stok tiap toko, stok yang tidak bergerak, dan lama permohonan barang.') ?>
 
 <?php $this->load->view('analitik/_tabs', array('tab' => 'stok', 'query' => $query)); ?>
 
@@ -107,50 +107,6 @@ $req_cols = function ($r) use ($days) {
 		</div>
 	<?php endif; ?>
 </section>
-
-<?php if ($selisih !== NULL): $g = $selisih; ?>
-<section class="<?= UI_CARD ?> mb-6" aria-labelledby="an-gap-title" data-an-gaps="<?= count($g['rows']) ?>">
-	<div class="flex flex-wrap items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
-		<div>
-			<h2 id="an-gap-title" class="text-base font-semibold text-ink-900">Pola selisih opname</h2>
-			<p class="text-sm text-ink-600"><?= angka($g['total']['kejadian']) ?> selisih kurang (<?= angka($g['total']['pcs']) ?> pcs, <?= rupiah_singkat($g['total']['nilai']) ?>) — periode lalu <?= angka($g['total']['kejadian_lalu']) ?> kejadian.
-				<?= $g['total']['menunggu'] ? angka($g['total']['menunggu']).' belum dicek.' : '' ?></p>
-		</div>
-		<a href="<?= site_url('stok/rekap-selisih') ?>" class="<?= UI_LINK ?>" data-an-gap-recap>Rekap selisih <?= icon('arrow-right', 'h-4 w-4') ?></a>
-	</div>
-	<?php if ( ! $g['rows']): ?>
-		<p class="px-5 py-4 text-sm text-ink-600">Tidak ada selisih opname di periode ini.</p>
-	<?php else: ?>
-		<div class="<?= UI_TABLE_WRAP ?>" tabindex="0" role="region" aria-label="Pola selisih opname per toko">
-			<table data-cards class="min-w-full divide-y divide-line-100 text-sm">
-				<thead class="bg-paper">
-					<tr>
-						<th scope="col" data-card="title" class="<?= UI_TH ?>">Toko</th>
-						<th scope="col" class="<?= UI_TH ?> text-right">Kejadian</th>
-						<th scope="col" class="<?= UI_TH ?> text-right">Nilai</th>
-						<th scope="col" class="<?= UI_TH ?>">Alasan terbanyak</th>
-						<th scope="col" class="<?= UI_TH ?> text-right">Hasil cek</th>
-					</tr>
-				</thead>
-				<tbody class="divide-y divide-line-100">
-					<?php foreach ($g['rows'] as $r): ?>
-						<tr data-an-gap="<?= (int) $r['id'] ?>">
-							<td class="<?= UI_TD ?> min-w-48"><span class="block font-medium text-ink-900"><?= html_escape($r['toko']) ?></span>
-								<span class="block text-xs text-ink-600"><?= html_escape($r['kota']) ?></span></td>
-							<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-700"><span data-an-cell="kejadian"><?= angka($r['kejadian']) ?></span> · <?= angka($r['pcs']) ?> pcs
-								<span class="block text-xs"><?= trend_persen($r['kejadian'], $r['kejadian_lalu']) ?></span></td>
-							<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-900" data-an-cell="nilai"><?= rupiah_singkat($r['nilai']) ?></td>
-							<td class="<?= UI_TD ?> whitespace-nowrap text-ink-700" data-an-cell="alasan"><?= html_escape($r['alasan']) ?></td>
-							<td class="<?= UI_TD ?> whitespace-nowrap text-right text-xs tabular text-ink-700"><?= angka($r['sesuai']) ?> sesuai · <?= angka($r['tidak_sesuai']) ?> tidak sesuai
-								<?php if ($r['menunggu']): ?><span class="block font-medium text-brand-peach-800"><?= angka($r['menunggu']) ?> menunggu</span><?php endif; ?></td>
-						</tr>
-					<?php endforeach; ?>
-				</tbody>
-			</table>
-		</div>
-	<?php endif; ?>
-</section>
-<?php endif; ?>
 
 <section class="<?= UI_CARD ?> mb-6" aria-labelledby="an-req-title" data-an-requests="<?= $rq['surat'] ?>">
 	<?= $head('an-req-title', 'Lama permohonan barang', 'Surat yang dibuat di periode ini: rata-rata hari dari dibuat sampai diputuskan, dari diputuskan sampai diterima toko, dan totalnya.') ?>

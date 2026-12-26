@@ -3,7 +3,6 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 require_once APPPATH.'models/Retail_store_analytics_model.php';
-require_once APPPATH.'models/Stock_discrepancy_model.php';
 
 /**
  * Analitik stok Retail (/analitik/stok, tahap G — keputusan 25 Des 2026 §7, docs/keputusan/2026-12-25-analitik-retail-lanjutan.md).
@@ -12,7 +11,6 @@ require_once APPPATH.'models/Stock_discrepancy_model.php';
  *   sisa hari = stok sekarang ÷ rata-rata per hari; hampir habis = sisa ≤ LOW_DAYS hari.
  * - Stok tidak bergerak: stok > 0 (bukan Tester) tanpa barang keluar lewat LogBook dalam IDLE_DAYS hari terakhir, dan sudah tercatat
  *   di buku stok sejak ≥ IDLE_DAYS hari (kiriman baru tidak langsung dianggap diam).
- * - Pola selisih opname per toko (hanya pemegang stok.verifikasi_selisih): kejadian, pcs, nilai, alasan terbanyak, hasil cek.
  * - Lama permohonan: surat dibuat di periode — dibuat → diputuskan, diputuskan → diterima, total; disetujui belum diterima > LATE_DAYS.
  */
 class Retail_stock_analytics_model extends Retail_store_analytics_model {
@@ -26,16 +24,13 @@ class Retail_stock_analytics_model extends Retail_store_analytics_model {
 	const STOCK_FROM = 'store_stocks ss JOIN stores s ON s.id = ss.store_id JOIN cities c ON c.id = s.kota_id
 		JOIN products p ON p.id = ss.produk_id';
 
-	/** @param bool $gaps TRUE = sertakan pola selisih opname @return array semua bagian tab Stok */
-	public function report(array $p, array $f, $now, $gaps)
+	/** @return array semua bagian tab Stok */
+	public function report(array $p, array $f, $now)
 	{
 		$rows = $this->speed($p, $f, substr($now, 0, 10));
 		$req  = $this->requests($p['dari'], $p['sampai'], $f);
-		$gap  = $gaps ? self::gap_rows($this->gaps($p['dari'], $p['sampai'], $f), $this->gaps($p['prev_dari'], $p['prev_sampai'], $f))
-			: NULL;
 		return array('hari' => self::period_days($p, substr($now, 0, 10)), 'hampir_habis' => self::running_low($rows),
 			'per_toko' => self::store_summary($rows), 'diam' => $this->idle($f, $now),
-			'selisih' => $gap,
 			'permohonan' => self::request_summary($req), 'permohonan_kota' => self::request_groups($req, 'kota'),
 			'permohonan_toko' => self::request_groups($req, 'toko'), 'terlambat' => $this->late_requests($f, $now));
 	}
@@ -69,23 +64,6 @@ class Retail_stock_analytics_model extends Retail_store_analytics_model {
 			ORDER BY nilai DESC, ss.stok DESC, toko, nama')->result_array();
 		return array('total' => count($rows), 'nilai' => array_sum(array_column($rows, 'nilai')),
 			'rows' => array_slice($rows, 0, self::LIST_MAX));
-	}
-
-	/** @return array<int, array> id toko => toko, kota, kejadian, pcs, nilai, menunggu, sesuai, tidak_sesuai, pcs per alasan */
-	public function gaps($dari, $sampai, array $f)
-	{
-		$sql = 'SELECT s.id, s.nama_toko toko, c.nama_kota kota, COUNT(*) kejadian, SUM(d.jumlah) pcs,
-			SUM(d.jumlah * COALESCE(p.harga, 0)) nilai';
-		$statuses = array('menunggu' => Stock_discrepancy_model::PENDING, 'sesuai' => Stock_discrepancy_model::OK,
-			'tidak_sesuai' => Stock_discrepancy_model::NOT_OK);
-		foreach ($statuses as $k => $status) $sql .= ', SUM(d.status = '.$this->db->escape($status).') '.$k;
-		foreach (array_keys(Stock_discrepancy_model::ALASAN) as $a) {
-			$sql .= ', SUM(IF(d.alasan = '.$this->db->escape($a).', d.jumlah, 0)) '.$a;
-		}
-		$rows = $this->db->query($sql.' FROM stock_discrepancies d JOIN stores s ON s.id = d.store_id JOIN cities c ON c.id = s.kota_id
-			JOIN products p ON p.id = d.produk_id WHERE d.dibuat_pada >= ? AND d.dibuat_pada <= ? AND '.$this->_scope_sql($f).'
-			GROUP BY s.id, s.nama_toko, c.nama_kota', array($dari.' 00:00:00', $sampai.' 23:59:59'))->result_array();
-		return array_column($rows, NULL, 'id');
 	}
 
 	/** @return array surat dibuat di periode: id, nomor, status, dibuat_pada, diputuskan_pada, diterima_pada, store_id, toko, kota */
@@ -161,28 +139,6 @@ class Retail_stock_analytics_model extends Retail_store_analytics_model {
 			return array($b['habis'] + $b['hampir'], $b['keluar']) <=> array($a['habis'] + $a['hampir'], $a['keluar']);
 		});
 		return $out;
-	}
-
-	/**
-	 * @param array $now, $prev gaps() periode ini & lalu
-	 * @return array rows (+ alasan: label alasan terbanyak, kejadian_lalu, pcs_lalu — nilai terbesar dulu), total (kejadian, pcs, nilai,
-	 *               menunggu, kejadian_lalu)
-	 */
-	public static function gap_rows(array $now, array $prev)
-	{
-		$labels = Stock_discrepancy_model::reason_labels(TRUE);
-		$rows   = array();
-		foreach ($now as $id => $r) {
-			$counts = array_intersect_key(array_map('intval', $r), $labels);
-			arsort($counts);
-			$rows[] = array_map(function ($v) { return is_numeric($v) ? $v + 0 : $v; }, $r)
-				+ array('alasan' => reset($counts) ? $labels[key($counts)] : '—', 'kejadian_lalu' => (int) ($prev[$id]['kejadian'] ?? 0),
-					'pcs_lalu' => (int) ($prev[$id]['pcs'] ?? 0));
-		}
-		usort($rows, function ($a, $b) { return $b['nilai'] <=> $a['nilai'] ?: $b['pcs'] <=> $a['pcs']; });
-		$sum = function ($k) use ($rows) { return array_sum(array_column($rows, $k)); };
-		return array('rows' => $rows, 'total' => array('kejadian' => $sum('kejadian'), 'pcs' => $sum('pcs'), 'nilai' => $sum('nilai'),
-			'menunggu' => $sum('menunggu'), 'kejadian_lalu' => array_sum(array_map('intval', array_column($prev, 'kejadian')))));
 	}
 
 	/** @return array surat, menunggu, disetujui, ditolak, diterima, putus / kirim / total (rata-rata hari, 1 desimal | NULL) */
