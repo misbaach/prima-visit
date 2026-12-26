@@ -32,7 +32,6 @@ class Pdc_online_laporan extends MY_Controller {
 	{
 		$p = $this->_period();
 		$f = $this->_filter();
-		$this->load->helper('chart');
 		$d = $this->_data($p, $f) + $this->_gone($p, $f);
 		$d['advice'] = Online_analytics_model::advice($d['sum'], $d['prev'], $d['due'], $d['gone'],
 			Online_analytics_model::peak_text($d['heat'], 'pesanan'));
@@ -81,7 +80,7 @@ class Pdc_online_laporan extends MY_Controller {
 		redirect('pdc/online/laporan'.($q ? '?'.$q : ''), 'location', 301);
 	}
 
-	/** @return array sum & prev (ringkasan periode ini & lalu), heat, pos, areas, crumbs, trend, items */
+	/** @return array sum & prev (ringkasan periode ini & lalu), heat, pos, areas, crumbs, trend, items, mulai (awal data online) */
 	protected function _data(array $p, array $f)
 	{
 		$m    = $this->online_analytics_model;
@@ -92,7 +91,7 @@ class Pdc_online_laporan extends MY_Controller {
 			'heat' => $m->heatmap($p['dari'], $p['sampai'], $f['kanal']), 'pos' => $f['banding'] ? $this->_pos_heat($p) : NULL,
 			'areas' => $m->areas($p['dari'], $p['sampai'], $f['kanal'], $f['provinsi'], $f['kota'], $area),
 			'crumbs' => $m->area_names($f['provinsi'], $f['kota']), 'trend' => $m->trend($p['sampai'], $f['kanal']),
-			'items' => $m->top_items($p['dari'], $p['sampai'], $f['kanal']));
+			'items' => $m->top_items($p['dari'], $p['sampai'], $f['kanal']), 'mulai' => $m->first_order());
 	}
 
 	/** @return array gone (jumlah pembeli mulai menghilang, hari ini), gone_rows (belanja terbesar dulu), due (waktunya belanja lagi) */

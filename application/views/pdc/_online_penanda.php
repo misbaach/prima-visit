@@ -18,14 +18,18 @@ $diff  = function ($p) {
 	return '<span class="font-semibold '.($p < 0 ? 'text-red-700' : 'text-brand-mint-800').'">'.($p > 0 ? '+' : '').$p.'%</span>';
 };
 ?>
-<section class="<?= UI_CARD ?> mb-6" aria-labelledby="online-an-marks-title" data-online-marks>
+<section class="<?= UI_CARD ?> min-w-0" aria-labelledby="online-an-marks-title" data-online-marks>
 	<div class="border-b border-line-200 px-5 py-4">
 		<h2 id="online-an-marks-title" class="text-base font-semibold text-ink-900">Penanda</h2>
-		<p class="text-sm text-ink-600">Kenaikan harga, promo, atau kampanye di periode ini. Pilih satu untuk melihat pesanan harian 14 hari
-			sebelum dan sesudahnya.</p>
+		<p class="text-sm text-ink-600">Kenaikan harga, promo, atau kampanye di periode ini. Pilih satu untuk melihat pesanan 14 hari
+			sebelum &amp; sesudahnya.</p>
 	</div>
 	<?php if ( ! $markers): ?>
-		<p class="px-5 py-4 text-sm text-ink-600" data-online-marks-empty>Belum ada penanda di periode ini.</p>
+		<div class="px-5 pt-4 text-sm text-ink-600" data-online-marks-empty>
+			<p>Belum ada penanda di periode ini.</p>
+			<p class="mt-2 rounded-md bg-paper px-3 py-2 text-xs">Contoh: <span class="font-medium text-ink-900">Harga Acne Gel naik 10%</span> mulai
+				tanggal berlaku — lalu lihat apakah pesanan 14 hari sesudahnya turun.</p>
+		</div>
 	<?php else: ?>
 		<ul class="divide-y divide-line-100">
 			<?php foreach ($markers as $m): $on = $marker && (int) $marker['id'] === (int) $m['id']; ?>
@@ -43,17 +47,18 @@ $diff  = function ($p) {
 			<?php endforeach; ?>
 		</ul>
 	<?php endif; ?>
-	<details class="border-t border-line-200 print:hidden" data-online-mark-add>
-		<summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-5 py-3 text-sm font-semibold text-accent-strong [&::-webkit-details-marker]:hidden">
+	<details class="print:hidden" data-online-mark-add>
+		<summary class="mx-5 my-4 flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 rounded-md border border-dashed border-line-500 px-3
+			text-sm font-semibold text-accent-strong transition-colors hover:bg-paper [&::-webkit-details-marker]:hidden">
 			<?= icon('plus', 'h-4 w-4') ?> Tambah penanda</summary>
-		<form action="<?= site_url('pdc/online/laporan/penanda') ?>" data-ajax-form novalidate class="grid gap-4 px-5 pb-5 sm:grid-cols-2 lg:grid-cols-5">
+		<form action="<?= site_url('pdc/online/laporan/penanda') ?>" data-ajax-form novalidate class="grid gap-4 px-5 pb-5 sm:grid-cols-2 xl:grid-cols-1">
 			<div data-field>
 				<label for="mark-jenis" class="<?= UI_LABEL ?>">Jenis</label>
 				<select id="mark-jenis" name="jenis" class="<?= UI_INPUT ?>">
 					<?php foreach ($kinds as $k => $text): ?><option value="<?= $k ?>"><?= $text ?></option><?php endforeach; ?>
 				</select>
 			</div>
-			<div class="sm:col-span-2" data-field>
+			<div class="sm:col-span-2 xl:col-span-1" data-field>
 				<label for="mark-judul" class="<?= UI_LABEL ?>">Judul</label>
 				<input id="mark-judul" name="judul" type="text" maxlength="120" required class="<?= UI_INPUT ?>" placeholder="Mis. Harga Acne Gel naik 10%">
 			</div>
@@ -65,14 +70,14 @@ $diff  = function ($p) {
 				<label for="mark-sampai" class="<?= UI_LABEL ?>">Selesai <span class="font-normal text-ink-600">(promo)</span></label>
 				<input id="mark-sampai" name="sampai" type="date" class="<?= UI_INPUT ?>">
 			</div>
-			<div class="sm:col-span-2" data-field>
+			<div class="sm:col-span-2 xl:col-span-1" data-field>
 				<label for="mark-barang" class="<?= UI_LABEL ?>">Barang</label>
 				<select id="mark-barang" name="kode_barang" class="<?= UI_INPUT ?>">
 					<option value="">Semua barang</option>
 					<?php foreach ($marker_items as $k => $text): ?><option value="<?= html_escape($k) ?>"><?= html_escape($text) ?></option><?php endforeach; ?>
 				</select>
 			</div>
-			<div class="flex items-end sm:col-span-2 lg:col-span-3">
+			<div class="flex items-end sm:col-span-2 xl:col-span-1">
 				<button type="submit" class="<?= UI_BTN_PRIMARY ?>" data-online-mark-save>Simpan penanda</button>
 			</div>
 		</form>
@@ -81,7 +86,7 @@ $diff  = function ($p) {
 
 <?php if ($marker): $s = $cmp['sum']; $days = $cmp['days']; $top = max(1, max(array_column($days, 'pesanan')));
 	$skipped = array_count_values(array_filter(array_column($days, 'abaikan'), 'strlen')); ?>
-<section id="online-an-compare" class="<?= UI_CARD ?> mb-6" aria-labelledby="online-an-compare-title" data-online-compare="<?= $marker['id'] ?>">
+<section id="online-an-compare" class="<?= UI_CARD ?> min-w-0 xl:col-span-3" aria-labelledby="online-an-compare-title" data-online-compare="<?= $marker['id'] ?>">
 	<div class="flex flex-wrap items-start justify-between gap-3 border-b border-line-200 px-5 py-4">
 		<div class="min-w-0">
 			<h2 id="online-an-compare-title" class="text-base font-semibold text-ink-900">Sebelum &amp; sesudah: <?= html_escape($marker['judul']) ?></h2>

@@ -14,7 +14,7 @@ $buyers = function ($kode) use ($f, $query) {
 };
 $value = function ($r, $k) { return $k === 'omzet' ? rupiah_singkat($r[$k]) : angka($r[$k]); };
 ?>
-<section class="<?= UI_CARD ?> mb-6 min-w-0" aria-labelledby="online-an-area-title" data-online-an-area="<?= $level ?>">
+<section class="<?= UI_CARD ?> min-w-0 min-[1400px]:col-span-3" aria-labelledby="online-an-area-title" data-online-an-area="<?= $level ?>">
 	<div class="flex flex-wrap items-start justify-between gap-3 border-b border-line-200 px-5 py-4">
 		<div class="min-w-0">
 			<h2 id="online-an-area-title" class="text-base font-semibold text-ink-900">Area pembeli</h2>
@@ -55,7 +55,7 @@ $value = function ($r, $k) { return $k === 'omzet' ? rupiah_singkat($r[$k]) : an
 					<?php foreach ($areas['rows'] as $r): $go = $drill($r['kode']);
 						$share = $areas['max'] > 0 ? max(2, round($r[$areas['sort']] * 100 / $areas['max'], 1)) : 0; ?>
 						<tr class="hover:bg-paper" data-online-an-area-row="<?= html_escape($r['kode'] !== '' ? $r['kode'] : '#'.$r['nama']) ?>">
-							<td class="<?= UI_TD ?> min-w-[12rem]">
+							<td class="<?= UI_TD ?> min-w-[10rem]">
 								<?php if ($go !== ''): ?><a href="<?= $go ?>" class="<?= UI_LINK ?> font-medium" data-online-an-area-drill><?= html_escape($r['nama']) ?></a>
 								<?php else: ?><span class="font-medium text-ink-900"><?= html_escape($r['nama'] !== '' ? $r['nama'] : 'Tanpa wilayah') ?></span><?php endif; ?>
 								<?php if ($r['asli']): ?><span class="text-xs text-ink-500" data-online-an-area-asli>(teks asli)</span><?php endif; ?>
@@ -63,7 +63,7 @@ $value = function ($r, $k) { return $k === 'omzet' ? rupiah_singkat($r[$k]) : an
 									<span class="block h-full rounded-full bg-viz-series" style="width: <?= $share ?>%"></span></span>
 							</td>
 							<?php foreach (Online_analytics_model::AREA_SORTS as $k => $text): ?>
-								<td class="<?= UI_TD ?> text-right tabular <?= $k === $areas['sort'] ? 'font-semibold text-ink-900' : '' ?>"
+								<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular <?= $k === $areas['sort'] ? 'font-semibold text-ink-900' : '' ?>"
 									<?= $k === 'omzet' ? 'title="'.rupiah($r['omzet']).'"' : '' ?>><?= $value($r, $k) ?></td>
 							<?php endforeach; ?>
 							<td class="<?= UI_TD ?> text-right">

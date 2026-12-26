@@ -1,10 +1,10 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Laporan Pembeli Online (Pdc_online_laporan::index, seri v2 PR 4 — dulu tab Online Analitik PDC). Variabel: $period, $query (periode),
- * $f (kanal, provinsi, kota, banding), $sum & $prev (Online_buyer_model::summary), $heat & $pos (peta jam online & kasir; $pos NULL tanpa
- * ?banding=toko), $areas (Online_analytics_model::areas), $crumbs, $trend (12 bulan), $items (5 produk terlaris), $gone & $gone_rows
- * (pembeli mulai menghilang: jumlah & 5 belanja terbesar), $due, $advice (Online_analytics_model::advice), penanda (_online_penanda.php,
- * PR 5). Unduh PDF = cetak browser; navigasi & tombol print:hidden.
+ * Laporan Pembeli Online (Pdc_online_laporan::index, seri v2 PR 4 — dulu tab Online Analitik PDC; tata letak revisi UI PR B). Variabel:
+ * $period, $query (periode), $f (kanal, provinsi, kota, banding), $sum & $prev (Online_buyer_model::summary), $mulai (awal data online),
+ * $heat & $pos (peta jam online & kasir; $pos NULL tanpa ?banding=toko), $areas (Online_analytics_model::areas), $crumbs, $trend (12 bulan),
+ * $items (5 produk terlaris), $gone & $gone_rows (pembeli mulai menghilang: jumlah & 5 belanja terbesar), $due, $advice
+ * (Online_analytics_model::advice), penanda (_online_penanda.php, PR 5). Unduh PDF = cetak browser; navigasi & tombol print:hidden.
  */
 $kq    = array_filter(array('kanal' => $f['kanal'], 'banding' => $f['banding']), 'strlen');
 $aq    = array_filter(array('provinsi' => $f['provinsi'], 'kota' => $f['kota'],
@@ -15,9 +15,20 @@ $url   = function (array $over = array(), $area = TRUE) use ($query, $kq, $aq) {
 $pct   = function ($a, $b) { return $b > 0 ? str_replace('.', ',', (string) round($a * 100 / $b, 1)).'%' : '—'; };
 $peak  = function ($grid, $unit) { return Online_analytics_model::peak_text($grid, $unit); };
 $seg   = function ($s) use ($f) { return site_url('pdc/online').'?'.http_build_query(array_filter(array('pembeli' => $s, 'kanal' => $f['kanal']), 'strlen')); };
-$tips  = array('waktunya' => $seg('waktunya'), 'menghilang' => $seg('menghilang').'&urut=belanja', 'baru' => site_url('pdc/online/pola'));
 $kanal = array('' => 'Semua kanal') + Online_buyer_filter::PLATFORMS;
 $day   = function ($t) { return tanggal_indo($t, 'short').' '.date('Y', strtotime($t)); };
+$ago   = function ($t) { return (int) round((strtotime(date('Y-m-d')) - strtotime(substr($t, 0, 10))) / 86400); };
+$span  = $gone_rows ? max(array_map(function ($b) use ($ago) { return $ago($b['pesanan_terakhir']); }, $gone_rows)) * 1.1 : 1;
+// pembeli lama dari sebelum awal data terhitung "baru" → angka kembali terlalu rendah bila data baru mulai < 90 hari sebelum periode
+$thin  = $mulai && $mulai > date('Y-m-d', strtotime($period['dari'].' -90 days'));
+$acts  = array(
+	'waktunya' => array($seg('waktunya'), $due ? 'Lihat '.angka($due) : '', 'bg-accent-soft text-accent-strong'),
+	'menghilang' => array($seg('menghilang').'&urut=belanja', $gone ? 'Lihat '.angka($gone) : '', 'bg-amber-100 text-amber-900'),
+	'kembali' => array(site_url('pdc/online/pola'), 'Pola produk', 'bg-red-50 text-red-800'),
+	'omzet' => array('#online-an-marks-title', 'Lihat penanda', 'bg-red-50 text-red-800'),
+	'jam' => array('#online-an-heat-title', 'Lihat peta jam', 'bg-line-100 text-ink-700'),
+	'baru' => array(site_url('pdc/online/pola'), 'Pola produk', 'bg-brand-mint-100 text-brand-mint-800'),
+);
 $terms = array(
 	'Pembeli baru' => 'Pesanan pertamanya seumur jatuh di periode ini.',
 	'Pembeli kembali' => 'Belanja di periode ini dan pernah belanja sebelum periode ini.',
@@ -39,7 +50,7 @@ $terms = array(
 	<?php ob_start(); ?>
 	<nav class="<?= UI_TABS ?> w-fit max-w-full" aria-label="Kanal" data-online-an-kanal="<?= $f['kanal'] ?: 'semua' ?>">
 		<?php foreach ($kanal as $k => $text): $on = $f['kanal'] === $k; ?>
-			<a href="<?= $url(array('kanal' => $k)) ?>" class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $on ? 'aria-current="true"' : '' ?>><?= $text ?></a>
+			<a href="<?= $url(array('kanal' => $k)) ?>" class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $on ? 'aria-current="true"' : '' ?>><?= $k === '' ? 'Semua' : $text ?></a>
 		<?php endforeach; ?>
 	</nav>
 	<?php $this->load->view('partials/period', array('period' => $period, 'base' => 'pdc/online/laporan', 'keep' => $kq + $aq, 'side' => ob_get_clean())); ?>
@@ -47,111 +58,141 @@ $terms = array(
 <p class="mb-4 hidden text-sm text-ink-700 print:block" data-online-an-print-period>Periode <?= $day($period['dari']) ?> – <?= $day($period['sampai']) ?>
 	dibanding <?= $day($period['prev_dari']) ?> – <?= $day($period['prev_sampai']) ?> · <?= $kanal[$f['kanal']] ?> · dicetak <?= $day(date('Y-m-d')) ?></p>
 
-<section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Ringkasan pesanan online">
+<section class="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5" aria-label="Ringkasan pesanan online">
 	<?= stat_tile('Pesanan', angka($sum['pesanan']), array('attr' => 'data-online-an-kpi="pesanan"',
 		'sub' => array(trend_persen($sum['pesanan'], $prev['pesanan'], 'kata'), 'periode lalu '.angka($prev['pesanan'])))) ?>
 	<?= stat_tile('Omzet', rupiah_singkat($sum['omzet']), array('attr' => 'data-online-an-kpi="omzet"', 'size' => 'whitespace-nowrap text-2xl',
 		'value_attr' => 'title="'.rupiah($sum['omzet']).'"', 'sub' => array(trend_persen($sum['omzet'], $prev['omzet'], 'kata'),
-		'rata-rata '.rupiah_singkat($sum['rata']).' per pesanan'))) ?>
+		'periode lalu '.rupiah_singkat($prev['omzet'])))) ?>
+	<?= stat_tile('Rata-rata per pesanan', rupiah_singkat($sum['rata']), array('attr' => 'data-online-an-kpi="rata"', 'size' => 'whitespace-nowrap text-2xl',
+		'value_attr' => 'title="'.rupiah($sum['rata']).'"', 'sub' => array(trend_persen($sum['rata'], $prev['rata'], 'kata'), 'omzet ÷ pesanan'))) ?>
 	<?= stat_tile('Pembeli', angka($sum['pembeli']), array('attr' => 'data-online-an-kpi="pembeli"',
 		'sub' => array(trend_persen($sum['pembeli'], $prev['pembeli'], 'kata'), 'periode lalu '.angka($prev['pembeli'])))) ?>
 	<?= stat_tile('Pembeli kembali', $pct($sum['kembali'], $sum['pembeli']), array('attr' => 'data-online-an-kpi="kembali"',
-		'sub' => array(angka($sum['kembali']).' kembali · '.angka($sum['baru']).' baru', 'periode lalu '.$pct($prev['kembali'], $prev['pembeli'])))) ?>
+		'class' => 'col-span-2 sm:col-span-1', 'label_html' => 'Pembeli kembali'.($thin ? ' <span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5'
+		.' text-xs font-semibold text-amber-900" data-online-an-thin>cek</span>' : ''), 'sub' => array_filter(array(angka($sum['kembali'])
+		.' kembali · '.angka($sum['baru']).' baru', 'periode lalu '.$pct($prev['kembali'], $prev['pembeli']), $thin ? '<span class="text-amber-800">'
+		.'Data online baru mulai '.$day($mulai).' — pembeli lama sebelum itu terhitung baru.</span>' : '')))) ?>
 </section>
 
-<section class="<?= UI_CARD ?> mb-6 border-l-4 border-l-accent" aria-labelledby="online-an-advice-title" data-online-an-advice>
-	<div class="px-5 py-4">
-		<h2 id="online-an-advice-title" class="text-base font-semibold text-ink-900">Rekomendasi</h2>
+<div class="mb-6 grid gap-6 xl:grid-cols-3">
+	<section class="<?= UI_CARD ?> min-w-0 xl:col-span-2" aria-labelledby="online-an-advice-title" data-online-an-advice>
+		<div class="border-b border-line-200 px-5 py-4">
+			<h2 id="online-an-advice-title" class="text-base font-semibold text-ink-900">Yang perlu dilakukan</h2>
+			<p class="text-sm text-ink-600">Saran otomatis dari angka di halaman ini, urut prioritas; keputusan tetap di tim.</p>
+		</div>
 		<?php if ( ! $advice): ?>
-			<p class="mt-1 text-sm text-ink-600">Belum ada saran untuk periode ini.</p>
+			<p class="px-5 py-4 text-sm text-ink-600">Belum ada saran untuk periode ini.</p>
 		<?php else: ?>
-			<ul class="mt-2 list-disc space-y-1.5 pl-5 text-sm text-ink-700">
-				<?php foreach ($advice as $k => $text): ?>
-					<li data-online-an-tip="<?= $k ?>"><?= html_escape($text) ?><?php if (isset($tips[$k])): ?>
-						<a href="<?= $tips[$k] ?>" class="ml-1 whitespace-nowrap font-medium text-accent-strong hover:underline print:hidden">Buka</a><?php endif; ?></li>
+			<ul class="divide-y divide-line-100">
+				<?php foreach ($advice as $k => $t): list($href, $go, $tone) = $acts[$k]; ?>
+					<li class="flex items-start gap-3 px-5 py-3" data-online-an-tip="<?= $k ?>">
+						<span class="grid h-10 min-w-10 shrink-0 place-items-center rounded-md px-2 text-sm font-semibold tabular <?= $tone ?>">
+							<?= $t['n'] !== NULL ? $t['n'] : icon('clock', 'h-5 w-5') ?></span>
+						<div class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+							<div class="min-w-0">
+								<p class="font-medium text-ink-900"><?= html_escape($t['judul']) ?></p>
+								<p class="text-sm text-ink-600"><?= html_escape($t['teks']) ?></p>
+							</div>
+							<a href="<?= $href ?>" class="<?= UI_BTN ?> shrink-0 print:hidden"><?= $go ?></a>
+						</div>
+					</li>
 				<?php endforeach; ?>
 			</ul>
 		<?php endif; ?>
-		<p class="<?= UI_HELP ?>">Saran otomatis dari angka di halaman ini; keputusan tetap di tim.</p>
-	</div>
-</section>
+	</section>
 
-<?php $this->load->view('pdc/_online_penanda', array('url' => $url)); ?>
+	<?php $this->load->view('pdc/_online_penanda', array('url' => $url)); ?>
+</div>
 
-<section class="<?= UI_CARD ?> mb-6" aria-labelledby="online-an-gone-title" data-online-an-gone>
-	<div class="flex flex-wrap items-start justify-between gap-3 border-b border-line-200 px-5 py-4">
-		<div class="min-w-0">
-			<h2 id="online-an-gone-title" class="text-base font-semibold text-ink-900">Mulai menghilang</h2>
-			<p class="text-sm text-ink-600" data-online-an-gone-count><?= angka($gone) ?> pembeli belum belanja lagi lebih dari 2× jarak biasanya (hari ini).
-				Belanja terbesar dulu — layak diajak kembali.</p>
+<div class="mb-6 grid gap-6 xl:grid-cols-5">
+	<section class="<?= UI_CARD ?> min-w-0 xl:col-span-3" aria-labelledby="online-an-heat-title" data-online-an-heat-card>
+		<div class="flex flex-wrap items-start justify-between gap-3 border-b border-line-200 px-5 py-4">
+			<div class="min-w-0">
+				<h2 id="online-an-heat-title" class="text-base font-semibold text-ink-900">Hari &amp; jam ramai</h2>
+				<p class="text-sm text-ink-600">Jumlah pesanan online per jam (waktu pesanan dibuat).
+					<span class="font-medium text-ink-900" data-online-an-peak><?= $peak($heat, 'pesanan') ?></span></p>
+			</div>
+			<a href="<?= $url(array('banding' => $pos ? '' : 'toko')) ?>" class="<?= UI_BTN ?> print:hidden" data-online-an-compare="<?= $pos ? 'tutup' : 'buka' ?>">
+				<?= icon('store', 'h-4 w-4') ?> <?= $pos ? 'Sembunyikan toko fisik' : 'Bandingkan dengan toko fisik' ?></a>
 		</div>
-		<?php if ($gone): ?>
-			<a href="<?= site_url('pdc/online').'?'.http_build_query(array_filter(array('pembeli' => 'menghilang', 'urut' => 'belanja', 'kanal' => $f['kanal']), 'strlen')) ?>"
-				class="<?= UI_BTN ?> print:hidden" data-online-an-gone-all>Lihat semua <?= angka($gone) ?></a>
-		<?php endif; ?>
-	</div>
-	<?php if ( ! $gone_rows): ?>
-		<?= empty_state('Tidak ada yang mulai menghilang', 'Pembeli dengan minimal 3 hari belanja masih belanja sesuai jaraknya.', 'users') ?>
-	<?php else: ?>
-		<ul class="divide-y divide-line-100">
-			<?php foreach ($gone_rows as $b): ?>
-				<li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3" data-online-an-gone-row="<?= $b['id'] ?>">
-					<div class="min-w-0">
-						<a href="<?= site_url('pdc/online/'.$b['id']) ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape(Online_profile_model::name($b)) ?></a>
-						<p class="text-xs text-ink-600"><?= Online_buyer_filter::PLATFORMS[$b['platform']] ?> · biasanya tiap <?= angka($b['jarak']) ?> hari ·
-							terakhir <?= $day($b['pesanan_terakhir']) ?></p>
-					</div>
-					<span class="text-sm font-semibold tabular text-ink-900"><?= rupiah($b['total_belanja']) ?>
-						<span class="font-normal text-ink-600">· <?= angka($b['jumlah_pesanan']) ?>×</span></span>
-				</li>
-			<?php endforeach; ?>
-		</ul>
-	<?php endif; ?>
-</section>
-
-<section class="<?= UI_CARD ?> mb-6 min-w-0" aria-labelledby="online-an-heat-title" data-online-an-heat-card>
-	<div class="flex flex-wrap items-start justify-between gap-3 border-b border-line-200 px-5 py-4">
-		<div class="min-w-0">
-			<h2 id="online-an-heat-title" class="text-base font-semibold text-ink-900">Hari &amp; jam ramai</h2>
-			<p class="text-sm text-ink-600">Jumlah pesanan online per jam (waktu pesanan dibuat).
-				<span class="font-medium text-ink-900" data-online-an-peak><?= $peak($heat, 'pesanan') ?></span></p>
-		</div>
-		<a href="<?= $url(array('banding' => $pos ? '' : 'toko')) ?>" class="<?= UI_BTN ?> print:hidden" data-online-an-compare="<?= $pos ? 'tutup' : 'buka' ?>">
-			<?= icon('store', 'h-4 w-4') ?> <?= $pos ? 'Sembunyikan toko fisik' : 'Bandingkan dengan toko fisik' ?></a>
-	</div>
-	<?php if ( ! $sum['pesanan']): ?>
-		<?= empty_state('Belum ada pesanan online', 'Tidak ada pesanan Shopee / Tokopedia di periode ini.', 'clock') ?>
-	<?php else: ?>
-		<?php $this->load->view('pdc/_peta_jam', array('heat' => $heat, 'unit' => 'pesanan', 'name' => 'online-an',
-			'label' => 'Peta pesanan online per hari dan jam', 'href' => NULL)); ?>
-	<?php endif; ?>
-	<?php if ($pos): ?>
-		<div class="border-t border-line-200 px-5 pt-4" data-online-an-pos>
-			<h3 class="text-sm font-semibold text-ink-900">Kasir toko fisik (POS) — periode sama</h3>
-			<p class="text-sm text-ink-600">Transaksi kasir Primaderma Center per jam.
-				<span class="font-medium text-ink-900" data-online-an-pos-peak><?= $peak($pos, 'transaksi') ?></span></p>
-		</div>
-		<?php if ($pos['max']): ?>
-			<?php $this->load->view('pdc/_peta_jam', array('heat' => $pos, 'unit' => 'transaksi', 'name' => 'online-an-pos',
-				'label' => 'Peta transaksi kasir per hari dan jam', 'href' => NULL)); ?>
+		<?php if ( ! $sum['pesanan']): ?>
+			<?= empty_state('Belum ada pesanan online', 'Tidak ada pesanan Shopee / Tokopedia di periode ini.', 'clock') ?>
 		<?php else: ?>
-			<p class="px-5 pb-5 pt-2 text-sm text-ink-600">Belum ada transaksi kasir di periode ini.</p>
+			<?php $this->load->view('pdc/_peta_jam', array('heat' => $heat, 'unit' => 'pesanan', 'name' => 'online-an',
+				'label' => 'Peta pesanan online per hari dan jam', 'href' => NULL)); ?>
 		<?php endif; ?>
-	<?php endif; ?>
-</section>
+		<?php if ($pos): ?>
+			<div class="border-t border-line-200 px-5 pt-4" data-online-an-pos>
+				<h3 class="text-sm font-semibold text-ink-900">Kasir toko fisik (POS) — periode sama</h3>
+				<p class="text-sm text-ink-600">Transaksi kasir Primaderma Center per jam.
+					<span class="font-medium text-ink-900" data-online-an-pos-peak><?= $peak($pos, 'transaksi') ?></span></p>
+			</div>
+			<?php if ($pos['max']): ?>
+				<?php $this->load->view('pdc/_peta_jam', array('heat' => $pos, 'unit' => 'transaksi', 'name' => 'online-an-pos',
+					'label' => 'Peta transaksi kasir per hari dan jam', 'href' => NULL)); ?>
+			<?php else: ?>
+				<p class="px-5 pb-5 pt-2 text-sm text-ink-600">Belum ada transaksi kasir di periode ini.</p>
+			<?php endif; ?>
+		<?php endif; ?>
+	</section>
 
-<?php $this->load->view('pdc/_online_area', array('url' => $url)); ?>
+	<section class="<?= UI_CARD ?> flex min-w-0 flex-col xl:col-span-2" aria-labelledby="online-an-gone-title" data-online-an-gone>
+		<div class="flex flex-wrap items-start justify-between gap-3 border-b border-line-200 px-5 py-4">
+			<div class="min-w-0">
+				<h2 id="online-an-gone-title" class="text-base font-semibold text-ink-900">Mulai menghilang</h2>
+				<p class="text-sm text-ink-600" data-online-an-gone-count><?= angka($gone) ?> pembeli belum belanja lagi lebih dari 2× jarak biasanya (hari ini).
+					Belanja terbesar dulu — layak diajak kembali.</p>
+			</div>
+			<?php if ($gone): ?>
+				<a href="<?= $seg('menghilang').'&urut=belanja' ?>" class="<?= UI_BTN ?> print:hidden" data-online-an-gone-all>Lihat semua <?= angka($gone) ?></a>
+			<?php endif; ?>
+		</div>
+		<?php if ( ! $gone_rows): ?>
+			<?= empty_state('Tidak ada yang mulai menghilang', 'Pembeli dengan minimal 3 hari belanja masih belanja sesuai jaraknya.', 'users') ?>
+		<?php else: ?>
+			<ul class="flex-1 divide-y divide-line-100">
+				<?php foreach ($gone_rows as $b): $n = $ago($b['pesanan_terakhir']); ?>
+					<li class="px-5 py-3" data-online-an-gone-row="<?= $b['id'] ?>">
+						<div class="flex flex-wrap items-baseline justify-between gap-x-3">
+							<p class="min-w-0"><a href="<?= site_url('pdc/online/'.$b['id']) ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?=
+								html_escape(Online_profile_model::name($b)) ?></a><?php if ((int) $b['hari'] === 3): ?>
+								<span class="ml-1 rounded bg-line-100 px-1.5 py-0.5 text-xs font-medium text-ink-700" title="Baru 3 hari belanja: jarak biasanya belum pasti"
+									data-online-an-gone-thin>data tipis</span><?php endif; ?></p>
+							<span class="text-sm font-semibold tabular text-ink-900"><?= rupiah_singkat($b['total_belanja']) ?>
+								<span class="font-normal text-ink-600">· <?= angka($b['jumlah_pesanan']) ?>×</span></span>
+						</div>
+						<div class="mt-2 flex items-center gap-3">
+							<span class="relative h-2 flex-1 rounded-full bg-line-100" aria-hidden="true">
+								<span class="absolute inset-y-0 left-0 rounded-full bg-amber-500" style="width: <?= min(100, round($n * 100 / $span, 1)) ?>%"></span>
+								<span class="absolute -inset-y-1 w-0.5 rounded bg-ink-900" style="left: <?= min(100, round($b['jarak'] * 100 / $span, 1)) ?>%"></span>
+							</span>
+							<span class="whitespace-nowrap text-xs font-medium tabular text-ink-700">sudah <?= angka($n) ?> hr</span>
+						</div>
+						<p class="mt-1 text-xs text-ink-600"><?= Online_buyer_filter::PLATFORMS[$b['platform']] ?> · biasanya tiap <?= angka($b['jarak']) ?> hari ·
+							terakhir <?= $day($b['pesanan_terakhir']) ?></p>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+			<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600">Garis hitam = jarak biasanya · batang = sudah berapa hari tidak belanja.</p>
+		<?php endif; ?>
+	</section>
+</div>
 
-<?php $this->load->view('pdc/_online_tren'); ?>
+<?php // dua tabel sebaris baru muat mulai 1400px; di bawahnya bertumpuk ?>
+<div class="mb-6 grid gap-6 min-[1400px]:grid-cols-5 min-[1400px]:items-start">
+	<?php $this->load->view('pdc/_online_area', array('url' => $url)); ?>
+	<?php $this->load->view('pdc/_online_tren'); ?>
+</div>
 
-<details class="<?= UI_CARD ?> group mt-6" data-online-an-glossary>
-	<summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden">
-		<span class="text-base font-semibold text-ink-900">Arti istilah</span>
-		<?= icon('chevron-down', 'h-5 w-5 text-ink-500 transition-transform group-open:rotate-180') ?>
-	</summary>
-	<dl class="grid gap-x-6 gap-y-3 border-t border-line-200 px-5 py-4 text-sm sm:grid-cols-2">
-		<?php foreach ($terms as $term => $text): ?>
-			<div><dt class="font-semibold text-ink-900"><?= $term ?></dt><dd class="text-ink-700"><?= $text ?></dd></div>
-		<?php endforeach; ?>
-	</dl>
-</details>
+<div class="grid gap-6 min-[1400px]:grid-cols-5 min-[1400px]:items-start">
+	<?php $this->load->view('pdc/_online_produk'); ?>
+	<section class="<?= UI_CARD ?> min-w-0 min-[1400px]:col-span-2" aria-labelledby="online-an-terms-title" data-online-an-glossary>
+		<h2 id="online-an-terms-title" class="border-b border-line-200 px-5 py-4 text-base font-semibold text-ink-900">Arti istilah</h2>
+		<dl class="grid gap-x-6 gap-y-3 px-5 py-4 text-sm sm:grid-cols-2 min-[1400px]:grid-cols-1">
+			<?php foreach ($terms as $term => $text): ?>
+				<div><dt class="font-semibold text-ink-900"><?= $term ?></dt><dd class="text-ink-700"><?= $text ?></dd></div>
+			<?php endforeach; ?>
+		</dl>
+	</section>
+</div>

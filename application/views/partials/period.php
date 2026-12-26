@@ -21,7 +21,7 @@ $seg    = function ($on) {
 		<a href="<?= $url(array('periode' => Sales_period::CUSTOM, 'dari' => $period['dari'], 'sampai' => $period['sampai'])) ?>"
 			class="<?= $seg($custom) ?>" <?= $custom ? 'aria-current="true"' : '' ?> data-pdc-sales-custom-tab><?= icon('calendar', 'h-4 w-4') ?> Pilih tanggal</a>
 	</nav>
-	<p class="text-sm text-ink-600">
+	<p class="text-sm text-ink-600 <?= isset($side) ? 'xl:flex xl:flex-col' : '' ?>">
 		<span class="font-semibold text-ink-900" data-pdc-sales-range><?= rentang_tanggal($period['dari'], $period['sampai']) ?></span>
 		<span class="whitespace-nowrap">dibanding <?= rentang_tanggal($period['prev_dari'], $period['prev_sampai']) ?></span>
 	</p>
