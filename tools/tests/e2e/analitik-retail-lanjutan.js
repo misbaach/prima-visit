@@ -1,8 +1,8 @@
 // Analitik Retail tahap D–G (keputusan 25 Des 2026 — docs/keputusan/2026-12-25-analitik-retail-lanjutan.md, migrasi 109):
 // Pelanggan (ringkasan, kohort datang lagi + membeli, wilayah TL, profil × produk, belanja di > 1 toko, Ajak kembali), Buat follow up
 // dari pencarian (BA terakhir, dilewati: nomor / jangan dihubungi / tanpa BA aktif / follow up terbuka), Produktivitas BA (peta
-// panas, hadir × LogBook, topik edukasi), Follow up (kembali membeli ≤ 14 hari per pemicu & BA), Stok (hampir habis, tidak bergerak,
-// pola selisih hanya Admin & MR, lama permohonan). Data fiktif di toko uji ber-retailer sendiri (saringan retailer = tanpa data demo).
+// panas jam 07–22, topik edukasi — hadir × LogBook dihapus 26 Des), Follow up (kembali membeli ≤ 14 hari per pemicu & BA), Stok (hampir habis, tidak bergerak,
+// lama permohonan — pola selisih opname dihapus 26 Des). Data fiktif di toko uji ber-retailer sendiri (saringan retailer = tanpa data demo).
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
 const sql = env.sql;
@@ -92,7 +92,7 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;
   logbook(D(20), T1, AYU, C4, { items: buy(A, 100000), jam: '14:00' });
   logbook(D(15), T1, AYU, C5, { items: buy(Bp, 50000), jam: '14:00' });
   logbook(D(12), T2, PUTRI, C6, { jam: '16:00' });
-  logbook(D(8), T1, NOVI, C7, { jam: '18:30' });
+  logbook(D(8), T1, NOVI, C7, { jam: '06:30' });   // di luar jam peta panas 07–22
   sql(`INSERT INTO retail_followups (customer_id, ba_id, sumber, store_id, tanggal_rencana, status, dibuat_oleh, dibuat_pada, diubah_pada)
     VALUES (${C7}, ${AYU}, 'manual', ${T1}, '${D(-3)}', 'direncanakan', ${AYU}, NOW(), NOW())`);
   // follow up terkirim: C1 kembali membeli (D-10) dalam 14 hari setelah D-20; C6 tidak; C3 masih berjalan (D-3)
@@ -102,19 +102,11 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;
   sent(C1, 'lama', 'membeli', 20);
   sent(C6, 'manual', 'terkirim', 25);
   sent(C3, 'analitik', 'dibalas', 3);
-  // absensi pabrik: Novi hadir di toko satu D-10, D-8 (ada LogBook) & D-7 (tanpa LogBook); satu tidak valid; satu belum tertaut
-  const absen = (kunci, day, valid, linked) => sql(`INSERT INTO ufi_absensi (kunci, kode_karyawan, kode_toko, tanggal, validasi, user_id,
-    store_id, disinkron_pada) VALUES ('${kunci}', 'K-UJI', 'T-UJI', '${D(day)}', '${valid}', ${linked ? NOVI : 'NULL'}, ${linked ? T1 : 'NULL'}, NOW())`);
-  absen('uji-lj-1', 10, 'valid', true); absen('uji-lj-2', 8, 'valid', true); absen('uji-lj-3', 7, 'valid', true);
-  absen('uji-lj-4', 6, 'invalid', true); absen('uji-lj-5', 6, 'valid', false);
   // stok: serum toko satu 3 pcs, keluar 30 pcs → 3 hari; serum toko dua habis padahal laku; toner toko satu diam sejak D-90
   sql(`INSERT INTO store_stocks (store_id, produk_id, stok) VALUES (${T1}, ${A}, 3), (${T1}, ${Bp}, 40), (${T2}, ${A}, 0)`);
   const move = (st, prod, jenis, qty, day, sumber) => sql(`INSERT INTO stock_movements (produk_id, store_id, jenis_pergerakan, jumlah,
     sumber, dicatat_oleh, waktu) VALUES (${prod}, ${st}, '${jenis}', ${qty}, '${sumber || 'LogBook'}', ${AYU}, '${D(day)} 10:00:00')`);
   move(T1, A, 'Keluar', 30, 10); move(T2, A, 'Keluar', 5, 12); move(T1, Bp, 'Masuk', 40, 90, 'Penambahan Manual');
-  const gap = (day, st) => sql(`INSERT INTO stock_discrepancies (store_id, produk_id, ba_id, jumlah, stok_sistem, stok_fisik, alasan,
-    dibuat_pada, status) VALUES (${T1}, ${A}, ${AYU}, 2, 5, 3, 'rusak', '${D(day)} 10:00:00', '${st}')`);
-  gap(4, 'Menunggu'); gap(9, 'Sesuai'); gap(40, 'Sesuai');
   const letter = (nomor, st, made, decided, received) => sql(`INSERT INTO stock_requests (nomor, ba_id, store_id, keperluan, status, tahap,
     dibuat_pada, diputuskan_pada, diterima_pada) VALUES ('${nomor}', ${AYU}, ${st}, 'Uji lanjut', 'Disetujui', 'TOKO',
     '${D(made)} 08:00:00', '${D(decided)} 08:00:00', ${received === null ? 'NULL' : `'${D(received)} 08:00:00'`})`);
@@ -193,10 +185,11 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;
   const dow = sql(`SELECT DAYOFWEEK('${D(10)}')`);
   ok(/^2/.test(await text(rina, `[data-an-heat="${dow}-10"]`)) && /^Jam paling ramai ?14\.00/.test(await text(rina, '[data-an-kpi="jam"]')),
     'Peta panas: 2 kunjungan jam 10 di hari D-10; jam paling ramai 14.00');
-  ok(await rina.locator('[data-an-ba]').count() === 1 && /^3$/.test(await text(rina, `[data-an-ba="${NOVI}"] [data-an-cell="hadir"]`))
-    && /^1 · 33%/.test(await text(rina, `[data-an-ba="${NOVI}"] [data-an-cell="kosong"]`))
-    && /^0,7$/.test(await text(rina, `[data-an-ba="${NOVI}"] [data-an-cell="per_hari"]`)), 'Hadir × LogBook: Novi 3 hari hadir, 1 tanpa LogBook (33%), 0,7 kunjungan per hari');
-  ok(Number(await rina.getAttribute('[data-an-unlinked]', 'data-an-unlinked')) >= 1, 'Absensi belum tertaut ditampilkan jumlahnya');
+  const hours = await rina.$$eval(`[data-an-heat-day="${dow}"] [data-an-heat]`, c => c.map(x => x.getAttribute('data-an-heat').split('-')[1]));
+  ok(hours.join() === Array.from({ length: 16 }, (_, i) => String(i + 7)).join() && await rina.getAttribute('[data-an-heat-out]', 'data-an-heat-out') === '1',
+    'Peta panas: selalu kolom jam 07–22; 1 kunjungan jam 06.30 dihitung di luar rentang');
+  ok(await rina.locator('[data-an-ba], [data-an-attendance], [data-an-unlinked], [data-an-kpi="kosong"], [data-an-kpi="per_hari"]').count() === 0,
+    'Hadir & LogBook per BA serta ringkasannya tidak ditampilkan lagi');
   ok(/^2$/.test(await text(rina, '[data-an-topic="jerawat"] [data-an-cell="n"]')) && /^50%/.test(await text(rina, '[data-an-topic="jerawat"] [data-an-cell="konversi"]'))
     && /^100%/.test(await text(rina, '[data-an-topic="mencerahkan kulit"] [data-an-cell="konversi"]')), 'Topik: jerawat 2 kunjungan 50%, mencerahkan kulit 100%');
 
@@ -217,13 +210,9 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;
   ok(await rina.getAttribute('[data-an-idle]', 'data-an-idle') === '1' && /TONER UJI LANJUT/i.test(await text(rina, '[data-an-idle-item]')),
     'Stok tidak bergerak: toner toko satu');
   ok(/^1$/.test(await text(rina, `[data-an-stock-store="${T2}"] [data-an-cell="habis"]`)), 'Per toko: toko dua 1 produk habis padahal laku');
-  ok(await rina.getAttribute('[data-an-gaps]', 'data-an-gaps') === '1' && /^2/.test(await text(rina, `[data-an-gap="${T1}"] [data-an-cell="kejadian"]`))
-    && /Rusak/.test(await text(rina, `[data-an-gap="${T1}"] [data-an-cell="alasan"]`)), 'Pola selisih (Admin): toko satu 2 kejadian, alasan Rusak');
+  ok(await rina.locator('[data-an-gaps], [data-an-gap-recap]').count() === 0, 'Pola selisih opname tidak ditampilkan lagi (Admin)');
   ok(await rina.getAttribute('[data-an-requests]', 'data-an-requests') === '2' && /^5 hari/.test(await text(rina, '[data-an-req-total] [data-an-cell="total"]'))
     && await rina.getAttribute('[data-an-late]', 'data-an-late') === '1', 'Permohonan: 2 surat, total 5 hari, 1 tertahan > 7 hari');
-  await sinta.goto(B + '/analitik/stok?' + Q);
-  await bayu.goto(B + '/analitik/stok?' + Q);
-  ok(await sinta.locator('[data-an-gaps]').count() === 1 && await bayu.locator('[data-an-gaps]').count() === 0, 'Pola selisih hanya Admin & MR (TL tidak)');
 
   // ---------------------------------------------------------------- aksesibilitas & HP
   const phone = await login('rina.admin@primaderma.id', { width: 390, height: 844 });

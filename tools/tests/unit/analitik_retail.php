@@ -3,7 +3,7 @@
  * Unit test Analitik Retail tanpa database — tahap A: Retail_product_analytics_model (repeat_row, slowing, age_group, profile_of) &
  * Retail_area_filter (parse, options, query); tahap B: Retail_sample_analytics_model (rate_row, wasteful, compare_rows, pct, flag,
  * summarize, group_gifts, after_of);
- * tahap C: Retail_store_analytics_model (store_row, totals_of, group_rows, origin_of, opportunities):
+ * tahap C: Retail_store_analytics_model (store_row, totals_of, group_rows, ranked, origin_of, opportunities):
  *   php tools/tests/unit/analitik_retail.php      (atau: bash tools/tests/run.sh unit)
  */
 
@@ -140,6 +140,11 @@ check('Total: 2 toko aktif, 1 sepi, 1 menurun, 5 kunjungan, konversi 80%, nilai 
 $g = $T::group_rows(array($r1, $r2, $r3), 'kota');
 check('Per kota: Kediri (2 toko, Rp350 rb) lalu Jombang; nilai per toko aktif Jombang kosong (tanpa toko aktif)',
 	array_column($g, 'nama') === array('Kediri', 'Jombang') && $g[0]['toko'] === 2 && $g[0]['per_toko'] == 175000 && $g[1]['per_toko'] === NULL);
+$rk = function ($id, $nama, $nilai, $kunjungan) { return array('id' => $id, 'nama' => $nama, 'nilai' => $nilai, 'kunjungan' => $kunjungan); };
+$rk = $T::ranked(array($rk(1, 'B', 500.0, 2), $rk(2, 'A', 100.0, 9), $rk(3, 'C', 500.0, 9)), 'kunjungan');
+check('Urut toko: kunjungan (seri → nama), rank nilai & kunjungan tiap baris untuk urut di browser tanpa muat ulang',
+	array_column($rk, 'id') === array(2, 3, 1) && $rk[0]['rank'] === array('nilai' => 3, 'kunjungan' => 1)
+	&& $rk[1]['rank'] === array('nilai' => 2, 'kunjungan' => 2) && $rk[2]['rank'] === array('nilai' => 1, 'kunjungan' => 3));
 $o = $T::origin_of(array(array('kode' => '35.06.01', 'kecamatan' => 'Semen', 'kabupaten' => 'Kabupaten Kediri', 'n' => '2'),
 	array('kode' => '35.71.01', 'kecamatan' => 'Mojoroto', 'kabupaten' => 'KOTA KEDIRI', 'n' => '1'),
 	array('kode' => '35.17.01', 'kecamatan' => 'Bandar', 'kabupaten' => 'Kabupaten Jombang', 'n' => '1'),

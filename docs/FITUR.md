@@ -498,12 +498,11 @@ BA di toko yang berisi LogBook; *konversi* = kunjungan yang membeli ÷ kunjungan
 - **Ringkasan**: toko aktif (+ jumlah sepi & menurun), kunjungan & kunjungan per hari kerja, konversi & customer baru, nilai (+ rata-rata
   per toko aktif).
 - **Perlu perhatian**: **Menurun** = nilai turun ≥ 30% dari periode lalu yang ≥ 5 kunjungan; **Sepi** = toko aktif (punya BA aktif)
-  tanpa LogBook di periode; **Tanpa BA** = toko yang tidak ditutup pabrik tetapi belum punya BA aktif — karena aturan penugasan (#69)
-  toko seperti ini otomatis nonaktif (10 pertama + jumlah sisanya, tautan *Penugasan BA* bagi pemegang `penugasan.ba`).
-- **Semua toko** (urut *Nilai* / *Kunjungan*; toko aktif + toko nonaktif yang masih punya LogBook): kunjungan & hari kerja, customer
+  tanpa LogBook di periode. (Kartu *Tanpa BA* dihapus 26 Des 2026.)
+- **Semua toko** (urut *Nilai* / *Kunjungan* tanpa muat ulang — `assets/js/analitik-toko.js`, `?urut=` & tautan ekspor ikut; toko aktif + toko nonaktif yang masih punya LogBook): kunjungan & hari kerja, customer
   baru, konversi, nilai vs periode lalu, nilai per kunjungan, pcs sample, tanda Menurun / Sepi / Nonaktif. **Ekspor Excel**
   (`/analitik/ekspor_toko`, izin `laporan.export`, Log Ekspor *Analitik toko Retail*).
-- **Per kota** & **per retailer**: toko aktif, kunjungan, customer baru, konversi, nilai & nilai per toko aktif.
+- **Per kota** (Per retailer dihapus 26 Des 2026): toko aktif, kunjungan, customer baru, konversi, nilai & nilai per toko aktif.
 - **Detail toko** (`/analitik/toko/<id>`, hanya toko Retail di wilayah akun — selain itu 404): angka utama vs periode lalu, grafik
   kunjungan & nilai, **BA** (yang ditugaskan + yang mencatat LogBook, kontribusi nilai), **produk terlaris** (tautan ke detail produk
   toko ini), **peluang produk** (10 terlaris di kota toko yang belum terjual di toko ini), **asal customer** (kecamatan di data
@@ -525,9 +524,8 @@ periode & saringan wilayah sama dengan tahap A–C; tab Analitik menjadi tujuh).
   Analitik* di kartu BA), milik BA aktif yang terakhir mencatat LogBook-nya (BA nonaktif → penggantinya di toko itu), konteks pesan =
   LogBook terakhir; template bersama aktif (bawaan *Lama tidak datang*), pesan dirangkai saat dibuka BA. Dilewati: meminta tidak
   dihubungi, nomor tidak sah, tanpa BA aktif, (bawaan) masih punya follow up terbuka. Maks. 300 sekali buat, satu transaksi.
-- **Produktivitas BA** (`/analitik/produktivitas`, `models/Retail_ba_analytics_model.php`): peta panas hari × jam kunjungan (+ konversi
-  per sel, hari & jam paling ramai); **hadir × LogBook** per BA — hari hadir = absensi pabrik *valid* yang sudah tertaut ke akun & toko,
-  hari hadir tanpa LogBook (5 tanggal terakhir), kunjungan & nilai per hari hadir; absensi belum tertaut hanya dihitung; **topik
+- **Produktivitas BA** (`/analitik/produktivitas`, `models/Retail_ba_analytics_model.php`): peta panas hari × jam kunjungan, selalu jam
+  07–22 (+ konversi per sel, hari & jam paling ramai; kunjungan di luar rentang hanya disebut jumlahnya); **topik
   edukasi → pembelian** (topik dipecah per koma, huruf & spasi disamakan; % membeli dibanding rata-rata semua kunjungan).
 - **Follow up** (`/analitik/follow-up`, `models/Retail_followup_analytics_model.php`): follow up Retail yang *terkirim* di periode
   (toko follow up dalam saringan); **kembali membeli ≤ 14 hari** = LogBook membeli customer itu di toko Retail mana pun, dicatat setelah
@@ -535,9 +533,10 @@ periode & saringan wilayah sama dengan tahap A–C; tab Analitik menjadi tujuh).
   ditandai BA (dibalas, membeli); per pemicu & per BA.
 - **Stok** (`/analitik/stok`, `models/Retail_stock_analytics_model.php`): kecepatan keluar lewat LogBook per hari → **sisa hari** stok,
   *hampir habis* (≤ 14 hari, termasuk stok 0 yang masih laku); ringkasan per toko; **stok tidak bergerak** (bukan tester, tanpa keluar
-  60 hari dan sudah tercatat ≥ 60 hari); **pola selisih opname** per toko (hanya `stok.verifikasi_selisih` — Admin & MR; tautan Rekap
-  selisih); **lama permohonan** (dibuat → diputuskan → diterima per kota & toko; disetujui belum diterima > 7 hari).
+  60 hari dan sudah tercatat ≥ 60 hari); **lama permohonan** (dibuat → diputuskan → diterima per kota & toko; disetujui belum diterima > 7 hari).
 - Uji: `tools/tests/e2e/analitik-retail-lanjutan.js`, unit `tools/tests/unit/analitik_retail_lanjutan.php`.
+- **Dirapikan 26 Des 2026** ([keputusan](keputusan/2026-12-26-analitik-retail-rapikan.md), tanpa migrasi): Toko tanpa kartu Tanpa BA &
+  Per retailer, urut tanpa muat ulang; Stok tanpa pola selisih opname; Produktivitas BA tanpa hadir × LogBook, peta jam 07–22.
 
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 

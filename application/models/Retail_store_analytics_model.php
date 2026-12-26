@@ -9,8 +9,7 @@ require_once APPPATH.'models/Retail_product_analytics_model.php';
  * dari ringkasan per LogBook (logbooks.pertama, membeli, nilai, sample). Wilayah & saringan sama dengan Tahap A (_scope_sql).
  * - Hari kerja = hari BA di toko yang berisi LogBook (visits); kunjungan = LogBook; konversi = LogBook membeli ÷ LogBook.
  * - Penanda: Menurun = nilai turun ≥ DROP % dan periode lalu ≥ DROP_MIN kunjungan; Sepi = toko aktif (= punya BA aktif, aturan
- *   Store_ba_model) tanpa LogBook di periode; Tanpa BA = toko yang tidak ditutup pabrik tetapi belum punya BA aktif (karena itu
- *   nonaktif).
+ *   Store_ba_model) tanpa LogBook di periode. Urutan Nilai | Kunjungan berganti di browser tanpa muat ulang (rank per baris).
  * - Asal customer: kecamatan di data customer; "kota sama" = kabupaten "Kabupaten <kota>" / "Kota <kota>" (cara migrasi 016).
  */
 class Retail_store_analytics_model extends Retail_product_analytics_model {
@@ -27,27 +26,25 @@ class Retail_store_analytics_model extends Retail_product_analytics_model {
 
 	/**
 	 * Tabel toko (toko aktif + toko nonaktif yang punya LogBook di periode). @param string $sort kunci STORE_SORTS
-	 * @return array rows (store_row), totals, tanpa_ba (id, nama, kota), kota, retailer (group_rows)
+	 * @return array rows (store_row + rank: posisi per kunci STORE_SORTS), totals, kota (group_rows)
 	 */
 	public function board(array $p, array $f, $sort)
 	{
 		$now  = $this->metrics($p['dari'], $p['sampai'], $f);
 		$prev = $this->metrics($p['prev_dari'], $p['prev_sampai'], $f);
-		$rows = $orphans = array();
+		$rows = array();
 		foreach ($this->stores_in($f) as $s) {
-			if ( ! (int) $s['aktif'] && (int) $s['ba'] === 0 && (string) $s['aktif_pabrik'] !== '0') $orphans[] = $s;
 			if ((int) $s['aktif'] || isset($now[$s['id']])) $rows[] = self::store_row($s, $now, $prev);
 		}
-		usort($rows, function ($a, $b) use ($sort) { return $b[$sort] <=> $a[$sort] ?: strcmp($a['nama'], $b['nama']); });
-		return array('rows' => $rows, 'totals' => self::totals_of($rows), 'tanpa_ba' => $orphans,
-			'kota' => self::group_rows($rows, 'kota'), 'retailer' => self::group_rows($rows, 'retailer'));
+		$rows = self::ranked($rows, $sort);
+		return array('rows' => $rows, 'totals' => self::totals_of($rows), 'kota' => self::group_rows($rows, 'kota'));
 	}
 
-	/** @return array toko Retail di wilayah & saringan: id, nama, kota, retailer, aktif, aktif_pabrik, ba (BA aktif ditugaskan) */
+	/** @return array toko Retail di wilayah & saringan: id, nama, kota, retailer, aktif, ba (BA aktif ditugaskan) */
 	public function stores_in(array $f)
 	{
 		return $this->db->select('s.id, s.nama_toko nama, s.kota_id, c.nama_kota kota,
-			COALESCE(r.nama_retailer, \'Tanpa retailer\') retailer, s.status_aktif aktif, s.aktif_pabrik, '.self::BA_SQL.' ba', FALSE)
+			COALESCE(r.nama_retailer, \'Tanpa retailer\') retailer, s.status_aktif aktif, '.self::BA_SQL.' ba', FALSE)
 			->from('stores s')->join('cities c', 'c.id = s.kota_id')->join('retailers r', 'r.id = s.retailer_id', 'left')
 			->where($this->_scope_sql($f), NULL, FALSE)->order_by('s.nama_toko')->get()->result_array();
 	}
@@ -91,6 +88,21 @@ class Retail_store_analytics_model extends Retail_product_analytics_model {
 		}
 		return $t + array('konversi' => self::pct_of($t['beli'], $t['kunjungan']), 'per_hari' => self::_per_day($t),
 			'per_toko' => $t['aktif'] ? $t['nilai'] / $t['aktif'] : NULL);
+	}
+
+	/**
+	 * @param array $rows store_row; string $sort kunci STORE_SORTS
+	 * @return array baris terurut $sort (terbesar dulu, seri → nama) + rank [kunci STORE_SORTS => posisi 1..n] untuk urut di browser
+	 */
+	public static function ranked(array $rows, $sort)
+	{
+		$rank = array();
+		foreach (array_keys(self::STORE_SORTS) as $k) {
+			usort($rows, function ($a, $b) use ($k) { return $b[$k] <=> $a[$k] ?: strcmp($a['nama'], $b['nama']); });
+			foreach ($rows as $i => $r) $rank[$r['id']][$k] = $i + 1;
+		}
+		usort($rows, function ($a, $b) use ($rank, $sort) { return $rank[$a['id']][$sort] <=> $rank[$b['id']][$sort]; });
+		return array_map(function ($r) use ($rank) { return $r + array('rank' => $rank[$r['id']]); }, $rows);
 	}
 
 	/** @param string $by kota | retailer @return array per kota / retailer: nama + totals_of — nilai terbesar dulu */

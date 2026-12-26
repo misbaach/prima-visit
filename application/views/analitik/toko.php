@@ -1,8 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Analitik toko & wilayah Retail (Analitik::toko, Tahap C). Variabel: $period, $f, $query, $sort (nilai | kunjungan), $rows, $totals,
- * $tanpa_ba, $kota, $retailer (Retail_store_analytics_model::board), $cities, $retailers, $stores (saringan), $can_export, $can_assign.
- * Baris toko membuka detail /analitik/toko/<id>.
+ * $kota (Retail_store_analytics_model::board), $cities, $retailers, $stores (saringan), $can_export.
+ * Baris toko membuka detail /analitik/toko/<id>; tab Nilai | Kunjungan mengurutkan ulang tabel tanpa muat ulang (assets/js/analitik-toko.js).
  */
 $t      = $totals;
 $few    = Retail_store_analytics_model::FEW;
@@ -27,7 +27,7 @@ $actions = $can_export ? '<a href="'.site_url('analitik/ekspor_toko').'?'.http_b
 	.icon('download', 'h-4 w-4').' Ekspor Excel</a>' : '';
 ?>
 
-<?= page_header('Analitik', 'Kinerja tiap toko dari LogBook BA: hari kerja, kunjungan, customer baru, konversi, dan nilai — plus toko yang menurun, sepi, atau belum punya BA.', $actions) ?>
+<?= page_header('Analitik', 'Kinerja tiap toko dari LogBook BA: hari kerja, kunjungan, customer baru, konversi, dan nilai — plus toko yang menurun atau sepi.', $actions) ?>
 
 <?php $this->load->view('analitik/_tabs', array('tab' => 'toko', 'query' => $query)); ?>
 
@@ -44,7 +44,7 @@ $actions = $can_export ? '<a href="'.site_url('analitik/ekspor_toko').'?'.http_b
 		'sub' => array($t['per_toko'] === NULL ? 'belum ada toko aktif' : 'rata-rata '.rupiah($t['per_toko']).' per toko aktif'))) ?>
 </section>
 
-<div class="mb-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+<div class="mb-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
 	<section class="<?= UI_CARD ?>" aria-labelledby="an-falling-title" data-an-falling>
 		<?= $head('an-falling-title', 'Menurun', 'Nilai turun ≥ '.Retail_store_analytics_model::DROP.'% dari periode lalu (periode lalu ≥ '.Retail_store_analytics_model::DROP_MIN.' kunjungan).') ?>
 		<?php if ( ! $falling): ?><p class="px-5 py-4 text-sm text-ink-600">Tidak ada toko yang menurun.</p><?php endif; ?>
@@ -72,22 +72,6 @@ $actions = $can_export ? '<a href="'.site_url('analitik/ekspor_toko').'?'.http_b
 			<?php endforeach; ?>
 		</ul>
 	</section>
-	<section class="<?= UI_CARD ?>" aria-labelledby="an-orphan-title" data-an-orphans="<?= count($tanpa_ba) ?>">
-		<?= $head('an-orphan-title', 'Tanpa BA', 'Toko yang tidak ditutup pabrik tetapi belum punya BA aktif — karena itu nonaktif.') ?>
-		<?php if ( ! $tanpa_ba): ?><p class="px-5 py-4 text-sm text-ink-600">Semua toko sudah punya BA.</p><?php endif; ?>
-		<ul class="divide-y divide-line-100">
-			<?php foreach (array_slice($tanpa_ba, 0, Retail_store_analytics_model::TOP) as $s): ?>
-				<li class="px-5 py-3 text-sm" data-an-orphan="<?= (int) $s['id'] ?>"><span class="block font-medium text-ink-900"><?= html_escape($s['nama']) ?></span>
-					<span class="block text-xs text-ink-600"><?= html_escape($s['kota']) ?></span></li>
-			<?php endforeach; ?>
-		</ul>
-		<?php if (count($tanpa_ba) > Retail_store_analytics_model::TOP || ($tanpa_ba && $can_assign)): ?>
-			<p class="border-t border-line-200 px-5 py-3 text-sm text-ink-600">
-				<?php if (count($tanpa_ba) > Retail_store_analytics_model::TOP): ?><?= angka(count($tanpa_ba) - Retail_store_analytics_model::TOP) ?> toko lainnya.<?php endif; ?>
-				<?php if ($can_assign): ?><a href="<?= site_url('penugasan-ba') ?>" class="font-medium text-accent-strong underline" data-an-assign>Atur di Penugasan BA</a><?php endif; ?>
-			</p>
-		<?php endif; ?>
-	</section>
 </div>
 
 <section class="<?= UI_CARD ?> mb-6" aria-labelledby="an-stores-title">
@@ -96,10 +80,10 @@ $actions = $can_export ? '<a href="'.site_url('analitik/ekspor_toko').'?'.http_b
 			<h2 id="an-stores-title" class="text-base font-semibold text-ink-900">Semua toko</h2>
 			<p class="text-sm text-ink-600">Toko aktif dan toko nonaktif yang masih punya LogBook di periode ini. Pilih toko untuk melihat detailnya.</p>
 		</div>
-		<nav class="<?= UI_TABS ?>" aria-label="Urutkan toko" data-an-sort="<?= $sort ?>">
+		<nav class="<?= UI_TABS ?>" aria-label="Urutkan toko" data-an-sort="<?= $sort ?>" data-on="<?= UI_TAB_ACTIVE ?>" data-off="<?= UI_TAB ?>">
 			<?php foreach (Retail_store_analytics_model::STORE_SORTS as $k => $label): $on = $sort === $k; ?>
 				<a href="<?= site_url('analitik/toko').'?'.http_build_query($query + ($k === 'nilai' ? array() : array('urut' => $k))) ?>"
-					class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $on ? 'aria-current="true"' : '' ?>><?= $label ?></a>
+					class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $on ? 'aria-current="true"' : '' ?> data-an-sort-by="<?= $k ?>"><?= $label ?></a>
 			<?php endforeach; ?>
 		</nav>
 	</div>
@@ -121,7 +105,7 @@ $actions = $can_export ? '<a href="'.site_url('analitik/ekspor_toko').'?'.http_b
 				</thead>
 				<tbody class="divide-y divide-line-100">
 					<?php foreach ($rows as $r): ?>
-						<tr class="hover:bg-paper" data-an-store="<?= $r['id'] ?>">
+						<tr class="hover:bg-paper" data-an-store="<?= $r['id'] ?>" data-rank-nilai="<?= $r['rank']['nilai'] ?>" data-rank-kunjungan="<?= $r['rank']['kunjungan'] ?>">
 							<td class="<?= UI_TD ?> min-w-48"><a href="<?= $detail($r['id']) ?>" class="underline-offset-2 hover:underline">
 								<span class="block font-medium text-ink-900"><?= html_escape($r['nama']) ?></span></a>
 								<span class="block text-xs text-ink-600"><?= html_escape($r['kota']) ?> · <?= html_escape($r['retailer']) ?></span>
@@ -147,38 +131,36 @@ $actions = $can_export ? '<a href="'.site_url('analitik/ekspor_toko').'?'.http_b
 	<?php endif; ?>
 </section>
 
-<div class="grid grid-cols-1 items-start gap-6 2xl:grid-cols-2">
-	<?php foreach (array('kota' => array('Per kota', $kota), 'retailer' => array('Per retailer', $retailer)) as $key => $g): ?>
-		<section class="<?= UI_CARD ?>" aria-labelledby="an-<?= $key ?>-title">
-			<?= $head('an-'.$key.'-title', $g[0], 'Toko aktif, kunjungan, customer baru, konversi, dan nilai per toko aktif.') ?>
-			<?php if ( ! $g[1]): ?><p class="px-5 py-4 text-sm text-ink-600">Belum ada data.</p><?php else: ?>
-				<div class="<?= UI_TABLE_WRAP ?>" tabindex="0" role="region" aria-label="<?= $g[0] ?>">
-					<table data-cards class="min-w-full divide-y divide-line-100 text-sm" data-an-group="<?= $key ?>">
-						<thead class="bg-paper">
-							<tr>
-								<th scope="col" data-card="title" class="<?= UI_TH ?>"><?= $key === 'kota' ? 'Kota' : 'Retailer' ?></th>
-								<th scope="col" class="<?= UI_TH ?> text-right">Toko aktif</th>
-								<th scope="col" class="<?= UI_TH ?> text-right">Kunjungan</th>
-								<th scope="col" class="<?= UI_TH ?> text-right">Konversi</th>
-								<th scope="col" class="<?= UI_TH ?> text-right">Nilai</th>
-							</tr>
-						</thead>
-						<tbody class="divide-y divide-line-100">
-							<?php foreach ($g[1] as $r): ?>
-								<tr data-an-group-row="<?= html_escape($r['nama']) ?>">
-									<td class="<?= UI_TD ?> font-medium text-ink-900"><?= html_escape($r['nama']) ?></td>
-									<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-700" data-an-cell="aktif"><?= angka($r['aktif']) ?></td>
-									<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-700"><span data-an-cell="kunjungan"><?= angka($r['kunjungan']) ?></span>
-										<span class="block text-xs text-ink-600"><?= angka($r['baru']) ?> customer baru</span></td>
-									<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-700" data-an-cell="konversi"><?= $conv($r) ?></td>
-									<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular"><span class="font-medium text-ink-900" data-an-cell="nilai"><?= $money($r['nilai']) ?></span>
-										<span class="block text-xs text-ink-600"><?= $r['per_toko'] === NULL ? '—' : rupiah_singkat($r['per_toko']).' per toko' ?></span></td>
-								</tr>
-							<?php endforeach; ?>
-						</tbody>
-					</table>
-				</div>
-			<?php endif; ?>
-		</section>
-	<?php endforeach; ?>
-</div>
+<section class="<?= UI_CARD ?>" aria-labelledby="an-kota-title">
+	<?= $head('an-kota-title', 'Per kota', 'Toko aktif, kunjungan, customer baru, konversi, dan nilai per toko aktif.') ?>
+	<?php if ( ! $kota): ?><p class="px-5 py-4 text-sm text-ink-600">Belum ada data.</p><?php else: ?>
+		<div class="<?= UI_TABLE_WRAP ?>" tabindex="0" role="region" aria-label="Per kota">
+			<table data-cards class="min-w-full divide-y divide-line-100 text-sm" data-an-group="kota">
+				<thead class="bg-paper">
+					<tr>
+						<th scope="col" data-card="title" class="<?= UI_TH ?>">Kota</th>
+						<th scope="col" class="<?= UI_TH ?> text-right">Toko aktif</th>
+						<th scope="col" class="<?= UI_TH ?> text-right">Kunjungan</th>
+						<th scope="col" class="<?= UI_TH ?> text-right">Konversi</th>
+						<th scope="col" class="<?= UI_TH ?> text-right">Nilai</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-line-100">
+					<?php foreach ($kota as $r): ?>
+						<tr data-an-group-row="<?= html_escape($r['nama']) ?>">
+							<td class="<?= UI_TD ?> font-medium text-ink-900"><?= html_escape($r['nama']) ?></td>
+							<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-700" data-an-cell="aktif"><?= angka($r['aktif']) ?></td>
+							<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-700"><span data-an-cell="kunjungan"><?= angka($r['kunjungan']) ?></span>
+								<span class="block text-xs text-ink-600"><?= angka($r['baru']) ?> customer baru</span></td>
+							<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-700" data-an-cell="konversi"><?= $conv($r) ?></td>
+							<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular"><span class="font-medium text-ink-900" data-an-cell="nilai"><?= $money($r['nilai']) ?></span>
+								<span class="block text-xs text-ink-600"><?= $r['per_toko'] === NULL ? '—' : rupiah_singkat($r['per_toko']).' per toko' ?></span></td>
+						</tr>
+					<?php endforeach; ?>
+				</tbody>
+			</table>
+		</div>
+	<?php endif; ?>
+</section>
+
+<?= page_script('analitik-toko') ?>

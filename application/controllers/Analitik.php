@@ -11,12 +11,12 @@ require_once APPPATH.'libraries/Retail_area_filter.php';
  * melambat, sering dibeli bersama, detail per produk (/analitik/produk/<id>: grafik, per kota / toko / BA, profil pembeli, pasangan,
  * sample sebelum pembelian pertama), ekspor Excel (/analitik/ekspor, izin laporan.export, tercatat di Log Ekspor).
  * Tahap B: sample & tester (/analitik/sample) — efektivitas sample per produk / BA / toko, tester, stok sample per toko.
- * Tahap C: toko & wilayah (/analitik/toko) — tabel toko + penanda Menurun / Sepi / Tanpa BA, per kota & retailer, ekspor
+ * Tahap C: toko & wilayah (/analitik/toko) — tabel toko + penanda Menurun / Sepi, per kota, ekspor
  * (/analitik/ekspor_toko); detail toko (/analitik/toko/<id>): grafik, BA, produk terlaris, asal customer, peluang produk.
  * Tahap D–G (keputusan 25 Des 2026 — docs/keputusan/2026-12-25-analitik-retail-lanjutan.md): Pelanggan (/analitik/pelanggan —
- * kohort, baru vs loyal, profil × produk, belanja di > 1 toko, Ajak kembali), Produktivitas BA (/analitik/produktivitas — peta panas,
- * hadir × LogBook, topik edukasi), Follow up (/analitik/follow-up — kembali membeli ≤ 14 hari), Stok (/analitik/stok — kecepatan keluar,
- * stok diam, pola selisih untuk pemegang stok.verifikasi_selisih, lama permohonan). Buat follow up massal: Analitik_follow_up.
+ * kohort, baru vs loyal, profil × produk, belanja di > 1 toko, Ajak kembali), Produktivitas BA (/analitik/produktivitas — peta panas
+ * 07–22, topik edukasi), Follow up (/analitik/follow-up — kembali membeli ≤ 14 hari), Stok (/analitik/stok — kecepatan keluar,
+ * stok diam, lama permohonan). Buat follow up massal: Analitik_follow_up.
  * Periode = Sales_period (sama dengan Analitik PDC); saringan kota / retailer / toko = Retail_area_filter.
  *
  * @property Retail_product_analytics_model $retail_product_analytics_model
@@ -91,7 +91,7 @@ class Analitik extends MY_Controller {
 		list($p, $f) = $this->_scope();
 		$sort = $this->_sort(Retail_store_analytics_model::STORE_SORTS);
 		$this->render('analitik/toko', array('period' => $p, 'f' => $f, 'query' => $this->_query($p, $f), 'sort' => $sort,
-			'can_export' => $this->can(self::EXPORT_PERM), 'can_assign' => $this->can('penugasan.ba'))
+			'can_export' => $this->can(self::EXPORT_PERM))
 			+ $this->retail_store_analytics_model->board($p, $f, $sort) + Retail_area_filter::options($this->_stores(), $f),
 			array('title' => 'Toko', 'active' => 'analitik',
 				'breadcrumbs' => array('Analitik' => 'analitik?'.http_build_query($this->_query($p, $f)), 'Toko' => NULL)));
@@ -113,8 +113,7 @@ class Analitik extends MY_Controller {
 	{
 		$this->load->model('retail_ba_analytics_model');
 		list($p, $f) = $this->_scope();
-		$this->_tab('produktivitas', 'Produktivitas BA', $p, $f, $this->retail_ba_analytics_model->report($p, $f)
-			+ array('can_absensi' => $this->can('jadwal_pabrik.view')));
+		$this->_tab('produktivitas', 'Produktivitas BA', $p, $f, $this->retail_ba_analytics_model->report($p, $f));
 	}
 
 	/** Tahap F: hasil follow up WhatsApp (/analitik/follow-up) */
@@ -126,14 +125,13 @@ class Analitik extends MY_Controller {
 			+ array('can_campaign' => $this->can('followup.analitik')));
 	}
 
-	/** Tahap G: stok — pola selisih hanya untuk pemegang stok.verifikasi_selisih (Admin & MR) */
+	/** Tahap G: stok */
 	public function stok()
 	{
 		$this->load->model('retail_stock_analytics_model');
 		list($p, $f) = $this->_scope();
-		$gaps = $this->can('stok.verifikasi_selisih');
-		$this->_tab('stok', 'Stok', $p, $f, $this->retail_stock_analytics_model->report($p, $f, date('Y-m-d H:i:s'), $gaps)
-			+ array('can_gaps' => $gaps, 'can_requests' => $this->can_any(Permission_model::REQUEST_ACCESS)));
+		$this->_tab('stok', 'Stok', $p, $f, $this->retail_stock_analytics_model->report($p, $f, date('Y-m-d H:i:s'))
+			+ array('can_requests' => $this->can_any(Permission_model::REQUEST_ACCESS)));
 	}
 
 	/** Excel tabel toko dengan periode, saringan & urutan yang sama */
