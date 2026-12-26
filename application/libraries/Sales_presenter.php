@@ -2,6 +2,8 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+require_once APPPATH.'libraries/Sales_period.php';   // days(): jumlah hari rentang Pilih tanggal
+
 /**
  * Laporan Penjualan Retail (revisi UI 25 Des 2026, docs/keputusan/2026-12-25-revisi-ui-laporan-penjualan.md): tab, periode
  * pembanding, kumulatif harian, porsi omzet, dan isi Ekspor Excel yang mengikuti tab aktif.
@@ -18,9 +20,39 @@ class Sales_presenter {
 	const HEADER_PRODUCT = array('No.', 'Kode Barang', 'Produk', 'Unit', 'Transaksi', 'Omzet (Rp)', 'Porsi Omzet (%)');
 	const HEADER_TRX     = array('Tanggal', 'Jam', 'LogBook', 'Customer', 'Toko', 'BA', 'Kode Barang', 'Produk', 'Unit', 'Subtotal (Rp)');
 
+	const PERIODS  = array(7, 14, 30, 90);   // pilihan cepat (hari, s.d. hari ini)
+	const CUSTOM   = 'pilih';                // periode=pilih&dari=Y-m-d&sampai=Y-m-d
+	const MAX_DAYS = 366;
+
 	public static function tab($value)
 	{
 		return isset(self::TABS[$value]) ? $value : 'harian';
+	}
+
+	/**
+	 * @param string $kode jumlah hari PERIODS atau CUSTOM; $dari, $sampai Y-m-d (hanya untuk CUSTOM); $today Y-m-d
+	 * @return array periode (jumlah hari), custom (bool), dari, sampai. Pilih tanggal: urutan terbalik ditukar, sampai paling lambat
+	 *               hari ini, lebih dari MAX_DAYS hari dipotong dari awal; tanggal tidak sah / setelah hari ini → 7 hari terakhir
+	 */
+	public static function period($kode, $dari, $sampai, $today)
+	{
+		if ($kode === self::CUSTOM && self::_date($dari) && self::_date($sampai)) {
+			list($dari, $sampai) = array(min($dari, $sampai), min(max($dari, $sampai), $today));
+			$dari = max($dari, date('Y-m-d', strtotime($sampai.' -'.(self::MAX_DAYS - 1).' days')));
+			if ($dari <= $sampai) {
+				return array('periode' => Sales_period::days($dari, $sampai), 'custom' => TRUE) + compact('dari', 'sampai');
+			}
+		}
+		$days = in_array((int) $kode, self::PERIODS, TRUE) ? (int) $kode : self::PERIODS[0];
+		return array('periode' => $days, 'custom' => FALSE, 'dari' => date('Y-m-d', strtotime($today.' -'.($days - 1).' days')),
+			'sampai' => $today);
+	}
+
+	/** @return array query periode untuk tautan (tab, ekspor): periode=N atau periode=pilih&dari&sampai */
+	public static function period_query(array $f)
+	{
+		return $f['custom'] ? array('periode' => self::CUSTOM, 'dari' => $f['dari'], 'sampai' => $f['sampai'])
+			: array('periode' => $f['periode']);
 	}
 
 	/** Rentang pembanding: jumlah hari sama, tepat sebelum tanggal awal periode (saringan lain ikut) */
@@ -101,5 +133,11 @@ class Sales_presenter {
 				$l['kode'], $l['nama'], (int) $l['unit'], (int) round($l['subtotal']));
 		}
 		return array('header' => self::HEADER_TRX, 'rows' => $rows);
+	}
+
+	/** @return bool tanggal Y-m-d yang sah */
+	protected static function _date($d)
+	{
+		return Sales_period::valid_range($d, $d);
 	}
 }

@@ -43,6 +43,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // Rapor peringkat 1 langsung tampil di kanan (desktop) tanpa memuat ulang saat BA lain diketuk
   ok(await aw.isVisible('#perf-rapor') && await aw.getAttribute('[data-rapor-body] [data-rapor]', 'data-rapor') === rs[0].id
     && /peringkat 1 dari/.test(await aw.textContent('[data-rapor-rank]')), 'Desktop: rapor peringkat 1 menempel di kanan');
+  // Revisi 26 Des 2026: tanpa lingkaran inisial nama (podium, daftar, rapor, halaman BA)
+  const initials = p => p.$$eval('main span[aria-hidden="true"].rounded-full', ss => ss.filter(s => /^[A-Z]{1,2}$/.test(s.textContent.trim())).length);
+  ok(await initials(aw) === 0, 'Tanpa inisial nama di podium, daftar & rapor');
+  await aw.goto(B + '/performa/ba/' + rs[0].id);
+  ok(await initials(aw) === 0 && /\S/.test(await aw.textContent('main h1')), 'Halaman BA: nama tanpa inisial');
+  await aw.goto(B + '/performa');
   const weeks = await aw.$$eval('[data-rapor-weeks] > div > span:first-child', ss => ss.map(s => +s.textContent || 0));
   ok(weeks.length === 4 && weeks.reduce((a, b) => a + b, 0) === rs[0].k, `Data konsumen per minggu (${weeks.join(' + ')}) = data konsumen bulan ini (${rs[0].k})`);
   await aw.evaluate(() => { window.__noReload = 1; });

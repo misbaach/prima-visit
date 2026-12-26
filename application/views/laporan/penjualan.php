@@ -2,11 +2,14 @@
 /**
  * Laporan Penjualan Retail (revisi UI 25 Des 2026, docs/keputusan/2026-12-25-revisi-ui-laporan-penjualan.md): saringan Periode · Kota ·
  * Toko · BA (HP: Periode + tombol "Toko & BA"), ringkasan 4 angka + periode sebelumnya, tab Harian · Per produk · Transaksi.
- * Variabel: $f (periode, dari, sampai, kota, toko, ba), $tab, $kpi & $kpi_prev (omzet, trx, unit, customer), $prev (rentang pembanding),
+ * Periode: 7 · 14 · 30 · 90 hari atau Pilih tanggal (isian Dari–Sampai + Tampilkan; tanpa JS: memilih "Pilih tanggal" memuat ulang
+ * dengan rentang yang sedang tampil). Variabel: $f (periode = jumlah hari, custom, dari, sampai, kota, toko, ba), $tab,
+ * $kpi & $kpi_prev (omzet, trx, unit, customer), $prev (rentang pembanding),
  * $products, isi tab aktif ($daily | $unsold | $trx), $cities, $stores, $bas, $can_export, $can_logbook,
  * $analytics (query Analitik produk | NULL bila tanpa izin performa.view)
  */
-$keep  = array_filter(array('periode' => $f['periode'], 'kota' => $f['kota'], 'toko' => $f['toko'], 'ba' => $f['ba']));
+$keep  = Sales_presenter::period_query($f) + array_filter(array('kota' => $f['kota'], 'toko' => $f['toko'], 'ba' => $f['ba']));
+$today = date('Y-m-d');
 $tab_q = function ($t) use ($keep) { return http_build_query($keep + ($t === 'harian' ? array() : array('tab' => $t))); };
 $multi = ! $wilayah || count($wilayah['kota_ids']) > 1;   // wilayah satu kota: saringan kota tidak perlu
 $name  = function (array $rows, $id, $key, $all) { return $id && isset($rows[$id]) ? $rows[$id][$key] : $all; };
@@ -36,11 +39,15 @@ $label_cls = UI_LABEL.' mb-1.5';
 	<div data-filter-main>
 		<label for="lp-periode" class="<?= $label_cls ?> max-md:sr-only">Periode</label>
 		<select id="lp-periode" name="periode" class="<?= UI_FILTER ?>" data-autosubmit>
-			<?php foreach (Laporan::PERIODS as $p): ?>
-				<option value="<?= $p ?>" <?= $f['periode'] === $p ? 'selected' : '' ?>><?= $p ?> hari · <?= Sales_presenter::range_label(date('Y-m-d', strtotime('-'.($p - 1).' days')), $f['sampai']) ?></option>
+			<?php foreach (Sales_presenter::PERIODS as $p): ?>
+				<option value="<?= $p ?>" <?= ! $f['custom'] && $f['periode'] === $p ? 'selected' : '' ?>><?= $p ?> hari · <?= Sales_presenter::range_label(date('Y-m-d', strtotime($today.' -'.($p - 1).' days')), $today) ?></option>
 			<?php endforeach; ?>
+			<option value="<?= Sales_presenter::CUSTOM ?>" <?= $f['custom'] ? 'selected' : '' ?>>Pilih tanggal<?= $f['custom'] ? ' · '.Sales_presenter::range_label($f['dari'], $f['sampai']) : '…' ?></option>
 		</select>
 	</div>
+	<?php if ( ! $f['custom']): // memilih "Pilih tanggal" (tanpa JS) membawa rentang yang sedang tampil ?>
+		<input type="hidden" name="dari" value="<?= $f['dari'] ?>"><input type="hidden" name="sampai" value="<?= $f['sampai'] ?>">
+	<?php endif; ?>
 	<button type="button" class="<?= UI_BTN ?> md:hidden" aria-expanded="false" data-filter-toggle data-filter-actions><?= icon('adjust', 'h-4 w-4') ?> Toko &amp; BA</button>
 	<?php if ($multi): ?>
 	<div class="col-span-2 md:col-span-1">
@@ -65,6 +72,21 @@ $label_cls = UI_LABEL.' mb-1.5';
 			<?php foreach ($bas as $b): ?><option value="<?= $b['id'] ?>" <?= $f['ba'] === (int) $b['id'] ? 'selected' : '' ?>><?= html_escape($b['nama_lengkap']).($b['status_aktif'] ? '' : ' (nonaktif)') ?></option><?php endforeach; ?>
 		</select>
 	</div>
+	<?php if ($f['custom']): ?>
+	<div class="col-span-full flex flex-wrap items-end gap-3 rounded-lg border border-line-200 bg-white p-3 sm:p-4" data-filter-main data-sales-custom>
+		<div class="min-w-36 flex-1 sm:flex-none">
+			<label for="lp-dari" class="<?= $label_cls ?>">Dari</label>
+			<input type="date" id="lp-dari" name="dari" value="<?= $f['dari'] ?>" max="<?= $today ?>" class="<?= UI_FILTER ?>" required>
+		</div>
+		<div class="min-w-36 flex-1 sm:flex-none">
+			<label for="lp-sampai" class="<?= $label_cls ?>">Sampai</label>
+			<input type="date" id="lp-sampai" name="sampai" value="<?= $f['sampai'] ?>" max="<?= $today ?>" class="<?= UI_FILTER ?>" required>
+		</div>
+		<button type="submit" class="<?= UI_BTN_PRIMARY ?> max-sm:w-full">Tampilkan</button>
+		<p class="<?= UI_HELP ?> w-full sm:w-auto sm:self-center">Maks. <?= Sales_presenter::MAX_DAYS ?> hari, paling lambat hari ini;
+			pembanding = jumlah hari yang sama tepat sebelumnya.</p>
+	</div>
+	<?php endif; ?>
 </form>
 
 <!-- Cetak: saringan diganti satu baris keterangan -->

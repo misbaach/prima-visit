@@ -411,7 +411,7 @@ Menu **Target & KPI** (permission `target.manage`, default TL & Admin) untuk men
 
 Menu **Performa BA** (permission `performa.view`, default TL & Admin) untuk memonitor setiap Beauty Advisor per bulan.
 
-- **Revisi UI 25 Des 2026** ([lembar keputusan](keputusan/2026-12-25-revisi-ui-performa-ba.md)): tab urutan **Capaian target · Nilai penjualan · Data konsumen · Konversi** (`?urut=`), ringkasan satu baris (*Rata-rata tim x% dari target · n BA sesuai jalur · n sedikit tertinggal · n tertinggal*), **podium 3 teratas**, dan daftar peringkat dengan bar, **garis waktu berjalan**, dan pil status (`libraries/Performance_presenter.php`).
+- **Revisi UI 25 Des 2026** ([lembar keputusan](keputusan/2026-12-25-revisi-ui-performa-ba.md)): tab urutan **Capaian target · Nilai penjualan · Data konsumen · Konversi** (`?urut=`), ringkasan satu baris (*Rata-rata tim x% dari target · n BA sesuai jalur · n sedikit tertinggal · n tertinggal*), **podium 3 teratas**, dan daftar peringkat dengan bar (tanpa lingkaran inisial nama sejak 26 Des 2026 — juga di rapor & detail BA), **garis waktu berjalan**, dan pil status (`libraries/Performance_presenter.php`).
 - **Status laju**: *Sesuai jalur* (pencapaian ≥ waktu berjalan), *Sedikit tertinggal* (kurang ≤ 20 poin, `Performance_model::PACE_TOLERANCE`), *Tertinggal*; konversi dibanding 100% targetnya; tanpa target → *Tanpa target*. Menggantikan kotak *Perlu perhatian* dan empat kartu ringkasan tim.
 - **Rapor BA** (`GET performa/rapor/<id>`, partial `performa/_rapor.php`): ketuk BA → desktop menempel di kanan (peringkat 1 / `?ba=` langsung tampil, bisa ditutup), HP lembar bawah. Isi: peringkat di tab aktif, cincin capaian target + kalimat laju (*Perlu n data konsumen lagi dalam d hari*), ubin data konsumen / nilai penjualan / unit terjual / konversi (+ % target), **data konsumen per minggu** (Mg 1–4, `Performance_model::weekly_consumers`), tautan Riwayat LogBook, Follow up, detail lengkap.
 - Customer dilayani & konversi customer dilayani tidak tampil di halaman peringkat; tetap di detail BA dan ekspor Excel (dihitung seperti di bawah).
@@ -424,7 +424,8 @@ Menu **Performa BA** (permission `performa.view`, default TL & Admin) untuk memo
 
 ### Laporan Penjualan (revisi UI 25 Des 2026 — tanpa migrasi)
 - `/laporan/penjualan` (izin `laporan.penjualan`; [lembar keputusan](keputusan/2026-12-25-revisi-ui-laporan-penjualan.md)), sumber:
-  transaksi yang dicatat BA di LogBook. Saringan berlabel **Periode** (7 · 14 · 30 · 90 hari terakhir, dengan rentang tanggalnya)
+  transaksi yang dicatat BA di LogBook. Saringan berlabel **Periode** (7 · 14 · 30 · 90 hari terakhir, dengan rentang tanggalnya,
+  atau **Pilih tanggal** — isian Dari–Sampai + Tampilkan, maks. 366 hari, paling lambat hari ini, `Sales_presenter::period`; 26 Des 2026)
   · **Kota** (disembunyikan bila wilayah satu kota) · **Toko** · **BA** (BA nonaktif berlabel *(nonaktif)*); di HP hanya Periode +
   tombol **Toko & BA**. Aksi **Cetak** (`window.print()`; menu, saringan & tombol tidak ikut tercetak, diganti satu baris
   keterangan saringan) dan **Ekspor Excel**.
@@ -459,7 +460,7 @@ KPI / Laporan Penjualan); tanggal = hari kerja (`visits.tanggal`).
   sebelumnya yang sama panjang). **Saringan** kota (bila wilayah > 1 kota), retailer, toko (`libraries/Retail_area_filter.php`;
   id di luar wilayah diabaikan), ikut ke detail, Kembali & ekspor.
 - **Ringkasan**: unit terjual, nilai penjualan, jenis produk terjual, kunjungan membeli (+ rata-rata nilai per kunjungan).
-- **Semua produk** (urut *Nilai* / *Unit*): unit, nilai, kontribusi, kunjungan & pembeli, **toko** (dijual di n dari m toko aktif),
+- **Semua produk** (urut *Nilai* / *Unit* tanpa muat ulang sejak 26 Des 2026 — `assets/js/analitik-urut.js`, kolom vs periode lalu ikut): unit, nilai, kontribusi, kunjungan & pembeli, **toko** (dijual di n dari m toko aktif),
   vs periode lalu, **beli ulang** = % pembeli periode ini yang membeli produk itu di ≥ 2 hari berbeda (sejak awal data, saringan
   sama) + jeda rata-rata; penyebut < 5 pembeli ditandai *data sedikit*.
 - **Produk yang melambat** (periode lalu ≥ 5 pcs, turun ≥ 50%) dan **Sering dibeli bersama** (pasangan dalam satu LogBook,
@@ -499,7 +500,7 @@ BA di toko yang berisi LogBook; *konversi* = kunjungan yang membeli ÷ kunjungan
   per toko aktif).
 - **Perlu perhatian**: **Menurun** = nilai turun ≥ 30% dari periode lalu yang ≥ 5 kunjungan; **Sepi** = toko aktif (punya BA aktif)
   tanpa LogBook di periode. (Kartu *Tanpa BA* dihapus 26 Des 2026.)
-- **Semua toko** (urut *Nilai* / *Kunjungan* tanpa muat ulang — `assets/js/analitik-toko.js`, `?urut=` & tautan ekspor ikut; toko aktif + toko nonaktif yang masih punya LogBook): kunjungan & hari kerja, customer
+- **Semua toko** (urut *Nilai* / *Kunjungan* tanpa muat ulang — `assets/js/analitik-urut.js`, `?urut=` & tautan ekspor ikut; toko aktif + toko nonaktif yang masih punya LogBook): kunjungan & hari kerja, customer
   baru, konversi, nilai vs periode lalu, nilai per kunjungan, pcs sample, tanda Menurun / Sepi / Nonaktif. **Ekspor Excel**
   (`/analitik/ekspor_toko`, izin `laporan.export`, Log Ekspor *Analitik toko Retail*).
 - **Per kota** (Per retailer dihapus 26 Des 2026): toko aktif, kunjungan, customer baru, konversi, nilai & nilai per toko aktif.

@@ -27,11 +27,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(hs.every(h => h >= 56), `Target sentuh bilah bawah ≥ 56px (${Math.min(...hs)}px)`);
   ok(await ba.evaluate(() => document.getElementById('sidebar').getBoundingClientRect().right <= 0), 'Laci menu tertutup di awal');
   await ba.click(tabbar + ' button[data-sidebar-open]');
-  await ba.waitForTimeout(300);
+  await ba.waitForTimeout(450);
   ok(await ba.evaluate(() => document.getElementById('sidebar').getBoundingClientRect().left >= 0) && await ba.getAttribute(tabbar + ' button[data-sidebar-open]', 'aria-expanded') === 'true'
     && await ba.evaluate(() => document.getElementById('sidebar').contains(document.activeElement)), '"Menu" membuka laci berisi semua menu (aria-expanded, fokus pindah ke laci)');
   ok((await ba.textContent('#sidebar')).includes('Permohonan Produk') && (await ba.textContent('#sidebar')).includes('Riwayat LogBook'), 'Laci memuat menu lain (Permohonan, Riwayat…)');
-  await ba.keyboard.press('Escape'); await ba.waitForTimeout(300);
+  await ba.keyboard.press('Escape'); await ba.waitForTimeout(450);   // transisi laci 300 ms (#183)
   ok(await ba.evaluate(() => document.getElementById('sidebar').getBoundingClientRect().right <= 0) && await ba.evaluate(() => document.activeElement.matches('[data-sidebar-open]')), 'Esc menutup laci & fokus kembali ke tombol Menu');
   await ba.goto(B + '/permohonan');
   ok(await noHScroll(ba), 'HP: tanpa gulir horizontal (Permohonan)');

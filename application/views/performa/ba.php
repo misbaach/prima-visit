@@ -33,7 +33,6 @@ $actions = '<a href="'.site_url('logbook').'?'.http_build_query(array('ba' => $b
 
 <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 	<div class="flex items-center gap-4">
-		<?= avatar($ba['nama_lengkap'], 'h-14 w-14 text-lg bg-brand-pink-100 text-accent-strong') ?>
 		<div class="min-w-0">
 			<h1 class="text-2xl font-semibold tracking-tight text-ink-900"><?= html_escape($ba['nama_lengkap']) ?></h1>
 			<p class="text-sm text-ink-600"><?= html_escape($ba['kota'] ?: '-') ?> · <?= html_escape($ba['email']) ?><?= $ba['no_hp'] ? ' · '.$ba['no_hp'] : '' ?><?= $ba['status_aktif'] ? '' : ' · <span class="text-red-600">Nonaktif</span>' ?></p>

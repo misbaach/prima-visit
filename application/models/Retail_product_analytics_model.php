@@ -17,6 +17,7 @@ require_once APPPATH.'libraries/Sales_period.php';
 class Retail_product_analytics_model extends MY_Model {
 
 	const SORTS       = array('nilai' => 'Nilai', 'qty' => 'Unit');
+	const RANK_ID     = 'k';   // kolom kunci baris untuk ranked() (Retail_store_analytics_model: id)
 	const SLOW_MIN    = 5;
 	const SLOW_DROP   = 50;
 	const PAIRS       = 10;
@@ -40,7 +41,8 @@ class Retail_product_analytics_model extends MY_Model {
 
 	/**
 	 * Tabel semua produk periode itu. @param string $sort kunci SORTS
-	 * @return array rows, slow (melambat), totals, names (id => nama), store_total (toko aktif di wilayah & saringan)
+	 * @return array rows (ranked: + rank per kunci SORTS), slow (melambat), totals, names (id => nama), store_total (toko aktif di
+	 *               wilayah & saringan)
 	 */
 	public function board(array $p, array $f, $sort)
 	{
@@ -49,9 +51,26 @@ class Retail_product_analytics_model extends MY_Model {
 		$rep  = $this->repeat($p['dari'], $p['sampai'], $f);
 		$rows = array();
 		foreach ($now as $k => $r) $rows[] = $r + self::_prev($prev, $k) + self::_repeat_of($rep, $k);
-		usort($rows, function ($a, $b) use ($sort) { return $b[$sort] <=> $a[$sort] ?: strcmp($a['nama'], $b['nama']); });
-		return array('rows' => $rows, 'slow' => self::slowing($now, $prev), 'totals' => $this->totals($p['dari'], $p['sampai'], $f, $now),
+		return array('rows' => self::ranked($rows, $sort, self::SORTS), 'slow' => self::slowing($now, $prev),
+			'totals' => $this->totals($p['dari'], $p['sampai'], $f, $now),
 			'names' => array_column($now, 'nama', 'k'), 'store_total' => $this->active_stores($f));
+	}
+
+	/**
+	 * @param array $rows baris tabel (kunci static::RANK_ID, nama, angka per kunci $sorts); string $sort kunci $sorts
+	 * @return array baris terurut $sort (terbesar dulu, seri → nama) + rank [kunci $sorts => posisi 1..n] — tab urutan di browser
+	 *               menyusun ulang baris tanpa muat ulang (assets/js/analitik-urut.js), hasilnya sama dengan ?urut=
+	 */
+	public static function ranked(array $rows, $sort, array $sorts)
+	{
+		$id   = static::RANK_ID;
+		$rank = array();
+		foreach (array_keys($sorts) as $k) {
+			usort($rows, function ($a, $b) use ($k) { return $b[$k] <=> $a[$k] ?: strcmp($a['nama'], $b['nama']); });
+			foreach ($rows as $i => $r) $rank[$r[$id]][$k] = $i + 1;
+		}
+		usort($rows, function ($a, $b) use ($rank, $sort, $id) { return $rank[$a[$id]][$sort] <=> $rank[$b[$id]][$sort]; });
+		return array_map(function ($r) use ($rank, $id) { return $r + array('rank' => $rank[$r[$id]]); }, $rows);
 	}
 
 	/** @return array<int, array> id => k (id produk), kode, nama, qty, nilai, kunjungan, pembeli, toko */

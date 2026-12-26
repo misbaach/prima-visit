@@ -15,6 +15,7 @@ require_once APPPATH.'models/Retail_product_analytics_model.php';
 class Retail_store_analytics_model extends Retail_product_analytics_model {
 
 	const STORE_SORTS = array('nilai' => 'Nilai', 'kunjungan' => 'Kunjungan');
+	const RANK_ID     = 'id';   // kolom kunci baris untuk ranked()
 	const DROP        = 30;
 	const DROP_MIN    = 5;
 	const METRICS     = array('hari', 'kunjungan', 'baru', 'beli', 'nilai', 'sample');
@@ -36,7 +37,7 @@ class Retail_store_analytics_model extends Retail_product_analytics_model {
 		foreach ($this->stores_in($f) as $s) {
 			if ((int) $s['aktif'] || isset($now[$s['id']])) $rows[] = self::store_row($s, $now, $prev);
 		}
-		$rows = self::ranked($rows, $sort);
+		$rows = self::ranked($rows, $sort, self::STORE_SORTS);
 		return array('rows' => $rows, 'totals' => self::totals_of($rows), 'kota' => self::group_rows($rows, 'kota'));
 	}
 
@@ -88,21 +89,6 @@ class Retail_store_analytics_model extends Retail_product_analytics_model {
 		}
 		return $t + array('konversi' => self::pct_of($t['beli'], $t['kunjungan']), 'per_hari' => self::_per_day($t),
 			'per_toko' => $t['aktif'] ? $t['nilai'] / $t['aktif'] : NULL);
-	}
-
-	/**
-	 * @param array $rows store_row; string $sort kunci STORE_SORTS
-	 * @return array baris terurut $sort (terbesar dulu, seri → nama) + rank [kunci STORE_SORTS => posisi 1..n] untuk urut di browser
-	 */
-	public static function ranked(array $rows, $sort)
-	{
-		$rank = array();
-		foreach (array_keys(self::STORE_SORTS) as $k) {
-			usort($rows, function ($a, $b) use ($k) { return $b[$k] <=> $a[$k] ?: strcmp($a['nama'], $b['nama']); });
-			foreach ($rows as $i => $r) $rank[$r['id']][$k] = $i + 1;
-		}
-		usort($rows, function ($a, $b) use ($rank, $sort) { return $rank[$a['id']][$sort] <=> $rank[$b['id']][$sort]; });
-		return array_map(function ($r) use ($rank) { return $r + array('rank' => $rank[$r['id']]); }, $rows);
 	}
 
 	/** @param string $by kota | retailer @return array per kota / retailer: nama + totals_of — nilai terbesar dulu */

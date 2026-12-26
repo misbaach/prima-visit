@@ -2,7 +2,7 @@
 /**
  * Analitik toko & wilayah Retail (Analitik::toko, Tahap C). Variabel: $period, $f, $query, $sort (nilai | kunjungan), $rows, $totals,
  * $kota (Retail_store_analytics_model::board), $cities, $retailers, $stores (saringan), $can_export.
- * Baris toko membuka detail /analitik/toko/<id>; tab Nilai | Kunjungan mengurutkan ulang tabel tanpa muat ulang (assets/js/analitik-toko.js).
+ * Baris toko membuka detail /analitik/toko/<id>; tab Nilai | Kunjungan mengurutkan ulang tabel tanpa muat ulang (assets/js/analitik-urut.js).
  */
 $t      = $totals;
 $few    = Retail_store_analytics_model::FEW;
@@ -80,7 +80,8 @@ $actions = $can_export ? '<a href="'.site_url('analitik/ekspor_toko').'?'.http_b
 			<h2 id="an-stores-title" class="text-base font-semibold text-ink-900">Semua toko</h2>
 			<p class="text-sm text-ink-600">Toko aktif dan toko nonaktif yang masih punya LogBook di periode ini. Pilih toko untuk melihat detailnya.</p>
 		</div>
-		<nav class="<?= UI_TABS ?>" aria-label="Urutkan toko" data-an-sort="<?= $sort ?>" data-on="<?= UI_TAB_ACTIVE ?>" data-off="<?= UI_TAB ?>">
+		<nav class="<?= UI_TABS ?>" aria-label="Urutkan toko" data-an-sort="<?= $sort ?>" data-on="<?= UI_TAB_ACTIVE ?>" data-off="<?= UI_TAB ?>"
+			data-an-sort-paths="analitik/toko analitik/ekspor_toko">
 			<?php foreach (Retail_store_analytics_model::STORE_SORTS as $k => $label): $on = $sort === $k; ?>
 				<a href="<?= site_url('analitik/toko').'?'.http_build_query($query + ($k === 'nilai' ? array() : array('urut' => $k))) ?>"
 					class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $on ? 'aria-current="true"' : '' ?> data-an-sort-by="<?= $k ?>"><?= $label ?></a>
@@ -91,7 +92,7 @@ $actions = $can_export ? '<a href="'.site_url('analitik/ekspor_toko').'?'.http_b
 		<?= empty_state('Belum ada toko', 'Tidak ada toko aktif atau LogBook pada periode & saringan ini.', 'store') ?>
 	<?php else: ?>
 		<div class="<?= UI_TABLE_WRAP ?>" tabindex="0" role="region" aria-label="Semua toko">
-			<table data-cards class="min-w-full divide-y divide-line-100 text-sm" data-an-stores>
+			<table data-cards class="min-w-full divide-y divide-line-100 text-sm" data-an-stores data-an-sort-rows>
 				<thead class="bg-paper">
 					<tr>
 						<th scope="col" data-card="title" class="<?= UI_TH ?>">Toko</th>
@@ -163,4 +164,4 @@ $actions = $can_export ? '<a href="'.site_url('analitik/ekspor_toko').'?'.http_b
 	<?php endif; ?>
 </section>
 
-<?= page_script('analitik-toko') ?>
+<?= page_script('analitik-urut') ?>
