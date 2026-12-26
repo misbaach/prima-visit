@@ -5,18 +5,24 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 require_once APPPATH.'libraries/Online_buyer_filter.php';
 
 /**
- * Daftar Pembeli Online PDC (/pdc/online, migrasi 110 — docs/keputusan/2026-12-25-pembeli-online-pdc.md §6): pembeli yang punya
- * pesanan di periode (Sales_period) dan cocok Online_buyer_filter → ringkasan, daftar 20 per halaman, ekspor, pilihan saringan.
- * Alias: o (online_orders), b (online_buyers). Pesanan tanpa ID pembeli tidak ikut (tidak punya pembeli). Omzet = nilai barang
- * (tanpa ongkir). Angka di daftar = ringkasan seumur pembeli; pesanan & belanja di periode ikut untuk ekspor.
+ * Daftar Pembeli Online PDC (/pdc/online, migrasi 110 — docs/keputusan/2026-12-25-pembeli-online-pdc.md §6): semua pembeli yang cocok
+ * Online_buyer_filter → daftar 20 per halaman, ekspor, pilihan saringan; ringkasan = pesanan di periode (Sales_period) dari pembeli itu.
+ * Alias: o (online_orders), b (online_buyers), h (hari belanja berbeda per pembeli). Pesanan tanpa ID pembeli tidak ikut. Omzet = nilai
+ * barang (tanpa ongkir). Jarak biasanya = rentang hari pertama–terakhir ÷ (hari belanja − 1), sama dengan
+ * Online_profile_model::average_gap.
  */
 class Online_buyer_model extends MY_Model {
 
-	const PER_PAGE = 20;
-	const SORTS    = array('terakhir' => 'b.pesanan_terakhir DESC', 'belanja' => 'b.total_belanja DESC',
+	const PER_PAGE    = 20;
+	const SORTS       = array('terakhir' => 'b.pesanan_terakhir DESC', 'belanja' => 'b.total_belanja DESC',
 		'pesanan' => 'b.jumlah_pesanan DESC');
-	const EXPORT   = array('Platform', 'Username', 'Nama', 'ID Pembeli', 'Provinsi', 'Kota', 'Kecamatan', 'Jumlah Pesanan',
+	const EXPORT      = array('Platform', 'Username', 'Nama', 'ID Pembeli', 'Provinsi', 'Kota', 'Kecamatan', 'Jumlah Pesanan',
 		'Total Belanja (Rp)', 'Pesanan Pertama', 'Pesanan Terakhir', 'Pesanan di Periode', 'Belanja di Periode (Rp)', 'Customer Tertaut');
+	const DAYS_SQL    = '(SELECT online_buyer_id, COUNT(DISTINCT DATE(tanggal)) hari FROM online_orders
+		WHERE online_buyer_id IS NOT NULL GROUP BY online_buyer_id) h';
+	const GAP_SQL     = 'ROUND(DATEDIFF(DATE(b.pesanan_terakhir), DATE(b.pesanan_pertama)) / NULLIF(h.hari - 1, 0))';
+	/** %1$s = jarak biasanya, %2$s = hari sejak belanja terakhir; menghilang butuh ≥ 3 hari belanja (≥ 2 jarak) */
+	const SEGMENT_SQL = array('waktunya' => '%2$s BETWEEN %1$s AND 2 * %1$s', 'menghilang' => 'h.hari >= 3 AND %2$s > 2 * %1$s');
 
 	/** @return array pembeli, baru (pesanan pertama di periode), ulang (≥ 2 pesanan seumur), pesanan, omzet, rata (per pesanan) */
 	public function summary($dari, $sampai, array $f)
@@ -30,18 +36,29 @@ class Online_buyer_model extends MY_Model {
 			'omzet' => (float) $r['omzet'], 'rata' => $n ? $r['omzet'] / $n : 0.0);
 	}
 
+	/** @return int jumlah pembeli yang cocok saringan (seumur, tidak terbatas periode) */
+	public function count($dari, $sampai, array $f)
+	{
+		return (int) $this->_buyers($dari, $sampai, $f)->count_all_results();
+	}
+
 	/**
 	 * $limit NULL = semua (ekspor).
-	 * @return array id, platform, buyer_id, username, nama, provinsi, kota, kecamatan, kecamatan_kode, jumlah_pesanan, total_belanja,
-	 *               pesanan_pertama, pesanan_terakhir, customer_id, customer_kode, pesanan_periode, belanja_periode
+	 * @return array id, platform, buyer_id, username, nama, provinsi, kota, kecamatan, kabupaten_kode, jumlah_pesanan, total_belanja,
+	 *               pesanan_pertama, pesanan_terakhir, customer_id, customer_kode, jarak (hari | NULL), status (waktunya | menghilang |
+	 *               NULL), pesanan_periode, belanja_periode
 	 */
 	public function buyers($dari, $sampai, array $f, $sort = 'terakhir', $offset = 0, $limit = self::PER_PAGE)
 	{
-		$this->_base($dari, $sampai, $f)->join('customers c', 'c.id = b.customer_id', 'left')
-			->select('b.id, b.platform, b.buyer_id, b.username, b.nama, b.provinsi, b.kota, b.kecamatan, b.kabupaten_kode, b.kecamatan_kode,
+		$period = '(SELECT online_buyer_id, COUNT(*) n, SUM(nilai_barang) v FROM online_orders WHERE tanggal BETWEEN '
+			.$this->db->escape($dari.' 00:00:00').' AND '.$this->db->escape($sampai.' 23:59:59').' GROUP BY online_buyer_id) p';
+		$this->_buyers($dari, $sampai, $f)->join('customers c', 'c.id = b.customer_id', 'left')
+			->join($period, 'p.online_buyer_id = b.id', 'left', FALSE)
+			->select('b.id, b.platform, b.buyer_id, b.username, b.nama, b.provinsi, b.kota, b.kecamatan, b.kabupaten_kode,
 				b.jumlah_pesanan, b.total_belanja, b.pesanan_pertama, b.pesanan_terakhir, b.customer_id, c.kode customer_kode,
-				COUNT(*) pesanan_periode, SUM(o.nilai_barang) belanja_periode', FALSE)
-			->group_by('b.id')->order_by(self::SORTS[isset(self::SORTS[$sort]) ? $sort : 'terakhir'].', b.id DESC', '', FALSE);
+				'.self::GAP_SQL.' jarak, '.$this->_status().' status, COALESCE(p.n, 0) pesanan_periode,
+				COALESCE(p.v, 0) belanja_periode', FALSE)
+			->order_by(self::SORTS[isset(self::SORTS[$sort]) ? $sort : 'terakhir'].', b.id DESC', '', FALSE);
 		if ($limit !== NULL) $this->db->limit((int) $limit, (int) $offset);
 		return $this->db->get()->result_array();
 	}
@@ -59,63 +76,109 @@ class Online_buyer_model extends MY_Model {
 		}, $this->buyers($dari, $sampai, $f, $sort, 0, NULL));
 	}
 
-	/** @return array kode barang => nama (barang yang terjual online di periode) */
-	public function items($dari, $sampai)
+	/** @return array kode barang => nama (semua barang yang pernah terjual online) */
+	public function items()
 	{
-		$rows = $this->db->select('i.kode_barang, MAX(i.nama_barang) nama', FALSE)->from('online_order_items i')
-			->join('online_orders o', 'o.salesorder_id = i.salesorder_id')->where('o.tanggal >=', $dari.' 00:00:00')
-			->where('o.tanggal <=', $sampai.' 23:59:59')->where('i.kode_barang <>', '')->group_by('i.kode_barang')->get()->result_array();
+		$rows = $this->db->select('kode_barang, MAX(nama_barang) nama', FALSE)->where('kode_barang <>', '')->group_by('kode_barang')
+			->get('online_order_items')->result_array();
 		return array_column($rows, 'nama', 'kode_barang');
 	}
 
-	/** @return string|NULL nama barang online untuk kode itu (saringan barang di luar periode) */
-	public function item_name($kode)
+	/**
+	 * Pembeli per domisili (seumur, kode wil_*); pembeli tanpa kode wilayah tidak ikut. Urut nama di tiap tingkat.
+	 * @return array kode provinsi => [nama, n, anak => kode kota => [nama, n, anak => kode kecamatan => [nama, n, anak]]]
+	 */
+	public function region_tree()
 	{
-		return $this->db->select_max('nama_barang')->where('kode_barang', (string) $kode)->get('online_order_items')->row('nama_barang');
+		$rows  = $this->db->query('SELECT kabupaten_kode kab, kecamatan_kode kec, COUNT(*) n FROM online_buyers
+			WHERE kabupaten_kode IS NOT NULL GROUP BY kabupaten_kode, kecamatan_kode')->result_array();
+		$names = $this->_wil_names(array_column($rows, 'kab'), array_filter(array_column($rows, 'kec')));
+		$tree  = array();
+		foreach ($rows as $r) self::_add($tree, array_filter(array(substr($r['kab'], 0, 2), $r['kab'], $r['kec'])), (int) $r['n'], $names);
+		return self::_sorted($tree);
 	}
 
-	/**
-	 * Pilihan wilayah domisili yang punya pembeli (kode wil_*), berjenjang mengikuti saringan.
-	 * @return array provinsi, kota (bila provinsi dipilih), kecamatan (bila kota dipilih) — masing-masing kode => nama
-	 */
-	public function regions(array $f)
+	protected static function _add(array &$level, array $path, $n, array $names)
 	{
-		$prov = $this->db->query('SELECT p.kode, p.nama FROM wil_provinsi p
-			JOIN (SELECT DISTINCT LEFT(kabupaten_kode, 2) k FROM online_buyers WHERE kabupaten_kode IS NOT NULL) x ON x.k = p.kode
-			ORDER BY p.nama')->result_array();
-		$kota = $f['provinsi'] === '' ? array() : $this->db->query('SELECT k.kode, k.nama FROM wil_kabupaten k WHERE k.provinsi_kode = ?
-			AND EXISTS (SELECT 1 FROM online_buyers b WHERE b.kabupaten_kode = k.kode) ORDER BY k.nama', array($f['provinsi']))
-			->result_array();
-		$kec  = $f['kota'] === '' ? array() : $this->db->query('SELECT k.kode, k.nama FROM wil_kecamatan k WHERE k.kabupaten_kode = ?
-			AND EXISTS (SELECT 1 FROM online_buyers b WHERE b.kecamatan_kode = k.kode) ORDER BY k.nama', array($f['kota']))->result_array();
-		return array('provinsi' => array_column($prov, 'nama', 'kode'), 'kota' => array_column($kota, 'nama', 'kode'),
-			'kecamatan' => array_column($kec, 'nama', 'kode'));
+		$k = array_shift($path);
+		if ( ! isset($level[$k])) $level[$k] = array('nama' => isset($names[$k]) ? $names[$k] : $k, 'n' => 0, 'anak' => array());
+		$level[$k]['n'] += $n;
+		if ($path) self::_add($level[$k]['anak'], $path, $n, $names);
+	}
+
+	protected static function _sorted(array $level)
+	{
+		uasort($level, function ($a, $b) { return strnatcasecmp($a['nama'], $b['nama']); });
+		foreach ($level as $k => $node) $level[$k]['anak'] = self::_sorted($node['anak']);
+		return $level;
+	}
+
+	/** @return array kode wil_* (provinsi, kota, kecamatan) => nama */
+	protected function _wil_names(array $kab, array $kec)
+	{
+		$get = function ($table, array $codes) {
+			if ( ! $codes) return array();
+			return array_column($this->db->select('kode, nama')->where_in('kode', array_values(array_unique($codes)))->get($table)
+				->result_array(), 'nama', 'kode');
+		};
+		return array_column($this->db->select('kode, nama')->get('wil_provinsi')->result_array(), 'nama', 'kode')
+			+ $get('wil_kabupaten', $kab) + $get('wil_kecamatan', $kec);
 	}
 
 	/** @return CI_DB_query_builder pesanan di periode yang cocok saringan, bergabung dengan pembelinya */
 	protected function _base($dari, $sampai, array $f)
 	{
 		$this->db->from('online_orders o')->join('online_buyers b', 'b.id = o.online_buyer_id')
+			->join(self::DAYS_SQL, 'h.online_buyer_id = b.id', 'left', FALSE)
 			->where('o.tanggal >=', $dari.' 00:00:00')->where('o.tanggal <=', $sampai.' 23:59:59');
 		if ($f['kanal'] !== '') $this->db->where('o.platform', $f['kanal']);
-		if ($f['toko'] !== '') $this->db->where('o.toko', $f['toko']);
-		if ($f['barang'] !== '') $this->db->where('EXISTS (SELECT 1 FROM online_order_items i WHERE i.salesorder_id = o.salesorder_id
-			AND i.kode_barang = '.$this->db->escape($f['barang']).')', NULL, FALSE);
+		if ($w = $this->_order_where($f)) $this->db->where($w, NULL, FALSE);
+		return $this->_buyer_where($dari, $sampai, $f);
+	}
+
+	/** @return CI_DB_query_builder pembeli (seumur) yang cocok saringan; saringan toko & barang = punya pesanan seperti itu */
+	protected function _buyers($dari, $sampai, array $f)
+	{
+		$this->db->from('online_buyers b')->join(self::DAYS_SQL, 'h.online_buyer_id = b.id', 'left', FALSE);
+		if ($f['kanal'] !== '') $this->db->where('b.platform', $f['kanal']);
+		$w = $this->_order_where($f);
+		if ($w !== '') $this->db->where('b.id IN (SELECT o.online_buyer_id FROM online_orders o WHERE '.$w.')', NULL, FALSE);
+		return $this->_buyer_where($dari, $sampai, $f);
+	}
+
+	/** @return string syarat pesanan (alias o) untuk saringan toko & barang, '' bila tidak ada */
+	protected function _order_where(array $f)
+	{
+		$w = array();
+		if ($f['toko'] !== '') $w[] = 'o.toko = '.$this->db->escape($f['toko']);
+		if ($f['barang'] !== '') $w[] = 'EXISTS (SELECT 1 FROM online_order_items i WHERE i.salesorder_id = o.salesorder_id
+			AND i.kode_barang = '.$this->db->escape($f['barang']).')';
+		return implode(' AND ', $w);
+	}
+
+	protected function _buyer_where($dari, $sampai, array $f)
+	{
 		$this->_region($f);
-		$this->_buyer($f, $dari);
+		$this->_totals($f);
+		$this->_segment($f['pembeli'], $dari, $sampai);
+		if ($f['tautan'] !== '') $this->db->where('b.customer_id IS '.($f['tautan'] === 'ya' ? 'NOT ' : '').'NULL', NULL, FALSE);
 		if ($f['q'] !== '') $this->_search($f['q']);
 		return $this->db;
 	}
 
+	/** Kode provinsi (2 digit) / kota (00.00) / kecamatan — salah satu cocok */
 	protected function _region(array $f)
 	{
-		if ($f['kecamatan'] !== '') $this->db->where('b.kecamatan_kode', $f['kecamatan']);
-		elseif ($f['kota'] !== '') $this->db->where('b.kabupaten_kode', $f['kota']);
-		elseif ($f['provinsi'] !== '') $this->db->like('b.kabupaten_kode', $f['provinsi'].'.', 'after');
+		if ($f['wil'] === '') return;
+		$or = array_map(function ($c) {
+			if (strlen($c) === 2) return 'b.kabupaten_kode LIKE '.$this->db->escape($c.'.%');
+			return (strlen($c) === 5 ? 'b.kabupaten_kode = ' : 'b.kecamatan_kode = ').$this->db->escape($c);
+		}, explode(',', $f['wil']));
+		$this->db->where('('.implode(' OR ', $or).')', NULL, FALSE);
 	}
 
 	/** Saringan ringkasan seumur pembeli */
-	protected function _buyer(array $f, $dari)
+	protected function _totals(array $f)
 	{
 		if ($f['pesanan'] !== ''){
 			list(, $lo, $hi) = Online_buyer_filter::ORDERS[$f['pesanan']];
@@ -125,9 +188,25 @@ class Online_buyer_model extends MY_Model {
 		if ($f['min'] !== '') $this->db->where('b.total_belanja >=', (int) $f['min']);
 		if ($f['max'] !== '') $this->db->where('b.total_belanja <=', (int) $f['max']);
 		if ($f['diam'] !== '') $this->db->where('b.pesanan_terakhir <', date('Y-m-d H:i:s', strtotime('-'.(int) $f['diam'].' days')));
-		if ($f['pembeli'] === 'baru') $this->db->where('b.pesanan_pertama >=', $dari.' 00:00:00');
-		if ($f['pembeli'] === 'ulang') $this->db->where('b.jumlah_pesanan >=', 2);
-		if ($f['tautan'] !== '') $this->db->where('b.customer_id IS '.($f['tautan'] === 'ya' ? 'NOT ' : '').'NULL', NULL, FALSE);
+	}
+
+	protected function _segment($key, $dari, $sampai)
+	{
+		if ($key === 'ulang') $this->db->where('b.jumlah_pesanan >=', 2);
+		if ($key === 'baru') $this->db->where('b.jumlah_pesanan', 1);
+		if ($key === 'pertama') $this->db->where('b.pesanan_pertama >=', $dari.' 00:00:00')
+			->where('b.pesanan_pertama <=', $sampai.' 23:59:59');
+		if (isset(self::SEGMENT_SQL[$key])) $this->db->where($this->_segment_sql($key), NULL, FALSE);
+	}
+
+	protected function _segment_sql($key)
+	{
+		return sprintf(self::SEGMENT_SQL[$key], self::GAP_SQL, 'DATEDIFF('.$this->db->escape(date('Y-m-d')).', DATE(b.pesanan_terakhir))');
+	}
+
+	protected function _status()
+	{
+		return "CASE WHEN {$this->_segment_sql('menghilang')} THEN 'menghilang' WHEN {$this->_segment_sql('waktunya')} THEN 'waktunya' END";
 	}
 
 	/** Username / nama (sebagian), ID pembeli, atau nomor pesanan (persis) */
