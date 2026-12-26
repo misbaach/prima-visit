@@ -123,7 +123,6 @@ $render_cell = function ($col, $row) use ($cfg) {
 	<p class="border-t border-line-200 px-5 py-3 text-sm text-ink-600"><span class="font-medium text-ink-700 tabular" data-table-count="#crud-table"><?= count($cfg['rows']) ?></span> <?= strtolower(html_escape($entity)) ?></p>
 </section>
 
-<!-- Modal tambah / ubah -->
 <div id="crud-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-4 sm:items-center" data-modal role="dialog" aria-modal="true" aria-labelledby="crud-title">
 	<form class="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg bg-white shadow-xl" action="<?= site_url('master/simpan/'.$cfg['key']) ?>" data-ajax-form data-crud-form>
 		<input type="hidden" name="id">

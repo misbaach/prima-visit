@@ -19,7 +19,6 @@ $kab = $area ? preg_replace('/^Kabupaten /', 'Kab. ', $area['kabupaten']) : '';
 		<p class="mt-2 text-sm text-ink-600" data-phone-hint>Ketik nomor HP — data customer lama muncul otomatis.</p>
 		<p class="mt-1 hidden text-sm text-red-700" data-error="no_hp">Nomor HP minimal 10 digit.</p>
 
-		<!-- Customer lama -->
 		<div class="mt-4 hidden flex gap-3 rounded-xl border border-brand-mint-200 bg-brand-mint-50 p-4" data-found>
 			<span class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand-mint-700 text-base font-semibold text-white" data-found-avatar aria-hidden="true"></span>
 			<div class="min-w-0 flex-1">
@@ -36,7 +35,6 @@ $kab = $area ? preg_replace('/^Kabupaten /', 'Kab. ', $area['kabupaten']) : '';
 			</div>
 		</div>
 
-		<!-- Customer baru -->
 		<p class="mt-4 hidden flex flex-wrap items-center gap-x-3 gap-y-1" data-new>
 			<span class="rounded-full bg-sky-50 px-3 py-1 text-sm font-semibold text-sky-900">Customer baru</span>
 			<span class="text-sm text-sky-900">Isi 3 data wajib di bawah</span>

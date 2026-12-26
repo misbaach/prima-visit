@@ -26,7 +26,6 @@ $steps = array(1 => 'Customer', 2 => 'Kulit & edukasi', 3 => 'Produk', 4 => 'Sel
 		<input type="hidden" value="<?= (int) $store['id'] ?>" data-store-picker>
 	</div>
 
-	<!-- Langkah -->
 	<nav class="mb-5 grid grid-cols-4 gap-2 border-b border-line-200 pb-3" aria-label="Langkah Input LogBook" data-steps>
 		<?php foreach ($steps as $n => $label): ?>
 			<button type="button" class="group flex min-w-0 flex-col text-left disabled:cursor-default" data-step-tab="<?= $n ?>" <?= $n > 1 ? 'disabled' : 'aria-current="step"' ?>>
@@ -59,7 +58,6 @@ $steps = array(1 => 'Customer', 2 => 'Kulit & edukasi', 3 => 'Produk', 4 => 'Sel
 		</div>
 	</form>
 
-	<!-- Tersimpan -->
 	<div class="hidden" data-success>
 		<div class="py-6 text-center">
 			<span class="mx-auto grid h-20 w-20 place-items-center rounded-full bg-brand-mint-50 text-brand-mint-700"><?= icon('check', 'h-10 w-10') ?></span>

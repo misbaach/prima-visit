@@ -48,7 +48,6 @@ $item_row = function ($key, $item) use (&$row_i, $options) {
 <form action="<?= site_url('logbook/perbarui/'.$lb['id']) ?>" class="grid grid-cols-1 gap-6 pb-24 lg:grid-cols-3 lg:pb-0" data-ajax-form data-reset="false" data-guard-unsaved data-logbook-edit novalidate>
 	<div class="space-y-6 lg:col-span-2">
 
-		<!-- 1. Kunjungan -->
 		<section class="<?= UI_CARD ?> p-5">
 			<h2 class="text-base font-semibold text-ink-900">Kunjungan</h2>
 			<p class="mt-0.5 text-sm text-ink-600">Dicatat <?= html_escape($waktu($lb['dibuat_pada'])) ?> oleh <?= html_escape($lb['ba_nama']) ?>.</p>
@@ -82,7 +81,6 @@ $item_row = function ($key, $item) use (&$row_i, $options) {
 			</div>
 		</section>
 
-		<!-- 2. Customer -->
 		<section class="<?= UI_CARD ?> p-5">
 			<h2 class="text-base font-semibold text-ink-900">Customer</h2>
 			<div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -148,7 +146,6 @@ $item_row = function ($key, $item) use (&$row_i, $options) {
 			</div>
 		</section>
 
-		<!-- 3. Topik edukasi -->
 		<section class="<?= UI_CARD ?> p-5" data-field>
 			<label for="topik_edukasi" class="text-base font-semibold text-ink-900">Topik edukasi <span class="text-red-600">*</span></label>
 			<div class="mt-3 flex flex-wrap gap-2">
@@ -159,7 +156,6 @@ $item_row = function ($key, $item) use (&$row_i, $options) {
 			<textarea id="topik_edukasi" name="topik_edukasi" rows="3" required minlength="3" maxlength="2000" class="<?= UI_INPUT ?> mt-3"><?= html_escape($lb['topik_edukasi']) ?></textarea>
 		</section>
 
-		<!-- 4. Produk -->
 		<section class="<?= UI_CARD ?> p-5">
 			<h2 class="text-base font-semibold text-ink-900">Produk Demo &amp; Pembelian</h2>
 			<p class="mt-1 text-sm text-ink-600">Minimal satu produk. Stok kurang ditolak saat disimpan — tambah stok toko dulu bila perlu.</p>
@@ -180,7 +176,6 @@ $item_row = function ($key, $item) use (&$row_i, $options) {
 			</div>
 		</section>
 
-		<!-- 5. Follow-up -->
 		<section class="<?= UI_CARD ?> p-5">
 			<h2 class="text-base font-semibold text-ink-900">Rencana Follow-up <span class="text-sm font-normal text-ink-500">(opsional)</span></h2>
 			<?php if ($fu_locked): ?>
@@ -200,7 +195,6 @@ $item_row = function ($key, $item) use (&$row_i, $options) {
 			</div>
 		</section>
 
-		<!-- 6. Foto -->
 		<section class="<?= UI_CARD ?> space-y-3 p-5">
 			<h2 class="text-base font-semibold text-ink-900">Foto Bersama Customer <span class="text-sm font-normal text-ink-500">(opsional)</span></h2>
 			<?php if ($lb['foto']): ?>

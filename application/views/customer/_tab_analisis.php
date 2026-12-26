@@ -51,7 +51,6 @@ $card_head = function ($id, $title, $sub) {
 	<?php endif; ?>
 <?php return; endif; ?>
 
-<!-- Rekap skin check LineVu -->
 <section class="<?= UI_CARD ?> mb-6 overflow-hidden" aria-labelledby="skin-recap" data-skin-recap>
 	<div class="px-5 py-4">
 		<h2 id="skin-recap" class="text-base font-semibold text-ink-900">Skin check LineVu</h2>
@@ -86,7 +85,6 @@ $card_head = function ($id, $title, $sub) {
 	</div>
 </section>
 
-<!-- Usia kulit | Kelembapan -->
 <?php
 $real = $age_at($last);
 $gap  = $real !== NULL && $last['usia_kulit'] !== NULL ? (int) $last['usia_kulit'] - $real : NULL;

@@ -6,7 +6,6 @@
 	</footer>
 </div>
 
-<!-- Dialog konfirmasi umum -->
 <div id="confirm-modal" class="fixed inset-0 z-[60] hidden items-end justify-center bg-ink-900/40 p-4 sm:items-center" data-modal role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text">
 	<div class="w-full max-w-md rounded-lg border border-line-300 bg-white shadow-xl">
 		<div class="flex items-start gap-3 p-5">
@@ -40,7 +39,6 @@
 	</div>
 </div>
 
-<!-- Toast -->
 <div id="toast" class="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] z-[70] flex justify-center px-4 md:bottom-4" role="status" aria-live="polite">
 	<div class="hidden max-w-md items-center gap-2 rounded-md bg-ink-900 px-4 py-3 text-sm font-medium text-white shadow-lg" data-toast-body></div>
 </div>

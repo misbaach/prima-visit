@@ -22,7 +22,6 @@ $tones = array(
 
 <?= page_header('Penjualan', 'Transaksi kasir dari Jubelio, '.$synced.'.', $actions) ?>
 
-<!-- Periode -->
 <?php $this->load->view('partials/period', array('period' => $period, 'base' => 'pdc/penjualan')); ?>
 
 <?php if ($insight): list($tone_cls, $tone_icon, $icon_cls) = $tones[$insight['tone']]; ?>
@@ -31,7 +30,6 @@ $tones = array(
 	</p>
 <?php endif; ?>
 
-<!-- Angka utama -->
 <section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Ringkasan periode">
 	<?= stat_tile('Omzet', rupiah_singkat($now['omzet']), array('attr' => 'data-pdc-sales-kpi="omzet"', 'size' => 'whitespace-nowrap text-2xl',
 		'value_attr' => 'title="'.rupiah($now['omzet']).'"', 'sub' => trend_persen($now['omzet'], $prev['omzet'], 'kata'))) ?>
@@ -46,7 +44,6 @@ $tones = array(
 </section>
 
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-	<!-- Tren omzet -->
 	<section class="<?= UI_CARD ?> p-5 lg:col-span-2" data-pdc-sales-trend="<?= $period['grain'] ?>">
 		<h2 class="text-base font-semibold text-ink-900">Omzet per <?= $period['grain'] ?></h2>
 		<p class="text-sm text-ink-600"><?= $one_month ? tanggal_indo($period['dari'], 'bulan') : rentang_tanggal($period['dari'], $period['sampai']) ?>.
@@ -55,7 +52,6 @@ $tones = array(
 			'caption' => 'Omzet per '.$period['grain'])); ?>
 	</section>
 
-	<!-- Barang terlaris -->
 	<section class="<?= UI_CARD ?> p-5" aria-labelledby="pdc-items-title">
 		<h2 id="pdc-items-title" class="text-base font-semibold text-ink-900">Barang terlaris</h2>
 		<p class="text-sm text-ink-600">Diurutkan dari nilai penjualan</p>
@@ -83,7 +79,6 @@ $tones = array(
 	<!-- Kinerja per penjual (migrasi 078) -->
 	<?php $this->load->view('pdc/_penjualan_kinerja', array('kinerja' => $kinerja, 'now' => $now, 'can_link' => $can_link)); ?>
 
-	<!-- Transaksi terbaru -->
 	<section class="<?= UI_CARD ?> lg:col-span-2" aria-labelledby="pdc-orders-title">
 		<div class="border-b border-line-200 px-5 py-4">
 			<h2 id="pdc-orders-title" class="text-base font-semibold text-ink-900">Transaksi terbaru</h2>
@@ -101,7 +96,6 @@ $tones = array(
 		<?php endif; ?>
 	</section>
 
-	<!-- Customer belanja terbesar -->
 	<section class="<?= UI_CARD ?>" aria-labelledby="pdc-buyers-title">
 		<div class="border-b border-line-200 px-5 py-4">
 			<h2 id="pdc-buyers-title" class="text-base font-semibold text-ink-900">Belanja terbesar</h2>

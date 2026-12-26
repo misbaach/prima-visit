@@ -105,7 +105,6 @@ $badge_html = function ($n, $cls) { return $n ? '<span class="'.$cls.' grid min-
 <!-- Konten utama (ruang bawah untuk bilah navigasi HP) -->
 <div class="transition-[padding] duration-200 md:pl-24 xl:pl-64 <?= $tabbar ? 'pb-[calc(4rem+env(safe-area-inset-bottom,0px))] md:pb-0' : '' ?>" data-shell>
 
-	<!-- Topbar -->
 	<header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line-200 bg-white px-4 sm:px-6">
 		<!-- Ciut / lebarkan sidebar (desktop; assets/js/sidebar.js) -->
 		<button type="button" class="<?= UI_ICON_BTN ?> -ml-2 hidden xl:inline-grid" data-sidebar-collapse aria-controls="sidebar"

@@ -83,7 +83,6 @@ $actions = $can_import ? '<a href="'.site_url('penugasan-ba/templat').'" class="
 	<p class="border-t border-line-200 px-5 py-3 text-sm text-ink-600"><span class="font-medium tabular text-ink-700" data-table-count="#ba-table"><?= count($stores) ?></span> toko</p>
 </section>
 
-<!-- Modal atur BA satu toko -->
 <div id="ba-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-4 sm:items-center" data-modal role="dialog" aria-modal="true" aria-labelledby="ba-modal-title">
 	<form class="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg bg-white shadow-xl" action="<?= site_url('penugasan-ba/simpan') ?>" data-ajax-form>
 		<input type="hidden" name="store_id">
@@ -118,7 +117,6 @@ $actions = $can_import ? '<a href="'.site_url('penugasan-ba/templat').'" class="
 </div>
 
 <?php if ($can_import): ?>
-<!-- Modal impor Excel -->
 <div id="impor-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-4 sm:items-center" data-modal role="dialog" aria-modal="true" aria-labelledby="impor-title">
 	<form class="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg bg-white shadow-xl" action="<?= site_url('penugasan-ba/impor') ?>" data-ajax-form enctype="multipart/form-data">
 		<div class="flex items-center justify-between border-b border-line-200 px-5 py-4">

@@ -10,7 +10,6 @@ $sel_user = $users[$selected];
 	<button type="button" role="tab" data-tab="tab-akun" aria-selected="<?= $tab === 'akun' ? 'true' : 'false' ?>" class="flex min-h-11 items-center rounded-md px-3 py-1.5 text-ink-600 hover:text-ink-700 aria-selected:bg-white aria-selected:text-ink-900 aria-selected:ring-1 aria-selected:ring-line-300 mouse:lg:min-h-0">Pengecualian per akun</button>
 </div>
 
-<!-- ================= Per role ================= -->
 <section class="<?= UI_CARD ?> <?= $tab === 'role' ? '' : 'hidden' ?>" data-tab-panel="tab-role">
 	<form data-matrix action="<?= site_url('permission/simpan_role') ?>">
 		<div class="<?= UI_TABLE_WRAP ?>">
@@ -62,7 +61,6 @@ $sel_user = $users[$selected];
 	</form>
 </section>
 
-<!-- ================= Per akun ================= -->
 <section class="<?= $tab === 'akun' ? '' : 'hidden' ?>" data-tab-panel="tab-akun">
 	<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
 		<aside class="<?= UI_CARD ?> self-start">

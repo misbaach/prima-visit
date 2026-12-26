@@ -74,7 +74,6 @@ $on   = $f['status'] === '' ? 'semua' : $f['status'];
 	<?php endif; ?>
 </section>
 
-<!-- Modal hasil cek fisik -->
 <div id="verifikasi-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-4 sm:items-center" data-modal role="dialog" aria-modal="true" aria-labelledby="verifikasi-title">
 	<form class="flex max-h-[90vh] w-full max-w-md flex-col rounded-lg bg-white shadow-xl" action="<?= site_url('stok/verifikasi_selisih') ?>" data-ajax-form>
 		<input type="hidden" name="id">
