@@ -11,14 +11,20 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class User_model extends MY_Model {
 
+	/** Username: huruf kecil saja, karena tampil di pesan WhatsApp ({nama_ba} = "Natasya") dan diketik saat masuk */
+	const USERNAME_RULES = 'trim|strtolower|regex_match[/^[a-z]{3,20}$/]';
+	const USERNAME_TAKEN = 'Username sudah dipakai akun lain.';
+
 	public function find($id)
 	{
 		return $this->_cast($this->_base()->where('u.id', (int) $id)->get()->row_array());
 	}
 
-	public function find_by_email($email)
+	/** Masuk dengan email atau username (migrasi 112): tanpa @ = username */
+	public function find_by_login($login)
 	{
-		return $this->_cast($this->_base()->where('u.email', strtolower(trim($email)))->get()->row_array());
+		$login = strtolower(trim($login));
+		return $this->_cast($this->_base()->where(strpos($login, '@') === FALSE ? 'u.username' : 'u.email', $login)->get()->row_array());
 	}
 
 	public function all()
@@ -48,9 +54,33 @@ class User_model extends MY_Model {
 		return $this->db->count_all_results('users') > 0;
 	}
 
+	/** @throws Domain_exception username yang dikirim sudah dipakai akun lain */
+	public function check_username(array $input, $id)
+	{
+		$username = self::_username(isset($input['username']) ? $input['username'] : '');
+		if ($username === NULL) return;
+		$taken = $this->db->where('username', $username)->where('id !=', (int) $id)->count_all_results('users') > 0;
+		if ($taken) throw new Domain_exception(self::USERNAME_TAKEN, array('username' => self::USERNAME_TAKEN));
+	}
+
+	/** Diisi sendiri lewat Akun → Username; '' = dikosongkan */
+	public function set_username($id, $username)
+	{
+		$this->check_username(array('username' => $username), $id);
+		$this->db->where('id', (int) $id)->update('users', array('username' => self::_username($username)));
+	}
+
+	/** @return string|NULL huruf kecil; kosong = NULL (kolom unik, NULL boleh banyak) */
+	protected static function _username($value)
+	{
+		$value = strtolower(trim((string) $value));
+		return $value !== '' ? $value : NULL;
+	}
+
 	protected function _base()
 	{
-		return $this->db->select('u.id, u.nama_lengkap, u.email, u.kata_sandi, u.wajib_ganti_sandi, u.sesi_versi, u.pin_ttd_diatur, u.role_id, u.kota_id, u.provinsi_kode, u.no_hp, u.tanda_tangan_url, u.ttd_diperbarui,
+		return $this->db->select('u.id, u.nama_lengkap, u.username, u.email, u.kata_sandi, u.wajib_ganti_sandi, u.sesi_versi,
+				u.pin_ttd_diatur, u.role_id, u.kota_id, u.provinsi_kode, u.no_hp, u.tanda_tangan_url, u.ttd_diperbarui,
 				u.status_aktif, u.login_terakhir, u.unit_terakhir, u.dibuat_pada, r.kode AS role, r.nama_role AS role_label,
 				c.nama_kota AS kota, wp.nama AS provinsi,
 				(SELECT GROUP_CONCAT(uc.kota_id ORDER BY cc.nama_kota) FROM user_cities uc JOIN cities cc ON cc.id = uc.kota_id WHERE uc.user_id = u.id) AS tl_kota_ids,
@@ -102,6 +132,7 @@ class User_model extends MY_Model {
 		$existing = $id ? $this->find($id) : NULL;
 		if ($id && ! $existing) throw new Domain_exception('Pengguna tidak ditemukan.', array(), array(), 404);
 		if ($this->email_taken($input['email'], $id)) throw new Domain_exception('Email sudah dipakai akun lain.', array('email' => 'Email sudah dipakai akun lain.'));
+		$this->check_username($input, $id);
 		$data = array_merge($input, $this->_account_area($input), array('role_id' => $this->_role_id($input['role'])));
 		if ($id === $admin['id']) $data = array_merge($data, array('role_id' => $admin['role_id'], 'status_aktif' => 1));
 		if ($existing) $data = array_merge($data, array('no_hp' => $existing['no_hp'])); // kata sandi akun lama diganti lewat reset (save_with_password mengabaikannya)
@@ -194,7 +225,7 @@ class User_model extends MY_Model {
 			'provinsi_kode' => ! empty($data['provinsi_kode']) ? (string) $data['provinsi_kode'] : NULL,
 			'no_hp'         => isset($data['no_hp']) && $data['no_hp'] !== '' ? normalize_hp($data['no_hp']) : NULL,
 			'status_aktif'  => empty($data['status_aktif']) ? 0 : 1,
-		);
+		) + (array_key_exists('username', $data) ? array('username' => self::_username($data['username'])) : array());
 	}
 
 	/**

@@ -26,15 +26,17 @@ class Login_model extends MY_Model {
 	}
 
 	/**
-	 * @param array $credentials email, password, ip
+	 * @param array $credentials email (atau username), password, ip
 	 * @return array
 	 */
 	public function authenticate(array $credentials)
 	{
-		$email    = strtolower(trim((string) $credentials['email']));
+		$login    = strtolower(trim((string) $credentials['email']));
 		$password = (string) $credentials['password'];
+		$user     = $login !== '' ? $this->user_model->find_by_login($login) : NULL;
+		$email    = $user ? $user['email'] : $login;   // email & username satu akun berbagi satu batas percobaan
 		$this->_ensure_not_locked($email, $credentials['ip']);
-		$user = $this->_verified_user($email, $password, $credentials['ip']);
+		$user = $this->_verified_user($user, $email, $password, $credentials['ip']);
 		if ( ! $user['status_aktif']) throw new Domain_exception('Akun ini sedang nonaktif. Hubungi Admin.');
 		$this->db->where('email', $email)->delete('login_attempts');
 		if ($this->_flag_default_password($user, $password)) $user['wajib_ganti_sandi'] = 1;
@@ -69,15 +71,14 @@ class Login_model extends MY_Model {
 	}
 
 	/** Gagal → dicatat; percobaan ke-MAX_PER_EMAIL langsung mengunci (429), sebelumnya membawa sisa percobaan */
-	protected function _verified_user($email, $password, $ip)
+	protected function _verified_user($user, $email, $password, $ip)
 	{
-		$user  = $email !== '' ? $this->user_model->find_by_email($email) : NULL;
 		$valid = $user ? $this->password_model->verify($user, $password) : password_verify($password, self::DUMMY_HASH);
 		if ($user && $valid) return $user;
 		$this->_record_failure($email, $ip);
 		$this->_ensure_not_locked($email, $ip);
 		$left = $email === '' ? NULL : self::MAX_PER_EMAIL - (int) $this->_recent_attempts('email', $email)->n;
-		throw new Domain_exception('Email atau kata sandi salah.', array(), array('sisa' => $left));
+		throw new Domain_exception('Email/username atau kata sandi salah.', array(), array('sisa' => $left));
 	}
 
 	protected function _record_failure($email, $ip)

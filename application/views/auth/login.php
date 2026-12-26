@@ -39,8 +39,8 @@ $waktu = sprintf('%d:%02d', intdiv($kunci, 60), $kunci % 60);
 
 <?= form_open('login', array('class' => 'mt-6 space-y-5', 'data-login-form' => '')) ?>
 	<div>
-		<label for="email" class="<?= UI_LABEL ?>">Email</label>
-		<input id="email" name="email" type="email" required autocomplete="username" inputmode="email" value="<?= html_escape($email) ?>"
+		<label for="email" class="<?= UI_LABEL ?>">Email atau username</label>
+		<input id="email" name="email" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" value="<?= html_escape($email) ?>"
 			class="<?= UI_INPUT ?>" placeholder="nama@unitedfarmatic.com">
 	</div>
 	<div>

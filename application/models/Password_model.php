@@ -51,7 +51,8 @@ class Password_model extends MY_Model {
 			throw new Domain_exception('Kata sandi baru masih sama.', array('new' => $why));
 		}
 		if ($this->is_guessable((string) $input['new'], $user)){
-			throw new Domain_exception('Kata sandi terlalu mudah ditebak.', array('new' => 'Jangan memakai kata sandi bawaan, kata "primaderma", atau nama / email Anda.'));
+			throw new Domain_exception('Kata sandi terlalu mudah ditebak.', array('new' =>
+				'Jangan memakai kata sandi bawaan, kata "primaderma", atau nama / email / username Anda.'));
 		}
 		$this->set($user['id'], (string) $input['new']);
 		$this->remember_token_model->delete_all($user['id']);
@@ -60,7 +61,7 @@ class Password_model extends MY_Model {
 
 	public function is_guessable($password, array $user)
 	{
-		$words = preg_split('/[^a-z]+/', strtolower(strstr($user['email'], '@', TRUE).' '.$user['nama_lengkap']));
+		$words = preg_split('/[^a-z]+/', strtolower(strstr($user['email'], '@', TRUE).' '.$user['nama_lengkap'].' '.$user['username']));
 		foreach (array_merge(array('primaderma'), $words) as $word){
 			if (strlen($word) >= 4 && stripos($password, $word) !== FALSE) return TRUE;
 		}
