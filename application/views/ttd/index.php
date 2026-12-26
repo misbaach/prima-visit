@@ -51,7 +51,6 @@ $states = array(
 			<div><p class="font-semibold"><?= $title ?></p><p class="mt-1 text-sm text-ink-600"><?= $text ?></p></div>
 		</section>
 	<?php else: ?>
-		<!-- Keputusan: PIN + Setujui / Tolak -->
 		<?= form_open(uri_string(), array('class' => UI_CARD.' mt-6 p-5', 'data-ttd-form' => '', 'novalidate' => '')) ?>
 			<?php if ($result): ?>
 				<p class="mb-4 flex items-start gap-2 rounded-md border border-red-700/40 bg-red-50 p-3 text-sm font-medium text-red-800" role="alert" data-ttd-error><?= icon('x-circle', 'mt-0.5 h-4 w-4 shrink-0') ?><span><?= html_escape($result['message']) ?></span></p>

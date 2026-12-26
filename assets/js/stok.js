@@ -107,7 +107,6 @@
 		search.focus();
 	});
 
-	/* ---- Simpan tanpa reload: ganti bagian yang berubah ---- */
 	var lastTrigger = null;
 	function fromHtml(html) {
 		var tpl = document.createElement('template');

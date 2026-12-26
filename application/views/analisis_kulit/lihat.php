@@ -42,7 +42,6 @@ $actions = ($can_delete ? '<button type="button" class="'.UI_BTN_DANGER_OUTLINE.
 
 <?= page_header('Analisis Kulit '.$a['nama_customer'], 'Hasil cek kulit terakhir · '.tanggal_indo($a['tanggal_pemeriksaan']).' · '.(count($others) + 1).'× cek', $actions) ?>
 
-<!-- Data diri customer -->
 <section class="<?= UI_CARD ?> mb-6 p-5" aria-labelledby="h-customer">
 	<h2 id="h-customer" class="text-base font-semibold text-ink-900">Data customer</h2>
 	<dl class="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3 lg:grid-cols-4">
@@ -88,7 +87,6 @@ $actions = ($can_delete ? '<button type="button" class="'.UI_BTN_DANGER_OUTLINE.
 <?php endif; ?>
 
 <?php if ($a['produk'] || ($b && $b['produk'])): ?>
-<!-- Produk Primaderma yang dipakai customer -->
 <section class="<?= UI_CARD ?> mb-6 p-5" aria-labelledby="h-produk" data-analysis-products>
 	<h2 id="h-produk" class="text-base font-semibold text-ink-900">Produk yang dipakai<?= $b ? ' <span class="text-sm font-normal text-ink-600">(lama vs baru)</span>' : '' ?></h2>
 	<?php if ($b): ?>
@@ -118,7 +116,6 @@ $actions = ($can_delete ? '<button type="button" class="'.UI_BTN_DANGER_OUTLINE.
 </section>
 <?php endif; ?>
 
-<!-- Ringkasan -->
 <section class="<?= UI_CARD ?> mb-6 p-5" aria-labelledby="h-ringkasan">
 	<h2 id="h-ringkasan" class="text-base font-semibold text-ink-900">Ringkasan<?= $b ? ' <span class="text-sm font-normal text-ink-600">(lama vs baru)</span>' : '' ?></h2>
 	<dl class="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3">

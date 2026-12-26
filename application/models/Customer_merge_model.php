@@ -210,8 +210,6 @@ class Customer_merge_model extends MY_Model {
 		$this->db->where('id', $u)->update('customers', array_intersect_key($b['utama'], array_flip(self::TOTALS)));
 	}
 
-	// ---------------------------------------------------------------- kandidat & riwayat
-
 	/**
 	 * Kelompok nama sama (≥ 2 customer, minimal satu pembeli PDC) dan kelompok nomor HP mirip (_phone_groups) yang belum ditandai
 	 * "bukan orang yang sama", disaring ?q= (nama, kode, nomor HP); paling mungkin dulu: selisih nomor HP terkecil (hp_gap), lalu nama.

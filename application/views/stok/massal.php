@@ -70,7 +70,6 @@ $step  = 'grid h-11 w-11 shrink-0 place-items-center text-xl text-ink-700 transi
 		<?php endif; ?>
 	</section>
 
-	<!-- Daftar produk -->
 	<section class="<?= UI_CARD ?> xl:col-start-1 xl:row-span-2 xl:row-start-1">
 		<div class="sticky top-16 z-10 rounded-t-lg border-b border-line-200 bg-white">
 			<?php if (count($types) > 1): ?>

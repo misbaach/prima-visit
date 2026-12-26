@@ -25,7 +25,6 @@
 			</section>
 		<?php endif; ?>
 
-		<!-- Statistik singkat -->
 		<section class="grid grid-cols-3 gap-3" aria-label="Ringkasan hari ini">
 			<div class="<?= UI_CARD ?> p-4">
 				<p class="truncate text-sm text-ink-600">Customer</p>
@@ -44,7 +43,6 @@
 		<?php if ($target !== NULL):
 			$tg = $target['target'];
 			$time_pct = round($target['elapsed'] / $target['days_in'] * 100); ?>
-		<!-- Target bulan ini -->
 		<section class="<?= UI_CARD ?> p-5">
 			<div class="flex flex-wrap items-start justify-between gap-2">
 				<div>
@@ -80,7 +78,6 @@
 		</section>
 		<?php endif; ?>
 
-		<!-- LogBook hari ini -->
 		<section class="<?= UI_CARD ?>">
 			<div class="flex items-center justify-between gap-3 border-b border-line-200 px-5 py-4">
 				<div>
@@ -158,7 +155,6 @@
 				$pill = 'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium tabular';
 			?>
 			<div class="divide-y divide-line-200">
-				<!-- 1. Kondisi tester (tugas BA) -->
 				<div class="px-5 py-4" data-stok-group="Tester">
 					<div class="flex items-center justify-between gap-3">
 						<h3 class="flex items-center gap-2 text-sm font-semibold text-ink-900"><?= type_badge('Tester') ?> Kondisi tester</h3>

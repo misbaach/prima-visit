@@ -31,7 +31,6 @@ $config['min_bytes']   = 1024;
 $config['email_peringatan'] = $_pf_uji || DIRECTORY_SEPARATOR === '/';
 
 $config['log_dir']        =$_pf_uji ? PF_STORAGE_DIR.'logs/' : APPPATH.'logs/';
-/** Log aplikasi lebih lama dari sekian hari dihapus */
 $config['log_simpan_hari'] = 30;
 /** Keluaran cron (*.log) yang melewati batas dipangkas, menyisakan bagian terbaru */
 $config['log_cron_maks']  = 1048576;

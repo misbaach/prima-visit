@@ -12,7 +12,6 @@ $tab     = 'flex min-h-11 mouse:lg:min-h-10 flex-1 items-center justify-center g
 
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
 	<div class="space-y-6 lg:col-span-2">
-		<!-- Tanda tangan aktif -->
 		<section class="<?= UI_CARD ?>" aria-labelledby="ttd-aktif">
 			<div class="flex flex-wrap items-start justify-between gap-3 border-b border-line-200 px-5 py-4">
 				<div>
@@ -46,7 +45,6 @@ $tab     = 'flex min-h-11 mouse:lg:min-h-10 flex-1 items-center justify-center g
 				</div>
 			</div>
 
-			<!-- Gambar di layar -->
 			<form id="ttd-gambar-panel" role="tabpanel" aria-labelledby="tab-gambar" action="<?= site_url('akun/simpan_ttd') ?>" data-ajax-form data-tab-panel="ttd-gambar" data-ttd-draw class="p-5">
 				<div data-field data-sign-root>
 					<div class="flex items-center justify-between">
@@ -66,7 +64,6 @@ $tab     = 'flex min-h-11 mouse:lg:min-h-10 flex-1 items-center justify-center g
 				</div>
 			</form>
 
-			<!-- Unggah foto / pindaian -->
 			<form id="ttd-unggah-panel" role="tabpanel" aria-labelledby="tab-unggah" action="<?= site_url('akun/simpan_ttd') ?>" data-ajax-form data-tab-panel="ttd-unggah" data-ttd-form class="hidden p-5" enctype="multipart/form-data">
 				<div data-field>
 					<label for="ttd-file" class="<?= UI_LABEL ?>">File tanda tangan <span class="text-red-700" aria-hidden="true">*</span></label>

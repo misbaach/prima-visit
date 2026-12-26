@@ -44,7 +44,7 @@ class Cron extends CI_Controller {
 		$this->_out('Tugas harian selesai'.($failed ? ' — gagal: '.implode(', ', $failed) : '').'.');
 	}
 
-	/** Rotasi log (Log_cleaner, config/kesehatan.php): log aplikasi > 30 hari dihapus, keluaran cron > 1 MB dipangkas */
+	/** Rotasi log (Log_cleaner, config/kesehatan.php) */
 	public function rapikan_log()
 	{
 		$this->config->load('kesehatan', TRUE);

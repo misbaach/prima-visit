@@ -17,7 +17,6 @@
 					<button type="button" class="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-[5px] text-ink-600 transition-colors hover:bg-paper hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
 						aria-controls="pw-new" aria-pressed="false" aria-label="Tampilkan kata sandi baru" title="Tampilkan kata sandi baru" data-show="pw-new"><?= icon('eye', 'h-5 w-5') ?><span class="hidden" data-icon-hide><?= icon('eye-slash', 'h-5 w-5') ?></span></button>
 				</div>
-				<!-- Kekuatan -->
 				<div class="mt-2 flex gap-1" aria-hidden="true">
 					<?php for ($i = 0; $i < 4; $i++): ?><span class="h-1.5 flex-1 rounded-full bg-line-200" data-meter></span><?php endfor; ?>
 				</div>

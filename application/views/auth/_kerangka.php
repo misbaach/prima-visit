@@ -21,7 +21,6 @@
 <body class="min-h-full bg-white font-sans text-ink-900 antialiased">
 <div class="flex min-h-screen flex-col lg:flex-row">
 
-	<!-- Ilustrasi & merek -->
 	<div class="relative flex flex-col overflow-hidden bg-gradient-to-br from-brand-pink-200 via-brand-pink-100 to-brand-peach-100 pb-10 lg:sticky lg:top-0 lg:h-screen lg:w-1/2 lg:pb-0" data-auth-hero>
 		<div class="flex items-center gap-3 px-5 pt-5 sm:px-8 lg:px-12 lg:pt-10">
 			<span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-accent text-base font-bold tracking-tight text-white shadow-sm" aria-hidden="true">PF</span>
@@ -38,7 +37,6 @@
 		</div>
 	</div>
 
-	<!-- Form -->
 	<main class="relative -mt-6 flex flex-1 flex-col rounded-t-3xl bg-white px-5 pb-6 pt-8 sm:px-8 lg:mt-0 lg:rounded-none lg:px-12 lg:py-10">
 		<div class="mx-auto w-full max-w-md lg:my-auto">
 			<?php $this->load->view($konten); ?>

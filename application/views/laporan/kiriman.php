@@ -32,7 +32,6 @@ $period  = tanggal_indo($f['bulan'].'-01', 'bulan');
 	<?php endif; ?>
 </form>
 
-<!-- Ringkasan surat periode ini -->
 <section class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-5" aria-label="Ringkasan surat <?= $period ?>" data-kiriman-summary>
 	<?= stat_tile('Surat dibuat', $summary['dibuat'], array('value_attr' => 'data-sum="dibuat"',
 		'sub' => $summary['menunggu'].' masih menunggu persetujuan')) ?>
@@ -48,7 +47,6 @@ $period  = tanggal_indo($f['bulan'].'-01', 'bulan');
 		'sub' => count($outstanding).' kiriman belum diterima (semua bulan)')) ?>
 </section>
 
-<!-- Lama proses rata-rata per tahap -->
 <section class="<?= UI_CARD ?> mb-6 p-5" aria-labelledby="kr-tahap" data-kiriman-stages>
 	<h2 id="kr-tahap" class="text-base font-semibold text-ink-900">Lama proses rata-rata · <?= $period ?></h2>
 	<p class="text-sm text-ink-600">Dari surat diajukan BA sampai kirimannya dicatat diterima di toko. Kota tanpa Team Leader langsung ke Manager Retail.</p>
@@ -64,7 +62,6 @@ $period  = tanggal_indo($f['bulan'].'-01', 'bulan');
 </section>
 
 <div class="mb-6 space-y-6">
-	<!-- Kiriman belum diterima (semua bulan) -->
 	<section class="<?= UI_CARD ?>" id="belum-diterima" aria-labelledby="kr-belum" data-outstanding>
 		<div class="border-b border-line-200 px-5 py-4">
 			<h2 id="kr-belum" class="text-base font-semibold text-ink-900">Kiriman belum diterima</h2>
@@ -89,7 +86,6 @@ $period  = tanggal_indo($f['bulan'].'-01', 'bulan');
 		<?php endif; ?>
 	</section>
 
-	<!-- Kualitas penerimaan per pengirim -->
 	<section class="<?= UI_CARD ?>" aria-labelledby="kr-pengirim" data-senders>
 		<div class="border-b border-line-200 px-5 py-4">
 			<h2 id="kr-pengirim" class="text-base font-semibold text-ink-900">Kualitas penerimaan per pengirim</h2>
@@ -133,7 +129,6 @@ $period  = tanggal_indo($f['bulan'].'-01', 'bulan');
 	</section>
 </div>
 
-<!-- Rincian per surat -->
 <section class="<?= UI_CARD ?>" aria-labelledby="kr-rincian" data-letters>
 	<div class="border-b border-line-200 px-5 py-4">
 		<h2 id="kr-rincian" class="text-base font-semibold text-ink-900">Rincian surat · <?= $period ?></h2>

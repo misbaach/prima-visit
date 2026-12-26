@@ -111,8 +111,6 @@ class Pdc_salesman_model extends MY_Model {
 		return $this->_orders_in($dari, $sampai)->where('o.penjual_dibaca', 0)->count_all_results();
 	}
 
-	// ---------------------------------------------------------------- tautan penjual ↔ akun (pdc.settings)
-
 	/** @return array semua penjual Jubelio: salesmen_id, nama, user_id, akun, transaksi, terakhir, ditautkan oleh & pada */
 	public function salesmen()
 	{

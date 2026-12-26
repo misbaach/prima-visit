@@ -317,7 +317,6 @@
 		return { value: m ? parseInt(m[1], 10) : null, confidence: ok ? digitConfidence(r) : 0, raw: r.text };
 	}
 
-	/* ---------- foto: potong → perkecil → WebP ---------- */
 	/* Potong + perkecil asinkron dari canvas halaman (resampling kualitas tinggi) */
 	function photoBitmap(page) {
 		var k = page.k, sx = Math.round((PHOTO[0] - page.ox) * k), sy = Math.round((PHOTO[1] - page.oy) * k);
@@ -345,7 +344,6 @@
 			: new Promise(function (resolve) { c.toBlob(resolve, 'image/webp', PHOTO_QUALITY); });
 	}
 
-	/* ---------- alur utama: PDF → angka + foto ---------- */
 	async function sha256(bytes) {
 		if (!window.crypto || !crypto.subtle) return '';   // http non-localhost: tanpa sidik (cegah impor ganda tidak aktif)
 		var hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));

@@ -8,7 +8,6 @@ document.addEventListener('DOMContentLoaded', function () {
 	var $ = function (sel, root) { return (root || document).querySelector(sel); };
 	var $$ = function (sel, root) { return [].slice.call((root || document).querySelectorAll(sel)); };
 
-	/* ---------- Pilih banyak & bilah bawah ---------- */
 	var bar = $('[data-tester-bulk]');
 	function picked() { return $$('[data-tester-pick]:checked').map(function (c) { return c.value; }); }
 	function paintBar() {
@@ -37,7 +36,6 @@ document.addEventListener('DOMContentLoaded', function () {
 		if (item.dataset.testerMark) markChecked([item.dataset.testerMark], item.closest('[data-tester]').querySelector('[data-tester-more]'));
 	});
 
-	/* ---------- Modal tarik: satu tester (data-tester-ids) atau yang dipilih ---------- */
 	var pull = $('#tester-pull-modal');
 	if (pull) pull.addEventListener('modal:open', function (e) {
 		var trigger = e.detail.trigger;
@@ -50,7 +48,6 @@ document.addEventListener('DOMContentLoaded', function () {
 		$('[data-tester-pull-submit]', pull).textContent = label;
 	});
 
-	/* ---------- Modal pajang (2 langkah) ---------- */
 	var add = $('#tester-add-modal');
 	if (!add) return;
 	var form = $('[data-tester-add-form]', add);

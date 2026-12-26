@@ -24,7 +24,6 @@ $effect  = angka($g['transaksi']).' transaksi ('.rupiah($g['belanja']).') akan m
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-5 lg:items-start">
 	<?php if ($open): ?>
 	<div class="space-y-6 lg:col-span-3">
-		<!-- 1. Pelanggan yang sudah ada -->
 		<section class="<?= UI_CARD ?> p-5" data-buyer-search>
 			<h2 class="text-base font-semibold text-ink-900">Cari pelanggan yang sudah ada</h2>
 			<p class="text-sm text-ink-600">Cek dulu di sini agar data tidak ganda.</p>
@@ -62,7 +61,6 @@ $effect  = angka($g['transaksi']).' transaksi ('.rupiah($g['belanja']).') akan m
 			<?php endif; ?>
 		</section>
 
-		<!-- 2. Pelanggan baru -->
 		<details class="<?= UI_CARD ?> group/new" data-buyer-new <?= $searched && ! $candidates ? 'open' : '' ?>>
 			<summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-5 py-4 font-semibold text-ink-900 [&::-webkit-details-marker]:hidden">
 				<?= icon('chevron-right', 'h-4 w-4 shrink-0 transition-transform group-open/new:rotate-90') ?> Tidak ketemu? Buat pelanggan baru
@@ -84,7 +82,6 @@ $effect  = angka($g['transaksi']).' transaksi ('.rupiah($g['belanja']).') akan m
 			</form>
 		</details>
 
-		<!-- 3. Pembeli umum -->
 		<div class="flex flex-wrap items-center justify-between gap-3" data-buyer-general>
 			<p class="text-sm text-ink-600">Pembeli sekali lewat yang tidak perlu dicatat?</p>
 			<button type="button" class="<?= UI_BTN ?>" data-confirm-title="Tandai pembeli umum?"
@@ -95,7 +92,6 @@ $effect  = angka($g['transaksi']).' transaksi ('.rupiah($g['belanja']).') akan m
 	</div>
 	<?php endif; ?>
 
-	<!-- Transaksi kelompok ini -->
 	<section class="<?= UI_CARD ?> <?= $open ? 'lg:col-span-2' : 'lg:col-span-3' ?>" data-buyer-orders>
 		<div class="border-b border-line-200 px-5 py-4">
 			<h2 class="text-base font-semibold text-ink-900">Cocokkan transaksi</h2>

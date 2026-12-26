@@ -18,7 +18,6 @@ document.addEventListener('DOMContentLoaded', function () {
 		if (on) el.removeAttribute('aria-modal'); else el.setAttribute('aria-modal', 'true');
 	}
 
-	/* ---------- 1. Panel follow up BA ---------- */
 	var panel = document.getElementById('fu-detail');
 	if (panel) (function () {
 		var sections = Array.prototype.slice.call(panel.querySelectorAll('[data-fu-detail]'));
@@ -103,7 +102,6 @@ document.addEventListener('DOMContentLoaded', function () {
 		try { if (t && t.dataset.fill) sessionStorage.removeItem('fu-draft-' + JSON.parse(t.dataset.fill).id); } catch (err) {}
 	});
 
-	/* ---------- 2. Template WA ---------- */
 	document.querySelectorAll('[data-fu-sample-toggle]').forEach(function (cb) {
 		var page = cb.closest('[data-tpl-page]');
 		cb.addEventListener('change', function () { page.toggleAttribute('data-sample', cb.checked); });
