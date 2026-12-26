@@ -115,8 +115,6 @@ $config['units'] = array(
 					array('label' => 'Pelanggan',    'url' => 'pdc/analitik/pelanggan', 'match' => array('pdc/analitik/pelanggan')),
 					array('label' => 'Profil kulit', 'url' => 'pdc/analitik/kulit',     'match' => array('pdc/analitik/kulit')),
 					array('label' => 'Kampanye',     'url' => 'pdc/analitik/kampanye',  'match' => array('pdc/analitik/kampanye')),
-					array('label' => 'Online',       'url' => 'pdc/analitik/online',    'match' => array('pdc/analitik/online'),
-						'perm' => 'pdc.online'),   // pesanan Shopee & Tokopedia (Pembeli Online PR 3)
 				)),
 		)),
 		array('heading' => 'Akun & Akses', 'icon' => 'shield', 'fold' => TRUE, 'bottom' => TRUE, 'items' => $account),

@@ -1,6 +1,6 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Tren 12 bulan & produk terlaris tab Online Analitik PDC. Variabel: $trend ('Y-m' => pesanan & omzet per platform, pesanan, omzet,
+ * Tren 12 bulan & 5 produk terlaris, Laporan Pembeli Online. Variabel: $trend ('Y-m' => pesanan & omzet per platform, pesanan, omzet,
  * baru, ulang), $items (Online_analytics_model::top_items), $f (kanal).
  */
 $platforms = $f['kanal'] === '' ? Online_buyer_filter::PLATFORMS : array($f['kanal'] => Online_buyer_filter::PLATFORMS[$f['kanal']]);
@@ -20,7 +20,7 @@ $has  = (bool) $busy;
 	<section class="<?= UI_CARD ?> min-w-0" aria-labelledby="online-an-trend-title" data-online-an-trend>
 		<div class="border-b border-line-200 px-5 py-4">
 			<h2 id="online-an-trend-title" class="text-base font-semibold text-ink-900">Tren 12 bulan</h2>
-			<p class="text-sm text-ink-600">Sampai bulan terakhir periode. Pembeli baru = pesanan pertamanya jatuh di bulan itu; tabel hanya
+			<p class="text-sm text-ink-600">Sampai bulan terakhir periode. Pembeli baru = pesanan pertamanya jatuh di bulan itu, kembali = pernah belanja sebelumnya; tabel hanya
 				memuat bulan yang ada pesanannya.</p>
 		</div>
 		<?php if ( ! $has): ?>
@@ -35,7 +35,7 @@ $has  = (bool) $busy;
 							<?php foreach ($platforms as $label): ?><th scope="col" class="<?= UI_TH ?> text-right">Omzet <?= $label ?></th><?php endforeach; ?>
 							<th scope="col" class="<?= UI_TH ?> text-right">Pesanan</th>
 							<th scope="col" class="<?= UI_TH ?> text-right">Pembeli baru</th>
-							<th scope="col" class="<?= UI_TH ?> text-right">Pembeli ulang</th>
+							<th scope="col" class="<?= UI_TH ?> text-right">Pembeli kembali</th>
 						</tr>
 					</thead>
 					<tbody class="divide-y divide-line-100">
@@ -58,7 +58,7 @@ $has  = (bool) $busy;
 
 	<section class="<?= UI_CARD ?> min-w-0" aria-labelledby="online-an-items-title" data-online-an-items>
 		<div class="border-b border-line-200 px-5 py-4">
-			<h2 id="online-an-items-title" class="text-base font-semibold text-ink-900">Produk terlaris online</h2>
+			<h2 id="online-an-items-title" class="text-base font-semibold text-ink-900">5 produk terlaris online</h2>
 			<p class="text-sm text-ink-600">Urut nilai penjualan di periode ini, dibanding qty di kasir toko fisik (kode barang sama).</p>
 		</div>
 		<?php if ( ! $items): ?>

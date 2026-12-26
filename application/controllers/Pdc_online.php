@@ -36,12 +36,11 @@ class Pdc_online extends MY_Controller {
 	{
 		list($p, $f, $sort) = array($this->_period(), $this->_filter(), $this->_sort());
 		$m      = $this->online_buyer_model;
-		$sum    = $m->summary($p['dari'], $p['sampai'], $f);
 		$total  = $m->count($p['dari'], $p['sampai'], $f);
 		$paging = $this->paginate($total, Online_buyer_model::PER_PAGE);
-		$this->render('pdc/online', array('period' => $p, 'query' => Sales_period::query($p), 'f' => $f, 'sort' => $sort, 'sum' => $sum,
-			'prev' => $m->summary($p['prev_dari'], $p['prev_sampai'], $f), 'can_export' => $this->can(self::EXPORT_PERM),
-			'total' => $total, 'rows' => $m->buyers($p['dari'], $p['sampai'], $f, $sort, $paging['offset']))
+		$this->render('pdc/online', array('period' => $p, 'query' => Sales_period::query($p), 'f' => $f, 'sort' => $sort,
+			'can_export' => $this->can(self::EXPORT_PERM), 'total' => $total,
+			'rows' => $m->buyers($p['dari'], $p['sampai'], $f, $sort, $paging['offset']))
 			+ $this->_options($f) + $paging + $this->_sync_state(),
 			array('title' => 'Pembeli Online', 'active' => 'pdc_online', 'breadcrumbs' => array('Pembeli Online' => NULL)));
 	}

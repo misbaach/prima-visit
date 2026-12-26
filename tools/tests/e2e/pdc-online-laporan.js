@@ -1,6 +1,7 @@
-// Analitik PDC tab Online (/pdc/analitik/online — docs/keputusan/2026-12-25-pembeli-online-pdc.md §7). Data fiktif masuk lewat sinkron
-// Jubelio tiruan (PF_JUBELIO_BASE di run.sh). Izin pdc.online: tab & submenu hanya untuk pemegangnya. Ringkasan per kanal, peta jam
-// (+ banding kasir POS), peta area provinsi → kota → kecamatan (domisili pembeli, tautan ke /pdc/online), tren 12 bulan, produk terlaris.
+// Laporan Pembeli Online (/pdc/online/laporan, seri v2 PR 4 — dulu tab Online Analitik PDC; alamat lama dialihkan). Data fiktif masuk
+// lewat sinkron Jubelio tiruan (PF_JUBELIO_BASE di run.sh). Izin pdc.online. Ringkasan per kanal (pembeli kembali vs baru), mulai
+// menghilang, peta jam (+ banding kasir POS), peta area provinsi → kota → kecamatan (domisili pembeli, tautan ke /pdc/online), tren
+// 12 bulan, 5 produk terlaris, glosarium.
 const fs = require('fs');
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
@@ -67,23 +68,32 @@ const dow = days => new Date(Date.now() - days * 86400000).getUTCDay();   // 0 =
   ok(sql('SELECT COUNT(*) FROM online_orders') === '6' && sql("SELECT COUNT(*) FROM jubelio_order_items WHERE kode_barang = 'K-1'") === '1',
     'Sinkron tiruan: 6 pesanan online + 1 transaksi kasir berisi K-1');
 
-  // ---------------------------------------------------------------- akses: tab & submenu ikut izin pdc.online
-  const P = '/pdc/analitik/online?periode=12-bulan';
+  // ---------------------------------------------------------------- akses, tab & alamat lama
+  const P = '/pdc/online/laporan?periode=12-bulan';
   const ba = await login('ba.pdc@primaderma.id');
   ok(await status(ba, P) === 403, 'BA PDC: 403');
   const spv = await login('spv.pdc@primaderma.id');
   await spv.goto(B + '/pdc/analitik');
-  ok(await spv.locator('[data-pdc-an-tab="online"]').count() === 1 && await spv.locator('nav a[href$="/pdc/analitik/online"]').count() > 0,
-    'Supervisor PDC: tab Online & submenu Analitik → Online');
-  await go(spv, '[data-pdc-an-tab="online"]');
-  ok(/\/pdc\/analitik\/online/.test(spv.url()) && await spv.getAttribute('[data-pdc-an-tab="online"]', 'aria-current') === 'page',
-    'Tab Online terbuka & aktif');
+  ok(await spv.locator('[data-pdc-an-tab]').count() === 5 && await spv.locator('[data-pdc-an-tab="online"]').count() === 0
+    && await spv.locator('nav a[href*="/pdc/analitik/online"]').count() === 0, 'Analitik PDC: tab & submenu Online sudah tidak ada');
+  await spv.goto(B + '/pdc/online');
+  await go(spv, '[data-online-tab="laporan"]');
+  ok(/\/pdc\/online\/laporan$/.test(spv.url()) && await spv.getAttribute('[data-online-tab="laporan"]', 'aria-current') === 'page'
+    && await spv.locator('[data-online-tab]').first().getAttribute('data-online-tab') === 'laporan',
+    'Supervisor PDC: tab Laporan (pertama) dari Pembeli Online, aktif');
+  await spv.goto(B + '/pdc/analitik/online?periode=12-bulan&kanal=shopee');
+  ok(/\/pdc\/online\/laporan\?periode=12-bulan&kanal=shopee$/.test(spv.url()), 'Alamat lama tab Online → dialihkan ke Laporan, saringan ikut');
 
-  // ---------------------------------------------------------------- ringkasan & kanal
+  // ---------------------------------------------------------------- ringkasan, kembali vs baru & kanal
   await rina.goto(B + P);
   const kpi = async (p, k) => text(p, `[data-online-an-kpi="${k}"] p:nth-child(2)`);
-  ok(await kpi(rina, 'pesanan') === '6' && await kpi(rina, 'pembeli') === '4' && /755/.test(await kpi(rina, 'omzet')),
-    'Ringkasan 12 bulan: 6 pesanan, 4 pembeli, omzet Rp 755 rb');
+  ok(await kpi(rina, 'pesanan') === '6' && await kpi(rina, 'pembeli') === '4' && /755/.test(await kpi(rina, 'omzet'))
+    && await kpi(rina, 'kembali') === '0%' && /0 kembali · 4 baru/.test(await text(rina, '[data-online-an-kpi="kembali"]')),
+    'Ringkasan 12 bulan: 6 pesanan, 4 pembeli (semua baru, kembali 0%), omzet Rp 755 rb');
+  await rina.goto(B + `/pdc/online/laporan?periode=pilih&dari=${env.today(-31)}&sampai=${env.today()}`);
+  ok(await kpi(rina, 'pembeli') === '3' && await kpi(rina, 'kembali') === '33,3%' && /1 kembali · 2 baru/.test(await text(rina, '[data-online-an-kpi="kembali"]')),
+    '31 hari: 3 pembeli, 1 kembali (Ani — pesanan pertamanya 40 hari lalu) · 2 baru → 33,3%');
+  await rina.goto(B + P);
   await go(rina, '[data-online-an-kanal] a:has-text("Shopee")');
   ok(/kanal=shopee/.test(rina.url()) && await kpi(rina, 'pesanan') === '3' && await kpi(rina, 'pembeli') === '2'
     && await rina.getAttribute('[data-online-an-kanal]', 'data-online-an-kanal') === 'shopee', 'Kanal Shopee: 3 pesanan, 2 pembeli');
@@ -139,13 +149,38 @@ const dow = days => new Date(Date.now() - days * 86400000).getUTCDay();   // 0 =
   ok(/2 pcs online \(Shopee 1 · Tokopedia 1\) · toko fisik 1 pcs · online 67%/.test(await text(rina, '[data-online-an-item="K-1"]')),
     'Produk K-1: qty per kanal + banding kasir toko fisik');
 
+  ok(await rina.locator('[data-online-an-glossary]').getAttribute('open') === null && await rina.locator('[data-online-an-glossary] dt').count() >= 8,
+    'Glosarium istilah: tertutup, bisa dibuka');
+
+  // ---------------------------------------------------------------- mulai menghilang (pembeli fiktif lewat SQL, pesanan > 12 bulan lalu)
+  ok(await text(rina, '[data-online-an-gone-count]').then(t => /^0 pembeli/.test(t)) && await rina.locator('[data-online-an-gone-all]').count() === 0,
+    'Belum ada pembeli dengan ≥ 3 hari belanja → 0 mulai menghilang');
+  const gone = (bid, user, days, total) => {
+    const at = d => `CURDATE() - INTERVAL ${d} DAY + INTERVAL 10 HOUR`;
+    sql(`INSERT INTO online_buyers (platform, buyer_id, username, pesanan_pertama, pesanan_terakhir, jumlah_pesanan, total_belanja, dibuat_pada)
+      VALUES ('shopee', '${bid}', '${user}', ${at(days[0])}, ${at(days[2])}, 3, ${total}, NOW())`);
+    const id = sql(`SELECT id FROM online_buyers WHERE buyer_id = '${bid}'`);
+    days.forEach((d, i) => sql(`INSERT INTO online_orders (salesorder_id, salesorder_no, platform, online_buyer_id, tanggal, nilai_barang, disinkron_pada)
+      VALUES (${bid * 10 + i}, 'SO-${bid}-${i}', 'shopee', ${id}, ${at(d)}, ${total / 3}, NOW())`));
+    return id;
+  };
+  const GINA = gone(9101, 'gina.uji', [500, 480, 460], 90000);    // biasanya tiap 20 hari, 460 hari lalu
+  const HANA = gone(9102, 'hana.uji', [600, 550, 500], 300000);   // biasanya tiap 50 hari, belanja lebih besar
+  await rina.goto(B + P);
+  const goneRows = await rina.$$eval('[data-online-an-gone-row]', r => r.map(x => x.getAttribute('data-online-an-gone-row')));
+  ok(/^2 pembeli/.test(await text(rina, '[data-online-an-gone-count]')) && JSON.stringify(goneRows) === JSON.stringify([HANA, GINA])
+    && /biasanya tiap 20 hari/.test(await text(rina, `[data-online-an-gone-row="${GINA}"]`))
+    && await kpi(rina, 'pesanan') === '6', 'Mulai menghilang: 2 pembeli, belanja terbesar dulu (Hana), jarak biasanya; ringkasan 12 bulan tidak berubah');
+  await go(rina, '[data-online-an-gone-all]');
+  ok(/pembeli=menghilang/.test(rina.url()) && /urut=belanja/.test(rina.url()) && await rina.locator('[data-online-row]').count() === 2,
+    'Lihat semua → daftar segmen Mulai menghilang, urut belanja terbesar');
+  await rina.goto(B + P + '&kanal=tokopedia');
+  ok(/^0 pembeli/.test(await text(rina, '[data-online-an-gone-count]')), 'Kanal Tokopedia: pembeli Shopee yang menghilang tidak dihitung');
+
   // ---------------------------------------------------------------- tanpa izin pdc.online
   sql(`DELETE rp FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id JOIN roles r ON r.id = rp.role_id
     WHERE p.kode_fitur = 'pdc.online' AND r.kode = 'supervisor_pdc'`);
-  await spv.goto(B + '/pdc/analitik');
-  ok(await spv.locator('[data-pdc-an-tab]').count() === 5 && await spv.locator('[data-pdc-an-tab="online"]').count() === 0
-    && await spv.locator('nav a[href$="/pdc/analitik/online"]').count() === 0 && await status(spv, P) === 403,
-    'Izin pdc.online dicabut: tab & submenu Online hilang, halaman 403');
+  ok(await status(spv, P) === 403 && await status(spv, '/pdc/analitik/online') === 403, 'Izin pdc.online dicabut: Laporan & alamat lama 403');
 
   // ---------------------------------------------------------------- aksesibilitas & HP
   const phone = await login('rina.admin@primaderma.id', { width: 390, height: 844 });
