@@ -30,7 +30,7 @@ $value = function ($r, $k) { return $k === 'omzet' ? rupiah_singkat($r[$k]) : an
 				</ol>
 			</nav>
 		</div>
-		<nav class="<?= UI_TABS ?> max-w-full" aria-label="Urutkan area">
+		<nav class="<?= UI_TABS ?> max-w-full print:hidden" aria-label="Urutkan area">
 			<?php foreach (Online_analytics_model::AREA_SORTS as $k => $text): $on = $areas['sort'] === $k; ?>
 				<a href="<?= $url(array('area' => $k === 'pembeli' ? '' : $k)) ?>" class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>"
 					<?= $on ? 'aria-current="true"' : '' ?> data-online-an-area-sort="<?= $k ?>"><?= $text ?></a>
@@ -67,7 +67,7 @@ $value = function ($r, $k) { return $k === 'omzet' ? rupiah_singkat($r[$k]) : an
 									<?= $k === 'omzet' ? 'title="'.rupiah($r['omzet']).'"' : '' ?>><?= $value($r, $k) ?></td>
 							<?php endforeach; ?>
 							<td class="<?= UI_TD ?> text-right">
-								<?php if ($r['kode'] !== ''): ?><a href="<?= $buyers($r['kode']) ?>" class="<?= UI_LINK ?> whitespace-nowrap text-sm"
+								<?php if ($r['kode'] !== ''): ?><a href="<?= $buyers($r['kode']) ?>" class="<?= UI_LINK ?> whitespace-nowrap text-sm print:hidden"
 									data-online-an-area-buyers>Lihat pembeli</a><?php endif; ?>
 							</td>
 						</tr>

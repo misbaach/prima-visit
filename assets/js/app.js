@@ -598,6 +598,7 @@
 	document.addEventListener('click', function (e) {
 		var btn = e.target.closest('[data-toast-title]');
 		if (btn) showToast(btn.title);
+		if (e.target.closest('[data-print]')) window.print();   // Cetak / Unduh PDF (Laporan Penjualan, Laporan Pembeli Online)
 	});
 
 	document.addEventListener('click', function (e) {

@@ -1,4 +1,4 @@
-/* Laporan Penjualan (views/laporan/penjualan.php): tombol Cetak, dan tab Transaksi — klik baris (atau tombol panah) membuka
+/* Laporan Penjualan (views/laporan/penjualan.php): tab Transaksi — klik baris (atau tombol panah) membuka
    produk yang dibeli. Tautan LogBook di baris tetap berpindah halaman. */
 (function () {
 	'use strict';
@@ -13,10 +13,6 @@
 	}
 
 	document.addEventListener('click', function (e) {
-		if (e.target.closest('[data-print]')) {
-			window.print();
-			return;
-		}
 		var row = e.target.closest('tr[data-trx]');
 		if (row && !e.target.closest('a')) toggle(row);
 	});

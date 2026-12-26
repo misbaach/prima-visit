@@ -101,6 +101,7 @@ $route['pdc/analitik/(.+)']     = 'pdc_analitik/$1';
 $route['pdc/online']            = 'pdc_online/index';       // Pembeli Online Shopee & Tokopedia (migrasi 110, pdc.online)
 $route['pdc/online/(:num)']     = 'pdc_online/lihat/$1';
 $route['pdc/online/laporan']     = 'pdc_online_laporan/index';   // Laporan (Pembeli Online v2 PR 4, dulu tab Online Analitik)
+$route['pdc/online/laporan/(:any)'] = 'pdc_online_laporan/$1';   // penanda (migrasi 115)
 $route['pdc/online/pola']        = 'pdc_online_pola/index';   // Pola produk (Pembeli Online v2 PR 3, migrasi 114)
 $route['pdc/online/pola/(:any)'] = 'pdc_online_pola/$1';
 $route['pdc/online/(.+)']       = 'pdc_online/$1';
