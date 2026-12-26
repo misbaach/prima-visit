@@ -1,7 +1,7 @@
 // Menu Pembeli Online PDC (/pdc/online, migrasi 110 — docs/keputusan/2026-12-25-pembeli-online-pdc.md §6). Data fiktif masuk lewat
 // sinkron Jubelio tiruan (PF_JUBELIO_BASE di run.sh). Izin pdc.online: Admin, Admin & Supervisor PDC; ekspor pdc.export (Admin & Admin
 // PDC, tercatat di Log Ekspor). Ringkasan periode vs periode lalu, daftar semua pembeli, saringan (pohon daerah), segmen, lencana &
-// jarak biasanya, urutan, profil pembeli, tautkan / lepas ke customer,
+// jarak biasanya, urutan, profil pembeli (perkiraan, grafik bulanan, saring produk, reseller — migrasi 113), tautkan / lepas ke customer,
 // bagian "Belanja online" di tab Riwayat belanja profil Data Customer (hanya pdc.online).
 const fs = require('fs');
 const env = require('../lib/env');
@@ -187,6 +187,57 @@ const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia -
   await rina.locator('[data-online-profile-order="SO-9601"] summary').click();
   ok(/ongkir Rp\s?12\.000/.test(await rina.locator('[data-online-profile-order="SO-9601"]').innerText()), 'Rincian pesanan: barang, ongkir, alamat kirim (kota)');
   ok(await status(rina, '/pdc/online/999999') === 404, 'Profil pembeli yang tidak ada → 404');
+
+  // ---------------------------------------------------------------- profil v2: perkiraan, grafik bulanan, saring produk (migrasi 113)
+  const forecast = async id => { await rina.goto(B + '/pdc/online/' + id); return rina.getAttribute('[data-online-forecast]', 'data-online-forecast'); };
+  const ftext = async () => (await rina.locator('[data-online-forecast]').innerText()).replace(/\s+/g, ' ');
+  ok(await forecast(ANI) === 'nanti' && /36 hari lagi/.test(await ftext()) && await rina.locator('[data-online-reminder]').count() === 0
+    && await rina.locator('[data-online-profile-month]').count() === 12
+    && /Rp\s?150\.000 dari 2 pesanan/.test(await rina.locator('[data-online-profile-months-sum]').innerText()),
+    'Ani: perkiraan 36 hari lagi (38 − 2), tanpa teks pengingat; grafik 12 bulan Rp150.000 dari 2 pesanan');
+  ok(await forecast(BUDI) === 'kosong', 'Budi (1 hari belanja): perkiraan belum bisa dihitung');
+  ok(await forecast(CICA) === 'lewat' && /sudah lewat 40 hari/.test(await ftext()) && await rina.locator('[data-online-reminder]').count() === 1,
+    'Cica (2 hari belanja, lewat 2× jarak): "sudah lewat 40 hari", bukan menghilang, teks pengingat tampil');
+  ok(await forecast(EKA) === 'waktunya' && /Waktunya belanja lagi/.test(await ftext())
+    && /^Halo Kak eka\.uji, terima kasih/.test(await rina.locator('[data-online-reminder]').innerText()), 'Eka: waktunya belanja lagi + teks pengingat');
+  try { await rina.context().grantPermissions(['clipboard-read', 'clipboard-write']); } catch (e) { /* Firefox: tanpa izin clipboard */ }
+  await rina.click('[data-copy="#online-reminder"]');
+  ok(/Teks tersalin/.test(await rina.locator('#toast').innerText()), 'Salin teks pengingat → pemberitahuan "Teks tersalin."');
+  ok(await forecast(FANI) === 'menghilang' && /Belum belanja lagi 160 hari, padahal biasanya tiap 20 hari/.test(await ftext()),
+    'Fani: mulai menghilang (160 hari, biasanya 20)');
+  await rina.goto(B + '/pdc/online/' + ANI);
+  await Promise.all([rina.waitForNavigation(), rina.selectOption('[data-online-profile-filter] select', 'K-2')]);
+  ok(/barang=K-2/.test(rina.url()) && await rina.locator('[data-online-profile-order]').count() === 1
+    && await rina.locator('[data-online-profile-order="SO-9602"]').count() === 1, 'Saring riwayat per produk: K-2 → 1 pesanan');
+  await rina.goto(B + '/pdc/online/' + ANI + '?barang=K-3');
+  ok(await rina.locator('[data-online-profile-order]').count() === 2, 'Barang yang tidak pernah dibeli pembeli ini → saringan diabaikan');
+
+  // ---------------------------------------------------------------- reseller: tanda otomatis + putusan tim PDC
+  const items = (orderId, qty) => sql(`INSERT INTO online_order_items (salesorder_id, kode_barang, nama_barang, qty, harga, jumlah)
+    VALUES (${orderId}, 'R-1', 'Produk Uji R-1', ${qty}, 3000, ${qty * 3000})`);
+  items(90020, 3); items(90021, 6); items(90010, 5);   // Fani borongan di 2 pesanan, Eka hanya 1
+  await only('pembeli=reseller', [FANI], 'Segmen Reseller: kemungkinan reseller (≥ 3 pcs di ≥ 2 pesanan), Eka (1 pesanan) tidak');
+  ok(/Reseller\?/.test(await row(FANI)), 'Lencana "Reseller?" untuk kemungkinan reseller');
+  await rina.goto(B + '/pdc/online/' + EKA);
+  ok(await rina.getAttribute('[data-online-reseller]', 'data-online-reseller') === 'tidak'
+    && /baru di 1 pesanan/.test(await rina.locator('[data-online-reseller-text]').innerText()), 'Eka: tidak ada tanda reseller (borongan baru 1 pesanan)');
+  await rina.goto(B + '/pdc/online/' + FANI);
+  ok(await rina.getAttribute('[data-online-reseller]', 'data-online-reseller') === 'mungkin'
+    && /di 2 pesanan/.test(await rina.locator('[data-online-reseller-text]').innerText())
+    && /Produk Uji R-1 yang biasa Kakak beli/.test(await rina.locator('[data-online-reminder]').innerText()),
+    'Fani: kemungkinan reseller di 2 pesanan; teks pengingat menyebut produk favorit');
+  await Promise.all([rina.waitForNavigation(), rina.click('[data-online-reseller-pick="ya"]')]);
+  ok(sql(`SELECT CONCAT_WS('|', reseller, reseller_oleh) FROM online_buyers WHERE id = ${FANI}`) === 'ya|' + sql("SELECT id FROM users WHERE email = 'rina.admin@primaderma.id'")
+    && await rina.getAttribute('[data-online-reseller]', 'data-online-reseller') === 'ya'
+    && await rina.locator('[data-online-reseller-pick="ya"]').count() === 0, 'Ya, reseller: putusan & penilai tersimpan; tombol tinggal "Bukan reseller"');
+  await only('pembeli=reseller', [FANI], 'Segmen Reseller memuat yang sudah diputuskan Ya');
+  ok(/Reseller(?!\?)/.test(await row(FANI)), 'Lencana "Reseller" setelah diputuskan');
+  let rv = await env.api(spv, 'pdc/online/reseller', { id: FANI, putusan: 'bukan' });
+  ok(rv.ok && sql(`SELECT reseller FROM online_buyers WHERE id = ${FANI}`) === 'bukan', 'Supervisor PDC mengubah putusan → Bukan reseller');
+  await only('pembeli=reseller', [], 'Diputuskan Bukan → keluar dari segmen walau tanda otomatis ada');
+  rv = await env.api(rina, 'pdc/online/reseller', { id: FANI, putusan: 'mungkin' });
+  ok(rv.ok === false && sql(`SELECT reseller FROM online_buyers WHERE id = ${FANI}`) === 'bukan', 'Putusan tidak sah → ditolak');
+  ok(await ba.evaluate(id => api('pdc/online/reseller', { id, putusan: 'ya' }).then(j => j.ok), FANI) === false, 'BA PDC tidak bisa memutuskan reseller (403)');
 
   // ---------------------------------------------------------------- tautkan ke customer
   sql("INSERT INTO customers (nama_customer, no_hp, gender, dibuat_pada) VALUES ('ANI CUSTOMER UJI', '081277776001', 'Perempuan', NOW())");

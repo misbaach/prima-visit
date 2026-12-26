@@ -1,7 +1,7 @@
 <?php
 /**
  * Unit test menu Pembeli Online PDC tanpa database (migrasi 110): Online_buyer_filter (parse, query, chips, level, region) dan
- * Online_profile_model::average_gap & name, Online_analytics_model::grid, peak & months (tab Online Analitik PDC) — data fiktif:
+ * Online_profile_model::name, Online_analytics_model::grid, peak & months (tab Online Analitik PDC) — data fiktif:
  *   php tools/tests/unit/pembeli_online.php      (atau: bash tools/tests/run.sh unit)
  */
 
@@ -51,10 +51,6 @@ check('Hapus daerah menghapus wil; belanja menghapus min & max', $chips[4]['drop
 check('Lencana: 1× Baru, 2–4× Mulai kembali, 5–19× Sering belanja, 20×+ Loyal', array_map('Online_buyer_filter::level',
 	array(1, 2, 4, 5, 19, 20, 300, 0)) === array('Baru', 'Mulai kembali', 'Mulai kembali', 'Sering belanja', 'Sering belanja', 'Loyal', 'Loyal', ''));
 
-check('Jarak antarbelanja: 3 hari berbeda selama 20 hari → 10 hari; dua pesanan di hari sama = satu kali',
-	Online_profile_model::average_gap(array('2026-03-21 09:00:00', '2026-03-01 10:00:00', '2026-03-01 18:00:00', '2026-03-11 08:00:00')) === 10);
-check('Jarak antarbelanja: kurang dari 2 hari berbeda → NULL', Online_profile_model::average_gap(array('2026-03-01 10:00:00',
-	'2026-03-01 11:00:00')) === NULL && Online_profile_model::average_gap(array()) === NULL);
 check('Nama tampilan: username, lalu nama, lalu "Pembeli #ID"', Online_profile_model::name(array('username' => 'akun.uji', 'nama' => 'Uji',
 	'buyer_id' => '1')) === 'akun.uji' && Online_profile_model::name(array('username' => NULL, 'nama' => 'U***i', 'buyer_id' => '2')) === 'U***i'
 	&& Online_profile_model::name(array('username' => '', 'nama' => '', 'buyer_id' => '3')) === 'Pembeli #3');
