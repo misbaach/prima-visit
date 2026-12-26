@@ -1,12 +1,10 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Analitik waktu & produktivitas BA Retail (Analitik::produktivitas, tahap E). Variabel: $period, $f, $query, $peta (heat_grid),
- * $hadir (attendance_rows), $belum_tertaut, $topik (topic_rows) — Retail_ba_analytics_model::report; $cities, $retailers, $stores,
- * $can_absensi (tautan Jadwal & Kehadiran).
+ * Analitik waktu & produktivitas BA Retail (Analitik::produktivitas, tahap E). Variabel: $period, $f, $query, $peta (heat_grid,
+ * jam 07–22), $topik (topic_rows) — Retail_ba_analytics_model::report; $cities, $retailers, $stores.
  */
 $M     = 'Retail_ba_analytics_model';
 $few   = $M::FEW;
-$t     = $hadir['total'];
 $all   = $topik['semua'];
 $level = function ($n) use ($peta) {
 	if ( ! $n) return 'bg-line-100 text-ink-500';
@@ -21,24 +19,19 @@ $head  = function ($id, $title, $desc) {
 };
 $day_peak  = $peta['hari'] ? array_search(max(array_column($peta['hari'], 'n')), array_map(function ($c) { return $c['n']; }, $peta['hari']), TRUE) : NULL;
 $hour_peak = $peta['per_jam'] ? array_search(max(array_column($peta['per_jam'], 'n')), array_map(function ($c) { return $c['n']; }, $peta['per_jam']), TRUE) : NULL;
-$num   = function ($v) { return str_replace('.', ',', (string) $v); };
 ?>
 
-<?= page_header('Analitik', 'Kapan toko ramai, hari hadir BA yang tanpa LogBook, dan topik edukasi yang paling sering berujung pembelian.') ?>
+<?= page_header('Analitik', 'Kapan toko ramai (jam 07–22) dan topik edukasi yang paling sering berujung pembelian.') ?>
 
 <?php $this->load->view('analitik/_tabs', array('tab' => 'produktivitas', 'query' => $query)); ?>
 
 <?php $this->load->view('analitik/_saring', array('base' => 'analitik/produktivitas')); ?>
 
-<section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Ringkasan produktivitas">
+<section class="mb-6 grid grid-cols-2 gap-4" aria-label="Ringkasan produktivitas">
 	<?= stat_tile('Hari paling ramai', $day_peak === NULL ? '—' : $M::DAYS[$day_peak], array('attr' => 'data-an-kpi="hari"',
 		'sub' => array($day_peak === NULL ? 'belum ada kunjungan' : angka($peta['hari'][$day_peak]['n']).' kunjungan'))) ?>
 	<?= stat_tile('Jam paling ramai', $hour_peak === NULL ? '—' : sprintf('%02d.00', $hour_peak), array('attr' => 'data-an-kpi="jam"',
 		'sub' => array($hour_peak === NULL ? 'belum ada kunjungan' : angka($peta['per_jam'][$hour_peak]['n']).' kunjungan'))) ?>
-	<?= stat_tile('Hari hadir tanpa LogBook', angka($t['kosong']), array('attr' => 'data-an-kpi="kosong"',
-		'sub' => array($t['persen_kosong'] === NULL ? 'belum ada absensi tertaut' : $t['persen_kosong'].'% dari '.angka($t['hadir']).' hari hadir'))) ?>
-	<?= stat_tile('Kunjungan per hari hadir', $t['per_hari'] === NULL ? '—' : $num($t['per_hari']), array('attr' => 'data-an-kpi="per_hari"',
-		'sub' => array($t['hadir'] ? rupiah_singkat($t['nilai_per_hari']).' per hari hadir' : 'belum ada absensi tertaut'))) ?>
 </section>
 
 <section class="<?= UI_CARD ?> mb-6 min-w-0" aria-labelledby="an-heat-title" data-an-heatmap="<?= $peta['max'] ?>">
@@ -47,7 +40,7 @@ $num   = function ($v) { return str_replace('.', ',', (string) $v); };
 		<?= empty_state('Belum ada kunjungan', 'Tidak ada LogBook di periode & saringan ini.', 'clock') ?>
 	<?php else: ?>
 	<div class="scrollbar-thin overflow-x-auto px-4 pb-4 pt-3" tabindex="0" role="region" aria-label="Peta kunjungan per hari dan jam">
-		<table class="w-full min-w-[34rem] table-fixed border-separate border-spacing-1 text-xs mouse:lg:min-w-0">
+		<table class="w-full min-w-[44rem] table-fixed border-separate border-spacing-1 text-xs mouse:lg:min-w-0">
 			<caption class="sr-only">Jumlah kunjungan per hari (baris) dan jam (kolom)</caption>
 			<thead>
 				<tr>
@@ -72,47 +65,9 @@ $num   = function ($v) { return str_replace('.', ',', (string) $v); };
 		<p class="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-600"><span aria-hidden="true" class="flex items-center gap-2">Sepi
 			<span class="h-3 w-5 rounded-sm bg-brand-pink-100"></span><span class="h-3 w-5 rounded-sm bg-brand-pink-200"></span>
 			<span class="h-3 w-5 rounded-sm bg-brand-pink-400"></span><span class="h-3 w-5 rounded-sm bg-accent"></span> Ramai</span>
-			<span>· tertinggi <?= angka($peta['max']) ?> kunjungan per jam</span></p>
+			<span>· tertinggi <?= angka($peta['max']) ?> kunjungan per jam</span>
+			<?php if ($peta['luar']): ?><span data-an-heat-out="<?= $peta['luar'] ?>">· <?= angka($peta['luar']) ?> kunjungan di luar jam 07–22 tidak ditampilkan</span><?php endif; ?></p>
 	</div>
-	<?php endif; ?>
-</section>
-
-<section class="<?= UI_CARD ?> mb-6" aria-labelledby="an-attend-title" data-an-attendance="<?= count($hadir['rows']) ?>">
-	<?= $head('an-attend-title', 'Hadir &amp; LogBook per BA', 'Hari hadir = absensi pabrik yang valid dan sudah tertaut ke akun &amp; toko. "Tanpa LogBook" = BA hadir tetapi tidak mencatat LogBook apa pun di hari itu.') ?>
-	<?php if ($belum_tertaut): ?>
-		<p class="border-b border-line-200 bg-brand-peach-50 px-5 py-3 text-sm text-brand-peach-800" data-an-unlinked="<?= $belum_tertaut ?>">
-			<?= angka($belum_tertaut) ?> absensi valid di periode ini belum tertaut ke akun atau toko, jadi belum bisa dihitung per BA.
-			<?php if ($can_absensi): ?><a href="<?= site_url('absensi-pabrik') ?>" class="font-medium underline">Lihat Absensi pabrik</a><?php endif; ?></p>
-	<?php endif; ?>
-	<?php if ( ! $hadir['rows']): ?>
-		<?= empty_state('Belum ada absensi tertaut', 'Tidak ada absensi pabrik yang valid & tertaut di toko dalam saringan ini.', 'calendar') ?>
-	<?php else: ?>
-		<div class="<?= UI_TABLE_WRAP ?>" tabindex="0" role="region" aria-label="Hadir dan LogBook per BA">
-			<table data-cards class="min-w-full divide-y divide-line-100 text-sm">
-				<thead class="bg-paper">
-					<tr>
-						<th scope="col" data-card="title" class="<?= UI_TH ?>">BA</th>
-						<th scope="col" class="<?= UI_TH ?> text-right">Hari hadir</th>
-						<th scope="col" class="<?= UI_TH ?> text-right">Tanpa LogBook</th>
-						<th scope="col" class="<?= UI_TH ?> text-right">Kunjungan / hari</th>
-						<th scope="col" class="<?= UI_TH ?> text-right">Nilai / hari</th>
-					</tr>
-				</thead>
-				<tbody class="divide-y divide-line-100">
-					<?php foreach ($hadir['rows'] as $r): ?>
-						<tr data-an-ba="<?= $r['id'] ?>">
-							<td class="<?= UI_TD ?> min-w-44"><span class="font-medium text-ink-900"><?= html_escape($r['nama']) ?></span>
-								<?php if ( ! $r['aktif']): ?><span class="block text-xs text-ink-600">nonaktif</span><?php endif; ?></td>
-							<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-700" data-an-cell="hadir"><?= angka($r['hadir']) ?></td>
-							<td class="<?= UI_TD ?> text-right tabular"><span class="font-medium <?= $r['kosong'] ? 'text-brand-pink-800' : 'text-ink-700' ?>" data-an-cell="kosong"><?= angka($r['kosong']) ?><?= $r['persen_kosong'] ? ' · '.$r['persen_kosong'].'%' : '' ?></span>
-								<?php if ($r['tanggal_kosong']): ?><span class="block text-xs text-ink-600" data-an-cell="tanggal"><?= implode(', ', array_map(function ($d) { return tanggal_indo($d, 'short'); }, $r['tanggal_kosong'])) ?><?= $r['kosong'] > count($r['tanggal_kosong']) ? ', …' : '' ?></span><?php endif; ?></td>
-							<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-700" data-an-cell="per_hari"><?= $r['per_hari'] === NULL ? '—' : $num($r['per_hari']) ?></td>
-							<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-900" data-an-cell="nilai_per_hari"><?= rupiah_singkat($r['nilai_per_hari']) ?></td>
-						</tr>
-					<?php endforeach; ?>
-				</tbody>
-			</table>
-		</div>
 	<?php endif; ?>
 </section>
 
