@@ -1,19 +1,24 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Profil Pembeli Online PDC (Pdc_online::lihat, migrasi 110). Variabel: $b (Online_profile_model::find), $orders (+ items), $top
- * (produk paling sering dibeli), $gap (jarak rata-rata antarbelanja, hari | NULL), $q & $candidates (cari customer untuk ditautkan —
+ * Profil Pembeli Online PDC (Pdc_online::lihat, migrasi 110 & 113). Variabel: $b (Online_profile_model::find), $orders (+ items;
+ * tersaring $barang bila dipilih), $top (semua barang pembeli, paling sering dulu), $months (Online_profile_model::monthly), $cycle
+ * (Online_buyer_model::cycle: jarak, status, borong, tanda_reseller), $q & $candidates (cari customer untuk ditautkan —
  * Pdc_buyer_model::candidates). Tautkan / lepas memakai tombol konfirmasi umum (data-confirm-url, assets/js/app.js).
  */
 $name  = Online_profile_model::name($b);
 $day   = function ($t) { return tanggal_indo($t, 'short').' '.date('Y', strtotime($t)); };
 $self  = site_url('pdc/online/'.$b['id']);
 $n     = (int) $b['jumlah_pesanan'];
+$gap   = $cycle['jarak'] === NULL ? NULL : (int) $cycle['jarak'];
 $month = NULL;
 $sub   = Online_buyer_filter::PLATFORMS[$b['platform']].' · ID pembeli '.$b['buyer_id']
 	.($b['pesanan_pertama'] ? ' · pembeli sejak '.$day($b['pesanan_pertama']) : '');
 ?>
 
 <?= page_header($name, $sub) ?>
+
+<?php $this->load->view('pdc/_online_perkiraan', array('b' => $b, 'name' => $name, 'gap' => $gap, 'status' => $cycle['status'],
+	'top' => $top, 'day' => $day)); ?>
 
 <?php $this->load->view('customer/_stat_strip', array('attr' => 'data-online-profile-stats', 'stats' => array(
 	array('Total belanja', rupiah($b['total_belanja']), 'data-online-profile-total', 'nilai barang, tanpa ongkir'),
@@ -24,10 +29,24 @@ $sub   = Online_buyer_filter::PLATFORMS[$b['platform']].' · ID pembeli '.$b['bu
 ))); ?>
 
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">
-	<section class="<?= UI_CARD ?> overflow-hidden lg:col-span-2" aria-labelledby="online-orders-title" data-online-profile-orders>
-		<div class="px-5 py-4">
-			<h2 id="online-orders-title" class="text-base font-semibold text-ink-900">Riwayat pesanan</h2>
-			<p class="text-sm text-ink-600">Pesanan selesai di Shopee &amp; Tokopedia. Ketuk untuk melihat barangnya.</p>
+	<div class="min-w-0 space-y-6 lg:col-span-2">
+	<?php $this->load->view('pdc/_online_bulanan', array('months' => $months)); ?>
+	<section class="<?= UI_CARD ?> overflow-hidden" aria-labelledby="online-orders-title" data-online-profile-orders>
+		<div class="flex flex-wrap items-end justify-between gap-3 px-5 py-4">
+			<div>
+				<h2 id="online-orders-title" class="text-base font-semibold text-ink-900">Riwayat belanja</h2>
+				<p class="text-sm text-ink-600">Pesanan selesai di Shopee &amp; Tokopedia. Ketuk untuk melihat barangnya.</p>
+			</div>
+			<?php if (count($top) > 1): ?>
+				<form method="get" action="<?= $self ?>" class="w-full sm:w-64" data-online-profile-filter>
+					<label class="block text-sm"><span class="<?= UI_LABEL ?>">Produk</span>
+						<select name="barang" class="<?= UI_FILTER ?> mt-1.5" data-autosubmit>
+							<option value="">Semua produk</option>
+							<?php foreach ($top as $t): ?><option value="<?= html_escape($t['kode_barang']) ?>" <?= $t['kode_barang'] === $barang ? 'selected' : '' ?>><?= html_escape(nama_ringkas((string) ($t['nama'] ?: $t['kode_barang']))) ?> (<?= angka($t['pesanan']) ?>×)</option><?php endforeach; ?>
+						</select></label>
+					<noscript><button type="submit" class="<?= UI_BTN ?> mt-2">Saring</button></noscript>
+				</form>
+			<?php endif; ?>
 		</div>
 		<?php if ( ! $orders): ?>
 			<div class="border-t border-line-200"><?= empty_state('Belum ada pesanan', 'Pesanan pembeli ini belum tersinkron.', 'bag') ?></div>
@@ -63,8 +82,10 @@ $sub   = Online_buyer_filter::PLATFORMS[$b['platform']].' · ID pembeli '.$b['bu
 			</details>
 		<?php endforeach; ?>
 	</section>
+	</div>
 
 	<div class="space-y-6">
+		<?php $this->load->view('pdc/_online_reseller', array('b' => $b, 'borong' => (int) $cycle['borong'], 'day' => $day)); ?>
 		<?php $this->load->view('pdc/_online_tautan', array('b' => $b, 'name' => $name, 'q' => $q, 'candidates' => $candidates, 'self' => $self, 'day' => $day)); ?>
 
 		<section class="<?= UI_CARD ?> p-5" aria-labelledby="online-domicile-title" data-online-profile-domicile>
@@ -86,7 +107,7 @@ $sub   = Online_buyer_filter::PLATFORMS[$b['platform']].' · ID pembeli '.$b['bu
 			<h2 id="online-top-title" class="mb-3 text-base font-semibold text-ink-900">Paling sering dibeli</h2>
 			<?php if ( ! $top): ?><p class="text-sm text-ink-500">Belum ada barang.</p><?php endif; ?>
 			<ol class="space-y-2 text-sm">
-				<?php foreach ($top as $t): ?>
+				<?php foreach (array_slice($top, 0, Online_profile_model::TOP_ITEMS) as $t): ?>
 					<li class="flex items-baseline justify-between gap-3" title="<?= html_escape($t['kode_barang']) ?>">
 						<span class="min-w-0 text-ink-900"><?= html_escape(nama_ringkas((string) ($t['nama'] ?: $t['kode_barang']))) ?></span>
 						<span class="shrink-0 text-xs tabular text-ink-600"><?= angka($t['pesanan']) ?>× pesanan · <?= angka((float) $t['qty']) ?> pcs</span>

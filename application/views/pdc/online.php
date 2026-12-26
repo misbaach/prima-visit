@@ -26,10 +26,12 @@ $segments = array('' => array('Semua', 'Semua pembeli Shopee & Tokopedia sejak d
 	'waktunya' => array('Waktunya belanja lagi', 'Sudah lewat jarak belanja biasanya, belum sampai 2×. Saat yang pas untuk diingatkan.'),
 	'ulang' => array('Pelanggan lama', 'Sudah belanja 2× atau lebih.'), 'baru' => array('Baru', 'Baru belanja 1×.'),
 	'pertama' => array('Pertama kali di periode ini', 'Pesanan pertamanya jatuh di periode terpilih.'),
-	'menghilang' => array('Mulai menghilang', 'Belum belanja lagi lebih dari 2× jarak biasanya (minimal 3 hari belanja).'));
+	'menghilang' => array('Mulai menghilang', 'Belum belanja lagi lebih dari 2× jarak biasanya (minimal 3 hari belanja).'),
+	'reseller' => array('Reseller', 'Ditandai reseller oleh tim PDC, atau kemungkinan reseller (≥ 3 pcs barang yang sama di ≥ 2 pesanan) yang belum diputuskan di profilnya.'));
 $badge  = array('Loyal' => 'bg-brand-mint-100 text-brand-mint-800', 'Sering belanja' => 'bg-brand-cream-100 text-brand-cream-800',
 	'Mulai kembali' => 'bg-brand-peach-100 text-brand-peach-800', 'Baru' => 'bg-brand-pink-50 text-brand-pink-800',
-	'menghilang' => 'bg-amber-100 text-amber-900', 'waktunya' => 'bg-accent-soft text-accent-strong');
+	'menghilang' => 'bg-amber-100 text-amber-900', 'waktunya' => 'bg-accent-soft text-accent-strong',
+	'ya' => 'bg-sky-50 text-sky-800', 'mungkin' => 'border border-dashed border-sky-300 bg-white text-sky-800');
 $pill   = function ($text, $key) use ($badge) {
 	return '<span class="ml-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-semibold '.$badge[$key].'" data-online-badge="'.html_escape($key).'">'.$text.'</span>';
 };
@@ -171,6 +173,7 @@ $wil    = function ($code, array $n) use (&$wil, $picked) {
 								<?= $level !== '' ? $pill($level, $level) : '' ?>
 								<?php if ($b['status'] === 'menghilang'): ?><?= $pill('Menghilang', 'menghilang') ?><?php endif; ?>
 								<?php if ($b['status'] === 'waktunya'): ?><?= $pill('Waktunya belanja lagi', 'waktunya') ?><?php endif; ?>
+								<?php if ($b['tanda_reseller']): ?><?= $pill($b['tanda_reseller'] === 'ya' ? 'Reseller' : 'Reseller?', $b['tanda_reseller']) ?><?php endif; ?>
 								<?php if ($b['customer_id']): ?><span class="ml-1 rounded bg-brand-mint-100 px-1.5 py-0.5 text-xs font-semibold text-brand-mint-800" data-online-linked>Tertaut</span><?php endif; ?>
 								<p class="text-xs text-ink-600"><?= Online_buyer_filter::PLATFORMS[$b['platform']] ?><?= $b['username'] && $b['nama'] ? ' · '.html_escape($b['nama']) : '' ?></p>
 							</td>
@@ -195,6 +198,7 @@ $wil    = function ($code, array $n) use (&$wil, $picked) {
 	<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600">
 		Daftar memuat semua pembeli yang cocok saringan, tidak terbatas periode; kartu ringkasan di atas = pesanan di periode terpilih. Belanja &
 		total belanja = seumur pembeli (nilai barang setelah diskon, tanpa ongkir). Lencana: Baru 1×, Mulai kembali 2–4×, Sering belanja 5–19×,
-		Loyal 20× ke atas. <em>Biasanya tiap N hari</em> = rata-rata jarak antarhari belanja. Ekspor untuk promo di dalam aplikasi marketplace.
+		Loyal 20× ke atas; <em>Reseller?</em> = kemungkinan reseller yang belum diputuskan. <em>Biasanya tiap N hari</em> = rata-rata jarak
+		antarhari belanja. Ekspor untuk promo di dalam aplikasi marketplace.
 	</p>
 </section>

@@ -877,18 +877,25 @@ Menu **Pelanggan → Pembeli Online** (`/pdc/online`, izin `pdc.online`: Admin, 
   ulang (% pembeli dengan ≥ 2 pesanan), pesanan, omzet (nilai barang tanpa ongkir) & rata-rata per pesanan.
 - **Segmen** (tombol di atas saringan): Semua · *Waktunya belanja lagi* (hari sejak belanja terakhir antara 1× dan 2× jarak
   biasanya) · *Pelanggan lama* (≥ 2×) · *Baru* (1×) · *Pertama kali di periode ini* · *Mulai menghilang* (> 2× jarak biasanya,
-  minimal 3 hari belanja). Rumus di `Online_buyer_model::SEGMENT_SQL`, dipakai saringan & lencana status.
+  minimal 3 hari belanja) · *Reseller* (diputuskan Ya, atau kemungkinan reseller yang belum diputuskan). Rumus di
+  `Online_buyer_model::SEGMENT_SQL` & `RESELLER_SQL`, dipakai saringan & lencana status.
 - **Saringan** (`libraries/Online_buyer_filter.php`): cari username / nama / ID pembeli / nomor pesanan · platform · toko ·
   pernah membeli barang · **daerah** (pohon provinsi → kota → kecamatan dengan jumlah pembeli, centang beberapa sekaligus; kode
   wilayah domisili, yang tidak dikenali tidak ikut) · berapa kali belanja (1× / 2–4× / 5–19× / 20× ke atas) · total belanja
   (rentang) · tidak belanja lagi ≥ 30 / 60 / 90 hari · tertaut customer. Label saringan aktif bisa dihapus satu per satu.
 - **Daftar** 20 per halaman (platform, username / nama, lencana *Baru* 1× / *Mulai kembali* 2–4× / *Sering belanja* 5–19× /
-  *Loyal* 20×+ & *Waktunya belanja lagi* / *Menghilang*, kecamatan & kota — wilayah tak dikenal ditandai *teks asli* —, berapa
+  *Loyal* 20×+ & *Waktunya belanja lagi* / *Menghilang* / *Reseller* / *Reseller?*, kecamatan & kota — wilayah tak dikenal ditandai *teks asli* —, berapa
   kali & total belanja seumur, terakhir belanja + **biasanya tiap N hari**); urut Terbaru / Belanja terbesar / Paling sering.
 - **Ekspor Excel** hasil saringan (izin `pdc.export`: Admin & Admin PDC; tercatat di Log Ekspor) — untuk promo di dalam aplikasi
   marketplace.
-- **Profil** `/pdc/online/{id}`: total belanja, pesanan, rata-rata, **biasanya belanja tiap ±N hari** (jarak rata-rata antarhari
-  belanja), riwayat pesanan per bulan (barang, kurir, COD, ongkir, kota kirim), domisili, 5 produk paling sering dibeli.
+- **Profil** `/pdc/online/{id}`: **perkiraan belanja lagi** (pesanan terakhir + jarak biasanya; status sama dengan segmen daftar —
+  `Online_buyer_model::cycle`) dengan **teks pengingat** untuk chat Shopee / Tokopedia + tombol *Salin* bila sudah waktunya ·
+  total belanja, pesanan, rata-rata, biasanya belanja tiap ±N hari · **belanja per bulan** (12 bulan, batang) · riwayat belanja
+  per bulan (barang, kurir, COD, ongkir, kota kirim) dengan **saringan produk** (`?barang=`) · domisili · 5 produk paling sering
+  dibeli.
+- **Reseller** (seri v2 PR 2, migrasi 113): sistem menandai *kemungkinan reseller* bila satu baris barang ≥ 3 pcs di ≥ 2
+  pesanan; tim PDC (`pdc.online`) memutuskan *Ya, reseller* / *Bukan reseller* di profil (POST `pdc/online/reseller`; siapa &
+  kapan dicatat di `online_buyers.reseller*`). Putusan Bukan mengeluarkan pembeli dari segmen Reseller walau tanda otomatis ada.
 - **Tautkan ke customer**: cari customer (nama / nomor / kode, ≥ 3 karakter) → *Tautkan* (konfirmasi). Satu pembeli → satu
   customer; satu customer boleh punya beberapa akun marketplace. Siapa & kapan menautkan / melepas dicatat. Setelah tertaut,
   tab *Riwayat belanja* profil Data Customer menampilkan bagian **Belanja online** (akun + 10 pesanan online terbaru) — hanya

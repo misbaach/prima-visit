@@ -7,9 +7,9 @@ require_once APPPATH.'libraries/Online_buyer_filter.php';
 /**
  * Daftar Pembeli Online PDC (/pdc/online, migrasi 110 — docs/keputusan/2026-12-25-pembeli-online-pdc.md §6): semua pembeli yang cocok
  * Online_buyer_filter → daftar 20 per halaman, ekspor, pilihan saringan; ringkasan = pesanan di periode (Sales_period) dari pembeli itu.
- * Alias: o (online_orders), b (online_buyers), h (hari belanja berbeda per pembeli). Pesanan tanpa ID pembeli tidak ikut. Omzet = nilai
- * barang (tanpa ongkir). Jarak biasanya = rentang hari pertama–terakhir ÷ (hari belanja − 1), sama dengan
- * Online_profile_model::average_gap.
+ * Alias: o (online_orders), b (online_buyers), h (hari belanja berbeda & pesanan borongan per pembeli). Pesanan tanpa ID pembeli tidak
+ * ikut. Omzet = nilai barang (tanpa ongkir). Jarak biasanya = rentang hari pertama–terakhir ÷ (hari belanja − 1); dipakai daftar &
+ * profil (cycle) agar angkanya sama.
  */
 class Online_buyer_model extends MY_Model {
 
@@ -18,11 +18,15 @@ class Online_buyer_model extends MY_Model {
 		'pesanan' => 'b.jumlah_pesanan DESC');
 	const EXPORT      = array('Platform', 'Username', 'Nama', 'ID Pembeli', 'Provinsi', 'Kota', 'Kecamatan', 'Jumlah Pesanan',
 		'Total Belanja (Rp)', 'Pesanan Pertama', 'Pesanan Terakhir', 'Pesanan di Periode', 'Belanja di Periode (Rp)', 'Customer Tertaut');
-	const DAYS_SQL    = '(SELECT online_buyer_id, COUNT(DISTINCT DATE(tanggal)) hari FROM online_orders
-		WHERE online_buyer_id IS NOT NULL GROUP BY online_buyer_id) h';
+	/** Per pembeli: hari belanja berbeda & pesanan borongan (satu baris barang ≥ 3 pcs) */
+	const DAYS_SQL    = '(SELECT o.online_buyer_id, COUNT(DISTINCT DATE(o.tanggal)) hari, COUNT(DISTINCT i.salesorder_id) borong
+		FROM online_orders o LEFT JOIN online_order_items i ON i.salesorder_id = o.salesorder_id AND i.qty >= 3
+		WHERE o.online_buyer_id IS NOT NULL GROUP BY o.online_buyer_id) h';
 	const GAP_SQL     = 'ROUND(DATEDIFF(DATE(b.pesanan_terakhir), DATE(b.pesanan_pertama)) / NULLIF(h.hari - 1, 0))';
 	/** %1$s = jarak biasanya, %2$s = hari sejak belanja terakhir; menghilang butuh ≥ 3 hari belanja (≥ 2 jarak) */
 	const SEGMENT_SQL = array('waktunya' => '%2$s BETWEEN %1$s AND 2 * %1$s', 'menghilang' => 'h.hari >= 3 AND %2$s > 2 * %1$s');
+	/** Kemungkinan reseller: borongan di ≥ 2 pesanan, belum diputuskan tim PDC (migrasi 113) */
+	const RESELLER_SQL = "CASE WHEN b.reseller = 'ya' THEN 'ya' WHEN b.reseller IS NULL AND h.borong >= 2 THEN 'mungkin' END";
 
 	/** @return array pembeli, baru (pesanan pertama di periode), ulang (≥ 2 pesanan seumur), pesanan, omzet, rata (per pesanan) */
 	public function summary($dari, $sampai, array $f)
@@ -46,7 +50,7 @@ class Online_buyer_model extends MY_Model {
 	 * $limit NULL = semua (ekspor).
 	 * @return array id, platform, buyer_id, username, nama, provinsi, kota, kecamatan, kabupaten_kode, jumlah_pesanan, total_belanja,
 	 *               pesanan_pertama, pesanan_terakhir, customer_id, customer_kode, jarak (hari | NULL), status (waktunya | menghilang |
-	 *               NULL), pesanan_periode, belanja_periode
+	 *               NULL), tanda_reseller (ya | mungkin | NULL), pesanan_periode, belanja_periode
 	 */
 	public function buyers($dari, $sampai, array $f, $sort = 'terakhir', $offset = 0, $limit = self::PER_PAGE)
 	{
@@ -56,11 +60,19 @@ class Online_buyer_model extends MY_Model {
 			->join($period, 'p.online_buyer_id = b.id', 'left', FALSE)
 			->select('b.id, b.platform, b.buyer_id, b.username, b.nama, b.provinsi, b.kota, b.kecamatan, b.kabupaten_kode,
 				b.jumlah_pesanan, b.total_belanja, b.pesanan_pertama, b.pesanan_terakhir, b.customer_id, c.kode customer_kode,
-				'.self::GAP_SQL.' jarak, '.$this->_status().' status, COALESCE(p.n, 0) pesanan_periode,
-				COALESCE(p.v, 0) belanja_periode', FALSE)
+				'.self::GAP_SQL.' jarak, '.$this->_status().' status, '.self::RESELLER_SQL.' tanda_reseller,
+				COALESCE(p.n, 0) pesanan_periode, COALESCE(p.v, 0) belanja_periode', FALSE)
 			->order_by(self::SORTS[isset(self::SORTS[$sort]) ? $sort : 'terakhir'].', b.id DESC', '', FALSE);
 		if ($limit !== NULL) $this->db->limit((int) $limit, (int) $offset);
 		return $this->db->get()->result_array();
+	}
+
+	/** @return array jarak (hari | NULL), status (waktunya | menghilang | NULL), borong (pesanan ≥ 3 pcs), tanda_reseller — profil */
+	public function cycle($id)
+	{
+		return $this->db->select(self::GAP_SQL.' jarak, '.$this->_status().' status, COALESCE(h.borong, 0) borong, '
+			.self::RESELLER_SQL.' tanda_reseller', FALSE)->from('online_buyers b')
+			->join(self::DAYS_SQL, 'h.online_buyer_id = b.id', 'left', FALSE)->where('b.id', (int) $id)->get()->row_array();
 	}
 
 	/** @return array baris Excel (EXPORT), urut seperti daftar */
@@ -197,6 +209,7 @@ class Online_buyer_model extends MY_Model {
 		if ($key === 'pertama') $this->db->where('b.pesanan_pertama >=', $dari.' 00:00:00')
 			->where('b.pesanan_pertama <=', $sampai.' 23:59:59');
 		if (isset(self::SEGMENT_SQL[$key])) $this->db->where($this->_segment_sql($key), NULL, FALSE);
+		if ($key === 'reseller') $this->db->where(self::RESELLER_SQL.' IS NOT NULL', NULL, FALSE);
 	}
 
 	protected function _segment_sql($key)

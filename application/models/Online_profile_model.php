@@ -6,9 +6,9 @@ require_once APPPATH.'libraries/Online_buyer_filter.php';   // label platform di
 
 /**
  * Profil Pembeli Online PDC (/pdc/online/{id}, migrasi 110 — docs/keputusan/2026-12-25-pembeli-online-pdc.md §6.5–6.6): ringkasan,
- * riwayat pesanan & barangnya, produk yang paling sering dibeli, jarak rata-rata antarbelanja, dan tautan ke customer (siapa & kapan
- * dicatat; satu pembeli → satu customer, satu customer boleh punya beberapa akun marketplace). Bagian "Belanja online" di tab
- * Riwayat belanja profil Data Customer memakai for_customer().
+ * riwayat pesanan & barangnya, produk yang paling sering dibeli, belanja per bulan, putusan reseller (migrasi 113), dan tautan ke
+ * customer (siapa & kapan dicatat; satu pembeli → satu customer, satu customer boleh punya beberapa akun marketplace). Jarak biasanya
+ * & status: Online_buyer_model::cycle. Bagian "Belanja online" di tab Riwayat belanja profil Data Customer memakai for_customer().
  */
 class Online_profile_model extends MY_Model {
 
@@ -23,43 +23,52 @@ class Online_profile_model extends MY_Model {
 		return 'Pembeli #'.$b['buyer_id'];
 	}
 
-	/** @return array|NULL pembeli + customer_kode, customer_nama, penaut (nama akun yang menautkan) */
+	/** @return array|NULL pembeli + customer_kode, customer_nama, penaut (yang menautkan), penilai (yang memutuskan reseller) */
 	public function find($id)
 	{
-		return $this->db->select('b.*, c.kode customer_kode, c.nama_customer customer_nama, u.nama_lengkap penaut')
+		return $this->db->select('b.*, c.kode customer_kode, c.nama_customer customer_nama, u.nama_lengkap penaut, r.nama_lengkap penilai')
 			->from('online_buyers b')->join('customers c', 'c.id = b.customer_id', 'left')
-			->join('users u', 'u.id = b.ditautkan_oleh', 'left')
+			->join('users u', 'u.id = b.ditautkan_oleh', 'left')->join('users r', 'r.id = b.reseller_oleh', 'left')
 			->where('b.id', (int) $id)->get()->row_array() ?: NULL;
 	}
 
-	/** @return array[] pesanan pembeli (terbaru dulu) + items (kode_barang, nama_barang, qty, jumlah) */
-	public function orders($buyer_id, $limit = self::ORDERS_MAX)
+	/** @return array[] pesanan pembeli (terbaru dulu; $barang = hanya yang memuat kode barang itu) + items */
+	public function orders($buyer_id, $barang = '', $limit = self::ORDERS_MAX)
 	{
-		$orders = $this->db->select('salesorder_id, salesorder_no, platform, toko, tanggal, nilai_barang, ongkir, grand_total, kurir, cod,
-			kota, kecamatan')->where('online_buyer_id', (int) $buyer_id)->order_by('tanggal DESC, salesorder_id DESC')
-			->limit((int) $limit)->get('online_orders')->result_array();
+		$this->db->select('salesorder_id, salesorder_no, platform, toko, tanggal, nilai_barang, ongkir, grand_total, kurir, cod,
+			kota, kecamatan')->where('online_buyer_id', (int) $buyer_id);
+		if ($barang !== '') $this->db->where('salesorder_id IN (SELECT salesorder_id FROM online_order_items WHERE kode_barang = '
+			.$this->db->escape($barang).')', NULL, FALSE);
+		$orders = $this->db->order_by('tanggal DESC, salesorder_id DESC')->limit((int) $limit)->get('online_orders')->result_array();
 		return $this->_with_items($orders);
 	}
 
-	/** @return array[] kode_barang, nama, qty, pesanan — paling sering dibeli dulu */
+	/** @return array[] semua barang pembeli: kode_barang, nama, qty, pesanan — paling sering dibeli dulu */
 	public function top_items($buyer_id)
 	{
 		return $this->db->select('i.kode_barang, MAX(i.nama_barang) nama, SUM(i.qty) qty, COUNT(DISTINCT i.salesorder_id) pesanan', FALSE)
 			->from('online_order_items i')->join('online_orders o', 'o.salesorder_id = i.salesorder_id')
-			->where('o.online_buyer_id', (int) $buyer_id)->group_by('i.kode_barang')
-			->order_by('pesanan DESC, qty DESC, nama')->limit(self::TOP_ITEMS)->get()->result_array();
+			->where('o.online_buyer_id', (int) $buyer_id)->where('i.kode_barang <>', '')->group_by('i.kode_barang')
+			->order_by('pesanan DESC, qty DESC, nama')->get()->result_array();
 	}
 
-	/**
-	 * Jarak rata-rata antarbelanja (hari) dari tanggal pesanan; beberapa pesanan di hari yang sama = satu kali belanja.
-	 * @param string[] $times waktu pesanan (Y-m-d H:i:s) @return int|NULL NULL bila belanja < 2 hari berbeda
-	 */
-	public static function average_gap(array $times)
+	/** @return array Y-m => belanja, pesanan — 12 bulan s.d. bulan ini (bulan tanpa belanja = 0) */
+	public function monthly($buyer_id)
 	{
-		$days = array_unique(array_map(function ($t) { return substr($t, 0, 10); }, $times));
-		if (count($days) < 2) return NULL;
-		$span = (strtotime(max($days)) - strtotime(min($days))) / 86400;
-		return (int) round($span / (count($days) - 1));
+		$start = date('Y-m-01', strtotime(date('Y-m-01').' -11 months'));
+		$rows  = $this->db->select("DATE_FORMAT(tanggal, '%Y-%m') ym, SUM(nilai_barang) belanja, COUNT(*) pesanan", FALSE)
+			->where('online_buyer_id', (int) $buyer_id)->where('tanggal >=', $start)->group_by('ym')->get('online_orders')->result_array();
+		$out = array();
+		for ($i = 0; $i < 12; $i++) $out[date('Y-m', strtotime($start.' +'.$i.' months'))] = array('belanja' => 0.0, 'pesanan' => 0);
+		foreach ($rows as $r) $out[$r['ym']] = array('belanja' => (float) $r['belanja'], 'pesanan' => (int) $r['pesanan']);
+		return $out;
+	}
+
+	/** Putusan reseller tim PDC ('ya' | 'bukan'), siapa & kapan dicatat */
+	public function set_reseller($buyer_id, $putusan, $user_id)
+	{
+		$this->db->where('id', (int) $buyer_id)->update('online_buyers', array('reseller' => $putusan, 'reseller_oleh' => (int) $user_id,
+			'reseller_pada' => date('Y-m-d H:i:s')));
 	}
 
 	/** Tautkan pembeli ke customer (menimpa tautan lama), siapa & kapan dicatat */
