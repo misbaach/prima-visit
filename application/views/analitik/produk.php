@@ -2,11 +2,13 @@
 /**
  * Analitik produk Retail (Analitik::index). Variabel: $period, $f, $query, $sort (nilai | qty), $rows, $slow, $totals, $names,
  * $store_total (Retail_product_analytics_model::board), $pairs, $cities, $retailers, $stores (Retail_area_filter::options), $can_export.
- * Baris produk membuka detail /analitik/produk/<id>.
+ * Baris produk membuka detail /analitik/produk/<id>; tab Nilai | Unit mengurutkan ulang tabel tanpa muat ulang (assets/js/analitik-urut.js,
+ * kolom "vs periode lalu" disiapkan untuk kedua urutan).
  */
 $detail = function ($k) use ($query) { return site_url('analitik/produk/'.(int) $k).($query ? '?'.http_build_query($query) : ''); };
 $tx     = array_column($rows, 'kunjungan', 'k');
 $t      = $totals;
+$ranks  = function ($r) { return implode('', array_map(function ($k, $n) { return ' data-rank-'.$k.'="'.(int) $n.'"'; }, array_keys($r['rank']), $r['rank'])); };
 $money  = function ($v) { return '<span title="'.rupiah($v).'">'.rupiah_singkat($v).'</span>'; };
 $item   = function ($nama, $kode) {
 	return '<span class="block font-medium text-ink-900">'.html_escape(nama_ringkas($nama)).'</span>'
@@ -38,10 +40,11 @@ $actions = $can_export ? '<a href="'.site_url('analitik/ekspor').'?'.http_build_
 			<h2 id="an-items-title" class="text-base font-semibold text-ink-900">Semua produk</h2>
 			<p class="text-sm text-ink-600">Pilih produk untuk melihat grafik, sebaran kota & toko, profil pembeli, dan pasangan belanjanya.</p>
 		</div>
-		<nav class="<?= UI_TABS ?>" aria-label="Urutkan produk" data-an-sort="<?= $sort ?>">
+		<nav class="<?= UI_TABS ?>" aria-label="Urutkan produk" data-an-sort="<?= $sort ?>" data-on="<?= UI_TAB_ACTIVE ?>" data-off="<?= UI_TAB ?>"
+			data-an-sort-paths="analitik analitik/ekspor">
 			<?php foreach (Retail_product_analytics_model::SORTS as $k => $label): $on = $sort === $k; ?>
 				<a href="<?= site_url('analitik').'?'.http_build_query($query + ($k === 'nilai' ? array() : array('urut' => $k))) ?>"
-					class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $on ? 'aria-current="true"' : '' ?>><?= $label ?></a>
+					class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $on ? 'aria-current="true"' : '' ?> data-an-sort-by="<?= $k ?>"><?= $label ?></a>
 			<?php endforeach; ?>
 		</nav>
 	</div>
@@ -49,7 +52,7 @@ $actions = $can_export ? '<a href="'.site_url('analitik/ekspor').'?'.http_build_
 		<?= empty_state('Belum ada produk terjual', 'Tidak ada pembelian yang dicatat di LogBook pada periode & saringan ini.', 'chart') ?>
 	<?php else: ?>
 		<div class="<?= UI_TABLE_WRAP ?>" tabindex="0" role="region" aria-label="Semua produk terjual">
-			<table data-cards class="min-w-full divide-y divide-line-100 text-sm" data-an-items>
+			<table data-cards class="min-w-full divide-y divide-line-100 text-sm" data-an-items data-an-sort-rows>
 				<thead class="bg-paper">
 					<tr>
 						<th scope="col" data-card="title" class="<?= UI_TH ?>">Produk</th>
@@ -64,7 +67,7 @@ $actions = $can_export ? '<a href="'.site_url('analitik/ekspor').'?'.http_build_
 				</thead>
 				<tbody class="divide-y divide-line-100">
 					<?php foreach ($rows as $r): $share = $t['nilai'] > 0 ? $r['nilai'] / $t['nilai'] * 100 : 0; ?>
-						<tr class="hover:bg-paper" data-an-item="<?= (int) $r['k'] ?>">
+						<tr class="hover:bg-paper" data-an-item="<?= (int) $r['k'] ?>"<?= $ranks($r) ?>>
 							<td class="<?= UI_TD ?> min-w-44"><a href="<?= $detail($r['k']) ?>" class="underline-offset-2 hover:underline"><?= $item($r['nama'], $r['kode']) ?></a></td>
 							<td class="<?= UI_TD ?> whitespace-nowrap text-right font-medium tabular text-ink-900" data-an-cell="qty"><?= angka($r['qty']) ?></td>
 							<td class="<?= UI_TD ?> whitespace-nowrap text-right font-medium tabular text-ink-900" data-an-cell="nilai"><?= $money($r['nilai']) ?></td>
@@ -75,7 +78,8 @@ $actions = $can_export ? '<a href="'.site_url('analitik/ekspor').'?'.http_build_
 								<span class="block text-xs text-ink-600"><span data-an-cell="pembeli"><?= angka($r['pembeli']) ?></span> pembeli</span></td>
 							<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-700" data-an-cell="toko"><?= angka($r['toko']) ?>
 								<span class="block text-xs text-ink-600">dari <?= angka($store_total) ?> toko aktif</span></td>
-							<td class="<?= UI_TD ?> whitespace-nowrap text-right text-xs" data-an-cell="trend"><?= trend_persen($r[$sort], $r[$sort.'_lalu']) ?></td>
+							<td class="<?= UI_TD ?> whitespace-nowrap text-right text-xs" data-an-cell="trend"><?php foreach (array_keys(Retail_product_analytics_model::SORTS) as $k): ?>
+								<span class="<?= $k === $sort ? '' : 'hidden' ?>" data-an-sort-only="<?= $k ?>"><?= trend_persen($r[$k], $r[$k.'_lalu']) ?></span><?php endforeach; ?></td>
 							<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-700" data-an-cell="ulang">
 								<?= $r['ulang'] === NULL ? '—' : $r['ulang'].'%' ?>
 								<?php if ($r['ulang'] !== NULL && $r['basis'] < Retail_product_analytics_model::FEW): ?><span class="block text-xs text-ink-600" data-an-few>data sedikit (<?= $r['basis'] ?> pembeli)</span>
@@ -134,3 +138,5 @@ $actions = $can_export ? '<a href="'.site_url('analitik/ekspor').'?'.http_build_
 		</ul>
 	</section>
 </div>
+
+<?= page_script('analitik-urut') ?>
