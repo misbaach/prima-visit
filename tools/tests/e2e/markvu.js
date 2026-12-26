@@ -73,8 +73,8 @@ let vendorCalls = 0;
   const grants = k => sql(`SELECT GROUP_CONCAT(r.kode ORDER BY r.kode) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id
     JOIN permissions p ON p.id = rp.permission_id WHERE p.kode_fitur = '${k}'`);
   ok(sql("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'markvu_checks'") === '1'
-    && grants('markvu.scan') === 'admin,ba' && grants('markvu.view') === 'admin,ba,manager_retail' && grants('markvu.delete') === 'admin',
-    'Migrasi 102 + 108: tabel markvu_checks + izin pindai (BA, Admin), lihat (+ MR), hapus (Admin); TL tanpa Analisis Kulit');
+    && grants('markvu.scan') === 'admin,ba' && grants('markvu.view') === 'admin,ba' && grants('markvu.delete') === 'admin',
+    'Migrasi 102 + 108 + 111: tabel markvu_checks + izin pindai & lihat (BA, Admin), hapus (Admin); TL (108) & MR (111) tanpa Analisis Kulit');
 
   // ---------------------------------------------------------------- BA: menu, header keamanan, tautan bukan Mark-Vu
   const ayu = await login('ayu.ba@primaderma.id');
@@ -196,6 +196,9 @@ let vendorCalls = 0;
   ok(await status(dewi, 'analisis-kulit/lihat/' + id1) === 200 && /Data Customer/.test(await text(dewi, 'nav[aria-label="Breadcrumb"]')),
     'TL wilayah lain: hasil yang terhubung terbuka lewat profil customer (remah Data Customer)');
   const sinta = await login('sinta.mr@primaderma.id');
+  ok(await status(sinta, 'analisis-kulit') === 403 && await status(sinta, 'analisis-kulit/lihat/' + id1) === 200,
+    'MR bawaan (migrasi 111): menu Analisis Kulit ditolak, hasil yang terhubung tetap terbuka lewat profil customer');
+  env.grant('sinta.mr@primaderma.id', ['markvu.view']);   // dibuka per akun untuk menguji cakupan nasional
   await sinta.goto(B + '/analisis-kulit');
   ok(await sinta.locator('[data-markvu-row]').count() === 4 && await sinta.locator('[data-markvu-scan-link]').count() === 0
     && await status(sinta, 'analisis-kulit/pindai') === 403, 'MR: melihat semua hasil, tanpa tombol pindai (halaman pindai 403)');
@@ -343,6 +346,7 @@ let vendorCalls = 0;
   }
 
   TLS.forEach(e => env.ungrant(e, MV));
+  env.ungrant('sinta.mr@primaderma.id', ['markvu.view']);
   ok(errors.length === 0, 'Tanpa error JavaScript' + (errors.length ? ' — ' + errors.join(' | ') : ''));
   await browser.close();
   process.exit(failures ? 1 : 0);
