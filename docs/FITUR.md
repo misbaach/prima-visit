@@ -31,7 +31,7 @@ Nomor migrasi `(migrasi 0NN)` menunjukkan kapan sebuah aturan diperkenalkan. Ber
 |---|---|---|
 | Beauty Advisor (`ba`) | LogBook customer di toko tempatnya bertugas (dipilih di form), kondisi tester, mengajukan surat permohonan | Datanya sendiri, toko di kota-kota tugasnya (boleh lebih dari satu, migrasi 065) |
 | Team Leader (`tl`) | Memantau BA, validasi surat tahap TL, kunjungan toko (Analisis Kulit, Selisih Stok, Target & KPI, Penugasan BA & Produk disembunyikan sejak 25 Des 2026 — migrasi 108, [lembar keputusan](keputusan/2026-12-25-tl-sembunyikan-fitur.md)) | Kota tugasnya (`users.kota_id`) |
-| Manager Retail (`manager_retail`) | Validasi surat tahap MR, memantau TL & seluruh BA, Data Master kota/retailer/toko | Nasional (permission `wilayah.nasional`); bila dicabut per akun → kota tugasnya saja |
+| Manager Retail (`manager_retail`) | Validasi surat tahap MR, memantau TL & seluruh BA (Analisis Kulit, Selisih Stok, Kota, Retailer, Toko & Penugasan BA disembunyikan sejak 26 Des 2026 — migrasi 111, [lembar keputusan](keputusan/2026-12-26-mr-sembunyikan-fitur.md)) | Nasional (permission `wilayah.nasional`); bila dicabut per akun → kota tugasnya saja |
 | Admin (`admin`) | Data master, akun, permission, **Pengaturan** (email tujuan surat), barang masuk & stok opname, kirim ulang email surat; bisa mewakili tahap persetujuan mana pun | Semua |
 
 Role **Admin Wilayah ditiadakan** (migrasi 045, 16 Nov 2026): akun, role, dan izin `permohonan.approve_aw` dihapus; riwayat yang dicatat akun AW (stok, target, analisis kulit) dialihkan ke Admin pertama; surat yang sedang menunggu AW / TTD toko diselesaikan (Disetujui).
@@ -72,7 +72,9 @@ Akun demo: `sinta.mr@primaderma.id` (nasional lewat `wilayah.nasional`). Hak baw
 - **Memantau Team Leader** — menu *Kunjungan TL* (`kunjungan_tl.view`, juga dimiliki Admin): posisi tiap TL hari ini, rekap per TL (jumlah kunjungan, toko berbeda, rata-rata durasi, lupa check-out, kunjungan terakhir), dan detail kunjungan beserta catatannya; filter tanggal/TL/toko/status. Dashboard MR & Admin menampilkan kartu *Kunjungan Team Leader hari ini*.
 - **Memantau seluruh BA** ([keputusan 24 Des 2026](keputusan/2026-12-24-mr-pantau-nasional.md)) — Riwayat LogBook (termasuk foto), Performa BA, Target & KPI, dan Follow up mencakup **semua BA** sesuai wilayah MR (nasional lewat `wilayah.nasional`). Sebelumnya (migrasi 023) hanya kota tanpa TL; di server semua kota sudah ber-TL sehingga halaman itu kosong bagi MR.
 - **Ringkasan tim di Dashboard** tetap hanya **kota yang belum punya TL aktif** (`MY_Controller::_within_ba_scope`, `User_model::cities_without_team_leader`): begitu kota punya TL aktif, ringkasan BA-nya pindah ke TL; keterangan di dashboard menunjuk ke keempat menu untuk data seluruh BA.
-- **Data Master Kota, Retailer, Toko** (`master.kota`, `master.toko`) — tambah, ubah, nonaktifkan seperti Admin; hapus tetap ditolak bila data masih dipakai (toko, pengguna, LogBook, stok, surat, kunjungan TL).
+- ~~**Data Master Kota, Retailer, Toko**, Penugasan BA, Selisih Stok, Analisis Kulit~~ — disembunyikan sejak 26 Des 2026 (migrasi 111,
+  [lembar keputusan](keputusan/2026-12-26-mr-sembunyikan-fitur.md)): izin bawaan peran dicabut, Admin bisa membuka lagi per akun di
+  Permission; selisih stok kota tanpa TL kini dicek Admin. Tab *Analisis kulit* di profil customer tetap tampil.
 
 Implementasi cakupan: semua halaman memakai wilayah akun (`MY_Controller::_apply_region_scope`); `$ba_monitoring` (penyempit ke kota tanpa TL) dihapus 24 Des 2026. Hanya ringkasan Dashboard MR yang memakai `_within_ba_scope()` (kota tanpa TL).
 
