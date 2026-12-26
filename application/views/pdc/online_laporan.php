@@ -31,19 +31,18 @@ $terms = array(
 );
 ?>
 
-<?= page_header('Pembeli Online', 'Laporan pesanan selesai Shopee & Tokopedia: dibanding periode lalu, siapa yang kembali, kapan ramai, dari mana, produk apa.',
-	'<button type="button" class="'.UI_BTN.' print:hidden" data-print data-online-an-pdf>'.icon('download', 'h-4 w-4').' Unduh PDF</button>') ?>
+<?php $this->load->view('pdc/_online_head', array('current' => 'laporan',
+	'actions' => '<button type="button" class="'.UI_BTN_PRIMARY.'" data-print data-online-an-pdf>'.icon('download', 'h-4 w-4').' Unduh PDF</button>')); ?>
+<h2 class="mb-1 hidden text-xl font-semibold text-ink-900 print:block">Laporan Pembeli Online</h2>
 
 <div class="print:hidden">
-	<?php $this->load->view('pdc/_online_tabs', array('current' => 'laporan')); ?>
-
-	<?php $this->load->view('partials/period', array('period' => $period, 'base' => 'pdc/online/laporan', 'keep' => $kq + $aq)); ?>
-
-	<nav class="<?= UI_TABS ?> mb-5 w-fit max-w-full" aria-label="Kanal" data-online-an-kanal="<?= $f['kanal'] ?: 'semua' ?>">
+	<?php ob_start(); ?>
+	<nav class="<?= UI_TABS ?> w-fit max-w-full" aria-label="Kanal" data-online-an-kanal="<?= $f['kanal'] ?: 'semua' ?>">
 		<?php foreach ($kanal as $k => $text): $on = $f['kanal'] === $k; ?>
 			<a href="<?= $url(array('kanal' => $k)) ?>" class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $on ? 'aria-current="true"' : '' ?>><?= $text ?></a>
 		<?php endforeach; ?>
 	</nav>
+	<?php $this->load->view('partials/period', array('period' => $period, 'base' => 'pdc/online/laporan', 'keep' => $kq + $aq, 'side' => ob_get_clean())); ?>
 </div>
 <p class="mb-4 hidden text-sm text-ink-700 print:block" data-online-an-print-period>Periode <?= $day($period['dari']) ?> – <?= $day($period['sampai']) ?>
 	dibanding <?= $day($period['prev_dari']) ?> – <?= $day($period['prev_sampai']) ?> · <?= $kanal[$f['kanal']] ?> · dicetak <?= $day(date('Y-m-d')) ?></p>

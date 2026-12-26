@@ -211,7 +211,18 @@
 			if (toggle && dd === $(toggle.dataset.dropdownToggle)) dd.classList.toggle('hidden');
 			else if (!dd.contains(e.target)) dd.classList.add('hidden');
 		});
+		$$('details[data-pop][open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
 	});
+
+	// Saringan bertingkap (details[data-pop]): satu terbuka; panel layar lebar yang melewati tepi kanan dirapatkan ke kanan tombol
+	document.addEventListener('toggle', function (e) {
+		var d = e.target;
+		if (!d.matches || !d.matches('details[data-pop]') || !d.open) return;
+		$$('details[data-pop][open]').forEach(function (o) { if (o !== d) o.open = false; });
+		var panel = d.lastElementChild;
+		panel.classList.replace('sm:right-0', 'sm:left-0');
+		if (panel.getBoundingClientRect().right > document.documentElement.clientWidth - 8) panel.classList.replace('sm:left-0', 'sm:right-0');
+	}, true);
 
 	/* ---------- Notifikasi: tiap item dibuka lewat notifikasi/buka (tandai dibaca di server); tombol "Tandai semua dibaca" ---------- */
 	(function () {

@@ -2,6 +2,8 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+require_once APPPATH.'core/Online_sync_state.php';
+
 /**
  * Pola produk Pembeli Online (/pdc/online/pola, seri v2 PR 3 — docs/keputusan/2026-12-26-pembeli-online-v2.md), izin pdc.online.
  * Siklus beli ulang per barang + pembeli yang perlu diingatkan, produk pembuka, sering dibeli bersama, usulan paket (migrasi 114).
@@ -11,6 +13,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Online_buyer_model   $online_buyer_model
  */
 class Pdc_online_pola extends MY_Controller {
+
+	use Online_sync_state;
 
 	public function __construct()
 	{
@@ -24,7 +28,7 @@ class Pdc_online_pola extends MY_Controller {
 		$m    = $this->online_pattern_model;
 		$skip = $this->_skip();
 		$this->render('pdc/online_pola', array('cycles' => $m->cycles($skip), 'openers' => $m->openers($skip), 'pairs' => $m->pairs($skip),
-			'bundles' => $m->bundles()) + $this->_common(), array('title' => 'Pola produk', 'active' => 'pdc_online',
+			'bundles' => $m->bundles()) + $this->_common() + $this->_sync_state(), array('title' => 'Pola produk', 'active' => 'pdc_online',
 			'breadcrumbs' => array('Pembeli Online' => 'pdc/online', 'Pola produk' => NULL)));
 	}
 
