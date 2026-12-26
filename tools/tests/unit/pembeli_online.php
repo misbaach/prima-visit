@@ -108,8 +108,9 @@ $now = array('pembeli' => 10, 'baru' => 7, 'kembali' => 3, 'omzet' => 80.0);
 $was = array('pembeli' => 10, 'baru' => 4, 'kembali' => 6, 'omzet' => 100.0);
 $tip = Online_analytics_model::advice($now, $was, 4, 2, 'Paling ramai Selasa 20.00–20.59 (3 pesanan)');
 check('Rekomendasi: urut prioritas, angka dari laporan (kembali 60% → 30%, omzet turun 20%)',
-	array_keys($tip) === array('waktunya', 'menghilang', 'kembali', 'omzet', 'jam', 'baru') && strpos($tip['waktunya'], '4 pembeli') === 0
-	&& strpos($tip['kembali'], 'dari 60% ke 30%') !== FALSE && strpos($tip['omzet'], 'turun 20%') !== FALSE);
+	array_keys($tip) === array('waktunya', 'menghilang', 'kembali', 'omzet', 'jam', 'baru') && $tip['waktunya']['n'] === '4'
+	&& $tip['kembali']['n'] === '30%' && strpos($tip['kembali']['teks'], 'Dari 60% ke 30%') === 0 && $tip['omzet']['n'] === '−20%'
+	&& $tip['jam']['n'] === NULL && strpos($tip['jam']['judul'], 'Paling ramai Selasa') === 0);
 $zero = array('pembeli' => 0, 'baru' => 0, 'kembali' => 0, 'omzet' => 0.0);
 check('Rekomendasi: tanpa data → kosong; omzet naik tidak memicu saran omzet',
 	Online_analytics_model::advice($zero, $zero, 0, 0, '') === array()

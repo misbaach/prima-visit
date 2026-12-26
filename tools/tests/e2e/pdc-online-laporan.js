@@ -93,6 +93,10 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
   ok(await kpi(rina, 'pesanan') === '6' && await kpi(rina, 'pembeli') === '4' && /755/.test(await kpi(rina, 'omzet'))
     && await kpi(rina, 'kembali') === '0%' && /0 kembali · 4 baru/.test(await text(rina, '[data-online-an-kpi="kembali"]')),
     'Ringkasan 12 bulan: 6 pesanan, 4 pembeli (semua baru, kembali 0%), omzet Rp 755 rb');
+  ok(/126/.test(await kpi(rina, 'rata')) && /omzet ÷ pesanan/.test(await text(rina, '[data-online-an-kpi="rata"]')), 'Rata-rata per pesanan: Rp 755 rb ÷ 6');
+  ok(await rina.locator('[data-online-an-thin]').count() === 1 && /Data online baru mulai .+ terhitung baru/.test(await text(rina, '[data-online-an-kpi="kembali"]'))
+    && await rina.locator('[data-online-an-trend-start]').count() === 1,
+    'Data baru mulai 100 hari lalu (< 90 hari sebelum periode): lencana cek di Pembeli kembali + catatan di Tren');
   await rina.goto(B + `/pdc/online/laporan?periode=pilih&dari=${env.today(-31)}&sampai=${env.today()}`);
   ok(await kpi(rina, 'pembeli') === '3' && await kpi(rina, 'kembali') === '33,3%' && /1 kembali · 2 baru/.test(await text(rina, '[data-online-an-kpi="kembali"]')),
     '31 hari: 3 pembeli, 1 kembali (Ani — pesanan pertamanya 40 hari lalu) · 2 baru → 33,3%');
@@ -145,22 +149,27 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
   await rina.goto(B + P);
   const col = async (i) => rina.$$eval('[data-online-an-trend-row]', (r, i) => r.reduce((s, x) => s + Number(x.cells[i].innerText.replace(/\D/g, '')), 0), i);
   const busy = new Set([2, 5, 10, 40, 70, 100].map(d => wib(d).toISOString().slice(0, 7))).size;
-  ok(await rina.locator('[data-online-an-trend-row]').count() === busy && await col(3) === 6 && await col(4) === 4,
-    'Tren 12 bulan: tabel hanya bulan berpesanan, jumlah pesanan 6, pembeli baru 4');
+  ok(await rina.locator('[data-online-an-trend-row]').count() === busy && await col(2) === 6 && await col(3) === 4
+    && await rina.locator('[data-online-an-trend-bar]').count() === 12,
+    'Tren 12 bulan: 12 batang, tabel hanya bulan berpesanan, jumlah pesanan 6, pembeli baru 4');
   const items = await rina.$$eval('[data-online-an-item]', r => r.map(x => x.getAttribute('data-online-an-item')));
   ok(JSON.stringify(items) === JSON.stringify(['K-3', 'K-1', 'K-2', 'K-4']), 'Produk terlaris urut nilai');
-  ok(/2 pcs online \(Shopee 1 · Tokopedia 1\) · toko fisik 1 pcs · online 67%/.test(await text(rina, '[data-online-an-item="K-1"]')),
-    'Produk K-1: qty per kanal + banding kasir toko fisik');
+  ok(/^2 pcs Shopee 1 · Tokopedia 1$/.test(await text(rina, '[data-online-an-item="K-1"] [data-online-an-item-qty]'))
+    && await text(rina, '[data-online-an-item="K-1"] [data-online-an-item-pos]') === '1 pcs'
+    && await text(rina, '[data-online-an-item="K-1"] [data-online-an-item-share]') === '67%',
+    'Produk K-1: pcs per kanal + pcs kasir toko fisik + porsi online 67%');
 
-  ok(await rina.locator('[data-online-an-glossary]').getAttribute('open') === null && await rina.locator('[data-online-an-glossary] dt').count() >= 8,
-    'Glosarium istilah: tertutup, bisa dibuka');
+  ok(await rina.locator('[data-online-an-glossary] dt').count() >= 8 && await rina.locator('[data-online-an-glossary] dd').first().isVisible(),
+    'Arti istilah: kartu selalu terbuka');
 
   // ---------------------------------------------------------------- rekomendasi & unduh PDF (cetak browser)
   const tips = async p => p.$$eval('[data-online-an-tip]', r => r.map(x => x.getAttribute('data-online-an-tip')));
   ok(JSON.stringify(await tips(rina)) === JSON.stringify(['jam', 'baru'])
     && (await text(rina, '[data-online-an-tip="jam"]')).startsWith(`Paling ramai ${DAYS[dow(2)]} 20.00–20.59`)
     && /\/pdc\/online\/pola$/.test(await rina.getAttribute('[data-online-an-tip="baru"] a', 'href')),
-    'Rekomendasi: jam teramai & pembeli baru > kembali (tautan Pola produk); tanpa saran menghilang / omzet');
+    'Yang perlu dilakukan: jam teramai & pembeli baru > kembali (tautan Pola produk); tanpa saran menghilang / omzet');
+  ok(/#online-an-heat-title$/.test(await rina.getAttribute('[data-online-an-tip="jam"] a', 'href'))
+    && /^4 Pembeli baru lebih banyak/.test(await text(rina, '[data-online-an-tip="baru"]')), 'Tiap saran: angka di lencana + tombol (Lihat peta jam)');
   ok(await rina.locator('[data-online-an-pdf][data-print]').isVisible() && await rina.locator('[data-online-an-print-period]').isHidden(),
     'Tombol Unduh PDF tampil; baris periode cetak tersembunyi di layar');
   await rina.emulateMedia({ media: 'print' });
@@ -240,14 +249,18 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
   const goneRows = await rina.$$eval('[data-online-an-gone-row]', r => r.map(x => x.getAttribute('data-online-an-gone-row')));
   ok(/^2 pembeli/.test(await text(rina, '[data-online-an-gone-count]')) && JSON.stringify(goneRows) === JSON.stringify([HANA, GINA])
     && /biasanya tiap 20 hari/.test(await text(rina, `[data-online-an-gone-row="${GINA}"]`))
-    && await kpi(rina, 'pesanan') === '6', 'Mulai menghilang: 2 pembeli, belanja terbesar dulu (Hana), jarak biasanya; ringkasan 12 bulan tidak berubah');
+    && /sudah 460 hr/.test(await text(rina, `[data-online-an-gone-row="${GINA}"]`)) && await rina.locator('[data-online-an-gone-thin]').count() === 2
+    && await kpi(rina, 'pesanan') === '6',
+    'Mulai menghilang: 2 pembeli, belanja terbesar dulu (Hana), jarak biasanya, sudah 460 hr, data tipis (3 hari belanja); ringkasan tetap');
   await go(rina, '[data-online-an-gone-all]');
   ok(/pembeli=menghilang/.test(rina.url()) && /urut=belanja/.test(rina.url()) && await rina.locator('[data-online-row]').count() === 2,
     'Lihat semua → daftar segmen Mulai menghilang, urut belanja terbesar');
   await rina.goto(B + P);
-  ok((await tips(rina))[0] === 'menghilang' && /^2 pembeli mulai menghilang/.test(await text(rina, '[data-online-an-tip="menghilang"]'))
+  ok((await tips(rina))[0] === 'menghilang' && /^2 Pembeli mulai menghilang .+ Lihat 2$/.test(await text(rina, '[data-online-an-tip="menghilang"]'))
     && /pembeli=menghilang&urut=belanja/.test(await rina.getAttribute('[data-online-an-tip="menghilang"] a', 'href')),
-    'Rekomendasi: mulai menghilang di urutan pertama, tautan ke segmen urut belanja');
+    'Yang perlu dilakukan: mulai menghilang di urutan pertama, tombol Lihat 2 ke segmen urut belanja');
+  ok(await rina.locator('[data-online-an-thin]').count() === 0 && await rina.locator('[data-online-an-trend-start]').count() === 0,
+    'Data sejak 600 hari lalu: lencana cek & catatan awal data hilang');
   await rina.goto(B + P + '&kanal=tokopedia');
   ok(/^0 pembeli/.test(await text(rina, '[data-online-an-gone-count]')), 'Kanal Tokopedia: pembeli Shopee yang menghilang tidak dihitung');
 
