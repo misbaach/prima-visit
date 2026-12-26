@@ -1,5 +1,5 @@
 // Analitik Retail — Tahap A: produk (/analitik, keputusan 24 Des 2026 — docs/keputusan/2026-12-24-analitik-retail.md): semua
-// produk urut nilai / unit, kontribusi, kunjungan & pembeli, sebaran toko, vs periode lalu, beli ulang & jeda (+ "data sedikit"),
+// produk urut nilai / unit (tanpa muat ulang — revisi 26 Des 2026), kontribusi, kunjungan & pembeli, sebaran toko, vs periode lalu, beli ulang & jeda (+ "data sedikit"),
 // produk melambat, sering dibeli bersama, detail produk (grafik, per kota / toko / BA, profil pembeli, sample sebelum membeli),
 // saringan kota / retailer / toko dalam wilayah (TL vs MR), ekspor Excel, tautan dari Laporan Penjualan. Izin performa.view.
 // Data LogBook fiktif di dua toko uji.
@@ -109,12 +109,26 @@ const YEAR = Number(env.today().slice(0, 4));
   ok(await cell(rina, A, 'qty') === '4' && /400/.test(await cell(rina, A, 'nilai')) && /70,2%/.test(await cell(rina, A, 'kontribusi'))
     && await cell(rina, A, 'kunjungan') === '3' && await cell(rina, A, 'pembeli') === '3' && /^1 dari 1 toko aktif/.test(await cell(rina, A, 'toko')),
     'Serum: 4 pcs, Rp400 rb, kontribusi 70,2%, 3 kunjungan · 3 pembeli, 1 dari 1 toko aktif');
-  ok(/300%/.test(await cell(rina, A, 'trend')) && /Naik|naik/.test(await cell(rina, A, 'trend')), 'Serum vs periode lalu: naik 300% (nilai)');
+  const trend = (k) => text(rina, `[data-an-item="${A}"] [data-an-cell="trend"] [data-an-sort-only="${k}"]`);
+  ok(/300%/.test(await trend('nilai')) && /Naik|naik/.test(await trend('nilai'))
+    && await rina.locator(`[data-an-item="${A}"] [data-an-sort-only="qty"].hidden`).count() === 1, 'Serum vs periode lalu: naik 300% (nilai; kolom unit tersembunyi)');
   ok(/67%/.test(await cell(rina, A, 'ulang')) && /data sedikit \(3 pembeli\)/.test(await cell(rina, A, 'ulang')),
     'Beli ulang serum 67% (2 dari 3 pembeli) dengan tanda data sedikit');
+  // Urut Unit tanpa muat ulang: penanda window tetap ada, baris mengikuti data-rank-qty, kolom vs periode lalu berganti ke unit
+  await rina.evaluate(() => { window.__anNoReload = 1; });
+  await rina.click('[data-an-sort-by="qty"]');
+  const byRank = await rina.$$eval('[data-an-item]', r => r.map(x => Number(x.dataset.rankQty)).every((n, i) => n === i + 1));
+  ok(byRank && await rina.getAttribute('[data-an-sort]', 'data-an-sort') === 'qty' && await rina.evaluate(() => window.__anNoReload === 1)
+    && await rina.getAttribute('[data-an-sort-by="qty"]', 'aria-current') === 'true'
+    && await rina.locator(`[data-an-item="${A}"] [data-an-sort-only="nilai"].hidden`).count() === 1, 'Urut unit tanpa muat ulang (baris & kolom vs periode lalu ikut)');
+  ok(/urut=qty/.test(rina.url()) && /urut=qty/.test(await rina.getAttribute('[data-an-export]', 'href'))
+    && await rina.locator('[data-an-area] input[name="urut"][value="qty"]').count() === 1, 'Alamat, ekspor & saringan ikut urut unit');
+  await rina.click('[data-an-sort-by="nilai"]');
+  ok(!/urut=/.test(rina.url()) && await rina.getAttribute('[data-an-sort]', 'data-an-sort') === 'nilai' && await rina.evaluate(() => window.__anNoReload === 1),
+    'Kembali ke urut nilai tanpa muat ulang');
   await rina.goto(B + '/analitik?toko=' + T + '&urut=qty');
   ok(await rina.$$eval('[data-an-item]', r => r.map(x => x.dataset.anItem).join(',')) === [A, Bp, C].join(',')
-    && await rina.getAttribute('[data-an-sort]', 'data-an-sort') === 'qty', 'Urut unit');
+    && await rina.getAttribute('[data-an-sort]', 'data-an-sort') === 'qty', 'Tautan langsung ?urut=qty tetap terurut dari server');
   ok(await rina.locator(`[data-an-slow-item="${C}"]`).count() === 1 && /6 → 1/.test(await text(rina, `[data-an-slow-item="${C}"]`))
     && /turun 83%/.test(await text(rina, `[data-an-slow-item="${C}"]`)), 'Melambat: masker 6 → 1 pcs, turun 83%');
   const pair = `[data-an-pair="${Math.min(A, Bp)}+${Math.max(A, Bp)}"]`;
