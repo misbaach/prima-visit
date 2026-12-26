@@ -103,10 +103,18 @@
 	/* ---------- Laci menu (HP/tablet; di desktop sidebar selalu terlihat) ---------- */
 	var sidebar = $('#sidebar'), overlay = $('#sidebar-overlay'), lastOpener = null;
 	function drawerMode() { return !window.matchMedia('(min-width: 1280px)').matches; }
+	// Lapisan gelap memudar masuk/keluar (26 Des 2026); hidden dipasang lagi setelah memudar agar tidak menghalangi klik
+	var overlayTimer = null;
+	function showOverlay(on) {
+		clearTimeout(overlayTimer);
+		if (on) { overlay.classList.remove('hidden'); requestAnimationFrame(function () { overlay.classList.remove('opacity-0'); }); return; }
+		overlay.classList.add('opacity-0');
+		overlayTimer = setTimeout(function () { overlay.classList.add('hidden'); }, 300);
+	}
 	function setExpanded(v) { $$('[data-sidebar-open]').forEach(function (b) { b.setAttribute('aria-expanded', v ? 'true' : 'false'); }); }
 	function openSidebar(e) {
 		lastOpener = e && e.currentTarget || null;
-		sidebar.classList.remove('-translate-x-full'); overlay.classList.remove('hidden');
+		sidebar.classList.remove('-translate-x-full'); showOverlay(true);
 		document.body.classList.add('overflow-hidden');
 		setExpanded(true);
 		var cur = $('[aria-current="page"]', sidebar) || $('a, button', sidebar);
@@ -114,7 +122,7 @@
 	}
 	function closeSidebar() {
 		if (!drawerMode() || sidebar.classList.contains('-translate-x-full')) return;
-		sidebar.classList.add('-translate-x-full'); overlay.classList.add('hidden');
+		sidebar.classList.add('-translate-x-full'); showOverlay(false);
 		if (!$('[data-modal].flex')) document.body.classList.remove('overflow-hidden');
 		setExpanded(false);
 		if (lastOpener) lastOpener.focus();

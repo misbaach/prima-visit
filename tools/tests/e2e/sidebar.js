@@ -67,13 +67,22 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- sidebar ciut: rel ikon, tooltip, flyout, cookie
   await ad.goto(B + '/dashboard');
   ok(await width(ad) === 256 && await ad.getAttribute('[data-sidebar-collapse]', 'aria-expanded') === 'true', 'Desktop: sidebar lebar 256px (bawaan)');
+  const stokTop = () => ad.$eval('#sidebar a[href$="/stok"]', e => Math.round(e.getBoundingClientRect().top));
+  const topWide = await stokTop(), unitsH = await ad.$eval('#sidebar [data-sb-units]', e => Math.round(e.getBoundingClientRect().height));
   await ad.click('[data-sidebar-collapse]');
-  await ad.waitForTimeout(300);
+  const fading = await ad.evaluate(() => [document.documentElement.classList.contains('sb-anim'), document.querySelector('#sidebar').getBoundingClientRect().width]);
+  ok(fading[0] && fading[1] > 200, 'Transisi ciut: teks memudar dulu (html.sb-anim), lebar belum berubah');
+  await ad.waitForTimeout(700);
   ok(await width(ad) === 72 && await ad.getAttribute('[data-sidebar-collapse]', 'aria-label') === 'Lebarkan menu'
     && await ad.evaluate(() => document.querySelector('[data-shell]').getBoundingClientRect().left === 0 && parseInt(getComputedStyle(document.querySelector('[data-shell]')).paddingLeft) === 72),
     'Tombol ciut: sidebar 72px, konten bergeser');
-  ok(await ad.isHidden('#sidebar [data-sb-heading] >> nth=0') && await ad.isVisible('#sidebar [data-sb-sep] >> nth=0') && await ad.isVisible('header [data-unit-switch]')
-    && await ad.isHidden('#sidebar [data-unit-switch]'), 'Sidebar ciut: judul bagian → garis, pemilih unit pindah ke topbar');
+  ok(!await ad.evaluate(() => document.documentElement.classList.contains('sb-anim')), 'Transisi selesai: html.sb-anim dilepas');
+  ok(await ad.$eval('#sidebar [data-sb-heading] >> nth=0', h => getComputedStyle(h).color === 'rgba(0, 0, 0, 0)' && h.getBoundingClientRect().height > 20)
+    && await ad.isVisible('header [data-unit-switch]') && await ad.isHidden('#sidebar [data-unit-switch]'),
+    'Sidebar ciut: judul bagian → garis di tempat yang sama, pemilih unit pindah ke topbar');
+  const topCiut = await stokTop();
+  ok(Math.abs(topWide - unitsH - topCiut) <= 1 && await ad.$eval('#sidebar [data-sb-units]', e => e.getBoundingClientRect().height === 0),
+    `Ikon menu hanya naik setinggi pemilih unit yang menyusut — judul bagian tidak menggeser (${topWide} − ${unitsH} → ${topCiut} px)`);
   await ad.hover('#sidebar a[href$="/stok"]');
   const tip = await ad.evaluate(() => { const t = [...document.body.children].find(e => e.matches('div.fixed.bg-ink-900')); return t && !t.classList.contains('hidden') ? t.textContent : ''; });
   ok(tip === 'Stok Toko', 'Sorot ikon: tooltip label "' + tip + '"');
@@ -89,7 +98,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ad.reload();
   ok(await ad.evaluate(() => document.documentElement.classList.contains('sb-ciut')) && await width(ad) === 72, 'Muat ulang: tetap ciut (cookie pf_sidebar dibaca server)');
   await ad.click('[data-sidebar-collapse]');
-  await ad.waitForTimeout(300);
+  await ad.waitForTimeout(700);
   ok(await width(ad) === 256 && (await ad.context().cookies()).some(c => c.name === 'pf_sidebar' && c.value === 'lebar'), 'Tombol lagi: kembali lebar, diingat');
 
   // ---------------------------------------------------------------- Primaderma Center: bagian & submenu Analitik
@@ -100,8 +109,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     'PDC: kaki sidebar Pengaturan PDC (Pengaturan umum lewat kartu Umum di halaman itu)');
   await ad.goto(B + '/pdc/analitik/transaksi');
   const child = ad.locator('#sidebar [data-sb-fold][open] a[aria-current="page"]');
-  ok(await child.count() === 1 && (await child.textContent()).trim() === 'Transaksi' && await ad.locator('#sidebar [data-sb-fold][open] [data-sb-sub] a').count() === 5,
-    'Analitik transaksi: submenu terbuka, "Transaksi" aktif (5 submenu)');
+  ok(await child.count() === 1 && (await child.textContent()).trim() === 'Transaksi' && await ad.locator('#sidebar [data-sb-fold][open] [data-sb-sub] a').count() === 6,
+    'Analitik transaksi: submenu terbuka, "Transaksi" aktif (6 submenu, termasuk Online)');
   await ad.goto(B + '/pdc/analitik');
   ok((await ad.textContent('#sidebar [data-sb-fold][open] a[aria-current="page"]')).trim() === 'Produk' && /Produk/.test(await ad.textContent('[data-pdc-an-tab="barang"]'))
     && /Profil kulit/.test(await ad.textContent('[data-pdc-an-tab="kulit"]')), 'Analitik barang: submenu "Produk" aktif; label tab sama (Produk, Profil kulit)');
@@ -112,13 +121,19 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- HP: laci berisi bagian & bagian terlipat
   const hp = await login('bayu.tl@primaderma.id', 390, 844, true);
   await hp.click('nav.md\\:hidden button[data-sidebar-open]');
-  await hp.waitForTimeout(300);
+  await hp.waitForTimeout(400);
   ok(await hp.evaluate(() => document.getElementById('sidebar').getBoundingClientRect().left >= 0) && (await headings(hp)).includes('Pelanggan')
     && await hp.isVisible('#sidebar [data-sb-heading] >> text=Pelanggan'), 'HP: laci menu memuat bagian berjudul');
   const box = await hp.locator('#sidebar a[data-sb-link] >> nth=1').boundingBox();
   ok(box && box.height >= 44, 'HP: target sentuh menu ≥ 44px (' + (box && Math.round(box.height)) + 'px)');
   v = await axe(hp);
   ok(v.length === 0, 'axe HP (laci terbuka): 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
+  ok(await hp.$eval('#sidebar-overlay', o => getComputedStyle(o).opacity === '1'), 'HP: lapisan gelap tampil (memudar masuk)');
+  await hp.keyboard.press('Escape');
+  const mid = await hp.$eval('#sidebar-overlay', o => !o.classList.contains('hidden') && o.classList.contains('opacity-0'));
+  await hp.waitForTimeout(450);
+  ok(mid && await hp.isHidden('#sidebar-overlay') && await hp.evaluate(() => document.getElementById('sidebar').getBoundingClientRect().right <= 0),
+    'HP: tutup laci — lapisan gelap memudar keluar lalu disembunyikan, laci bergeser keluar');
 
   ok(errors.length === 0, 'Tanpa error JavaScript' + (errors.length ? ' — ' + errors.slice(0, 3).join(' | ') : ''));
   await browser.close();

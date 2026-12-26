@@ -379,10 +379,57 @@
 
 /*
  * Sidebar ciut (desktop ≥ 1280px, html.sb-ciut — layouts/_sidebar.php, assets/js/sidebar.js): rel ikon 72px. Label tetap dibaca
- * pembaca layar (gaya sr-only) dan tampil sebagai tooltip; judul bagian diganti garis; lencana jadi titik; isi <details> tidak
- * dibuka di tempat (flyout); pemilih unit pindah ke topbar. Di luar @layer agar tidak dipangkas Tailwind (selektor atribut).
+ * pembaca layar (gaya sr-only) dan tampil sebagai tooltip; judul bagian jadi garis di tempat yang sama (tinggi tetap → ikon tidak
+ * bergeser naik-turun); lencana jadi titik; isi <details> tidak dibuka di tempat (flyout); pemilih unit menyusut & pindah ke
+ * topbar. Di luar @layer agar tidak dipangkas Tailwind (selektor atribut).
+ *
+ * Transisi halus (26 Des 2026): html.sb-anim selama ciut/lebar (sidebar.js) — teks, judul, lencana & pemilih unit memudar dulu,
+ * baru lebar berubah; saat melebar kebalikannya. Kurva sama untuk sidebar, isi halaman & bilah bawah agar bergerak serempak.
  */
+#sidebar,
+#sidebar-overlay {
+	transition-duration: 300ms;
+	transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
 @media (min-width: 1280px) {
+	#sidebar,
+	[data-shell],
+	[data-lb-bar] {
+		transition-duration: 280ms;
+		transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+	}
+	[data-lb-bar] {   /* bilah bawah Input LogBook: hanya posisi kiri yang ikut bergerak */
+		transition-property: left;
+	}
+	#sidebar [data-sb-text],
+	#sidebar [data-sb-heading],
+	#sidebar [data-sb-badge],
+	#sidebar summary > svg:last-child {
+		transition: opacity 140ms ease;
+	}
+	#sidebar [data-sb-heading] {   /* satu baris di semua lebar → tinggi judul sama saat lebar, menyusut & ciut */
+		overflow: hidden;
+		white-space: nowrap;
+	}
+	#sidebar [data-sb-units] {
+		max-height: 6rem;
+		overflow: hidden;
+		transition: max-height 280ms cubic-bezier(0.32, 0.72, 0, 1), padding 280ms cubic-bezier(0.32, 0.72, 0, 1), opacity 140ms ease;
+	}
+	.sb-anim #sidebar,
+	.sb-anim #sidebar [data-sb-nav] {
+		overflow-x: hidden;
+	}
+	.sb-anim #sidebar [data-sb-text] {
+		white-space: nowrap;
+	}
+	.sb-anim #sidebar [data-sb-text],
+	.sb-anim #sidebar [data-sb-heading],
+	.sb-anim #sidebar [data-sb-badge],
+	.sb-anim #sidebar [data-sb-units],
+	.sb-anim #sidebar summary > svg:last-child {
+		opacity: 0;
+	}
 	.sb-ciut #sidebar {
 		width: 4.5rem;
 	}
@@ -408,17 +455,31 @@
 		padding-left: 0;
 		padding-right: 0;
 	}
-	.sb-ciut #sidebar [data-sb-units],
-	.sb-ciut #sidebar [data-sb-heading],
 	.sb-ciut #sidebar [data-sb-sub],
 	.sb-ciut #sidebar summary > svg:last-child {
 		display: none;
 	}
-	.sb-ciut #sidebar [data-sb-sep] {
-		display: block;
-	}
-	.sb-ciut #sidebar [data-sb-list] {
+	.sb-ciut #sidebar [data-sb-units] {
+		max-height: 0;
 		padding-top: 0;
+		padding-bottom: 0;
+		border-bottom-width: 0;
+		opacity: 0;
+		visibility: hidden;
+	}
+	.sb-ciut #sidebar [data-sb-heading] {   /* teks tetap dibaca pembaca layar; garis di tengah tinggi judul */
+		position: relative;
+		color: transparent;
+		user-select: none;
+	}
+	.sb-ciut #sidebar [data-sb-heading]::after {
+		content: '';
+		position: absolute;
+		left: 0.5rem;
+		right: 0.5rem;
+		top: 55%;
+		height: 1px;
+		background-color: theme('colors.line.200');
 	}
 	.sb-ciut #sidebar [data-sb-link] {
 		justify-content: center;

@@ -40,7 +40,7 @@ $fold = function ($label, $ic, array $children) use ($row, $idle, $badge, $link)
 // Satu bagian: judul (disembunyikan saat ciut, diganti garis pemisah) + daftar item
 $section = function (array $s, $first) use ($link, $fold) {
 	if ($s['fold']) return '<div class="'.($first ? '' : 'mt-0.5').'">'.$fold($s['heading'], $s['icon'], $s['items']).'</div>';
-	$out = $first ? '' : '<span class="mx-2 my-2 hidden h-px bg-line-200" aria-hidden="true" data-sb-sep></span>';
+	$out = '';
 	if ($s['heading'] !== '') $out .= '<p class="px-3 pb-1.5 '.($first ? 'pt-1' : 'pt-4').' text-[11px] font-semibold uppercase '
 		.'tracking-wider text-ink-600" data-sb-heading>'.html_escape($s['heading']).'</p>';
 	$out .= '<ul class="space-y-0.5'.($s['heading'] === '' && ! $first ? ' pt-3' : '').'" data-sb-list>';
