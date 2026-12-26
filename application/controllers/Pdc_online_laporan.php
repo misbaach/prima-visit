@@ -4,6 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 require_once APPPATH.'libraries/Sales_period.php';
 require_once APPPATH.'libraries/Online_buyer_filter.php';
+require_once APPPATH.'core/Online_sync_state.php';
 
 /**
  * Laporan Pembeli Online (/pdc/online/laporan, seri v2 PR 4 — dulu tab Online Analitik PDC, docs/keputusan/2026-12-26-pembeli-online-v2.md
@@ -15,6 +16,8 @@ require_once APPPATH.'libraries/Online_buyer_filter.php';
  * @property Pdc_order_analytics_model $pdc_order_analytics_model
  */
 class Pdc_online_laporan extends MY_Controller {
+
+	use Online_sync_state;
 
 	const GONE_TOP = 5;
 
@@ -34,7 +37,7 @@ class Pdc_online_laporan extends MY_Controller {
 		$d['advice'] = Online_analytics_model::advice($d['sum'], $d['prev'], $d['due'], $d['gone'],
 			Online_analytics_model::peak_text($d['heat'], 'pesanan'));
 		$this->render('pdc/online_laporan', array('period' => $p, 'query' => Sales_period::query($p), 'f' => $f) + $d
-			+ $this->_markers($p, $f), array('title' => 'Laporan pembeli online', 'active' => 'pdc_online',
+			+ $this->_markers($p, $f) + $this->_sync_state(), array('title' => 'Laporan pembeli online', 'active' => 'pdc_online',
 			'breadcrumbs' => array('Pembeli Online' => 'pdc/online', 'Laporan' => NULL)));
 	}
 

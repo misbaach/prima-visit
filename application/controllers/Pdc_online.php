@@ -4,13 +4,14 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 require_once APPPATH.'libraries/Sales_period.php';
 require_once APPPATH.'libraries/Online_buyer_filter.php';
+require_once APPPATH.'core/Online_sync_state.php';
 
 /**
  * Pembeli Online Primaderma Center (/pdc/online, migrasi 110 — docs/keputusan/2026-12-25-pembeli-online-pdc.md §6), izin pdc.online
- * (Admin, Admin & Supervisor PDC). Pembeli Shopee & Tokopedia dari sinkron Jubelio (Jubelio_online_sync_model): ringkasan periode
- * dibanding periode sebelumnya, saringan (Online_buyer_filter), daftar 20 per halaman, ekspor Excel (izin pdc.export, tercatat di
- * Log Ekspor — untuk broadcast di dalam aplikasi marketplace), profil /pdc/online/{id} + tautkan / lepas tautan ke customer
- * + putusan reseller (migrasi 113).
+ * (Admin, Admin & Supervisor PDC). Pembeli Shopee & Tokopedia dari sinkron Jubelio (Jubelio_online_sync_model): segmen berjumlah,
+ * saringan (Online_buyer_filter), daftar 20 / 50 / 100 per halaman, ekspor Excel (izin pdc.export, tercatat di Log Ekspor — untuk
+ * broadcast di dalam aplikasi marketplace), profil /pdc/online/{id} + tautkan / lepas tautan ke customer + putusan reseller
+ * (migrasi 113).
  *
  * @property Online_buyer_model   $online_buyer_model
  * @property Online_profile_model $online_profile_model
@@ -20,10 +21,14 @@ require_once APPPATH.'libraries/Online_buyer_filter.php';
  */
 class Pdc_online extends MY_Controller {
 
+	use Online_sync_state;
+
 	const PERM        = 'pdc.online';
 	const EXPORT_PERM = 'pdc.export';
 	const SYNC_PERM   = 'pdc.sync';   // tombol Sinkron sekarang
 	const SORTS       = array('terakhir' => 'Terbaru', 'belanja' => 'Belanja terbesar', 'pesanan' => 'Paling sering');
+	const PER_PAGE    = array(20, 50, 100);   // ?per=, bawaan 50
+	const COUNTED     = array('', 'waktunya', 'menghilang');   // segmen yang tombolnya memuat jumlah
 
 	public function __construct()
 	{
@@ -37,20 +42,13 @@ class Pdc_online extends MY_Controller {
 		list($p, $f, $sort) = array($this->_period(), $this->_filter(), $this->_sort());
 		$m      = $this->online_buyer_model;
 		$total  = $m->count($p['dari'], $p['sampai'], $f);
-		$paging = $this->paginate($total, Online_buyer_model::PER_PAGE);
+		$per    = (int) $this->input->get('per');
+		$paging = $this->paginate($total, in_array($per, self::PER_PAGE, TRUE) ? $per : 50);
 		$this->render('pdc/online', array('period' => $p, 'query' => Sales_period::query($p), 'f' => $f, 'sort' => $sort,
-			'can_export' => $this->can(self::EXPORT_PERM), 'total' => $total,
-			'rows' => $m->buyers($p['dari'], $p['sampai'], $f, $sort, $paging['offset']))
+			'can_export' => $this->can(self::EXPORT_PERM), 'total' => $total, 'seg_n' => $this->_segment_counts($p, $f),
+			'rows' => $m->buyers($p['dari'], $p['sampai'], $f, $sort, $paging['offset'], $paging['per_page']))
 			+ $this->_options($f) + $paging + $this->_sync_state(),
 			array('title' => 'Pembeli Online', 'active' => 'pdc_online', 'breadcrumbs' => array('Pembeli Online' => NULL)));
-	}
-
-	/** @return array sync (kesehatan sinkron online — Jubelio_sync_model::health), can_sync, can_settings (tautan detail) */
-	protected function _sync_state()
-	{
-		$this->load->model('jubelio_online_sync_model');
-		return array('sync' => $this->jubelio_online_sync_model->health(), 'can_sync' => $this->can(self::SYNC_PERM),
-			'can_settings' => $this->can('pdc.settings'));
 	}
 
 	/** Profil satu pembeli; ?barang= menyaring riwayat (barang milik pembeli itu); ?q= mencari customer untuk ditautkan (≥ 3 karakter) */
@@ -129,6 +127,14 @@ class Pdc_online extends MY_Controller {
 		list($p, $f, $sort) = array($this->_period(), $this->_filter(), $this->_sort());
 		$this->xlsx('pembeli_online_'.$p['dari'].'_'.$p['sampai'], Online_buyer_model::EXPORT,
 			$this->online_buyer_model->export($p['dari'], $p['sampai'], $f, $sort), 'Pembeli online PDC');
+	}
+
+	/** @return int[] segmen (COUNTED) => jumlah pembeli dengan saringan lain yang sedang aktif */
+	protected function _segment_counts(array $p, array $f)
+	{
+		$n = array();
+		foreach (self::COUNTED as $s) $n[$s] = $this->online_buyer_model->count($p['dari'], $p['sampai'], array('pembeli' => $s) + $f);
+		return $n;
 	}
 
 	/** @return array stores, items, tree (Online_buyer_model::region_tree), chips */

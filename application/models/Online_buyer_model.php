@@ -49,8 +49,8 @@ class Online_buyer_model extends MY_Model {
 	/**
 	 * $limit NULL = semua (ekspor).
 	 * @return array id, platform, buyer_id, username, nama, provinsi, kota, kecamatan, kabupaten_kode, jumlah_pesanan, total_belanja,
-	 *               pesanan_pertama, pesanan_terakhir, customer_id, customer_kode, jarak (hari | NULL), status (waktunya | menghilang |
-	 *               NULL), tanda_reseller (ya | mungkin | NULL), pesanan_periode, belanja_periode
+	 *               pesanan_pertama, pesanan_terakhir, customer_id, customer_kode, jarak (hari | NULL), hari (hari belanja berbeda),
+	 *               status (waktunya | menghilang | NULL), tanda_reseller (ya | mungkin | NULL), pesanan_periode, belanja_periode
 	 */
 	public function buyers($dari, $sampai, array $f, $sort = 'terakhir', $offset = 0, $limit = self::PER_PAGE)
 	{
@@ -60,7 +60,7 @@ class Online_buyer_model extends MY_Model {
 			->join($period, 'p.online_buyer_id = b.id', 'left', FALSE)
 			->select('b.id, b.platform, b.buyer_id, b.username, b.nama, b.provinsi, b.kota, b.kecamatan, b.kabupaten_kode,
 				b.jumlah_pesanan, b.total_belanja, b.pesanan_pertama, b.pesanan_terakhir, b.customer_id, c.kode customer_kode,
-				'.self::GAP_SQL.' jarak, '.$this->_status().' status, '.self::RESELLER_SQL.' tanda_reseller,
+				'.self::GAP_SQL.' jarak, h.hari, '.$this->_status().' status, '.self::RESELLER_SQL.' tanda_reseller,
 				COALESCE(p.n, 0) pesanan_periode, COALESCE(p.v, 0) belanja_periode', FALSE)
 			->order_by(self::SORTS[isset(self::SORTS[$sort]) ? $sort : 'terakhir'].', b.id DESC', '', FALSE);
 		if ($limit !== NULL) $this->db->limit((int) $limit, (int) $offset);

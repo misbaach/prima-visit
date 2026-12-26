@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Pola produk Pembeli Online (Pdc_online_pola::index, seri v2 PR 3). Variabel: $cycles (Online_pattern_model::cycles), $openers,
- * $pairs, $bundles, $items (kode => nama ringkas), $reseller (pesanan reseller diikutkan), $can_settings.
+ * $pairs, $bundles, $items (kode => nama ringkas), $reseller (pesanan reseller diikutkan), $can_settings, variabel _online_sinkron.php.
  */
 $name    = function ($k) use ($items) { return html_escape(isset($items[$k]) ? $items[$k] : $k); };
 $pct     = function ($a, $b) { return $b > 0 ? round($a * 100 / $b).'%' : '—'; };
@@ -12,9 +12,7 @@ $bundled = array();
 foreach ($bundles as $p) $bundled[$p['kode_a'].'|'.$p['kode_b']] = TRUE;
 ?>
 
-<?= page_header('Pembeli Online', 'Produk apa yang dibeli ulang dan kapan, produk yang membuat pembeli kembali, dan barang yang sering dibeli bersama.') ?>
-
-<?php $this->load->view('pdc/_online_tabs', array('current' => 'pola')); ?>
+<?php $this->load->view('pdc/_online_head', array('current' => 'pola')); ?>
 
 <form method="get" action="<?= site_url('pdc/online/pola') ?>" class="mb-6" data-online-pola-reseller>
 	<label class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink-700 mouse:lg:min-h-8">
