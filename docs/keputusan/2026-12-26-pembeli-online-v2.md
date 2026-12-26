@@ -1,0 +1,46 @@
+# Lembar keputusan — Pembeli Online v2 (daftar, profil, pola produk, laporan)
+
+| | |
+|---|---|
+| Tanggal | 26 Des 2026 |
+| Diputuskan oleh | Pemilik aplikasi (dari mockup tampilan baru Pembeli Online) |
+| Status | Disetujui 26 Des 2026 — dikerjakan **5 PR** (§3) |
+| Menambah | [Pembeli Online PDC](2026-12-25-pembeli-online-pdc.md) (migrasi 110, PR #178–#180) |
+
+## 1. Masalah
+
+Menu Pembeli Online baru menjawab "siapa belanja di periode ini". Tim PDC butuh tahu siapa yang **waktunya diingatkan**, siapa
+yang **mulai menghilang**, pembeli mana yang loyal atau reseller, produk apa yang dibeli ulang dan kapan, serta laporan bulanan
+yang bisa dibawa ke rapat (termasuk dampak kenaikan harga).
+
+## 2. Keputusan pemilik (26 Des 2026)
+
+1. **Lencana** menurut berapa kali belanja: *Baru* 1×, *Mulai kembali* 2–4×, *Sering belanja* 5–19×, *Loyal* 20× ke atas.
+2. **Jarak biasanya** = rentang hari belanja pertama–terakhir ÷ (jumlah hari belanja − 1); dua pesanan di hari yang sama = satu.
+   *Waktunya belanja lagi* = hari sejak belanja terakhir antara 1× dan 2× jarak biasanya. *Mulai menghilang* = lebih dari 2×
+   jarak biasanya, khusus pembeli dengan **minimal 3 hari belanja** (dengan 2 hari, jaraknya baru satu angka).
+3. **Daftar pembeli memuat semua pembeli** (tidak terbatas periode) — segmen dihitung dari hari ini. Periode hanya untuk kartu
+   ringkasan (nanti pindah ke tab Laporan), segmen *Pertama kali di periode ini*, dan kolom ekspor "di Periode".
+4. **Kemungkinan reseller** ditandai otomatis bila membeli ≥ 3 pcs barang yang sama dalam satu pesanan di ≥ 2 pesanan; tim PDC
+   memutuskan *Ya, reseller* / *Bukan* (PR 2).
+5. **Simpan saringan tidak dibuat** — saringan sudah ada di alamat halaman; cukup bookmark browser.
+6. **Unduh PDF** = cetak browser (Simpan sebagai PDF) dengan tampilan cetak rapi; tanpa pustaka PDF.
+7. **Ekspor Excel** tetap seperti sekarang.
+8. **Penanda** (kenaikan harga, promo, kampanye) hanya Admin & peran PDC yang boleh menambah / menghapus; semua yang bisa membuka
+   halaman boleh melihat.
+9. **Tab Online di Analitik PDC** dipindah ke tab *Laporan* Pembeli Online setelah PR 4, lalu dihapus dari Analitik.
+
+Data yang tidak bisa: nama pembeli Tokopedia tetap tersamar dari Jubelio; daerah dari alamat kirim terakhir; semua angka hanya
+dari *Pesanan Selesai*.
+
+## 3. Urutan PR
+
+| PR | Isi | Migrasi |
+|---|---|---|
+| 1 | Daftar pembeli: segmen, lencana, biasanya tiap N hari, pohon daerah (centang beberapa), berapa kali belanja 1/2–4/5–19/20+, urutan Terbaru / Belanja terbesar / Paling sering | — |
+| 2 | Profil pembeli: perkiraan belanja lagi + salin teks pengingat, grafik per bulan, riwayat per pesanan, barang favorit, reseller Ya/Bukan | 113 |
+| 3 | Pola produk: siklus beli ulang (+ angka sendiri), produk pembuka, sering dibeli bersama (+ usulan paket), ikutkan reseller; tab halaman muncul di sini | ya |
+| 4 | Laporan 1: banding bulan, kembali vs baru, menghilang, top 5, daerah, peta jam, glosarium | — |
+| 5 | Laporan 2: penanda + grafik harian sebelum/sesudah, rekomendasi, Unduh PDF | ya |
+
+Tab halaman (Laporan · Daftar pembeli · Pola produk) baru ditampilkan di PR 3, saat tab kedua sudah ada.

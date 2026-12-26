@@ -1,6 +1,6 @@
 <?php
 /**
- * Unit test menu Pembeli Online PDC tanpa database (migrasi 110): Online_buyer_filter (parse, query, chips) dan
+ * Unit test menu Pembeli Online PDC tanpa database (migrasi 110): Online_buyer_filter (parse, query, chips, level, region) dan
  * Online_profile_model::average_gap & name, Online_analytics_model::grid, peak & months (tab Online Analitik PDC) — data fiktif:
  *   php tools/tests/unit/pembeli_online.php      (atau: bash tools/tests/run.sh unit)
  */
@@ -24,27 +24,32 @@ $stores = array('SHOPEE - Toko Uji', 'Shop | Tokopedia - Toko Uji');
 $empty  = Online_buyer_filter::parse(array(), $stores);
 check('Tanpa query: semua saringan kosong', $empty === array_fill_keys(Online_buyer_filter::FIELDS, '') && Online_buyer_filter::query($empty) === array());
 $f = Online_buyer_filter::parse(array('q' => '  pembeli   uji ', 'kanal' => 'shopee', 'toko' => 'SHOPEE - Toko Uji', 'barang' => 'K-1',
-	'pesanan' => '2-3', 'min' => 'Rp900.000', 'max' => '100.000', 'diam' => '60', 'pembeli' => 'ulang', 'tautan' => 'belum'), $stores);
+	'pesanan' => '2-4', 'min' => 'Rp900.000', 'max' => '100.000', 'diam' => '60', 'pembeli' => 'menghilang', 'tautan' => 'belum',
+	'wil' => array('32.73.02', '31', '32.73.02', ' 32.04 ')), $stores);
 check('Nilai sah dirapikan: spasi cari, rupiah → angka, min > max ditukar', $f['q'] === 'pembeli uji' && $f['kanal'] === 'shopee'
-	&& $f['toko'] === 'SHOPEE - Toko Uji' && $f['min'] === '100000' && $f['max'] === '900000' && $f['pesanan'] === '2-3'
-	&& $f['diam'] === '60' && $f['pembeli'] === 'ulang' && $f['tautan'] === 'belum');
-$bad = Online_buyer_filter::parse(array('q' => 'a', 'kanal' => 'lazada', 'toko' => 'TOKO LAIN', 'pesanan' => '9', 'min' => '0',
-	'diam' => '45', 'pembeli' => 'x', 'tautan' => 'mungkin', 'barang' => str_repeat('x', 61), 'provinsi' => array('32')), $stores);
+	&& $f['toko'] === 'SHOPEE - Toko Uji' && $f['min'] === '100000' && $f['max'] === '900000' && $f['pesanan'] === '2-4'
+	&& $f['diam'] === '60' && $f['pembeli'] === 'menghilang' && $f['tautan'] === 'belum');
+check('Daerah dari kotak centang: unik, urut, dipisah koma; dari tautan dibaca lagi sama',
+	$f['wil'] === '31,32.04,32.73.02' && Online_buyer_filter::parse(array('wil' => $f['wil']))['wil'] === $f['wil']);
+$bad = Online_buyer_filter::parse(array('q' => 'a', 'kanal' => 'lazada', 'toko' => 'TOKO LAIN', 'pesanan' => '2-3', 'min' => '0',
+	'diam' => '45', 'pembeli' => 'x', 'tautan' => 'mungkin', 'barang' => str_repeat('x', 61), 'wil' => array(array('32'), '3', '32.7', 'x')), $stores);
 check('Nilai tidak sah / toko di luar config / larik → dibuang', Online_buyer_filter::query($bad) === array());
-$r = Online_buyer_filter::parse(array('provinsi' => '32', 'kota' => '32.73', 'kecamatan' => '32.73.02'));
-check('Wilayah berjenjang sah', $r['provinsi'] === '32' && $r['kota'] === '32.73' && $r['kecamatan'] === '32.73.02');
-$r = Online_buyer_filter::parse(array('provinsi' => '31', 'kota' => '32.73', 'kecamatan' => '32.73.02'));
-check('Kota di luar provinsi terpilih → kota & kecamatan dibuang', $r['provinsi'] === '31' && $r['kota'] === '' && $r['kecamatan'] === '');
-$r = Online_buyer_filter::parse(array('kota' => '32.73', 'kecamatan' => '32.73.02'));
-check('Tanpa provinsi: kota & kecamatan dibuang', Online_buyer_filter::query($r) === array());
-$chips = Online_buyer_filter::chips(array_merge($f, array('provinsi' => '32', 'kota' => '32.73', 'kecamatan' => '')),
-	array('barang' => 'Serum Uji', 'provinsi' => 'Jawa Barat', 'kota' => 'Kota Bandung'));
+check('Daerah dibatasi 50 kode', count(explode(',', Online_buyer_filter::parse(array('wil' => array_map(function ($i) {
+	return sprintf('32.%02d', $i); }, range(1, 60))))['wil'])) === Online_buyer_filter::WIL_MAX);
+$r = Online_buyer_filter::region(array('provinsi' => '32', 'kota' => '32.73', 'kecamatan' => '32.73.02'));
+check('Peta area Analitik: wilayah berjenjang sah', $r === array('provinsi' => '32', 'kota' => '32.73', 'kecamatan' => '32.73.02'));
+$r = Online_buyer_filter::region(array('provinsi' => '31', 'kota' => '32.73', 'kecamatan' => '32.73.02'));
+check('Kota di luar provinsi terpilih → kota & kecamatan dibuang', $r === array('provinsi' => '31', 'kota' => '', 'kecamatan' => ''));
+check('Tanpa provinsi: kota & kecamatan dibuang', Online_buyer_filter::region(array('kota' => '32.73')) === array('provinsi' => '',
+	'kota' => '', 'kecamatan' => ''));
+$chips = Online_buyer_filter::chips($f, array('barang' => 'Serum Uji', 'wil' => 'Jakarta, Bogor +1 lainnya'));
 $labels = array_column($chips, 'label');
-check('Label saringan: urut FIELDS, nama tampilan, wilayah terdalam, rentang belanja', $labels === array('Cari: pembeli uji', 'Shopee',
-	'Toko: SHOPEE - Toko Uji', 'Barang: Serum Uji', 'Wilayah: Kota Bandung', '2–3 pesanan', 'Total belanja Rp100.000–Rp900.000',
-	'Tidak belanja lagi ≥ 60 hari', 'Pembeli ulang (≥ 2 pesanan)', 'Belum tertaut'));
-check('Hapus wilayah menghapus provinsi, kota & kecamatan; belanja menghapus min & max',
-	$chips[4]['drop'] === array('provinsi', 'kota', 'kecamatan') && $chips[6]['drop'] === array('min', 'max'));
+check('Label saringan: urut FIELDS, nama tampilan, rentang belanja; segmen tidak ikut', $labels === array('Cari: pembeli uji', 'Shopee',
+	'Toko: SHOPEE - Toko Uji', 'Barang: Serum Uji', 'Daerah: Jakarta, Bogor +1 lainnya', 'Belanja 2–4×', 'Total belanja Rp100.000–Rp900.000',
+	'Tidak belanja lagi ≥ 60 hari', 'Belum tertaut'));
+check('Hapus daerah menghapus wil; belanja menghapus min & max', $chips[4]['drop'] === array('wil') && $chips[6]['drop'] === array('min', 'max'));
+check('Lencana: 1× Baru, 2–4× Mulai kembali, 5–19× Sering belanja, 20×+ Loyal', array_map('Online_buyer_filter::level',
+	array(1, 2, 4, 5, 19, 20, 300, 0)) === array('Baru', 'Mulai kembali', 'Mulai kembali', 'Sering belanja', 'Sering belanja', 'Loyal', 'Loyal', ''));
 
 check('Jarak antarbelanja: 3 hari berbeda selama 20 hari → 10 hari; dua pesanan di hari sama = satu kali',
 	Online_profile_model::average_gap(array('2026-03-21 09:00:00', '2026-03-01 10:00:00', '2026-03-01 18:00:00', '2026-03-11 08:00:00')) === 10);

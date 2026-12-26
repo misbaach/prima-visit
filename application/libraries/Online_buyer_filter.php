@@ -5,24 +5,26 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Saringan menu Pembeli Online PDC (/pdc/online, migrasi 110 — docs/keputusan/2026-12-25-pembeli-online-pdc.md §6). Murni (tanpa DB):
  * merapikan query string, query untuk tautan, label saringan aktif. Nilai kosong ('') = tidak disaring.
- * - Saringan pesanan (pesanan di periode yang dihitung): kanal (platform), toko (store_name Jubelio dari config kanal_online),
- *   barang (kode barang Jubelio).
- * - Saringan pembeli (ringkasan seumur di online_buyers): provinsi / kota / kecamatan (kode wil_* domisili), pesanan (jumlah pesanan),
- *   min & max (total belanja, Rp), diam (tidak belanja lagi ≥ N hari), pembeli (baru = pesanan pertama di periode; ulang = ≥ 2 pesanan),
+ * - Saringan pesanan: kanal (platform), toko (store_name Jubelio dari config kanal_online), barang (kode barang Jubelio).
+ * - Saringan pembeli (ringkasan seumur di online_buyers): wil (kode wil_* domisili provinsi / kota / kecamatan, dipisah koma),
+ *   pesanan (berapa kali belanja), min & max (total belanja, Rp), diam (tidak belanja lagi ≥ N hari), pembeli (segmen),
  *   tautan (tertaut customer ya / belum), q (username, nama, ID pembeli, atau nomor pesanan).
  */
 class Online_buyer_filter {
 
-	const FIELDS    = array('q', 'kanal', 'toko', 'barang', 'provinsi', 'kota', 'kecamatan', 'pesanan', 'min', 'max', 'diam', 'pembeli',
-		'tautan');
+	const FIELDS    = array('q', 'kanal', 'toko', 'barang', 'wil', 'pesanan', 'min', 'max', 'diam', 'pembeli', 'tautan');
 	const PLATFORMS = array('shopee' => 'Shopee', 'tokopedia' => 'Tokopedia');
-	/** kunci => [label, jumlah terendah, tertinggi (NULL = tanpa batas)] */
-	const ORDERS    = array('1' => array('1 pesanan', 1, 1), '2-3' => array('2–3 pesanan', 2, 3), '4' => array('≥ 4 pesanan', 4, NULL));
+	/** kunci => [label, jumlah terendah, tertinggi (NULL = tanpa batas), lencana] */
+	const ORDERS    = array('1' => array('Belanja 1×', 1, 1, 'Baru'), '2-4' => array('Belanja 2–4×', 2, 4, 'Mulai kembali'),
+		'5-19' => array('Belanja 5–19×', 5, 19, 'Sering belanja'), '20' => array('Belanja 20× ke atas', 20, NULL, 'Loyal'));
 	const IDLE      = array('30' => 'Tidak belanja lagi ≥ 30 hari', '60' => 'Tidak belanja lagi ≥ 60 hari',
 		'90' => 'Tidak belanja lagi ≥ 90 hari');
-	const BUYERS    = array('baru' => 'Pembeli baru', 'ulang' => 'Pembeli ulang (≥ 2 pesanan)');
+	/** Segmen (Online_buyer_model::SEGMENT_SQL untuk waktunya & menghilang) */
+	const BUYERS    = array('waktunya' => 'Waktunya belanja lagi', 'ulang' => 'Pelanggan lama', 'baru' => 'Baru',
+		'pertama' => 'Pertama kali di periode ini', 'menghilang' => 'Mulai menghilang');
 	const LINKS     = array('ya' => 'Tertaut customer', 'belum' => 'Belum tertaut');
 	const MONEY_MAX = 1000000000;
+	const WIL_MAX   = 50;
 
 	/**
 	 * @param array $stores nama toko yang sah (config jubelio.kanal_online)
@@ -35,8 +37,8 @@ class Online_buyer_filter {
 		$q = preg_replace('/\s+/u', ' ', $get('q'));
 		return array('q' => mb_strlen($q) >= 2 && mb_strlen($q) <= 100 ? $q : '',
 			'kanal' => self::_pick($get('kanal'), self::PLATFORMS), 'toko' => in_array($get('toko'), $stores, TRUE) ? $get('toko') : '',
-			'barang' => mb_strlen($get('barang')) <= 60 ? $get('barang') : '') + self::_region($get)
-			+ array('pesanan' => self::_pick($get('pesanan'), self::ORDERS), 'min' => $min, 'max' => $max,
+			'barang' => mb_strlen($get('barang')) <= 60 ? $get('barang') : '', 'wil' => self::_codes(isset($in['wil']) ? $in['wil'] : ''),
+			'pesanan' => self::_pick($get('pesanan'), self::ORDERS), 'min' => $min, 'max' => $max,
 			'diam' => self::_pick($get('diam'), self::IDLE), 'pembeli' => self::_pick($get('pembeli'), self::BUYERS),
 			'tautan' => self::_pick($get('tautan'), self::LINKS));
 	}
@@ -48,7 +50,8 @@ class Online_buyer_filter {
 	}
 
 	/**
-	 * @param array $names barang, provinsi, kota, kecamatan => nama tampilan (kunci tak dikenal tampil apa adanya)
+	 * Segmen (pembeli) tidak ikut: tampil sebagai tombol segmen.
+	 * @param array $names barang, wil => nama tampilan (kunci tak dikenal tampil apa adanya)
 	 * @return array[] label (teks biasa), drop (kunci yang dihapus tombol ×) — urut FIELDS
 	 */
 	public static function chips(array $f, array $names = array())
@@ -56,29 +59,41 @@ class Online_buyer_filter {
 		$name  = function ($k) use ($f, $names) { return isset($names[$k]) && $names[$k] !== '' ? $names[$k] : $f[$k]; };
 		$label = function ($k, $text) use ($f) { return $f[$k] === '' ? NULL : array($text, array($k)); };
 		$chips = array($label('q', 'Cari: '.$f['q']), $label('kanal', $f['kanal'] === '' ? '' : self::PLATFORMS[$f['kanal']]),
-			$label('toko', 'Toko: '.$f['toko']), $label('barang', 'Barang: '.$name('barang')),
-			$f['provinsi'] === '' ? NULL : array('Wilayah: '.$name(self::_deepest($f)), array('provinsi', 'kota', 'kecamatan')),
+			$label('toko', 'Toko: '.$f['toko']), $label('barang', 'Barang: '.$name('barang')), $label('wil', 'Daerah: '.$name('wil')),
 			$label('pesanan', $f['pesanan'] === '' ? '' : self::ORDERS[$f['pesanan']][0]), self::_money_chip($f),
 			$label('diam', $f['diam'] === '' ? '' : self::IDLE[$f['diam']]),
-			$label('pembeli', $f['pembeli'] === '' ? '' : self::BUYERS[$f['pembeli']]),
 			$label('tautan', $f['tautan'] === '' ? '' : self::LINKS[$f['tautan']]));
 		return array_map(function ($c) { return array('label' => $c[0], 'drop' => $c[1]); }, array_values(array_filter($chips)));
 	}
 
-	/** @return string kunci wilayah terdalam yang dipilih (kecamatan / kota / provinsi) */
-	protected static function _deepest(array $f)
+	/** @return string lencana menurut berapa kali belanja (ORDERS) */
+	public static function level($n)
 	{
-		return $f['kecamatan'] !== '' ? 'kecamatan' : ($f['kota'] !== '' ? 'kota' : 'provinsi');
+		foreach (self::ORDERS as $o) if ($n >= $o[1] && ($o[2] === NULL || $n <= $o[2])) return $o[3];
+		return '';
 	}
 
-	/** Kode wilayah berjenjang: kota harus di provinsi itu, kecamatan di kota itu (yang tidak sesuai dibuang) */
-	protected static function _region(callable $get)
+	/** Peta area Analitik: kode wilayah berjenjang, kota harus di provinsi itu, kecamatan di kota itu (yang tidak sesuai dibuang) */
+	public static function region(array $in)
 	{
+		$get  = function ($k) use ($in) { return isset($in[$k]) && is_scalar($in[$k]) ? trim((string) $in[$k]) : ''; };
 		$prov = preg_match('/^\d{2}$/', $get('provinsi')) ? $get('provinsi') : '';
 		$kota = $prov !== '' && preg_match('/^\d{2}\.\d{2}$/', $get('kota')) && strpos($get('kota'), $prov.'.') === 0 ? $get('kota') : '';
 		$kec  = $kota !== '' && preg_match('/^\d{2}\.\d{2}\.\d{2,4}$/', $get('kecamatan')) && strpos($get('kecamatan'), $kota.'.') === 0
 			? $get('kecamatan') : '';
 		return array('provinsi' => $prov, 'kota' => $kota, 'kecamatan' => $kec);
+	}
+
+	/** Larik kotak centang wil[] atau "32,32.73.02" → kode provinsi / kota / kecamatan yang sah, unik, urut, dipisah koma */
+	protected static function _codes($v)
+	{
+		$list = is_array($v) ? $v : explode(',', is_scalar($v) ? (string) $v : '');
+		$list = array_filter(array_map(function ($c) { return is_scalar($c) ? trim((string) $c) : ''; }, $list), function ($c) {
+			return (bool) preg_match('/^\d{2}(\.\d{2}(\.\d{2,4})?)?$/', $c);
+		});
+		$list = array_unique($list);
+		sort($list, SORT_STRING);
+		return implode(',', array_slice($list, 0, self::WIL_MAX));
 	}
 
 	protected static function _money_chip(array $f)

@@ -22,7 +22,7 @@ class Pdc_online extends MY_Controller {
 	const PERM        = 'pdc.online';
 	const EXPORT_PERM = 'pdc.export';
 	const SYNC_PERM   = 'pdc.sync';   // tombol Sinkron sekarang
-	const SORTS       = array('terakhir' => 'Pesanan terakhir', 'belanja' => 'Total belanja', 'pesanan' => 'Jumlah pesanan');
+	const SORTS       = array('terakhir' => 'Terbaru', 'belanja' => 'Belanja terbesar', 'pesanan' => 'Paling sering');
 
 	public function __construct()
 	{
@@ -36,11 +36,12 @@ class Pdc_online extends MY_Controller {
 		list($p, $f, $sort) = array($this->_period(), $this->_filter(), $this->_sort());
 		$m      = $this->online_buyer_model;
 		$sum    = $m->summary($p['dari'], $p['sampai'], $f);
-		$paging = $this->paginate($sum['pembeli'], Online_buyer_model::PER_PAGE);
+		$total  = $m->count($p['dari'], $p['sampai'], $f);
+		$paging = $this->paginate($total, Online_buyer_model::PER_PAGE);
 		$this->render('pdc/online', array('period' => $p, 'query' => Sales_period::query($p), 'f' => $f, 'sort' => $sort, 'sum' => $sum,
 			'prev' => $m->summary($p['prev_dari'], $p['prev_sampai'], $f), 'can_export' => $this->can(self::EXPORT_PERM),
-			'rows' => $m->buyers($p['dari'], $p['sampai'], $f, $sort, $paging['offset']))
-			+ $this->_options($p, $f) + $paging + $this->_sync_state(),
+			'total' => $total, 'rows' => $m->buyers($p['dari'], $p['sampai'], $f, $sort, $paging['offset']))
+			+ $this->_options($f) + $paging + $this->_sync_state(),
 			array('title' => 'Pembeli Online', 'active' => 'pdc_online', 'breadcrumbs' => array('Pembeli Online' => NULL)));
 	}
 
@@ -116,18 +117,27 @@ class Pdc_online extends MY_Controller {
 			$this->online_buyer_model->export($p['dari'], $p['sampai'], $f, $sort), 'Pembeli online PDC');
 	}
 
-	/** @return array stores, items, regions, chips */
-	protected function _options(array $p, array $f)
+	/** @return array stores, items, tree (Online_buyer_model::region_tree), chips */
+	protected function _options(array $f)
 	{
-		$m     = $this->online_buyer_model;
-		$items = array_map('nama_ringkas', $m->items($p['dari'], $p['sampai']));
-		if ($f['barang'] !== '' && ! isset($items[$f['barang']])) $items[$f['barang']] = nama_ringkas((string) $m->item_name($f['barang']));
+		$items = array_map('nama_ringkas', $this->online_buyer_model->items());
 		natcasesort($items);
-		$regions = $m->regions($f);
-		$pick    = function (array $list, $k) { return isset($list[$k]) ? $list[$k] : ''; };
-		return array('stores' => $this->_stores(), 'items' => $items, 'regions' => $regions, 'chips' => Online_buyer_filter::chips($f,
-			array('barang' => $pick($items, $f['barang']), 'provinsi' => $pick($regions['provinsi'], $f['provinsi']),
-				'kota' => $pick($regions['kota'], $f['kota']), 'kecamatan' => $pick($regions['kecamatan'], $f['kecamatan']))));
+		$tree  = $this->online_buyer_model->region_tree();
+		return array('stores' => $this->_stores(), 'items' => $items, 'tree' => $tree, 'chips' => Online_buyer_filter::chips($f,
+			array('barang' => isset($items[$f['barang']]) ? $items[$f['barang']] : '', 'wil' => self::_wil_label($tree, $f['wil']))));
+	}
+
+	/** @return string nama daerah terpilih: dua pertama + "+N lainnya" */
+	protected static function _wil_label(array $tree, $wil)
+	{
+		$flat = function (array $level) use (&$flat) {
+			$out = array();
+			foreach ($level as $k => $n) $out += array($k => $n['nama']) + $flat($n['anak']);
+			return $out;
+		};
+		$all   = $flat($tree);
+		$names = array_map(function ($c) use ($all) { return isset($all[$c]) ? $all[$c] : $c; }, array_filter(explode(',', $wil)));
+		return implode(', ', array_slice($names, 0, 2)).(count($names) > 2 ? ' +'.(count($names) - 2).' lainnya' : '');
 	}
 
 	/** @return string[] nama toko online (config jubelio.kanal_online) */

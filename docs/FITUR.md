@@ -870,16 +870,21 @@ tab Analitik *Online* (PR berikutnya).
 
 Menu **Pelanggan → Pembeli Online** (`/pdc/online`, izin `pdc.online`: Admin, Admin PDC, Supervisor PDC; `controllers/Pdc_online.php`).
 
-- **Periode** sama dengan Analitik PDC (Bulan ini, Bulan lalu, 3 / 12 bulan, rentang sendiri). Daftar memuat pembeli yang punya
-  pesanan selesai di periode itu; pesanan tanpa ID pembeli tidak ikut.
+- **Periode** sama dengan Analitik PDC (Bulan ini, Bulan lalu, 3 / 12 bulan, rentang sendiri) — hanya untuk ringkasan, segmen
+  *Pertama kali di periode ini* & kolom ekspor "di Periode". Daftar memuat **semua pembeli** yang cocok saringan (keputusan
+  26 Des 2026, seri Pembeli Online v2 PR 1); pesanan tanpa ID pembeli tidak ikut.
 - **Ringkasan** dibanding periode sebelumnya (saringan sama): pembeli (+ pembeli baru = pesanan pertamanya di periode), pembeli
   ulang (% pembeli dengan ≥ 2 pesanan), pesanan, omzet (nilai barang tanpa ongkir) & rata-rata per pesanan.
+- **Segmen** (tombol di atas saringan): Semua · *Waktunya belanja lagi* (hari sejak belanja terakhir antara 1× dan 2× jarak
+  biasanya) · *Pelanggan lama* (≥ 2×) · *Baru* (1×) · *Pertama kali di periode ini* · *Mulai menghilang* (> 2× jarak biasanya,
+  minimal 3 hari belanja). Rumus di `Online_buyer_model::SEGMENT_SQL`, dipakai saringan & lencana status.
 - **Saringan** (`libraries/Online_buyer_filter.php`): cari username / nama / ID pembeli / nomor pesanan · platform · toko ·
-  pernah membeli barang · domisili provinsi → kota → kecamatan (kode wilayah; wilayah yang tidak dikenali tidak ikut) · jumlah
-  pesanan (1 / 2–3 / ≥ 4) · total belanja (rentang) · tidak belanja lagi ≥ 30 / 60 / 90 hari · baru / ulang · tertaut customer.
-  Label saringan aktif bisa dihapus satu per satu; contoh cepat *Pembeli ulang*, *Tidak belanja ≥ 60 hari*, *Belum tertaut*.
-- **Daftar** 20 per halaman (platform, username / nama, kecamatan & kota — wilayah tak dikenal ditandai *teks asli* —, jumlah
-  pesanan & total belanja seumur, pesanan terakhir); urut pesanan terakhir / total belanja / jumlah pesanan.
+  pernah membeli barang · **daerah** (pohon provinsi → kota → kecamatan dengan jumlah pembeli, centang beberapa sekaligus; kode
+  wilayah domisili, yang tidak dikenali tidak ikut) · berapa kali belanja (1× / 2–4× / 5–19× / 20× ke atas) · total belanja
+  (rentang) · tidak belanja lagi ≥ 30 / 60 / 90 hari · tertaut customer. Label saringan aktif bisa dihapus satu per satu.
+- **Daftar** 20 per halaman (platform, username / nama, lencana *Baru* 1× / *Mulai kembali* 2–4× / *Sering belanja* 5–19× /
+  *Loyal* 20×+ & *Waktunya belanja lagi* / *Menghilang*, kecamatan & kota — wilayah tak dikenal ditandai *teks asli* —, berapa
+  kali & total belanja seumur, terakhir belanja + **biasanya tiap N hari**); urut Terbaru / Belanja terbesar / Paling sering.
 - **Ekspor Excel** hasil saringan (izin `pdc.export`: Admin & Admin PDC; tercatat di Log Ekspor) — untuk promo di dalam aplikasi
   marketplace.
 - **Profil** `/pdc/online/{id}`: total belanja, pesanan, rata-rata, **biasanya belanja tiap ±N hari** (jarak rata-rata antarhari
