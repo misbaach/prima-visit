@@ -45,14 +45,26 @@ class Setting_model extends MY_Model {
 
 	public function mark_daily_run()
 	{
-		$this->db->replace('app_settings', array('kunci' => self::DAILY_RUN, 'nilai' => date('Y-m-d H:i:s'), 'diperbarui_oleh' => NULL, 'diperbarui_pada' => date('Y-m-d H:i:s')));
+		$this->set_system(self::DAILY_RUN, date('Y-m-d H:i:s'));
 	}
 
 	/** @return string|NULL waktu tugas harian terakhir selesai */
 	public function last_daily_run()
 	{
-		$value = $this->db->select('nilai')->where('kunci', self::DAILY_RUN)->get('app_settings')->row('nilai');
+		return $this->system(self::DAILY_RUN);
+	}
+
+	/** @return string|NULL nilai yang diisi sistem (bukan diubah Admin), mis. waktu Cron harian & email kesehatan terakhir */
+	public function system($key)
+	{
+		$value = $this->db->select('nilai')->where('kunci', $key)->get('app_settings')->row('nilai');
 		return $value ?: NULL;
+	}
+
+	public function set_system($key, $value)
+	{
+		$row = array('kunci' => $key, 'nilai' => $value, 'diperbarui_oleh' => NULL, 'diperbarui_pada' => date('Y-m-d H:i:s'));
+		$this->db->replace('app_settings', $row);
 	}
 
 	/** Belum pernah berjalan, atau terakhir berjalan ≥ DAILY_LATE_DAYS hari lalu */

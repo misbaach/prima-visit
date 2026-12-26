@@ -20,11 +20,12 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Retail_followup_auto_model $retail_followup_auto_model
  * @property Markvu_probe $markvu_probe
  * @property Markvu_photo_model $markvu_photo_model
+ * @property System_health_model $system_health_model
  */
 class Cron extends CI_Controller {
 
-	/** Urutan tugas harian */
-	const TASKS = array('tutup_kunjungan', 'cek_stok', 'follow_up_retail', 'markvu_foto');
+	/** Urutan tugas harian; cek_kesehatan selalu terakhir, setelah waktu selesai dicatat */
+	const TASKS = array('tutup_kunjungan', 'cek_stok', 'follow_up_retail', 'markvu_foto', 'rapikan_log');
 
 	public function __construct()
 	{
@@ -39,7 +40,25 @@ class Cron extends CI_Controller {
 	{
 		$failed = array_filter(array_map(array($this, '_run'), self::TASKS));
 		$this->setting_model->mark_daily_run();
+		$failed = array_merge($failed, array_filter(array($this->_run('cek_kesehatan'))));
 		$this->_out('Tugas harian selesai'.($failed ? ' — gagal: '.implode(', ', $failed) : '').'.');
+	}
+
+	/** Rotasi log (Log_cleaner, config/kesehatan.php): log aplikasi > 30 hari dihapus, keluaran cron > 1 MB dipangkas */
+	public function rapikan_log()
+	{
+		$this->config->load('kesehatan', TRUE);
+		$c = $this->config->item('kesehatan');
+		$this->load->library('log_cleaner');
+		$n = Log_cleaner::clean($c['log_dir'], time(), $c['log_simpan_hari'], $c['log_cron_maks'], $c['log_cron_sisa']);
+		$this->_out('Log dirapikan: '.$n['dihapus'].' log lama dihapus, '.$n['dipangkas'].' log cron dipangkas.');
+	}
+
+	/** Kesehatan sistem (System_health_model): email ke Admin bila ada yang perlu dicek — `php index.php cron cek_kesehatan` */
+	public function cek_kesehatan()
+	{
+		$this->load->model('system_health_model');
+		$this->_out($this->system_health_model->alert());
 	}
 
 	/**
