@@ -118,18 +118,19 @@ const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia -
   await rina.click('[data-online-chip]:has-text("Daerah") a');
   ok(!/wil=/.test(rina.url()) && /pesanan=2-4/.test(rina.url()), 'Hapus label daerah: saringan lain tetap');
   await rina.goto(B + P12);
-  ok(/^Jawa Barat\s*2$/.test((await rina.locator('[data-online-wil] details:has(input[value="32"]) > summary').innerText()).trim())
+  await rina.click('[data-pop="daerah"] > summary');
+  ok(/^Jawa Barat\s*2$/.test((await rina.locator('[data-online-wil] li:has(> div input[value="32"]) > div').innerText()).trim())
     && !(await box('32.73').isVisible()), 'Pohon daerah: nama + jumlah pembeli; kota tersembunyi sampai panah diketuk');
-  await rina.locator('[data-online-wil] details:has(input[value="32"]) > summary > [aria-hidden]').click();
+  await rina.locator('[data-online-wil] li:has(> div input[value="32"]) > details > summary').click();
   await box('32.73').check();
   await box('31').check();
-  await Promise.all([rina.waitForNavigation(), rina.click('[data-online-filter-form] button[type=submit]')]);
+  await Promise.all([rina.waitForNavigation(), rina.click('[data-pop="daerah"] button[type=submit]')]);
   ok((await ids(rina)).split(',').sort().join(',') === [ANI, BUDI].sort().join(','), 'Centang Kota Bandung + DKI Jakarta lalu Terapkan → Ani & Budi');
   await rina.goto(B + P12 + '&urut=belanja');
   ok((await ids(rina)).split(',')[0] === CICA && await rina.getAttribute('[data-online-sort="belanja"]', 'aria-current') === 'true',
     'Urut total belanja: Cica (Rp500.000) teratas');
   await rina.goto(B + P12);
-  ok(/Kota Antah[\s\S]*\(teks asli\)/.test(await rina.locator(`[data-online-row="${DEDI}"]`).innerText()), 'Wilayah tak dikenal tampil dengan teks aslinya');
+  ok(/Entah\s+Kota Antah · belum dikenali/.test(await rina.locator(`[data-online-row="${DEDI}"]`).innerText()), 'Wilayah tak dikenal tampil dengan teks aslinya + belum dikenali');
 
   // ---------------------------------------------------------------- segmen, lencana & jarak belanja (2 pembeli fiktif, 3 hari belanja)
   const fake = (bid, user, days) => {
@@ -151,16 +152,50 @@ const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia -
   ok((await ids(rina)).split(',').sort().join(',') === [BUDI, DEDI].sort().join(','), 'Segmen Pertama kali di periode ini (31 hari): Budi & Dedi');
   await rina.goto(B + P12);
   const row = async id => (await rina.locator(`[data-online-row="${id}"]`).innerText()).replace(/\s+/g, ' ');
-  ok(/Mulai kembali/.test(await row(ANI)) && /biasanya tiap 38 hari/.test(await row(ANI)) && /Baru/.test(await row(BUDI))
-    && !/biasanya/.test(await row(BUDI)) && /Waktunya belanja lagi/.test(await row(EKA)) && /Menghilang/.test(await row(FANI))
-    && /biasanya tiap 20 hari/.test(await row(FANI)), 'Lencana & jarak biasanya di daftar (Ani 2× tiap 38 hari, Budi Baru tanpa jarak)');
+  ok(/Mulai kembali/.test(await row(ANI)) && /tiap 38 hari/.test(await row(ANI)) && /Baru/.test(await row(BUDI))
+    && !/tiap/.test(await row(BUDI)) && /Waktunya belanja lagi/.test(await row(EKA)) && /Menghilang/.test(await row(FANI))
+    && /tiap 20 hari/.test(await row(FANI)), 'Lencana & jarak biasanya di daftar (Ani 2× tiap 38 hari, Budi Baru tanpa jarak)');
   await Promise.all([rina.waitForNavigation(), rina.click('[data-online-segment="menghilang"]')]);
   ok(await rina.getAttribute('[data-online-segment="menghilang"]', 'aria-current') === 'true' && (await ids(rina)) === FANI
     && /lebih dari 2× jarak biasanya/.test(await rina.locator('[data-online-segment-help]').innerText()), 'Ketuk segmen: aktif, penjelasan tampil');
   await rina.goto(B + P12 + '&pembeli=ulang');
-  await rina.selectOption('[data-online-filter-form] select[name=kanal]', 'tokopedia');
-  await Promise.all([rina.waitForNavigation(), rina.click('[data-online-filter-form] button[type=submit]')]);
+  await rina.click('[data-pop="kanal"] > summary');
+  await Promise.all([rina.waitForNavigation(), rina.check('[data-pop="kanal"] input[value="tokopedia"]')]);
   ok(/pembeli=ulang/.test(rina.url()) && (await ids(rina)) === CICA, 'Terapkan saringan: segmen tetap (Pelanggan lama + Tokopedia → Cica)');
+
+  // ---------------------------------------------------------------- kepala, segmen berjumlah, tabel & tombol saringan (revisi UI 26 Des)
+  await rina.goto(B + P12);
+  const segN = async k => (await rina.locator(`[data-online-segment="${k}"] [data-online-segment-n]`).innerText()).trim();
+  ok(await rina.locator('[data-online-head] h1').innerText() === 'Pembeli Online' && await rina.getAttribute('[data-online-tab="daftar"]', 'aria-current') === 'page'
+    && await rina.locator('[data-online-head] [data-online-sync-bar]').count() === 1 && await rina.locator('[data-online-head] [data-online-export]').count() === 1
+    && await rina.locator('[data-pdc-sales-period]').count() === 0,
+    'Kepala: judul + tab sebaris, status sinkron & Ekspor Excel di kanan; pilihan periode hanya untuk segmen Pertama kali');
+  ok(await segN('') === '6' && await segN('waktunya') === '1' && await segN('menghilang') === '1'
+    && await rina.locator('[data-online-segment="baru"] [data-online-segment-n]').count() === 0 && await rina.locator('[data-online-segment-help]').count() === 0,
+    'Segmen berjumlah: Semua 6 · Waktunya belanja lagi 1 · Mulai menghilang 1; segmen lain tanpa angka');
+  ok(/ani\.uji[\s\S]*Ani Uji/.test(await row(ANI)) && /2 hari lalu/.test(await row(ANI)) && /tiap 38 hari baru 1 jarak/.test(await row(ANI))
+    && /tiap 20 hari/.test(await row(FANI)) && !/baru 1 jarak/.test(await row(FANI)) && /160 hari lalu/.test(await row(FANI))
+    && /Nama disamarkan Tokopedia/.test(await row(BUDI)) && /—/.test(await rina.locator(`[data-online-row="${BUDI}"] [data-online-gap]`).innerText())
+    && await rina.locator(`[data-online-row="${ANI}"] .bg-orange-700`).innerText() === 'S' && await rina.locator(`[data-online-row="${BUDI}"] .bg-green-700`).innerText() === 'T',
+    'Tabel: ikon S/T, nama di bawah username (Tokopedia: disamarkan), "N hari lalu", jarak biasanya (2 hari belanja = baru 1 jarak)');
+  await rina.click('[data-pop="kanal"] > summary');
+  await rina.click('[data-pop="toko"] > summary');
+  const open = async k => (await rina.locator(`[data-pop="${k}"]`).getAttribute('open')) !== null;
+  ok(!(await open('kanal')) && await open('toko'), 'Tombol saringan: membuka satu menutup yang lain');
+  await rina.click('[data-online-count]');
+  ok(await rina.locator('details[data-pop][open]').count() === 0, 'Klik di luar panel menutupnya');
+  for (const k of ['total', 'lain']) {
+    await rina.click(`[data-pop="${k}"] > summary`);
+    ok(await rina.locator(`[data-pop="${k}"] > div`).evaluate(d => d.getBoundingClientRect().right <= document.documentElement.clientWidth),
+      `Panel ${k} tidak melewati tepi kanan layar`);
+  }
+  await rina.goto(B + P12 + '&kanal=tokopedia');
+  ok(await segN('') === '2' && await segN('waktunya') === '0' && (await rina.locator('[data-pop="kanal"] > summary').innerText()).trim() === 'Platform: Tokopedia'
+    && /bg-accent-soft/.test(await rina.getAttribute('[data-pop="kanal"] > summary', 'class')),
+    'Saringan aktif: jumlah segmen ikut (Tokopedia 2 pembeli), tombol menampilkan "Platform: Tokopedia" & disorot');
+  await rina.goto(B + P12 + '&pembeli=pertama');
+  ok(await rina.locator('[data-pdc-sales-period]').count() === 1 && await rina.locator('[data-online-segment-help]').count() === 1,
+    'Segmen Pertama kali di periode ini: pilihan periode & penjelasan tampil');
 
   // ---------------------------------------------------------------- ekspor
   await rina.goto(B + P12 + '&kanal=tokopedia');
@@ -169,6 +204,26 @@ const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia -
   ok(/kanal=tokopedia/.test(href) && res.status() === 200 && /spreadsheetml/.test(res.headers()['content-type'] || '')
     && /pembeli_online_/.test(res.headers()['content-disposition'] || '') && sql("SELECT COUNT(*) FROM export_logs WHERE judul = 'Pembeli online PDC'") === '1',
     'Admin: ekspor Excel hasil saringan, tercatat di Log Ekspor');
+
+  // ---------------------------------------------------------------- per halaman & nomor halaman (120 pembeli fiktif tanpa pesanan, dihapus lagi)
+  const D = '(SELECT 0 n UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11)';
+  sql(`INSERT INTO online_buyers (platform, buyer_id, username, pesanan_pertama, pesanan_terakhir, jumlah_pesanan, total_belanja, dibuat_pada)
+    SELECT 'shopee', CONCAT('77', a.n * 10 + b.n), CONCAT('massal', a.n * 10 + b.n), NOW() - INTERVAL 400 DAY, NOW() - INTERVAL 400 DAY, 1, 1000, NOW()
+    FROM ${D} a JOIN ${D} b ON b.n < 10`);
+  const pages = async () => (await rina.locator('nav[aria-label="Halaman"]').innerText()).replace(/\s+/g, ' ').trim();
+  await rina.goto(B + P12);
+  ok(await rina.locator('[data-online-row]').count() === 50 && await rina.inputValue('#per-page') === '50' && await pages() === '1 2 3'
+    && /Menampilkan 1–50 dari 126/.test(await rina.locator('[data-per-page]').locator('..').innerText()), 'Bawaan 50 per halaman: 126 pembeli → 3 halaman');
+  await rina.goto(B + P12 + '&urut=belanja&per=20');
+  ok(await rina.locator('[data-online-row]').count() === 20 && await pages() === '1 2 3 … 7', '20 per halaman: 1 2 3 … 7 (halaman terakhir)');
+  await Promise.all([rina.waitForNavigation(), rina.selectOption('#per-page', '100')]);
+  ok(/per=100/.test(rina.url()) && /urut=belanja/.test(rina.url()) && !/page=/.test(rina.url()) && await rina.locator('[data-online-row]').count() === 100
+    && await pages() === '1 2', 'Ganti ke 100 per halaman: urutan tetap, kembali ke halaman 1');
+  await Promise.all([rina.waitForNavigation(), rina.click('[data-online-sort="pesanan"]')]);
+  ok(/per=100/.test(rina.url()) && /urut=pesanan/.test(rina.url()), 'Ganti urutan: pilihan per halaman tetap');
+  await rina.goto(B + P12 + '&per=33');
+  ok(await rina.locator('[data-online-row]').count() === 50, 'Nilai per halaman tidak sah → 50');
+  sql("DELETE FROM online_buyers WHERE buyer_id LIKE '77%'");
 
   // ---------------------------------------------------------------- profil pembeli
   await rina.goto(B + '/pdc/online/' + ANI);
@@ -195,7 +250,9 @@ const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia -
     && /^Halo Kak eka\.uji, terima kasih/.test(await rina.locator('[data-online-reminder]').innerText()), 'Eka: waktunya belanja lagi + teks pengingat');
   try { await rina.context().grantPermissions(['clipboard-read', 'clipboard-write']); } catch (e) { /* Firefox: tanpa izin clipboard */ }
   await rina.click('[data-copy="#online-reminder"]');
-  ok(/Teks tersalin/.test(await rina.locator('#toast').innerText()), 'Salin teks pengingat → pemberitahuan "Teks tersalin."');
+  // toast muncul setelah janji clipboard selesai — tunggu, jangan dibaca seketika
+  ok(await rina.waitForFunction(() => /Teks tersalin/.test(document.querySelector('#toast').innerText), null, { timeout: 3000 }).then(() => true, () => false),
+    'Salin teks pengingat → pemberitahuan "Teks tersalin."');
   ok(await forecast(FANI) === 'menghilang' && /Belum belanja lagi 160 hari, padahal biasanya tiap 20 hari/.test(await ftext()),
     'Fani: mulai menghilang (160 hari, biasanya 20)');
   await rina.goto(B + '/pdc/online/' + ANI);
@@ -271,6 +328,13 @@ const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia -
     ok(v.length === 0 && await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
       `axe + tanpa geser horizontal (HP) ${url}: ` + (v.join(', ') || '0 pelanggaran'));
   }
+  await phone.goto(B + P12);
+  await phone.click('[data-pop="daerah"] > summary');
+  const sheet = await phone.locator('[data-pop="daerah"] > div').evaluate(d => { const r = d.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; });
+  await phone.evaluate(AXE);
+  const vs = await phone.evaluate(async () => (await axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(x => x.id));
+  ok(sheet && vs.length === 0 && await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+    'HP: panel Daerah = lembar bawah di dalam layar; axe ' + (vs.join(', ') || '0 pelanggaran'));
   ok(errors.length === 0, 'Tanpa galat JavaScript' + (errors.length ? ': ' + errors.join(' | ') : ''));
   await browser.close();
   process.exit(failures ? 1 : 0);

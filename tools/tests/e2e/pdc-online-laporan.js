@@ -13,10 +13,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
 const DIR = env.STORAGE + 'jubelio/';
 const put = (name, data) => fs.writeFileSync(DIR + name + '.json', JSON.stringify(data));
-const ago = (days, hour) => { const d = new Date(Date.now() - days * 86400000); d.setUTCHours(hour - 7, 0, 0, 0); return d.toISOString(); };
+// tanggal WIB (bukan UTC): antara 00.00–07.00 WIB tanggal UTC masih kemarin, pesanan fiktif jadi bergeser sehari dari env.today()
+const wib = days => new Date(Date.now() + 7 * 3600e3 - days * 86400000);
+const ago = (days, hour) => { const d = wib(days); d.setUTCHours(hour - 7, 0, 0, 0); return d.toISOString(); };
 const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia - Primaderma', TTS = 'TOKOPEDIA - Primaderma (TTS)';
 const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-const dow = days => new Date(Date.now() - days * 86400000).getUTCDay();   // 0 = Minggu (tanggal WIB = tanggal UTC di ago())
+const dow = days => wib(days).getUTCDay();   // 0 = Minggu
 
 (async () => {
   fs.mkdirSync(DIR, { recursive: true });
@@ -142,7 +144,7 @@ const dow = days => new Date(Date.now() - days * 86400000).getUTCDay();   // 0 =
   // ---------------------------------------------------------------- tren & produk terlaris
   await rina.goto(B + P);
   const col = async (i) => rina.$$eval('[data-online-an-trend-row]', (r, i) => r.reduce((s, x) => s + Number(x.cells[i].innerText.replace(/\D/g, '')), 0), i);
-  const busy = new Set([2, 5, 10, 40, 70, 100].map(d => new Date(Date.now() - d * 86400000).toISOString().slice(0, 7))).size;
+  const busy = new Set([2, 5, 10, 40, 70, 100].map(d => wib(d).toISOString().slice(0, 7))).size;
   ok(await rina.locator('[data-online-an-trend-row]').count() === busy && await col(3) === 6 && await col(4) === 4,
     'Tren 12 bulan: tabel hanya bulan berpesanan, jumlah pesanan 6, pembeli baru 4');
   const items = await rina.$$eval('[data-online-an-item]', r => r.map(x => x.getAttribute('data-online-an-item')));

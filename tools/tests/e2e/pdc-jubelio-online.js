@@ -179,7 +179,7 @@ const BIG = '7494000000000000001';   // ID pembeli Tokopedia lebih besar dari an
     && await rina.getAttribute('[data-online-last]', 'data-online-last') === 'gagal', 'Pembeli Online: status sinkron terakhir (gagal) + tombol');
   await Promise.all([rina.waitForEvent('load'), rina.click('[data-online-sync-form] button[type=submit]')]);
   ok(saved().includes('9409') && sql("SELECT status FROM jubelio_sync_runs WHERE jenis = 'online' ORDER BY id DESC LIMIT 1") === 'berhasil'
-    && await rina.getAttribute('[data-online-last]', 'data-online-last') === 'berhasil' && /Sinkron terakhir/.test(await rina.textContent('[data-online-last]')),
+    && await rina.getAttribute('[data-online-last]', 'data-online-last') === 'berhasil' && /Sinkron (baru saja|\d+ menit lalu)/.test(await rina.textContent('[data-online-last]')),
     'Klik Sinkron sekarang: pesanan baru tersimpan, halaman dimuat ulang dengan status berhasil');
   let r = await env.api(rina, 'pdc/online/sinkron', {});
   ok(r.ok && /^Sinkron pesanan online selesai\. Pesanan online baru 0, diperbarui 0\./.test(r.message), 'Sinkron lagi: tidak ada yang baru — ' + r.message);
