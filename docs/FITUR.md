@@ -881,18 +881,20 @@ Penjualan & Analitik) berupa grup segmen; di Laporan pilihan kanal di ujung kana
   26 Des 2026, seri Pembeli Online v2 PR 1); pesanan tanpa ID pembeli tidak ikut. Kartu ringkasan pindah ke tab Laporan (PR 4).
 - **Laporan** (seri v2 PR 4, tanpa migrasi; dulu tab *Online* Analitik PDC — `/pdc/analitik/online` dialihkan ke sini beserta
   saringannya; `controllers/Pdc_online_laporan.php`, `models/Online_analytics_model.php`): pilihan kanal (Semua / Shopee /
-  Tokopedia) · ringkasan vs periode lalu: pesanan, omzet (nilai barang tanpa ongkir) & rata-rata, pembeli, **pembeli kembali**
-  (% pembeli periode ini yang pesanan pertamanya sebelum periode; *N kembali · N baru*) · **Mulai menghilang** (jumlah hari ini +
-  5 belanja terbesar, *Lihat semua* → segmen Mulai menghilang urut belanja) · **peta panas hari × jam** (waktu pesanan dibuat; sel
+  Tokopedia) · ringkasan vs periode lalu: pesanan, omzet (nilai barang tanpa ongkir), rata-rata per pesanan, pembeli, **pembeli
+  kembali** (% pembeli periode ini yang pesanan pertamanya sebelum periode; *N kembali · N baru*; lencana *cek* bila data online
+  baru mulai < 90 hari sebelum periode) · **Mulai menghilang** (jumlah hari ini + 5 belanja terbesar dengan batang *sudah N hr* vs
+  jarak biasanya & lencana *data tipis*, *Lihat semua* → segmen Mulai menghilang urut belanja) · **peta panas hari × jam** (waktu pesanan dibuat; sel
   teramai disebut) dengan *Bandingkan dengan toko fisik* (peta kasir PDC periode sama; partial `pdc/_peta_jam.php`) · **area
   pembeli** provinsi → kota → kecamatan menurut domisili, urut pembeli / pesanan / omzet / pembeli ulang, wilayah tak dikenal tampil
-  teks asli, *Lihat pembeli* ke Daftar tersaring · **tren 12 bulan** (grafik pesanan per kanal; omzet per kanal, pembeli baru &
-  kembali per bulan) · **5 produk terlaris** (urut nilai; qty per kanal, qty kasir toko fisik untuk kode sama & porsi online) ·
-  **Arti istilah** (glosarium, bisa dibuka).
+  teks asli, *Lihat pembeli* ke Daftar tersaring · **tren 12 bulan** (batang pesanan per bulan bertumpuk per kanal; omzet, pembeli
+  baru & kembali per bulan; catatan bila awal data jatuh di rentang ini) · **5 produk terlaris** (tabel urut nilai; pcs per kanal,
+  pcs kasir toko fisik untuk kode sama & porsi online) · **Arti istilah** (selalu terbuka). Tata letak revisi UI 27 Des 2026 (PR B):
+  kartu berpasangan di layar lebar — saran + penanda, peta jam + mulai menghilang, area + tren, produk + istilah.
 - **Laporan 2** (seri v2 PR 5, migrasi 115; `models/Online_marker_model.php`, partial `pdc/_online_penanda.php`):
-  - **Rekomendasi** di atas laporan: kalimat otomatis dari angka halaman (`Online_analytics_model::advice`) — waktunya belanja
-    lagi, mulai menghilang, porsi pembeli kembali turun ≥ 5 poin, omzet turun ≥ 10%, jam teramai, pembeli baru > kembali; tiap
-    saran bertautan ke segmen / tab terkait.
+  - **Yang perlu dilakukan** (dulu *Rekomendasi*) di atas laporan: saran otomatis dari angka halaman (`Online_analytics_model::advice`)
+    — waktunya belanja lagi, mulai menghilang, porsi pembeli kembali turun ≥ 5 poin, omzet turun ≥ 10%, jam teramai, pembeli baru >
+    kembali; tiap saran berlencana angka dan bertombol ke segmen / Pola produk / penanda / peta jam.
   - **Penanda** (`online_markers`): kenaikan harga / promo / kampanye / lainnya, tanggal mulai (+ selesai), barang opsional;
     tampil bila bersinggungan dengan periode. Tambah (POST `pdc/online/laporan/penanda`) & hapus lewat konfirmasi — izin
     `pdc.online`; pembuat dicatat. Klik penanda → **Sebelum & sesudah**: pesanan, omzet (& pcs barang bila dipilih) rata-rata per

@@ -69,3 +69,12 @@ siklus hanya di Pola produk (segmen Daftar tetap 1×–2× jarak biasanya).
 Catatan pengerjaan PR A: jumlah di tombol segmen hanya untuk Semua, Waktunya belanja lagi & Mulai menghilang (seperti mockup);
 "jarak biasanya" tetap ditampilkan untuk 2 hari belanja disertai *baru 1 jarak* karena segmen Waktunya belanja lagi memakainya.
 Pemilih periode & paginasi adalah partial bersama, jadi tampilan barunya juga muncul di Penjualan & Analitik.
+
+Catatan pengerjaan PR B (Laporan, tanpa migrasi): lima kartu angka (tambah *Rata-rata per pesanan*); *Pembeli kembali* diberi
+lencana **cek** + catatan bila data online baru mulai < 90 hari sebelum awal periode (pembeli lama sebelum itu terhitung baru).
+*Rekomendasi* menjadi **Yang perlu dilakukan** (lencana angka, judul, penjelasan, tombol) dengan *Penanda* di sampingnya. Peta jam
+& *Mulai menghilang* sebaris — tiap pembeli diberi batang "sudah N hari" dengan garis jarak biasanya dan lencana *data tipis* bila
+baru 3 hari belanja. Area & tren sebaris; tren memakai batang per bulan bertumpuk per platform dan tabelnya satu kolom omzet (omzet
+per platform di tooltip). Produk terlaris menjadi tabel dengan porsi online; *Arti istilah* selalu terbuka. Saran pasangan
+produk per bundel dari mockup tidak dibuat (butuh hitungan baru di luar cakupan tampilan). Status sinkron yang sehat hanya titik
+hijau di bawah 2xl (teks untuk pembaca layar & tooltip); gagal / terlambat tetap tertulis.
