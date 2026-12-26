@@ -41,6 +41,9 @@ class MY_Controller extends CI_Controller {
 	 */
 	protected $read_only_session = array();
 
+	/** @var string|NULL diisi reject_repeat() */
+	protected $repeat_key = NULL;
+
 	public function __construct()
 	{
 		parent::__construct();
@@ -160,6 +163,21 @@ class MY_Controller extends CI_Controller {
 	}
 
 	/**
+	 * Ketuk ulang saat sinyal lambat: kiriman yang sama persis ≤ 10 detik setelah berhasil tersimpan ditolak (json_ok mencatatnya).
+	 * Sesi file berkunci, jadi dua kiriman bersamaan dari satu sesi diproses berurutan dan yang kedua melihat catatan ini.
+	 */
+	protected function reject_repeat()
+	{
+		$files = array_map(function ($f) { return array($f['name'], $f['size']); }, $_FILES);
+		$key   = md5($this->uri->uri_string().serialize($this->input->post()).serialize($files));
+		$last = $this->session->userdata('kirim_terakhir');
+		if ($last && $last[0] === $key && time() - $last[1] < 10){
+			$this->_json_exit(array('ok' => FALSE, 'message' => 'Data yang sama baru saja tersimpan.'), 409);
+		}
+		$this->repeat_key = $key;
+	}
+
+	/**
 	 * @param array $rules
 	 */
 	protected function validate(array $rules, array $data = NULL)
@@ -227,6 +245,7 @@ class MY_Controller extends CI_Controller {
 
 	protected function json_ok($message, array $extra = array())
 	{
+		if ($this->repeat_key) $this->session->set_userdata('kirim_terakhir', array($this->repeat_key, time()));
 		$this->json(array_merge(array('ok' => TRUE, 'message' => $message), $extra));
 	}
 

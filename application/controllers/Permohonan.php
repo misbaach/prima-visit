@@ -87,6 +87,7 @@ class Permohonan extends MY_Controller {
 	{
 		$this->require_perm('permohonan.create');
 		$this->require_post();
+		$this->reject_repeat();
 		if ( ! $this->validate(self::CREATE_RULES)) return;
 		$items   = $this->input->post('items');
 		$id      = $this->_create_with_attachments(is_array($items) ? $items : array());
