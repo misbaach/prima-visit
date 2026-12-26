@@ -1,8 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Pembeli Online PDC (Pdc_online::index, migrasi 110). Variabel: $period, $query (periode), $f (Online_buyer_filter::parse), $sort,
- * $sync, $can_sync, $can_settings (_online_sinkron.php), $sum & $prev (Online_buyer_model::summary periode ini & lalu, saringan sama),
- * $total & $rows (semua pembeli yang cocok saringan, satu halaman), $stores, $items, $tree (Online_buyer_model::region_tree), $chips,
+ * $sync, $can_sync, $can_settings (_online_sinkron.php), $total & $rows (semua pembeli yang cocok saringan, satu halaman), $stores, $items, $tree (Online_buyer_model::region_tree), $chips,
  * $can_export, $page_no, $pages, $per_page. Hanya data marketplace: tanpa nomor HP & alamat.
  */
 $fq     = Online_buyer_filter::query($f);
@@ -12,7 +11,6 @@ $url    = function (array $over = array(), array $drop = array(), $urut = NULL) 
 	$s = $urut === NULL ? $sq : ($urut === 'terakhir' ? array() : array('urut' => $urut));
 	return site_url('pdc/online').'?'.http_build_query($query + $q + $s);
 };
-$pct    = function ($a, $b) { return $b > 0 ? str_replace('.', ',', (string) round($a * 100 / $b, 1)).'%' : '—'; };
 $rp     = function ($v) { return $v === '' ? '' : number_format((int) $v, 0, ',', '.'); };
 $day    = function ($t) { return tanggal_indo($t, 'short').' '.date('Y', strtotime($t)); };
 $select = function ($name, $label, array $options, $all = 'Semua') use ($f) {
@@ -56,18 +54,6 @@ $wil    = function ($code, array $n) use (&$wil, $picked) {
 <?php $this->load->view('pdc/_online_tabs', array('current' => 'daftar')); ?>
 
 <?php $this->load->view('partials/period', array('period' => $period, 'base' => 'pdc/online', 'keep' => $fq + $sq)); ?>
-
-<section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Ringkasan pembeli online di periode ini">
-	<?= stat_tile('Pembeli', angka($sum['pembeli']), array('attr' => 'data-online-kpi="pembeli"',
-		'sub' => array(trend_persen($sum['pembeli'], $prev['pembeli'], 'kata'), angka($sum['baru']).' pembeli baru'))) ?>
-	<?= stat_tile('Pembeli ulang', $pct($sum['ulang'], $sum['pembeli']), array('attr' => 'data-online-kpi="ulang"',
-		'sub' => array(angka($sum['ulang']).' pembeli dengan ≥ 2 pesanan', 'periode lalu '.$pct($prev['ulang'], $prev['pembeli'])))) ?>
-	<?= stat_tile('Pesanan', angka($sum['pesanan']), array('attr' => 'data-online-kpi="pesanan"',
-		'sub' => array(trend_persen($sum['pesanan'], $prev['pesanan'], 'kata')))) ?>
-	<?= stat_tile('Omzet', rupiah_singkat($sum['omzet']), array('attr' => 'data-online-kpi="omzet"', 'size' => 'whitespace-nowrap text-2xl',
-		'value_attr' => 'title="'.rupiah($sum['omzet']).'"', 'sub' => array(trend_persen($sum['omzet'], $prev['omzet'], 'kata'),
-		'rata-rata '.rupiah_singkat($sum['rata']).' per pesanan'))) ?>
-</section>
 
 <nav class="mb-2 flex flex-wrap gap-2 text-sm" aria-label="Segmen pembeli" data-online-segments>
 	<?php foreach ($segments as $k => $s): $on = $f['pembeli'] === $k; ?>
@@ -198,7 +184,7 @@ $wil    = function ($code, array $n) use (&$wil, $picked) {
 			'total' => $total, 'base' => 'pdc/online')); ?>
 	<?php endif; ?>
 	<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600">
-		Daftar memuat semua pembeli yang cocok saringan, tidak terbatas periode; kartu ringkasan di atas = pesanan di periode terpilih. Belanja &
+		Daftar memuat semua pembeli yang cocok saringan, tidak terbatas periode; periode hanya untuk segmen Pertama kali &amp; kolom ekspor. Belanja &
 		total belanja = seumur pembeli (nilai barang setelah diskon, tanpa ongkir). Lencana: Baru 1×, Mulai kembali 2–4×, Sering belanja 5–19×,
 		Loyal 20× ke atas; <em>Reseller?</em> = kemungkinan reseller yang belum diputuskan. <em>Biasanya tiap N hari</em> = rata-rata jarak
 		antarhari belanja. Ekspor untuk promo di dalam aplikasi marketplace.

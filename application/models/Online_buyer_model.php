@@ -28,16 +28,16 @@ class Online_buyer_model extends MY_Model {
 	/** Kemungkinan reseller: borongan di ≥ 2 pesanan, belum diputuskan tim PDC (migrasi 113) */
 	const RESELLER_SQL = "CASE WHEN b.reseller = 'ya' THEN 'ya' WHEN b.reseller IS NULL AND h.borong >= 2 THEN 'mungkin' END";
 
-	/** @return array pembeli, baru (pesanan pertama di periode), ulang (≥ 2 pesanan seumur), pesanan, omzet, rata (per pesanan) */
+	/** @return array pembeli, baru (pesanan pertama di periode), kembali (pesanan pertama sebelum periode), pesanan, omzet, rata */
 	public function summary($dari, $sampai, array $f)
 	{
 		$from = $this->db->escape($dari.' 00:00:00');
 		$r = $this->_base($dari, $sampai, $f)->select('COUNT(DISTINCT b.id) pembeli, COUNT(*) pesanan,
-			COALESCE(SUM(o.nilai_barang), 0) omzet, COUNT(DISTINCT CASE WHEN b.pesanan_pertama >= '.$from.' THEN b.id END) baru,
-			COUNT(DISTINCT CASE WHEN b.jumlah_pesanan >= 2 THEN b.id END) ulang', FALSE)->get()->row_array();
+			COALESCE(SUM(o.nilai_barang), 0) omzet, COUNT(DISTINCT CASE WHEN b.pesanan_pertama >= '.$from.' THEN b.id END) baru', FALSE)
+			->get()->row_array();
 		$n = (int) $r['pesanan'];
-		return array('pembeli' => (int) $r['pembeli'], 'baru' => (int) $r['baru'], 'ulang' => (int) $r['ulang'], 'pesanan' => $n,
-			'omzet' => (float) $r['omzet'], 'rata' => $n ? $r['omzet'] / $n : 0.0);
+		return array('pembeli' => (int) $r['pembeli'], 'baru' => (int) $r['baru'], 'kembali' => $r['pembeli'] - $r['baru'],
+			'pesanan' => $n, 'omzet' => (float) $r['omzet'], 'rata' => $n ? $r['omzet'] / $n : 0.0);
 	}
 
 	/** @return int jumlah pembeli yang cocok saringan (seumur, tidak terbatas periode) */

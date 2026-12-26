@@ -6,15 +6,15 @@ require_once APPPATH.'libraries/Online_buyer_filter.php';
 require_once APPPATH.'libraries/Pdc_order_filter.php';
 
 /**
- * Analitik PDC tab Online (/pdc/analitik/online, docs/keputusan/2026-12-25-pembeli-online-pdc.md §7): pesanan Shopee & Tokopedia
- * satu periode (Sales_period), boleh satu kanal → peta panas hari × jam, peringkat area bertingkat menurut domisili pembeli
- * (sama dengan saringan /pdc/online), tren 12 bulan, produk terlaris + qty toko fisik (POS, kode barang sama).
+ * Laporan Pembeli Online (/pdc/online/laporan, dulu tab Online Analitik PDC — docs/keputusan/2026-12-25-pembeli-online-pdc.md §7):
+ * pesanan Shopee & Tokopedia satu periode (Sales_period), boleh satu kanal → peta panas hari × jam, peringkat area bertingkat menurut
+ * domisili pembeli (sama dengan saringan /pdc/online), tren 12 bulan, produk terlaris + qty toko fisik (POS, kode barang sama).
  * Alias: o (online_orders), b (online_buyers), i (online_order_items). Omzet = nilai barang (tanpa ongkir).
  */
 class Online_analytics_model extends MY_Model {
 
 	const MONTHS     = 12;
-	const TOP_ITEMS  = 10;
+	const TOP_ITEMS  = 5;
 	const AREA_MAX   = 30;
 	const AREA_SORTS = array('pembeli' => 'Pembeli', 'pesanan' => 'Pesanan', 'omzet' => 'Omzet', 'ulang' => 'Pembeli ulang');
 
