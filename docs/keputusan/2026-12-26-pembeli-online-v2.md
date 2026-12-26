@@ -47,3 +47,7 @@ Tab halaman (Laporan · Daftar pembeli · Pola produk) baru ditampilkan di PR 3,
 
 Catatan pengerjaan PR 3: *angka sendiri* siklus memakai **lama pakai di Pengaturan → Produk** (`pdc_item_durations`, sudah ada
 sejak migrasi 080) — tanpa tabel baru, satu angka untuk toko & online. Migrasi 114 hanya untuk usulan paket (`online_bundles`).
+
+Catatan pengerjaan PR 4: tab Online Analitik PDC dipindah utuh menjadi tab *Laporan* (alamat lama dialihkan). "Banding bulan" =
+periode bawaan *Bulan ini* dibanding bulan lalu di tanggal yang sama; kartu *Pembeli ulang* (≥ 2 pesanan seumur) diganti *Pembeli
+kembali* (pesanan pertama sebelum periode) agar sejalan dengan *kembali vs baru*. Kartu ringkasan Daftar pembeli dihapus.

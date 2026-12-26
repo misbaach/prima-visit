@@ -864,17 +864,28 @@ tab Analitik *Online* (PR berikutnya).
   (`_check_company`) lalu membaca paling banyak `NOW_DETAILS` = 100 pesanan baru / ±60 detik; sisanya berlanjut di Cron per jam.
   Kunci MySQL yang sama dengan Cron: bila sedang berjalan, tombol menjawab "dilewati". Kepala Pembeli Online menampilkan
   *Sinkron terakhir …* (atau *Sinkron gagal … · Lihat detail* ke Pengaturan → Sinkronisasi) untuk semua pemegang `pdc.online`.
-- **Izin** `pdc.online` (Admin, Admin PDC, Supervisor PDC) untuk menu *Pembeli Online* di bawah dan tab *Online* Analitik PDC.
+- **Izin** `pdc.online` (Admin, Admin PDC, Supervisor PDC) untuk menu *Pembeli Online* di bawah (tab Laporan, Daftar pembeli, Pola produk).
 
 ### Pembeli Online (migrasi 110, Pembeli Online PR 2 — tanpa migrasi baru)
 
 Menu **Pelanggan → Pembeli Online** (`/pdc/online`, izin `pdc.online`: Admin, Admin PDC, Supervisor PDC; `controllers/Pdc_online.php`).
 
-- **Periode** sama dengan Analitik PDC (Bulan ini, Bulan lalu, 3 / 12 bulan, rentang sendiri) — hanya untuk ringkasan, segmen
+Tab halaman: **Laporan** (`/pdc/online/laporan`) · **Daftar pembeli** (`/pdc/online`, tujuan menu) · **Pola produk**
+(`/pdc/online/pola`).
+
+- **Periode** sama dengan Analitik PDC (Bulan ini, Bulan lalu, 3 / 12 bulan, rentang sendiri) — di Daftar hanya untuk segmen
   *Pertama kali di periode ini* & kolom ekspor "di Periode". Daftar memuat **semua pembeli** yang cocok saringan (keputusan
-  26 Des 2026, seri Pembeli Online v2 PR 1); pesanan tanpa ID pembeli tidak ikut.
-- **Ringkasan** dibanding periode sebelumnya (saringan sama): pembeli (+ pembeli baru = pesanan pertamanya di periode), pembeli
-  ulang (% pembeli dengan ≥ 2 pesanan), pesanan, omzet (nilai barang tanpa ongkir) & rata-rata per pesanan.
+  26 Des 2026, seri Pembeli Online v2 PR 1); pesanan tanpa ID pembeli tidak ikut. Kartu ringkasan pindah ke tab Laporan (PR 4).
+- **Laporan** (seri v2 PR 4, tanpa migrasi; dulu tab *Online* Analitik PDC — `/pdc/analitik/online` dialihkan ke sini beserta
+  saringannya; `controllers/Pdc_online_laporan.php`, `models/Online_analytics_model.php`): pilihan kanal (Semua / Shopee /
+  Tokopedia) · ringkasan vs periode lalu: pesanan, omzet (nilai barang tanpa ongkir) & rata-rata, pembeli, **pembeli kembali**
+  (% pembeli periode ini yang pesanan pertamanya sebelum periode; *N kembali · N baru*) · **Mulai menghilang** (jumlah hari ini +
+  5 belanja terbesar, *Lihat semua* → segmen Mulai menghilang urut belanja) · **peta panas hari × jam** (waktu pesanan dibuat; sel
+  teramai disebut) dengan *Bandingkan dengan toko fisik* (peta kasir PDC periode sama; partial `pdc/_peta_jam.php`) · **area
+  pembeli** provinsi → kota → kecamatan menurut domisili, urut pembeli / pesanan / omzet / pembeli ulang, wilayah tak dikenal tampil
+  teks asli, *Lihat pembeli* ke Daftar tersaring · **tren 12 bulan** (grafik pesanan per kanal; omzet per kanal, pembeli baru &
+  kembali per bulan) · **5 produk terlaris** (urut nilai; qty per kanal, qty kasir toko fisik untuk kode sama & porsi online) ·
+  **Arti istilah** (glosarium, bisa dibuka).
 - **Segmen** (tombol di atas saringan): Semua · *Waktunya belanja lagi* (hari sejak belanja terakhir antara 1× dan 2× jarak
   biasanya) · *Pelanggan lama* (≥ 2×) · *Baru* (1×) · *Pertama kali di periode ini* · *Mulai menghilang* (> 2× jarak biasanya,
   minimal 3 hari belanja) · *Reseller* (diputuskan Ya, atau kemungkinan reseller yang belum diputuskan). Rumus di
@@ -988,16 +999,7 @@ dengan *Penjualan* (partial `views/partials/period.php`); kartu *Barang terlaris
   membeli, omzet tertaut), pelanggan yang *mulai menjauh* (genap 61 hari tanpa belanja di minggu itu, belum kembali; 5 belanja
   terbesar). Tombol *Ringkasan mingguan* di Beranda PDC; notifikasi lonceng (Informasi) tiap Senin untuk minggu yang baru lewat
   (kunci `pdc-mingguan:<Senin>`, `Notification_model::_weekly_item`). Tanpa cron baru.
-- **Tab Online** (Pembeli Online PR 3, tanpa migrasi; `/pdc/analitik/online`, `controllers/Pdc_analitik_online.php`,
-  `models/Online_analytics_model.php`, izin `pdc.online` — tab & submenu *Online* hanya tampil untuk pemegangnya): pesanan selesai
-  Shopee & Tokopedia, periode sama dengan tab lain, pilihan kanal (Semua / Shopee / Tokopedia). Ringkasan pesanan, omzet (nilai
-  barang tanpa ongkir), pembeli & pembeli ulang vs periode lalu · **peta panas hari × jam** (waktu pesanan dibuat; sel teramai
-  disebut) dengan tombol *Bandingkan dengan toko fisik* (peta transaksi kasir PDC periode sama; partial `pdc/_peta_jam.php` dipakai
-  juga tab Transaksi) · **area pembeli** provinsi → kota → kecamatan menurut domisili (alamat kirim terakhir, sama dengan saringan
-  Pembeli Online), urut pembeli / pesanan / omzet / pembeli ulang, batang intensitas, wilayah tak dikenal tampil teks asli, tautan
-  *Lihat pembeli* ke `/pdc/online` tersaring · **tren 12 bulan** s.d. bulan terakhir periode (grafik pesanan per kanal; omzet per
-  kanal, pembeli baru & ulang per bulan) · **10 produk terlaris** (urut nilai; qty per kanal, qty kasir toko fisik untuk kode barang
-  sama & porsi online). Peta wilayah bergambar belum.
+- **Tab Online** dipindah ke tab *Laporan* Pembeli Online (seri v2 PR 4, 26 Des 2026); `/pdc/analitik/online` dialihkan ke `/pdc/online/laporan`.
 
 ### Pelanggan Primaderma Center (migrasi 074)
 
