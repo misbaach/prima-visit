@@ -19,9 +19,9 @@ class Online_buyer_filter {
 		'5-19' => array('Belanja 5–19×', 5, 19, 'Sering belanja'), '20' => array('Belanja 20× ke atas', 20, NULL, 'Loyal'));
 	const IDLE      = array('30' => 'Tidak belanja lagi ≥ 30 hari', '60' => 'Tidak belanja lagi ≥ 60 hari',
 		'90' => 'Tidak belanja lagi ≥ 90 hari');
-	/** Segmen (Online_buyer_model::SEGMENT_SQL untuk waktunya & menghilang) */
+	/** Segmen (Online_buyer_model::SEGMENT_SQL untuk waktunya & menghilang, RESELLER_SQL untuk reseller) */
 	const BUYERS    = array('waktunya' => 'Waktunya belanja lagi', 'ulang' => 'Pelanggan lama', 'baru' => 'Baru',
-		'pertama' => 'Pertama kali di periode ini', 'menghilang' => 'Mulai menghilang');
+		'pertama' => 'Pertama kali di periode ini', 'menghilang' => 'Mulai menghilang', 'reseller' => 'Reseller');
 	const LINKS     = array('ya' => 'Tertaut customer', 'belum' => 'Belum tertaut');
 	const MONEY_MAX = 1000000000;
 	const WIL_MAX   = 50;
