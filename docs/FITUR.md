@@ -900,6 +900,21 @@ Menu **Pelanggan → Pembeli Online** (`/pdc/online`, izin `pdc.online`: Admin, 
   customer; satu customer boleh punya beberapa akun marketplace. Siapa & kapan menautkan / melepas dicatat. Setelah tertaut,
   tab *Riwayat belanja* profil Data Customer menampilkan bagian **Belanja online** (akun + 10 pesanan online terbaru) — hanya
   untuk pemegang `pdc.online`.
+- **Pola produk** (seri v2 PR 3, migrasi 114; tab *Daftar pembeli · Pola produk* di kepala halaman — `/pdc/online/pola`,
+  `controllers/Pdc_online_pola.php`, `models/Online_pattern_model.php`). Pesanan reseller & kemungkinan reseller **tidak dihitung**
+  kecuali dicentang *Ikutkan pesanan reseller* (`?reseller=1`) — borongan bukan pola pemakaian.
+  - **Siklus beli ulang** per barang = median jarak hari antar-pembelian barang yang sama oleh pembeli yang sama **dibagi pcs
+    pembelian sebelumnya** (2 pcs = habis 2× lebih lama); jarak < 7 hari diabaikan, butuh ≥ 3 jarak (ambang sama dengan saran
+    lama pakai, `Pdc_item_model`). **Angka sendiri** = lama pakai di Pengaturan → Produk (`pdc_item_durations.hari`, izin
+    `pdc.settings`) — satu angka untuk toko & online, menggantikan angka data. *Perlu diingatkan* = sejak beli terakhir sudah lewat
+    siklus × pcs terakhir, belum sampai 2×.
+  - **Detail barang** `/pdc/online/pola/produk?kode=`: sebaran jarak (0–14 / 15–29 / 30–44 / 45–59 / 60–89 / ≥ 90 hari), sumber
+    siklus + tautan atur lama pakai, daftar pembeli yang perlu diingatkan (tautan profil untuk salin teks pengingat).
+  - **Produk pembuka**: barang di hari belanja pertama pembeli; % kembali ≤ 90 hari & % jadi pelanggan tetap (≥ 5×) dihitung dari
+    pembeli yang belanja pertamanya ≥ 90 hari lalu. 10 teratas.
+  - **Sering dibeli bersama**: pasangan barang di ≥ 2 pesanan yang sama, % dari pesanan masing-masing barang; 10 teratas.
+    **Usulkan paket** mencatat pasangan di `online_bundles` (sekali per pasangan, pengusul & waktu); *Hapus* lewat konfirmasi.
+    Catatan tim saja — paket di marketplace tetap dibuat di Shopee / Tokopedia.
 
 ### Penjualan Primaderma Center (migrasi 073)
 
