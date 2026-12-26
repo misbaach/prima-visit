@@ -586,6 +586,15 @@
 		if (document.body.dataset.unsaved) confirmAction({ title: 'Tinggalkan halaman?', text: 'Isian yang belum disimpan di halaman ini akan hilang.', ok: 'Tinggalkan', tone: 'primary', onConfirm: go });
 		else go();
 	});
+	// <button data-copy="#id">: salin teks elemen itu ke clipboard (teks pengingat Pembeli Online)
+	document.addEventListener('click', function (e) {
+		var btn = e.target.closest('[data-copy]');
+		if (!btn) return;
+		var el = $(btn.dataset.copy), done = function () { showToast('Teks tersalin.'); };
+		var select = function () { getSelection().selectAllChildren(el); if (document.execCommand('copy')) done(); };   // izin clipboard ditolak / http
+		if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(el.textContent.trim()).then(done, select);
+		else select();
+	});
 	document.addEventListener('click', function (e) {
 		var btn = e.target.closest('[data-toast-title]');
 		if (btn) showToast(btn.title);

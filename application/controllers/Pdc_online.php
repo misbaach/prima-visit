@@ -9,7 +9,8 @@ require_once APPPATH.'libraries/Online_buyer_filter.php';
  * Pembeli Online Primaderma Center (/pdc/online, migrasi 110 — docs/keputusan/2026-12-25-pembeli-online-pdc.md §6), izin pdc.online
  * (Admin, Admin & Supervisor PDC). Pembeli Shopee & Tokopedia dari sinkron Jubelio (Jubelio_online_sync_model): ringkasan periode
  * dibanding periode sebelumnya, saringan (Online_buyer_filter), daftar 20 per halaman, ekspor Excel (izin pdc.export, tercatat di
- * Log Ekspor — untuk broadcast di dalam aplikasi marketplace), profil /pdc/online/{id} + tautkan / lepas tautan ke customer.
+ * Log Ekspor — untuk broadcast di dalam aplikasi marketplace), profil /pdc/online/{id} + tautkan / lepas tautan ke customer
+ * + putusan reseller (migrasi 113).
  *
  * @property Online_buyer_model   $online_buyer_model
  * @property Online_profile_model $online_profile_model
@@ -53,20 +54,34 @@ class Pdc_online extends MY_Controller {
 			'can_settings' => $this->can('pdc.settings'));
 	}
 
-	/** Profil satu pembeli; ?q= mencari customer untuk ditautkan (minimal 3 karakter) */
+	/** Profil satu pembeli; ?barang= menyaring riwayat (barang milik pembeli itu); ?q= mencari customer untuk ditautkan (≥ 3 karakter) */
 	public function lihat($id = 0)
 	{
 		$b = $this->online_profile_model->find($id);
 		if ( ! $b) show_404();
 		$m      = $this->online_profile_model;
-		$orders = $m->orders($b['id']);
+		$top    = $m->top_items($b['id']);
+		$barang = input_str($this->input->get('barang'));
+		if ( ! in_array($barang, array_column($top, 'kode_barang'), TRUE)) $barang = '';
 		$q      = input_str($this->input->get('q'));
 		$this->load->model('pdc_buyer_model');
-		$this->render('pdc/online_profil', array('b' => $b, 'orders' => $orders, 'top' => $m->top_items($b['id']), 'q' => $q,
-			'gap' => Online_profile_model::average_gap(array_column($orders, 'tanggal')),
+		$this->render('pdc/online_profil', array('b' => $b, 'orders' => $m->orders($b['id'], $barang), 'top' => $top, 'barang' => $barang,
+			'months' => $m->monthly($b['id']), 'cycle' => $this->online_buyer_model->cycle($b['id']), 'q' => $q,
 			'candidates' => mb_strlen($q) >= 3 ? $this->pdc_buyer_model->candidates($q) : array()),
 			array('title' => Online_profile_model::name($b), 'active' => 'pdc_online',
 				'breadcrumbs' => array('Pembeli Online' => 'pdc/online', Online_profile_model::name($b) => NULL)));
+	}
+
+	/** POST id, putusan (ya | bukan) — putusan reseller tim PDC (migrasi 113) */
+	public function reseller()
+	{
+		$this->require_post();
+		$b = $this->online_profile_model->find($this->input->post('id'));
+		$v = $this->input->post('putusan');
+		if ( ! $b || ! in_array($v, array('ya', 'bukan'), TRUE)) return $this->json_error('Pembeli atau putusan tidak sah.', array(), 422);
+		$this->online_profile_model->set_reseller($b['id'], $v, $this->user['id']);
+		$this->json_ok(Online_profile_model::name($b).($v === 'ya' ? ' ditandai reseller.' : ' ditandai bukan reseller.'),
+			array('reload' => TRUE));
 	}
 
 	/** POST id, customer_id */
