@@ -185,6 +185,7 @@ $badge_html = function ($n, $cls) { return $n ? '<span class="'.$cls.' grid min-
 						<p class="truncate text-xs text-ink-600"><?= html_escape($user['email']) ?></p>
 					</div>
 					<?php if ($today_store !== FALSE): ?><a href="<?= site_url('toko-hari-ini') ?>" class="flex min-h-11 mouse:lg:min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('map-pin', 'h-4 w-4 text-ink-500') ?> Ganti Toko Hari Ini</a><?php endif; ?>
+					<a href="<?= site_url('akun/username') ?>" class="flex min-h-11 mouse:lg:min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('user', 'h-4 w-4 text-ink-500') ?> Username</a>
 					<a href="<?= site_url('akun/password') ?>" class="flex min-h-11 mouse:lg:min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('key', 'h-4 w-4 text-ink-500') ?> Ganti Password</a>
 					<?php if ($can_sign): ?><a href="<?= site_url('akun/tanda_tangan') ?>" class="flex min-h-11 mouse:lg:min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('pencil', 'h-4 w-4 text-ink-500') ?> Tanda Tangan</a><?php endif; ?>
 					<?php if ($can_pin): ?><a href="<?= site_url('akun/pin') ?>" class="flex min-h-11 mouse:lg:min-h-10 items-center gap-2 px-4 py-2 text-sm text-ink-700 hover:bg-paper"><?= icon('lock', 'h-4 w-4 text-ink-500') ?> PIN TTD</a><?php endif; ?>

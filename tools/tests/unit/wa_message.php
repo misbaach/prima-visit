@@ -20,6 +20,11 @@ check('Panggilan: sapaan di depan dilewati (IBU, Dr., KAK)', Wa_message::panggil
 	&& Wa_message::panggilan('Dr. ANNA') === 'Anna' && Wa_message::panggilan('KAK  rina') === 'Rina');
 check('Panggilan: nama satu kata yang juga sapaan tetap dipakai', Wa_message::panggilan('MAS') === 'Mas');
 check('Panggilan: kosong → kosong', Wa_message::panggilan('  ') === '');
+check('{nama_ba}: username diisi → dipakai, huruf awal besar (migrasi 112)',
+	Wa_message::sender(array('nama_lengkap' => 'DINI AMINARTI NATASYA', 'username' => 'natasya')) === 'Natasya');
+check('{nama_ba}: username kosong / NULL → nama depan seperti sebelumnya',
+	Wa_message::sender(array('nama_lengkap' => 'INAM AFIFIN', 'username' => NULL)) === 'Inam'
+	&& Wa_message::sender(array('nama_lengkap' => 'INAM AFIFIN', 'username' => '')) === 'Inam');
 
 $isi = 'Halo Kak {nama}, bagaimana {produk}? Salam, {nama_ba}. {lain}';
 check('Render: variabel terisi diganti, yang kosong & tak dikenal dibiarkan',

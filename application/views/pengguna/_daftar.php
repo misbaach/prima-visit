@@ -62,13 +62,13 @@ $badge    = function ($text, $warn = FALSE) {
 			</h2>
 			<ul class="divide-y divide-line-100">
 				<?php foreach ($list as $u): $twin = isset($twin_ids[$u['id']]); $area = User_directory::area_label($u); $me = $u['id'] === $user['id'];
-					$data = array('id' => $u['id'], 'nama_lengkap' => $u['nama_lengkap'], 'email' => $u['email'], 'role' => $u['role'],
+					$data = array('id' => $u['id'], 'nama_lengkap' => $u['nama_lengkap'], 'email' => $u['email'], 'username' => (string) $u['username'], 'role' => $u['role'],
 						'kota_id' => $u['kota_id'], 'kota_ids' => $u['kota_ids'], 'status_aktif' => $u['status_aktif'] ? 1 : 0,
 						'dibuat' => tanggal_indo($u['dibuat_pada'], 'short').' '.date('Y', strtotime($u['dibuat_pada'])), 'override' => $u['override'],
 						'pin' => (bool) $u['pin_ttd_diatur'], 'me' => $me, 'inisial' => initials($u['nama_lengkap']),
 						'followup' => isset($followups[$u['id']]) ? $followups[$u['id']] : 0); ?>
 					<li data-user-row="<?= $u['id'] ?>" data-role="<?= $u['role'] ?>" data-unit="<?= $unit ?>" data-status="<?= $u['status_aktif'] ? 'aktif' : 'nonaktif' ?>"
-						data-q="<?= html_escape(mb_strtolower($u['nama_lengkap'].' '.$u['email'])) ?>">
+						data-q="<?= html_escape(mb_strtolower($u['nama_lengkap'].' '.$u['email'].' '.$u['username'])) ?>">
 						<button type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-paper focus-visible:bg-paper aria-[current]:bg-accent-soft/60 md:px-5 <?= $grid ?>"
 							data-user-open="<?= json_attr($data) ?>" aria-label="Buka <?= html_escape($u['nama_lengkap']) ?>">
 							<span class="flex min-w-0 flex-1 items-center gap-3">

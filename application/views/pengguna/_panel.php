@@ -55,6 +55,12 @@ $sec   = function ($ic, $title, $text, $attr, $danger = FALSE) use ($row) {
 				<p id="u-email-help" class="mt-1 text-xs text-ink-600" data-up-add>Satu email untuk satu orang.</p>
 			</div>
 			<div data-field>
+				<label for="u-username" class="<?= UI_LABEL ?>">Username <span class="font-normal text-ink-600">(opsional)</span></label>
+				<input id="u-username" name="username" type="text" maxlength="20" pattern="[a-zA-Z]{3,20}" autocomplete="off" autocapitalize="none"
+					spellcheck="false" aria-describedby="u-username-help" class="<?= UI_INPUT ?>">
+				<p id="u-username-help" class="mt-1 text-xs text-ink-600">3–20 huruf. Untuk masuk & nama di pesan WhatsApp; kosong = nama depan.</p>
+			</div>
+			<div data-field>
 				<label for="u-role" class="<?= UI_LABEL ?>">Role</label>
 				<select id="u-role" name="role" required aria-describedby="u-role-help" class="<?= UI_INPUT ?>">
 					<option value="">Pilih role</option>

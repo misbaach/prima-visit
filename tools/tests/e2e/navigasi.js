@@ -41,7 +41,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(heads[0] === 'Kembali', 'Tombol Kembali selalu paling kiri di baris aksi — ' + heads.join(' · '));
   await ba.goto(B + '/permohonan/buat');
   ok(await back(ba) === 'permohonan' && (await crumbs(ba)).includes('Buat Surat'), 'Form buat surat: jejak + Kembali ke daftar');
-  for (const [url, trail] of [['akun/password', 'Beranda↗ › Akun › Ganti Password'], ['akun/tanda_tangan', 'Beranda↗ › Akun › Tanda Tangan']]) {
+  for (const [url, trail] of [['akun/password', 'Beranda↗ › Akun › Ganti Password'], ['akun/tanda_tangan', 'Beranda↗ › Akun › Tanda Tangan'], ['akun/username', 'Beranda↗ › Akun › Username']]) {
     await ba.goto(B + '/' + url);
     ok((await crumbs(ba)).join(' › ') === trail, `Halaman akun ${url}: ${trail}`);
   }

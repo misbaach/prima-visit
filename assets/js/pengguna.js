@@ -157,6 +157,7 @@
 		field('status_aktif').value = d ? d.status_aktif : 1;
 		field('nama_lengkap').value = d ? d.nama_lengkap : '';
 		field('email').value = d ? d.email : '';
+		field('username').value = d ? d.username : '';
 		field('role').value = d ? d.role : '';
 		var ids = d ? d.kota_ids.map(String) : [];
 		$$('[name="kota_ids[]"]', form).forEach(function (c) { c.checked = ids.indexOf(c.value) !== -1; });

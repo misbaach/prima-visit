@@ -45,7 +45,7 @@ class Pdc_analitik_follow_up extends MY_Controller {
 		$this->render('pdc/analitik_follow_up', array('period' => $p, 'f' => $f, 'o' => $o, 'plan' => $plan, 'samples' => $samples,
 			'templates' => $this->pdc_followup_model->templates(TRUE), 'owners' => $this->_owners(), 'back' => $back,
 			'chips' => $chips, 'campaign_name' => $this->_campaign($p, $f, $o, $chips)['nama'],
-			'sender' => Wa_message::panggilan($this->user['nama_lengkap'])),
+			'sender' => Wa_message::sender($this->user)),
 			array('title' => 'Follow up dari analitik', 'active' => 'pdc_analitik',
 				'breadcrumbs' => array('Analitik' => $back, 'Follow up dari analitik' => NULL)));
 	}

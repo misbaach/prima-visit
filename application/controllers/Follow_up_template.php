@@ -38,7 +38,7 @@ class Follow_up_template extends MY_Controller {
 		$this->render('follow_up/template_saya', array('stores' => $stores, 'mine' => $m->personal($this->user['id']),
 			'shared' => array_values(array_filter($m->shared(), function ($t) { return (int) $t['aktif']; })),
 			'auto' => $this->retail_followup_auto_model->settings(),
-			'sample' => Retail_wa_template_model::sample_vars($stores ? reset($stores)['nama_toko'] : '', $this->user['nama_lengkap'])),
+			'sample' => Retail_wa_template_model::sample_vars($stores ? reset($stores)['nama_toko'] : '', Wa_message::sender($this->user))),
 			array('title' => 'Template WA', 'active' => 'follow_up',
 				'breadcrumbs' => array('Follow up' => 'follow-up', 'Template WA' => NULL)));
 	}

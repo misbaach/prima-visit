@@ -261,7 +261,7 @@ Prinsipnya: **BA fokus jualan & LogBook**; stok berubah otomatis dari LogBook & 
 - Server selalu memeriksa ulang toko yang dikirim (`Visit_model::open_day`, toko di luar kota BA ditolak).
 - Dashboard Admin, Team Leader & Manager Retail menampilkan **Aktivitas BA hari ini**: per BA di wilayahnya — jumlah customer, toko, dan jam LogBook terakhir, atau posisi toko hari ininya (lihat di atas); yang sudah mencatat di atas, lalu yang sudah memilih toko, maks. 12 BA (sisanya lewat Performa BA). Tiap BA tertaut ke LogBook-nya hari ini.
 - Bilah bawah HP BA: Beranda · LogBook · Stok · Analisis · Menu (Permohonan Produk ada di Menu); laci Menu = sidebar lengkap per bagian (lihat §13).
-- Menu akun (Ganti Toko Hari Ini, Ganti Password, Tanda Tangan, PIN TTD, Keluar) hanya ada di **menu Akun** (avatar kanan atas) — tidak diulang di bagian bawah sidebar.
+- Menu akun (Ganti Toko Hari Ini, Username, Ganti Password, Tanda Tangan, PIN TTD, Keluar) hanya ada di **menu Akun** (avatar kanan atas) — tidak diulang di bagian bawah sidebar.
 - Tabel `visits` kini berarti **hari kerja BA di toko** (`ba_id`, `store_id`, `tanggal`, unik per kombinasi) — dibuat otomatis saat LogBook pertama hari itu di toko tersebut. LogBook lama tetap terhubung; hari kerja tanpa LogBook dihapus oleh migrasi 030.
 - **Tanggal kunjungan** (24 Des 2026, tanpa migrasi): di Input LogBook, sebelah Jam kunjungan — bawaan **hari ini**, boleh diganti untuk LogBook susulan **paling jauh 7 hari lalu** (`Logbook_model::BACKDATE_DAYS`), tidak boleh setelah hari ini (dicek di form & server `Logbook::_visit_date`; kiriman tanpa tanggal = hari ini). Tanggal mundur diberi tanda *LogBook tanggal mundur — tercatat dibuat hari ini*; **Customer berikutnya** mempertahankan tanggalnya. LogBook masuk hari kerja BA × toko × tanggal itu (`Visit_model::open_day`), aktivitas customer dicatat pada tanggal itu, waktu input asli tetap di `dibuat_pada` (tampil sebagai *Dibuat* di detail). Stok tetap dikurangi saat disimpan; tanggal follow-up tetap harus setelah hari ini; toko hari ini tidak berubah. LogBook susulan yang tanggalnya bulan lalu ikut dihitung di KPI bulan itu.
 - Tanpa jadwal/check-in, LogBook bisa diisi kapan saja selama toko dipilih. Dashboard BA menampilkan toko terakhir + tombol **Input LogBook**.
@@ -269,6 +269,11 @@ Prinsipnya: **BA fokus jualan & LogBook**; stok berubah otomatis dari LogBook & 
 - **Tanpa validasi Team Leader** (migrasi 012): LogBook langsung **Valid** saat disimpan BA. Menu Validasi LogBook, Riwayat Validasi, antrean di dashboard, notifikasi "menunggu/ditolak", dan metrik "% LogBook valid" dihapus; LogBook lama (Pending/Ditolak) diubah menjadi Valid dan tabel `logbook_validations` dihapus. Dashboard Admin/TL kini menampilkan **LogBook Terbaru**.
 - **Kirim ganda** (26 Des 2026, [lembar keputusan §5](keputusan/2026-12-26-kesehatan-sistem.md)): simpan LogBook atau surat permohonan yang
   sama persis dalam 10 detik setelah berhasil (ketuk ulang saat sinyal lambat) ditolak dengan pesan *Data yang sama baru saja tersimpan.*
+- **Username** (26 Des 2026, migrasi 112): BA keberatan nama depannya dipakai di pesan WhatsApp. `users.username` opsional, 3–20 huruf
+  (disimpan huruf kecil, unik), diisi sendiri di **Akun → Username** atau oleh Admin di **Pengguna & Role**. Dipakai sebagai `{nama_ba}`
+  (huruf awal besar, mis. *Natasya*; kosong = nama depan seperti sebelumnya — `Wa_message::sender`) dan untuk **masuk** selain email
+  (tanpa beda huruf besar-kecil). Email & username satu akun berbagi satu batas 5 percobaan (`Login_model::authenticate`); kata sandi
+  yang memuat username ditolak.
 - **Input LogBook** (`/logbook/tambah`; revisi UI 25 Des 2026, [lembar keputusan](keputusan/2026-12-25-revisi-ui-input-logbook.md)):
   **wizard 4 langkah** — *Customer* (nomor HP → kartu customer lama dengan **Ubah data customer** / **Lihat riwayat** / **Bukan
   dia**, atau customer baru: nama, gender, kecamatan; tanggal lahir & detail alamat dilipat; kartu *Waktu kunjungan* "Sekarang · …"
@@ -339,7 +344,7 @@ Keputusan 23 Des 2026 ([tahap 1](keputusan/2026-12-23-follow-up-retail.md), [tah
   kunjungan, catatan; pilih template → pesan dirangkai dan **bisa diubah**, *Buka WhatsApp* · *Tandai terkirim* (aktif bila pesan
   terisi tanpa `{variabel}` tersisa; draf disimpan di perangkat) / *Dibalas* / *Membeli*; menu ⋯ *Ubah rencana* · *Lihat profil
   customer* · *Minta tidak dihubungi* · *Batalkan follow up*.
-- **Pesan**: variabel `{nama}`, `{produk}`, `{toko}`, `{tanggal_kunjungan}`, `{nama_ba}` (= nama panggilan BA pemilik).
+- **Pesan**: variabel `{nama}`, `{produk}`, `{toko}`, `{tanggal_kunjungan}`, `{nama_ba}` (= username BA pemilik, atau nama depannya bila username kosong — migrasi 112).
   Pesan dari LogBook dirangkai dari template saat ditampilkan, dan dikunci saat ditandai terkirim (isi kotak pesan di panel bila
   diubah BA — divalidasi ulang di server).
 - **Pemilik** = BA yang melayani; tetap miliknya walau pindah toko. Hanya pemilik yang bisa mengubah (BA lain → 404).

@@ -17,13 +17,13 @@ class Retail_wa_template_model extends MY_Model {
 
 	/**
 	 * Contoh isi template ("Tampilkan contoh isi" & pratinjau, revisi UI 25 Des 2026): customer & produk fiktif.
-	 * @param string $toko toko BA ('' = contoh), @param string $ba nama BA ('' = contoh)
+	 * @param string $toko toko BA ('' = contoh), @param string $ba {nama_ba} BA (Wa_message::sender; '' = contoh)
 	 */
 	public static function sample_vars($toko, $ba)
 	{
 		return array('nama' => 'Oline', 'produk' => 'Acne Serum 20 ml',
 			'toko' => $toko !== '' ? mb_convert_case(mb_strtolower($toko), MB_CASE_TITLE) : 'Toko Contoh',
-			'nama_ba' => $ba !== '' ? Wa_message::panggilan($ba) : 'Dewi',
+			'nama_ba' => $ba !== '' ? $ba : 'Dewi',
 			'tanggal_kunjungan' => tanggal_indo(date('Y-m-d'), 'short').' '.date('Y'));
 	}
 

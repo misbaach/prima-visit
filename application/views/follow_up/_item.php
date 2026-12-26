@@ -8,7 +8,7 @@
 $open   = in_array($fu['status'], Retail_followup_model::OPEN, TRUE);
 $plan   = $fu['status'] === 'direncanakan';
 $late   = retail_followup_late($fu);
-$pesan  = Retail_followup_model::message($fu, Wa_message::panggilan($fu['ba_nama']));
+$pesan  = Retail_followup_model::message($fu, Wa_message::sender(array('nama_lengkap' => $fu['ba_nama'], 'username' => $fu['ba_username'])));
 $dnc    = (bool) $fu['jangan_hubungi_pada'];
 $recent = $plan && ! $dnc ? retail_followup_recent($fu['pdc_terakhir'], $fu['retail_terakhir']) : '';
 $vars   = Retail_followup_model::vars($fu);

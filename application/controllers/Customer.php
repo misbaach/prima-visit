@@ -130,7 +130,7 @@ class Customer extends MY_Controller {
 		$this->load->model(array('pdc_followup_model', 'pdc_skin_suggestion_model'));
 		$this->load->helper('pdc');
 		return array('sum' => $m->summary($c['id']), 'contact' => $m->contact($c['id']), 'items' => $m->top_items($c['id']),
-			'fu_templates' => $this->pdc_followup_model->templates(TRUE), 'fu_ba' => Wa_message::panggilan($this->user['nama_lengkap']),
+			'fu_templates' => $this->pdc_followup_model->templates(TRUE), 'fu_ba' => Wa_message::sender($this->user),
 			'kulit' => $this->pdc_skin_suggestion_model->for_customer($c['id']));
 	}
 

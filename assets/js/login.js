@@ -33,8 +33,7 @@ document.querySelectorAll('[data-password-toggle]').forEach(function (btn) {
 /* Pesan validasi berbahasa Indonesia (bawaan browser mengikuti bahasa perangkat) */
 document.querySelectorAll('#email, #password').forEach(function (input) {
 	input.addEventListener('invalid', function () {
-		input.setCustomValidity(input.validity.valueMissing ? (input.id === 'email' ? 'Isi email Anda.' : 'Isi kata sandi Anda.')
-			: input.validity.typeMismatch ? 'Format email tidak valid, mis. nama@unitedfarmatic.com.' : '');
+		input.setCustomValidity(input.validity.valueMissing ? (input.id === 'email' ? 'Isi email atau username Anda.' : 'Isi kata sandi Anda.') : '');
 	});
 	input.addEventListener('input', function () { input.setCustomValidity(''); });
 });

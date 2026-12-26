@@ -283,7 +283,7 @@ class Retail_followup_model extends MY_Model {
 	{
 		$since = $this->db->escape(date('Y-m-d H:i:s', strtotime('-'.self::RECENT_DAYS.' days')));
 		return $this->db->select("f.*, c.kode, c.nama_customer, c.no_hp, k.jangan_hubungi_pada, t.nama template, t.isi template_isi,
-			s.nama_toko toko, v.tanggal tanggal_kunjungan, u.nama_lengkap ba_nama, u.status_aktif ba_aktif,
+			s.nama_toko toko, v.tanggal tanggal_kunjungan, u.nama_lengkap ba_nama, u.username ba_username, u.status_aktif ba_aktif,
 			(SELECT d.nama_lengkap FROM users d WHERE d.id = f.dipindah_dari) dipindah_nama,
 			(SELECT MAX(p.terkirim_pada) FROM pdc_followups p WHERE p.customer_id = f.customer_id
 				AND p.terkirim_pada >= $since) pdc_terakhir,

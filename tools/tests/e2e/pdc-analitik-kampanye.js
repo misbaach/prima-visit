@@ -12,7 +12,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
 const TODAY = env.today();
 const K = '/pdc/analitik/kampanye';
-const migrate = v => require('child_process').execSync(JSON.stringify(env.PHP) + ' index.php migrate version ' + v, {
+const migrate = v => require('child_process').execSync(JSON.stringify(env.PHP) + ' index.php migrate' + (v ? ' version ' + v : ''), {
   cwd: require('path').join(__dirname, '..', '..', '..'), env: Object.assign({}, process.env, { DB_NAME: process.env.PF_TEST_DB,
     DB_USER: process.env.PF_TEST_DB_USER || 'root', DB_PASS: process.env.PF_TEST_DB_PASS || '', DB_HOST: '127.0.0.1' }) }).toString();
 
@@ -73,6 +73,7 @@ const migrate = v => require('child_process').execSync(JSON.stringify(env.PHP) +
     === `Follow up dari analitik 01/12/2026 08.15|2|${SPV}|${BAPDC};Follow up dari analitik 02/12/2026 09.00|1|${SPV}|${BAPDC}`,
     'Migrasi 100: follow up analitik lama dikelompokkan per waktu dibuat (2 kampanye), pembuat dari jejak "direncanakan"');
   ok(sql("SELECT COUNT(*) FROM pdc_followups WHERE sumber = 'analitik' AND kampanye_id IS NULL") === '0', 'Semua follow up analitik lama punya kampanye');
+  migrate();   // kembali ke versi terbaru: kode memakai kolom dari migrasi sesudah 100 (mis. users.username, 112)
   sql("UPDATE pdc_followups SET kampanye_id = NULL WHERE sumber = 'analitik'"); sql('DELETE FROM pdc_campaigns');
   sql("DELETE FROM pdc_followups WHERE sumber = 'analitik'");
 

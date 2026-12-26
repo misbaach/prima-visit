@@ -2,6 +2,8 @@
 
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+require_once APPPATH.'libraries/Wa_message.php';
+
 /**
  * @property Password_model $password_model
  * @property Signature      $signature
@@ -33,6 +35,21 @@ class Akun extends MY_Controller {
 		$this->session->set_userdata('sesi_versi', (int) $this->user_model->find($this->user['id'])['sesi_versi']);   // versi baru: perangkat ini tetap masuk, yang lain keluar
 		if ($was_forced) return $this->json_ok('Kata sandi berhasil diganti. Selamat bekerja!', array('redirect' => site_url('dashboard')));
 		$this->json_ok('Kata sandi berhasil diganti.');
+	}
+
+	public function username()
+	{
+		$crumbs = array('Akun' => NULL, 'Username' => NULL);
+		$data   = array('username' => (string) $this->user['username'], 'panggilan' => Wa_message::panggilan($this->user['nama_lengkap']));
+		$this->render('akun/username', $data, array('title' => 'Username', 'active' => 'username', 'breadcrumbs' => $crumbs));
+	}
+
+	public function simpan_username()
+	{
+		$this->require_post();
+		if ( ! $this->validate(array('username' => array('Username', User_model::USERNAME_RULES)))) return;
+		$this->user_model->set_username($this->user['id'], $this->input->post('username'));
+		$this->json_ok('Username tersimpan.', array('reload' => TRUE));
 	}
 
 	/** PIN TTD untuk menyetujui surat lewat link WhatsApp tanpa login (Manager Retail) */
