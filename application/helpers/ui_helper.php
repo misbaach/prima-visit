@@ -93,7 +93,7 @@ if ( ! function_exists('status_badge_family')){
 			'Hadir' => 'disetujui', 'Terlambat' => 'menunggu', 'Di luar jadwal' => 'draft',   // jadwal & kehadiran pabrik
 			'Berhasil' => 'disetujui', 'Belum pernah' => 'menunggu', 'Belum diatur' => 'menunggu',   // Pengaturan (Menyusul: netral)
 			'Belum berjalan' => 'ditolak', 'Jumlah kurang' => 'menunggu', 'Rusak / ditolak' => 'ditolak',
-			'Tidak sesuai' => 'ditolak',   // verifikasi selisih stok opname (migrasi 067); Sesuai & Menunggu sudah ada
+			'Tidak sesuai' => 'ditolak', 'Normal' => 'disetujui', 'Perlu dicek' => 'ditolak', 'Tidak dipantau' => 'draft',
 			'Setia' => 'disetujui', 'Potensial' => 'terkirim', 'Perlu perhatian' => 'menunggu', 'Hampir hilang' => 'ditolak',   // 074
 			'Direncanakan' => 'draft', 'Dibalas' => 'menunggu', 'Membeli' => 'disetujui', 'Batal' => 'draft',   // follow up PDC (075)
 		);

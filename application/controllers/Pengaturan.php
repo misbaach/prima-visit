@@ -8,16 +8,17 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * - Email & SMTP: email tujuan surat permohonan (distributor bawaan untuk Produk Jual, pabrik / gudang untuk Tester & Sample),
  *   status SMTP & email uji
  * - Sinkron data pabrik: status terakhir tiap jenis + tombol sinkron
- * - Tugas harian (Cron): waktu terakhir berjalan
+ * - Kesehatan sistem: tugas harian, sinkron, backup, salinan Drive & galat aplikasi (System_health_model, 26 Des 2026)
  * Bagian Umum hanya di unit Retail: membuka /pengaturan dari Primaderma Center memindahkan unit aktif ke Retail.
  * @property Setting_model  $setting_model
  * @property Ufi_sync_model $ufi_sync_model
  * @property Settings_hub   $settings_hub
+ * @property System_health_model $system_health_model
  */
 class Pengaturan extends MY_Controller {
 
 	const PERM  = 'akses.users';
-	const PAGES = array('email' => 'Email & SMTP', 'pabrik' => 'Sinkron data pabrik', 'harian' => 'Tugas harian (Cron)');
+	const PAGES = array('email' => 'Email & SMTP', 'pabrik' => 'Sinkron data pabrik', 'kesehatan' => 'Kesehatan sistem');
 
 	public function index()
 	{
@@ -43,12 +44,18 @@ class Pengaturan extends MY_Controller {
 		$this->_page('pabrik', array('pabrik' => $this->ufi_sync_model->last_runs()));
 	}
 
+	/** Tugas harian kini satu baris di Kesehatan sistem (26 Des 2026) — alamat lama dialihkan */
 	public function harian()
 	{
+		redirect('pengaturan/kesehatan');
+	}
+
+	public function kesehatan()
+	{
 		$this->require_perm(self::PERM);
-		$this->load->model('setting_model');
-		$this->_page('harian', array('harian' => array('terakhir' => $this->setting_model->last_daily_run(),
-			'telat' => $this->setting_model->daily_run_late())));
+		$this->load->model('system_health_model');
+		$checks = $this->system_health_model->checks();
+		$this->_page('kesehatan', array('cek' => $checks, 'masalah' => count(System_health_model::problems($checks))));
 	}
 
 	/** Satu halaman bagian Umum: jejak & Kembali ke Pengaturan (Retail) */

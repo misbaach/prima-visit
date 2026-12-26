@@ -135,7 +135,9 @@ Aturan menulis migrasi ada di [README → Menambah fitur](../README.md#menambah-
 `php index.php cron harian` (`Cron::harian`, CLI saja) menjalankan daftar tugas `Cron::TASKS`: **menutup kunjungan Team Leader yang lupa check-out** (status *Ditutup Otomatis*, jam 23:59:59 hari kunjungan) mencatat stok produk jual & sample menipis ke log, membuat follow up WhatsApp Retail otomatis, dan **mencoba ulang foto Mark-Vu** yang belum terunduh (`markvu_foto`, migrasi 103 — juga bisa dijalankan sendiri: `php index.php cron markvu_foto`; tidak perlu cron baru). **Wajib dipasang** (sejak 24 Nov 2026, keputusan D3 → opsi B): aplikasi web tidak lagi menutup kunjungan saat halaman dibuka.
 
 - Tiap tugas berjalan terpisah: bila satu gagal, tugas lain tetap jalan dan kegagalannya tercatat di `application/logs/` (`[cron <tugas>]`).
-- Waktu selesai dicatat di `app_settings` (`cron_harian_terakhir`). Admin mendapat notifikasi bila tugas harian **belum pernah** berjalan atau **≥ 2 hari** tidak berjalan; statusnya tampil di **Pengaturan → Tugas harian (Cron)** (`/pengaturan/harian`).
+- Waktu selesai dicatat di `app_settings` (`cron_harian_terakhir`). Admin mendapat notifikasi bila tugas harian **belum pernah** berjalan atau **≥ 2 hari** tidak berjalan; statusnya tampil di **Pengaturan → Kesehatan sistem** (`/pengaturan/kesehatan`; alamat lama `/pengaturan/harian` dialihkan).
+- **Rotasi log** (`rapikan_log`, sejak 26 Des 2026): log aplikasi `application/logs/log-*.php` lebih dari **30 hari** dihapus; keluaran cron (`cron.log`, `ufi.log`, `jubelio.log`, `migrate.log`, …) lebih dari **1 MB** dipangkas ke **256 KB** terakhir. Batas di `config/kesehatan.php`.
+- **Kesehatan sistem** (`cek_kesehatan`, terakhir, setelah waktu selesai dicatat): tujuh cek — tugas harian, sinkron data pabrik (gagal / > 3 jam), sinkron Jubelio, **backup database** (`~/backups/db-*.sql.gz`: belum ada / < 1 KB / > 30 jam), **backup foto** (`foto-*.tar.gz`), **salinan Google Drive** (`~/backups/rclone.log` basi > 30 jam atau ada `ERROR` di jalan terakhir), dan **galat aplikasi** kemarin + hari ini (galat PHP & database; 404 dan stok menipis tidak dihitung). Bila ada yang *Perlu dicek*, **semua Admin aktif menerima satu email ringkas** (SMTP yang sama dengan surat) — masalah yang sama tidak dikirim ulang di hari yang sama. Email & halaman hanya berisi judul, status dan jumlah; pesan log tidak pernah dikirim. Email hanya dikirim dari server Linux: laptop (Windows, staging) hanya menampilkan status di halaman. Bisa dijalankan sendiri: `php index.php cron cek_kesehatan`. Lembar keputusan: [2026-12-26-kesehatan-sistem](keputusan/2026-12-26-kesehatan-sistem.md).
 - Memakai akun database web (hak data saja, lihat §7); hanya `migrate` yang memakai akun migrasi.
 
 **Server (cPanel → Cron Jobs):**
@@ -146,7 +148,7 @@ Aturan menulis migrasi ada di [README → Menambah fitur](../README.md#menambah-
 
 **Laptop (Task Scheduler):** `powershell -NoProfile -ExecutionPolicy Bypass -File tools\cron\install-tugas-harian.ps1` — tugas "Prima Field - Tugas Harian" pukul 00:05 & 12:00 (berjalan saat laptop menyala bila jadwal terlewat).
 
-Perintah terpisah: `php index.php cron tutup_kunjungan`, `php index.php cron cek_stok`. Di cPanel CloudLinux, path PHP 8.3 CLI adalah `/opt/alt/php83/usr/bin/php`.
+Perintah terpisah: `php index.php cron tutup_kunjungan`, `php index.php cron cek_stok`, `php index.php cron rapikan_log`, `php index.php cron cek_kesehatan`. Di cPanel CloudLinux, path PHP 8.3 CLI adalah `/opt/alt/php83/usr/bin/php`.
 
 ### Sinkron data pabrik (API United Farmatic) — setiap jam
 

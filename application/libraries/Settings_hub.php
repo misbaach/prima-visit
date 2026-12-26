@@ -6,7 +6,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Kartu halaman Pengaturan (24 Des 2026, docs/keputusan/2026-12-24-sidebar.md): tiap kartu membuka satu halaman pengaturan dan
  * meringkas statusnya. Kartu = array(kunci, url, ikon, judul, teks, nada) — nada '' (keterangan), 'ok' (hijau) atau 'warn'
  * (lencana "Perlu dicek"); digambar views/pengaturan/_kartu.php.
- * - general(): bagian Umum, berlaku untuk semua unit (Admin, akses.users) — Email & SMTP, Sinkron data pabrik, Tugas harian
+ * - general(): bagian Umum, berlaku untuk semua unit (Admin, akses.users) — Email & SMTP, Sinkron data pabrik, Kesehatan sistem
  * - pdc():     bagian Primaderma Center (pdc.settings) — Produk, Sinkronisasi Jubelio, Toko & Tim
  */
 class Settings_hub {
@@ -22,7 +22,7 @@ class Settings_hub {
 	public function general()
 	{
 		$this->CI->load->model(array('setting_model', 'ufi_sync_model'));
-		return array($this->_email(), $this->_factory(), $this->_daily());
+		return array($this->_email(), $this->_factory(), $this->_health());
 	}
 
 	public function pdc()
@@ -62,12 +62,14 @@ class Settings_hub {
 		return self::_card($head, $text, $failed ? 'warn' : 'ok');
 	}
 
-	protected function _daily()
+	/** Kesehatan sistem (System_health_model): tugas harian, sinkron, backup, salinan Drive & galat aplikasi */
+	protected function _health()
 	{
-		$head = array('harian', 'pengaturan/harian', 'clock', 'Tugas harian (Cron)');
-		if ( ! $this->CI->setting_model->daily_run_late()) return self::_card($head, 'Berjalan · setiap 00.05', 'ok');
-		$last = $this->CI->setting_model->last_daily_run();
-		return self::_card($head, $last ? 'Terlambat · terakhir '.waktu_lalu($last) : 'Belum pernah berjalan', 'warn');
+		$this->CI->load->model('system_health_model');
+		$problems = System_health_model::problems($this->CI->system_health_model->checks());
+		$head = array('kesehatan', 'pengaturan/kesehatan', 'shield', 'Kesehatan sistem');
+		if ( ! $problems) return self::_card($head, 'Semua normal · dicek tiap malam', 'ok');
+		return self::_card($head, count($problems).' perlu dicek: '.implode(', ', array_column($problems, 'judul')), 'warn');
 	}
 
 	/** Sinkron Jubelio sehat (Jubelio_sync_model::health) dan semua penjual Jubelio sudah ditautkan ke akun */

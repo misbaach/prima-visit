@@ -109,10 +109,19 @@ class Request_letter {
 	/** Email uji dari halaman Pengaturan (tanpa lampiran) — jalur kirim sama dengan surat; @return array status, log, pesan */
 	public function send_test(array $to)
 	{
+		$body = $this->CI->load->view('pengaturan/email_uji', array('pengirim' => $this->_email_config()['mail_from']), TRUE);
+		return $this->send_notice($to, 'Email uji Prima Field', $body, 'email-uji');
+	}
+
+	/**
+	 * Email pemberitahuan tanpa lampiran (email uji, peringatan Kesehatan sistem) — jalur kirim sama dengan surat:
+	 * SMTP bila diatur, selain itu disimpan di outbox dengan nama berkas memuat $tag. @return array status, log, pesan
+	 */
+	public function send_notice(array $to, $subject, $body, $tag)
+	{
 		$config = $this->_email_config();
-		$mail   = array('to' => $to, 'subject' => 'Email uji Prima Field', 'pdf' => NULL, 'pdf_name' => NULL,
-			'body' => $this->CI->load->view('pengaturan/email_uji', array('pengirim' => $config['mail_from']), TRUE));
-		return $config['protocol'] === 'smtp' ? $this->_send_smtp($config, $mail) : $this->_save_outbox($config, $mail, 'email-uji');
+		$mail   = array('to' => $to, 'subject' => $subject, 'body' => $body, 'pdf' => NULL, 'pdf_name' => NULL);
+		return $config['protocol'] === 'smtp' ? $this->_send_smtp($config, $mail) : $this->_save_outbox($config, $mail, $tag);
 	}
 
 	/** Ringkasan pengaturan SMTP untuk halaman Pengaturan — tanpa kata sandi */

@@ -205,7 +205,8 @@ class Notification_model extends MY_Model {
 		$last = $this->setting_model->last_daily_run();
 		$html = $last ? 'Tugas harian '.self::b('terakhir berjalan '.waktu_lalu($last)).' — cek Cron harian di server.'
 			: 'Tugas harian '.self::b('belum pernah berjalan').' — pasang Cron harian (tutup kunjungan TL yang lupa check-out & cek stok).';
-		return array(array('key' => 'cron:'.($last ?: 'belum'), 'group' => 'aksi', 'waktu' => $last, 'icon' => 'clock', 'color' => 'text-red-500', 'url' => 'pengaturan', 'html' => $html));
+		return array(array('key' => 'cron:'.($last ?: 'belum'), 'group' => 'aksi', 'waktu' => $last, 'icon' => 'clock',
+			'color' => 'text-red-500', 'url' => 'pengaturan/kesehatan', 'html' => $html));
 	}
 
 	/** Admin & Admin PDC (pdc.sync): sinkron Jubelio bermasalah (sekali per masalah: kunci = sukses terakhir) atau baru pulih */

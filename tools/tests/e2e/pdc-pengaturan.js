@@ -144,12 +144,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     'Admin di PDC: Pengaturan PDC hanya kartu Primaderma Center, tanpa bagian Umum');
   await rina.goto(B + '/pengaturan');
   const curr = async () => rina.getAttribute('#sidebar a[aria-current="page"]', 'href');
-  ok(/\/pengaturan$/.test(rina.url()) && !/pdc/.test(rina.url()) && await cards(rina) === 'email|pabrik|harian'
+  ok(/\/pengaturan$/.test(rina.url()) && !/pdc/.test(rina.url()) && await cards(rina) === 'email|pabrik|kesehatan'
     && /\/pengaturan$/.test(await curr()) && !/pdc/.test(await curr()),
     'Admin di unit PDC membuka /pengaturan: Pengaturan Retail (bagian Umum), unit pindah ke Retail');
   await rina.goto(B + '/stok');
   await rina.goto(B + '/pengaturan');
-  ok(/\/pengaturan$/.test(rina.url()) && !/pdc/.test(rina.url()) && await cards(rina) === 'email|pabrik|harian'
+  ok(/\/pengaturan$/.test(rina.url()) && !/pdc/.test(rina.url()) && await cards(rina) === 'email|pabrik|kesehatan'
     && await rina.locator('[data-settings-moved]').count() === 0,
     'Admin di Retail: Pengaturan = kartu Umum saja (tanpa catatan Template WA)');
   await clickReload(rina, '[data-settings-card="email"]');
