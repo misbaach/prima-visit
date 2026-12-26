@@ -84,7 +84,6 @@ $actions = $can_export
 					<a href="<?= $detail($id) ?>" <?= $attrs($id, $r, $rank, $st) ?>
 						class="flex flex-col items-center rounded-2xl px-2 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:px-4 <?= $first ? 'bg-accent py-6 text-white shadow-lg shadow-accent/20 hover:bg-accent-strong sm:py-8' : 'border border-line-200 bg-white py-5 text-ink-900 hover:border-line-300 hover:shadow-sm sm:py-6' ?>">
 						<span class="grid h-7 w-7 place-items-center rounded-full text-sm font-semibold tabular <?= $first ? 'bg-white text-accent-strong' : 'bg-line-100 text-ink-700' ?>"><?= $rank ?></span>
-						<?= avatar($name, 'mt-2 text-base sm:text-lg '.($first ? 'h-14 w-14 !bg-white/20 !text-white !ring-white/30 sm:h-16 sm:w-16' : 'h-11 w-11 !bg-brand-pink-50 !text-accent-strong !ring-brand-pink-100 sm:h-14 sm:w-14')) ?>
 						<span class="mt-2 w-full truncate text-sm font-semibold uppercase sm:text-base">
 							<span class="sm:hidden"><?= html_escape(strtok($name, ' ')) ?></span><span class="hidden sm:inline"><?= html_escape($name) ?></span>
 						</span>
@@ -109,9 +108,8 @@ $actions = $can_export
 				<?php $rank = count($podium); foreach ($rest as $id => $r): $rank++; $st = Performance_presenter::status($r['p'], $time, $tab); ?>
 					<li>
 						<a href="<?= $detail($id) ?>" <?= $attrs($id, $r, $rank, $st) ?>
-							class="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-4 transition-colors hover:bg-paper focus-visible:bg-paper focus-visible:outline-none aria-[current=true]:bg-brand-pink-50/60 sm:px-6 md:grid-cols-[1.5rem_2.5rem_minmax(0,1.2fr)_minmax(6rem,1fr)_5.5rem_9.5rem_1rem] md:gap-x-4">
+							class="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-4 transition-colors hover:bg-paper focus-visible:bg-paper focus-visible:outline-none aria-[current=true]:bg-brand-pink-50/60 sm:px-6 md:grid-cols-[1.5rem_minmax(0,1.2fr)_minmax(6rem,1fr)_5.5rem_9.5rem_1rem] md:gap-x-4">
 							<span class="text-base font-semibold tabular text-ink-600"><?= $rank ?></span>
-							<?= avatar($r['ba']['nama_lengkap'], 'hidden h-10 w-10 !bg-brand-pink-50 text-sm !text-accent-strong !ring-brand-pink-100 md:grid') ?>
 							<span class="min-w-0">
 								<span class="block truncate font-semibold uppercase text-ink-900"><?= html_escape($r['ba']['nama_lengkap']) ?></span>
 								<span class="block truncate text-sm text-ink-600"><?= html_escape($r['ba']['kota'] ?: '-') ?></span>

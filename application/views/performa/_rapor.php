@@ -24,7 +24,6 @@ $link  = 'flex min-h-12 items-center justify-between gap-3 py-3 text-ink-900 hov
 <div data-rapor="<?= (int) $id ?>">
 	<span class="mx-auto mt-2 block h-1.5 w-10 rounded-full bg-line-300 xl:hidden" aria-hidden="true"></span>
 	<div class="flex items-start gap-4 border-b border-line-200 px-5 pb-4 pt-3 xl:pt-5">
-		<?= avatar($name, 'h-14 w-14 !bg-accent text-lg !text-white !ring-accent') ?>
 		<div class="min-w-0 flex-1">
 			<p class="text-sm font-medium text-accent-strong" data-rapor-rank>Rapor · peringkat <?= $rank ?> dari <?= $of ?></p>
 			<h2 id="rapor-title" class="truncate text-xl font-semibold uppercase text-ink-900"><?= html_escape($name) ?></h2>
