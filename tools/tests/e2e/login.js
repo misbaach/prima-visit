@@ -59,7 +59,7 @@ const BARU = 'keisha.ba@primaderma.id';
 
   // ---------------------------------------------------------------- salah kata sandi → sisa percobaan
   let res = await submit(p, 'ayu.ba@primaderma.id', 'salahsekali');
-  ok(res.status() === 200 && /Email atau kata sandi salah\. 4 percobaan lagi sebelum akun dikunci 15 menit\./.test(await text(p, '[data-login-error]')), 'Salah 1× → "Email atau kata sandi salah. 4 percobaan lagi sebelum akun dikunci 15 menit."');
+  ok(res.status() === 200 && /Email\/username atau kata sandi salah\. 4 percobaan lagi sebelum akun dikunci 15 menit\./.test(await text(p, '[data-login-error]')), 'Salah 1× → "Email/username atau kata sandi salah. 4 percobaan lagi sebelum akun dikunci 15 menit."');
   ok(await p.inputValue('#email') === 'ayu.ba@primaderma.id' && await p.getAttribute('#password', 'aria-invalid') === 'true', 'Email tetap terisi, isian kata sandi ditandai merah (aria-invalid)');
   ok(await p.evaluate(() => document.activeElement.id) === 'password', 'Fokus langsung di kata sandi');
   await submit(p, null, 'salahlagi');
