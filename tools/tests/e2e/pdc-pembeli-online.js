@@ -1,6 +1,6 @@
 // Menu Pembeli Online PDC (/pdc/online, migrasi 110 — docs/keputusan/2026-12-25-pembeli-online-pdc.md §6). Data fiktif masuk lewat
 // sinkron Jubelio tiruan (PF_JUBELIO_BASE di run.sh). Izin pdc.online: Admin, Admin & Supervisor PDC; ekspor pdc.export (Admin & Admin
-// PDC, tercatat di Log Ekspor). Ringkasan periode vs periode lalu, daftar semua pembeli, saringan (pohon daerah), segmen, lencana &
+// PDC, tercatat di Log Ekspor). Daftar semua pembeli, saringan (pohon daerah), segmen, lencana &
 // jarak biasanya, urutan, profil pembeli (perkiraan, grafik bulanan, saring produk, reseller — migrasi 113), tautkan / lepas ke customer,
 // bagian "Belanja online" di tab Riwayat belanja profil Data Customer (hanya pdc.online).
 const fs = require('fs');
@@ -78,21 +78,14 @@ const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia -
     && await spv.locator('[data-online-export]').count() === 0 && await status(spv, '/pdc/online/ekspor') === 403,
     'Supervisor PDC: menu Pembeli Online & daftar; tanpa ekspor (403)');
 
-  // ---------------------------------------------------------------- ringkasan periode
+  // ---------------------------------------------------------------- daftar tidak terbatas periode (ringkasan di tab Laporan)
   const P12 = '/pdc/online?periode=12-bulan';
-  const kpi = async (p, k) => (await p.locator(`[data-online-kpi="${k}"]`).innerText()).replace(/\s+/g, ' ');
   const ids = async p => (await p.locator('[data-online-row]').evaluateAll(r => r.map(x => x.dataset.onlineRow))).join(',');
-  await rina.goto(B + P12);
-  ok(/^Pembeli 4 /.test(await kpi(rina, 'pembeli')) && /4 pembeli baru/.test(await kpi(rina, 'pembeli'))
-    && /^Pembeli ulang 50% .*2 pembeli dengan ≥ 2 pesanan/.test(await kpi(rina, 'ulang')) && /^Pesanan 6 /.test(await kpi(rina, 'pesanan'))
-    && /Rp\s?755\.000/.test(await rina.getAttribute('[data-online-kpi="omzet"] [title]', 'title')),
-    '12 bulan: 4 pembeli (semua baru), ulang 50%, 6 pesanan, omzet Rp755.000 (tanpa ongkir)');
   const P31 = `/pdc/online?periode=pilih&dari=${env.today(-31)}&sampai=${env.today()}`;
   await rina.goto(B + P31);
-  ok(/^Pembeli 3 /.test(await kpi(rina, 'pembeli')) && /2 pembeli baru/.test(await kpi(rina, 'pembeli')) && /^Pesanan 3 /.test(await kpi(rina, 'pesanan'))
-    && (await ids(rina)).split(',').sort().join(',') === [ANI, BUDI, CICA, DEDI].sort().join(',')
-    && (await rina.locator('[data-online-count]').innerText()).trim() === '4 pembeli',
-    '31 hari: ringkasan 3 pembeli (Ani lama — pesanan pertamanya 40 hari lalu), 3 pesanan; daftar tetap 4 pembeli (tidak terbatas periode)');
+  ok((await ids(rina)).split(',').sort().join(',') === [ANI, BUDI, CICA, DEDI].sort().join(',')
+    && (await rina.locator('[data-online-count]').innerText()).trim() === '4 pembeli' && await rina.locator('[data-stat-tile]').count() === 0,
+    '31 hari: daftar tetap 4 pembeli (tidak terbatas periode); kartu ringkasan tidak lagi di Daftar');
 
   // ---------------------------------------------------------------- saringan & urutan
   const only = async (q, want, label) => {
