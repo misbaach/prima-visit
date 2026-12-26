@@ -138,7 +138,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(r.ok && +sql(`SELECT stok FROM store_stocks WHERE store_id=${store} AND produk_id=${jual}`) === 0, 'Beli 1 saat stok 1: tersimpan, stok jadi 0 (tidak minus)');
   ok(sql(`SELECT CONCAT(jenis_pergerakan, ':', jumlah, ':', sumber) FROM stock_movements WHERE referensi_id=${r.id} AND produk_id=${sample}`) === 'Keluar:5:LogBook' && nSampleRows === '1',
     'Sample di LogBook mengurangi stok sample toko (riwayat "LogBook" keluar 5)');
-  r = await post(ba, 'logbook/simpan', lbData(1));
+  r = await post(ba, 'logbook/simpan', Object.assign(lbData(1), { jam_kunjungan: '10:05' }));   // beda isi: bukan kiriman ganda
   ok(!r.ok && /habis/.test(r.message), 'Stok 0: produk tidak bisa dijual ("habis")');
   sql(`UPDATE store_stocks SET stok=-2 WHERE store_id=${store} AND produk_id=${jual}`);
   await aw.goto(B + '/stok?toko=' + store);
