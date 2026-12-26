@@ -149,6 +149,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const left = () => d.$eval('[data-logbook-form] [data-lb-bar]', e => Math.round(e.getBoundingClientRect().left));
   const open = await left();
   await d.evaluate(() => document.documentElement.classList.add('sb-ciut'));
+  await d.waitForTimeout(400);   // bilah bergerak bersama sidebar (transisi 280 ms)
   ok(open === 256 && await left() === 72, `Bilah bawah mulai dari tepi sidebar (${open} px; sidebar ciut 72 px)`);
   await d.evaluate(() => document.documentElement.classList.remove('sb-ciut'));
 

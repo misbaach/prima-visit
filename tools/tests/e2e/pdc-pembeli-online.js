@@ -12,7 +12,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
 const DIR = env.STORAGE + 'jubelio/';
 const put = (name, data) => fs.writeFileSync(DIR + name + '.json', JSON.stringify(data));
-const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 86400000); d.setUTCHours(hour - 7, 0, 0, 0); return d.toISOString(); };
+// tanggal WIB (UTC+7): geser 7 jam dulu agar uji sebelum pukul 07.00 tidak jatuh ke hari sebelumnya
+const ago = (days, hour = 10) => { const d = new Date(Date.now() + 7 * 3600000 - days * 86400000); d.setUTCHours(hour - 7, 0, 0, 0); return d.toISOString(); };
 const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia - Primaderma', TTS = 'TOKOPEDIA - Primaderma (TTS)';
 
 (async () => {
