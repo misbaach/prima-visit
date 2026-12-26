@@ -95,11 +95,21 @@
 	if (nav) nav.addEventListener('scroll', reset, { passive: true });
 	window.addEventListener('resize', reset);
 
-	/* ---------- ciut / lebar ---------- */
+	/* ---------- ciut / lebar (transisi halus: html.sb-anim, lihat app.css) ---------- */
+	var FADE = 140, MOVE = 280, timer = null, want = root.classList.contains('sb-ciut');
+	var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+	function resize(c) {
+		clearTimeout(timer);
+		if (still.matches) { root.classList.toggle('sb-ciut', c); return; }
+		root.classList.add('sb-anim');   // teks memudar dulu
+		var done = function () { timer = setTimeout(function () { root.classList.remove('sb-anim'); }, MOVE); };
+		if (!c) { root.classList.remove('sb-ciut'); done(); return; }   // melebar: lebar dulu, teks muncul setelahnya
+		timer = setTimeout(function () { root.classList.add('sb-ciut'); done(); }, FADE);
+	}
 	var toggle = document.querySelector('[data-sidebar-collapse]');
 	if (toggle) toggle.addEventListener('click', function () {
-		var c = !root.classList.contains('sb-ciut');
-		root.classList.toggle('sb-ciut', c);
+		var c = want = !want;
+		resize(c);
 		document.cookie = 'pf_sidebar=' + (c ? 'ciut' : 'lebar') + '; path=/; max-age=31536000; samesite=lax';
 		toggle.setAttribute('aria-expanded', c ? 'false' : 'true');
 		toggle.setAttribute('aria-label', c ? 'Lebarkan menu' : 'Ciutkan menu');

@@ -12,7 +12,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
 const DIR = env.STORAGE + 'jubelio/';
 const put = (name, data) => fs.writeFileSync(DIR + name + '.json', typeof data === 'string' ? data : JSON.stringify(data));
-const ago = (days, hour = 10) => { const d = new Date(Date.now() - days * 86400000); d.setUTCHours(hour - 7, 0, 0, 0); return d.toISOString(); };
+// tanggal WIB (UTC+7): geser 7 jam dulu agar uji sebelum pukul 07.00 tidak jatuh ke hari sebelumnya
+const ago = (days, hour = 10) => { const d = new Date(Date.now() + 7 * 3600000 - days * 86400000); d.setUTCHours(hour - 7, 0, 0, 0); return d.toISOString(); };
 const LIMIT2 = env.STORAGE + 'jubelio-online-batas.local.php';   // config online_batas = 2 (bukan akun Jubelio sungguhan)
 const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia - Primaderma', TTS = 'TOKOPEDIA - Primaderma (TTS)';
 const BIG = '7494000000000000001';   // ID pembeli Tokopedia lebih besar dari angka aman JavaScript/PHP float
@@ -167,6 +168,38 @@ const BIG = '7494000000000000001';   // ID pembeli Tokopedia lebih besar dari an
     && await rina.locator('#notif-menu [data-notif-key^="jubelio"]').count() === 0,
     'Online gagal 3× → kartu online merah; kartu POS tetap sehat & tanpa notifikasi sinkron POS');
   ok(!/Pembeli Satu|pembeli\.satu|P\*\*\*a/.test(await card.textContent()), 'Kartu hanya angka (tanpa nama/username pembeli)');
+
+  // ---------------------------------------------------------------- tombol Sinkron sekarang (26 Des 2026)
+  ok(await card.locator('[data-online-sync-form]').count() === 1, 'Admin: tombol Sinkron sekarang di kartu Pesanan online');
+  order(9409, 1, SHOPEE, Object.assign({ buyer_id: 5002, username: 'pembeli.dua', customer_name: 'Pembeli Dua', sub_total: 25000, grand_total: 25000,
+    items: [item('K-6', 25000)] }, area('Jawa Barat', 'Kota Bandung', 'Coblong')));
+  list();
+  await rina.goto(B + '/pdc/online');
+  ok(await rina.locator('[data-online-sync-bar] [data-online-sync-form]').count() === 1
+    && await rina.getAttribute('[data-online-last]', 'data-online-last') === 'gagal', 'Pembeli Online: status sinkron terakhir (gagal) + tombol');
+  await Promise.all([rina.waitForEvent('load'), rina.click('[data-online-sync-form] button[type=submit]')]);
+  ok(saved().includes('9409') && sql("SELECT status FROM jubelio_sync_runs WHERE jenis = 'online' ORDER BY id DESC LIMIT 1") === 'berhasil'
+    && await rina.getAttribute('[data-online-last]', 'data-online-last') === 'berhasil' && /Sinkron terakhir/.test(await rina.textContent('[data-online-last]')),
+    'Klik Sinkron sekarang: pesanan baru tersimpan, halaman dimuat ulang dengan status berhasil');
+  let r = await env.api(rina, 'pdc/online/sinkron', {});
+  ok(r.ok && /^Sinkron pesanan online selesai\. Pesanan online baru 0, diperbarui 0\./.test(r.message), 'Sinkron lagi: tidak ada yang baru — ' + r.message);
+  fs.writeFileSync(DIR + 'sales_orders_9301.404', '');
+  r = await env.api(rina, 'pdc/online/sinkron', {});
+  ok(!r.ok && /Order POS terakhir yang tersimpan tidak ditemukan/.test(r.message)
+    && sql("SELECT status FROM jubelio_sync_runs WHERE jenis = 'online' ORDER BY id DESC LIMIT 1") === 'gagal',
+    'Tombol mengecek perusahaan Jubelio sendiri: salah perusahaan → gagal & tercatat');
+  fs.unlinkSync(DIR + 'sales_orders_9301.404');
+  await rina.goto(B + '/pdc/online');
+  ok(await rina.getAttribute('[data-online-last]', 'data-online-last') === 'gagal'
+    && await rina.locator('[data-online-last] a[href$="pdc/pengaturan/sinkronisasi"]').count() === 1, 'Sinkron gagal: teks merah + tautan Lihat detail');
+  sql(`INSERT INTO users (nama_lengkap, email, kata_sandi, role_id, kota_id, status_aktif, wajib_ganti_sandi, dibuat_pada)
+    SELECT 'UJI SPV', 'spv.online@contoh.test', kata_sandi, (SELECT id FROM roles WHERE kode = 'supervisor_pdc'), kota_id, 1, 0, NOW()
+    FROM users WHERE email = 'rina.admin@primaderma.id'`);
+  const spv = await login('spv.online@contoh.test');
+  await spv.goto(B + '/pdc/online');
+  r = await env.api(spv, 'pdc/online/sinkron', {});
+  ok(await spv.locator('[data-online-last]').count() === 1 && await spv.locator('[data-online-sync-form]').count() === 0 && !r.ok,
+    'Supervisor PDC (tanpa pdc.sync): melihat status, tanpa tombol, sinkron ditolak');
 
   fs.unlinkSync(LIMIT2);
   ok(errors.length === 0, 'Tanpa error JavaScript' + (errors.length ? ' — ' + errors.slice(0, 3).join(' | ') : ''));

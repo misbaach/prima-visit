@@ -49,7 +49,7 @@ $badge_html = function ($n, $cls) { return $n ? '<span class="'.$cls.' grid min-
 <a href="#konten" class="sr-only z-50 rounded-md bg-accent px-3 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Lewati ke konten</a>
 
 <!-- Overlay laci menu (HP/tablet) -->
-<div id="sidebar-overlay" class="fixed inset-0 z-40 hidden bg-ink-900/40 xl:hidden" data-sidebar-close></div>
+<div id="sidebar-overlay" class="fixed inset-0 z-40 hidden bg-ink-900/40 opacity-0 transition-opacity xl:hidden" data-sidebar-close></div>
 
 <?php $this->load->view('layouts/_sidebar'); ?>
 

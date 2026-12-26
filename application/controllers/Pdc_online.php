@@ -15,11 +15,13 @@ require_once APPPATH.'libraries/Online_buyer_filter.php';
  * @property Online_profile_model $online_profile_model
  * @property Customer_model       $customer_model
  * @property Pdc_buyer_model      $pdc_buyer_model
+ * @property Jubelio_online_sync_model $jubelio_online_sync_model
  */
 class Pdc_online extends MY_Controller {
 
 	const PERM        = 'pdc.online';
 	const EXPORT_PERM = 'pdc.export';
+	const SYNC_PERM   = 'pdc.sync';   // tombol Sinkron sekarang
 	const SORTS       = array('terakhir' => 'Pesanan terakhir', 'belanja' => 'Total belanja', 'pesanan' => 'Jumlah pesanan');
 
 	public function __construct()
@@ -37,8 +39,17 @@ class Pdc_online extends MY_Controller {
 		$paging = $this->paginate($sum['pembeli'], Online_buyer_model::PER_PAGE);
 		$this->render('pdc/online', array('period' => $p, 'query' => Sales_period::query($p), 'f' => $f, 'sort' => $sort, 'sum' => $sum,
 			'prev' => $m->summary($p['prev_dari'], $p['prev_sampai'], $f), 'can_export' => $this->can(self::EXPORT_PERM),
-			'rows' => $m->buyers($p['dari'], $p['sampai'], $f, $sort, $paging['offset'])) + $this->_options($p, $f) + $paging,
+			'rows' => $m->buyers($p['dari'], $p['sampai'], $f, $sort, $paging['offset']))
+			+ $this->_options($p, $f) + $paging + $this->_sync_state(),
 			array('title' => 'Pembeli Online', 'active' => 'pdc_online', 'breadcrumbs' => array('Pembeli Online' => NULL)));
+	}
+
+	/** @return array sync (kesehatan sinkron online — Jubelio_sync_model::health), can_sync, can_settings (tautan detail) */
+	protected function _sync_state()
+	{
+		$this->load->model('jubelio_online_sync_model');
+		return array('sync' => $this->jubelio_online_sync_model->health(), 'can_sync' => $this->can(self::SYNC_PERM),
+			'can_settings' => $this->can('pdc.settings'));
 	}
 
 	/** Profil satu pembeli; ?q= mencari customer untuk ditautkan (minimal 3 karakter) */
@@ -78,6 +89,22 @@ class Pdc_online extends MY_Controller {
 		if ( ! $b) return $this->json_error('Pembeli tidak ditemukan.', array(), 404);
 		$this->online_profile_model->unlink($b['id'], $this->user['id']);
 		$this->json_ok('Tautan '.Online_profile_model::name($b).' dilepas.', array('redirect' => site_url('pdc/online/'.$b['id'])));
+	}
+
+	/** POST: sinkron pesanan online Shopee & Tokopedia sekarang tanpa menunggu Cron per jam (izin pdc.sync — Admin & Admin PDC) */
+	public function sinkron()
+	{
+		$this->require_perm(self::SYNC_PERM);
+		$this->require_post();
+		$this->load->model('jubelio_online_sync_model');
+		@set_time_limit(150);
+		try{
+			$text = $this->jubelio_online_sync_model->run_now();
+		}
+		catch (Throwable $e){
+			return $this->json_error('Sinkron pesanan online gagal: '.$e->getMessage(), array(), 502);
+		}
+		$this->json_ok('Sinkron pesanan online selesai. '.$text, array('reload' => TRUE));
 	}
 
 	/** Excel hasil saringan (semua halaman), urut seperti daftar */
