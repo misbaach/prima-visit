@@ -139,10 +139,11 @@ check('Penanda: kalimat judul — omzet turun lebih sedikit = tiap pesanan lebih
 	&& $st(0.0, 8.0) === array('pesanan' => 'hampir sama', 'omzet' => 'Omzet per hari naik 8% karena tiap pesanan bernilai lebih besar.')
 	&& $st(-5.0, -5.0)['omzet'] === 'Omzet per hari ikut turun 5%.' && $st(12.0, NULL)['omzet'] === '' && $st(NULL, NULL) === NULL);
 $st = array('internal_status' => 'PROCESSING');
-check('Pesanan berjalan: hanya PROCESSING yang tidak batal (COD belum dibayar tetap); PENDING, COMPLETED, CANCELED tidak',
+check('Pesanan berjalan: PROCESSING & SHIPPED yang tidak batal (COD belum dibayar tetap); PENDING, COMPLETED, CANCELED, RETURNED tidak',
 	Online_running_model::running($st) && Online_running_model::running($st + array('is_paid' => FALSE))
 	&& ! Online_running_model::running($st + array('is_canceled' => TRUE)) && ! Online_running_model::running(array('internal_status' => 'PENDING'))
-	&& ! Online_running_model::running(array('internal_status' => 'COMPLETED')) && ! Online_running_model::running(array()));
+	&& ! Online_running_model::running(array('internal_status' => 'COMPLETED')) && ! Online_running_model::running(array())
+	&& Online_running_model::running(array('internal_status' => 'SHIPPED')) && ! Online_running_model::running(array('internal_status' => 'RETURNED')));
 $ok  = array('jenis' => 'harga', 'judul' => 'Harga naik', 'mulai' => '2026-03-15', 'sampai' => '', 'kode_barang' => 'K-1');
 $bad = Online_marker_model::invalid(array('jenis' => 'x', 'judul' => 'ab', 'mulai' => '2026-02-30', 'sampai' => '2026-01-01',
 	'kode_barang' => 'TIDAK-ADA'), array('K-1' => 'Produk'));
