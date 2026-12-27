@@ -111,6 +111,14 @@ $s = Online_marker_model::summarize($days);
 check('Penanda: rata-rata per hari tanpa hari yang diabaikan (13 hari sebelum × 2, 9 hari sesudah × 1 → −50%)',
 	$s['sebelum']['hari'] === 13 && $s['sebelum']['pesanan'] == 2 && $s['sesudah']['hari'] === 9 && $s['sesudah']['pesanan'] == 1
 	&& $s['ubah']['pesanan'] == -50 && $s['ubah']['omzet'] === NULL);
+$day = Online_marker_model::tally(Online_marker_model::tally($days['2026-03-02'], array('d' => '2026-03-02', 'ch' => 'retail', 'n' => '2',
+	'omzet' => '500000', 'qty' => '1')), array('d' => '2026-03-02', 'ch' => 'shopee', 'n' => '3', 'omzet' => '90000', 'qty' => '0'));
+$grp = $days;
+foreach ($grp as $d => $r) $grp[$d] = array('offline' => $r['sesudah'] ? 3 : 4, 'online' => $r['sesudah'] ? 1 : 2) + $r;
+$g = Online_marker_model::summarize($grp)['ubah'];
+check('Penanda berkanal: pesanan per grup (Offline / Online) ikut dijumlah, nilai Retail tidak masuk omzet; perubahan per grup',
+	$day['pesanan'] === 7 && $day['offline'] === 2 && $day['online'] === 3 && $day['omzet'] == 90000 && $day['qty'] == 1
+	&& $g['offline'] == -25 && $g['online'] == -50);
 $q = Online_marker_model::frame($mark, array($mark), 10, FALSE, '2026-03-24', array('dari' => '2026-03-20', 'sampai' => '2026-03-22'));
 check('Penanda: hari sepi (banner data belum lengkap) ditandai sepi, hari ini tetap belum',
 	$q['2026-03-19']['abaikan'] === '' && $q['2026-03-20']['abaikan'] === 'sepi' && $q['2026-03-22']['abaikan'] === 'sepi'
@@ -144,12 +152,13 @@ check('Pesanan berjalan: PROCESSING & SHIPPED yang tidak batal (COD belum dibaya
 	&& ! Online_running_model::running($st + array('is_canceled' => TRUE)) && ! Online_running_model::running(array('internal_status' => 'PENDING'))
 	&& ! Online_running_model::running(array('internal_status' => 'COMPLETED')) && ! Online_running_model::running(array())
 	&& Online_running_model::running(array('internal_status' => 'SHIPPED')) && ! Online_running_model::running(array('internal_status' => 'RETURNED')));
-$ok  = array('jenis' => 'harga', 'judul' => 'Harga naik', 'mulai' => '2026-03-15', 'sampai' => '', 'kode_barang' => 'K-1');
+$ok  = array('jenis' => 'harga', 'judul' => 'Harga naik', 'mulai' => '2026-03-15', 'sampai' => '', 'kode_barang' => 'K-1',
+	'berlaku' => 'semua');
 $bad = Online_marker_model::invalid(array('jenis' => 'x', 'judul' => 'ab', 'mulai' => '2026-02-30', 'sampai' => '2026-01-01',
-	'kode_barang' => 'TIDAK-ADA'), array('K-1' => 'Produk'));
-check('Penanda: isian sah lolos; jenis, judul pendek, tanggal salah, selesai sebelum mulai & barang asing ditolak',
+	'kode_barang' => 'TIDAK-ADA', 'berlaku' => 'retail'), array('K-1' => 'Produk'));
+check('Penanda: isian sah lolos; jenis, judul pendek, tanggal salah, selesai sebelum mulai, barang asing & kanal bukan grup ditolak',
 	Online_marker_model::invalid($ok, array('K-1' => 'Produk')) === array()
-	&& array_keys($bad) === array('jenis', 'judul', 'mulai', 'sampai', 'kode_barang')
+	&& array_keys($bad) === array('jenis', 'judul', 'mulai', 'sampai', 'kode_barang', 'berlaku')
 	&& array_keys(Online_marker_model::invalid(array('sampai' => '2026-03-01') + $ok, array('K-1' => 'Produk'))) === array('sampai'));
 $now = array('pembeli' => 10, 'baru' => 7, 'kembali' => 3, 'omzet' => 80.0);
 $was = array('pembeli' => 10, 'baru' => 4, 'kembali' => 6, 'omzet' => 100.0);

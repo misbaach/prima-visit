@@ -1,6 +1,6 @@
 <?php
 /**
- * Unit test Sales_channel (kanal Laporan Analitik gabungan, migrasi 117), tanpa database:
+ * Unit test Sales_channel (kanal Laporan Analitik gabungan, migrasi 117; penanda berkanal, migrasi 118), tanpa database:
  *   php tools/tests/unit/sales_channel.php      (atau: bash tools/tests/run.sh unit)
  */
 
@@ -50,5 +50,11 @@ check('Admin PDC: grup satu kanal memakai nama kanal (Semua | Primaderma Center 
 	$o['tabs'] === array('semua' => 'Semua', 'offline' => 'Primaderma Center', 'online' => 'Online'));
 $o = Sales_channel::options('semua', $tlc);
 check('TL: tanpa bilah kanal sama sekali', $o['tabs'] === array() && $o['subs'] === array());
+check('Penanda berlaku: semua = kanal terpilih; Online/Offline dipotong ke kanal terpilih (TL + penanda Online → kosong)',
+	Sales_channel::scope('semua', array('retail', 'shopee')) === array('retail', 'shopee')
+	&& Sales_channel::scope('online', array('retail', 'pdc', 'shopee', 'tokopedia')) === array('shopee', 'tokopedia')
+	&& Sales_channel::scope('offline', array('pdc', 'tokopedia')) === array('pdc') && Sales_channel::scope('online', array('retail')) === array());
+check('Grup dari kanal: urut kemunculan, tanpa ganda', Sales_channel::groups(array('shopee', 'retail', 'pdc')) === array('online', 'offline')
+	&& Sales_channel::groups(array()) === array());
 
 exit($failures ? 1 : 0);

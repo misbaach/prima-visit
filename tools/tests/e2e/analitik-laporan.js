@@ -1,6 +1,8 @@
 // Laporan Analitik gabungan PR 1 (keputusan 27 Des 2026 — docs/keputusan/2026-12-27-analitik-gabungan.md, migrasi 117):
 // kanal per izin (Admin & MR: Retail + PDC + Online, TL: Retail kotanya, Admin & Supervisor PDC: PDC + Online, BA: ditolak),
 // angka per kanal, pembeli dihitung sekali lintas kanal (Data Customer + tautan online), tren 6 bulan, tab & menu.
+// PR 2A (migrasi 118): penanda berlaku Semua / Offline / Online + kartu dampak bertumpuk per grup; tambah penanda hanya Admin & MR,
+// Admin PDC tanpa penanda & dampak.
 // Data fiktif di Maret 2024 (pembanding Februari 2024) agar tidak tercampur data demo.
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
@@ -101,11 +103,41 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
   await rina.click('[data-al-sub="tokopedia"]');
   ok(await kpi(rina, 'barang') === '1' && await rina.getAttribute('[data-al-sub="tokopedia"]', 'aria-current') === 'true', 'Sub-kanal Tokopedia: 1 barang');
 
+  // ---------------------------------------------------------------- penanda semua kanal: 7 hari sebelum (29 Feb–6 Mar) vs sesudah (7–13 Mar)
+  await rina.goto(B + '/analitik/laporan?' + RANGE);
+  ok(await rina.locator('[data-online-marks-empty]').count() === 1 && await rina.locator('[data-online-compare]').count() === 0,
+    'Admin: kartu Penanda kosong, belum ada grafik dampak');
+  let r = await env.api(rina, 'analitik/laporan/penanda', { jenis: 'harga', judul: 'Harga naik uji', mulai: '2024-03-07', sampai: '', kode_barang: '', berlaku: 'semua' });
+  const side = async (p, k) => text(p, `[data-online-compare-side="${k}"] [data-online-compare-split]`);
+  await rina.goto(B + '/analitik/laporan?' + RANGE + '&hari=7');
+  ok(r.ok && sql("SELECT berlaku FROM online_markers WHERE judul = 'Harga naik uji'") === 'semua'
+    && /· Semua kanal ·/.test(await text(rina, '[data-online-mark]')) && await rina.locator('[data-online-compare]').count() === 1,
+    'Admin: penanda berlaku semua kanal tersimpan, tampil di daftar & langsung di grafik dampak');
+  ok(/pesanan per hari naik 150%\.$/.test(await text(rina, '[data-online-compare-headline]'))
+    && await text(rina, '[data-online-compare-story]') === 'Offline naik 50%, Online belum ada pembanding.'
+    && await side(rina, 'sebelum') === 'Offline 0,3 · Online 0' && await side(rina, 'sesudah') === 'Offline 0,4 · Online 0,3'
+    && await text(rina, '[data-online-compare-stat="offline"]') === '▲ 50% pesanan offline',
+    'Dampak semua kanal: 2 → 5 pesanan dalam 7 hari (naik 150%), dirinci Offline (Retail + PDC) & Online');
+  ok(await rina.locator('[data-online-compare-stat="omzet"]').count() === 0
+    && /LogBook BA \(Retail\), transaksi kasir Primaderma Center, pesanan online/.test(await text(rina, '[data-online-compare-note]'))
+    && !/Rp/.test(await text(rina, '[data-online-compare-side="sesudah"]')),
+    'Retail ikut: omzet & rata-rata per pesanan tidak tampil (nilai LogBook bukan omzet langsung); sumber ketiga kanal disebut');
+  ok(await rina.locator('[data-online-compare-day="2024-03-05"] span.bg-brand-mint-300').count() === 1
+    && await rina.locator('[data-online-compare-day="2024-03-09"] span.bg-accent').count() === 1
+    && await rina.locator('[data-online-compare-group]').count() === 2, 'Batang bertumpuk: Offline mint (pudar = sebelum), Online mawar; keterangan 2 grup');
+  await rina.goto(B + '/analitik/laporan?' + RANGE + '&hari=7&kanal=online');
+  ok(await rina.locator('[data-online-compare-split]').count() === 0 && /Rp 26 rb\/hari/.test(await text(rina, '[data-online-compare-side="sesudah"]'))
+    && !/LogBook/.test(await text(rina, '[data-online-compare-note]'))
+    && await rina.inputValue('[data-online-compare-form] input[name=kanal]') === 'online',
+    'Pilih Online: penanda semua kanal dihitung dari Online saja, omzet tampil lagi, form Bandingkan membawa kanal');
+
   // ---------------------------------------------------------------- MR: semua kanal, menu ke Laporan
   const sinta = await login('sinta.mr@primaderma.id');
   await sinta.goto(B + '/analitik/laporan?' + RANGE);
   ok(await kpi(sinta, 'barang') === '12' && /^Nasional/.test(await text(sinta, 'h1 + p')), 'MR: semua kanal nasional (12 barang)');
   ok(/\/analitik\/laporan$/.test(await sinta.getAttribute('a[href$="/analitik/laporan"]', 'href') || ''), 'MR: menu Analitik membuka Laporan');
+  r = await env.api(sinta, 'analitik/laporan/penanda', { jenis: 'promo', judul: 'Promo online uji', mulai: '2024-03-09', sampai: '', kode_barang: '', berlaku: 'online' });
+  ok(r.ok && sql("SELECT berlaku FROM online_markers WHERE judul = 'Promo online uji'") === 'online', 'MR: boleh menambah penanda (berlaku Online)');
 
   // ---------------------------------------------------------------- TL: Retail kotanya saja
   const bayu = await login('bayu.tl@primaderma.id');
@@ -115,6 +147,11 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
   ok(await bayu.locator('[data-al-kpi="omzet"]').count() === 0 && await kpi(bayu, 'pesanan') === '2' && /250/.test(await kpi(bayu, 'retail'))
     && await bayu.locator('[data-al-share]').count() === 0, 'TL: tanpa Omzet langsung & porsi kanal; Pesanan 2, Penjualan Retail Rp 250 rb');
   ok(!/Nasional/.test(await text(bayu, 'h1 + p')), 'TL: cakupan bukan Nasional');
+  await bayu.goto(B + '/analitik/laporan?' + RANGE + '&hari=7');
+  r = await env.api(bayu, 'analitik/laporan/penanda', { jenis: 'lain', judul: 'Coba TL', mulai: '2024-03-10', sampai: '', kode_barang: '', berlaku: 'semua' });
+  ok(await bayu.locator('[data-online-mark]').count() === 1 && /turun 100%\.$/.test(await text(bayu, '[data-online-compare-headline]'))
+    && await bayu.locator('[data-online-mark-add]').count() === 0 && !r.ok && sql("SELECT COUNT(*) FROM online_markers WHERE judul = 'Coba TL'") === '0',
+    'TL: hanya penanda semua kanal (promo Online tidak), dampak dari toko wilayahnya (2 → 0 pesanan), tidak bisa menambah penanda');
 
   // ---------------------------------------------------------------- Admin PDC & Supervisor PDC: PDC + Online
   for (const [email, role] of [['admin.pdc@primaderma.id', 'admin_pdc'], ['spv.pdc@primaderma.id', 'supervisor_pdc']]) {
@@ -128,6 +165,10 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
     ok(await p.$$eval('[data-al-kanal-tab]', a => a.map(x => x.textContent.trim()).join('|')) === 'Semua|Primaderma Center|Online'
       && await kpi(p, 'barang') === '6' && await kpi(p, 'pembeli') === '3' && await p.locator('[data-al-kpi="retail"]').count() === 0,
       `${email}: Semua | Primaderma Center | Online, ?kanal=retail diabaikan, 6 barang, 3 pembeli, tanpa Retail`);
+    ok(role === 'admin_pdc' ? await p.locator('[data-online-marks]').count() === 0
+      : await p.locator('[data-online-mark]').count() === 2 && await p.locator('[data-online-compare]').count() === 1
+        && await p.locator('[data-online-mark-add]').count() === 0,
+      role === 'admin_pdc' ? 'Admin PDC: tanpa penanda & kartu dampak (analitik.dampak)' : 'Supervisor PDC: penanda & dampak terlihat, tanpa Tambah penanda');
   }
 
   // ---------------------------------------------------------------- BA: ditolak
