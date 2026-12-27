@@ -12,9 +12,11 @@ require_once APPPATH.'models/Jubelio_sync_model.php';
  * tiap pesanan baru/berubah dibaca satu per satu — paling banyak config online_batas (bawaan MAX_DETAILS) detail atau TIME_BUDGET
  * detik per jalan agar tidak melewati batas waktu hosting. Bila batas tercapai di tengah rentang, posisi (cursor) tidak maju dan
  * rentang yang sama diulang di jalan berikutnya — pesanan yang sudah tersimpan & tidak berubah dilewati tanpa membaca detail.
- * Tercatat di jubelio_sync_runs jenis 'online' dengan kesehatan sendiri (kartu di Pengaturan → Sinkronisasi).
+ * Tercatat di jubelio_sync_runs jenis 'online' dengan kesehatan sendiri (kartu di Pengaturan → Sinkronisasi). Setelah pesanan
+ * terbaru: pesanan yang masih berjalan (migrasi 116, Online_running_model) dari daftar `sales/orders/` untuk grafik penanda Laporan.
  *
- * @property Online_order_model  $online_order_model
+ * @property Online_order_model   $online_order_model
+ * @property Online_running_model $online_running_model
  * @property Jubelio_order_model $jubelio_order_model   (cek perusahaan pada run_now)
  */
 class Jubelio_online_sync_model extends Jubelio_sync_model {
@@ -27,6 +29,7 @@ class Jubelio_online_sync_model extends Jubelio_sync_model {
 	const TIME_BUDGET = 240;   // detik
 	const NOW_DETAILS = 100;   // tombol Sinkron sekarang: ±1 menit agar permintaan dari peramban tidak terputus
 	const NOW_BUDGET  = 60;    // detik
+	const RUNNING_PATH = 'sales/orders/';   // pesanan belum Selesai (diproses, belum dibayar, batal) — migrasi 116
 
 	/** @var bool dijalankan dari tombol (run_now) — bukan Cron setelah sinkron POS */
 	protected $manual = FALSE;
@@ -72,9 +75,10 @@ class Jubelio_online_sync_model extends Jubelio_sync_model {
 		}
 		$this->sum = array('baru' => 0, 'diubah' => 0, 'hilang' => 0);
 		$behind = $this->_recent();
+		$this->_running();
 		$until  = $this->_backfill();
 		$this->sum['wilayah'] = $this->online_order_model->rematch();
-		return $this->_summary($until, $behind);
+		return $this->_summary($until, $behind).$this->_running_text();
 	}
 
 	/** Batas detail pesanan & waktu untuk jalan ini (config online_batas berlaku juga untuk tombol, paling banyak NOW_DETAILS) */
@@ -114,6 +118,46 @@ class Jubelio_online_sync_model extends Jubelio_sync_model {
 		return NULL;
 	}
 
+	/**
+	 * Pesanan berjalan Online_running_model::DAYS hari terakhir (daftar terbaru dulu) untuk grafik penanda Laporan. Galat hanya
+	 * dicatat di ringkasan: data pelengkap, pesanan Selesai tetap tersimpan.
+	 */
+	protected function _running()
+	{
+		$this->load->model('online_running_model');
+		$from  = date('Y-m-d H:i:s', strtotime('-'.Online_running_model::DAYS.' days'));
+		$query = array('transactionDateFrom' => Jubelio_map::iso($from), 'transactionDateTo' => Jubelio_map::iso(date('Y-m-d H:i:s')),
+			'sortBy' => 'transaction_date', 'sortDirection' => 'DESC');
+		$seen  = array();
+		try{
+			$this->_api()->each_row(self::RUNNING_PATH, $query, function (array $row) use ($from, &$seen) {
+				return $this->_running_row($row, $from, $seen);
+			});
+			$this->sum['berjalan'] = $this->online_running_model->prune($seen, $from, ! $this->stopped);
+		}
+		catch (RuntimeException $e){
+			$this->sum['berjalan'] = $e->getMessage();
+		}
+	}
+
+	/** Satu baris daftar berjalan; FALSE = berhenti (sudah lewat $from — daftar terbaru dulu — atau batas jalan ini tercapai) */
+	protected function _running_row(array $row, $from, array &$seen)
+	{
+		$tanggal = Jubelio_map::time(isset($row['transaction_date']) ? $row['transaction_date'] : NULL);
+		if ($tanggal !== NULL && $tanggal < $from) return FALSE;
+		$platform = Jubelio_map::online_platform($row, $this->settings()['kanal_online']);
+		if (empty($row['salesorder_id']) || $platform === NULL || $tanggal === NULL || ! Online_running_model::running($row)) return NULL;
+		$seen[] = (int) $row['salesorder_id'];
+		$status = isset($row['channel_status']) ? (string) $row['channel_status'] : '';
+		if ($this->online_running_model->known($row['salesorder_id'], $status)) return NULL;
+		if ( ! $this->_has_budget()) return FALSE;
+		$this->budget--;
+		$found = $this->_detail($row['salesorder_id']);
+		if ($found !== NULL) $this->online_running_model->save($found + array('salesorder_id' => $row['salesorder_id'],
+			'transaction_date' => $row['transaction_date']), $platform, $status);
+		return NULL;
+	}
+
 	/** @return array|NULL detail pesanan (kolom kosong dibuang); NULL bila sudah tidak ada di Jubelio (HTTP 404 → dilewati) */
 	protected function _detail($salesorder_id)
 	{
@@ -126,6 +170,14 @@ class Jubelio_online_sync_model extends Jubelio_sync_model {
 			return NULL;
 		}
 		return array_filter($found, function ($v) { return $v !== NULL; });
+	}
+
+	/** @return string " Pesanan masih berjalan N.", catatan galat daftar pesanan berjalan, atau '' */
+	protected function _running_text()
+	{
+		$n = isset($this->sum['berjalan']) ? $this->sum['berjalan'] : 0;
+		if (is_int($n)) return $n ? ' Pesanan masih berjalan '.$n.'.' : '';
+		return ' Pesanan berjalan belum terbaca ('.rtrim($n, '.').').';
 	}
 
 	protected function _has_budget()
