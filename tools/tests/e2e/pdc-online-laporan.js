@@ -108,12 +108,13 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
     'Lompat ke: 7 bagian (tanpa Dampak penanda bila belum ada penanda), semua tujuan ada; tanpa banner hari sepi');
   const loyal = async () => JSON.stringify([await text(rina, '[data-online-loyal-headline]'), await text(rina, '[data-online-loyal-change]'),
     await rina.locator('[data-online-loyal-row="ini"] svg.fill-current').count()]);
-  ok(await loyal() === JSON.stringify(['5 dari 10 pembeli adalah pelanggan lama', 'Periode lalu belum ada pembeli.', 5])
-    && /^Pelanggan lama 2 pembeli · 50% Sudah 2 pesanan atau lebih · periode lalu 0$/.test(await text(rina, '[data-online-loyal-stat="lama"]'))
-    && /^Pembeli baru 2 pembeli · 50% Baru 1 pesanan/.test(await text(rina, '[data-online-loyal-stat="baru"]'))
+  ok(await loyal() === JSON.stringify(['5 dari 10 pembeli periode ini adalah pelanggan lama', 'Periode lalu belum ada pembeli.', 5])
+    && /^Pelanggan lama 2 · 50% 2 pesanan atau lebih · lalu 0$/.test(await text(rina, '[data-online-loyal-stat="lama"]'))
+    && /^Pembeli baru 2 · 50% baru 1 pesanan/.test(await text(rina, '[data-online-loyal-stat="baru"]'))
     && /belum ada pembeli/.test(await text(rina, '[data-online-loyal-row="lalu"]'))
-    && /pelanggan lama sebelum itu terhitung baru/.test(await text(rina, '[data-online-loyal-note]')),
-    'Pelanggan lama 12 bulan: Ani & Cica (2 pesanan di periode) = 5 dari 10; periode lalu kosong; catatan awal data');
+    && /^Beda dengan kartu Pembeli kembali 0% di atas: .+ di dalam periode ini .+ pelanggan lama sebelum itu terhitung baru\.$/
+      .test(await text(rina, '[data-online-loyal-note]')),
+    'Pelanggan lama 12 bulan: Ani & Cica (2 pesanan di periode) = 5 dari 10; periode lalu kosong; catatan beda dengan Pembeli kembali + awal data');
   await rina.goto(B + `/pdc/online/laporan?periode=pilih&dari=${env.today(-31)}&sampai=${env.today()}`);
   ok(await kpi(rina, 'pembeli') === '3' && await kpi(rina, 'kembali') === '33,3%' && /1 kembali · 2 baru/.test(await text(rina, '[data-online-an-kpi="kembali"]')),
     '31 hari: 3 pembeli, 1 kembali (Ani — pesanan pertamanya 40 hari lalu) · 2 baru → 33,3%');
@@ -121,10 +122,16 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
     && /bg-brand-mint-50/.test(await rina.getAttribute('[data-online-an-kpi="pesanan"] [data-trend]', 'class'))
     && /200% lalu 1$/.test(await text(rina, '[data-online-an-kpi="pesanan"]')) && await text(rina, '[data-online-an-kpi="kembali"] p:nth-child(3)') === 'lalu 0%',
     'Chip KPI: pesanan ▲200% berlatar hijau + "lalu 1"; Pembeli kembali "lalu 0%"');
-  ok(await loyal() === JSON.stringify(['3 dari 10 pembeli adalah pelanggan lama', 'Naik dari 0% di periode lalu.', 3])
+  ok(await loyal() === JSON.stringify(['3 dari 10 pembeli periode ini adalah pelanggan lama', 'Naik dari 0% di periode lalu.', 3])
     && await rina.locator('[data-online-loyal-row="lalu"] svg.fill-current').count() === 0
     && /^Periode lalu 0%$/.test(await text(rina, '[data-online-loyal-row="lalu"]')),
     '31 hari: Ani (belanja pertama 40 hari lalu) pelanggan lama, 1 dari 3 → 3 dari 10; periode lalu Ani baru 1 pesanan → 0%');
+  const D70 = env.today(-70), BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober',
+    'November', 'Desember'][Number(D70.slice(5, 7)) - 1];
+  await rina.goto(B + `/pdc/online/laporan?periode=pilih&dari=${D70.slice(0, 8)}01&sampai=${D70}`);
+  ok(await text(rina, '[data-online-loyal-headline]') === `10 dari 10 pembeli ${BULAN} adalah pelanggan lama`
+    && await text(rina, '[data-online-loyal-row="ini"] dt') === BULAN && new RegExp(`di dalam ${BULAN} ikut`).test(await text(rina, '[data-online-loyal-note]')),
+    'Periode satu bulan kalender: kartu belanja lagi menyebut nama bulannya (Cica, pesanan ke-2 70 hari lalu)');
   await rina.goto(B + `/pdc/online/laporan?periode=pilih&dari=${env.today(-300)}&sampai=${env.today(-200)}`);
   ok(/Belum ada pembeli/.test(await text(rina, '[data-online-loyal]')) && await rina.locator('[data-online-loyal-headline]').count() === 0,
     'Periode tanpa pesanan: kartu pelanggan lama menampilkan Belum ada pembeli');
@@ -178,14 +185,22 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
   const col = async (i) => rina.$$eval('[data-online-an-trend-row]', (r, i) => r.reduce((s, x) => s + Number(x.cells[i].innerText.replace(/\D/g, '')), 0), i);
   const busy = new Set([2, 5, 10, 40, 70, 100].map(d => wib(d).toISOString().slice(0, 7))).size;
   ok(await rina.locator('[data-online-an-trend-row]').count() === busy && await col(2) === 6 && await col(3) === 4
-    && await rina.locator('[data-online-an-trend-bar]').count() === 12,
-    'Tren 12 bulan: 12 batang, tabel hanya bulan berpesanan, jumlah pesanan 6, pembeli baru 4');
+    && await rina.locator('[data-online-an-trend-bar]').count() === busy,
+    'Tren per bulan: batang & tabel hanya bulan berpesanan, jumlah pesanan 6, pembeli baru 4');
+  const CUR = wib(0).toISOString().slice(0, 7), D100 = wib(100).toISOString().slice(0, 10), late = CUR === wib(2).toISOString().slice(0, 7);
+  const monthNote = async ym => text(rina, `[data-online-an-trend-row="${ym}"] [data-online-an-trend-note]`);
+  ok((D100.slice(8) === '01' ? await monthNote(D100.slice(0, 7)) === 'bulan penuh' : /^mulai \d+ \w+$/.test(await monthNote(D100.slice(0, 7))))
+    && (!late || await monthNote(CUR) === 'belum lengkap')
+    && await rina.locator('[data-online-an-trend-warn]').count() === (late || D100.slice(8) !== '01' ? 1 : 0)
+    && (!late || / belum lengkap\. Jangan bandingkan total bulanannya apa adanya\.$/.test(await text(rina, '[data-online-an-trend-warn]'))),
+    'Tren: catatan bulan (mulai … / belum lengkap / bulan penuh) + peringatan jangan bandingkan total bulanan');
   const items = await rina.$$eval('[data-online-an-item]', r => r.map(x => x.getAttribute('data-online-an-item')));
   ok(JSON.stringify(items) === JSON.stringify(['K-3', 'K-1', 'K-2', 'K-4']), 'Produk terlaris urut nilai');
-  ok(/^2 pcs Shopee 1 · Tokopedia 1$/.test(await text(rina, '[data-online-an-item="K-1"] [data-online-an-item-qty]'))
-    && await text(rina, '[data-online-an-item="K-1"] [data-online-an-item-pos]') === '1 pcs'
-    && await text(rina, '[data-online-an-item="K-1"] [data-online-an-item-share]') === '67%',
-    'Produk K-1: pcs per kanal + pcs kasir toko fisik + porsi online 67%');
+  ok(await text(rina, '[data-online-an-item="K-1"] [data-online-an-item-qty]') === '2 online'
+    && await rina.getAttribute('[data-online-an-item="K-1"] [data-online-an-item-qty]', 'title') === 'Shopee 1 · Tokopedia 1'
+    && await text(rina, '[data-online-an-item="K-1"] [data-online-an-item-pos]') === '1 toko'
+    && await text(rina, '[data-online-an-item="K-1"] [data-online-an-item-share]') === '67% online',
+    'Produk K-1: 2 online (Shopee 1 · Tokopedia 1) · 1 toko fisik · porsi online 67%');
 
   ok(await rina.locator('[data-online-an-glossary] dt').count() >= 8 && await rina.locator('[data-online-an-glossary] dd').first().isVisible(),
     'Arti istilah: kartu selalu terbuka');
@@ -304,7 +319,7 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
   ok(!r.ok && sql('SELECT COUNT(*) FROM online_markers') === '1', 'BA PDC: tidak bisa menambah penanda');
 
   // ---------------------------------------------------------------- mulai menghilang (pembeli fiktif lewat SQL, pesanan > 12 bulan lalu)
-  ok(await text(rina, '[data-online-an-gone-count]').then(t => /^0 pembeli/.test(t)) && await rina.locator('[data-online-an-gone-all]').count() === 0,
+  ok(await text(rina, '[data-online-an-gone-count]') === '0' && await rina.locator('[data-online-an-gone-all]').count() === 0,
     'Belum ada pembeli dengan ≥ 3 hari belanja → 0 mulai menghilang');
   const gone = (bid, user, days, total) => {
     const at = d => `CURDATE() - INTERVAL ${d} DAY + INTERVAL 10 HOUR`;
@@ -319,9 +334,8 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
   const HANA = gone(9102, 'hana.uji', [600, 550, 500], 300000);   // biasanya tiap 50 hari, belanja lebih besar
   await rina.goto(B + P);
   const goneRows = await rina.$$eval('[data-online-an-gone-row]', r => r.map(x => x.getAttribute('data-online-an-gone-row')));
-  ok(/^2 pembeli/.test(await text(rina, '[data-online-an-gone-count]')) && JSON.stringify(goneRows) === JSON.stringify([HANA, GINA])
-    && /biasanya tiap 20 hari/.test(await text(rina, `[data-online-an-gone-row="${GINA}"]`))
-    && /sudah 460 hr/.test(await text(rina, `[data-online-an-gone-row="${GINA}"]`)) && await rina.locator('[data-online-an-gone-thin]').count() === 2
+  ok(await text(rina, '[data-online-an-gone-count]') === '2' && JSON.stringify(goneRows) === JSON.stringify([HANA, GINA])
+    && /3× belanja tiap 20 hr · sudah 460 hr/.test(await text(rina, `[data-online-an-gone-row="${GINA}"]`)) && await rina.locator('[data-online-an-gone-thin]').count() === 2
     && await kpi(rina, 'pesanan') === '6',
     'Mulai menghilang: 2 pembeli, belanja terbesar dulu (Hana), jarak biasanya, sudah 460 hr, data tipis (3 hari belanja); ringkasan tetap');
   await go(rina, '[data-online-an-gone-all]');
@@ -334,7 +348,7 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
   ok(await rina.locator('[data-online-an-thin]').count() === 0 && await rina.locator('[data-online-an-trend-start]').count() === 0,
     'Data sejak 600 hari lalu: lencana cek & catatan awal data hilang');
   await rina.goto(B + P + '&kanal=tokopedia');
-  ok(/^0 pembeli/.test(await text(rina, '[data-online-an-gone-count]')), 'Kanal Tokopedia: pembeli Shopee yang menghilang tidak dihitung');
+  ok(await text(rina, '[data-online-an-gone-count]') === '0', 'Kanal Tokopedia: pembeli Shopee yang menghilang tidak dihitung');
 
   // ---------------------------------------------------------------- wilayah lama dicocokkan ulang saat sinkron (revisi UI PR D)
   sql("UPDATE online_buyers SET provinsi = 'DKI JAKARTA', kota = 'JAKARTA', kecamatan = 'CILANDAK-JKT' WHERE username = 'gina.uji'");
