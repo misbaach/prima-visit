@@ -1,9 +1,10 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Dampak penanda "Apa yang terjadi setelah …?" — pesanan online harian sebelum & sesudah satu penanda (Laporan Pembeli Online, butuh
- * helper chart); revisi UI PR H: pemilih penanda, angka di batang, arsir masa harga berlaku, panel kesimpulan (Online_marker_model::verdict).
- * Variabel: $marker, $cmp (Online_marker_model::compare), $hari (DAYS), $abaikan, $query, $f, dari _online_penanda: $url, $when, $item,
- * $tone. Warna batang tidak berdiri sendiri: garis penanda, arsir, keterangan, dan angka per hari (fokus / sentuh) ikut menjelaskan.
+ * Dampak penanda "Apa yang terjadi setelah …?" — pesanan harian sebelum & sesudah satu penanda (Laporan Pembeli Online & Laporan
+ * Analitik, butuh helper chart); revisi UI PR H: pemilih penanda, angka di batang, arsir masa harga berlaku, panel kesimpulan
+ * (Online_marker_model::verdict); Analitik PR 2A: batang bertumpuk Offline (mint) / Online (mawar), omzet disembunyikan bila Retail ikut.
+ * Variabel: $marker, $cmp (Online_marker_model::compare), $hari (DAYS), $abaikan, $mark_base & $mark_keep (alamat & query form
+ * Bandingkan), dari _online_penanda: $url, $when, $item, $tone. Warna batang tidak berdiri sendiri: garis penanda, arsir, keterangan, dan angka per hari (fokus / sentuh) ikut menjelaskan.
  */
 $M      = 'Online_marker_model';
 $s      = $cmp['sum'];
@@ -33,6 +34,16 @@ $hatch  = 'bg-[repeating-linear-gradient(135deg,theme(colors.amber.500)_0_2px,th
 $fresh  = 'bg-[repeating-linear-gradient(135deg,theme(colors.line.500)_0_2px,theme(colors.line.100)_2px_6px)]';
 $bars   = array('' => 'bg-brand-pink-300 ring-1 ring-inset ring-brand-pink-500', 'promo' => $hatch, 'harga' => 'bg-line-300',
 	'sepi' => $fresh, 'belum' => $fresh, 'nanti' => '');
+$groups = Sales_channel::groups($cmp['channels']);
+$stack  = count($groups) > 1;
+$retail = in_array('retail', $cmp['channels'], TRUE);   // nilai LogBook bukan omzet langsung — omzet & rata-rata per pesanan tidak tampil
+$hue    = array('offline' => array('bg-brand-mint-300', 'bg-brand-mint-700'), 'online' => array($bars[''], 'bg-accent'));
+$word   = function ($p) { return $p === NULL ? 'belum ada pembanding' : ($p ? ($p < 0 ? 'turun ' : 'naik ').abs($p).'%' : 'hampir sama'); };
+$split  = $stack ? implode(', ', array_map(function ($g) use ($s, $word) { return Sales_channel::GROUPS[$g].' '.$word($s['ubah'][$g]); },
+	$groups)).'.' : '';
+$src    = array_filter(array(in_array('retail', $cmp['channels'], TRUE) ? 'LogBook BA (Retail)' : '',
+	in_array('pdc', $cmp['channels'], TRUE) ? 'transaksi kasir Primaderma Center' : '', Sales_channel::scope('online', $cmp['channels'])
+	? 'pesanan online Jubelio yang Selesai dan yang masih diproses atau dikirim (pesanan batal tidak dihitung)' : ''));
 $state  = array('harga' => 'tidak dibandingkan, harga lain berlaku', 'promo' => 'promo, diabaikan', 'sepi' => 'data belum lengkap',
 	'belum' => 'hari ini, belum selesai', 'nanti' => 'belum lewat');
 $num    = function ($x) { return str_replace('.', ',', (string) round($x, 1)); };
@@ -69,9 +80,9 @@ $today  = date('Y-m-d');
 					<?php endforeach; ?>
 				</nav>
 			<?php endif; ?>
-			<form method="get" action="<?= site_url('pdc/online/laporan') ?>#online-an-compare" class="flex flex-wrap items-center gap-x-4 gap-y-2"
+			<form method="get" action="<?= site_url($mark_base) ?>#online-an-compare" class="flex flex-wrap items-center gap-x-4 gap-y-2"
 				data-online-compare-form>
-				<?php foreach ($query + array_filter(array('kanal' => $f['kanal']), 'strlen') + array('penanda' => $marker['id']) as $k => $x): ?>
+				<?php foreach ($mark_keep + array('penanda' => $marker['id']) as $k => $x): ?>
 					<input type="hidden" name="<?= html_escape($k) ?>" value="<?= html_escape($x) ?>"><?php endforeach; ?>
 				<label for="online-compare-days" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-700">Bandingkan
 					<select id="online-compare-days" name="hari" class="<?= UI_INPUT ?> w-auto max-w-full pr-9" data-autosubmit>
@@ -112,15 +123,17 @@ $today  = date('Y-m-d');
 							style="bottom: <?= $t / $top * 100 ?>%"></div><?php endforeach; ?>
 						<div class="absolute inset-0 flex items-end gap-px sm:gap-0.5">
 							<?php foreach ($days as $d => $r): $i = $at[$d]; $why = isset($state[$r['abaikan']]) ? ' · '.$state[$r['abaikan']] : '';
-								$tip = tanggal_indo($d, 'short').' · '.angka($r['pesanan']).' pesanan · '.rupiah_singkat($r['omzet']).$why;
+								$tip = tanggal_indo($d, 'short').' · '.angka($r['pesanan']).' pesanan'.($stack ? ' (Offline '.angka($r['offline']).', Online '
+									.angka($r['online']).')' : '').($retail ? '' : ' · '.rupiah_singkat($r['omzet'])).$why;
 								$edge = $i < 3 ? 'left-0' : ($i > count($days) - 4 ? 'right-0' : 'left-1/2 -translate-x-1/2'); ?>
 								<div class="group relative flex h-full flex-1 flex-col items-center justify-end rounded-sm hover:bg-line-100/70
 									focus:bg-line-100/70 focus:outline-none" tabindex="0" role="img" aria-label="<?= $tip ?>" data-online-compare-day="<?= $d ?>"
 									data-skip="<?= $r['abaikan'] ?>">
 									<?php if ($r['abaikan'] !== 'nanti'): ?><span class="mb-0.5 text-[10px] font-medium leading-none text-ink-700 tabular max-md:hidden"
 										aria-hidden="true" data-online-compare-value><?= angka($r['pesanan']) ?></span><?php endif; ?>
-									<div class="w-full max-w-[28px] rounded-t <?= $r['abaikan'] === '' && $r['sesudah'] ? 'bg-accent' : $bars[$r['abaikan']] ?>"
-										style="height: <?= $r['pesanan'] / $top * 100 ?>%"></div>
+									<div class="flex w-full max-w-[28px] flex-col-reverse overflow-hidden rounded-t <?= $r['abaikan'] === '' ? '' : $bars[$r['abaikan']] ?>"
+										style="height: <?= $r['pesanan'] / $top * 100 ?>%"><?php if ($r['abaikan'] === '') foreach ($groups as $g): ?><span
+										class="<?= $hue[$g][(int) $r['sesudah']] ?>" style="flex: <?= $r[$g] ?> 1 0"></span><?php endforeach; ?></div>
 									<div class="pointer-events-none absolute bottom-full <?= $edge ?> z-10 mb-1 hidden whitespace-nowrap rounded-md border
 										border-line-200 bg-white px-2 py-1 text-xs font-medium text-ink-900 shadow-lg group-hover:block group-focus:block"
 										aria-hidden="true"><?= $tip ?></div>
@@ -142,8 +155,9 @@ $today  = date('Y-m-d');
 				</div>
 			</div>
 			<p class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-700" data-online-compare-legend>
-				<span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-sm align-middle <?= $bars[''] ?>"></span>Sebelum</span>
-				<span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-accent align-middle"></span>Sesudah</span>
+				<?php foreach ($groups as $g): ?><span data-online-compare-group="<?= $g ?>"><?php foreach ($hue[$g] as $c): ?><span class="mr-1 inline-block h-2.5 w-2.5
+					rounded-sm align-middle <?= $c ?>"></span><?php endforeach; ?><?= $stack ? Sales_channel::GROUPS[$g].': ' : '' ?>pudar = sebelum,
+					penuh = sesudah</span><?php endforeach; ?>
 				<?php if (isset($skip['sepi']) || isset($skip['belum'])): ?><span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-sm align-middle <?=
 					$fresh ?>"></span><?= isset($skip['sepi']) ? 'Data belum lengkap' : 'Hari ini (belum selesai)' ?></span><?php endif; ?>
 				<?php if (isset($skip['harga'])): ?><span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-line-300 align-middle"></span>Tidak
@@ -160,15 +174,17 @@ $today  = date('Y-m-d');
 				: 'bg-amber-100 text-amber-900' ?>"><?= $v['ok'] ? 'Sudah bisa disimpulkan' : 'Belum bisa disimpulkan' ?></span>
 			<p class="mt-2 text-xl font-semibold text-ink-900 text-balance" data-online-compare-headline><?= $v['ok']
 				? 'Setelah '.$long.', pesanan per hari '.$story['pesanan'].'.' : $v['title'] ?></p>
-			<p class="mt-1 text-sm text-ink-700" data-online-compare-story><?= $v['ok'] ? $story['omzet'] : $v['text'] ?></p>
+			<p class="mt-1 text-sm text-ink-700" data-online-compare-story><?= $v['ok'] ? trim($split.' '.$story['omzet']) : $v['text'] ?></p>
 
 			<div class="mt-4 grid grid-cols-2 gap-3" data-online-compare-sum>
 				<?php foreach ($cards as $k => $c): $list = $side($k === 'sesudah'); ?>
 					<div class="min-w-0 rounded-lg border p-3 <?= $c[1] ?>" data-online-compare-side="<?= $k ?>">
 						<p class="text-xs text-ink-700"><?= $c[0] ?> · <?= $list ? rentang_tanggal(reset($list), end($list)) : 'belum ada hari' ?></p>
 						<p class="mt-1 text-2xl font-semibold text-ink-900 tabular"><?= $list ? $num($s[$k]['pesanan']) : '—' ?></p>
-						<p class="text-xs text-ink-600">pesanan/hari<?= $list ? ' · <span class="whitespace-nowrap">'.rupiah_singkat($s[$k]['omzet']).'</span>/hari' : '' ?><?=
+						<p class="text-xs text-ink-600">pesanan/hari<?= $list && ! $retail ? ' · <span class="whitespace-nowrap">'.rupiah_singkat($s[$k]['omzet']).'</span>/hari' : '' ?><?=
 							$pcs && $list ? ' · '.$num($s[$k]['qty']).' pcs' : '' ?> · <?= angka(count($list)) ?> hari lengkap</p>
+						<?php if ($stack && $list): ?><p class="mt-1 text-xs text-ink-700" data-online-compare-split><?= implode(' · ', array_map(function ($g) use ($s, $k, $num) {
+							return Sales_channel::GROUPS[$g].' '.$num($s[$k][$g]); }, $groups)) ?></p><?php endif; ?>
 					</div>
 				<?php endforeach; ?>
 			</div>
@@ -176,9 +192,11 @@ $today  = date('Y-m-d');
 				<div class="mt-3 rounded-lg border border-line-300 p-3" data-online-compare-side="ubah">
 					<p class="text-xs text-ink-700">Perubahan</p>
 					<p class="mt-1" data-online-compare-stat="pesanan"><?= $move($s['ubah']['pesanan'], 'pesanan') ?></p>
-					<p data-online-compare-stat="omzet"><?= $move($s['ubah']['omzet'], 'omzet') ?></p>
+					<?php if ($stack) foreach ($groups as $g): ?><p data-online-compare-stat="<?= $g ?>"><?= $move($s['ubah'][$g], 'pesanan '
+						.strtolower(Sales_channel::GROUPS[$g])) ?></p><?php endforeach; ?>
+					<?php if ( ! $retail): ?><p data-online-compare-stat="omzet"><?= $move($s['ubah']['omzet'], 'omzet') ?></p><?php endif; ?>
 					<?php if ($pcs): ?><p data-online-compare-stat="qty"><?= $move($s['ubah']['qty'], 'pcs barang') ?></p><?php endif; ?>
-					<p class="mt-1 text-xs text-ink-600">Rata-rata per pesanan <?= $avg('sebelum') ?> → <?= $avg('sesudah') ?></p>
+					<?php if ( ! $retail): ?><p class="mt-1 text-xs text-ink-600">Rata-rata per pesanan <?= $avg('sebelum') ?> → <?= $avg('sesudah') ?></p><?php endif; ?>
 				</div>
 			<?php endif; ?>
 
@@ -203,7 +221,6 @@ $today  = date('Y-m-d');
 		isset($skip['sepi']) ? ' · '.angka($skip['sepi']).' hari data belum lengkap' : '' ?><?=
 		isset($skip['belum']) ? ' · hari ini belum dihitung' : '' ?><?=
 		isset($skip['nanti']) ? ' · '.angka($skip['nanti']).' hari belum lewat' : '' ?>.
-		Dari pesanan online Jubelio yang Selesai dan yang masih diproses atau dikirim (pesanan batal tidak dihitung). Penanda dibuat
-		Admin &amp; Supervisor PDC dan tampil di laporan semua orang.
+		Dari <?= implode(', ', $src) ?>. Penanda dibuat Admin &amp; Manager Retail dan tampil di laporan semua yang melihat kanalnya.
 	</p>
 </section>

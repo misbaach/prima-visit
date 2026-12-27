@@ -4,6 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 require_once APPPATH.'libraries/Sales_period.php';
 require_once APPPATH.'libraries/Online_buyer_filter.php';
+require_once APPPATH.'libraries/Sales_channel.php';
 require_once APPPATH.'core/Online_sync_state.php';
 
 /**
@@ -40,46 +41,20 @@ class Pdc_online_laporan extends MY_Controller {
 			'breadcrumbs' => array('Pembeli Online' => 'pdc/online', 'Laporan' => NULL)));
 	}
 
-	/** POST jenis, judul, mulai, sampai (opsional, promo & kampanye), kode_barang (opsional) — penanda grafik sebelum / sesudah */
-	public function penanda()
-	{
-		$this->require_post();
-		$keys  = array('jenis', 'judul', 'mulai', 'sampai', 'kode_barang');
-		$in    = array_combine($keys, array_map(function ($k) { return input_str($this->input->post($k)); }, $keys));
-		$items = $this->online_buyer_model->items();
-		$bad   = Online_marker_model::invalid($in, $items);
-		if ($bad) return $this->json_error('Periksa kembali isian yang ditandai.', $bad);
-		$this->online_marker_model->add(array('jenis' => $in['jenis'], 'judul' => $in['judul'], 'mulai' => $in['mulai'],
-			'sampai' => $in['sampai'] ?: NULL, 'kode_barang' => $in['kode_barang'] ?: NULL), $this->user['id']);
-		$this->json_ok('Penanda "'.$in['judul'].'" disimpan.', array('reload' => TRUE));
-	}
-
-	/** POST id */
-	public function hapus_penanda()
-	{
-		$this->require_post();
-		$this->online_marker_model->drop($this->input->post('id'));
-		$this->json_ok('Penanda dihapus.', array('reload' => TRUE));
-	}
-
 	/**
-	 * @return array markers (di periode), marker (?penanda=, bawaan penanda terbaru yang sudah mulai), hari (?hari=, DAYS), abaikan,
-	 * cmp (Online_marker_model::compare | NULL), marker_items, gap (Online_marker_model::gap bila periode sampai ke hari sepi | NULL)
+	 * Penanda & kartu dampaknya (tambah / hapus penanda di Analitik_laporan, izin analitik.penanda); tanpa analitik.dampak (Admin PDC)
+	 * daftar penanda tetap terlihat, kartu dampak tidak. @return array Online_marker_model::impact + marker_items, can_mark, can_impact
 	 */
 	protected function _markers(array $p, array $f)
 	{
-		$m     = $this->online_marker_model;
-		$list  = $m->in_period($p['dari'], $p['sampai']);
-		$begun = array_filter($list, function ($x) { return $x['mulai'] <= date('Y-m-d'); });
-		$mark  = $m->find($this->input->get('penanda')) ?: (reset($begun) ?: NULL);
-		$days  = in_array((int) $this->input->get('hari'), Online_marker_model::DAYS, TRUE) ? (int) $this->input->get('hari') : $m::DAY;
-		$skip  = $this->input->get('abaikan') === '1';
-		$gap   = $m->gap(date('Y-m-d'));
 		$this->load->helper('chart');
-		return array('markers' => $list, 'marker' => $mark, 'hari' => $days, 'abaikan' => $skip,
-			'cmp' => $mark ? $m->compare($mark, $f['kanal'], $days, $skip, date('Y-m-d'), $gap) : NULL,
-			'marker_items' => array_map('nama_ringkas', $this->online_buyer_model->items()),
-			'gap' => $gap && $p['sampai'] >= $gap['dari'] ? $gap : NULL);
+		$chs = $f['kanal'] ? array($f['kanal']) : Sales_channel::of_group('online');
+		$d   = $this->online_marker_model->impact($p['dari'], $p['sampai'], $chs, $this->input->get() ?: array(), date('Y-m-d'));
+		$dampak = $this->can('analitik.dampak');
+		if ( ! $dampak) $d['marker'] = $d['cmp'] = NULL;
+		return $d + array('marker_items' => array_map('nama_ringkas', $this->online_buyer_model->items()), 'can_impact' => $dampak,
+			'can_mark' => $this->can('analitik.penanda'), 'mark_base' => 'pdc/online/laporan',
+			'mark_keep' => Sales_period::query($p) + array_filter(array('kanal' => $f['kanal']), 'strlen'));
 	}
 
 	/** Alamat lama tab Online Analitik PDC (rilis v2026.12.18) → Laporan, saringan ikut */
