@@ -119,4 +119,5 @@ produk) · K (logo Shopee & Tokopedia di Daftar, file disiapkan pengguna di `ass
 *Gabungkan* wilayah tetap diganti pencocokan otomatis (#199); banner hari sepi = 3 hari terakhir < 25% dari 14 hari sebelumnya. PR I: tab
 area tetap bernama *Pembeli ulang* (bukan *Kembali*, karena *Pembeli kembali* di laporan ini berarti belanja pertama sebelum periode). PR J: *Perlu dicek* = keyakinan
 data Rendah (< 6 jarak); kolom *Jadi pelanggan tetap* produk pembuka tetap ada (tidak ada di mockup) dan ikut diganti kotak *Mulai
-terisi* selama belum ada pembeli matang; pemilih periode di mockup Pola tidak dibuat (Pola memakai seluruh riwayat).
+terisi* selama belum ada pembeli matang; pemilih periode di mockup Pola tidak dibuat (Pola memakai seluruh riwayat). PR K: logo dari pengguna dipakai apa adanya; berkas *ShopTokopedia*
+ternyata tulisan TikTok Shop putih (untuk latar gelap) → kotak gelap, hanya ikon not di kiri yang tampil. Seri G–K selesai.
