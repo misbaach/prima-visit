@@ -84,4 +84,21 @@ check('Yang perlu diperhatikan: turun < 10%, pembanding 0, toko normal, porsi tu
 		'loyal' => array('per' => array('retail' => 1), 'pembeli' => 100, 'lama' => 57), 'loyal_prev' => array('pembeli' => 100, 'lama' => 60))) === array()
 	&& Sales_channel_model::attention($tot(1, 1), $tot(1, 1), array('stores' => array('sepi' => 0, 'menurun' => 2)))[0]['judul'] === '2 toko menurun');
 
+$O = Sales_channel_model::attention($tot(1, 1), $tot(1, 1), array('stores' => array('sepi' => 1, 'menurun' => 0),
+	'online' => array('tag' => 'shopee', 'gap' => TRUE, 'due' => 4, 'gone' => 2, 'buyers' => TRUE, 'sync' => FALSE),
+	'impact' => array('judul' => 'Promo', 'berlaku' => 'online', 'kalimat' => 'naik 5%')));
+check('Yang perlu diperhatikan: butir online sesudah kanal turun, sebelum dampak; tanpa pdc.settings / pdc.online tanpa tombol',
+	array_column($O, 'link') === array('toko', '', 'pembeli:waktunya', 'pembeli:menghilang', 'dampak') && $O[1]['tag'] === 'shopee'
+	&& $O[2]['judul'] === '4 pembeli online sudah waktunya belanja lagi' && $O[3]['judul'] === '2 pembeli online mulai menghilang'
+	&& array_column(Sales_channel_model::attention($tot(1, 1), $tot(1, 1), array('online' => array('tag' => 'online', 'gap' => FALSE,
+		'due' => 0, 'gone' => 3, 'buyers' => FALSE, 'sync' => TRUE))), 'link') === array(''));
+
+// produk teratas: kunci sama digabung lintas kanal, urut jumlah (seri → kunci), nama dari kanal pertama, maks. 5
+$T = Sales_channel_model::top_of(array('retail' => array(array('k' => 'A1', 'nama' => 'Sunscreen', 'qty' => '3')),
+	'pdc' => array(array('k' => 'A1', 'nama' => 'SUNSCREEN SPF 50 30ML', 'qty' => '2.00'), array('k' => 'B2', 'nama' => 'Toner', 'qty' => '5')),
+	'shopee' => array_map(function ($i) { return array('k' => 'S'.$i, 'nama' => 'X', 'qty' => '1'); }, range(1, 5))));
+check('Produk teratas: A1 Retail 3 + PDC 2 = 5 setara B2 (urut kunci), nama Retail, per kanal tercatat, hanya 5 barang',
+	array_column($T, 'k') === array('A1', 'B2', 'S1', 'S2', 'S3') && $T[0]['nama'] === 'Sunscreen'
+	&& $T[0]['per'] === array('retail' => 3.0, 'pdc' => 2.0) && $T[0]['qty'] === 5.0);
+
 exit($failures ? 1 : 0);

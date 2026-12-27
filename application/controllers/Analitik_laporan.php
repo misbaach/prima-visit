@@ -4,6 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 require_once APPPATH.'libraries/Sales_period.php';
 require_once APPPATH.'libraries/Sales_channel.php';
+require_once APPPATH.'libraries/Online_buyer_filter.php';
 
 /**
  * Laporan Analitik gabungan (keputusan 27 Des 2026, docs/keputusan/2026-12-27-analitik-gabungan.md, PR 1): tab pertama Analitik,
@@ -11,7 +12,8 @@ require_once APPPATH.'libraries/Sales_channel.php';
  * sidebar & tab ikut unit: /analitik/laporan (Retail, tab Analitik Retail) dan /pdc/analitik/laporan (tab Analitik PDC); akun yang
  * tidak punya tab unit itu dialihkan ke alamat unit lainnya. Periode = Sales_period, kanal = ?kanal= (Sales_channel). PR 2A
  * (migrasi 118): penanda berkanal + kartu dampaknya (analitik.dampak); tambah & hapus penanda di sini (analitik.penanda), juga dari
- * Laporan Pembeli Online. PR 2B: Yang perlu diperhatikan (semua peran) + pelanggan lama per kanal (analitik.dampak).
+ * Laporan Pembeli Online. PR 2B: Yang perlu diperhatikan (semua peran) + pelanggan lama per kanal (analitik.dampak). PR 3: produk
+ * teratas lintas kanal, butir pembeli online di Yang perlu diperhatikan, Arti istilah, Unduh PDF (cetak browser).
  *
  * @property Sales_channel_model  $sales_channel_model
  * @property Online_marker_model  $online_marker_model
@@ -98,10 +100,26 @@ class Analitik_laporan extends MY_Controller {
 	{
 		$more = $d['impact'] ? array('impact' => self::_verdict_line($d), 'loyal' => $d['loyal'], 'loyal_prev' => $d['loyal_prev'])
 			: array();
+		$on   = array_values(array_intersect($chs, Sales_channel::of_group('online')));
+		if ($on && $p['sampai'] >= date('Y-m-d')) $more['online'] = $this->_online_watch(count($on) > 1 ? '' : $on[0], $p);
 		if ( ! in_array('retail', $chs, TRUE) || ! $this->can('performa.view')) return $more;
 		$this->load->model('retail_store_analytics_model');
 		$t = $this->retail_store_analytics_model->board($p, array(), 'nilai')['totals'];
 		return $more + array('stores' => array('sepi' => $t['sepi'], 'menurun' => $t['menurun']));
+	}
+
+	/**
+	 * Bahan butir pembeli online (Sales_channel_model::_online_items), hanya untuk periode s.d. hari ini karena waktunya / menghilang /
+	 * data belum masuk adalah keadaan hari ini: jumlah saja; tombol ke Pembeli Online hanya untuk pdc.online.
+	 */
+	protected function _online_watch($platform, array $p)
+	{
+		$this->load->model(array('online_buyer_model', 'online_marker_model'));
+		$seg = function ($s) use ($platform) { return Online_buyer_filter::parse(array('kanal' => $platform, 'pembeli' => $s)); };
+		return array('tag' => $platform ?: 'online', 'gap' => (bool) $this->online_marker_model->gap(date('Y-m-d')),
+			'buyers' => $this->can('pdc.online'), 'sync' => $this->can('pdc.settings'),
+			'due' => $this->online_buyer_model->count($p['dari'], $p['sampai'], $seg('waktunya')),
+			'gone' => $this->online_buyer_model->count($p['dari'], $p['sampai'], $seg('menghilang')));
 	}
 
 	/** @return array|NULL judul, berlaku, kalimat ("turun 8%") bila dampak penanda terpilih sudah bisa disimpulkan */
@@ -126,7 +144,8 @@ class Analitik_laporan extends MY_Controller {
 		$m = $this->sales_channel_model;
 		return array('now' => $m->totals($p['dari'], $p['sampai'], $channels),
 			'prev' => $m->totals($p['prev_dari'], $p['prev_sampai'], $channels),
-			'monthly' => $m->monthly($p['sampai'], $channels), 'scope' => $this->_scope_label($channels));
+			'monthly' => $m->monthly($p['sampai'], $channels), 'scope' => $this->_scope_label($channels),
+			'items' => $m->top_items($p['dari'], $p['sampai'], $channels));
 	}
 
 	/** Cakupan di bawah judul: kota wilayah akun bila Retail dibatasi; PDC & Online selalu nasional */

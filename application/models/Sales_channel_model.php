@@ -14,6 +14,7 @@ require_once APPPATH.'libraries/Sales_period.php';
  * Pembeli = customer (Data Customer dipakai bersama Retail & PDC); pembeli online yang ditautkan ke customer dihitung sebagai
  * customer itu, sisanya per pembeli online — jadi pembeli yang belanja di beberapa kanal dihitung sekali di total.
  * PR 2B: pelanggan lama per kanal (loyal) dan daftar "Yang perlu diperhatikan" (attention, murni — tools/tests/unit/sales_channel.php).
+ * PR 3: produk teratas lintas kanal (top_items) dan butir pembeli online di "Yang perlu diperhatikan".
  */
 class Sales_channel_model extends MY_Model {
 
@@ -37,6 +38,15 @@ class Sales_channel_model extends MY_Model {
 			'SUM((SELECT SUM(x.qty) FROM online_order_items x WHERE x.salesorder_id = o.salesorder_id))', 'SUM(o.nilai_barang)',
 			"COALESCE(CONCAT('c', b.customer_id), CONCAT('o', o.online_buyer_id))"),
 	);
+	/** Produk teratas: kanal => [JOIN baris barang, kunci barang (kode, tanpa kode per nama), nama, jumlah] — dipakai bila ada {qty} */
+	const ITEMS = array(
+		'retail' => array('', "COALESCE(NULLIF(p.kode_barang, ''), CONCAT('#', p.nama_produk))", 'p.nama_produk', 'li.jumlah'),
+		'pdc'    => array(' JOIN jubelio_order_items i ON i.salesorder_id = o.salesorder_id',
+			"IF(i.kode_barang = '', CONCAT('#', i.nama_barang), i.kode_barang)", 'i.nama_barang', 'i.qty'),
+		'online' => array(' JOIN online_order_items i ON i.salesorder_id = o.salesorder_id',
+			"IF(i.kode_barang = '', CONCAT('#', i.nama_barang), i.kode_barang)", 'i.nama_barang', 'i.qty'),
+	);
+	const TOP_ITEMS = 5;
 
 	/**
 	 * @param string[] $channels kanal terpilih (Sales_channel::resolve)
@@ -83,6 +93,31 @@ class Sales_channel_model extends MY_Model {
 		return $this->db->query($sql, $bind)->result_array();
 	}
 
+	/** @return array[] TOP_ITEMS barang terbanyak terjual di kanal terpilih: k, nama, qty, per (kanal => qty) */
+	public function top_items($dari, $sampai, array $channels)
+	{
+		$rows = array();
+		foreach ($channels as $ch) {
+			list($sql, $bind) = $this->_query($ch, '{kode} k, MAX({nama}) nama, SUM({qty}) qty', $dari, $sampai, 'k');
+			$rows[$ch] = $this->db->query($sql, $bind)->result_array();
+		}
+		return self::top_of($rows);
+	}
+
+	/** @param array $rows kanal => [k, nama, qty]; nama dari kanal pertama yang menjualnya (Retail = nama produk Prima Field) */
+	public static function top_of(array $rows)
+	{
+		$out = array();
+		foreach ($rows as $ch => $list) foreach ($list as $r) {
+			$it = isset($out[$r['k']]) ? $out[$r['k']] : array('k' => $r['k'], 'nama' => $r['nama'], 'qty' => 0.0, 'per' => array());
+			$it['per'][$ch] = (float) $r['qty'];
+			$it['qty']     += (float) $r['qty'];
+			$out[$r['k']]   = $it;
+		}
+		usort($out, function ($a, $b) { return $b['qty'] <=> $a['qty'] ?: strcmp($a['k'], $b['k']); });
+		return array_slice($out, 0, self::TOP_ITEMS);
+	}
+
 	/**
 	 * Pelanggan lama = pembeli periode ini yang sampai akhir periode sudah punya ≥ 2 pesanan (definisi Laporan Pembeli Online): per
 	 * kanal dari pesanan di kanal itu, total dari pesanan di semua kanal terpilih (pembeli dihitung sekali).
@@ -114,11 +149,13 @@ class Sales_channel_model extends MY_Model {
 	}
 
 	/**
-	 * Yang perlu diperhatikan, urut: toko Retail sepi / menurun, kanal yang barangnya turun ≥ DROP %, dampak penanda yang sudah bisa
-	 * disimpulkan, porsi pelanggan lama turun ≥ LOYAL_DROP poin.
-	 * @param array $now & $prev totals() @param array $more opsional: stores (sepi, menurun), impact (judul, berlaku, kalimat),
-	 *        loyal & loyal_prev (loyal())
-	 * @return array[] tag (kanal | semua | offline | online), judul, teks, link (kanal:<kanal> | toko | dampak | kembali)
+	 * Yang perlu diperhatikan, urut: toko Retail sepi / menurun, kanal yang barangnya turun ≥ DROP %, pembeli online (data Jubelio
+	 * belum masuk, waktunya belanja lagi, mulai menghilang), dampak penanda yang sudah bisa disimpulkan, porsi pelanggan lama turun
+	 * ≥ LOYAL_DROP poin.
+	 * @param array $now & $prev totals() @param array $more opsional: stores (sepi, menurun), online (_online_items), impact
+	 *        (judul, berlaku, kalimat), loyal & loyal_prev (loyal())
+	 * @return array[] tag (kanal | semua | offline | online), judul, teks, link (kanal:<kanal> | toko | sinkron | pembeli:<segmen> |
+	 *         dampak | kembali | '' tanpa tombol)
 	 */
 	public static function attention(array $now, array $prev, array $more)
 	{
@@ -129,10 +166,29 @@ class Sales_channel_model extends MY_Model {
 				'judul' => 'Barang terjual '.Sales_channel::label($ch).' turun '.abs(Sales_period::change($t['barang'], $was)).'%',
 				'teks' => angka($t['barang']).' barang, periode lalu '.angka($was).'.');
 		}
+		$out = array_merge($out, isset($more['online']) ? self::_online_items($more['online']) : array());
 		if ( ! empty($more['impact'])) $out[] = array('tag' => $more['impact']['berlaku'], 'link' => 'dampak',
 			'teks' => 'Sudah bisa disimpulkan.',
 			'judul' => 'Setelah “'.$more['impact']['judul'].'”, pesanan per hari '.$more['impact']['kalimat']);
 		return array_merge($out, isset($more['loyal']) ? self::_loyal_item($more['loyal'], $more['loyal_prev']) : array());
+	}
+
+	/**
+	 * @param array $o tag (shopee | tokopedia | online), gap (data Jubelio kemungkinan belum masuk), due & gone (jumlah pembeli),
+	 *        buyers (boleh membuka Pembeli Online: pdc.online), sync (boleh membuka Sinkronisasi: pdc.settings)
+	 */
+	protected static function _online_items(array $o)
+	{
+		$row = function ($on, $link, $judul, $teks) use ($o) {
+			return $on ? array(array('tag' => $o['tag'], 'link' => $link, 'judul' => $judul, 'teks' => $teks)) : array();
+		};
+		$see = function ($seg) use ($o) { return $o['buyers'] ? 'pembeli:'.$seg : ''; };
+		return array_merge($row($o['gap'], $o['sync'] ? 'sinkron' : '', 'Pesanan online beberapa hari terakhir hampir kosong',
+			'Kemungkinan data Jubelio belum masuk; angka Online bisa berubah setelah sinkron.'),
+			$row($o['due'], $see('waktunya'), angka($o['due']).' pembeli online sudah waktunya belanja lagi',
+				'Sudah lewat jarak belanja biasanya, belum sampai 2×; kirim pengingat dari profilnya.'),
+			$row($o['gone'], $see('menghilang'), angka($o['gone']).' pembeli online mulai menghilang',
+				'Belum belanja lagi lebih dari 2× jarak biasanya; ajak kembali, mulai dari belanja terbesar.'));
 	}
 
 	protected static function _store_item(array $s)
@@ -176,14 +232,18 @@ class Sales_channel_model extends MY_Model {
 	}
 
 	/**
-	 * SQL satu kanal: {pesanan} {barang} {nilai} {pembeli} {tanggal} di $select diganti kolom SPECS. Pembeli umum (kunci NULL) tidak
-	 * terhitung oleh COUNT; Retail dibatasi toko lapangan di wilayah akun. @return array [sql, bindings]
+	 * SQL satu kanal: {pesanan} {barang} {nilai} {pembeli} {tanggal} di $select diganti kolom SPECS, {kode} {nama} {qty}
+	 * kolom ITEMS (baris barang ikut di-JOIN). Pembeli umum (kunci NULL) tidak terhitung oleh COUNT; Retail dibatasi toko lapangan di
+	 * wilayah akun. @return array [sql, bindings]
 	 */
 	protected function _query($ch, $select, $dari, $sampai, $group = '')
 	{
 		$online = ! isset(self::SPECS[$ch]);   // shopee / tokopedia: satu SPECS, platform jadi parameter
 		list($from, $date, $where, $orders, $items, $value, $buyer) = self::SPECS[$online ? 'online' : $ch];
-		$map  = array('{pesanan}' => $orders, '{barang}' => $items, '{nilai}' => $value, '{pembeli}' => $buyer, '{tanggal}' => $date);
+		list($join, $kode, $nama, $qty) = self::ITEMS[$online ? 'online' : $ch];
+		$map  = array('{pesanan}' => $orders, '{barang}' => $items, '{nilai}' => $value, '{pembeli}' => $buyer, '{tanggal}' => $date,
+			'{kode}' => $kode, '{nama}' => $nama, '{qty}' => $qty);
+		$from = strpos($select, '{qty}') === FALSE ? $from : $from.$join;
 		$sql  = 'SELECT '.strtr($select, $map).' FROM '.$from.' WHERE '.$where.' AND '.$date.' >= ? AND '.$date.' <= ?';
 		$bind = array_merge($online ? array($ch) : array(), array($dari.' 00:00:00', $sampai.' 23:59:59'));
 		if ($ch === 'retail') $sql .= " AND s.unit = '".self::UNIT_FIELD."'"
