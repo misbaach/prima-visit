@@ -240,14 +240,19 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
     && /^Dihitung 10 hari sebelum & 5 hari sesudah · hari ini belum dihitung · 4 hari belum lewat\./.test(await note())
     && await rina.locator('#online-compare-days').inputValue() === '10' && /Hari ini \(belum selesai\)/.test(await text(rina, '[data-online-compare-legend]')),
     'Pilih penanda: bawaan 10 hari → 20 batang harian; hari ini & hari yang belum lewat tidak dihitung');
-  ok(/^Setelah \d+ \S+ \d{4}, pesanan per hari naik 500%\.$/.test(await text(rina, '[data-online-compare-headline]'))
-    && await text(rina, '[data-online-compare-story]') === 'Omzet per hari naik 1400% karena tiap pesanan bernilai lebih besar.'
-    && /^Baru 5 hari sesudah yang bisa dihitung/.test(await text(rina, '[data-online-compare-thin]')),
-    'Kalimat judul: pesanan 0,1 → 0,6 per hari (+500%, termasuk pesanan berjalan), omzet naik lebih banyak = tiap pesanan lebih besar; data tipis ditandai');
-  ok(await text(rina, '[data-online-compare-stat="pesanan"]') === '▲ 500% pesanan' && await text(rina, '[data-online-compare-stat="qty"]') === '— pcs barang'
-    && /^Sebelum · .+ 0,1 pesanan\/hari omzet sekitar Rp 3 rb per hari · 0 pcs barang 10 hari dihitung$/.test(await text(rina, '[data-online-compare-side="sebelum"]'))
-    && /^Sesudah · .+ 0,6 pesanan\/hari omzet sekitar Rp 45 rb per hari · 0,6 pcs barang 5 hari dihitung$/.test(await text(rina, '[data-online-compare-side="sesudah"]')),
-    'Kartu Sebelum / Sesudah / Perubahan; pcs K-1 dari 0 (perubahan tanpa pembanding = —)');
+  const checks = () => rina.$$eval('[data-online-compare-check]', l => l.map(x => x.getAttribute('data-online-compare-check') + ':' + x.innerText.replace(/\s+/g, ' ').trim()));
+  ok(await rina.getAttribute('[data-online-compare-verdict]', 'data-online-compare-verdict') === 'belum'
+    && await text(rina, '[data-online-compare-headline]') === 'Tunggu data lengkap' && /^Hari sesudah penanda belum cukup/.test(await text(rina, '[data-online-compare-story]'))
+    && JSON.stringify(await checks()) === JSON.stringify(['tidak:Belum: Hari sesudah yang lengkap: 5 dari minimal 7',
+      'ya:Terpenuhi: Hari sebelum yang lengkap: 10 dari minimal 7', 'ya:Terpenuhi: Data harian lengkap',
+      'ya:Terpenuhi: Tidak ada promo atau kampanye lain di hari yang dibandingkan'])
+    && await rina.locator('[data-online-compare-side="ubah"]').count() === 0,
+    'Panel kesimpulan: baru 5 hari sesudah → Belum bisa disimpulkan, "Tunggu data lengkap" + daftar syarat; tanpa kartu Perubahan');
+  ok(/^Sebelum · .+ 0,1 pesanan\/hari · Rp 3 rb\/hari · 0 pcs · 10 hari lengkap$/.test(await text(rina, '[data-online-compare-side="sebelum"]'))
+    && /^Sesudah · .+ 0,6 pesanan\/hari · Rp 45 rb\/hari · 0,6 pcs · 5 hari lengkap$/.test(await text(rina, '[data-online-compare-side="sesudah"]'))
+    && await text(rina, `[data-online-compare-day="${env.today(-5)}"] [data-online-compare-value]`) === '1'
+    && await rina.locator('[data-online-compare-day][data-skip="nanti"] [data-online-compare-value]').count() === 0,
+    'Kartu Sebelum / Sesudah (pesanan berjalan ikut, pcs K-1); angka di atas batang, hari belum lewat tanpa angka');
   const tip = async d => { await rina.focus(`[data-online-compare-day="${d}"]`); return rina.locator(`[data-online-compare-day="${d}"] > div[aria-hidden]`).innerText(); };
   ok(/· 1 pesanan · Rp 75 rb$/.test(await tip(env.today(-5))) && /· 1 pesanan · Rp 50 rb$/.test(await tip(env.today(-3)))
     && /· hari ini, belum selesai$/.test(await tip(env.today()))
@@ -261,25 +266,27 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
   ok(r.ok && sql('SELECT COUNT(*) FROM online_markers WHERE sampai IS NOT NULL AND kode_barang IS NULL') === '1', 'Penanda promo 2 hari (semua barang) tersimpan');
   await rina.reload();
   ok(await skips('promo') === 0 && await rina.locator('[data-online-mark]').count() === 2 && /hari=14/.test(rina.url())
-    && await rina.locator('[data-online-compare-mark]').count() === 2,
-    'Tanpa centang: hari promo lain tetap dihitung; 2 penanda di daftar & di "Penanda di grafik ini"');
+    && await rina.locator('[data-online-compare-mark]').count() === 2
+    && /^tidak:Belum: Tumpang tindih dengan Promo 2 hari \(.+\)$/.test((await checks())[3]),
+    'Tanpa centang: hari promo lain tetap dihitung → syarat tumpang tindih gagal; 2 penanda di daftar & di pemilih penanda');
   ok(new RegExp(`^Abaikan ${env.today(-10).slice(8).replace(/^0/, '')} \\S+ \\(Promo 2 hari\\)$`).test(await text(rina, '[data-online-compare-form] label:has(input[name=abaikan])')),
     'Pilihan Abaikan menyebut tanggal & nama promonya');
   await go(rina, '[data-online-compare] input[name=abaikan]');
   ok(/abaikan=1/.test(rina.url()) && /hari=14/.test(rina.url()) && new RegExp(`penanda=${MARK}`).test(rina.url()) && await skips('promo') === 2
     && /^Dihitung 12 hari sebelum & 5 hari sesudah · 2 hari promo diabaikan · hari ini belum dihitung · 8 hari belum lewat\./.test(await note())
-    && await text(rina, '[data-online-compare-stat="pesanan"]') === '— pesanan'
-    && await text(rina, '[data-online-compare-headline]') === 'Belum bisa dibandingkan.',
-    'Abaikan hari promo: 2 hari promo tidak dihitung, pesanan hari promo ikut keluar → tanpa pembanding');
+    && (await checks())[3] === 'ya:Terpenuhi: Tidak ada promo atau kampanye lain di hari yang dibandingkan',
+    'Abaikan hari promo: 2 hari promo tidak dihitung → tidak lagi tumpang tindih');
   r = await env.api(rina, 'pdc/online/laporan/penanda', { jenis: 'harga', judul: 'Diskon uji', mulai: env.today(-2), kode_barang: '' });
   const CUT = sql("SELECT id FROM online_markers WHERE judul = 'Diskon uji'");
   await rina.goto(B + P + `&penanda=${MARK}`);
   ok(r.ok && await skips('harga') === 2 && await rina.locator('[data-online-compare-flag]').count() === 3
     && /^Dihitung 10 hari sebelum & 3 hari sesudah · 2 hari tidak dibandingkan karena ada perubahan harga lain · hari ini belum dihitung · 4 hari belum lewat\./.test(await note()),
     'Perubahan harga berikutnya (2 hari lalu): hari sesudahnya tidak dibandingkan, 3 garis penanda (promo, penanda, harga berikutnya)');
-  await go(rina, `[data-online-compare-mark="${CUT}"] a`);
-  ok(new RegExp(`penanda=${CUT}`).test(rina.url()) && await skips('harga') === 7 && await rina.locator(`[data-online-compare-mark="${CUT}"] [aria-current]`).count() === 1,
-    'Pindah ke penanda lain dari "Penanda di grafik ini": 7 hari sebelum perubahan harga sebelumnya tidak dibandingkan');
+  sql(`UPDATE online_markers SET sampai = CURDATE() - INTERVAL 3 DAY WHERE id = ${MARK}`);
+  await go(rina, `a[data-online-compare-mark="${CUT}"]`);
+  ok(new RegExp(`penanda=${CUT}`).test(rina.url()) && await skips('harga') === 7 && await rina.locator(`a[data-online-compare-mark="${CUT}"][aria-current]`).count() === 1
+    && await rina.locator('[data-online-compare-band]').count() === 1 && /Perubahan harga berlaku/.test(await text(rina, '[data-online-compare-legend]')),
+    'Pindah penanda dari pemilih: 7 hari sebelum perubahan harga sebelumnya tidak dibandingkan; masa berlaku harga (punya tanggal selesai) diarsir');
   r = await env.api(rina, 'pdc/online/laporan/hapus_penanda', { id: CUT });
   await rina.goto(B + `/pdc/online/laporan?periode=pilih&dari=${env.today(-400)}&sampai=${env.today(-380)}`);
   ok(await rina.locator('[data-online-marks-empty]').count() === 1, 'Periode lain: penanda di luar periode tidak tampil');
@@ -352,6 +359,17 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
     'Banner hari sepi: rentang 3 hari terakhir, 0–1 per hari vs rata-rata pembanding, lencana cek di Pesanan & Omzet, tombol Cek sinkron');
   await rina.goto(B + `/pdc/online/laporan?periode=pilih&dari=${env.today(-400)}&sampai=${env.today(-380)}`);
   ok(await rina.locator('[data-online-an-gap]').count() === 0, 'Banner hari sepi tidak tampil di periode yang tidak sampai ke hari sepi');
+  await rina.goto(B + P + `&penanda=${MARK}&hari=7`);
+  ok(await skips('sepi') === 3 && /^tidak:Belum: Data harian .+ belum lengkap$/.test((await checks())[2])
+    && /Data belum lengkap/.test(await text(rina, '[data-online-compare-legend]'))
+    && /· 3 hari data belum lengkap ·/.test(await note()),
+    'Dampak penanda: hari sepi di sisi sesudah ditandai data belum lengkap, tidak dihitung, syarat data gagal');
+  r = await env.api(rina, 'pdc/online/laporan/penanda', { jenis: 'lain', judul: 'Uji kesimpulan', mulai: env.today(-12), kode_barang: '' });
+  await rina.goto(B + P + `&penanda=${sql("SELECT id FROM online_markers WHERE judul = 'Uji kesimpulan'")}&hari=7`);
+  ok(r.ok && await rina.getAttribute('[data-online-compare-verdict]', 'data-online-compare-verdict') === 'ya'
+    && /^Setelah \d+ \S+ \d{4}, pesanan per hari naik \d+%\.$/.test(await text(rina, '[data-online-compare-headline]'))
+    && (await checks()).every(c => c.startsWith('ya:')) && /^▲ \d+% pesanan$/.test(await text(rina, '[data-online-compare-stat="pesanan"]')),
+    'Panel kesimpulan: 7 hari lengkap tiap sisi tanpa kejadian lain → Sudah bisa disimpulkan, kalimat judul + kartu Perubahan');
 
   // ---------------------------------------------------------------- tanpa izin pdc.online
   sql(`DELETE rp FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id JOIN roles r ON r.id = rp.role_id
