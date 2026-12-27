@@ -909,6 +909,12 @@ Penjualan & Analitik) berupa grup segmen; di Laporan pilihan kanal di ujung kana
   sebelumnya — Selesai + masih berjalan, semua kanal, pembanding minimal 4 pesanan per hari — tampil bila periode sampai ke hari
   sepi itu, dengan lencana *cek* di Pesanan & Omzet dan tombol *Cek sinkron Jubelio* (Pengaturan → Sinkronisasi, bila berizin);
   daftar penanda berjumlah, penanda terpilih bergaris aksen, *Lihat dampak* & *Hapus* di menu ⋮.
+  Revisi UI PR I (27 Des 2026, tanpa migrasi): urutan bawah peta jam + mulai menghilang, *Berapa yang belanja lagi?* + tren,
+  area + produk, lalu Arti istilah selebar halaman (3 kolom). *Mulai menghilang* berjumlah di judul, baris *N× belanja* + *tiap N hr
+  · sudah N hr*. **Tren per bulan**: bulan tanpa pesanan disembunyikan (batang & tabel), angka pesanan di atas batang (≥ sm),
+  catatan bulan *mulai <tanggal>* / *belum lengkap* / *bulan penuh* + peringatan *jangan bandingkan total bulanannya apa adanya*.
+  **Area** jadi daftar berbatang (nilai urutan terpilih + angka lain di bawahnya). **Produk** jadi daftar bernomor dengan satu
+  batang porsi online (merah) vs toko fisik (hijau), *N online · N toko · N% online*; rincian Shopee / Tokopedia di tooltip.
 - **Laporan 2** (seri v2 PR 5, migrasi 115; `models/Online_marker_model.php`, partial `pdc/_online_penanda.php`):
   - **Yang perlu dilakukan** (dulu *Rekomendasi*) di atas laporan: saran otomatis dari angka halaman (`Online_analytics_model::advice`)
     — waktunya belanja lagi, mulai menghilang, porsi pembeli kembali turun ≥ 5 poin, omzet turun ≥ 10%, jam teramai, pembeli baru >
@@ -941,6 +947,9 @@ Penjualan & Analitik) berupa grup segmen; di Laporan pilihan kanal di ujung kana
     sampai akhir periode sudah ≥ 2 pesanan — pernah belanja sebelum periode, atau ≥ 2 pesanan di dalamnya
     (`Online_buyer_model::_loyal`); beda dengan *Pembeli kembali* (belanja pertama sebelum periode). Catatan awal data sama dengan
     lencana *cek*. Ikut pilihan kanal; pesanan Selesai saja.
+    Revisi UI PR I: judul *Berapa yang belanja lagi?*, separuh lebar di samping tren; periode satu bulan kalender disebut nama
+    bulannya (*N dari 10 pembeli Desember …*), kotak berwarna pelanggan lama / pembeli baru (*· lalu N*), catatan menyebut persen
+    *Pembeli kembali* di atas sebagai pembanding.
   - **Unduh PDF** = cetak browser (Simpan sebagai PDF): tombol, saringan & tautan disembunyikan, periode + pembanding + kanal +
     tanggal cetak ditulis di atas.
 - **Segmen** (tombol di atas saringan; *Semua*, *Waktunya belanja lagi* & *Mulai menghilang* memuat jumlah pembeli menurut saringan

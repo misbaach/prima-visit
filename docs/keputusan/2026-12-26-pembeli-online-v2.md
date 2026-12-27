@@ -116,4 +116,5 @@ kembali* tetap. Seri mockup harga naik & pembeli kembali selesai.
 Catatan revisi UI dari 2 mockup (27 Des 2026): seri PR G (Laporan atas) · H (dampak penanda) · I (Laporan bawah) · J (Pola
 produk) · K (logo Shopee & Tokopedia di Daftar, file disiapkan pengguna di `assets/img/kanal/`). Keputusan: *Abaikan jam 00.00*,
 *Cek data* peta jam & saran *Jam ramai belum bisa dipakai* tetap tidak dibuat (jam 00 = flash sale tengah malam); tombol
-*Gabungkan* wilayah tetap diganti pencocokan otomatis (#199); banner hari sepi = 3 hari terakhir < 25% dari 14 hari sebelumnya.
+*Gabungkan* wilayah tetap diganti pencocokan otomatis (#199); banner hari sepi = 3 hari terakhir < 25% dari 14 hari sebelumnya. PR I: tab
+area tetap bernama *Pembeli ulang* (bukan *Kembali*, karena *Pembeli kembali* di laporan ini berarti belanja pertama sebelum periode).
