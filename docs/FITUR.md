@@ -576,13 +576,25 @@ Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokop
 - Penanda (`online_markers`) kini **berlaku untuk** Semua kanal / Offline / Online (`berlaku`; penanda lama = Online). Tambah & hapus
   `POST analitik/laporan/penanda` · `hapus_penanda` (izin `analitik.penanda`: Admin & Manager Retail), dari Laporan Analitik maupun
   Laporan Pembeli Online.
-- Laporan Analitik (izin `analitik.dampak`: Admin, Manager Retail, Supervisor PDC, TL): kartu Penanda selebar halaman + grafik
+- Laporan Analitik (izin `analitik.dampak`: Admin, Manager Retail, Supervisor PDC, TL): kartu Penanda + grafik
   *Apa yang terjadi setelah …?* (`pdc/_online_banding.php`, sama dengan Laporan Pembeli Online). Pesanan per hari dari kanal terpilih
   yang terkena penanda (`Sales_channel::scope`): Retail & PDC lewat `Sales_channel_model::daily`, Online pesanan Selesai + berjalan.
   Batang bertumpuk Offline / Online, rincian per grup; omzet disembunyikan bila Retail ikut. TL: penanda Semua & Offline, dihitung
   dari toko kotanya.
 - Admin PDC (tanpa `analitik.dampak`): tanpa kartu dampak — di Laporan Analitik tanpa kartu Penanda, di Laporan Pembeli Online
   daftar penanda tetap terlihat tanpa *Lihat dampak*.
+
+### Analitik gabungan — Yang perlu diperhatikan & pelanggan lama (PR 2B, tanpa migrasi)
+
+- Kartu **Yang perlu diperhatikan** (`analitik/_laporan_perhatian.php`, semua peran yang membuka Laporan; di sebelah kartu Penanda
+  bila ada): dibanding periode sebelumnya — toko sepi / menurun (Retail, bila boleh membuka tab Toko), barang terjual tiap kanal
+  turun ≥ 10%, dampak penanda terpilih yang sudah bisa disimpulkan, dan porsi pelanggan lama turun ≥ 5 poin. Tiap baris bertanda
+  kanal / grup dan bertautan (kanal itu, tab Toko, grafik dampak, kartu pelanggan lama). Aturan: `Sales_channel_model::attention`.
+- Kartu **Pelanggan lama** (`analitik/_laporan_kembali.php`, izin `analitik.dampak`): berapa dari 10 pembeli periode ini yang sampai
+  akhir periode sudah punya 2 pesanan atau lebih, pelanggan lama vs pembeli baru, rincian per kanal (dihitung dari pesanan di kanal
+  itu saja; pembeli di total tetap dihitung sekali) dan perubahan dari periode lalu (`Sales_channel_model::loyal`).
+- Laporan Pembeli Online: kartu *Pembeli kembali* kini juga mengikuti `analitik.dampak` (Admin PDC tidak melihatnya).
+- Uji: `tools/tests/e2e/analitik-laporan.js`, unit `tools/tests/unit/sales_channel.php`.
 
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
