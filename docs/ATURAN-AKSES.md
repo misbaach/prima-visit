@@ -125,6 +125,19 @@ bila dibuka lewat alamat langsung.
 Fitur PDC berikutnya (formulir QR, hapus permanen pelanggan, dst.) ditambahkan ke tabel ini per tahap —
 lihat [RANCANGAN-PDC.md](RANCANGAN-PDC.md).
 
+## 3b. Peran Analitik — Direktur, Manager PE, PE (migrasi 119)
+
+[Keputusan 27 Des 2026](keputusan/2026-12-27-analitik-gabungan.md) §3. Ketiganya nasional (`wilayah.nasional`) dan hanya membuka
+Analitik; setelah login langsung ke Laporan Analitik. Halaman pantau PE (TL & Supervisor PDC, lihat saja) menyusul di PR 5.
+
+| Fitur / data | Direktur | Manager PE | PE |
+|---|---|---|---|
+| Laporan Analitik — kanal Retail, Primaderma Center, Online (angka saja, tanpa nama pembeli) | Lihat | Lihat | Lihat |
+| Tampilan eksekutif (`analitik.eksekutif`): kesimpulan, *Hal penting* tanpa tombol, tanpa tab rinci & produk teratas; menu Dashboard disembunyikan | Ya | Ya | — (tampilan lengkap) |
+| Kartu dampak penanda & pelanggan lama (`analitik.dampak`) · Unduh PDF | Lihat | Lihat | Lihat |
+| Tambah & hapus penanda (`analitik.penanda`) | — | Ubah | Ubah |
+| Tab Analitik lain (Produk, Toko, …), halaman kerja Retail & PDC | — | — | — (PR 5: pantau) |
+
 ## 4. Data Customer — rinciannya
 
 | Yang tampil | Semua peran | Hanya Admin |
@@ -151,7 +164,7 @@ di Primaderma Center → `SDA-PDC-000001`. Kode tidak berubah walau customer kem
 
 | Peran | Kota yang terlihat |
 |---|---|
-| Admin, Manager Retail | Semua kota (izin `wilayah.nasional`) |
+| Admin, Manager Retail, Direktur, Manager PE, PE | Semua kota (izin `wilayah.nasional`) |
 | Team Leader | Kota yang dipegangnya (bisa lebih dari satu) |
 | BA | Tidak dibatasi kota, melainkan per akun: LogBook & target miliknya; stok di toko kotanya |
 | Manager Retail di halaman pantau BA (LogBook, Performa, Target) | BA di kota yang **belum punya TL aktif** |

@@ -609,6 +609,18 @@ Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokop
 - Laporan Pembeli Online (`/pdc/online/laporan`) **tetap ada** untuk peta jam, mulai menghilang, area & tren 12 bulan sampai bagian
   itu pindah ke tab Waktu / Pelanggan (PR 6–7), lalu dialihkan (keputusan 27 Des: bertahap).
 
+### Analitik gabungan — Tampilan eksekutif & peran Direktur, Manager PE, PE (migrasi 119, PR 4)
+
+- Peran baru (nasional, Retail + Primaderma Center + Online, kartu dampak & pelanggan lama): **Direktur** & **Manager PE** dengan
+  izin `analitik.eksekutif`, **PE** tampilan lengkap; penanda: Manager PE & PE. Hak per peran: [ATURAN-AKSES §3b](ATURAN-AKSES.md).
+- Akun tanpa halaman kerja Retail (LogBook) yang memegang Analitik langsung ke `/analitik/laporan` setelah login (`Dashboard`);
+  menu Dashboard disembunyikan bagi `analitik.eksekutif` (kunci `hide` di `config/menu.php`). Tab Analitik hanya tampil bagi
+  pemegang izin tab unit itu (`performa.view` / `pdc.sales`).
+- Tampilan eksekutif: banner **Kesimpulan** (`Sales_channel_model::conclusion` — perubahan barang terjual total, lalu per grup
+  Offline / Online, atau per kanal bila satu grup), **Hal penting** (3 butir teratas *Yang perlu diperhatikan*, tanpa tombol;
+  termasuk toko sepi Retail), tanpa produk teratas; kartu penanda & dampak, pelanggan lama, Arti istilah & Unduh PDF tetap.
+- Uji: `tools/tests/e2e/analitik-laporan.js`, unit `tools/tests/unit/sales_channel.php`.
+
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
 - Jadwal tim, hari libur, dan absensi BA dikelola di aplikasi lain sejak migrasi 030 (lihat §1 dan §5).

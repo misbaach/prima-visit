@@ -62,7 +62,7 @@ Retur belum dikurangi (keputusan terpisah).
 | **2A** | Penanda *berlaku untuk* Semua / Offline / Online + kartu dampak (harga naik) semua kanal + izin dampak & penanda | **118** |
 | **2B** | Yang perlu diperhatikan + pembeli kembali per kanal | — |
 | **3** | Produk teratas, butir pembeli online di Yang perlu diperhatikan, Arti istilah, Unduh PDF (Laporan Online lama tetap) | — |
-| 4 | Tampilan eksekutif + peran Direktur, Manager PE, PE | 119 |
+| **4** | Tampilan eksekutif + peran Direktur, Manager PE, PE | **119** |
 | 5 | PE *pantau saja* (izin lihat dipisah dari izin ubah) | mungkin 120 |
 | 6 | Tab Produk + Waktu | — |
 | 7 | Tab Pelanggan + Siklus & paket; Laporan Online lama dialihkan | — |
@@ -109,3 +109,14 @@ Retur belum dikurangi (keputusan terpisah).
   sampai hari ini; tombol ke daftar nama hanya bagi izin `pdc.online`), kartu **Arti istilah**, tombol **Unduh PDF** (cetak browser).
 - Kartu *Pembeli baru & kembali* di mockup tidak dibuat terpisah: pertanyaannya sudah dijawab kartu *Pelanggan lama* per kanal (PR 2B),
   dan dua definisi "baru" di satu halaman membingungkan.
+
+## 10. PR 4 — yang dibuat
+
+- Migrasi 119: peran `direktur` (id 9), `manager_pe` (10), `pe` (11) dan izin `analitik.eksekutif` (Direktur & Manager PE; Admin
+  tidak). Ketiganya: `wilayah.nasional`, `analitik.retail` / `.pdc` / `.online`, `analitik.dampak`; `analitik.penanda` untuk Manager
+  PE & PE.
+- Setelah login langsung ke Laporan Analitik; Direktur & Manager PE tanpa menu Dashboard. PE belum punya halaman pantau (PR 5), jadi
+  untuk sementara juga hanya Analitik (tanpa tab rinci).
+- Tampilan eksekutif memakai halaman Laporan yang sama: kalimat ringkasan diganti banner *Kesimpulan*, *Yang perlu diperhatikan*
+  diganti *Hal penting* (maks. 3, tanpa tombol), produk teratas & tab rinci tidak tampil. Kartu penanda/dampak dan pelanggan lama
+  memakai kartu yang sama dengan tampilan lengkap (bukan versi ringkas mockup) agar satu kode; Manager PE menambah penanda di sana.

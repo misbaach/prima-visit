@@ -13,7 +13,9 @@ require_once APPPATH.'libraries/Online_buyer_filter.php';
  * tidak punya tab unit itu dialihkan ke alamat unit lainnya. Periode = Sales_period, kanal = ?kanal= (Sales_channel). PR 2A
  * (migrasi 118): penanda berkanal + kartu dampaknya (analitik.dampak); tambah & hapus penanda di sini (analitik.penanda), juga dari
  * Laporan Pembeli Online. PR 2B: Yang perlu diperhatikan (semua peran) + pelanggan lama per kanal (analitik.dampak). PR 3: produk
- * teratas lintas kanal, butir pembeli online di Yang perlu diperhatikan, Arti istilah, Unduh PDF (cetak browser).
+ * teratas lintas kanal, butir pembeli online di Yang perlu diperhatikan, Arti istilah, Unduh PDF (cetak browser). PR 4 (migrasi
+ * 119): tampilan eksekutif (analitik.eksekutif: Direktur & Manager PE) — kesimpulan + hal penting, tanpa tab rinci & produk teratas;
+ * tab Analitik hanya bagi pemegang izin tab unit itu.
  *
  * @property Sales_channel_model  $sales_channel_model
  * @property Online_marker_model  $online_marker_model
@@ -43,7 +45,8 @@ class Analitik_laporan extends MY_Controller {
 		$allowed = Sales_channel::allowed($this->perms);
 		$kanal   = Sales_channel::resolve($get('kanal'), $allowed);
 		$data    = array('unit' => $unit, 'base' => self::UNITS[$unit][0], 'period' => $period, 'query' => Sales_period::query($period),
-			'kanal' => $kanal, 'options' => Sales_channel::options($kanal['pick'], $allowed))
+			'kanal' => $kanal, 'options' => Sales_channel::options($kanal['pick'], $allowed), 'exec' => $this->can('analitik.eksekutif'),
+			'tabs' => $this->can(self::UNITS[$unit][2]))
 			+ $this->_numbers($period, $kanal['channels']) + $this->_impact($period, $kanal);
 		$data['attention'] = Sales_channel_model::attention($data['now'], $data['prev'],
 			$this->_attention($period, $kanal['channels'], $data));
@@ -94,7 +97,7 @@ class Analitik_laporan extends MY_Controller {
 			+ $this->online_marker_model->impact($p['dari'], $p['sampai'], $chs, $this->input->get() ?: array(), date('Y-m-d'));
 	}
 
-	/** @return array bahan Sales_channel_model::attention: stores (Retail, bila boleh membuka tab Toko),
+	/** @return array bahan Sales_channel_model::attention: stores (Retail, bila boleh membuka tab Toko atau tampilan eksekutif),
 	 *         impact & loyal (analitik.dampak) */
 	protected function _attention(array $p, array $chs, array $d)
 	{
@@ -102,7 +105,7 @@ class Analitik_laporan extends MY_Controller {
 			: array();
 		$on   = array_values(array_intersect($chs, Sales_channel::of_group('online')));
 		if ($on && $p['sampai'] >= date('Y-m-d')) $more['online'] = $this->_online_watch(count($on) > 1 ? '' : $on[0], $p);
-		if ( ! in_array('retail', $chs, TRUE) || ! $this->can('performa.view')) return $more;
+		if ( ! in_array('retail', $chs, TRUE) || ! $this->can_any(array('performa.view', 'analitik.eksekutif'))) return $more;
 		$this->load->model('retail_store_analytics_model');
 		$t = $this->retail_store_analytics_model->board($p, array(), 'nilai')['totals'];
 		return $more + array('stores' => array('sepi' => $t['sepi'], 'menurun' => $t['menurun']));

@@ -17,6 +17,10 @@ class Role {
 	const BA_PDC         = 'ba_pdc';
 	const SUPERVISOR_PDC = 'supervisor_pdc';
 	const ADMIN_PDC      = 'admin_pdc';
+	/** Analitik gabungan PR 4 (migrasi 119): Direktur & Manager PE tampilan eksekutif, PE Analitik lengkap */
+	const DIREKTUR       = 'direktur';
+	const MANAGER_PE     = 'manager_pe';
+	const PE             = 'pe';
 
 	/** Peran Primaderma Center (migrasi 068, docs/RANCANGAN-PDC.md) */
 	const PDC = array(self::BA_PDC, self::SUPERVISOR_PDC, self::ADMIN_PDC);

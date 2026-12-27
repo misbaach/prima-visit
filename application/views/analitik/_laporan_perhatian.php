@@ -1,7 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Kartu "Yang perlu diperhatikan" (Laporan Analitik, PR 2B; butir pembeli online PR 3). Variabel: $attention
- * (Sales_channel_model::attention), $url (kanal → URL Laporan), $query (periode), $dot, $span (kelas lebar kolom)
+ * (Sales_channel_model::attention), $url (kanal → URL Laporan), $query (periode), $dot, $span (kelas lebar kolom), $exec
+ * (tampilan eksekutif, PR 4: "Hal penting", maks. 3, tanpa tombol)
  */
 $tags = Sales_channel::GROUPS + array(Sales_channel::ALL => 'Semua kanal');
 $tag  = function ($t) use ($tags, $dot) {
@@ -19,14 +20,14 @@ $go   = function (array $a) use ($url, $query) {
 ?>
 <section class="<?= UI_CARD ?> min-w-0 <?= $span ?>" aria-labelledby="al-attn-title" data-al-attention>
 	<div class="flex flex-wrap items-baseline gap-x-3 border-b border-line-200 px-5 py-4">
-		<h2 id="al-attn-title" class="text-base font-semibold text-ink-900">Yang perlu diperhatikan</h2>
+		<h2 id="al-attn-title" class="text-base font-semibold text-ink-900"><?= $exec ? 'Hal penting' : 'Yang perlu diperhatikan' ?></h2>
 		<p class="text-sm text-ink-600">dibanding periode sebelumnya · keputusan tetap di tim</p>
 	</div>
 	<?php if ( ! $attention): ?>
 		<p class="px-5 py-4 text-sm text-ink-600" data-al-attn-empty>Tidak ada yang perlu diperhatikan di periode ini.</p>
 	<?php else: ?>
 		<ul class="divide-y divide-line-100">
-			<?php foreach ($attention as $a): $btn = $go($a); ?>
+			<?php foreach ($exec ? array_slice($attention, 0, 3) : $attention as $a): $btn = $exec ? NULL : $go($a); ?>
 				<li class="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-3 sm:flex-nowrap" data-al-attn="<?= html_escape($a['link'] ?: 'info') ?>">
 					<span class="inline-flex shrink-0 items-center gap-1.5 rounded bg-line-100 px-2 py-0.5 text-xs font-medium text-ink-700 sm:mt-0.5 sm:w-36"><?= $tag($a['tag']) ?></span>
 					<div class="min-w-0 flex-1 basis-60">
