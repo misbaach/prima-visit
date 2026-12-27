@@ -59,7 +59,8 @@ Retur belum dikurangi (keputusan terpisah).
 | PR | Isi | Migrasi |
 |---|---|---|
 | **1** | Laporan bagian atas (kalimat ringkasan, 4 angka utama, porsi kanal, tren 6 bulan) + izin kanal | **117** |
-| 2 | Yang perlu diperhatikan + kartu harga naik (penanda *berlaku untuk* Semua / Offline / Online) + pembeli kembali | 118 |
+| **2A** | Penanda *berlaku untuk* Semua / Offline / Online + kartu dampak (harga naik) semua kanal + izin dampak & penanda | **118** |
+| 2B | Yang perlu diperhatikan + pembeli kembali per kanal | — |
 | 3 | Sisa isi Laporan Online + Unduh PDF; Laporan Online lama dialihkan | — |
 | 4 | Tampilan eksekutif + peran Direktur, Manager PE, PE | 119 |
 | 5 | PE *pantau saja* (izin lihat dipisah dari izin ubah) | mungkin 120 |
@@ -75,3 +76,16 @@ Retur belum dikurangi (keputusan terpisah).
   tab unit itu dialihkan ke alamat lainnya. Menu Analitik kedua unit kini membuka Laporan.
 - Kanal di `?kanal=` (`semua`, `offline`, `online`, `retail`, `pdc`, `shopee`, `tokopedia`); kanal yang tidak diizinkan diabaikan.
 - Warna: Offline = keluarga mint (Retail tua, PDC muda), Online = keluarga mawar (Shopee tua, Tokopedia muda).
+
+## 7. PR 2A — yang dibuat
+
+- Migrasi 118: kolom `online_markers.berlaku` (`semua` / `offline` / `online`; penanda lama = `online`), izin `analitik.dampak`
+  (Admin, Manager Retail, Supervisor PDC, TL) dan `analitik.penanda` (Admin, Manager Retail). Supervisor & Admin PDC tidak lagi
+  menambah penanda; Admin PDC tetap melihat daftar penanda di Laporan Pembeli Online, tanpa kartu dampak.
+- Laporan Analitik: kartu **Penanda** + **Apa yang terjadi setelah …?** di bawah tren. Yang dihitung = kanal terpilih yang terkena
+  penanda; batang bertumpuk Offline (mint) / Online (mawar), rincian per grup di kartu Sebelum / Sesudah / Perubahan. Bila Retail
+  ikut, omzet & rata-rata per pesanan tidak tampil (nilai LogBook = harga jual di toko, bukan omzet langsung).
+- Penanda hanya tampil di tampilan yang memuat grupnya (TL: Semua & Offline). Tambah & hapus lewat `analitik/laporan/penanda`,
+  juga dari Laporan Pembeli Online (endpoint lama dihapus).
+- Pesanan per hari: Retail = LogBook berisi pembelian (tanggal kunjungan, toko di wilayah akun), PDC = transaksi kasir, Online =
+  pesanan Selesai + masih berjalan.

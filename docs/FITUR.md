@@ -571,6 +571,19 @@ Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokop
   satu jenis nilai. Porsi kanal (≥ 2 kanal) dan tren 6 bulan bertumpuk; bulan berjalan dipudarkan. Definisi: lembar keputusan §4.
 - Uji: `tools/tests/e2e/analitik-laporan.js`, unit `tools/tests/unit/sales_channel.php`.
 
+### Analitik gabungan — Penanda berkanal & dampaknya (migrasi 118, PR 2A)
+
+- Penanda (`online_markers`) kini **berlaku untuk** Semua kanal / Offline / Online (`berlaku`; penanda lama = Online). Tambah & hapus
+  `POST analitik/laporan/penanda` · `hapus_penanda` (izin `analitik.penanda`: Admin & Manager Retail), dari Laporan Analitik maupun
+  Laporan Pembeli Online.
+- Laporan Analitik (izin `analitik.dampak`: Admin, Manager Retail, Supervisor PDC, TL): kartu Penanda selebar halaman + grafik
+  *Apa yang terjadi setelah …?* (`pdc/_online_banding.php`, sama dengan Laporan Pembeli Online). Pesanan per hari dari kanal terpilih
+  yang terkena penanda (`Sales_channel::scope`): Retail & PDC lewat `Sales_channel_model::daily`, Online pesanan Selesai + berjalan.
+  Batang bertumpuk Offline / Online, rincian per grup; omzet disembunyikan bila Retail ikut. TL: penanda Semua & Offline, dihitung
+  dari toko kotanya.
+- Admin PDC (tanpa `analitik.dampak`): tanpa kartu dampak — di Laporan Analitik tanpa kartu Penanda, di Laporan Pembeli Online
+  daftar penanda tetap terlihat tanpa *Lihat dampak*.
+
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
 - Jadwal tim, hari libur, dan absensi BA dikelola di aplikasi lain sejak migrasi 030 (lihat §1 dan §5).
@@ -936,8 +949,8 @@ Penjualan & Analitik) berupa grup segmen; di Laporan pilihan kanal di ujung kana
     — waktunya belanja lagi, mulai menghilang, porsi pembeli kembali turun ≥ 5 poin, omzet turun ≥ 10%, jam teramai, pembeli baru >
     kembali; tiap saran berlencana angka dan bertombol ke segmen / Pola produk / penanda / peta jam.
   - **Penanda** (`online_markers`): perubahan harga (naik atau turun) / promo / kampanye / lainnya, tanggal mulai (+ selesai),
-    barang opsional; tampil bila bersinggungan dengan periode. Tambah (POST `pdc/online/laporan/penanda`) & hapus lewat konfirmasi
-    — izin `pdc.online`; pembuat dicatat.
+    barang opsional; tampil bila bersinggungan dengan periode. Tambah (POST `analitik/laporan/penanda`) & hapus lewat konfirmasi
+    — izin `analitik.penanda` sejak migrasi 118 (dulu `pdc.online`); pembuat dicatat. Berlaku untuk Semua / Offline / Online.
   - **Apa yang terjadi setelah …?** (PR E 27 Des 2026, partial `pdc/_online_banding.php`, tanpa migrasi): penanda terbaru yang
     sudah mulai tampil otomatis, penanda lain dipilih dari daftar (`?penanda=`). *Bandingkan* 7 / 10 / 14 hari sebelum & sesudah
     (`?hari=`, bawaan 10). Kalimat judul (`Online_marker_model::story`): arah pesanan per hari + penjelasan omzet (omzet turun
