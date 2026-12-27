@@ -60,7 +60,7 @@ Retur belum dikurangi (keputusan terpisah).
 |---|---|---|
 | **1** | Laporan bagian atas (kalimat ringkasan, 4 angka utama, porsi kanal, tren 6 bulan) + izin kanal | **117** |
 | **2A** | Penanda *berlaku untuk* Semua / Offline / Online + kartu dampak (harga naik) semua kanal + izin dampak & penanda | **118** |
-| 2B | Yang perlu diperhatikan + pembeli kembali per kanal | — |
+| **2B** | Yang perlu diperhatikan + pembeli kembali per kanal | — |
 | 3 | Sisa isi Laporan Online + Unduh PDF; Laporan Online lama dialihkan | — |
 | 4 | Tampilan eksekutif + peran Direktur, Manager PE, PE | 119 |
 | 5 | PE *pantau saja* (izin lihat dipisah dari izin ubah) | mungkin 120 |
@@ -89,3 +89,13 @@ Retur belum dikurangi (keputusan terpisah).
   juga dari Laporan Pembeli Online (endpoint lama dihapus).
 - Pesanan per hari: Retail = LogBook berisi pembelian (tanggal kunjungan, toko di wilayah akun), PDC = transaksi kasir, Online =
   pesanan Selesai + masih berjalan.
+
+## 8. PR 2B — yang dibuat
+
+- Tanpa migrasi. Kartu **Yang perlu diperhatikan** untuk semua peran yang membuka Laporan, di samping kartu Penanda. Isinya hanya
+  sinyal, keputusan tetap di tim: toko sepi / menurun (Retail; definisi sama dengan tab Toko), barang terjual satu kanal turun
+  ≥ 10% dari periode lalu, dampak penanda terpilih yang sudah bisa disimpulkan, porsi pelanggan lama turun ≥ 5 poin.
+- Kartu **Pelanggan lama** (izin `analitik.dampak`): pelanggan lama = pembeli periode ini yang sampai akhir periode sudah punya
+  2 pesanan atau lebih. Per kanal dihitung dari pesanan di kanal itu; total menjumlah pesanan semua kanal per pembeli (pembeli
+  dihitung sekali). Ditampilkan sebagai *N dari 10* agar mudah dibaca.
+- Laporan Pembeli Online: kartu *Pembeli kembali* ikut izin `analitik.dampak` (Admin PDC tidak melihatnya, sesuai §3).

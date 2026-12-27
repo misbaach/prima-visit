@@ -1,11 +1,16 @@
 <?php
 /**
- * Unit test Sales_channel (kanal Laporan Analitik gabungan, migrasi 117; penanda berkanal, migrasi 118), tanpa database:
+ * Unit test Sales_channel (kanal Laporan Analitik gabungan, migrasi 117; penanda berkanal, migrasi 118) + metode murni
+ * Sales_channel_model (pelanggan lama, Yang perlu diperhatikan — PR 2B), tanpa database:
  *   php tools/tests/unit/sales_channel.php      (atau: bash tools/tests/run.sh unit)
  */
 
 define('BASEPATH', dirname(__DIR__, 3).'/system/');
-require_once dirname(__DIR__, 3).'/application/libraries/Sales_channel.php';
+define('APPPATH', dirname(__DIR__, 3).'/application/');
+class MY_Model {}   // cukup untuk memuat method statis model
+require_once APPPATH.'libraries/Sales_channel.php';
+require_once APPPATH.'models/Sales_channel_model.php';
+require_once APPPATH.'helpers/format_helper.php';
 
 $failures = 0;
 function check($label, $ok)
@@ -56,5 +61,27 @@ check('Penanda berlaku: semua = kanal terpilih; Online/Offline dipotong ke kanal
 	&& Sales_channel::scope('offline', array('pdc', 'tokopedia')) === array('pdc') && Sales_channel::scope('online', array('retail')) === array());
 check('Grup dari kanal: urut kemunculan, tanpa ganda', Sales_channel::groups(array('shopee', 'retail', 'pdc')) === array('online', 'offline')
 	&& Sales_channel::groups(array()) === array());
+
+// pelanggan lama: c1 belanja 1× di Retail (periode ini) + 1× PDC dulu → lama di total, baru di tiap kanal; c2 2× Retail; o9 sekali online
+$L = Sales_channel_model::loyal_of(array('retail' => array('c1' => 1, 'c2' => 1), 'shopee' => array('o9' => 1)),
+	array('retail' => array('c1' => 1, 'c2' => 2), 'pdc' => array('c1' => 1), 'shopee' => array('o9' => 1)));
+check('Pelanggan lama: per kanal dari pesanan kanal itu (Retail 1 dari 2), total lintas kanal dihitung sekali (2 dari 3)',
+	$L['per']['retail'] === array('pembeli' => 2, 'lama' => 1) && $L['per']['shopee'] === array('pembeli' => 1, 'lama' => 0)
+	&& $L['pembeli'] === 3 && $L['lama'] === 2);
+$tot = function ($r, $s) { return array('per' => array('retail' => array('barang' => $r), 'shopee' => array('barang' => $s))); };
+$A = Sales_channel_model::attention($tot(80, 50), $tot(100, 50), array('stores' => array('sepi' => 3, 'menurun' => 2),
+	'impact' => array('judul' => 'Harga naik', 'berlaku' => 'semua', 'kalimat' => 'turun 8%'),
+	'loyal' => array('per' => array('retail' => 1, 'shopee' => 1), 'pembeli' => 10, 'lama' => 4),
+	'loyal_prev' => array('per' => array(), 'pembeli' => 10, 'lama' => 6)));
+check('Yang perlu diperhatikan: toko sepi, kanal turun ≥ 10% (Retail −20%, Shopee tetap), dampak penanda, porsi pelanggan lama turun 20 poin',
+	array_column($A, 'link') === array('toko', 'kanal:retail', 'dampak', 'kembali') && $A[0]['judul'] === '3 toko sepi'
+	&& $A[0]['teks'] === 'Toko aktif dengan BA bertugas, tanpa LogBook di periode ini · 2 toko lain menurun.'
+	&& $A[1]['judul'] === 'Barang terjual Retail turun 20%' && $A[1]['teks'] === '80 barang, periode lalu 100.'
+	&& $A[2]['judul'] === 'Setelah “Harga naik”, pesanan per hari turun 8%' && $A[2]['tag'] === 'semua'
+	&& $A[3]['judul'] === 'Porsi pelanggan lama turun dari 60% ke 40%' && $A[3]['tag'] === 'semua');
+check('Yang perlu diperhatikan: turun < 10%, pembanding 0, toko normal, porsi turun < 5 poin → kosong; hanya toko menurun → judul menurun',
+	Sales_channel_model::attention($tot(91, 5), $tot(100, 0), array('stores' => array('sepi' => 0, 'menurun' => 0),
+		'loyal' => array('per' => array('retail' => 1), 'pembeli' => 100, 'lama' => 57), 'loyal_prev' => array('pembeli' => 100, 'lama' => 60))) === array()
+	&& Sales_channel_model::attention($tot(1, 1), $tot(1, 1), array('stores' => array('sepi' => 0, 'menurun' => 2)))[0]['judul'] === '2 toko menurun');
 
 exit($failures ? 1 : 0);
