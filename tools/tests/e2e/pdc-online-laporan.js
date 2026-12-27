@@ -81,7 +81,7 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
   ok(await status(ba, P) === 403, 'BA PDC: 403');
   const spv = await login('spv.pdc@primaderma.id');
   await spv.goto(B + '/pdc/analitik');
-  ok(await spv.locator('[data-pdc-an-tab]').count() === 6 && await spv.locator('[data-pdc-an-tab="online"]').count() === 0
+  ok(await spv.locator('[data-pdc-an-tab]').count() === 7 && await spv.locator('[data-pdc-an-tab="online"]').count() === 0
     && await spv.locator('nav a[href*="/pdc/analitik/online"]').count() === 0, 'Analitik PDC: tab & submenu Online sudah tidak ada');
   await spv.goto(B + '/pdc/online');
   await go(spv, '[data-online-tab="laporan"]');

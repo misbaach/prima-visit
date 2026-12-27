@@ -15,6 +15,7 @@ require_once APPPATH.'libraries/Sales_period.php';
  * customer itu, sisanya per pembeli online — jadi pembeli yang belanja di beberapa kanal dihitung sekali di total.
  * PR 2B: pelanggan lama per kanal (loyal) dan daftar "Yang perlu diperhatikan" (attention, murni — tools/tests/unit/sales_channel.php).
  * PR 3: produk teratas lintas kanal (top_items) dan butir pembeli online di "Yang perlu diperhatikan".
+ * PR 6: tab Produk (items — semua barang + periode pembanding) dan tab Waktu (hours — peta hari × jam).
  */
 class Sales_channel_model extends MY_Model {
 
@@ -24,19 +25,22 @@ class Sales_channel_model extends MY_Model {
 	/** Yang perlu diperhatikan: barang terjual satu kanal turun ≥ DROP %; porsi pelanggan lama turun ≥ LOYAL_DROP poin */
 	const DROP       = 10;
 	const LOYAL_DROP = 5;
-	/** kanal => [FROM, kolom tanggal, syarat, pesanan, barang, nilai, kunci pembeli (NULL = pembeli umum, tidak dihitung)] */
+	/**
+	 * kanal => [FROM, kolom tanggal, syarat, pesanan, barang, nilai, kunci pembeli (NULL = pembeli umum, tidak dihitung), jam (Retail:
+	 * jam kunjungan yang diisi BA di LogBook; PDC & Online: jam transaksi / pesanan dibuat)]
+	 */
 	const SPECS = array(
 		'retail' => array('logbook_items li JOIN logbooks l ON l.id = li.logbook_id JOIN visits v ON v.id = l.visit_id
 			JOIN stores s ON s.id = v.store_id JOIN products p ON p.id = li.produk_id', 'v.tanggal', "li.jenis_item = 'Purchase'",
 			'COUNT(DISTINCT l.id)', 'SUM(li.jumlah)', 'SUM(li.jumlah * COALESCE(li.harga_satuan, p.harga, 0))',
-			"CONCAT('c', l.customer_id)"),
+			"CONCAT('c', l.customer_id)", 'HOUR(l.jam_kunjungan)'),
 		'pdc' => array('jubelio_orders o', 'o.tanggal', '1 = 1', 'COUNT(*)',
 			'SUM((SELECT SUM(x.qty) FROM jubelio_order_items x WHERE x.salesorder_id = o.salesorder_id))', 'SUM(o.grand_total)',
-			"CONCAT('c', o.customer_id)"),
+			"CONCAT('c', o.customer_id)", 'HOUR(o.tanggal)'),
 		'online' => array('online_orders o LEFT JOIN online_buyers b ON b.id = o.online_buyer_id', 'o.tanggal', 'o.platform = ?',
 			'COUNT(*)',
 			'SUM((SELECT SUM(x.qty) FROM online_order_items x WHERE x.salesorder_id = o.salesorder_id))', 'SUM(o.nilai_barang)',
-			"COALESCE(CONCAT('c', b.customer_id), CONCAT('o', o.online_buyer_id))"),
+			"COALESCE(CONCAT('c', b.customer_id), CONCAT('o', o.online_buyer_id))", 'HOUR(o.tanggal)'),
 	);
 	/** Produk teratas: kanal => [JOIN baris barang, kunci barang (kode, tanpa kode per nama), nama, jumlah] — dipakai bila ada {qty} */
 	const ITEMS = array(
@@ -47,6 +51,8 @@ class Sales_channel_model extends MY_Model {
 			"IF(i.kode_barang = '', CONCAT('#', i.nama_barang), i.kode_barang)", 'i.nama_barang', 'i.qty'),
 	);
 	const TOP_ITEMS = 5;
+	/** Urutan tab Produk: terlaris | naik / turun (selisih barang dari periode pembanding) */
+	const ITEM_SORTS = array('' => 'Terlaris', 'naik' => 'Naik', 'turun' => 'Turun');
 
 	/**
 	 * @param string[] $channels kanal terpilih (Sales_channel::resolve)
@@ -116,29 +122,68 @@ class Sales_channel_model extends MY_Model {
 		return $say('Penjualan', $now['barang'], $prev['barang']).'.'.($parts ? ' '.implode(', ', $parts).'.' : '');
 	}
 
-	/** @return array[] TOP_ITEMS barang terbanyak terjual di kanal terpilih: k, nama, qty, per (kanal => qty) */
+	/** @return array[] TOP_ITEMS barang terbanyak terjual di kanal terpilih — top_of */
 	public function top_items($dari, $sampai, array $channels)
 	{
-		$rows = array();
-		foreach ($channels as $ch) {
-			list($sql, $bind) = $this->_query($ch, '{kode} k, MAX({nama}) nama, SUM({qty}) qty', $dari, $sampai, 'k');
-			$rows[$ch] = $this->db->query($sql, $bind)->result_array();
-		}
-		return self::top_of($rows);
+		return self::top_of($this->_item_rows($dari, $sampai, $channels));
 	}
 
-	/** @param array $rows kanal => [k, nama, qty]; nama dari kanal pertama yang menjualnya (Retail = nama produk Prima Field) */
-	public static function top_of(array $rows)
+	/** Tab Produk (PR 6): semua barang terjual di kanal terpilih + prev (barang di periode pembanding) @param array $p Sales_period */
+	public function items(array $p, array $channels)
+	{
+		$prev = array_column(self::top_of($this->_item_rows($p['prev_dari'], $p['prev_sampai'], $channels), 0), 'qty', 'k');
+		return array_map(function ($it) use ($prev) { return $it + array('prev' => isset($prev[$it['k']]) ? $prev[$it['k']] : 0.0); },
+			self::top_of($this->_item_rows($p['dari'], $p['sampai'], $channels), 0));
+	}
+
+	/** Tab Produk: saring nama / kode ($cari) lalu urut ITEM_SORTS (seri → terlaris) @param array[] $items items() */
+	public static function pick_items(array $items, $cari, $urut)
+	{
+		if ($cari !== '') $items = array_values(array_filter($items, function ($it) use ($cari) {
+			return stripos($it['nama'], $cari) !== FALSE || stripos($it['k'], $cari) !== FALSE; }));
+		if ($urut === 'naik' || $urut === 'turun') usort($items, function ($a, $b) use ($urut) {
+			$d = ($b['qty'] - $b['prev']) <=> ($a['qty'] - $a['prev']);
+			return ($urut === 'naik' ? $d : -$d) ?: $b['qty'] <=> $a['qty'];
+		});
+		return $items;
+	}
+
+	/**
+	 * @param array $rows kanal => [k, nama, qty, id (Retail: id produk)]; nama dari kanal pertama yang menjualnya (Retail = nama produk
+	 *        Prima Field) @param int $limit 0 = semua @return array[] k, nama, qty, per (kanal => qty), id (produk Retail | NULL)
+	 */
+	public static function top_of(array $rows, $limit = self::TOP_ITEMS)
 	{
 		$out = array();
 		foreach ($rows as $ch => $list) foreach ($list as $r) {
-			$it = isset($out[$r['k']]) ? $out[$r['k']] : array('k' => $r['k'], 'nama' => $r['nama'], 'qty' => 0.0, 'per' => array());
+			$it = isset($out[$r['k']]) ? $out[$r['k']] : array('k' => $r['k'], 'nama' => $r['nama'], 'qty' => 0.0, 'per' => array(),
+				'id' => NULL);
 			$it['per'][$ch] = (float) $r['qty'];
 			$it['qty']     += (float) $r['qty'];
+			if (isset($r['id'])) $it['id'] = (int) $r['id'];
 			$out[$r['k']]   = $it;
 		}
 		usort($out, function ($a, $b) { return $b['qty'] <=> $a['qty'] ?: strcmp($a['k'], $b['k']); });
-		return array_slice($out, 0, self::TOP_ITEMS);
+		return $limit ? array_slice($out, 0, $limit) : $out;
+	}
+
+	/**
+	 * Tab Waktu (PR 6): pesanan per hari (1 = Senin) × jam. Retail = LogBook berisi pembelian menurut jam kunjungan, PDC = transaksi
+	 * kasir, Online = pesanan (Shopee & Tokopedia terpilih dijumlah). @return array sumber (retail | pdc | online) => [d, h, n]
+	 */
+	public function hours($dari, $sampai, array $channels)
+	{
+		$sum = array();
+		foreach ($channels as $ch) {
+			list($sql, $bind) = $this->_query($ch, 'WEEKDAY({tanggal}) + 1 d, {jam} h, {pesanan} n', $dari, $sampai, 'd, h');
+			$src = Sales_channel::group_of($ch) === 'online' ? 'online' : $ch;
+			foreach ($this->db->query($sql, $bind)->result_array() as $r) if ($r['h'] !== NULL) {
+				$k   = $r['d'].'-'.$r['h'];
+				$was = isset($sum[$src][$k]) ? $sum[$src][$k]['n'] : 0;
+				$sum[$src][$k] = array('d' => $r['d'], 'h' => $r['h'], 'n' => $was + (int) $r['n']);
+			}
+		}
+		return array_map('array_values', $sum);
 	}
 
 	/**
@@ -233,6 +278,18 @@ class Sales_channel_model extends MY_Model {
 			'judul' => 'Porsi pelanggan lama turun dari '.$a.'% ke '.$b.'%', 'teks' => 'Lebih banyak pembeli yang baru sekali belanja.'));
 	}
 
+	/** @return array kanal => [k, nama, qty, id (Retail)] barang terjual per kanal */
+	protected function _item_rows($dari, $sampai, array $channels)
+	{
+		$rows = array();
+		foreach ($channels as $ch) {
+			$id = $ch === 'retail' ? ', MAX(p.id) id' : '';
+			list($sql, $bind) = $this->_query($ch, '{kode} k, MAX({nama}) nama, SUM({qty}) qty'.$id, $dari, $sampai, 'k');
+			$rows[$ch] = $this->db->query($sql, $bind)->result_array();
+		}
+		return $rows;
+	}
+
 	/** @return array kunci pembeli => pesanan di kanal itu (pembeli umum tidak ikut) */
 	protected function _orders_by_buyer($ch, $dari, $sampai)
 	{
@@ -255,17 +312,17 @@ class Sales_channel_model extends MY_Model {
 	}
 
 	/**
-	 * SQL satu kanal: {pesanan} {barang} {nilai} {pembeli} {tanggal} di $select diganti kolom SPECS, {kode} {nama} {qty}
+	 * SQL satu kanal: {pesanan} {barang} {nilai} {pembeli} {tanggal} {jam} di $select diganti kolom SPECS, {kode} {nama} {qty}
 	 * kolom ITEMS (baris barang ikut di-JOIN). Pembeli umum (kunci NULL) tidak terhitung oleh COUNT; Retail dibatasi toko lapangan di
 	 * wilayah akun. @return array [sql, bindings]
 	 */
 	protected function _query($ch, $select, $dari, $sampai, $group = '')
 	{
 		$online = ! isset(self::SPECS[$ch]);   // shopee / tokopedia: satu SPECS, platform jadi parameter
-		list($from, $date, $where, $orders, $items, $value, $buyer) = self::SPECS[$online ? 'online' : $ch];
+		list($from, $date, $where, $orders, $items, $value, $buyer, $hour) = self::SPECS[$online ? 'online' : $ch];
 		list($join, $kode, $nama, $qty) = self::ITEMS[$online ? 'online' : $ch];
 		$map  = array('{pesanan}' => $orders, '{barang}' => $items, '{nilai}' => $value, '{pembeli}' => $buyer, '{tanggal}' => $date,
-			'{kode}' => $kode, '{nama}' => $nama, '{qty}' => $qty);
+			'{kode}' => $kode, '{nama}' => $nama, '{qty}' => $qty, '{jam}' => $hour);
 		$from = strpos($select, '{qty}') === FALSE ? $from : $from.$join;
 		$sql  = 'SELECT '.strtr($select, $map).' FROM '.$from.' WHERE '.$where.' AND '.$date.' >= ? AND '.$date.' <= ?';
 		$bind = array_merge($online ? array($ch) : array(), array($dari.' 00:00:00', $sampai.' 23:59:59'));

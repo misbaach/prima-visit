@@ -629,6 +629,19 @@ Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokop
   kini `pdc.toko` atau `pdc.sales`. Permohonan tidak ikut (agar PE tidak masuk antrean validasi & email).
 - Uji: `tools/tests/e2e/pe-pantau.js`, unit `tools/tests/unit/work_unit.php`.
 
+### Analitik gabungan — tab Produk & Waktu (PR 6, tanpa migrasi)
+
+- Alamat: `/analitik/laporan/produk|waktu` (tab Analitik Retail) dan `/pdc/analitik/laporan/produk|waktu` (tab & submenu Analitik
+  PDC); izin sama dengan Laporan, kanal & periode ikut. Tab *Produk* di kedua unit kini membuka halaman gabungan.
+- **Produk** (`Sales_channel_model::items` & `pick_items`): semua barang di kanal terpilih digabung per kode barang — terjual,
+  batang porsi per kanal, naik / turun dari periode pembanding; cari nama / kode, urut Terlaris · Naik · Turun, 25 per halaman.
+  Tautan *Rincian* per kanal sesuai izin (Retail `performa.view`, PDC `pdc.sales`, Online `pdc.online`); halaman produk Retail & PDC
+  lama (melambat, dibeli bersama, ekspor) tetap dibuka dari tautan di bawah tabel.
+- **Waktu** (`Sales_channel_model::hours`): peta hari × jam per sumber — Retail = LogBook berisi pembelian menurut jam kunjungan,
+  Primaderma Center = jam transaksi kasir, Online = jam pesanan (Shopee & Tokopedia dijumlah) — dengan jam teramai, lalu batang per
+  hari dalam seminggu bertumpuk per sumber. Kartu *Hari & jam ramai* di Laporan Pembeli Online lama ikut hilang di PR 7.
+- Uji: `tools/tests/e2e/analitik-laporan.js` (bagian PR 6), unit `tools/tests/unit/sales_channel.php`.
+
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
 - Jadwal tim, hari libur, dan absensi BA dikelola di aplikasi lain sejak migrasi 030 (lihat §1 dan §5).

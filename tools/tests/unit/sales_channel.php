@@ -100,6 +100,16 @@ $T = Sales_channel_model::top_of(array('retail' => array(array('k' => 'A1', 'nam
 check('Produk teratas: A1 Retail 3 + PDC 2 = 5 setara B2 (urut kunci), nama Retail, per kanal tercatat, hanya 5 barang',
 	array_column($T, 'k') === array('A1', 'B2', 'S1', 'S2', 'S3') && $T[0]['nama'] === 'Sunscreen'
 	&& $T[0]['per'] === array('retail' => 3.0, 'pdc' => 2.0) && $T[0]['qty'] === 5.0);
+$T = Sales_channel_model::top_of(array('retail' => array(array('k' => 'A1', 'nama' => 'Sunscreen', 'qty' => '3', 'id' => '7')),
+	'shopee' => array_map(function ($i) { return array('k' => 'S'.$i, 'nama' => 'X', 'qty' => '1'); }, range(1, 6))), 0);
+check('Tab Produk (PR 6): batas 0 = semua barang (7), id produk Retail ikut, barang tanpa Retail id NULL',
+	count($T) === 7 && $T[0]['id'] === 7 && $T[1]['id'] === NULL);
+$I = array(array('k' => 'A1', 'nama' => 'Sunscreen', 'qty' => 9.0, 'prev' => 10.0), array('k' => 'B2', 'nama' => 'Toner', 'qty' => 5.0, 'prev' => 1.0),
+	array('k' => 'C3', 'nama' => 'Serum', 'qty' => 2.0, 'prev' => 0.0));
+$keys = function (array $l) { return implode(',', array_column($l, 'k')); };
+check('Tab Produk: urut naik (B2 +4, C3 +2, A1 −1), turun (A1, C3, B2), cari nama / kode tanpa huruf besar-kecil',
+	$keys(Sales_channel_model::pick_items($I, '', 'naik')) === 'B2,C3,A1' && $keys(Sales_channel_model::pick_items($I, '', 'turun')) === 'A1,C3,B2'
+	&& $keys(Sales_channel_model::pick_items($I, 'toner', '')) === 'B2' && $keys(Sales_channel_model::pick_items($I, 'c3', '')) === 'C3');
 
 // kesimpulan eksekutif: total, lalu per grup (≥ 2 grup) atau per kanal (satu grup)
 $K = function (array $n) { return array('per' => array_map(function ($b) { return array('barang' => $b); }, $n), 'barang' => array_sum($n)); };

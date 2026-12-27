@@ -66,7 +66,7 @@ const days = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000;
     && await status(baPdc, '/pdc/analitik') === 403 && await status(ayu, '/pdc/analitik') === 403,
     'Analitik: Admin & Supervisor PDC (pdc.sales) membuka; BA PDC & BA retail tidak');
   await spv.goto(B + '/pdc');
-  ok(await spv.locator('aside a[href$="/pdc/analitik"]').count() === 1, 'Menu Primaderma Center → Analitik');
+  ok(await spv.locator('aside a[href$="/pdc/analitik/laporan/produk"]').count() === 1, 'Menu Primaderma Center → Analitik');
 
   // ---------------------------------------------------------------- semua barang (bulan ini)
   await spv.goto(B + '/pdc/analitik');

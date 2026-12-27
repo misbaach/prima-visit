@@ -6,10 +6,8 @@
  * Online_marker_model::impact + $mark_keep, $can_mark, $marker_items — PR 2A; + $loyal & $loyal_prev — PR 2B), $attention
  * (Sales_channel_model::attention, PR 2B), $items (Sales_channel_model::top_items, PR 3). Unduh PDF = cetak browser; navigasi
  * & tombol print:hidden. $exec (analitik.eksekutif, PR 4): kesimpulan + hal penting, tanpa produk teratas; $tabs (izin tab unit).
- * Warna kanal: Offline = keluarga mint (Retail tua, PDC muda), Online = keluarga mawar (Shopee tua, Tokopedia muda).
  */
-$color  = array('retail' => 'bg-brand-mint-700', 'pdc' => 'bg-brand-mint-400', 'shopee' => 'bg-brand-pink-700',
-	'tokopedia' => 'bg-brand-pink-400', 'offline' => 'bg-brand-mint-700', 'online' => 'bg-brand-pink-700');
+$color  = Sales_channel::COLORS;
 $dot    = function ($k) use ($color) { return '<span class="h-2.5 w-2.5 shrink-0 rounded-sm '.$color[$k].'" aria-hidden="true"></span>'; };
 $chs    = $kanal['channels'];
 $url    = function ($pick) use ($base, $query) {

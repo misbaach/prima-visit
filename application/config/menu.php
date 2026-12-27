@@ -113,7 +113,10 @@ $config['units'] = array(
 				'perm' => 'pdc.sales', 'children' => array(   // sama dengan tab halaman Analitik (_analitik_tabs.php)
 					array('label' => 'Laporan',      'url' => 'pdc/analitik/laporan', 'match' => array('pdc/analitik/laporan'),
 						'perm' => array('analitik.pdc', 'analitik.online')),   // Laporan gabungan (migrasi 117)
-					array('label' => 'Produk',       'url' => 'pdc/analitik',           'match' => array('pdc/analitik')),
+					array('label' => 'Produk',       'url' => 'pdc/analitik/laporan/produk', 'match' => array('pdc/analitik/laporan/produk',
+						'pdc/analitik', 'pdc/analitik/barang'), 'perm' => array('analitik.pdc', 'analitik.online')),   // gabungan (PR 6)
+					array('label' => 'Waktu',        'url' => 'pdc/analitik/laporan/waktu', 'match' => array('pdc/analitik/laporan/waktu'),
+						'perm' => array('analitik.pdc', 'analitik.online')),
 					array('label' => 'Transaksi',    'url' => 'pdc/analitik/transaksi', 'match' => array('pdc/analitik/transaksi', 'pdc/analitik/follow-up')),
 					array('label' => 'Pelanggan',    'url' => 'pdc/analitik/pelanggan', 'match' => array('pdc/analitik/pelanggan')),
 					array('label' => 'Profil kulit', 'url' => 'pdc/analitik/kulit',     'match' => array('pdc/analitik/kulit')),
