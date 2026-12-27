@@ -3,6 +3,7 @@
 // Ikut Cron jubelio SETELAH sinkron POS berhasil; hanya toko config jubelio.kanal_online; pembeli = platform + buyer_id;
 // nilai belanja = jumlah baris barang (tanpa ongkir, baris batal dilewati); wilayah teks asli + kode wil_* bila cocok;
 // batas detail per jalan (config online_batas) → rentang diulang di jalan berikutnya; catatan & kesehatan terpisah dari POS.
+// Migrasi 116: pesanan yang masih berjalan (daftar sales/orders/, 14 hari terakhir) disimpan terpisah untuk grafik penanda Laporan.
 const fs = require('fs');
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
@@ -142,6 +143,43 @@ const BIG = '7494000000000000001';   // ID pembeli Tokopedia lebih besar dari an
     && sql("SELECT status FROM jubelio_sync_runs WHERE jenis = 'online' ORDER BY id DESC LIMIT 1") === 'berhasil',
     'Pesanan berubah: nilai & ringkasan pembeli diperbarui; pesanan 404 dilewati tanpa menggagalkan sinkron — ' + onlineLine(out));
   orders.pop(); list();
+
+  // ---------------------------------------------------------------- pesanan berjalan (migrasi 116): daftar sales/orders/ untuk grafik penanda
+  ok(['online_orders_berjalan', 'online_berjalan_items'].every(t => sql(`SHOW TABLES LIKE '${t}'`) === t)
+    && /Pesanan berjalan belum terbaca \(Jubelio \(berkas uji\) tidak ditemukan: sales_orders\.json\)\.$/.test(onlineLine(out)),
+    'Migrasi 116: tabel pesanan berjalan; daftar berjalan tidak terbaca → hanya dicatat, sinkron tetap berhasil');
+  const running = [];
+  const putRunning = () => put('sales_orders', { data: running, totalCount: running.length });
+  const run = (id, days, store, status, detail, extra) => {
+    running.push(Object.assign({ salesorder_id: id, salesorder_no: 'SO-' + id, store_name: store, channel_name: store.split(' ')[0],
+      transaction_date: ago(days), internal_status: status, channel_status: status === 'PROCESSING' ? 'Processing' : status }, extra || {}));
+    if (detail) put('sales_orders_' + id, { salesorder_id: id, salesorder_no: 'SO-' + id, transaction_date: ago(days), items: detail });
+  };
+  run(9501, 1, SHOPEE, 'PROCESSING', [item('K-1', 60000, { qty: 2, qty_in_base: 2 }), item('K-9', 5000, { is_canceled_item: true })]);
+  run(9502, 2, TOPED, 'PROCESSING', [item('K-2', 40000)], { is_paid: false });   // COD: dibayar saat diterima
+  run(9503, 1, SHOPEE, 'PENDING');                                                 // belum dibayar: detail tidak dibaca (berkasnya tidak ada)
+  run(9504, 1, SHOPEE, 'PROCESSING', null, { is_canceled: true });
+  run(9505, 1, 'INTERNAL - Toko Default', 'PROCESSING');
+  run(9401, 2, SHOPEE, 'PROCESSING');                                              // sudah Selesai (online_orders): tidak ganda
+  run(9506, 20, SHOPEE, 'PROCESSING');                                             // > 14 hari: berhenti membaca (daftar terbaru dulu)
+  putRunning();
+  out = cron();
+  const berjalan = () => sql(`SELECT IFNULL(GROUP_CONCAT(CONCAT_WS(':', salesorder_id, platform, nilai_barang, status) ORDER BY salesorder_id), '')
+    FROM online_orders_berjalan`);
+  ok(berjalan() === '9501:shopee:60000:Processing,9502:tokopedia:40000:Processing' && /Pesanan masih berjalan 2\.$/.test(onlineLine(out))
+    && sql("SELECT GROUP_CONCAT(CONCAT_WS(':', kode_barang, qty)) FROM online_berjalan_items WHERE salesorder_id = 9501") === 'K-1:2.00'
+    && saved() === '9401,9402,9403,9404,9407',
+    'Pesanan berjalan: diproses (termasuk COD) disimpan dengan barangnya; belum dibayar, batal, toko lain, yang sudah Selesai & > 14 hari tidak — '
+    + onlineLine(out));
+  fs.unlinkSync(DIR + 'sales_orders_9502.json');
+  running.find(x => x.salesorder_id === 9502).channel_status = 'Ready To Ship';
+  running.find(x => x.salesorder_id === 9501).internal_status = 'CANCELED';
+  putRunning();
+  sql("INSERT INTO online_orders_berjalan (salesorder_id, platform, tanggal, nilai_barang, status, disinkron_pada) VALUES (9403, 'tokopedia', NOW(), 1, 'x', NOW())");
+  out = cron();
+  ok(berjalan() === '9502:tokopedia:40000:Ready To Ship' && sql('SELECT COUNT(*) FROM online_berjalan_items') === '1'
+    && /Pesanan masih berjalan 1\.$/.test(onlineLine(out)),
+    'Jalan berikutnya: status diperbarui tanpa membaca detail lagi; batal & yang sudah Selesai dibuang (barangnya ikut) — ' + onlineLine(out));
 
   // ---------------------------------------------------------------- salah perusahaan: POS berhenti → online ikut berhenti
   fs.writeFileSync(DIR + 'sales_orders_9301.404', '');
