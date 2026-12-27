@@ -222,11 +222,12 @@ class Notification_model extends MY_Model {
 			'html' => 'Sinkron Jubelio '.$why.' — order POS baru belum masuk. Lihat pesan galat di kartu Jubelio.'));
 	}
 
-	/** Live selling (migrasi 086): Supervisor — bulan BA lain menunggu verifikasi; BA — keputusan atas bulannya (14 hari) */
+	/** Live selling (086): Supervisor — bulan BA lain menunggu verifikasi (akun pantau tidak); BA — keputusan atas bulannya (14 hari) */
 	protected function _live_items($user_id, callable $can)
 	{
 		$this->load->model('pdc_live_review_model');
-		$waiting = $can('pdc.live_verify') ? array_filter($this->pdc_live_review_model->waiting(), function ($r) use ($user_id) {
+		$verify  = $can('pdc.live_verify') && ! $can('akses.pantau');
+		$waiting = $verify ? array_filter($this->pdc_live_review_model->waiting(), function ($r) use ($user_id) {
 			return (int) $r['user_id'] !== (int) $user_id;
 		}) : array();
 		return array_merge(array_map(array($this, '_live_waiting_item'), array_values($waiting)),

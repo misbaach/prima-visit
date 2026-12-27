@@ -29,6 +29,9 @@ class Analitik_laporan extends MY_Controller {
 		'pdc'    => array('pdc/analitik/laporan', 'pdc_analitik', 'pdc.sales'),
 	);
 
+	/** PE (akun pantau saja) tetap menambah & menghapus penanda — keputusan 27 Des 2026 §3 */
+	protected $watch_writes = array('penanda', 'hapus_penanda');
+
 	public function __construct()
 	{
 		parent::__construct();

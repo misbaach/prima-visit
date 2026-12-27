@@ -11,6 +11,9 @@ require_once APPPATH.'libraries/Wa_message.php';
  */
 class Akun extends MY_Controller {
 
+	/** akun sendiri tetap bisa diubah akun pantau saja */
+	protected $watch_writes = array('simpan_password', 'simpan_username', 'simpan_pin', 'simpan_ttd', 'hapus_ttd');
+
 	public function index()
 	{
 		redirect('akun/password');
