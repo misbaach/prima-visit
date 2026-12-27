@@ -16,7 +16,8 @@ require_once APPPATH.'libraries/Online_buyer_filter.php';
  * teratas lintas kanal, butir pembeli online di Yang perlu diperhatikan, Arti istilah, Unduh PDF (cetak browser). PR 4 (migrasi
  * 119): tampilan eksekutif (analitik.eksekutif: Direktur & Manager PE) — kesimpulan + hal penting, tanpa tab rinci & produk teratas;
  * tab Analitik hanya bagi pemegang izin tab unit itu. PR 6: tab Produk (semua barang lintas kanal) & Waktu (peta hari × jam per
- * sumber) di /analitik/laporan/produk|waktu dan /pdc/analitik/laporan/produk|waktu.
+ * sumber) di /analitik/laporan/produk|waktu dan /pdc/analitik/laporan/produk|waktu. PR 7A: tab Pelanggan (…/laporan/pelanggan) —
+ * belanja di lebih dari satu sumber, pelanggan lama, Online: mulai menghilang & area pembeli (nama hanya bagi pdc.online).
  *
  * @property Sales_channel_model  $sales_channel_model
  * @property Online_marker_model  $online_marker_model
@@ -31,6 +32,7 @@ class Analitik_laporan extends MY_Controller {
 	);
 
 	const PER_PAGE = 25;
+	const GONE_TOP = 5;
 
 	/** PE (akun pantau saja) tetap menambah & menghapus penanda — keputusan 27 Des 2026 §3 */
 	protected $watch_writes = array('penanda', 'hapus_penanda');
@@ -60,8 +62,7 @@ class Analitik_laporan extends MY_Controller {
 		$all  = Sales_channel_model::pick_items($this->sales_channel_model->items($c['period'], $c['kanal']['channels']), $f['cari'],
 			$f['urut']);
 		$pg   = $this->paginate(count($all), self::PER_PAGE);
-		$open = array('retail' => $this->can('performa.view'), 'pdc' => $this->can('pdc.sales'), 'online' => $this->can('pdc.online'));
-		$this->render('analitik/produk_kanal', $c + $pg + array('f' => $f, 'detail' => $open, 'total' => count($all),
+		$this->render('analitik/produk_kanal', $c + $pg + array('f' => $f, 'detail' => $this->_open(), 'total' => count($all),
 			'items' => array_slice($all, $pg['offset'], $pg['per_page'])),
 			array('title' => 'Produk', 'active' => self::UNITS[$c['unit']][1]));
 	}
@@ -74,6 +75,23 @@ class Analitik_laporan extends MY_Controller {
 		$rows = $this->sales_channel_model->hours($c['period']['dari'], $c['period']['sampai'], $c['kanal']['channels']);
 		$this->render('analitik/waktu', $c + array('heat' => array_map('Pdc_order_analytics_model::grid', $rows)),
 			array('title' => 'Waktu', 'active' => self::UNITS[$c['unit']][1]));
+	}
+
+	/** Tab Pelanggan (PR 7A): pembeli per sumber & irisannya, pelanggan lama (analitik.dampak), kartu Online bila kanal Online terpilih */
+	public function pelanggan($unit = 'retail')
+	{
+		$c   = $this->_context($unit, '/pelanggan');
+		$p   = $c['period'];
+		$m   = $this->sales_channel_model;
+		$chs = $c['kanal']['channels'];
+		$on  = array_values(array_intersect($chs, Sales_channel::of_group('online')));
+		$this->load->model('online_analytics_model');   // loyal (kartu pelanggan lama) & area
+		$d   = array('overlap' => $m->overlap($p['dari'], $p['sampai'], $chs), 'impact' => $this->can('analitik.dampak'),
+			'open' => $this->_open());
+		if ($d['impact']) $d += array('loyal' => $m->loyal($p['dari'], $p['sampai'], $chs),
+			'loyal_prev' => $m->loyal($p['prev_dari'], $p['prev_sampai'], $chs));
+		if ($on) $d += $this->_online_buyers(count($on) > 1 ? '' : $on[0], $p);
+		$this->render('analitik/pelanggan_kanal', $c + $d, array('title' => 'Pelanggan', 'active' => self::UNITS[$c['unit']][1]));
 	}
 
 	/** POST jenis, judul, mulai, sampai (opsional, promo & kampanye), kode_barang (opsional), berlaku (semua | offline | online) */
@@ -148,6 +166,26 @@ class Analitik_laporan extends MY_Controller {
 			'gone' => $this->online_buyer_model->count($p['dari'], $p['sampai'], $seg('menghilang')));
 	}
 
+	/**
+	 * Kartu Online tab Pelanggan: mulai menghilang (jumlah; 5 nama hanya bagi pdc.online) & area pembeli (?provinsi= & ?kota=, ?area=)
+	 * @param string $platform shopee | tokopedia | '' (keduanya)
+	 */
+	protected function _online_buyers($platform, array $p)
+	{
+		$this->load->model(array('online_buyer_model', 'online_profile_model'));
+		$names = $this->can('pdc.online');
+		$r     = Online_buyer_filter::region($this->input->get() ?: array());
+		$seg   = Online_buyer_filter::parse(array('kanal' => $platform, 'pembeli' => 'menghilang'));
+		$list  = array('pembeli' => 'menghilang', 'kanal' => $platform, 'urut' => 'belanja');
+		return array('f' => array('kanal' => $platform) + $r, 'names' => $names,
+			'gone' => $this->online_buyer_model->count($p['dari'], $p['sampai'], $seg),
+			'gone_rows' => $names ? $this->online_buyer_model->buyers($p['dari'], $p['sampai'], $seg, 'belanja', 0, self::GONE_TOP)
+				: array(),
+			'gone_all' => $names ? site_url('pdc/online').'?'.http_build_query(array_filter($list, 'strlen')) : '',
+			'areas' => $this->online_analytics_model->areas($p['dari'], $p['sampai'], $platform, $r['provinsi'], $r['kota'],
+				input_str($this->input->get('area'))), 'crumbs' => $this->online_analytics_model->area_names($r['provinsi'], $r['kota']));
+	}
+
 	/** @return array|NULL judul, berlaku, kalimat ("turun 8%") bila dampak penanda terpilih sudah bisa disimpulkan */
 	protected static function _verdict_line(array $d)
 	{
@@ -156,8 +194,10 @@ class Analitik_laporan extends MY_Controller {
 			'kalimat' => Online_marker_model::story($d['cmp']['sum']['ubah'])['pesanan']);
 	}
 
-	/** @param string $tab '' (Laporan) | '/produk' | '/waktu' @return array unit, base (alamat tab ini), period, query, kanal, options,
-	 *         tabs (izin tab unit), scope */
+	/**
+	 * @param string $tab '' (Laporan) | '/produk' | '/waktu' | '/pelanggan'
+	 * @return array unit, base (alamat tab ini), period, query, kanal, options, tabs (izin tab unit), scope
+	 */
 	protected function _context($unit, $tab)
 	{
 		$unit = isset(self::UNITS[$unit]) ? $unit : 'retail';
@@ -169,6 +209,12 @@ class Analitik_laporan extends MY_Controller {
 		return array('unit' => $unit, 'base' => self::UNITS[$unit][0].$tab, 'period' => $period, 'query' => Sales_period::query($period),
 			'kanal' => $kanal, 'options' => Sales_channel::options($kanal['pick'], $allowed), 'tabs' => $this->can(self::UNITS[$unit][2]),
 			'scope' => $this->_scope_label($kanal['channels']));
+	}
+
+	/** @return bool[] halaman rinci per sumber yang boleh dibuka: Retail (performa.view), PDC (pdc.sales), Online (pdc.online) */
+	protected function _open()
+	{
+		return array('retail' => $this->can('performa.view'), 'pdc' => $this->can('pdc.sales'), 'online' => $this->can('pdc.online'));
 	}
 
 	/** Akun tanpa tab Analitik unit ini (mis. Admin PDC di /analitik/laporan) dialihkan ke tab sama di unit lainnya, query ikut */
