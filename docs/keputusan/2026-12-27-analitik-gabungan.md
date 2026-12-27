@@ -65,7 +65,8 @@ Retur belum dikurangi (keputusan terpisah).
 | **4** | Tampilan eksekutif + peran Direktur, Manager PE, PE | **119** |
 | **5** | PE *pantau saja* (kunci baca-saja `akses.pantau`) | **120** |
 | **6** | Tab Produk + Waktu | — |
-| 7 | Tab Pelanggan + Siklus & paket; Laporan Online lama dialihkan | — |
+| **7A** | Tab Pelanggan (lintas tempat + kartu Online) | — |
+| 7B | Tab Siklus & paket (Pola produk Online dipindah); Laporan Pembeli Online & Pola produk lama dialihkan | — |
 | 8 | Follow up & kampanye, Toko & tim, Profil kulit; satu menu | — |
 
 ## 6. PR 1 — yang dibuat
@@ -136,3 +137,11 @@ Retur belum dikurangi (keputusan terpisah).
   sumber**, bukan satu peta gabungan, karena jam kunjungan LogBook, jam kasir dan jam pesanan online berbeda arti.
 - Tab *Produk* Analitik Retail & PDC menunjuk ke halaman gabungan; tab *Waktu* baru di kedua unit (dan submenu Analitik PDC).
 - Kartu *Hari & jam ramai* + banding kasir di Laporan Pembeli Online lama dibiarkan sampai halaman itu dialihkan di PR 7.
+
+## 13. PR 7A — yang dibuat
+
+- Keputusan 28 Des: PR 7 **dipecah** (7A Pelanggan, 7B Siklus & paket + pengalihan). Tab Pelanggan = **lintas tempat + kartu Online**;
+  kohort, perpindahan segmen, frekuensi & profil pembeli Retail / PDC belum dilebur — halaman lamanya dibuka dari tautan *Rincian*
+  sampai PR 8. Siklus & paket (7B) = Pola produk Online **dipindah apa adanya**, tanpa hitung ulang lintas kanal.
+- Kartu *Belanja di lebih dari satu tempat* menjawab pertanyaan di §1 (berapa pelanggan belanja di dua tempat), angka saja sesuai §2.
+  Kartu *Mulai menghilang* & *Area pembeli* dari Laporan Pembeli Online ikut tampil bila Online terpilih; nama hanya bagi `pdc.online`.
