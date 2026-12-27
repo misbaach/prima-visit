@@ -6,14 +6,18 @@ require_once APPPATH.'libraries/Online_buyer_filter.php';
 require_once APPPATH.'libraries/Sales_period.php';
 
 /**
- * Penanda Laporan Pembeli Online (migrasi 115, seri v2 PR 5): kenaikan harga, promo, kampanye. compare() = pesanan online harian
- * 14 hari sebelum vs 14 hari mulai tanggal penanda; hari promo lain boleh diabaikan agar lonjakan promo tidak mengaburkan
- * dampak kenaikan harga. Hari yang belum lewat tidak dihitung.
+ * Penanda Laporan Pembeli Online (migrasi 115, seri v2 PR 5): perubahan harga, promo, kampanye. compare() = pesanan online harian
+ * N hari (DAYS) sebelum vs N hari mulai tanggal penanda; hari promo lain boleh diabaikan agar lonjakan promo tidak mengaburkan
+ * dampak perubahan harga. Hari yang belum lewat & FRESH hari terakhir (pesanan belum semua Selesai) tidak dihitung.
  */
 class Online_marker_model extends MY_Model {
 
-	const KINDS  = array('harga' => 'Kenaikan harga', 'promo' => 'Promo', 'kampanye' => 'Kampanye', 'lain' => 'Lainnya');
-	const WINDOW = 14;
+	const KINDS = array('harga' => 'Perubahan harga', 'promo' => 'Promo', 'kampanye' => 'Kampanye', 'lain' => 'Lainnya');
+	const DAYS  = array(7, 10, 14);
+	const DAY   = 10;
+	// Pesanan baru masuk setelah berstatus Selesai di Jubelio: ±95% pesanan Shopee selesai ≤ 7 hari (diukur 27 Des 2026), jadi
+	// 7 hari terakhir tidak dihitung — bila ikut, sisi sesudah tampak lebih sepi dari kenyataan.
+	const FRESH = 7;
 
 	/** @return array[] penanda yang menyentuh periode (+ pembuat), terbaru dulu */
 	public function in_period($dari, $sampai)
@@ -58,30 +62,52 @@ class Online_marker_model extends MY_Model {
 	}
 
 	/**
-	 * @param bool $skip_promo hari yang tercakup promo lain diabaikan
-	 * @return array days (Y-m-d => sesudah, pesanan, omzet, qty, abaikan: '' | promo | nanti), sum (Online_marker_model::summarize)
+	 * @param int $n hari sebelum & sesudah (DAYS) @param bool $skip_promo hari yang tercakup promo lain diabaikan
+	 * @return array days (frame + pesanan, omzet, qty), sum (summarize), marks (penanda di rentang grafik, terlama dulu)
 	 */
-	public function compare(array $marker, $kanal, $skip_promo, $today)
+	public function compare(array $marker, $kanal, $n, $skip_promo, $today)
 	{
-		$from  = date('Y-m-d', strtotime($marker['mulai'].' -'.self::WINDOW.' days'));
-		$to    = date('Y-m-d', strtotime($marker['mulai'].' +'.(self::WINDOW - 1).' days'));
-		$promo = $skip_promo ? $this->_promo_days($from, $to, $marker['id']) : array();
-		$days  = self::frame($marker['mulai'], $promo, $today);
+		$from  = date('Y-m-d', strtotime($marker['mulai'].' -'.$n.' days'));
+		$to    = date('Y-m-d', strtotime($marker['mulai'].' +'.($n - 1).' days'));
+		$marks = array_reverse($this->in_period($from, $to));
+		$days  = self::frame($marker, $marks, $n, $skip_promo, $today);
 		foreach ($this->_daily($from, $to, $kanal, $marker['kode_barang']) as $r) $days[$r['d']] = array('pesanan' => (int) $r['n'],
 			'omzet' => (float) $r['omzet'], 'qty' => (float) $r['qty']) + $days[$r['d']];
-		return array('days' => $days, 'sum' => self::summarize($days));
+		return array('days' => $days, 'sum' => self::summarize($days), 'marks' => $marks);
 	}
 
-	/** @return array 28 hari kosong di sekitar $start: sesudah (bool), abaikan ('' | promo | nanti) */
-	public static function frame($start, array $promo, $today)
+	/**
+	 * @param array[] $marks penanda di rentang grafik
+	 * @return array 2×$n hari: sesudah (bool), abaikan ('' | harga | promo | belum: FRESH hari terakhir | nanti: belum lewat)
+	 */
+	public static function frame(array $marker, array $marks, $n, $skip_promo, $today)
 	{
-		$out = array();
-		for ($i = -self::WINDOW; $i < self::WINDOW; $i++) {
-			$d = date('Y-m-d', strtotime($start.' '.($i < 0 ? $i : '+'.$i).' days'));
-			$out[$d] = array('sesudah' => $i >= 0, 'pesanan' => 0, 'omzet' => 0.0, 'qty' => 0.0,
-				'abaikan' => $d > $today ? 'nanti' : (isset($promo[$d]) ? 'promo' : ''));
+		list($lo, $hi, $promo) = self::limits($marker, $marks, $skip_promo);
+		list($out, $fresh) = array(array(), date('Y-m-d', strtotime($today.' -'.self::FRESH.' days')));
+		for ($i = -$n; $i < $n; $i++) {
+			$d    = date('Y-m-d', strtotime($marker['mulai'].' '.($i < 0 ? $i : '+'.$i).' days'));
+			$hit  = array_filter($promo, function ($p) use ($d) { return $d >= $p[0] && $d <= $p[1]; });
+			$skip = $d > $today ? 'nanti' : ($d > $fresh ? 'belum' : ($d < $lo || $d >= $hi ? 'harga' : ($hit ? 'promo' : '')));
+			$out[$d] = array('sesudah' => $i >= 0, 'pesanan' => 0, 'omzet' => 0.0, 'qty' => 0.0, 'abaikan' => $skip);
 		}
 		return $out;
+	}
+
+	/**
+	 * Hanya hari dengan harga yang sama di tiap sisi yang dibandingkan: mulai perubahan harga lain terakhir sebelum penanda, sampai
+	 * sehari sebelum perubahan harga berikutnya — tanpa itu dampak diskon 24 Des ikut terhitung sebagai dampak kenaikan 17 Des.
+	 * @return array lo (hari pertama), hi (hari pertama yang tidak lagi dihitung), promo (array mulai, akhir per promo lain)
+	 */
+	public static function limits(array $marker, array $marks, $skip_promo)
+	{
+		list($lo, $hi, $promo) = array('0000-00-00', '9999-12-31', array());
+		foreach ($marks as $m) {
+			if ($m['id'] == $marker['id']) continue;
+			if ($m['jenis'] === 'harga' && $m['mulai'] < $marker['mulai']) $lo = max($lo, $m['mulai']);
+			if ($m['jenis'] === 'harga' && $m['mulai'] > $marker['mulai']) $hi = min($hi, $m['mulai']);
+			if ($skip_promo && $m['jenis'] === 'promo') $promo[] = array($m['mulai'], $m['sampai'] ?: $m['mulai']);
+		}
+		return array($lo, $hi, $promo);
 	}
 
 	/** @return array sebelum & sesudah: hari (dihitung), pesanan, omzet, qty (rata-rata per hari); ubah: % (NULL tanpa pembanding) */
@@ -102,6 +128,23 @@ class Online_marker_model extends MY_Model {
 		return $side + array('ubah' => array_combine($keys, array_map($change, $keys)));
 	}
 
+	/**
+	 * Kalimat judul grafik: omzet dibanding pesanan menjelaskan nilai per pesanan (omzet turun lebih sedikit = tiap pesanan lebih besar).
+	 * @param array $ubah summarize()['ubah']
+	 * @return string[] pesanan ('turun 19%' | 'hampir sama'), omzet (kalimat | ''); NULL tanpa pembanding
+	 */
+	public static function story(array $ubah)
+	{
+		list($p, $o) = array($ubah['pesanan'], $ubah['omzet']);
+		if ($p === NULL) return NULL;
+		$move = function ($v) { return $v ? ($v < 0 ? 'turun ' : 'naik ').abs($v).'%' : 'hampir sama'; };
+		if ($o === NULL || $o == $p) return array('pesanan' => $move($p),
+			'omzet' => $o === NULL ? '' : 'Omzet per hari '.($o ? 'ikut ' : 'juga ').$move($o).'.');
+		$word = $o && $p && ($o < 0) !== ($p < 0) ? 'justru ' : ($o && abs($o) < abs($p) ? 'hanya ' : '');
+		return array('pesanan' => $move($p), 'omzet' => 'Omzet per hari '.$word.$move($o).' karena tiap pesanan bernilai lebih '
+			.($o > $p ? 'besar' : 'kecil').'.');
+	}
+
 	/** @return array[] d, n (pesanan), omzet, qty (barang penanda; 0 tanpa barang) per hari */
 	protected function _daily($from, $to, $kanal, $kode)
 	{
@@ -111,17 +154,5 @@ class Online_marker_model extends MY_Model {
 			->where('o.tanggal >=', $from.' 00:00:00')->where('o.tanggal <=', $to.' 23:59:59');
 		if (isset(Online_buyer_filter::PLATFORMS[$kanal])) $this->db->where('o.platform', $kanal);
 		return $this->db->group_by('d')->get()->result_array();
-	}
-
-	/** @return array Y-m-d => TRUE: hari yang tercakup promo lain di rentang */
-	protected function _promo_days($from, $to, $except)
-	{
-		$rows = $this->db->select('mulai, COALESCE(sampai, mulai) akhir', FALSE)->where('jenis', 'promo')->where('id <>', (int) $except)
-			->where('mulai <=', $to)->where('COALESCE(sampai, mulai) >=', $from)->get('online_markers')->result_array();
-		$out  = array();
-		foreach ($rows as $r) for ($d = max($r['mulai'], $from); $d <= min($r['akhir'], $to); $d = date('Y-m-d', strtotime($d.' +1 day'))) {
-			$out[$d] = TRUE;
-		}
-		return $out;
 	}
 }
