@@ -4,7 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * Unit kerja untuk navigasi (keputusan 14 Des 2026, docs/keputusan/2026-12-14-pemilih-unit.md): Retail (toko lapangan) dan
- * Primaderma Center. Akun dengan akses dua unit (Admin: izin pdc.toko) memakai pemilih unit di header — sidebar, beranda &
+ * Primaderma Center. Akun dengan akses dua unit (Admin, PE) memakai pemilih unit di header — sidebar, beranda &
  * menu bawah mengikuti unit aktif; peran satu unit tidak melihat pemilih. Unit aktif dibaca dari halaman yang dibuka (grup
  * menu di config/menu.php: halaman di bawah /pdc = Primaderma Center), halaman umum (Data Customer, Pengguna, …) memakai unit
  * terakhir (users.unit_terakhir, migrasi 072). Hanya navigasi: izin & batas wilayah tetap di permission dan Region_scope.
@@ -16,14 +16,14 @@ class Work_unit {
 	const LABELS = array(self::RETAIL => 'Retail', self::PDC => 'Primaderma Center');
 	/** Beranda tiap unit */
 	const HOME   = array(self::RETAIL => 'dashboard', self::PDC => 'pdc');
-	/** Akun lapangan dengan izin ini juga memegang unit Primaderma Center (bawaan: Admin) */
-	const PDC_PERM = 'pdc.toko';
+	/** Akun lapangan dengan salah satu izin ini juga memegang unit Primaderma Center (Admin: pdc.toko; PE: pdc.sales — migrasi 120) */
+	const PDC_PERMS = array('pdc.toko', 'pdc.sales');
 
 	/** @return string[] unit yang boleh dibuka akun ini, Retail lebih dulu */
 	public static function available(array $user, array $perms)
 	{
 		if (Role::is_pdc($user)) return array(self::PDC);
-		return in_array(self::PDC_PERM, $perms, TRUE) ? array(self::RETAIL, self::PDC) : array(self::RETAIL);
+		return array_intersect(self::PDC_PERMS, $perms) ? array(self::RETAIL, self::PDC) : array(self::RETAIL);
 	}
 
 	/**
