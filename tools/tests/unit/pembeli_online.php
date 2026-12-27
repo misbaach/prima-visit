@@ -2,7 +2,7 @@
 /**
  * Unit test menu Pembeli Online PDC tanpa database (migrasi 110): Online_buyer_filter (parse, query, chips, level, region) dan
  * Online_profile_model::name, Online_analytics_model::grid, peak & months (tab Online Analitik PDC), Online_pattern_model::walk, histogram,
- * due & cycle_row (Pola produk), Online_marker_model::frame, summarize, story, invalid & gap_of, Online_running_model::running,
+ * due & cycle_row (Pola produk), Online_marker_model::frame, summarize, story, invalid, gap_of & verdict, Online_running_model::running,
  * Online_analytics_model::advice & loyal (penanda, rekomendasi & pelanggan lama Laporan) — data fiktif:
  *   php tools/tests/unit/pembeli_online.php      (atau: bash tools/tests/run.sh unit)
  */
@@ -111,6 +111,26 @@ $s = Online_marker_model::summarize($days);
 check('Penanda: rata-rata per hari tanpa hari yang diabaikan (13 hari sebelum × 2, 9 hari sesudah × 1 → −50%)',
 	$s['sebelum']['hari'] === 13 && $s['sebelum']['pesanan'] == 2 && $s['sesudah']['hari'] === 9 && $s['sesudah']['pesanan'] == 1
 	&& $s['ubah']['pesanan'] == -50 && $s['ubah']['omzet'] === NULL);
+$q = Online_marker_model::frame($mark, array($mark), 10, FALSE, '2026-03-24', array('dari' => '2026-03-20', 'sampai' => '2026-03-22'));
+check('Penanda: hari sepi (banner data belum lengkap) ditandai sepi, hari ini tetap belum',
+	$q['2026-03-19']['abaikan'] === '' && $q['2026-03-20']['abaikan'] === 'sepi' && $q['2026-03-22']['abaikan'] === 'sepi'
+	&& $q['2026-03-23']['abaikan'] === '' && $q['2026-03-24']['abaikan'] === 'belum');
+$judge = function (array $marks, $skip, $gap, $before = 2) use ($mark) {
+	$d = Online_marker_model::frame($mark, $marks, 7, $skip, '2026-03-30', $gap);
+	foreach ($d as $k => $r) $d[$k]['pesanan'] = $r['sesudah'] ? 1 : $before;
+	return Online_marker_model::verdict($mark, array('days' => $d, 'sum' => Online_marker_model::summarize($d), 'marks' => $marks));
+};
+$promo = $mk(6, 'promo', '2026-03-17') + array('judul' => 'Promo kembar');
+list($yes, $gapv, $mix, $none) = array($judge(array($mark), FALSE, NULL), $judge(array($mark), FALSE, array('dari' => '2026-03-18', 'sampai' => '2026-03-19')),
+	$judge(array($mark, $promo), FALSE, NULL), $judge(array($mark), FALSE, NULL, 0));
+check('Kesimpulan: 7 hari lengkap tiap sisi → bisa; hari sepi → Tunggu data lengkap; promo di hari dibandingkan → bercampur',
+	$yes['ok'] && count(array_filter(array_column($yes['checks'], 0))) === 4
+	&& ! $gapv['ok'] && $gapv['title'] === 'Tunggu data lengkap' && $gapv['checks'][0][1] === 'Hari sesudah yang lengkap: 5 dari minimal 7'
+	&& $gapv['checks'][2] === array(FALSE, 'Data harian 18–19 Mar 2026 belum lengkap')
+	&& ! $mix['ok'] && $mix['title'] === 'Dampaknya bercampur' && $mix['checks'][3] === array(FALSE, 'Tumpang tindih dengan Promo kembar (17 Mar 2026)'));
+$skipped = $judge(array($mark, $promo), TRUE, NULL);
+check('Kesimpulan: promo diabaikan tidak lagi tumpang tindih (tapi sesudah tinggal 6 hari); tanpa pesanan sebelum → belum bisa dibandingkan',
+	$skipped['checks'][3][0] && $skipped['title'] === 'Tunggu data lengkap' && ! $none['ok'] && $none['title'] === 'Belum bisa dibandingkan');
 $st = function ($p, $o) { return Online_marker_model::story(array('pesanan' => $p, 'omzet' => $o, 'qty' => NULL)); };
 check('Penanda: kalimat judul — omzet turun lebih sedikit = tiap pesanan lebih besar; arah berlawanan = justru; tanpa pembanding NULL',
 	$st(-19.0, -14.0) === array('pesanan' => 'turun 19%', 'omzet' => 'Omzet per hari hanya turun 14% karena tiap pesanan bernilai lebih besar.')

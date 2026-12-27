@@ -77,7 +77,7 @@ class Pdc_online_laporan extends MY_Controller {
 		$gap   = $m->gap(date('Y-m-d'));
 		$this->load->helper('chart');
 		return array('markers' => $list, 'marker' => $mark, 'hari' => $days, 'abaikan' => $skip,
-			'cmp' => $mark ? $m->compare($mark, $f['kanal'], $days, $skip, date('Y-m-d')) : NULL,
+			'cmp' => $mark ? $m->compare($mark, $f['kanal'], $days, $skip, date('Y-m-d'), $gap) : NULL,
 			'marker_items' => array_map('nama_ringkas', $this->online_buyer_model->items()),
 			'gap' => $gap && $p['sampai'] >= $gap['dari'] ? $gap : NULL);
 	}

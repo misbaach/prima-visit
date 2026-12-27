@@ -24,6 +24,20 @@ class Online_marker_model extends MY_Model {
 	const GAP_SHARE = 0.25;
 	/** Pembanding < 4 pesanan per hari: volume kecil, hari sepi wajar */
 	const GAP_MIN   = 4;
+	/** Panel kesimpulan (revisi UI PR H): minimal hari lengkap di tiap sisi */
+	const MIN_DAYS  = 7;
+	/** Judul & penjelasan panel bila belum bisa disimpulkan, per alasan pertama (urutan VERDICT_ORDER) */
+	const VERDICT   = array(
+		'data'    => array('Tunggu data lengkap',
+			'Sebagian hari datanya belum masuk dari Jubelio. Angka yang tampil sekarang berasal dari data yang belum lengkap.'),
+		'sesudah' => array('Tunggu data lengkap', 'Hari sesudah penanda belum cukup. Angka yang tampil sekarang masih bisa berubah.'),
+		'sebelum' => array('Pembanding terlalu pendek',
+			'Hari sebelum penanda terlalu sedikit, biasanya karena ada perubahan harga lain tepat sebelumnya.'),
+		'lain'    => array('Dampaknya bercampur',
+			'Ada promo atau kampanye lain di hari yang dibandingkan. Centang Abaikan bila itu promo.'),
+		'kosong'  => array('Belum bisa dibandingkan', 'Tidak ada pesanan di hari sebelum penanda.'),
+	);
+	const VERDICT_ORDER = array('data', 'sesudah', 'sebelum', 'lain');
 
 	/** @return array[] penanda yang menyentuh periode (+ pembuat), terbaru dulu */
 	public function in_period($dari, $sampai)
@@ -69,14 +83,15 @@ class Online_marker_model extends MY_Model {
 
 	/**
 	 * @param int $n hari sebelum & sesudah (DAYS) @param bool $skip_promo hari yang tercakup promo lain diabaikan
+	 * @param array|NULL $gap gap() — hari sepi ditandai data belum lengkap
 	 * @return array days (frame + pesanan, omzet, qty), sum (summarize), marks (penanda di rentang grafik, terlama dulu)
 	 */
-	public function compare(array $marker, $kanal, $n, $skip_promo, $today)
+	public function compare(array $marker, $kanal, $n, $skip_promo, $today, $gap = NULL)
 	{
 		$from  = date('Y-m-d', strtotime($marker['mulai'].' -'.$n.' days'));
 		$to    = date('Y-m-d', strtotime($marker['mulai'].' +'.($n - 1).' days'));
 		$marks = array_reverse($this->in_period($from, $to));
-		$days  = self::frame($marker, $marks, $n, $skip_promo, $today);
+		$days  = self::frame($marker, $marks, $n, $skip_promo, $today, $gap);
 		foreach ($this->_daily($from, $to, $kanal, $marker['kode_barang']) as $r) $days[$r['d']] = array('pesanan' => (int) $r['n'],
 			'omzet' => (float) $r['omzet'], 'qty' => (float) $r['qty']) + $days[$r['d']];
 		return array('days' => $days, 'sum' => self::summarize($days), 'marks' => $marks);
@@ -84,16 +99,19 @@ class Online_marker_model extends MY_Model {
 
 	/**
 	 * @param array[] $marks penanda di rentang grafik
-	 * @return array 2×$n hari: sesudah (bool), abaikan ('' | harga | promo | belum: FRESH hari terakhir | nanti: belum lewat)
+	 * @return array 2×$n hari: sesudah (bool), abaikan ('' | harga | promo | sepi: hari sepi $gap, data belum lengkap |
+	 *               belum: FRESH hari terakhir | nanti: belum lewat)
 	 */
-	public static function frame(array $marker, array $marks, $n, $skip_promo, $today)
+	public static function frame(array $marker, array $marks, $n, $skip_promo, $today, $gap = NULL)
 	{
 		list($lo, $hi, $promo) = self::limits($marker, $marks, $skip_promo);
 		list($out, $fresh) = array(array(), date('Y-m-d', strtotime($today.' -'.self::FRESH.' days')));
 		for ($i = -$n; $i < $n; $i++) {
 			$d    = date('Y-m-d', strtotime($marker['mulai'].' '.($i < 0 ? $i : '+'.$i).' days'));
 			$hit  = array_filter($promo, function ($p) use ($d) { return $d >= $p[0] && $d <= $p[1]; });
-			$skip = $d > $today ? 'nanti' : ($d > $fresh ? 'belum' : ($d < $lo || $d >= $hi ? 'harga' : ($hit ? 'promo' : '')));
+			$sepi = $gap && $d >= $gap['dari'] && $d <= $gap['sampai'];
+			$rest = $d < $lo || $d >= $hi ? 'harga' : ($hit ? 'promo' : '');
+			$skip = $d > $today ? 'nanti' : ($d > $fresh ? 'belum' : ($sepi ? 'sepi' : $rest));
 			$out[$d] = array('sesudah' => $i >= 0, 'pesanan' => 0, 'omzet' => 0.0, 'qty' => 0.0, 'abaikan' => $skip);
 		}
 		return $out;
@@ -152,6 +170,50 @@ class Online_marker_model extends MY_Model {
 	}
 
 	/** @return array[] d, n (pesanan), omzet, qty (barang penanda; 0 tanpa barang) per hari — pesanan Selesai + masih berjalan */
+	/**
+	 * Panel kesimpulan: hanya bila ≥ MIN_DAYS hari sebelum & sesudah lengkap, tanpa hari data belum lengkap, dan tanpa promo /
+	 * kampanye / lainnya di hari yang dibandingkan (perubahan harga lain sudah dikeluarkan limits()).
+	 * @param array $cmp compare() @return array ok (bool), title & text (VERDICT, '' bila ok), checks (array ok, teks — urut tampil)
+	 */
+	public static function verdict(array $marker, array $cmp)
+	{
+		$checks = self::_checks($marker, $cmp);
+		$fail   = array_filter(self::VERDICT_ORDER, function ($k) use ($checks) { return ! $checks[$k][0]; });
+		$why    = $fail ? reset($fail) : (self::story($cmp['sum']['ubah']) ? NULL : 'kosong');
+		return array('ok' => $why === NULL, 'title' => $why ? self::VERDICT[$why][0] : '', 'text' => $why ? self::VERDICT[$why][1] : '',
+			'checks' => array_values($checks));
+	}
+
+	/** @return array sesudah, sebelum, data, lain => array(ok, teks) */
+	protected static function _checks(array $marker, array $cmp)
+	{
+		list($s, $min) = array($cmp['sum'], self::MIN_DAYS);
+		$sepi  = array_keys(array_filter($cmp['days'], function ($r) { return $r['abaikan'] === 'sepi'; }));
+		$mixed = self::_overlaps($marker, $cmp);
+		$side  = function ($k) use ($s, $min) {
+			return array($s[$k]['hari'] >= $min, 'Hari '.$k.' yang lengkap: '.$s[$k]['hari'].' dari minimal '.$min);
+		};
+		return array('sesudah' => $side('sesudah'), 'sebelum' => $side('sebelum'),
+			'data' => array( ! $sepi, $sepi ? 'Data harian '.rentang_tanggal(reset($sepi), end($sepi)).' belum lengkap'
+				: 'Data harian lengkap'),
+			'lain' => array( ! $mixed, $mixed ? 'Tumpang tindih dengan '.implode(', ', $mixed)
+				: 'Tidak ada promo atau kampanye lain di hari yang dibandingkan'));
+	}
+
+	/** @return string[] "judul (tanggal)" penanda lain selain perubahan harga yang jatuh di hari yang dibandingkan */
+	protected static function _overlaps(array $marker, array $cmp)
+	{
+		$days = array_keys(array_filter($cmp['days'], function ($r) { return $r['abaikan'] === ''; }));
+		$out  = array();
+		foreach ($cmp['marks'] as $m) {
+			$end = $m['sampai'] ?: $m['mulai'];
+			$hit = array_filter($days, function ($d) use ($m, $end) { return $d >= $m['mulai'] && $d <= $end; });
+			if ( ! $hit || $m['id'] == $marker['id'] || $m['jenis'] === 'harga') continue;
+			$out[] = $m['judul'].' ('.rentang_tanggal($m['mulai'], $end).')';
+		}
+		return $out;
+	}
+
 	/** @return array|NULL gap_of() dari pesanan harian semua kanal (Selesai + masih berjalan) */
 	public function gap($today)
 	{
