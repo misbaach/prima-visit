@@ -4,7 +4,8 @@
  * $period, $query (periode), $f (kanal, provinsi, kota, banding), $sum & $prev (Online_buyer_model::summary), $mulai (awal data online),
  * $heat & $pos (peta jam online & kasir; $pos NULL tanpa ?banding=toko), $areas (Online_analytics_model::areas), $crumbs, $trend (12 bulan),
  * $items (5 produk terlaris), $gone & $gone_rows (pembeli mulai menghilang: jumlah & 5 belanja terbesar), $due, $advice
- * (Online_analytics_model::advice), penanda (_online_penanda.php, PR 5), pelanggan lama (_online_kembali.php, PR F). Unduh PDF = cetak browser; navigasi & tombol print:hidden.
+ * (Online_analytics_model::advice), penanda (_online_penanda.php, PR 5), pelanggan lama (_online_kembali.php, PR F), $gap (banner hari
+ * sepi, Online_marker_model::gap_of — revisi UI PR G bersama Lompat ke & chip KPI). Unduh PDF = cetak browser; navigasi & tombol print:hidden.
  */
 $kq    = array_filter(array('kanal' => $f['kanal'], 'banding' => $f['banding']), 'strlen');
 $aq    = array_filter(array('provinsi' => $f['provinsi'], 'kota' => $f['kota'],
@@ -29,6 +30,16 @@ $acts  = array(
 	'jam' => array('#online-an-heat-title', 'Lihat peta jam', 'bg-line-100 text-ink-700'),
 	'baru' => array(site_url('pdc/online/pola'), 'Pola produk', 'bg-brand-mint-100 text-brand-mint-800'),
 );
+$cek   = function ($on, $attr, $why) {
+	return $on ? ' <span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900" title="'.$why.'" '.$attr.'>cek</span>' : '';
+};
+$late  = 'Data beberapa hari terakhir belum lengkap — lihat banner di atas.';
+$was   = function ($chip, $text) { return $chip.' <span class="ml-1">'.$text.'</span>'; };
+$range = function ($a, $b) {
+	return substr($a, 0, 7) === substr($b, 0, 7) ? (int) substr($a, 8).'–'.tanggal_indo($b, 'short') : tanggal_indo($a, 'short').' – '.tanggal_indo($b, 'short');
+};
+$jump  = array_filter(array('ringkasan' => 'Ringkasan', 'advice-title' => 'Perlu dilakukan', 'compare' => $marker ? 'Dampak penanda' : '',
+	'heat-title' => 'Jam ramai', 'gone-title' => 'Menghilang', 'loyal-title' => 'Belanja lagi', 'area-title' => 'Area', 'items-title' => 'Produk'));
 $terms = array(
 	'Pembeli baru' => 'Pesanan pertamanya seumur jatuh di periode ini.',
 	'Pembeli kembali' => 'Belanja di periode ini dan pernah belanja sebelum periode ini.',
@@ -59,28 +70,51 @@ $terms = array(
 <p class="mb-4 hidden text-sm text-ink-700 print:block" data-online-an-print-period>Periode <?= $day($period['dari']) ?> – <?= $day($period['sampai']) ?>
 	dibanding <?= $day($period['prev_dari']) ?> – <?= $day($period['prev_sampai']) ?> · <?= $kanal[$f['kanal']] ?> · dicetak <?= $day(date('Y-m-d')) ?></p>
 
-<section class="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5" aria-label="Ringkasan pesanan online">
+<nav class="mb-4 flex items-center gap-2 overflow-x-auto print:hidden" aria-label="Lompat ke bagian laporan" data-online-an-jump>
+	<span class="shrink-0 text-sm text-ink-600">Lompat ke</span>
+	<?php foreach ($jump as $id => $text): ?>
+		<a href="#online-an-<?= $id ?>" class="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-line-300 bg-white px-3 text-sm
+			font-medium text-ink-700 transition-colors hover:border-line-500 hover:text-ink-900 mouse:lg:min-h-0 mouse:lg:py-1"><?= $text ?></a>
+	<?php endforeach; ?>
+</nav>
+
+<?php if ($gap): ?>
+	<div class="mb-4 flex flex-wrap items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 sm:flex-nowrap sm:items-center" role="status"
+		data-online-an-gap>
+		<span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-900"><?= icon('warning', 'h-5 w-5') ?></span>
+		<p class="min-w-0 flex-1 basis-60 text-sm text-ink-900"><span class="font-semibold">Pesanan <?= $range($gap['dari'], $gap['sampai']) ?> hampir kosong</span>
+			(<?= $gap['min'] === $gap['max'] ? angka($gap['min']) : angka($gap['min']).'–'.angka($gap['max']) ?> per hari, padahal
+			<?= $range($gap['base_dari'], $gap['base_sampai']) ?> rata-rata <?= angka(round($gap['avg'])) ?> per hari). Kemungkinan besar data Jubelio
+			belum masuk, bukan pembeli berhenti. Semua angka periode ini, termasuk dampak penanda, bisa berubah setelah sinkron.</p>
+		<?php if ($can_settings): ?>
+			<a href="<?= site_url('pdc/pengaturan/sinkronisasi') ?>" class="<?= UI_BTN ?> ml-11 shrink-0 sm:ml-0 print:hidden" data-online-an-gap-check>Cek sinkron Jubelio</a>
+		<?php endif; ?>
+	</div>
+<?php endif; ?>
+
+<section id="online-an-ringkasan" class="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5" aria-label="Ringkasan pesanan online">
 	<?= stat_tile('Pesanan', angka($sum['pesanan']), array('attr' => 'data-online-an-kpi="pesanan"',
-		'sub' => array(trend_persen($sum['pesanan'], $prev['pesanan'], 'kata'), 'periode lalu '.angka($prev['pesanan'])))) ?>
+		'label_html' => 'Pesanan'.$cek($gap, 'data-online-an-gap-cek', $late),
+		'sub' => array($was(trend_persen($sum['pesanan'], $prev['pesanan'], 'chip'), 'lalu '.angka($prev['pesanan']))))) ?>
 	<?= stat_tile('Omzet', rupiah_singkat($sum['omzet']), array('attr' => 'data-online-an-kpi="omzet"', 'size' => 'whitespace-nowrap text-2xl',
-		'value_attr' => 'title="'.rupiah($sum['omzet']).'"', 'sub' => array(trend_persen($sum['omzet'], $prev['omzet'], 'kata'),
-		'periode lalu '.rupiah_singkat($prev['omzet'])))) ?>
+		'label_html' => 'Omzet'.$cek($gap, 'data-online-an-gap-cek', $late), 'value_attr' => 'title="'.rupiah($sum['omzet']).'"',
+		'sub' => array($was(trend_persen($sum['omzet'], $prev['omzet'], 'chip'), 'lalu '.rupiah_singkat($prev['omzet']))))) ?>
 	<?= stat_tile('Rata-rata per pesanan', rupiah_singkat($sum['rata']), array('attr' => 'data-online-an-kpi="rata"', 'size' => 'whitespace-nowrap text-2xl',
-		'value_attr' => 'title="'.rupiah($sum['rata']).'"', 'sub' => array(trend_persen($sum['rata'], $prev['rata'], 'kata'), 'omzet ÷ pesanan'))) ?>
+		'value_attr' => 'title="'.rupiah($sum['rata']).'"', 'sub' => array($was(trend_persen($sum['rata'], $prev['rata'], 'chip'), 'omzet ÷ pesanan')))) ?>
 	<?= stat_tile('Pembeli', angka($sum['pembeli']), array('attr' => 'data-online-an-kpi="pembeli"',
-		'sub' => array(trend_persen($sum['pembeli'], $prev['pembeli'], 'kata'), 'periode lalu '.angka($prev['pembeli'])))) ?>
+		'sub' => array($was(trend_persen($sum['pembeli'], $prev['pembeli'], 'chip'), 'lalu '.angka($prev['pembeli']))))) ?>
 	<?= stat_tile('Pembeli kembali', $pct($sum['kembali'], $sum['pembeli']), array('attr' => 'data-online-an-kpi="kembali"',
-		'class' => 'col-span-2 sm:col-span-1', 'label_html' => 'Pembeli kembali'.($thin ? ' <span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5'
-		.' text-xs font-semibold text-amber-900" data-online-an-thin>cek</span>' : ''), 'sub' => array_filter(array(angka($sum['kembali'])
-		.' kembali · '.angka($sum['baru']).' baru', 'periode lalu '.$pct($prev['kembali'], $prev['pembeli']), $thin ? '<span class="text-amber-800">'
-		.'Data online baru mulai '.$day($mulai).' — pembeli lama sebelum itu terhitung baru.</span>' : '')))) ?>
+		'class' => 'col-span-2 sm:col-span-1', 'label_html' => 'Pembeli kembali'.$cek($thin, 'data-online-an-thin', 'Pembeli lama sebelum awal data terhitung baru.'), 'sub' => array_filter(array(
+		'<span class="rounded bg-line-100 px-1.5 py-0.5 font-semibold text-ink-700">lalu '.$pct($prev['kembali'], $prev['pembeli']).'</span>',
+		angka($sum['kembali']).' kembali · '.angka($sum['baru']).' baru', $thin ? '<span class="text-amber-800">Data online baru mulai '.$day($mulai)
+		.'</span>' : '')))) ?>
 </section>
 
 <div class="mb-6 grid gap-6 xl:grid-cols-3">
 	<section class="<?= UI_CARD ?> min-w-0 xl:col-span-2" aria-labelledby="online-an-advice-title" data-online-an-advice>
-		<div class="border-b border-line-200 px-5 py-4">
+		<div class="flex flex-wrap items-baseline gap-x-3 border-b border-line-200 px-5 py-4">
 			<h2 id="online-an-advice-title" class="text-base font-semibold text-ink-900">Yang perlu dilakukan</h2>
-			<p class="text-sm text-ink-600">Saran otomatis dari angka di halaman ini, urut prioritas; keputusan tetap di tim.</p>
+			<p class="text-sm text-ink-600">urut prioritas · keputusan tetap di tim</p>
 		</div>
 		<?php if ( ! $advice): ?>
 			<p class="px-5 py-4 text-sm text-ink-600">Belum ada saran untuk periode ini.</p>
