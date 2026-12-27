@@ -107,3 +107,8 @@ Catatan PR pesanan berjalan (27 Des 2026, migrasi 116): uji baca API (hanya stat
 (ready-to-ship, shipped, …) tidak ada. Pesanan **PROCESSING** yang tidak batal (termasuk COD belum dibayar) disimpan di tabel
 terpisah 14 hari terakhir dan ikut grafik penanda; batas *belum lengkap* turun dari 7 hari menjadi hari ini saja. Fitur lain
 tetap hanya pesanan Selesai. Retur (`sales/orders/returned-list/`) belum dikurangkan — keputusan terpisah.
+
+Catatan PR F (27 Des 2026, tanpa migrasi): kartu "Apakah pembeli kembali belanja?" di Laporan memakai keputusan 3 —
+pelanggan lama = pembeli periode itu yang sampai akhir periode sudah ≥ 2 pesanan (termasuk dua pesanan di periode itu), pembeli
+baru = baru 1 pesanan; periode lalu dihitung dengan cara yang sama. Tampil sebagai N dari 10 (dibulatkan) + persen. KPI *Pembeli
+kembali* tetap. Seri mockup harga naik & pembeli kembali selesai.

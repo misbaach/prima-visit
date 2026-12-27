@@ -51,6 +51,24 @@ class Online_analytics_model extends MY_Model {
 		));
 	}
 
+	/**
+	 * Kartu "Apakah pembeli kembali belanja?" (PR F): pelanggan lama per 10 pembeli periode ini & lalu. $sum & $prev =
+	 * Online_buyer_model::summary.
+	 * @return array ten & ten_prev (0–10, NULL tanpa pembeli), pct & pct_prev (persen | NULL), ubah (kalimat banding periode lalu)
+	 */
+	public static function loyal(array $sum, array $prev)
+	{
+		$pct = function ($s) { return $s['pembeli'] ? $s['lama'] * 100 / $s['pembeli'] : NULL; };
+		$ten = function ($p) { return $p === NULL ? NULL : (int) round($p / 10); };
+		list($now, $was) = array($pct($sum), $pct($prev));
+		$ubah = 'Periode lalu belum ada pembeli.';
+		if ($was !== NULL && $now !== NULL) {
+			$ubah = round($now) == round($was) ? 'Sama dengan periode lalu ('.round($was).'%).'
+				: ($now > $was ? 'Naik' : 'Turun').' dari '.round($was).'% di periode lalu.';
+		}
+		return array('ten' => $ten($now), 'ten_prev' => $ten($was), 'pct' => $now, 'pct_prev' => $was, 'ubah' => $ubah);
+	}
+
 	/** @return string|NULL tanggal pesanan online pertama yang tersinkron (awal data), NULL bila belum ada */
 	public function first_order()
 	{

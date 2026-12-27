@@ -2,7 +2,7 @@
 // lewat sinkron Jubelio tiruan (PF_JUBELIO_BASE di run.sh). Izin pdc.online. Ringkasan per kanal (pembeli kembali vs baru), mulai
 // menghilang, peta jam (+ banding kasir POS), peta area provinsi → kota → kecamatan (domisili pembeli, tautan ke /pdc/online), tren
 // 12 bulan, 5 produk terlaris, glosarium; PR 5: rekomendasi, Unduh PDF (cetak browser), penanda + grafik sebelum / sesudah (migrasi 115;
-// PR E: 7 / 10 / 14 hari, kalimat judul, hanya hari dengan harga yang sama dibandingkan).
+// PR E: 7 / 10 / 14 hari, kalimat judul, hanya hari dengan harga yang sama dibandingkan); PR F: pelanggan lama per 10 pembeli.
 const fs = require('fs');
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
@@ -101,9 +101,24 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
   ok(await rina.locator('[data-online-an-thin]').count() === 1 && /Data online baru mulai .+ terhitung baru/.test(await text(rina, '[data-online-an-kpi="kembali"]'))
     && await rina.locator('[data-online-an-trend-start]').count() === 1,
     'Data baru mulai 100 hari lalu (< 90 hari sebelum periode): lencana cek di Pembeli kembali + catatan di Tren');
+  const loyal = async () => JSON.stringify([await text(rina, '[data-online-loyal-headline]'), await text(rina, '[data-online-loyal-change]'),
+    await rina.locator('[data-online-loyal-row="ini"] svg.fill-current').count()]);
+  ok(await loyal() === JSON.stringify(['5 dari 10 pembeli adalah pelanggan lama', 'Periode lalu belum ada pembeli.', 5])
+    && /^Pelanggan lama 2 pembeli · 50% Sudah 2 pesanan atau lebih · periode lalu 0$/.test(await text(rina, '[data-online-loyal-stat="lama"]'))
+    && /^Pembeli baru 2 pembeli · 50% Baru 1 pesanan/.test(await text(rina, '[data-online-loyal-stat="baru"]'))
+    && /belum ada pembeli/.test(await text(rina, '[data-online-loyal-row="lalu"]'))
+    && /pelanggan lama sebelum itu terhitung baru/.test(await text(rina, '[data-online-loyal-note]')),
+    'Pelanggan lama 12 bulan: Ani & Cica (2 pesanan di periode) = 5 dari 10; periode lalu kosong; catatan awal data');
   await rina.goto(B + `/pdc/online/laporan?periode=pilih&dari=${env.today(-31)}&sampai=${env.today()}`);
   ok(await kpi(rina, 'pembeli') === '3' && await kpi(rina, 'kembali') === '33,3%' && /1 kembali · 2 baru/.test(await text(rina, '[data-online-an-kpi="kembali"]')),
     '31 hari: 3 pembeli, 1 kembali (Ani — pesanan pertamanya 40 hari lalu) · 2 baru → 33,3%');
+  ok(await loyal() === JSON.stringify(['3 dari 10 pembeli adalah pelanggan lama', 'Naik dari 0% di periode lalu.', 3])
+    && await rina.locator('[data-online-loyal-row="lalu"] svg.fill-current').count() === 0
+    && /^Periode lalu 0%$/.test(await text(rina, '[data-online-loyal-row="lalu"]')),
+    '31 hari: Ani (belanja pertama 40 hari lalu) pelanggan lama, 1 dari 3 → 3 dari 10; periode lalu Ani baru 1 pesanan → 0%');
+  await rina.goto(B + `/pdc/online/laporan?periode=pilih&dari=${env.today(-300)}&sampai=${env.today(-200)}`);
+  ok(/Belum ada pembeli/.test(await text(rina, '[data-online-loyal]')) && await rina.locator('[data-online-loyal-headline]').count() === 0,
+    'Periode tanpa pesanan: kartu pelanggan lama menampilkan Belum ada pembeli');
   await rina.goto(B + P);
   await go(rina, '[data-online-an-kanal] a:has-text("Shopee")');
   ok(/kanal=shopee/.test(rina.url()) && await kpi(rina, 'pesanan') === '3' && await kpi(rina, 'pembeli') === '2'
