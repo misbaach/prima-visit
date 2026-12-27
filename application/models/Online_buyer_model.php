@@ -28,7 +28,10 @@ class Online_buyer_model extends MY_Model {
 	/** Kemungkinan reseller: borongan di ≥ 2 pesanan, belum diputuskan tim PDC (migrasi 113) */
 	const RESELLER_SQL = "CASE WHEN b.reseller = 'ya' THEN 'ya' WHEN b.reseller IS NULL AND h.borong >= 2 THEN 'mungkin' END";
 
-	/** @return array pembeli, baru (pesanan pertama di periode), kembali (pesanan pertama sebelum periode), pesanan, omzet, rata */
+	/**
+	 * @return array pembeli, baru (pesanan pertama di periode), kembali (pesanan pertama sebelum periode), lama (_loyal), pesanan,
+	 *               omzet, rata
+	 */
 	public function summary($dari, $sampai, array $f)
 	{
 		$from = $this->db->escape($dari.' 00:00:00');
@@ -37,7 +40,8 @@ class Online_buyer_model extends MY_Model {
 			->get()->row_array();
 		$n = (int) $r['pesanan'];
 		return array('pembeli' => (int) $r['pembeli'], 'baru' => (int) $r['baru'], 'kembali' => $r['pembeli'] - $r['baru'],
-			'pesanan' => $n, 'omzet' => (float) $r['omzet'], 'rata' => $n ? $r['omzet'] / $n : 0.0);
+			'lama' => $this->_loyal($dari, $sampai, $f), 'pesanan' => $n, 'omzet' => (float) $r['omzet'],
+			'rata' => $n ? $r['omzet'] / $n : 0.0);
 	}
 
 	/** @return int jumlah pembeli yang cocok saringan (seumur, tidak terbatas periode) */
@@ -154,6 +158,18 @@ class Online_buyer_model extends MY_Model {
 		if ($f['kanal'] !== '') $this->db->where('o.platform', $f['kanal']);
 		if ($w = $this->_order_where($f)) $this->db->where($w, NULL, FALSE);
 		return $this->_buyer_where($dari, $sampai, $f);
+	}
+
+	/**
+	 * Pelanggan lama (kartu "Apakah pembeli kembali belanja?", PR F): pembeli periode ini yang sampai akhir periode sudah ≥ 2 pesanan —
+	 * pernah belanja sebelum periode, atau ≥ 2 pesanan di dalamnya.
+	 * @return int
+	 */
+	protected function _loyal($dari, $sampai, array $f)
+	{
+		$sql = $this->_base($dari, $sampai, $f)->select('b.id')->group_by('b.id')->having('MIN(b.pesanan_pertama) < '
+			.$this->db->escape($dari.' 00:00:00').' OR COUNT(*) >= 2', NULL, FALSE)->get_compiled_select();
+		return (int) $this->db->query('SELECT COUNT(*) n FROM ('.$sql.') x')->row()->n;
 	}
 
 	/** @return CI_DB_query_builder pembeli (seumur) yang cocok saringan; saringan toko & barang = punya pesanan seperti itu */
