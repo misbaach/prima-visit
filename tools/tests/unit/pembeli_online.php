@@ -3,7 +3,7 @@
  * Unit test menu Pembeli Online PDC tanpa database (migrasi 110): Online_buyer_filter (parse, query, chips, level, region) dan
  * Online_profile_model::name, Online_analytics_model::grid, peak & months (tab Online Analitik PDC), Online_pattern_model::walk, histogram,
  * due & cycle_row (Pola produk), Online_marker_model::frame, summarize, story & invalid, Online_running_model::running,
- * Online_analytics_model::advice (penanda & rekomendasi Laporan) — data fiktif:
+ * Online_analytics_model::advice & loyal (penanda, rekomendasi & pelanggan lama Laporan) — data fiktif:
  *   php tools/tests/unit/pembeli_online.php      (atau: bash tools/tests/run.sh unit)
  */
 
@@ -141,6 +141,14 @@ $zero = array('pembeli' => 0, 'baru' => 0, 'kembali' => 0, 'omzet' => 0.0);
 check('Rekomendasi: tanpa data → kosong; omzet naik tidak memicu saran omzet',
 	Online_analytics_model::advice($zero, $zero, 0, 0, '') === array()
 	&& ! isset(Online_analytics_model::advice(array('omzet' => 120.0) + $was, $was, 0, 0, '')['omzet']));
+$loyal = function ($n, $lama, $n_prev, $lama_prev) {
+	return Online_analytics_model::loyal(array('pembeli' => $n, 'lama' => $lama), array('pembeli' => $n_prev, 'lama' => $lama_prev));
+};
+list($a, $b) = array($loyal(20, 7, 10, 3), $loyal(10, 2, 0, 0));
+check('Pelanggan lama: per 10 pembeli dibulatkan (35% → 4), banding naik/turun/sama, periode lalu kosong',
+	$a['ten'] === 4 && $a['ten_prev'] === 3 && $a['ubah'] === 'Naik dari 30% di periode lalu.'
+	&& $loyal(10, 1, 10, 3)['ubah'] === 'Turun dari 30% di periode lalu.' && $loyal(20, 6, 10, 3)['ubah'] === 'Sama dengan periode lalu (30%).'
+	&& $b['ten'] === 2 && $b['ten_prev'] === NULL && $b['ubah'] === 'Periode lalu belum ada pembeli.' && $loyal(0, 0, 0, 0)['ten'] === NULL);
 
 echo $failures ? $failures.' FAILED'.PHP_EOL : 'ALL PASSED'.PHP_EOL;
 exit($failures ? 1 : 0);
