@@ -127,7 +127,7 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;
   for (const t of TABS.concat(['follow-up/buat'])) codes.push(await status(ayu, '/analitik/' + t));
   ok(codes.every(c => c === 403), 'BA tidak boleh membuka Analitik maupun Buat follow up');
   await rina.goto(B + '/analitik/toko?' + Q);
-  ok(await rina.locator('[data-an-tab]').count() === 8, 'Delapan tab Analitik (Laporan + tujuh)');
+  ok(await rina.locator('[data-an-tab]').count() === 9, 'Sembilan tab Analitik (Laporan, Produk, Waktu + enam)');
   const tab = rina.locator('[data-an-tab="pelanggan"]');
   ok(new RegExp('analitik/pelanggan\\?.*retailer=' + RET).test(await tab.getAttribute('href')), 'Tab Pelanggan membawa periode & saringan');
 
