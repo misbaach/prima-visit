@@ -69,8 +69,19 @@ function buyer(bid, orders, reseller) {
   // ---------------------------------------------------------------- siklus beli ulang (tanpa reseller)
   await rina.goto(B + '/pdc/online/pola');
   const row = k => text(rina, `[data-online-cycle="${k}"]`);
-  ok(/30 hari/.test(await row('P-1')) && /dari 4 jarak/.test(await row('P-1')) && /4\s*30 hari[\s\S]*1$/.test(await row('P-1')),
-    'P-1: siklus 30 hari dari 4 jarak (30, 30, 30, 40; reseller tidak dihitung), 4 pembeli, 1 perlu diingatkan — ' + await row('P-1'));
+  const cell = (k, c) => text(rina, `[data-online-cycle="${k}"] [data-online-cycle-${c}]`);
+  ok(/^Produk Uji P-1 4 /.test(await row('P-1')) && (await cell('P-1', 'days')).trim() === '30 hari' && (await cell('P-1', 'sure')).trim() === 'Rendah 4 jarak'
+    && (await cell('P-1', 'remind')).trim() === 'hari ke-26' && (await cell('P-1', 'due')).trim() === '1',
+    'P-1: siklus 30 hari, keyakinan Rendah (4 jarak: 30, 30, 30, 40; reseller tidak dihitung), diingatkan hari ke-26 (85%), 4 pembeli, 1 perlu diingatkan — ' + await row('P-1'));
+  const kpi = k => text(rina, `[data-online-pola-kpi="${k}"]`);
+  ok(/^Barang punya siklus 1 2 barang lain/.test(await kpi('siklus')) && /^Perlu diingatkan sekarang 1 pembeli/.test(await kpi('ingatkan'))
+    && /Produk Uji O-1 \+ Produk Uji P-1 2 pesanan bersama/.test(await kpi('pasangan')) && /Produk Uji P-1 4 pembeli baru/.test(await kpi('pembuka')),
+    '4 kartu: barang bersiklus, perlu diingatkan, pasangan terkuat, pembelian pertama terbanyak');
+  await Promise.all([rina.waitForNavigation(), rina.click('[data-online-cycle-sort="yakin"]')]);
+  ok(/urut=yakin/.test(rina.url()) && await rina.getAttribute('[data-online-cycle-sort="yakin"]', 'aria-current') === 'true'
+    && await rina.locator('[data-online-cycle]').count() === 1 && await rina.locator('[data-online-cycle-more]').count() === 0,
+    'Urut Paling yakin; ≤ 15 barang → tanpa tautan Tampilkan barang lainnya');
+  await rina.goto(B + '/pdc/online/pola');
   ok(await rina.locator('[data-online-cycle]').count() === 1 && /1 barang punya siklus · 1 pembeli perlu diingatkan/.test(await text(rina, '[data-online-due-total]'))
     && /2 barang lain belum cukup data/.test(await text(rina, '[data-online-cycles]')), 'Hanya barang dengan ≥ 3 jarak tampil; O-1 & Q-1 belum cukup data');
 
@@ -83,12 +94,14 @@ function buyer(bid, orders, reseller) {
 
   // ---------------------------------------------------------------- sering dibeli bersama & usulan paket
   const pair = '[data-online-pair="O-1|P-1"]';
-  ok(/2 pesanan · 100% pesanan barang pertama · 25% pesanan barang kedua/.test(await text(rina, pair)) && await rina.locator('[data-online-pair]').count() === 1,
+  ok(/2 pesanan bersama dari pesanan Produk Uji O-1 100% dari pesanan Produk Uji P-1 25%/.test(await text(rina, pair)) && await rina.locator('[data-online-pair]').count() === 1
+    && /Usulan paket: 0/.test(await text(rina, '[data-online-bundle-count]')),
     'Pasangan O-1 + P-1: 2 pesanan, 100% pesanan O-1, 25% dari 8 pesanan P-1');
   await Promise.all([rina.waitForNavigation(), rina.click(`${pair} [data-online-pair-add]`)]);
   const RINA = sql("SELECT id FROM users WHERE email = 'rina.admin@primaderma.id'");
   ok(sql("SELECT CONCAT_WS('|', kode_a, kode_b, diusulkan_oleh) FROM online_bundles") === 'O-1|P-1|' + RINA
-    && await rina.locator(`${pair} [data-online-pair-done]`).count() === 1 && await rina.locator('[data-online-bundle]').count() === 1,
+    && await rina.locator(`${pair} [data-online-pair-done]`).count() === 1 && await rina.locator('[data-online-bundle]').count() === 1
+    && /Usulan paket: 1/.test(await text(rina, '[data-online-bundle-count]')),
     'Usulkan paket: tersimpan dengan pengusul; pasangan bertanda "Sudah diusulkan"; muncul di Usulan paket');
   let r = await env.api(spv, 'pdc/online/pola/paket', { kode_a: 'P-1', kode_b: 'O-1' });
   ok(r.ok && sql('SELECT COUNT(*) FROM online_bundles') === '1', 'Usulan ganda (urutan terbalik) tidak menambah baris');
@@ -116,7 +129,7 @@ function buyer(bid, orders, reseller) {
   ok(await rina.locator('[data-online-remind-row]').count() === 1 && await rina.locator(`[data-online-remind-row="${CITA}"]`).count() === 1
     && /angka sendiri 20 hari[\s\S]*data menunjukkan 30 hari/.test(await text(rina, '[data-online-own]'))
     && /2 pcs/.test(await text(rina, `[data-online-remind-row="${CITA}"]`)),
-    'Angka sendiri 20 hari: Cita (2 pcs, 50 hari ∈ [40, 80]) perlu diingatkan, Bayu (45 > 40) tidak lagi');
+    'Angka sendiri 20 hari: Cita (2 pcs, 50 hari ∈ [34, 80]) perlu diingatkan, Bayu (45 > 40) tidak lagi');
   await spv.goto(B + '/pdc/online/pola/produk?kode=P-1');
   ok(await spv.locator('[data-online-own-link]').count() === 0, 'Supervisor PDC (tanpa pdc.settings): tanpa tautan Pengaturan → Produk');
   sql("DELETE FROM pdc_item_durations WHERE kode_barang = 'P-1'");
@@ -124,9 +137,10 @@ function buyer(bid, orders, reseller) {
   // ---------------------------------------------------------------- ikutkan reseller
   await rina.goto(B + '/pdc/online/pola');
   await Promise.all([rina.waitForNavigation(), rina.check('[data-online-pola-reseller] input[name=reseller]')]);
-  ok(/reseller=1/.test(rina.url()) && /5\s+8 hari dari 9 jarak/.test(await row('P-1')) && /5\s+67%\s+67%$/.test(await opener('P-1')),
-    'Ikutkan reseller: P-1 jadi 5 pembeli, siklus 8 hari dari 9 jarak; pembuka 5 pembeli, 2 dari 3 matang kembali — ' + await row('P-1'));
-  ok(await rina.locator('[data-online-cycle="P-1"] a').getAttribute('href').then(h => /reseller=1$/.test(h)), 'Tautan detail membawa reseller=1');
+  ok(/reseller=1/.test(rina.url()) && /^Produk Uji P-1 5 /.test(await row('P-1')) && (await cell('P-1', 'days')).trim() === '8 hari'
+    && (await cell('P-1', 'sure')).trim() === 'Sedang 9 jarak' && /5\s+67%\s+67%$/.test(await opener('P-1')),
+    'Ikutkan reseller: P-1 jadi 5 pembeli, siklus 8 hari dari 9 jarak (keyakinan Sedang); pembuka 5 pembeli, 2 dari 3 matang kembali — ' + await row('P-1'));
+  ok(await rina.locator('[data-online-cycle="P-1"] a').evaluateAll(a => a.length === 2 && a.every(x => /reseller=1$/.test(x.href))), 'Tautan detail membawa reseller=1');
 
   // ---------------------------------------------------------------- aksesibilitas & HP
   const phone = await login('spv.pdc@primaderma.id', { width: 390, height: 844 });
