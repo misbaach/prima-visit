@@ -922,6 +922,12 @@ Penjualan & Analitik) berupa grup segmen; di Laporan pilihan kanal di ujung kana
     hari ini (`Online_marker_model::FRESH` = 1) ditandai *belum selesai* (arsir abu). Pesanan dihitung dari yang Selesai +
     masih berjalan (migrasi 116), jadi hari-hari terakhir tidak tampak sepi (PR E sempat memakai 7 hari terakhir).
     Ikut pilihan kanal.
+  - **Apakah pembeli kembali belanja?** (PR F 27 Des 2026, partial `pdc/_online_kembali.php`, tanpa migrasi): *N dari 10 pembeli
+    adalah pelanggan lama* + gambar 10 orang (terisi = pelanggan lama) untuk periode ini & periode lalu, kalimat naik / turun / sama
+    (`Online_analytics_model::loyal`), kartu jumlah pelanggan lama & pembeli baru. **Pelanggan lama** = pembeli periode ini yang
+    sampai akhir periode sudah ≥ 2 pesanan — pernah belanja sebelum periode, atau ≥ 2 pesanan di dalamnya
+    (`Online_buyer_model::_loyal`); beda dengan *Pembeli kembali* (belanja pertama sebelum periode). Catatan awal data sama dengan
+    lencana *cek*. Ikut pilihan kanal; pesanan Selesai saja.
   - **Unduh PDF** = cetak browser (Simpan sebagai PDF): tombol, saringan & tautan disembunyikan, periode + pembanding + kanal +
     tanggal cetak ditulis di atas.
 - **Segmen** (tombol di atas saringan; *Semua*, *Waktunya belanja lagi* & *Mulai menghilang* memuat jumlah pembeli menurut saringan
