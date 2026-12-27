@@ -18,6 +18,9 @@ class Sales_channel {
 		'tokopedia' => array('Tokopedia', 'online', 'analitik.online'),
 	);
 	const GROUPS = array('offline' => 'Offline', 'online' => 'Online');
+	/** Warna: Offline = keluarga mint (Retail tua, PDC muda), Online = keluarga mawar (Shopee tua, Tokopedia muda) */
+	const COLORS = array('retail' => 'bg-brand-mint-700', 'pdc' => 'bg-brand-mint-400', 'shopee' => 'bg-brand-pink-700',
+		'tokopedia' => 'bg-brand-pink-400', 'offline' => 'bg-brand-mint-700', 'online' => 'bg-brand-pink-700');
 	const ALL    = 'semua';
 
 	/** @return string[] kanal yang boleh dilihat, urut CHANNELS */
