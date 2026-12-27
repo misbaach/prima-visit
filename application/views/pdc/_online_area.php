@@ -1,10 +1,9 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Peta area tab Online Analitik PDC: peringkat provinsi → kota → kecamatan menurut domisili pembeli (sama dengan saringan /pdc/online).
- * Variabel: $areas (rows, total, max, sort), $crumbs (kode => nama), $f, $query, $url (callable(over) → URL tab Online).
+ * Area pembeli di Laporan Pembeli Online (daftar berbatang sejak revisi UI PR I): peringkat provinsi → kota → kecamatan menurut
+ * domisili pembeli (sama dengan saringan /pdc/online). Variabel: $areas (rows, total, max, sort), $crumbs (kode => nama), $f, $query, $url (callable(over) → URL Laporan).
  */
 $level = $f['kota'] !== '' ? 'kecamatan' : ($f['provinsi'] !== '' ? 'kota' : 'provinsi');
-$head  = array('provinsi' => 'Provinsi', 'kota' => 'Kota / kabupaten', 'kecamatan' => 'Kecamatan');
 $drill = function ($kode) use ($level, $url, $f) {
 	if ($kode === '' || $level === 'kecamatan') return '';
 	return $level === 'provinsi' ? $url(array('provinsi' => $kode, 'kota' => '')) : $url(array('provinsi' => $f['provinsi'], 'kota' => $kode));
@@ -12,9 +11,12 @@ $drill = function ($kode) use ($level, $url, $f) {
 $buyers = function ($kode) use ($f, $query) {
 	return site_url('pdc/online').'?'.http_build_query($query + array_filter(array('kanal' => $f['kanal'], 'wil' => $kode), 'strlen'));
 };
-$value = function ($r, $k) { return $k === 'omzet' ? rupiah_singkat($r[$k]) : angka($r[$k]); };
+$unit  = array('pembeli' => ' pembeli', 'pesanan' => ' pesanan', 'ulang' => ' pembeli ulang');
+$value = function ($r, $k) use ($unit) {
+	return $k === 'omzet' ? '<span title="'.rupiah($r[$k]).'">'.rupiah_singkat($r[$k]).'</span>' : angka($r[$k]).$unit[$k];
+};
 ?>
-<section class="<?= UI_CARD ?> min-w-0 min-[1400px]:col-span-3" aria-labelledby="online-an-area-title" data-online-an-area="<?= $level ?>">
+<section class="<?= UI_CARD ?> min-w-0" aria-labelledby="online-an-area-title" data-online-an-area="<?= $level ?>">
 	<div class="flex flex-wrap items-start justify-between gap-3 border-b border-line-200 px-5 py-4">
 		<div class="min-w-0">
 			<h2 id="online-an-area-title" class="text-base font-semibold text-ink-900">Area pembeli</h2>
@@ -40,41 +42,28 @@ $value = function ($r, $k) { return $k === 'omzet' ? rupiah_singkat($r[$k]) : an
 	<?php if ( ! $areas['rows']): ?>
 		<?= empty_state('Belum ada pembeli', 'Tidak ada pembeli dengan domisili di wilayah ini pada periode yang dipilih.', 'map-pin') ?>
 	<?php else: ?>
-		<div class="<?= UI_TABLE_WRAP ?>">
-			<table data-cards class="min-w-full divide-y divide-line-100 text-sm" data-online-an-area-rows>
-				<thead class="bg-paper">
-					<tr>
-						<th scope="col" data-card="title" class="<?= UI_TH ?>"><?= $head[$level] ?></th>
-						<?php foreach (Online_analytics_model::AREA_SORTS as $k => $text): ?>
-							<th scope="col" class="<?= UI_TH ?> text-right"><?= $text ?></th>
-						<?php endforeach; ?>
-						<th scope="col" data-card="actions" class="<?= UI_TH ?>"><span class="sr-only">Tautan</span></th>
-					</tr>
-				</thead>
-				<tbody class="divide-y divide-line-100">
-					<?php foreach ($areas['rows'] as $r): $go = $drill($r['kode']);
-						$share = $areas['max'] > 0 ? max(2, round($r[$areas['sort']] * 100 / $areas['max'], 1)) : 0; ?>
-						<tr class="hover:bg-paper" data-online-an-area-row="<?= html_escape($r['kode'] !== '' ? $r['kode'] : '#'.$r['nama']) ?>">
-							<td class="<?= UI_TD ?> min-w-[10rem]">
-								<?php if ($go !== ''): ?><a href="<?= $go ?>" class="<?= UI_LINK ?> font-medium" data-online-an-area-drill><?= html_escape($r['nama']) ?></a>
-								<?php else: ?><span class="font-medium text-ink-900"><?= html_escape($r['nama'] !== '' ? $r['nama'] : 'Tanpa wilayah') ?></span><?php endif; ?>
-								<?php if ($r['asli']): ?><span class="text-xs text-ink-500" data-online-an-area-asli>(teks asli)</span><?php endif; ?>
-								<span class="mt-1 block h-1.5 overflow-hidden rounded-full bg-line-100" aria-hidden="true">
-									<span class="block h-full rounded-full bg-viz-series" style="width: <?= $share ?>%"></span></span>
-							</td>
-							<?php foreach (Online_analytics_model::AREA_SORTS as $k => $text): ?>
-								<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular <?= $k === $areas['sort'] ? 'font-semibold text-ink-900' : '' ?>"
-									<?= $k === 'omzet' ? 'title="'.rupiah($r['omzet']).'"' : '' ?>><?= $value($r, $k) ?></td>
-							<?php endforeach; ?>
-							<td class="<?= UI_TD ?> text-right">
-								<?php if ($r['kode'] !== ''): ?><a href="<?= $buyers($r['kode']) ?>" class="<?= UI_LINK ?> whitespace-nowrap text-sm print:hidden"
-									data-online-an-area-buyers>Lihat pembeli</a><?php endif; ?>
-							</td>
-						</tr>
-					<?php endforeach; ?>
-				</tbody>
-			</table>
-		</div>
+		<ul class="divide-y divide-line-100" data-online-an-area-rows>
+			<?php foreach ($areas['rows'] as $r): $go = $drill($r['kode']);
+				$share = $areas['max'] > 0 ? max(2, round($r[$areas['sort']] * 100 / $areas['max'], 1)) : 0; ?>
+				<li class="px-5 py-3" data-online-an-area-row="<?= html_escape($r['kode'] !== '' ? $r['kode'] : '#'.$r['nama']) ?>">
+					<div class="flex items-baseline justify-between gap-3">
+						<p class="min-w-0"><?php if ($go !== ''): ?><a href="<?= $go ?>" class="<?= UI_LINK ?> font-medium" data-online-an-area-drill><?=
+							html_escape($r['nama']) ?></a><?php else: ?><span class="font-medium text-ink-900"><?= html_escape($r['nama'] !== ''
+							? $r['nama'] : 'Tanpa wilayah') ?></span><?php endif; ?>
+							<?php if ($r['asli']): ?><span class="text-xs text-ink-500" data-online-an-area-asli>(teks asli)</span><?php endif; ?></p>
+						<span class="whitespace-nowrap text-sm font-semibold text-ink-900"><?= $value($r, $areas['sort']) ?></span>
+					</div>
+					<span class="mt-2 block h-2 overflow-hidden rounded-full bg-line-100" aria-hidden="true">
+						<span class="block h-full rounded-full bg-viz-series" style="width: <?= $share ?>%"></span></span>
+					<p class="mt-1 flex flex-wrap justify-between gap-x-3 text-xs text-ink-600">
+						<span><?= implode(' · ', array_map(function ($k) use ($r, $value) { return $value($r, $k); },
+							array_diff(array_keys(Online_analytics_model::AREA_SORTS), array($areas['sort'])))) ?></span>
+						<?php if ($r['kode'] !== ''): ?><a href="<?= $buyers($r['kode']) ?>" class="<?= UI_LINK ?> whitespace-nowrap print:hidden"
+							data-online-an-area-buyers>Lihat pembeli</a><?php endif; ?>
+					</p>
+				</li>
+			<?php endforeach; ?>
+		</ul>
 		<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600">
 			<?php if ($areas['total'] > count($areas['rows'])): ?>
 				<span data-online-an-area-more><?= angka($areas['total'] - count($areas['rows'])) ?> wilayah lain tidak ditampilkan.</span>
