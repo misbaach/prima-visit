@@ -3,6 +3,7 @@
 // angka per kanal, pembeli dihitung sekali lintas kanal (Data Customer + tautan online), tren 6 bulan, tab & menu.
 // PR 2A (migrasi 118): penanda berlaku Semua / Offline / Online + kartu dampak bertumpuk per grup; tambah penanda hanya Admin & MR,
 // Admin PDC tanpa penanda & dampak. PR 2B: Yang perlu diperhatikan (semua peran) + pelanggan lama per kanal (analitik.dampak).
+// PR 3: produk teratas lintas kanal, butir pembeli online di Yang perlu diperhatikan (izin nama: pdc.online), Arti istilah, Unduh PDF.
 // Data fiktif di Maret 2024 (pembanding Februari 2024) agar tidak tercampur data demo.
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
@@ -78,6 +79,15 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
   };
   online('shopee', 'al9001', C2, 93101, 120000, 2);   // ditautkan ke C2 (juga pembeli Retail)
   online('tokopedia', 'al9002', null, 93102, 60000, 1);
+  // PR 3: pembeli Shopee 3 hari belanja tiap 10 hari di Juni 2023 (di luar tren 6 bulan) → kini mulai menghilang
+  sql(`INSERT INTO online_buyers (platform, buyer_id, username, pesanan_pertama, pesanan_terakhir, jumlah_pesanan, total_belanja, dibuat_pada)
+    VALUES ('shopee', 'al9003', 'uji.al9003', '2023-06-01 10:00:00', '2023-06-21 10:00:00', 3, 90000, NOW())`);
+  const GONE = sql("SELECT id FROM online_buyers WHERE buyer_id = 'al9003'");
+  ['2023-06-01', '2023-06-11', '2023-06-21'].forEach((d, i) => {
+    sql(`INSERT INTO online_orders (salesorder_id, salesorder_no, platform, online_buyer_id, tanggal, nilai_barang, disinkron_pada)
+      VALUES (${93103 + i}, 'SO-${93103 + i}', 'shopee', ${GONE}, '${d} 10:00:00', 30000, NOW())`);
+    sql(`INSERT INTO online_order_items (salesorder_id, kode_barang, nama_barang, qty, harga, jumlah) VALUES (${93103 + i}, 'UJI-AL-A', 'SERUM', 1, 30000, 30000)`);
+  });
 
   // ---------------------------------------------------------------- Admin: semua kanal
   const rina = await login('rina.admin@primaderma.id');
@@ -97,6 +107,26 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
     && await rina.locator('[data-al-trend-month]').count() === 6, 'Tren 6 bulan: Okt 2023–Mar 2024, Maret 12, Februari 1');
   ok(/12 barang terjual ke 4 pembeli/.test(await text(rina, '[data-al-lead]')) && /Online menyumbang 25%/.test(await text(rina, '[data-al-lead]')),
     'Kalimat ringkasan: 12 barang ke 4 pembeli, online 25%');
+  ok(await rina.locator('[data-al-item]').count() === 1 && await rina.getAttribute('[data-al-item]', 'data-al-item') === 'UJI-AL-A'
+    && await text(rina, '[data-al-item-qty]') === '12' && /SERUM UJI LAPORAN/.test(await text(rina, '[data-al-item]'))
+    && await text(rina, '[data-al-item-per]') === 'Retail 6 · Primaderma Center 3 · Shopee 2 · Tokopedia 1',
+    'Produk teratas: kode barang sama digabung lintas kanal (12 = Retail 6 + PDC 3 + Shopee 2 + Tokopedia 1), nama produk Prima Field');
+  ok(await rina.locator('[data-al-term]').count() === 8 && await rina.locator('[data-al-attn^="pembeli:"]').count() === 0
+    && await rina.locator('[data-al-pdf][data-print]').count() === 1,
+    'Arti istilah 8 butir (semua kanal); Maret 2024 tanpa butir pembeli online (keadaan hari ini); tombol Unduh PDF');
+  await rina.emulateMedia({ media: 'print' });
+  ok(await rina.isVisible('[data-al-print-period]') && !(await rina.isVisible('[data-al-kanal-tab="semua"]'))
+    && /^Periode 1 Mar 2024 – 31 Mar 2024 dibanding/.test(await text(rina, '[data-al-print-period]')),
+    'Cetak: baris periode tampil, tab & bilah kanal disembunyikan');
+  await rina.emulateMedia({ media: 'screen' });
+  await rina.goto(B + '/analitik/laporan?kanal=online');
+  const goneHref = await rina.getAttribute('[data-al-attn="pembeli:menghilang"] a', 'href');
+  await rina.goto(B + '/analitik/laporan?kanal=shopee');
+  ok(/^\d+ pembeli online mulai menghilang$/.test(await text(rina, '[data-al-attn="pembeli:menghilang"] p'))
+    && /\/pdc\/online\?pembeli=menghilang&urut=belanja$/.test(goneHref)
+    && /pembeli=menghilang&kanal=shopee&urut=belanja$/.test(await rina.getAttribute('[data-al-attn="pembeli:menghilang"] a', 'href')),
+    'Bulan ini: pembeli online mulai menghilang di Yang perlu diperhatikan, tombol ke daftar Pembeli Online (kanal ikut bila satu platform)');
+  await rina.goto(B + '/analitik/laporan?' + RANGE);
   await rina.click('[data-al-kanal-tab="online"]');
   ok(/kanal=online/.test(rina.url()) && /periode=pilih/.test(rina.url()) && await kpi(rina, 'barang') === '3'
     && await rina.locator('[data-al-sub]').count() === 3, 'Pilih Online: periode ikut, 3 barang, sub-kanal Semua online · Shopee · Tokopedia');
@@ -154,6 +184,10 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
   ok(/\/analitik\/laporan$/.test(await sinta.getAttribute('a[href$="/analitik/laporan"]', 'href') || ''), 'MR: menu Analitik membuka Laporan');
   r = await env.api(sinta, 'analitik/laporan/penanda', { jenis: 'promo', judul: 'Promo online uji', mulai: '2024-03-09', sampai: '', kode_barang: '', berlaku: 'online' });
   ok(r.ok && sql("SELECT berlaku FROM online_markers WHERE judul = 'Promo online uji'") === 'online', 'MR: boleh menambah penanda (berlaku Online)');
+  await sinta.goto(B + '/analitik/laporan?kanal=online');
+  const mrGone = sinta.locator('[data-al-attn]', { hasText: 'mulai menghilang' });
+  ok(await mrGone.count() === 1 && await mrGone.getAttribute('data-al-attn') === 'info' && await mrGone.locator('a').count() === 0,
+    'MR (tanpa pdc.online): jumlah pembeli online mulai menghilang tampil tanpa tombol ke daftar nama');
 
   // ---------------------------------------------------------------- TL: Retail kotanya saja
   const bayu = await login('bayu.tl@primaderma.id');
@@ -170,6 +204,11 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
     'TL: hanya penanda semua kanal (promo Online tidak), dampak dari toko wilayahnya (2 → 0 pesanan), tidak bisa menambah penanda');
   ok(/^5 dari 10 pembeli/.test(await text(bayu, '[data-al-loyal-headline]')) && await bayu.locator('[data-al-loyal-row]').count() === 0,
     'TL: pelanggan lama dari toko kotanya (C1 lama, C2 baru → 5 dari 10), tanpa rincian per kanal');
+  ok(await text(bayu, '[data-al-item-qty]') === '3' && await bayu.locator('[data-al-item-per]').count() === 0
+    && await bayu.locator('[data-al-term]', { hasText: 'Omzet langsung' }).count() === 0
+    && await bayu.locator('[data-al-term]', { hasText: 'Mulai menghilang' }).count() === 0
+    && await bayu.locator('[data-al-term]', { hasText: 'Penjualan Retail' }).count() === 1,
+    'TL: produk teratas dari toko kotanya (3), tanpa rincian kanal; Arti istilah tanpa omzet langsung & istilah online');
 
   // ---------------------------------------------------------------- Admin PDC & Supervisor PDC: PDC + Online
   for (const [email, role] of [['admin.pdc@primaderma.id', 'admin_pdc'], ['spv.pdc@primaderma.id', 'supervisor_pdc']]) {
@@ -187,6 +226,10 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
       : await p.locator('[data-online-mark]').count() === 2 && await p.locator('[data-online-compare]').count() === 1
         && await p.locator('[data-online-mark-add]').count() === 0,
       role === 'admin_pdc' ? 'Admin PDC: tanpa penanda & kartu dampak (analitik.dampak)' : 'Supervisor PDC: penanda & dampak terlihat, tanpa Tambah penanda');
+    ok(await text(p, '[data-al-item-qty]') === '6' && await text(p, '[data-al-item-per]') === 'Primaderma Center 3 · Shopee 2 · Tokopedia 1'
+      && await p.locator('[data-al-term]', { hasText: 'Penjualan Retail' }).count() === 0
+      && await p.locator('[data-al-term]', { hasText: 'Pelanggan lama' }).count() === (role === 'admin_pdc' ? 0 : 1),
+      `${email}: produk teratas tanpa Retail (6); Arti istilah tanpa Penjualan Retail` + (role === 'admin_pdc' ? ' & Pelanggan lama' : ''));
     const loyal = await p.locator('[data-al-loyal]').count();
     const attn = await p.locator('[data-al-attention]').count();
     const rows = await p.$$eval('[data-al-loyal-row]', a => a.map(x => x.getAttribute('data-al-loyal-row')).join());
