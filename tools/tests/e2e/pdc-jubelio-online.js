@@ -157,6 +157,7 @@ const BIG = '7494000000000000001';   // ID pembeli Tokopedia lebih besar dari an
   };
   run(9501, 1, SHOPEE, 'PROCESSING', [item('K-1', 60000, { qty: 2, qty_in_base: 2 }), item('K-9', 5000, { is_canceled_item: true })]);
   run(9502, 2, TOPED, 'PROCESSING', [item('K-2', 40000)], { is_paid: false });   // COD: dibayar saat diterima
+  run(9508, 4, SHOPEE, 'SHIPPED', [item('K-3', 30000)], { channel_status: 'To Confirm Receive' });   // dikirim, belum diterima
   run(9503, 1, SHOPEE, 'PENDING');                                                 // belum dibayar: detail tidak dibaca (berkasnya tidak ada)
   run(9504, 1, SHOPEE, 'PROCESSING', null, { is_canceled: true });
   run(9505, 1, 'INTERNAL - Toko Default', 'PROCESSING');
@@ -166,10 +167,11 @@ const BIG = '7494000000000000001';   // ID pembeli Tokopedia lebih besar dari an
   out = cron();
   const berjalan = () => sql(`SELECT IFNULL(GROUP_CONCAT(CONCAT_WS(':', salesorder_id, platform, nilai_barang, status) ORDER BY salesorder_id), '')
     FROM online_orders_berjalan`);
-  ok(berjalan() === '9501:shopee:60000:Processing,9502:tokopedia:40000:Processing' && /Pesanan masih berjalan 2\.$/.test(onlineLine(out))
+  ok(berjalan() === '9501:shopee:60000:Processing,9502:tokopedia:40000:Processing,9508:shopee:30000:To Confirm Receive'
+    && /Pesanan masih berjalan 3\.$/.test(onlineLine(out))
     && sql("SELECT GROUP_CONCAT(CONCAT_WS(':', kode_barang, qty)) FROM online_berjalan_items WHERE salesorder_id = 9501") === 'K-1:2.00'
     && saved() === '9401,9402,9403,9404,9407',
-    'Pesanan berjalan: diproses (termasuk COD) disimpan dengan barangnya; belum dibayar, batal, toko lain, yang sudah Selesai & > 14 hari tidak — '
+    'Pesanan berjalan: diproses (termasuk COD) & dikirim belum diterima disimpan dengan barangnya; belum dibayar, batal, toko lain, yang sudah Selesai & > 14 hari tidak — '
     + onlineLine(out));
   fs.unlinkSync(DIR + 'sales_orders_9502.json');
   running.find(x => x.salesorder_id === 9502).channel_status = 'Ready To Ship';
@@ -177,8 +179,8 @@ const BIG = '7494000000000000001';   // ID pembeli Tokopedia lebih besar dari an
   putRunning();
   sql("INSERT INTO online_orders_berjalan (salesorder_id, platform, tanggal, nilai_barang, status, disinkron_pada) VALUES (9403, 'tokopedia', NOW(), 1, 'x', NOW())");
   out = cron();
-  ok(berjalan() === '9502:tokopedia:40000:Ready To Ship' && sql('SELECT COUNT(*) FROM online_berjalan_items') === '1'
-    && /Pesanan masih berjalan 1\.$/.test(onlineLine(out)),
+  ok(berjalan() === '9502:tokopedia:40000:Ready To Ship,9508:shopee:30000:To Confirm Receive' && sql('SELECT COUNT(*) FROM online_berjalan_items') === '2'
+    && /Pesanan masih berjalan 2\.$/.test(onlineLine(out)),
     'Jalan berikutnya: status diperbarui tanpa membaca detail lagi; batal & yang sudah Selesai dibuang (barangnya ikut) — ' + onlineLine(out));
 
   // ---------------------------------------------------------------- salah perusahaan: POS berhenti → online ikut berhenti

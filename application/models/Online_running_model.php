@@ -7,7 +7,8 @@ require_once APPPATH.'libraries/Jubelio_map.php';
 /**
  * Pesanan online yang masih berjalan (migrasi 116) — diisi Jubelio_online_sync_model dari daftar `sales/orders/` Jubelio, dibaca
  * grafik penanda Laporan (Online_marker_model) bersama pesanan Selesai. Status internal PROCESSING = sudah diproses (dibayar, atau
- * COD yang baru dibayar saat diterima) sampai dikirim; PENDING (belum dibayar) & batal tidak disimpan.
+ * COD yang baru dibayar saat diterima) sampai siap kirim; SHIPPED = dikirim kurir, menunggu konfirmasi terima (cek API 27 Des 2026:
+ * ±100 pesanan per 14 hari, terlewat sebelum perbaikan ini). PENDING (belum dibayar), batal & retur tidak disimpan.
  */
 class Online_running_model extends MY_Model {
 
@@ -16,7 +17,8 @@ class Online_running_model extends MY_Model {
 	/** @param array $row baris daftar `sales/orders/` */
 	public static function running(array $row)
 	{
-		return isset($row['internal_status']) && $row['internal_status'] === 'PROCESSING' && empty($row['is_canceled']);
+		return isset($row['internal_status']) && in_array($row['internal_status'], array('PROCESSING', 'SHIPPED'), TRUE)
+			&& empty($row['is_canceled']);
 	}
 
 	/** @return bool detail tidak perlu dibaca: pesanan sudah Selesai, atau sudah tersimpan sebagai berjalan (statusnya diperbarui) */

@@ -121,3 +121,9 @@ area tetap bernama *Pembeli ulang* (bukan *Kembali*, karena *Pembeli kembali* di
 data Rendah (< 6 jarak); kolom *Jadi pelanggan tetap* produk pembuka tetap ada (tidak ada di mockup) dan ikut diganti kotak *Mulai
 terisi* selama belum ada pembeli matang; pemilih periode di mockup Pola tidak dibuat (Pola memakai seluruh riwayat). PR K: logo dari pengguna dipakai apa adanya; berkas *ShopTokopedia*
 ternyata tulisan TikTok Shop putih (untuk latar gelap) → kotak gelap, hanya ikon not di kiri yang tampil. Seri G–K selesai.
+
+Perbaikan pesanan dikirim (27 Des 2026, tanpa migrasi): cek API kedua membaca semua halaman `sales/orders/` 14 hari (656
+baris) — uji pertama hanya halaman 1 (100 pesanan terbaru) sehingga status **SHIPPED** (*Shipped* / *To Confirm Receive*, ±100
+pesanan berumur 3–14 hari) tidak terlihat dan ikut terlewat. Pengguna: pesanan yang sudah dikirim tapi belum diterima harus ikut
+dihitung di tanggal pesanannya. Sejak perbaikan ini PROCESSING **dan** SHIPPED yang tidak batal disimpan sebagai pesanan berjalan;
+RETURNED (retur) tetap tidak. Alamat `wms/sales/shipped/` & `sales/packlists/shipped/` juga ada (isi sama), tidak dipakai.
