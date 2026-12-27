@@ -903,6 +903,12 @@ Penjualan & Analitik) berupa grup segmen; di Laporan pilihan kanal di ujung kana
   baru & kembali per bulan; catatan bila awal data jatuh di rentang ini) · **5 produk terlaris** (tabel urut nilai; pcs per kanal,
   pcs kasir toko fisik untuk kode sama & porsi online) · **Arti istilah** (selalu terbuka). Tata letak revisi UI 27 Des 2026 (PR B):
   kartu berpasangan di layar lebar — saran + penanda, peta jam + mulai menghilang, area + tren, produk + istilah.
+  Revisi UI PR G (27 Des 2026, tanpa migrasi): baris **Lompat ke** (tautan ke tiap bagian; *Dampak penanda* hanya bila ada
+  penanda), chip naik / turun berlatar di kartu ringkasan (`trend_persen(…, 'chip')`) + *lalu N*, **banner hari sepi**
+  (`Online_marker_model::gap_of`): rata-rata pesanan per hari 3 hari terakhir (tanpa hari ini) < 25% rata-rata 14 hari
+  sebelumnya — Selesai + masih berjalan, semua kanal, pembanding minimal 4 pesanan per hari — tampil bila periode sampai ke hari
+  sepi itu, dengan lencana *cek* di Pesanan & Omzet dan tombol *Cek sinkron Jubelio* (Pengaturan → Sinkronisasi, bila berizin);
+  daftar penanda berjumlah, penanda terpilih bergaris aksen, *Lihat dampak* & *Hapus* di menu ⋮.
 - **Laporan 2** (seri v2 PR 5, migrasi 115; `models/Online_marker_model.php`, partial `pdc/_online_penanda.php`):
   - **Yang perlu dilakukan** (dulu *Rekomendasi*) di atas laporan: saran otomatis dari angka halaman (`Online_analytics_model::advice`)
     — waktunya belanja lagi, mulai menghilang, porsi pembeli kembali turun ≥ 5 poin, omzet turun ≥ 10%, jam teramai, pembeli baru >
