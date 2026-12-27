@@ -118,7 +118,7 @@ const RANGE = `periode=pilih&dari=${D(70)}&sampai=${D(0)}`;
     'Tab Produk | Sample & tester membawa periode & saringan');
   await Promise.all([rina.waitForURL(/analitik\/sample/), tab.click()]);
   ok(await rina.getAttribute('[data-an-tabs]', 'data-an-tabs') === 'sample'
-    && await rina.locator('#sidebar a[href$="/analitik"][aria-current="page"]').count() === 1, 'Tab Sample aktif, menu Analitik tetap tersorot');
+    && await rina.locator('#sidebar a[href$="/analitik/laporan"][aria-current="page"]').count() === 1, 'Tab Sample aktif, menu Analitik tetap tersorot');
 
   // ---------------------------------------------------------------- ringkasan & pembanding (toko uji)
   ok(/11/.test(await text(rina, '[data-an-kpi="pcs"]')) && /5 kunjungan · 5 customer/.test(await text(rina, '[data-an-kpi="pcs"]')),

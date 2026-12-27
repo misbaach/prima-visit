@@ -1,0 +1,150 @@
+// Laporan Analitik gabungan PR 1 (keputusan 27 Des 2026 — docs/keputusan/2026-12-27-analitik-gabungan.md, migrasi 117):
+// kanal per izin (Admin & MR: Retail + PDC + Online, TL: Retail kotanya, Admin & Supervisor PDC: PDC + Online, BA: ditolak),
+// angka per kanal, pembeli dihitung sekali lintas kanal (Data Customer + tautan online), tren 6 bulan, tab & menu.
+// Data fiktif di Maret 2024 (pembanding Februari 2024) agar tidak tercampur data demo.
+const env = require('../lib/env');
+const B = env.BASE + '/index.php';
+const sql = env.sql;
+const AXE = env.axe();
+let failures = 0;
+const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failures++; };
+const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
+
+(async () => {
+  const browser = await env.launch();
+  const errors = [];
+  async function login(email, vp) {
+    const p = await (await browser.newContext({ viewport: vp || { width: 1280, height: 900 } })).newPage();
+    p.on('pageerror', e => errors.push(email + ' ' + p.url() + ': ' + e.message));
+    await p.goto(B + '/login'); await p.fill('#email', email); await p.fill('#password', 'Primaderma123');
+    await p.click('button[type=submit]'); await env.afterLogin(p);
+    return p;
+  }
+  const text = async (p, sel) => ((await p.locator(sel).first().textContent()) || '').replace(/\s+/g, ' ').trim();
+  const kpi = async (p, k) => text(p, `[data-al-kpi="${k}"] p:nth-child(2)`);
+
+  // ---------------------------------------------------------------- data fiktif tiga kanal
+  const TL = sql("SELECT id FROM users WHERE email = 'bayu.tl@primaderma.id'");
+  const TL_CITY = sql(`SELECT COALESCE((SELECT kota_id FROM user_cities WHERE user_id = ${TL} ORDER BY kota_id LIMIT 1), kota_id) FROM users WHERE id = ${TL}`);
+  const FAR = sql(`SELECT id FROM cities WHERE id <> ${TL_CITY} AND id NOT IN (SELECT kota_id FROM user_cities WHERE user_id = ${TL}) ORDER BY id LIMIT 1`);
+  const store = (kode, kota) => {
+    sql(`INSERT INTO stores (nama_toko, kode, kota_id, retailer_id, status_aktif, unit) SELECT 'TOKO UJI LAPORAN ${kode}', '${kode}', ${kota}, id, 1,
+      'lapangan' FROM retailers ORDER BY id LIMIT 1`);
+    return sql(`SELECT id FROM stores WHERE kode = '${kode}'`);
+  };
+  const NEAR = store('UJIAL1', TL_CITY);
+  const AWAY = store('UJIAL2', FAR);
+  const AYU = sql("SELECT id FROM users WHERE email = 'ayu.ba@primaderma.id'");
+  sql("INSERT INTO products (kode_barang, nama_produk, jenis, satuan, harga, batas_stok_minimum, status_aktif) VALUES ('UJI-AL-A', 'SERUM UJI LAPORAN', 'Jual', 'pcs', 100000, 0, 1)");
+  const A = sql("SELECT id FROM products WHERE kode_barang = 'UJI-AL-A'");
+  const S = sql("SELECT id FROM products WHERE jenis = 'Sample' ORDER BY id LIMIT 1");
+  const customer = no => {
+    sql(`INSERT INTO customers (nama_customer, no_hp, tipe_kulit, dibuat_pada) VALUES ('UJI LAPORAN ${no}', '08135500${no}', 'Normal', NOW())`);
+    return sql(`SELECT id FROM customers WHERE nama_customer = 'UJI LAPORAN ${no}'`);
+  };
+  const [C1, C2, C3] = ['0001', '0002', '0003'].map(customer);
+  const logbook = (date, storeId, cust, items) => {
+    sql(`INSERT IGNORE INTO visits (ba_id, store_id, tanggal) VALUES (${AYU}, ${storeId}, '${date}')`);
+    const visit = sql(`SELECT id FROM visits WHERE ba_id = ${AYU} AND store_id = ${storeId} AND tanggal = '${date}'`);
+    sql(`INSERT INTO logbooks (visit_id, tanggal, customer_id, nama_customer, no_hp, jam_kunjungan, topik_edukasi, status_validasi, pertama, membeli,
+      sample, tester, dibuat_pada) SELECT ${visit}, '${date}', id, nama_customer, no_hp, '10:00', 'Uji laporan', 'Valid', 0, 1, 0, 0, NOW() FROM customers WHERE id = ${cust}`);
+    const lb = sql('SELECT MAX(id) FROM logbooks');
+    for (const [prod, jenis, qty, harga] of items) {
+      sql(`INSERT INTO logbook_items (logbook_id, produk_id, jenis_item, jumlah, harga_satuan) VALUES (${lb}, ${prod}, '${jenis}', ${qty}, ${harga || 'NULL'})`);
+    }
+  };
+  logbook('2024-03-05', NEAR, C1, [[A, 'Purchase', 2, 100000]]);
+  logbook('2024-03-06', NEAR, C2, [[A, 'Purchase', 1, 50000], [S, 'Sample', 1, null]]);   // sample tidak dihitung
+  logbook('2024-03-07', AWAY, C3, [[A, 'Purchase', 3, 100000]]);                         // di luar wilayah TL
+  logbook('2024-02-15', NEAR, C1, [[A, 'Purchase', 1, 100000]]);                         // periode pembanding
+  const PDC = sql("SELECT id FROM stores WHERE unit = 'pdc' ORDER BY id LIMIT 1");
+  const pos = (id, cust, total, qty) => {
+    sql(`INSERT INTO jubelio_orders (salesorder_id, salesorder_no, nama_pembeli, customer_id, store_id, tanggal, grand_total, penjual_dibaca,
+      disinkron_pada) VALUES (${id}, 'SO-${id}', 'UJI LAPORAN', ${cust || 'NULL'}, ${PDC || 'NULL'}, '2024-03-08 10:00:00', ${total}, 1, NOW())`);
+    sql(`INSERT INTO jubelio_order_items (salesorder_id, kode_barang, nama_barang, qty, harga, diskon, jumlah)
+      VALUES (${id}, 'UJI-AL-A', 'SERUM UJI LAPORAN', ${qty}, ${total / qty}, 0, ${total})`);
+  };
+  pos(93001, C1, 150000, 2);   // C1 juga belanja di Retail → dihitung sekali
+  pos(93002, null, 80000, 1);  // pembeli umum: barang & omzet dihitung, pembeli tidak
+  const online = (platform, bid, cust, order, total, qty) => {
+    sql(`INSERT INTO online_buyers (platform, buyer_id, username, customer_id, pesanan_pertama, pesanan_terakhir, jumlah_pesanan, total_belanja,
+      dibuat_pada) VALUES ('${platform}', '${bid}', 'uji.${bid}', ${cust || 'NULL'}, '2024-03-09 10:00:00', '2024-03-09 10:00:00', 1, ${total}, NOW())`);
+    const id = sql(`SELECT id FROM online_buyers WHERE buyer_id = '${bid}'`);
+    sql(`INSERT INTO online_orders (salesorder_id, salesorder_no, platform, online_buyer_id, tanggal, nilai_barang, disinkron_pada)
+      VALUES (${order}, 'SO-${order}', '${platform}', ${id}, '2024-03-09 10:00:00', ${total}, NOW())`);
+    sql(`INSERT INTO online_order_items (salesorder_id, kode_barang, nama_barang, qty, harga, jumlah) VALUES (${order}, 'UJI-AL-A', 'SERUM', ${qty}, ${total / qty}, ${total})`);
+  };
+  online('shopee', 'al9001', C2, 93101, 120000, 2);   // ditautkan ke C2 (juga pembeli Retail)
+  online('tokopedia', 'al9002', null, 93102, 60000, 1);
+
+  // ---------------------------------------------------------------- Admin: semua kanal
+  const rina = await login('rina.admin@primaderma.id');
+  await rina.goto(B + '/analitik/laporan?' + RANGE);
+  ok(await rina.getAttribute('[data-an-tab="laporan"]', 'aria-current') === 'page', 'Admin: tab Laporan aktif di tab Analitik Retail');
+  ok(await rina.$$eval('[data-al-kanal-tab]', a => a.map(x => x.getAttribute('data-al-kanal-tab')).join()) === 'semua,offline,online',
+    'Admin: bilah kanal Semua | Offline | Online');
+  ok(await kpi(rina, 'barang') === '12', 'Admin: 12 barang (Retail 6 + PDC 3 + Shopee 2 + Tokopedia 1; sample tidak dihitung)');
+  ok(await kpi(rina, 'pembeli') === '4' && /2 belanja di lebih dari satu kanal/.test(await text(rina, '[data-al-kpi="pembeli"]')),
+    'Admin: 4 pembeli unik (C1 Retail+PDC, C2 Retail+Shopee tertaut, C3, pembeli Tokopedia), 2 lintas kanal');
+  ok(/410/.test(await kpi(rina, 'omzet')) && /550/.test(await kpi(rina, 'retail')) && await rina.locator('[data-al-kpi="pesanan"]').count() === 0,
+    'Admin: Omzet langsung Rp 410 rb, Penjualan Retail Rp 550 rb, tanpa ubin Pesanan');
+  ok(await text(rina, '[data-al-share-row="retail"] [data-al-share-pct]') === '50%' && await text(rina, '[data-al-share-row="pdc"] [data-al-share-qty]') === '3',
+    'Porsi kanal: Retail 50%, PDC 3 barang');
+  ok(await rina.getAttribute('[data-al-trend-month="2024-03"]', 'data-al-trend-qty') === '12'
+    && await rina.getAttribute('[data-al-trend-month="2024-02"]', 'data-al-trend-qty') === '1'
+    && await rina.locator('[data-al-trend-month]').count() === 6, 'Tren 6 bulan: Okt 2023–Mar 2024, Maret 12, Februari 1');
+  ok(/12 barang terjual ke 4 pembeli/.test(await text(rina, '[data-al-lead]')) && /Online menyumbang 25%/.test(await text(rina, '[data-al-lead]')),
+    'Kalimat ringkasan: 12 barang ke 4 pembeli, online 25%');
+  await rina.click('[data-al-kanal-tab="online"]');
+  ok(/kanal=online/.test(rina.url()) && /periode=pilih/.test(rina.url()) && await kpi(rina, 'barang') === '3'
+    && await rina.locator('[data-al-sub]').count() === 3, 'Pilih Online: periode ikut, 3 barang, sub-kanal Semua online · Shopee · Tokopedia');
+  await rina.click('[data-al-sub="tokopedia"]');
+  ok(await kpi(rina, 'barang') === '1' && await rina.getAttribute('[data-al-sub="tokopedia"]', 'aria-current') === 'true', 'Sub-kanal Tokopedia: 1 barang');
+
+  // ---------------------------------------------------------------- MR: semua kanal, menu ke Laporan
+  const sinta = await login('sinta.mr@primaderma.id');
+  await sinta.goto(B + '/analitik/laporan?' + RANGE);
+  ok(await kpi(sinta, 'barang') === '12' && /^Nasional/.test(await text(sinta, 'h1 + p')), 'MR: semua kanal nasional (12 barang)');
+  ok(/\/analitik\/laporan$/.test(await sinta.getAttribute('a[href$="/analitik/laporan"]', 'href') || ''), 'MR: menu Analitik membuka Laporan');
+
+  // ---------------------------------------------------------------- TL: Retail kotanya saja
+  const bayu = await login('bayu.tl@primaderma.id');
+  await bayu.goto(B + '/analitik/laporan?' + RANGE + '&kanal=online');
+  ok(await bayu.locator('[data-al-kanal-tab]').count() === 0 && await kpi(bayu, 'barang') === '3' && await kpi(bayu, 'pembeli') === '2',
+    'TL: tanpa bilah kanal, ?kanal=online diabaikan, 3 barang & 2 pembeli di toko wilayahnya');
+  ok(await bayu.locator('[data-al-kpi="omzet"]').count() === 0 && await kpi(bayu, 'pesanan') === '2' && /250/.test(await kpi(bayu, 'retail'))
+    && await bayu.locator('[data-al-share]').count() === 0, 'TL: tanpa Omzet langsung & porsi kanal; Pesanan 2, Penjualan Retail Rp 250 rb');
+  ok(!/Nasional/.test(await text(bayu, 'h1 + p')), 'TL: cakupan bukan Nasional');
+
+  // ---------------------------------------------------------------- Admin PDC & Supervisor PDC: PDC + Online
+  for (const [email, role] of [['admin.pdc@primaderma.id', 'admin_pdc'], ['spv.pdc@primaderma.id', 'supervisor_pdc']]) {
+    sql(`INSERT INTO users (nama_lengkap, email, kata_sandi, role_id, kota_id, status_aktif, wajib_ganti_sandi, dibuat_pada)
+      SELECT 'UJI ${role}', '${email}', kata_sandi, (SELECT id FROM roles WHERE kode = '${role}'), kota_id, 1, 0, NOW() FROM users
+      WHERE email = 'rina.admin@primaderma.id' AND NOT EXISTS (SELECT 1 FROM users WHERE email = '${email}')`);
+    const p = await login(email);
+    await p.goto(B + '/analitik/laporan?' + RANGE + '&kanal=retail');
+    ok(/\/pdc\/analitik\/laporan\?/.test(p.url()) && await p.getAttribute('[data-pdc-an-tab="laporan"]', 'aria-current') === 'page',
+      `${email}: dialihkan ke /pdc/analitik/laporan, tab Laporan Analitik PDC aktif`);
+    ok(await p.$$eval('[data-al-kanal-tab]', a => a.map(x => x.textContent.trim()).join('|')) === 'Semua|Primaderma Center|Online'
+      && await kpi(p, 'barang') === '6' && await kpi(p, 'pembeli') === '3' && await p.locator('[data-al-kpi="retail"]').count() === 0,
+      `${email}: Semua | Primaderma Center | Online, ?kanal=retail diabaikan, 6 barang, 3 pembeli, tanpa Retail`);
+  }
+
+  // ---------------------------------------------------------------- BA: ditolak
+  const ayu = await login('ayu.ba@primaderma.id');
+  ok((await ayu.request.get(B + '/analitik/laporan')).status() === 403 && (await ayu.request.get(B + '/pdc/analitik/laporan')).status() === 403,
+    'BA: Laporan Analitik ditolak (403)');
+
+  // ---------------------------------------------------------------- aksesibilitas & HP
+  const phone = await login('rina.admin@primaderma.id', { width: 390, height: 844 });
+  for (const url of ['/analitik/laporan?' + RANGE, '/analitik/laporan?' + RANGE + '&kanal=offline', '/pdc/analitik/laporan?' + RANGE]) {
+    await phone.goto(B + url);
+    await phone.evaluate(AXE);
+    const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(x => x.id));
+    ok(v.length === 0 && await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      `axe + tanpa geser horizontal (HP) ${url}: ` + (v.join(', ') || '0 pelanggaran'));
+  }
+  ok(errors.length === 0, 'Tanpa galat JavaScript' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  await browser.close();
+  process.exit(failures ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
