@@ -98,9 +98,14 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
     && await kpi(rina, 'kembali') === '0%' && /0 kembali · 4 baru/.test(await text(rina, '[data-online-an-kpi="kembali"]')),
     'Ringkasan 12 bulan: 6 pesanan, 4 pembeli (semua baru, kembali 0%), omzet Rp 755 rb');
   ok(/126/.test(await kpi(rina, 'rata')) && /omzet ÷ pesanan/.test(await text(rina, '[data-online-an-kpi="rata"]')), 'Rata-rata per pesanan: Rp 755 rb ÷ 6');
-  ok(await rina.locator('[data-online-an-thin]').count() === 1 && /Data online baru mulai .+ terhitung baru/.test(await text(rina, '[data-online-an-kpi="kembali"]'))
+  ok(await rina.locator('[data-online-an-thin]').count() === 1 && /Data online baru mulai \d+ \w+ \d{4}$/.test(await text(rina, '[data-online-an-kpi="kembali"]'))
     && await rina.locator('[data-online-an-trend-start]').count() === 1,
     'Data baru mulai 100 hari lalu (< 90 hari sebelum periode): lencana cek di Pembeli kembali + catatan di Tren');
+  const JUMP = ['ringkasan', 'advice-title', 'heat-title', 'gone-title', 'loyal-title', 'area-title', 'items-title'];
+  const hrefs = () => rina.$$eval('[data-online-an-jump] a', a => a.map(x => x.getAttribute('href').replace('#online-an-', '')));
+  ok(JSON.stringify(await hrefs()) === JSON.stringify(JUMP) && await rina.locator('[data-online-an-gap]').count() === 0
+    && (await Promise.all(JUMP.map(id => rina.locator('#online-an-' + id).count()))).every(n => n === 1),
+    'Lompat ke: 7 bagian (tanpa Dampak penanda bila belum ada penanda), semua tujuan ada; tanpa banner hari sepi');
   const loyal = async () => JSON.stringify([await text(rina, '[data-online-loyal-headline]'), await text(rina, '[data-online-loyal-change]'),
     await rina.locator('[data-online-loyal-row="ini"] svg.fill-current').count()]);
   ok(await loyal() === JSON.stringify(['5 dari 10 pembeli adalah pelanggan lama', 'Periode lalu belum ada pembeli.', 5])
@@ -112,6 +117,10 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
   await rina.goto(B + `/pdc/online/laporan?periode=pilih&dari=${env.today(-31)}&sampai=${env.today()}`);
   ok(await kpi(rina, 'pembeli') === '3' && await kpi(rina, 'kembali') === '33,3%' && /1 kembali · 2 baru/.test(await text(rina, '[data-online-an-kpi="kembali"]')),
     '31 hari: 3 pembeli, 1 kembali (Ani — pesanan pertamanya 40 hari lalu) · 2 baru → 33,3%');
+  ok(await rina.getAttribute('[data-online-an-kpi="pesanan"] [data-trend]', 'data-trend') === '200'
+    && /bg-brand-mint-50/.test(await rina.getAttribute('[data-online-an-kpi="pesanan"] [data-trend]', 'class'))
+    && /200% lalu 1$/.test(await text(rina, '[data-online-an-kpi="pesanan"]')) && await text(rina, '[data-online-an-kpi="kembali"] p:nth-child(3)') === 'lalu 0%',
+    'Chip KPI: pesanan ▲200% berlatar hijau + "lalu 1"; Pembeli kembali "lalu 0%"');
   ok(await loyal() === JSON.stringify(['3 dari 10 pembeli adalah pelanggan lama', 'Naik dari 0% di periode lalu.', 3])
     && await rina.locator('[data-online-loyal-row="lalu"] svg.fill-current').count() === 0
     && /^Periode lalu 0%$/.test(await text(rina, '[data-online-loyal-row="lalu"]')),
@@ -214,7 +223,7 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
   const MARK = sql('SELECT id FROM online_markers');
   ok(sql('SELECT CONCAT_WS("|", jenis, judul, mulai, IFNULL(sampai, "-"), kode_barang, dibuat_oleh) FROM online_markers')
     === `harga|Harga K-1 naik|${env.today(-5)}|-|K-1|${RINA}`
-    && (await text(rina, `[data-online-mark="${MARK}"]`)).endsWith(`Produk Uji K-1 · ${sql(`SELECT nama_lengkap FROM users WHERE id = ${RINA}`)} Hapus`),
+    && (await text(rina, `[data-online-mark="${MARK}"]`)).endsWith(`Produk Uji K-1 · ${sql(`SELECT nama_lengkap FROM users WHERE id = ${RINA}`)}`),
     'Penanda kenaikan harga tersimpan (pembuat dicatat) & tampil di daftar dengan nama barang');
   let r = await env.api(rina, 'pdc/online/laporan/penanda', { jenis: 'diskon', judul: 'Promo uji', mulai: env.today(-3), sampai: env.today(-4), kode_barang: 'TIDAK-ADA' });
   ok(!r.ok && JSON.stringify(Object.keys(r.errors)) === JSON.stringify(['jenis', 'sampai', 'kode_barang']) && sql('SELECT COUNT(*) FROM online_markers') === '1',
@@ -277,6 +286,10 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
 
   await rina.goto(B + P);
   const PROMO = sql("SELECT id FROM online_markers WHERE jenis = 'promo'");
+  ok(await text(rina, '[data-online-marks-count]') === '2 di periode ini' && await rina.locator('[data-online-mark-drop]').first().isHidden()
+    && JSON.stringify(await hrefs()) === JSON.stringify(JUMP.slice(0, 2).concat('compare', JUMP.slice(2))),
+    'Penanda: 2 di periode ini, Hapus tersimpan di menu ⋮; Lompat ke memuat Dampak penanda');
+  await rina.click(`[data-online-mark="${PROMO}"] [data-online-mark-menu] summary`);
   await rina.click(`[data-online-mark="${PROMO}"] [data-online-mark-drop]`);
   await Promise.all([rina.waitForNavigation(), rina.click('[data-confirm-accept]')]);
   ok(sql('SELECT COUNT(*) FROM online_markers') === '1' && await rina.locator('[data-online-mark]').count() === 1, 'Hapus penanda lewat konfirmasi');
@@ -326,6 +339,19 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
     && sql(`SELECT COUNT(*) FROM online_orders WHERE online_buyer_id = ${GINA} AND kecamatan_kode = '${CIL}'`) === '3'
     && /wilayah 1 pembeli kini dikenali/.test(sql("SELECT ringkasan FROM jubelio_sync_runs WHERE jenis = 'online' ORDER BY id DESC LIMIT 1")),
     'Sinkron berikutnya: "JAKARTA / CILANDAK-JKT" (tanpa kode) dikenali lewat kecamatan → Jakarta Selatan, Cilandak; pembeli & 3 pesanan');
+
+  // ---------------------------------------------------------------- banner hari sepi (revisi UI PR G): 5 pesanan/hari 4–17 hari lalu,
+  // 3 hari terakhir hanya pesanan uji di atas (≤ 1 per hari) → < 25% pembanding
+  const quiet = [];
+  for (let d = 4; d <= 17; d++) for (let k = 0; k < 5; k++) quiet.push(`(${95000 + d * 10 + k}, 'shopee', CURDATE() - INTERVAL ${d} DAY + INTERVAL 9 HOUR, 10000, NOW())`);
+  sql('INSERT INTO online_orders (salesorder_id, platform, tanggal, nilai_barang, disinkron_pada) VALUES ' + quiet.join(','));
+  await rina.goto(B + P);
+  ok(/^Pesanan .+ hampir kosong \(0–1 per hari, padahal .+ rata-rata [5-9] per hari\)\. Kemungkinan besar data Jubelio belum masuk/
+    .test(await text(rina, '[data-online-an-gap]')) && await rina.locator('[data-online-an-gap-cek]').count() === 2
+    && /pdc\/pengaturan\/sinkronisasi$/.test(await rina.getAttribute('[data-online-an-gap-check]', 'href')),
+    'Banner hari sepi: rentang 3 hari terakhir, 0–1 per hari vs rata-rata pembanding, lencana cek di Pesanan & Omzet, tombol Cek sinkron');
+  await rina.goto(B + `/pdc/online/laporan?periode=pilih&dari=${env.today(-400)}&sampai=${env.today(-380)}`);
+  ok(await rina.locator('[data-online-an-gap]').count() === 0, 'Banner hari sepi tidak tampil di periode yang tidak sampai ke hari sepi');
 
   // ---------------------------------------------------------------- tanpa izin pdc.online
   sql(`DELETE rp FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id JOIN roles r ON r.id = rp.role_id
