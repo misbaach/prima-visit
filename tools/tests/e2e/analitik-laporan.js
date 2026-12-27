@@ -4,7 +4,7 @@
 // PR 2A (migrasi 118): penanda berlaku Semua / Offline / Online + kartu dampak bertumpuk per grup; tambah penanda hanya Admin & MR,
 // Admin PDC tanpa penanda & dampak. PR 2B: Yang perlu diperhatikan (semua peran) + pelanggan lama per kanal (analitik.dampak).
 // PR 3: produk teratas lintas kanal, butir pembeli online di Yang perlu diperhatikan (izin nama: pdc.online), Arti istilah, Unduh PDF.
-// PR 4 (migrasi 119): Direktur & Manager PE tampilan eksekutif (kesimpulan, Hal penting), PE lengkap; ketiganya langsung ke Analitik.
+// PR 4 (migrasi 119): Direktur & Manager PE tampilan eksekutif (kesimpulan, Hal penting), langsung ke Analitik. PE: pe-pantau.js.
 // Data fiktif di Maret 2024 (pembanding Februari 2024) agar tidak tercampur data demo.
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
@@ -242,8 +242,8 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
         : 'Supervisor PDC: kartu pelanggan lama per kanal PDC · Shopee · Tokopedia, juga di Laporan Pembeli Online');
   }
 
-  // ---------------------------------------------------------------- PR 4: Direktur, Manager PE (eksekutif), PE (migrasi 119)
-  for (const [email, role] of [['direktur@primaderma.id', 'direktur'], ['manager.pe@primaderma.id', 'manager_pe'], ['pe@primaderma.id', 'pe']]) {
+  // ---------------------------------------------------------------- PR 4: Direktur & Manager PE (eksekutif, migrasi 119)
+  for (const [email, role] of [['direktur@primaderma.id', 'direktur'], ['manager.pe@primaderma.id', 'manager_pe']]) {
     sql(`INSERT INTO users (nama_lengkap, email, kata_sandi, role_id, kota_id, status_aktif, wajib_ganti_sandi, dibuat_pada)
       SELECT 'UJI ${role}', '${email}', kata_sandi, (SELECT id FROM roles WHERE kode = '${role}'), kota_id, 1, 0, NOW() FROM users
       WHERE email = 'rina.admin@primaderma.id' AND NOT EXISTS (SELECT 1 FROM users WHERE email = '${email}')`);
@@ -251,18 +251,14 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
     const home = p.url();
     const menu = await p.$$eval('#sidebar a[href]:not([aria-label^="Prima Field"])', a => a.map(x => new URL(x.href).pathname.replace(/^.*index\.php/, '')));
     await p.goto(B + '/analitik/laporan?' + RANGE);
-    const exec = role !== 'pe';
-    ok(/\/analitik\/laporan$/.test(home) && menu.includes('/analitik/laporan') && menu.includes('/dashboard') === !exec
+    ok(/\/analitik\/laporan$/.test(home) && menu.includes('/analitik/laporan') && !menu.includes('/dashboard')
       && !menu.includes('/logbook') && await p.locator('[data-an-tab]').count() === 0 && await kpi(p, 'barang') === '12'
       && /^Nasional/.test(await text(p, 'h1 + p')),
-      `${role}: setelah login langsung ke Laporan Analitik, nasional 12 barang semua kanal, tanpa tab rinci & tanpa menu kerja`
-        + (exec ? ', menu Dashboard disembunyikan' : ''));
-    ok(exec ? await text(p, '[data-al-conclusion] p:last-child') === 'Penjualan naik 1100%. Offline naik 800%, Online belum ada pembanding.'
+      `${role}: setelah login langsung ke Laporan Analitik, nasional 12 barang semua kanal, tanpa tab rinci, tanpa Dashboard & menu kerja`);
+    ok(await text(p, '[data-al-conclusion] p:last-child') === 'Penjualan naik 1100%. Offline naik 800%, Online belum ada pembanding.'
       && await p.locator('[data-al-lead]').count() === 0 && await p.locator('[data-al-items]').count() === 0
-      && await text(p, '#al-attn-title') === 'Hal penting' && await p.locator('[data-al-attention] a').count() === 0
-      : await p.locator('[data-al-conclusion]').count() === 0 && await p.locator('[data-al-items]').count() === 1,
-      exec ? `${role}: tampilan eksekutif — kesimpulan (total, Offline, Online), Hal penting tanpa tombol, tanpa produk teratas`
-        : 'PE: tampilan lengkap (kalimat ringkasan & produk teratas)');
+      && await text(p, '#al-attn-title') === 'Hal penting' && await p.locator('[data-al-attention] a').count() === 0,
+      `${role}: tampilan eksekutif — kesimpulan (total, Offline, Online), Hal penting tanpa tombol, tanpa produk teratas`);
     r = await env.api(p, 'analitik/laporan/penanda', { jenis: 'lain', judul: 'Coba ' + role, mulai: '2024-03-12', sampai: '', kode_barang: '', berlaku: 'semua' });
     const canMark = role !== 'direktur';
     ok(await p.locator('[data-online-compare]').count() === 1 && await p.locator('[data-al-loyal]').count() === 1

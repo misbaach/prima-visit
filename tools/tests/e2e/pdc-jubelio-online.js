@@ -30,8 +30,8 @@ const BIG = '7494000000000000001';   // ID pembeli Tokopedia lebih besar dari an
   ok(['online_buyers', 'online_orders', 'online_order_items'].every(t => sql(`SHOW TABLES LIKE '${t}'`) === t),
     'Migrasi 110: tabel online_buyers, online_orders, online_order_items');
   ok(sql(`SELECT GROUP_CONCAT(r.kode ORDER BY r.kode) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id
-    JOIN permissions p ON p.id = rp.permission_id WHERE p.kode_fitur = 'pdc.online'`) === 'admin,admin_pdc,supervisor_pdc',
-    'Izin pdc.online: Admin, Admin PDC, Supervisor PDC (BA PDC tidak)');
+    JOIN permissions p ON p.id = rp.permission_id WHERE p.kode_fitur = 'pdc.online'`) === 'admin,admin_pdc,pe,supervisor_pdc',
+    'Izin pdc.online: Admin, Admin PDC, Supervisor PDC, PE pantau (BA PDC tidak)');
 
   // ---------------------------------------------------------------- data Jubelio tiruan
   const orders = [];

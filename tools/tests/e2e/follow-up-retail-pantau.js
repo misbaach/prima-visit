@@ -29,8 +29,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- migrasi 098
   ok(sql("SHOW COLUMNS FROM retail_followups LIKE 'dipindah_dari'") !== '' && sql("SHOW TABLES LIKE 'retail_followup_handovers'") !== ''
-    && holders('followup.view_all') === 'admin,manager_retail,tl' && holders('followup.handover') === 'admin',
-    'Migrasi 098: kolom dipindah_dari, tabel retail_followup_handovers, view_all = Admin/TL/MR, handover = Admin');
+    && holders('followup.view_all') === 'admin,manager_retail,pe,tl' && holders('followup.handover') === 'admin',
+    'Migrasi 098: kolom dipindah_dari, tabel retail_followup_handovers, view_all = Admin/TL/MR (+ PE pantau, 120), handover = Admin');
   // hanya pemicu "setelah sample" yang aktif; follow up demo dibuang agar angka pasti
   sql("UPDATE app_settings SET nilai = '' WHERE kunci IN ('retail_fu_pembelian', 'retail_fu_lama', 'retail_fu_ultah')");
   sql("UPDATE app_settings SET nilai = '3' WHERE kunci = 'retail_fu_sample'");
