@@ -86,7 +86,7 @@ check('Pola: diingatkan bila sejak beli ∈ [85% siklus × qty, 2×] (hari ke-17
 	&& array_keys(Online_pattern_model::due($p, 20, '2026-02-27')) === array(2) && Online_pattern_model::remind_day(30) === 26);
 $c = function ($n, $own = NULL, $cycle = 30) { return array('sampel' => $n, 'hari' => $own, 'siklus' => $cycle); };
 check('Pola: keyakinan Tinggi ≥ 10 jarak, Sedang 6–9, Rendah < 6, angka sendiri tersendiri; urut siklus terpendek & paling yakin',
-	array_map(array('Online_pattern_model', 'confidence'), array($c(10), $c(9), $c(6), $c(5), $c(3, 20))) === array('tinggi', 'sedang', 'sedang', 'rendah', 'sendiri')
+	array_map(array('Online_pattern_model', 'confidence'), array($c(10), $c(9), $c(6), $c(5), $c(3, 20))) === array('tinggi', 'sedang', 'sedang', 'rendah', 'rendah')
 	&& array_keys(Online_pattern_model::rank(array('A' => $c(3, NULL, 40), 'B' => $c(12, NULL, 20), 'C' => $c(1, NULL, NULL)), 'siklus')) === array('B', 'A')
 	&& array_keys(Online_pattern_model::rank(array('A' => $c(3, NULL, 10), 'B' => $c(12, NULL, 20)), 'yakin')) === array('B', 'A'));
 $row = Online_pattern_model::cycle_row($p, array(10, 30, 40), NULL, '2026-03-12');

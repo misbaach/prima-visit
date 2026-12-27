@@ -117,4 +117,6 @@ Catatan revisi UI dari 2 mockup (27 Des 2026): seri PR G (Laporan atas) · H (da
 produk) · K (logo Shopee & Tokopedia di Daftar, file disiapkan pengguna di `assets/img/kanal/`). Keputusan: *Abaikan jam 00.00*,
 *Cek data* peta jam & saran *Jam ramai belum bisa dipakai* tetap tidak dibuat (jam 00 = flash sale tengah malam); tombol
 *Gabungkan* wilayah tetap diganti pencocokan otomatis (#199); banner hari sepi = 3 hari terakhir < 25% dari 14 hari sebelumnya. PR I: tab
-area tetap bernama *Pembeli ulang* (bukan *Kembali*, karena *Pembeli kembali* di laporan ini berarti belanja pertama sebelum periode).
+area tetap bernama *Pembeli ulang* (bukan *Kembali*, karena *Pembeli kembali* di laporan ini berarti belanja pertama sebelum periode). PR J: *Perlu dicek* = keyakinan
+data Rendah (< 6 jarak); kolom *Jadi pelanggan tetap* produk pembuka tetap ada (tidak ada di mockup) dan ikut diganti kotak *Mulai
+terisi* selama belum ada pembeli matang; pemilih periode di mockup Pola tidak dibuat (Pola memakai seluruh riwayat).
