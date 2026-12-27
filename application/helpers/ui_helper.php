@@ -187,16 +187,19 @@ if ( ! function_exists('trend_poin')){
 
 if ( ! function_exists('trend_persen')){
 	/** Naik/turun persen dibanding periode sebelumnya ("▲ 12%" hijau / "▼ 5%" merah muda / "tetap"); pembanding 0 → "belum ada
-	 * pembanding". $style: ikon (ikon tren), panah ("▲ 12%"), kata ("▲ Naik 12%") */
+	 * pembanding". $style: ikon (ikon tren), panah ("▲ 12%"), kata ("▲ Naik 12%"),
+	 * chip (berlatar hijau / merah muda / abu, KPI Laporan Pembeli Online) */
 	function trend_persen($now, $prev, $style = 'ikon')
 	{
-		if ((float) $prev <= 0) return '<span class="text-ink-500" data-trend="baru">belum ada pembanding</span>';
+		$flat = $style === 'chip' ? 'rounded bg-line-100 px-1.5 py-0.5 text-xs font-semibold text-ink-700' : 'text-ink-500';
+		if ((float) $prev <= 0) return '<span class="'.$flat.'" data-trend="baru">belum ada pembanding</span>';
 		$d = (int) round(((float) $now - (float) $prev) / (float) $prev * 100);
-		if ($d === 0) return '<span class="text-ink-500" data-trend="0">tetap</span>';
+		if ($d === 0) return '<span class="'.$flat.'" data-trend="0">tetap</span>';
 		list($up, $icon) = array($d > 0, $style === 'ikon');
 		$mark = $icon ? icon($up ? 'trend-up' : 'trend-down', 'h-3.5 w-3.5') : '<span aria-hidden="true">'.($up ? '▲' : '▼').'</span>';
+		$chip = $style === 'chip' ? ' rounded px-1.5 py-0.5 text-xs font-semibold '.($up ? 'bg-brand-mint-50' : 'bg-brand-pink-50') : '';
 		$word = $style === 'kata' ? ' '.($up ? 'Naik' : 'Turun') : '<span class="sr-only">'.($up ? 'naik' : 'turun').'</span>';
-		return '<span class="inline-flex items-center '.($icon ? 'gap-0.5' : 'gap-1').' font-medium '
+		return '<span class="inline-flex items-center '.($icon ? 'gap-0.5' : 'gap-1').' font-medium'.$chip.' '
 			.($up ? 'text-brand-mint-800' : 'text-brand-pink-800').'" data-trend="'.$d.'">'.$mark.$word.' '.abs($d).'%</span>';
 	}
 }
