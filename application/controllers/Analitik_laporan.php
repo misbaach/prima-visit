@@ -15,7 +15,8 @@ require_once APPPATH.'libraries/Online_buyer_filter.php';
  * Laporan Pembeli Online. PR 2B: Yang perlu diperhatikan (semua peran) + pelanggan lama per kanal (analitik.dampak). PR 3: produk
  * teratas lintas kanal, butir pembeli online di Yang perlu diperhatikan, Arti istilah, Unduh PDF (cetak browser). PR 4 (migrasi
  * 119): tampilan eksekutif (analitik.eksekutif: Direktur & Manager PE) — kesimpulan + hal penting, tanpa tab rinci & produk teratas;
- * tab Analitik hanya bagi pemegang izin tab unit itu.
+ * tab Analitik hanya bagi pemegang izin tab unit itu. PR 6: tab Produk (semua barang lintas kanal) & Waktu (peta hari × jam per
+ * sumber) di /analitik/laporan/produk|waktu dan /pdc/analitik/laporan/produk|waktu.
  *
  * @property Sales_channel_model  $sales_channel_model
  * @property Online_marker_model  $online_marker_model
@@ -29,6 +30,8 @@ class Analitik_laporan extends MY_Controller {
 		'pdc'    => array('pdc/analitik/laporan', 'pdc_analitik', 'pdc.sales'),
 	);
 
+	const PER_PAGE = 25;
+
 	/** PE (akun pantau saja) tetap menambah & menghapus penanda — keputusan 27 Des 2026 §3 */
 	protected $watch_writes = array('penanda', 'hapus_penanda');
 
@@ -41,19 +44,36 @@ class Analitik_laporan extends MY_Controller {
 
 	public function index($unit = 'retail')
 	{
-		$unit = isset(self::UNITS[$unit]) ? $unit : 'retail';
-		$this->_follow_unit($unit);
-		$get     = function ($k) { return input_str($this->input->get($k)); };
-		$period  = Sales_period::resolve($get('periode'), $get('dari'), $get('sampai'), date('Y-m-d'));
-		$allowed = Sales_channel::allowed($this->perms);
-		$kanal   = Sales_channel::resolve($get('kanal'), $allowed);
-		$data    = array('unit' => $unit, 'base' => self::UNITS[$unit][0], 'period' => $period, 'query' => Sales_period::query($period),
-			'kanal' => $kanal, 'options' => Sales_channel::options($kanal['pick'], $allowed), 'exec' => $this->can('analitik.eksekutif'),
-			'tabs' => $this->can(self::UNITS[$unit][2]))
-			+ $this->_numbers($period, $kanal['channels']) + $this->_impact($period, $kanal);
+		$c    = $this->_context($unit, '');
+		$data = $c + array('exec' => $this->can('analitik.eksekutif')) + $this->_numbers($c['period'], $c['kanal']['channels'])
+			+ $this->_impact($c['period'], $c['kanal']);
 		$data['attention'] = Sales_channel_model::attention($data['now'], $data['prev'],
-			$this->_attention($period, $kanal['channels'], $data));
-		$this->render('analitik/laporan', $data, array('title' => 'Analitik', 'active' => self::UNITS[$unit][1]));
+			$this->_attention($c['period'], $c['kanal']['channels'], $data));
+		$this->render('analitik/laporan', $data, array('title' => 'Analitik', 'active' => self::UNITS[$c['unit']][1]));
+	}
+
+	/** Tab Produk (PR 6): semua barang di kanal terpilih, naik / turun dari periode pembanding; tautan rincian per kanal sesuai izin */
+	public function produk($unit = 'retail')
+	{
+		$c    = $this->_context($unit, '/produk');
+		$f    = array('cari' => input_str($this->input->get('cari')), 'urut' => input_str($this->input->get('urut')));
+		$all  = Sales_channel_model::pick_items($this->sales_channel_model->items($c['period'], $c['kanal']['channels']), $f['cari'],
+			$f['urut']);
+		$pg   = $this->paginate(count($all), self::PER_PAGE);
+		$open = array('retail' => $this->can('performa.view'), 'pdc' => $this->can('pdc.sales'), 'online' => $this->can('pdc.online'));
+		$this->render('analitik/produk_kanal', $c + $pg + array('f' => $f, 'detail' => $open, 'total' => count($all),
+			'items' => array_slice($all, $pg['offset'], $pg['per_page'])),
+			array('title' => 'Produk', 'active' => self::UNITS[$c['unit']][1]));
+	}
+
+	/** Tab Waktu (PR 6): peta hari × jam per sumber (Retail, Primaderma Center, Online) */
+	public function waktu($unit = 'retail')
+	{
+		$c = $this->_context($unit, '/waktu');
+		$this->load->model(array('pdc_order_analytics_model', 'online_analytics_model'));   // grid & peak_text peta jam
+		$rows = $this->sales_channel_model->hours($c['period']['dari'], $c['period']['sampai'], $c['kanal']['channels']);
+		$this->render('analitik/waktu', $c + array('heat' => array_map('Pdc_order_analytics_model::grid', $rows)),
+			array('title' => 'Waktu', 'active' => self::UNITS[$c['unit']][1]));
 	}
 
 	/** POST jenis, judul, mulai, sampai (opsional, promo & kampanye), kode_barang (opsional), berlaku (semua | offline | online) */
@@ -136,21 +156,36 @@ class Analitik_laporan extends MY_Controller {
 			'kalimat' => Online_marker_model::story($d['cmp']['sum']['ubah'])['pesanan']);
 	}
 
-	/** Akun tanpa tab Analitik unit ini (mis. Admin PDC di /analitik/laporan) dialihkan ke alamat unit lainnya, query ikut */
-	protected function _follow_unit($unit)
+	/** @param string $tab '' (Laporan) | '/produk' | '/waktu' @return array unit, base (alamat tab ini), period, query, kanal, options,
+	 *         tabs (izin tab unit), scope */
+	protected function _context($unit, $tab)
+	{
+		$unit = isset(self::UNITS[$unit]) ? $unit : 'retail';
+		$this->_follow_unit($unit, $tab);
+		$get     = function ($k) { return input_str($this->input->get($k)); };
+		$period  = Sales_period::resolve($get('periode'), $get('dari'), $get('sampai'), date('Y-m-d'));
+		$allowed = Sales_channel::allowed($this->perms);
+		$kanal   = Sales_channel::resolve($get('kanal'), $allowed);
+		return array('unit' => $unit, 'base' => self::UNITS[$unit][0].$tab, 'period' => $period, 'query' => Sales_period::query($period),
+			'kanal' => $kanal, 'options' => Sales_channel::options($kanal['pick'], $allowed), 'tabs' => $this->can(self::UNITS[$unit][2]),
+			'scope' => $this->_scope_label($kanal['channels']));
+	}
+
+	/** Akun tanpa tab Analitik unit ini (mis. Admin PDC di /analitik/laporan) dialihkan ke tab sama di unit lainnya, query ikut */
+	protected function _follow_unit($unit, $tab)
 	{
 		$other = $unit === 'retail' ? 'pdc' : 'retail';
 		if ($this->can(self::UNITS[$unit][2]) || ! $this->can(self::UNITS[$other][2])) return;
-		redirect(self::UNITS[$other][0].($_SERVER['QUERY_STRING'] ? '?'.$_SERVER['QUERY_STRING'] : ''));
+		redirect(self::UNITS[$other][0].$tab.($_SERVER['QUERY_STRING'] ? '?'.$_SERVER['QUERY_STRING'] : ''));
 	}
 
-	/** @return array now & prev (Sales_channel_model::totals periode ini & pembanding), monthly, scope */
+	/** @return array now & prev (Sales_channel_model::totals periode ini & pembanding), monthly, items (produk teratas) */
 	protected function _numbers(array $p, array $channels)
 	{
 		$m = $this->sales_channel_model;
 		return array('now' => $m->totals($p['dari'], $p['sampai'], $channels),
 			'prev' => $m->totals($p['prev_dari'], $p['prev_sampai'], $channels),
-			'monthly' => $m->monthly($p['sampai'], $channels), 'scope' => $this->_scope_label($channels),
+			'monthly' => $m->monthly($p['sampai'], $channels),
 			'items' => $m->top_items($p['dari'], $p['sampai'], $channels));
 	}
 
