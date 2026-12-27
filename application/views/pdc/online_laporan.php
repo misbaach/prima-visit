@@ -138,7 +138,6 @@ $terms = array(
 	</section>
 
 	<?php $this->load->view('pdc/_online_penanda', array('url' => $url)); ?>
-	<?php $this->load->view('pdc/_online_kembali', compact('thin', 'day')); ?>
 </div>
 
 <div class="mb-6 grid gap-6 xl:grid-cols-5">
@@ -176,9 +175,9 @@ $terms = array(
 	<section class="<?= UI_CARD ?> flex min-w-0 flex-col xl:col-span-2" aria-labelledby="online-an-gone-title" data-online-an-gone>
 		<div class="flex flex-wrap items-start justify-between gap-3 border-b border-line-200 px-5 py-4">
 			<div class="min-w-0">
-				<h2 id="online-an-gone-title" class="text-base font-semibold text-ink-900">Mulai menghilang</h2>
-				<p class="text-sm text-ink-600" data-online-an-gone-count><?= angka($gone) ?> pembeli belum belanja lagi lebih dari 2× jarak biasanya (hari ini).
-					Belanja terbesar dulu — layak diajak kembali.</p>
+				<h2 id="online-an-gone-title" class="flex items-center gap-2 text-base font-semibold text-ink-900">Mulai menghilang
+					<span class="rounded-full bg-amber-100 px-2 py-0.5 text-sm tabular text-amber-900" data-online-an-gone-count><?= angka($gone) ?></span></h2>
+				<p class="text-sm text-ink-600">lewat 2× jarak biasanya · belanja terbesar dulu</p>
 			</div>
 			<?php if ($gone): ?>
 				<a href="<?= $seg('menghilang').'&urut=belanja' ?>" class="<?= UI_BTN ?> print:hidden" data-online-an-gone-all>Lihat semua <?= angka($gone) ?></a>
@@ -196,17 +195,16 @@ $terms = array(
 								<span class="ml-1 rounded bg-line-100 px-1.5 py-0.5 text-xs font-medium text-ink-700" title="Baru 3 hari belanja: jarak biasanya belum pasti"
 									data-online-an-gone-thin>data tipis</span><?php endif; ?></p>
 							<span class="text-sm font-semibold tabular text-ink-900"><?= rupiah_singkat($b['total_belanja']) ?>
-								<span class="font-normal text-ink-600">· <?= angka($b['jumlah_pesanan']) ?>×</span></span>
+								<span class="font-normal text-ink-600">· <?= angka($b['jumlah_pesanan']) ?>× belanja</span></span>
 						</div>
 						<div class="mt-2 flex items-center gap-3">
 							<span class="relative h-2 flex-1 rounded-full bg-line-100" aria-hidden="true">
 								<span class="absolute inset-y-0 left-0 rounded-full bg-amber-500" style="width: <?= min(100, round($n * 100 / $span, 1)) ?>%"></span>
 								<span class="absolute -inset-y-1 w-0.5 rounded bg-ink-900" style="left: <?= min(100, round($b['jarak'] * 100 / $span, 1)) ?>%"></span>
 							</span>
-							<span class="whitespace-nowrap text-xs font-medium tabular text-ink-700">sudah <?= angka($n) ?> hr</span>
+							<span class="whitespace-nowrap text-xs font-medium tabular text-ink-700">tiap <?= angka($b['jarak']) ?> hr · sudah <?= angka($n) ?> hr</span>
 						</div>
-						<p class="mt-1 text-xs text-ink-600"><?= Online_buyer_filter::PLATFORMS[$b['platform']] ?> · biasanya tiap <?= angka($b['jarak']) ?> hari ·
-							terakhir <?= $day($b['pesanan_terakhir']) ?></p>
+						<p class="mt-1 text-xs text-ink-600"><?= Online_buyer_filter::PLATFORMS[$b['platform']] ?> · terakhir <?= $day($b['pesanan_terakhir']) ?></p>
 					</li>
 				<?php endforeach; ?>
 			</ul>
@@ -215,20 +213,21 @@ $terms = array(
 	</section>
 </div>
 
-<?php // dua tabel sebaris baru muat mulai 1400px; di bawahnya bertumpuk ?>
-<div class="mb-6 grid gap-6 min-[1400px]:grid-cols-5 min-[1400px]:items-start">
-	<?php $this->load->view('pdc/_online_area', array('url' => $url)); ?>
+<div class="mb-6 grid gap-6 xl:grid-cols-2 xl:items-start">
+	<?php $this->load->view('pdc/_online_kembali', compact('thin', 'day', 'pct')); ?>
 	<?php $this->load->view('pdc/_online_tren'); ?>
 </div>
 
-<div class="grid gap-6 min-[1400px]:grid-cols-5 min-[1400px]:items-start">
+<div class="mb-6 grid gap-6 xl:grid-cols-2 xl:items-start">
+	<?php $this->load->view('pdc/_online_area', array('url' => $url)); ?>
 	<?php $this->load->view('pdc/_online_produk'); ?>
-	<section class="<?= UI_CARD ?> min-w-0 min-[1400px]:col-span-2" aria-labelledby="online-an-terms-title" data-online-an-glossary>
-		<h2 id="online-an-terms-title" class="border-b border-line-200 px-5 py-4 text-base font-semibold text-ink-900">Arti istilah</h2>
-		<dl class="grid gap-x-6 gap-y-3 px-5 py-4 text-sm sm:grid-cols-2 min-[1400px]:grid-cols-1">
-			<?php foreach ($terms as $term => $text): ?>
-				<div><dt class="font-semibold text-ink-900"><?= $term ?></dt><dd class="text-ink-700"><?= $text ?></dd></div>
-			<?php endforeach; ?>
-		</dl>
-	</section>
 </div>
+
+<section class="<?= UI_CARD ?>" aria-labelledby="online-an-terms-title" data-online-an-glossary>
+	<h2 id="online-an-terms-title" class="border-b border-line-200 px-5 py-4 text-base font-semibold text-ink-900">Arti istilah</h2>
+	<dl class="grid gap-x-6 gap-y-3 px-5 py-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+		<?php foreach ($terms as $term => $text): ?>
+			<div><dt class="font-semibold text-ink-900"><?= $term ?></dt><dd class="text-ink-700"><?= $text ?></dd></div>
+		<?php endforeach; ?>
+	</dl>
+</section>
