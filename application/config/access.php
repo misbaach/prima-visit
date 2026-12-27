@@ -78,6 +78,9 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'analitik.retail',     'nama_fitur' => 'Analitik: lihat penjualan Retail (LogBook BA, dalam wilayah akun)', 'modul' => 'Analitik'),
 	array('kode_fitur' => 'analitik.pdc',        'nama_fitur' => 'Analitik: lihat penjualan kasir Primaderma Center', 'modul' => 'Analitik'),
 	array('kode_fitur' => 'analitik.online',     'nama_fitur' => 'Analitik: lihat penjualan Online (Shopee & Tokopedia)', 'modul' => 'Analitik'),
+	// migrasi 118: kartu dampak penanda (harga naik) & menambah / menghapus penanda — Admin PDC tidak (keputusan 27 Des 2026)
+	array('kode_fitur' => 'analitik.dampak',     'nama_fitur' => 'Analitik: lihat dampak penanda (setelah harga naik, promo, kampanye)', 'modul' => 'Analitik'),
+	array('kode_fitur' => 'analitik.penanda',    'nama_fitur' => 'Analitik: tambah & hapus penanda (harga, promo, kampanye)', 'modul' => 'Analitik'),
 );
 
 $config['role_permissions'] = array(
@@ -85,7 +88,8 @@ $config['role_permissions'] = array(
 	                 'permohonan.create', 'customer.view', 'jadwal_pabrik.view', 'followup.manage', 'markvu.scan', 'markvu.view'),   // LineVu diarsipkan (052); Mark-Vu (102)
 	// TL tanpa Analisis Kulit, Selisih Stok, Target & KPI, Penugasan BA, Produk (belum diperlukan — migrasi 108, keputusan 25 Des 2026)
 	'tl'    => array('logbook.view_all', 'stok.view', 'performa.view', 'laporan.penjualan', 'laporan.export', 'permohonan.approve',
-	                 'kunjungan_tl.record', 'customer.view', 'jadwal_pabrik.view', 'followup.view_all', 'followup.analitik', 'analitik.retail'),
+	                 'kunjungan_tl.record', 'customer.view', 'jadwal_pabrik.view', 'followup.view_all', 'followup.analitik', 'analitik.retail',
+	                 'analitik.dampak'),
 	'admin' => array_values(array_diff(array_column($config['permissions'], 'kode_fitur'),
 		array('logbook.create', 'logbook.view_own', 'target.view_own', 'permohonan.create', 'kunjungan_tl.record', 'stok.opname', 'analisis_kulit.import',
 			'followup.manage'))),   // Admin memantau follow up BA (followup.view_all), tidak mengirim   // Admin: Penyesuaian stok; analisis kulit diarsipkan (migrasi 052)
@@ -94,12 +98,13 @@ $config['role_permissions'] = array(
 	// diperlukan — migrasi 111, keputusan 26 Des 2026; selisih kota tanpa TL dicek Admin)
 	'manager_retail' => array('permohonan.approve_mr', 'kunjungan_tl.view', 'wilayah.nasional', 'target.manage', 'performa.view',
 	                          'logbook.view_all', 'customer.view', 'absensi_pabrik.view', 'jadwal_pabrik.view', 'followup.view_all',
-	                          'followup.analitik', 'analitik.retail', 'analitik.pdc', 'analitik.online'),
+	                          'followup.analitik', 'analitik.retail', 'analitik.pdc', 'analitik.online', 'analitik.dampak',
+	                          'analitik.penanda'),
 	// Primaderma Center (migrasi 068): izin fitur PDC ditambahkan per tahap (docs/RANCANGAN-PDC.md); tanpa izin lapangan.
 	// Data Customer = buku customer bersama (migrasi 071); ubah data tetap Admin; tambah customer baru boleh (087, keputusan 20 Des 2026).
 	'ba_pdc'         => array('customer.view', 'customer.create', 'pdc.serve', 'pdc.tester', 'pdc.linevu', 'pdc.live'),
 	'supervisor_pdc' => array('customer.view', 'customer.create', 'pdc.sales', 'pdc.serve', 'pdc.merge', 'pdc.tester', 'pdc.linevu', 'pdc.live',
-	                          'pdc.live_verify', 'pdc.online', 'analitik.pdc', 'analitik.online'),
+	                          'pdc.live_verify', 'pdc.online', 'analitik.pdc', 'analitik.online', 'analitik.dampak'),
 	'admin_pdc'      => array('pdc.sync', 'customer.view', 'customer.create', 'pdc.sales', 'pdc.export', 'pdc.serve', 'pdc.settings', 'pdc.merge',
 	                          'pdc.tester', 'pdc.linevu', 'pdc.linevu_delete', 'pdc.live', 'pdc.live_verify', 'pdc.live_settings',
 	                          'pdc.online', 'analitik.pdc', 'analitik.online'),
