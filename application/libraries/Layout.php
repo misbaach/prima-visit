@@ -184,6 +184,7 @@ class Layout {
 		$visible = array();
 		foreach ($items as $item){
 			if (isset($item['perm']) && ! $this->_can_any((array) $item['perm'])) continue;
+			if (isset($item['hide']) && $this->_can($item['hide'])) continue;
 			$item['active'] = $item['key'] === $active;
 			if (isset($item['badge'])) $item['badge'] = $this->_menu_badge($item['badge']);
 			if (isset($item['children'])) $item['children'] = self::_mark_child($this->_allowed($item['children']), uri_string());

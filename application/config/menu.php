@@ -7,7 +7,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  *   heading — judul bagian (huruf kapital kecil di sidebar, ikut jejak navigasi); tanpa heading = tanpa judul
  *   fold    — bagian terlipat (Data Master, Akun & Akses): baris berikon + panah, isi tampil saat dibuka / flyout di sidebar ciut
  *   bottom  — ditaruh di kaki sidebar
- * Item tampil bila akun memegang salah satu 'perm' (tanpa perm = semua). Item dengan 'children' (Analitik PDC) membuka submenu;
+ * Item tampil bila akun memegang salah satu 'perm' (tanpa perm = semua) dan tidak memegang 'hide'. Item dengan 'children' (Analitik PDC) membuka submenu;
  * anak aktif = pola 'match' terpanjang yang cocok dengan URL. Item yang ada di kedua unit (Data Customer, Akun & Akses) = halaman
  * umum: unitnya mengikuti unit terakhir akun.
  */
@@ -24,7 +24,8 @@ $settings = array('key' => 'pengaturan', 'label' => 'Pengaturan', 'short' => 'Pe
 $config['units'] = array(
 	Work_unit::RETAIL => array(
 		array('items' => array(
-			array('key' => 'dashboard', 'label' => 'Dashboard', 'short' => 'Beranda', 'icon' => 'home', 'url' => 'dashboard'),
+			array('key' => 'dashboard', 'label' => 'Dashboard', 'short' => 'Beranda', 'icon' => 'home', 'url' => 'dashboard',
+				'hide' => 'analitik.eksekutif'),   // Direktur & Manager PE: hanya Analitik (119)
 		)),
 		array('heading' => 'Tim Lapangan', 'items' => array(
 			array('key' => 'kunjungan_tl', 'label' => 'Kunjungan Toko', 'short' => 'Kunjungan', 'icon' => 'map-pin', 'url' => 'kunjungan-tl',
@@ -64,7 +65,7 @@ $config['units'] = array(
 			array('key' => 'target', 'label' => 'Target & KPI', 'short' => 'Target', 'icon' => 'trend-up', 'url' => 'target',
 				'perm' => 'target.manage'),
 			array('key' => 'analitik', 'label' => 'Analitik', 'short' => 'Analitik', 'icon' => 'chart-pie', 'url' => 'analitik/laporan',
-				'perm' => 'performa.view'),   // analitik produk Retail (24 Des 2026, docs/keputusan/2026-12-24-analitik-retail.md)
+				'perm' => array('performa.view', 'analitik.retail')),   // analitik produk Retail (24 Des 2026, docs/keputusan/2026-12-24-analitik-retail.md)
 		)),
 		array('heading' => 'Data Master', 'icon' => 'database', 'fold' => TRUE, 'bottom' => TRUE, 'items' => array(
 			array('key' => 'm_kota', 'label' => 'Kota', 'short' => 'Kota', 'icon' => 'map-pin', 'url' => 'master/kota', 'perm' => 'master.kota'),

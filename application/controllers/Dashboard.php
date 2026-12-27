@@ -4,7 +4,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * Beranda Retail. Akun yang sedang di unit Primaderma Center (peran PDC; Admin yang terakhir membuka PDC) diarahkan ke
- * beranda PDC (/pdc) — Work_unit. Pemilih unit di header: dashboard/unit/<retail|pdc>.
+ * beranda PDC (/pdc) — Work_unit. Pemilih unit di header: dashboard/unit/<retail|pdc>. Akun tanpa halaman kerja Retail (LogBook)
+ * yang memegang Analitik (Direktur, Manager PE, PE — migrasi 119) langsung ke Laporan Analitik.
  *
  * @property Dashboard_model $dashboard_model
  */
@@ -13,11 +14,13 @@ class Dashboard extends MY_Controller {
 	const CHART_PERIODS = array(7, 30, 90);
 
 	const TEAM_PERMISSION = 'logbook.view_all';
+	const WORK_PERMISSIONS = array('logbook.create', 'logbook.view_own', 'logbook.view_all');
 
 	public function index()
 	{
 		$unit = Work_unit::active($this->units(), NULL, $this->user['unit_terakhir']);
 		if ($unit !== Work_unit::RETAIL) redirect(Work_unit::HOME[$unit]);
+		if ( ! $this->can_any(self::WORK_PERMISSIONS) && $this->can('analitik.retail')) redirect('analitik/laporan');
 		$this->load->model(array('dashboard_model', 'request_approval_model'));
 		$page    = array('title' => 'Dashboard', 'active' => 'dashboard');
 		$actions = Request_approval_model::steps_for($this->perms);

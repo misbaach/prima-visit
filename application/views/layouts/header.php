@@ -9,7 +9,7 @@
  */
 $items     = array_merge(array(), ...array_column($menu, 'items'));   // semua item menu (rel tablet, bilah bawah)
 $priority  = array('dashboard', 'pdc', 'kunjungan_tl', 'logbook_add', 'stok', 'analisis_kulit', 'permohonan', 'penjualan', 'logbook', 'performa',
-	'customer');
+	'customer', 'analitik');   // analitik: Direktur, Manager PE, PE (119) — hanya menu itu
 $primary   = array();
 foreach ($priority as $k) foreach ($items as $it) if ($it['key'] === $k && count($primary) < 4) $primary[] = $it;
 $prim_keys = array_column($primary, 'key');
