@@ -900,11 +900,21 @@ Penjualan & Analitik) berupa grup segmen; di Laporan pilihan kanal di ujung kana
   - **Yang perlu dilakukan** (dulu *Rekomendasi*) di atas laporan: saran otomatis dari angka halaman (`Online_analytics_model::advice`)
     — waktunya belanja lagi, mulai menghilang, porsi pembeli kembali turun ≥ 5 poin, omzet turun ≥ 10%, jam teramai, pembeli baru >
     kembali; tiap saran berlencana angka dan bertombol ke segmen / Pola produk / penanda / peta jam.
-  - **Penanda** (`online_markers`): kenaikan harga / promo / kampanye / lainnya, tanggal mulai (+ selesai), barang opsional;
-    tampil bila bersinggungan dengan periode. Tambah (POST `pdc/online/laporan/penanda`) & hapus lewat konfirmasi — izin
-    `pdc.online`; pembuat dicatat. Klik penanda → **Sebelum & sesudah**: pesanan, omzet (& pcs barang bila dipilih) rata-rata per
-    hari 14 hari sebelum vs 14 hari mulai tanggal penanda, 28 batang harian; hari belum lewat tidak dihitung, *Abaikan hari promo
-    lain* (`?abaikan=1`) mengeluarkan hari promo lain. Ikut pilihan kanal.
+  - **Penanda** (`online_markers`): perubahan harga (naik atau turun) / promo / kampanye / lainnya, tanggal mulai (+ selesai),
+    barang opsional; tampil bila bersinggungan dengan periode. Tambah (POST `pdc/online/laporan/penanda`) & hapus lewat konfirmasi
+    — izin `pdc.online`; pembuat dicatat.
+  - **Apa yang terjadi setelah …?** (PR E 27 Des 2026, partial `pdc/_online_banding.php`, tanpa migrasi): penanda terbaru yang
+    sudah mulai tampil otomatis, penanda lain dipilih dari daftar (`?penanda=`). *Bandingkan* 7 / 10 / 14 hari sebelum & sesudah
+    (`?hari=`, bawaan 10). Kalimat judul (`Online_marker_model::story`): arah pesanan per hari + penjelasan omzet (omzet turun
+    lebih sedikit = tiap pesanan bernilai lebih besar); lencana bila salah satu sisi < 7 hari. Grafik batang harian bersumbu Y,
+    garis putus-putus + label tiap penanda di rentang, warna sebelum / sesudah / tidak dibandingkan / promo diabaikan (arsir),
+    angka hari itu saat disorot, difokus, atau disentuh. Kartu Sebelum · Sesudah · Perubahan (pesanan, omzet, pcs barang, rata-rata
+    per pesanan) dan daftar *Penanda di grafik ini*. Hanya hari dengan harga yang sama yang dibandingkan
+    (`Online_marker_model::limits`): hari sebelum perubahan harga lain terakhir dan mulai perubahan harga berikutnya tidak
+    dihitung. *Abaikan <tanggal> (<promo>)* (`?abaikan=1`) mengeluarkan hari promo lain; hari belum lewat tidak dihitung, dan
+    `Online_marker_model::FRESH` (7) hari terakhir ditandai *belum lengkap* (arsir abu) karena pesanan baru masuk setelah
+    berstatus Selesai di Jubelio (±95% pesanan Shopee selesai ≤ 7 hari).
+    Ikut pilihan kanal.
   - **Unduh PDF** = cetak browser (Simpan sebagai PDF): tombol, saringan & tautan disembunyikan, periode + pembanding + kanal +
     tanggal cetak ditulis di atas.
 - **Segmen** (tombol di atas saringan; *Semua*, *Waktunya belanja lagi* & *Mulai menghilang* memuat jumlah pembeli menurut saringan

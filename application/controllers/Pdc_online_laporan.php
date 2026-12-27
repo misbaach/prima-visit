@@ -62,14 +62,21 @@ class Pdc_online_laporan extends MY_Controller {
 		$this->json_ok('Penanda dihapus.', array('reload' => TRUE));
 	}
 
-	/** @return array markers (di periode), marker (?penanda=), cmp (Online_marker_model::compare | NULL), abaikan, marker_items */
+	/**
+	 * @return array markers (di periode), marker (?penanda=, bawaan penanda terbaru yang sudah mulai), hari (?hari=, DAYS), abaikan,
+	 * cmp (Online_marker_model::compare | NULL), marker_items
+	 */
 	protected function _markers(array $p, array $f)
 	{
-		$m      = $this->online_marker_model;
-		$marker = $m->find($this->input->get('penanda'));
-		$skip   = $this->input->get('abaikan') === '1';
-		return array('markers' => $m->in_period($p['dari'], $p['sampai']), 'marker' => $marker, 'abaikan' => $skip,
-			'cmp' => $marker ? $m->compare($marker, $f['kanal'], $skip, date('Y-m-d')) : NULL,
+		$m     = $this->online_marker_model;
+		$list  = $m->in_period($p['dari'], $p['sampai']);
+		$begun = array_filter($list, function ($x) { return $x['mulai'] <= date('Y-m-d'); });
+		$mark  = $m->find($this->input->get('penanda')) ?: (reset($begun) ?: NULL);
+		$days  = in_array((int) $this->input->get('hari'), Online_marker_model::DAYS, TRUE) ? (int) $this->input->get('hari') : $m::DAY;
+		$skip  = $this->input->get('abaikan') === '1';
+		$this->load->helper('chart');
+		return array('markers' => $list, 'marker' => $mark, 'hari' => $days, 'abaikan' => $skip,
+			'cmp' => $mark ? $m->compare($mark, $f['kanal'], $days, $skip, date('Y-m-d')) : NULL,
 			'marker_items' => array_map('nama_ringkas', $this->online_buyer_model->items()));
 	}
 
