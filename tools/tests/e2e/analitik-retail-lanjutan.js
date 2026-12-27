@@ -128,8 +128,8 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;
   ok(codes.every(c => c === 403), 'BA tidak boleh membuka Analitik maupun Buat follow up');
   await rina.goto(B + '/analitik/toko?' + Q);
   ok(await rina.locator('[data-an-tab]').count() === 9, 'Sembilan tab Analitik (Laporan, Produk, Waktu + enam)');
-  const tab = rina.locator('[data-an-tab="pelanggan"]');
-  ok(new RegExp('analitik/pelanggan\\?.*retailer=' + RET).test(await tab.getAttribute('href')), 'Tab Pelanggan membawa periode & saringan');
+  const tab = rina.locator('[data-an-tab="produktivitas"]');
+  ok(new RegExp('analitik/produktivitas\\?.*retailer=' + RET).test(await tab.getAttribute('href')), 'Tab Produktivitas BA membawa periode & saringan');
 
   // ---------------------------------------------------------------- Pelanggan
   await rina.goto(B + '/analitik/pelanggan?' + Q);

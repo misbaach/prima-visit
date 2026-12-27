@@ -118,7 +118,8 @@ $config['units'] = array(
 					array('label' => 'Waktu',        'url' => 'pdc/analitik/laporan/waktu', 'match' => array('pdc/analitik/laporan/waktu'),
 						'perm' => array('analitik.pdc', 'analitik.online')),
 					array('label' => 'Transaksi',    'url' => 'pdc/analitik/transaksi', 'match' => array('pdc/analitik/transaksi', 'pdc/analitik/follow-up')),
-					array('label' => 'Pelanggan',    'url' => 'pdc/analitik/pelanggan', 'match' => array('pdc/analitik/pelanggan')),
+					array('label' => 'Pelanggan',    'url' => 'pdc/analitik/laporan/pelanggan', 'match' => array('pdc/analitik/laporan/pelanggan',
+						'pdc/analitik/pelanggan'), 'perm' => array('analitik.pdc', 'analitik.online')),   // gabungan (PR 7A)
 					array('label' => 'Profil kulit', 'url' => 'pdc/analitik/kulit',     'match' => array('pdc/analitik/kulit')),
 					array('label' => 'Kampanye',     'url' => 'pdc/analitik/kampanye',  'match' => array('pdc/analitik/kampanye')),
 				)),

@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Tab halaman Analitik PDC: Laporan (/pdc/analitik/laporan, gabungan kanal — Analitik_laporan) | Produk & Waktu (gabungan, PR 6;
- * barang PDC lengkap /pdc/analitik dibuka dari tab Produk) | Transaksi (/pdc/analitik/transaksi) | Pelanggan (/pdc/analitik/pelanggan, retensi) | Profil kulit (/pdc/analitik/kulit, progres sebelum–sesudah) | Kampanye (/pdc/analitik/kampanye,
+ * barang PDC lengkap /pdc/analitik dibuka dari tab Produk) | Transaksi (/pdc/analitik/transaksi) | Pelanggan (gabungan, PR 7A; retensi PDC /pdc/analitik/pelanggan dibuka dari tabnya) | Profil kulit (/pdc/analitik/kulit, progres sebelum–sesudah) | Kampanye (/pdc/analitik/kampanye,
  * migrasi 100) — sama dengan submenu Analitik di sidebar (config/menu.php): tab yang
  * submenunya tersembunyi karena izin ikut tersembunyi. Periode ikut pindah tab (Profil kulit tanpa periode).
  * Variabel: $tab ('laporan' | 'barang' | 'waktu' | 'transaksi' | 'pelanggan' | 'kulit' | 'kampanye'), $query; $menu dari layout
@@ -9,7 +9,7 @@
 $tabs = array('laporan' => array('Laporan', 'chart', 'pdc/analitik/laporan'), 'barang' => array('Produk', 'cube', 'pdc/analitik/laporan/produk'),
 	'waktu' => array('Waktu', 'clock', 'pdc/analitik/laporan/waktu'),
 	'transaksi' => array('Transaksi', 'bag', 'pdc/analitik/transaksi'),
-	'pelanggan' => array('Pelanggan', 'users', 'pdc/analitik/pelanggan'), 'kulit' => array('Profil kulit', 'sparkles', 'pdc/analitik/kulit'),
+	'pelanggan' => array('Pelanggan', 'users', 'pdc/analitik/laporan/pelanggan'), 'kulit' => array('Profil kulit', 'sparkles', 'pdc/analitik/kulit'),
 	'kampanye' => array('Kampanye', 'send', 'pdc/analitik/kampanye'));
 foreach (isset($menu) ? $menu : array() as $section) foreach ($section['items'] as $item){
 	if ($item['key'] !== 'pdc_analitik') continue;

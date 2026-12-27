@@ -642,6 +642,19 @@ Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokop
   hari dalam seminggu bertumpuk per sumber. Kartu *Hari & jam ramai* di Laporan Pembeli Online lama ikut hilang di PR 7.
 - Uji: `tools/tests/e2e/analitik-laporan.js` (bagian PR 6), unit `tools/tests/unit/sales_channel.php`.
 
+### Analitik gabungan — tab Pelanggan (PR 7A, tanpa migrasi)
+
+- Alamat: `/analitik/laporan/pelanggan` & `/pdc/analitik/laporan/pelanggan`; tab *Pelanggan* kedua unit dan submenu Analitik PDC kini
+  membuka halaman ini. Halaman pelanggan Retail (`/analitik/pelanggan`: kohort, toko berbagi customer, saring untuk follow up) & PDC
+  (`/pdc/analitik/pelanggan`: kembali per bulan pertama, perpindahan segmen, frekuensi) tetap dibuka dari tautan *Rincian* di bawah.
+- **Belanja di lebih dari satu tempat** (`Sales_channel_model::overlap`, bila ≥ 2 sumber terpilih): pembeli per sumber (Retail,
+  Primaderma Center, Online = Shopee + Tokopedia), berapa yang belanja di 2 tempat atau lebih, dan irisannya (mis. Retail &
+  Primaderma Center) — angka saja. Kunci pembeli sama dengan Laporan: customer, pembeli online tertaut dihitung sebagai customer itu.
+- **Pelanggan lama** (`analitik.dampak`): kartu yang sama dengan Laporan.
+- Bila kanal Online terpilih: **Mulai menghilang** (`views/pdc/_online_hilang.php`, dipakai bersama Laporan Pembeli Online) & **Area
+  pembeli** (`_online_area.php`). Nama pembeli, tombol *Lihat semua* dan *Lihat pembeli* hanya bagi `pdc.online`; MR melihat angkanya.
+- Uji: `tools/tests/e2e/analitik-laporan.js` (bagian PR 7A), unit `tools/tests/unit/sales_channel.php`.
+
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
 - Jadwal tim, hari libur, dan absensi BA dikelola di aplikasi lain sejak migrasi 030 (lihat §1 dan §5).

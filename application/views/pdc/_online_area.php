@@ -1,7 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Area pembeli di Laporan Pembeli Online (daftar berbatang sejak revisi UI PR I): peringkat provinsi → kota → kecamatan menurut
- * domisili pembeli (sama dengan saringan /pdc/online). Variabel: $areas (rows, total, max, sort), $crumbs (kode => nama), $f, $query, $url (callable(over) → URL Laporan).
+ * domisili pembeli (sama dengan saringan /pdc/online); juga di tab Pelanggan Analitik (PR 7A). Variabel: $areas (rows, total, max, sort),
+ * $crumbs (kode => nama), $f, $query, $url (callable(over) → URL halaman ini), $names (opsional; FALSE = tanpa tautan Lihat pembeli).
  */
 $level = $f['kota'] !== '' ? 'kecamatan' : ($f['provinsi'] !== '' ? 'kota' : 'provinsi');
 $drill = function ($kode) use ($level, $url, $f) {
@@ -58,7 +59,7 @@ $value = function ($r, $k) use ($unit) {
 					<p class="mt-1 flex flex-wrap justify-between gap-x-3 text-xs text-ink-600">
 						<span><?= implode(' · ', array_map(function ($k) use ($r, $value) { return $value($r, $k); },
 							array_diff(array_keys(Online_analytics_model::AREA_SORTS), array($areas['sort'])))) ?></span>
-						<?php if ($r['kode'] !== ''): ?><a href="<?= $buyers($r['kode']) ?>" class="<?= UI_LINK ?> whitespace-nowrap print:hidden"
+						<?php if ($r['kode'] !== '' && ( ! isset($names) || $names)): ?><a href="<?= $buyers($r['kode']) ?>" class="<?= UI_LINK ?> whitespace-nowrap print:hidden"
 							data-online-an-area-buyers>Lihat pembeli</a><?php endif; ?>
 					</p>
 				</li>
