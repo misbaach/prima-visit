@@ -621,6 +621,14 @@ Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokop
   termasuk toko sepi Retail), tanpa produk teratas; kartu penanda & dampak, pelanggan lama, Arti istilah & Unduh PDF tetap.
 - Uji: `tools/tests/e2e/analitik-laporan.js`, unit `tools/tests/unit/sales_channel.php`.
 
+### Analitik gabungan — PE pantau saja (migrasi 120, PR 5)
+
+- Izin baru `akses.pantau` (PE; Admin tidak): semua simpan & ubah ditolak server kecuali Akun saya, lonceng & penanda Analitik
+  (`MY_Controller::$watch_writes`); tombol simpan / hapus disembunyikan dan banner *Mode pantau* tampil. Rincian: [ATURAN-AKSES §3b](ATURAN-AKSES.md).
+- PE mendapat izin lihat halaman TL & Supervisor PDC (nasional, nama terlihat) dan memegang dua unit kerja — `Work_unit::PDC_PERMS`
+  kini `pdc.toko` atau `pdc.sales`. Permohonan tidak ikut (agar PE tidak masuk antrean validasi & email).
+- Uji: `tools/tests/e2e/pe-pantau.js`, unit `tools/tests/unit/work_unit.php`.
+
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
 - Jadwal tim, hari libur, dan absensi BA dikelola di aplikasi lain sejak migrasi 030 (lihat §1 dan §5).

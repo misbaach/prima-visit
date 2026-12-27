@@ -125,10 +125,18 @@ bila dibuka lewat alamat langsung.
 Fitur PDC berikutnya (formulir QR, hapus permanen pelanggan, dst.) ditambahkan ke tabel ini per tahap —
 lihat [RANCANGAN-PDC.md](RANCANGAN-PDC.md).
 
-## 3b. Peran Analitik — Direktur, Manager PE, PE (migrasi 119)
+## 3b. Peran Analitik — Direktur, Manager PE, PE (migrasi 119–120)
 
-[Keputusan 27 Des 2026](keputusan/2026-12-27-analitik-gabungan.md) §3. Ketiganya nasional (`wilayah.nasional`) dan hanya membuka
-Analitik; setelah login langsung ke Laporan Analitik. Halaman pantau PE (TL & Supervisor PDC, lihat saja) menyusul di PR 5.
+[Keputusan 27 Des 2026](keputusan/2026-12-27-analitik-gabungan.md) §3. Ketiganya nasional (`wilayah.nasional`). Direktur & Manager PE
+hanya membuka Analitik dan langsung ke Laporan Analitik setelah login. PE (migrasi 120) juga membuka halaman TL & Supervisor PDC
+**baca saja** dengan pemilih unit Retail | Primaderma Center; beranda PE = Dashboard.
+
+**Pantau saja (`akses.pantau`, migrasi 120):** server menolak semua permintaan selain GET (`MY_Controller::_reject_watch_write`,
+403 *Akun pantau hanya bisa melihat*), kecuali aksi di `$watch_writes`: Akun saya (sandi, username, PIN, tanda tangan), tandai
+notifikasi dibaca, tambah & hapus penanda Analitik. Tombol simpan di form AJAX & tombol hapus (`data-confirm-url`) disembunyikan
+lewat `body[data-pantau]` (`assets/src/app.css`) dan banner *Mode pantau* tampil di atas halaman. Izin halaman yang sekaligus
+membuka tombol simpan (`pdc.serve`, `pdc.tester`, `pdc.linevu`, `pdc.live`, `pdc.live_verify`, `pdc.online`) aman diberikan apa
+adanya. Notifikasi *menunggu verifikasi* live selling tidak dikirim ke akun pantau.
 
 | Fitur / data | Direktur | Manager PE | PE |
 |---|---|---|---|
@@ -136,7 +144,10 @@ Analitik; setelah login langsung ke Laporan Analitik. Halaman pantau PE (TL & Su
 | Tampilan eksekutif (`analitik.eksekutif`): kesimpulan, *Hal penting* tanpa tombol, tanpa tab rinci & produk teratas; menu Dashboard disembunyikan | Ya | Ya | — (tampilan lengkap) |
 | Kartu dampak penanda & pelanggan lama (`analitik.dampak`) · Unduh PDF | Lihat | Lihat | Lihat |
 | Tambah & hapus penanda (`analitik.penanda`) | — | Ubah | Ubah |
-| Tab Analitik lain (Produk, Toko, …), halaman kerja Retail & PDC | — | — | — (PR 5: pantau) |
+| Tab Analitik lain (Produk, Toko, …) | — | — | Lihat |
+| Retail: Dashboard, LogBook, Stok, Performa, Laporan Penjualan, Pantau Follow up, Pantau Kunjungan TL, Data Customer, Jadwal | — | — | Lihat |
+| Primaderma Center: Beranda, Tugas, Follow up, Analisis Kulit, Pembeli Online, Penjualan, Live (semua BA), Tester, Analitik PDC | — | — | Lihat |
+| Permohonan, Target, Input LogBook, Selisih Stok, Gabung pelanggan, Pengguna, Data Master, Pengaturan | — | — | — |
 
 ## 4. Data Customer — rinciannya
 
