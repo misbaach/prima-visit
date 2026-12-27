@@ -64,7 +64,7 @@ Retur belum dikurangi (keputusan terpisah).
 | **3** | Produk teratas, butir pembeli online di Yang perlu diperhatikan, Arti istilah, Unduh PDF (Laporan Online lama tetap) | — |
 | **4** | Tampilan eksekutif + peran Direktur, Manager PE, PE | **119** |
 | **5** | PE *pantau saja* (kunci baca-saja `akses.pantau`) | **120** |
-| 6 | Tab Produk + Waktu | — |
+| **6** | Tab Produk + Waktu | — |
 | 7 | Tab Pelanggan + Siklus & paket; Laporan Online lama dialihkan | — |
 | 8 | Follow up & kampanye, Toko & tim, Profil kulit; satu menu | — |
 
@@ -128,3 +128,11 @@ Retur belum dikurangi (keputusan terpisah).
   disembunyikan dan banner *Mode pantau* tampil. Aman walau ada tombol yang terlewat disembunyikan.
 - Halaman PE = halaman TL & Supervisor PDC (nasional, nama terlihat), **tanpa Permohonan** agar PE tidak masuk antrean validasi &
   email. PE memegang dua unit kerja (pemilih unit) dan berandanya Dashboard; Laporan Analitik PE kini dengan tab rinci.
+
+## 12. PR 6 — yang dibuat
+
+- Keputusan 27 Des: **Produk = tabel lintas kanal** (semua barang per kode barang, porsi per kanal, naik / turun, cari & urut;
+  rincian per kanal sesuai izin, halaman produk Retail & PDC lama tetap lewat tautan sampai PR 8) dan **Waktu = peta jam per
+  sumber**, bukan satu peta gabungan, karena jam kunjungan LogBook, jam kasir dan jam pesanan online berbeda arti.
+- Tab *Produk* Analitik Retail & PDC menunjuk ke halaman gabungan; tab *Waktu* baru di kedua unit (dan submenu Analitik PDC).
+- Kartu *Hari & jam ramai* + banding kasir di Laporan Pembeli Online lama dibiarkan sampai halaman itu dialihkan di PR 7.
