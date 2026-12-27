@@ -4,7 +4,7 @@
  * $period, $query (periode), $f (kanal, provinsi, kota, banding), $sum & $prev (Online_buyer_model::summary), $mulai (awal data online),
  * $heat & $pos (peta jam online & kasir; $pos NULL tanpa ?banding=toko), $areas (Online_analytics_model::areas), $crumbs, $trend (12 bulan),
  * $items (5 produk terlaris), $gone & $gone_rows (pembeli mulai menghilang: jumlah & 5 belanja terbesar), $due, $advice
- * (Online_analytics_model::advice), penanda (_online_penanda.php, PR 5). Unduh PDF = cetak browser; navigasi & tombol print:hidden.
+ * (Online_analytics_model::advice), penanda (_online_penanda.php, PR 5), pelanggan lama (_online_kembali.php, PR F). Unduh PDF = cetak browser; navigasi & tombol print:hidden.
  */
 $kq    = array_filter(array('kanal' => $f['kanal'], 'banding' => $f['banding']), 'strlen');
 $aq    = array_filter(array('provinsi' => $f['provinsi'], 'kota' => $f['kota'],
@@ -32,6 +32,7 @@ $acts  = array(
 $terms = array(
 	'Pembeli baru' => 'Pesanan pertamanya seumur jatuh di periode ini.',
 	'Pembeli kembali' => 'Belanja di periode ini dan pernah belanja sebelum periode ini.',
+	'Pelanggan lama' => 'Belanja di periode ini dan sampai akhir periode sudah punya 2 pesanan atau lebih.',
 	'Biasanya tiap N hari' => 'Rentang hari belanja pertama–terakhir dibagi (jumlah hari belanja − 1); dua pesanan di hari yang sama dihitung satu.',
 	'Waktunya belanja lagi' => 'Sejak belanja terakhir sudah lewat jarak biasanya, belum sampai 2×.',
 	'Mulai menghilang' => 'Belum belanja lagi lebih dari 2× jarak biasanya; hanya pembeli dengan minimal 3 hari belanja.',
@@ -103,6 +104,7 @@ $terms = array(
 	</section>
 
 	<?php $this->load->view('pdc/_online_penanda', array('url' => $url)); ?>
+	<?php $this->load->view('pdc/_online_kembali', compact('thin', 'day')); ?>
 </div>
 
 <div class="mb-6 grid gap-6 xl:grid-cols-5">
