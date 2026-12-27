@@ -2,7 +2,7 @@
 // kanal per izin (Admin & MR: Retail + PDC + Online, TL: Retail kotanya, Admin & Supervisor PDC: PDC + Online, BA: ditolak),
 // angka per kanal, pembeli dihitung sekali lintas kanal (Data Customer + tautan online), tren 6 bulan, tab & menu.
 // PR 2A (migrasi 118): penanda berlaku Semua / Offline / Online + kartu dampak bertumpuk per grup; tambah penanda hanya Admin & MR,
-// Admin PDC tanpa penanda & dampak.
+// Admin PDC tanpa penanda & dampak. PR 2B: Yang perlu diperhatikan (semua peran) + pelanggan lama per kanal (analitik.dampak).
 // Data fiktif di Maret 2024 (pembanding Februari 2024) agar tidak tercampur data demo.
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
@@ -125,6 +125,22 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
   ok(await rina.locator('[data-online-compare-day="2024-03-05"] span.bg-brand-mint-300').count() === 1
     && await rina.locator('[data-online-compare-day="2024-03-09"] span.bg-accent').count() === 1
     && await rina.locator('[data-online-compare-group]').count() === 2, 'Batang bertumpuk: Offline mint (pudar = sebelum), Online mawar; keterangan 2 grup');
+  // PR 2B: pelanggan lama Maret — C1 (Retail Feb + Mar, PDC) & C2 (Retail + Shopee tertaut) lama; C3 & pembeli Tokopedia baru
+  ok(/^5 dari 10 pembeli periode ini adalah pelanggan lama\.$/.test(await text(rina, '[data-al-loyal-headline]'))
+    && /2 pelanggan lama/.test(await text(rina, '[data-al-loyal-stat="lama"]')) && /2 pembeli baru/.test(await text(rina, '[data-al-loyal-stat="baru"]'))
+    && await text(rina, '[data-al-loyal-row="retail"] [data-al-loyal-ten]') === '3 dari 10'
+    && await text(rina, '[data-al-loyal-row="pdc"] [data-al-loyal-ten]') === '0 dari 10'
+    && /^Naik dari 0% di periode lalu\./.test(await text(rina, '[data-al-loyal-change]')),
+    'Pelanggan lama: 5 dari 10 (2 lama, 2 baru), per kanal dari pesanan kanal itu (Retail 1 dari 3 → 3 dari 10, PDC 0), naik dari 0%');
+  ok(/^Setelah “Harga naik uji”, pesanan per hari naik 150%$/.test(await text(rina, '[data-al-attn="dampak"] p'))
+    && await rina.locator('[data-al-attn="toko"]').count() === 1 && await rina.locator('[data-al-attn^="kanal:"]').count() === 0,
+    'Yang perlu diperhatikan: toko sepi (Retail) & dampak penanda yang sudah bisa disimpulkan; tidak ada kanal yang turun');
+  await rina.goto(B + '/analitik/laporan?periode=pilih&dari=2024-04-01&sampai=2024-04-30');
+  ok(await rina.$$eval('[data-al-attn^="kanal:"]', a => a.map(x => x.getAttribute('data-al-attn')).join()) === 'kanal:retail,kanal:pdc,kanal:shopee,kanal:tokopedia'
+    && await text(rina, '[data-al-attn="kanal:retail"] p') === 'Barang terjual Retail turun 100%'
+    && /kanal=retail/.test(await rina.getAttribute('[data-al-attn="kanal:retail"] a', 'href'))
+    && await text(rina, '[data-al-loyal-headline]') === 'Belum ada pembeli di periode ini.',
+    'April 2024 (kosong) dibanding Maret: keempat kanal turun 100% dengan tautan ke kanalnya; kartu pelanggan lama tanpa pembeli');
   await rina.goto(B + '/analitik/laporan?' + RANGE + '&hari=7&kanal=online');
   ok(await rina.locator('[data-online-compare-split]').count() === 0 && /Rp 26 rb\/hari/.test(await text(rina, '[data-online-compare-side="sesudah"]'))
     && !/LogBook/.test(await text(rina, '[data-online-compare-note]'))
@@ -152,6 +168,8 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
   ok(await bayu.locator('[data-online-mark]').count() === 1 && /turun 100%\.$/.test(await text(bayu, '[data-online-compare-headline]'))
     && await bayu.locator('[data-online-mark-add]').count() === 0 && !r.ok && sql("SELECT COUNT(*) FROM online_markers WHERE judul = 'Coba TL'") === '0',
     'TL: hanya penanda semua kanal (promo Online tidak), dampak dari toko wilayahnya (2 → 0 pesanan), tidak bisa menambah penanda');
+  ok(/^5 dari 10 pembeli/.test(await text(bayu, '[data-al-loyal-headline]')) && await bayu.locator('[data-al-loyal-row]').count() === 0,
+    'TL: pelanggan lama dari toko kotanya (C1 lama, C2 baru → 5 dari 10), tanpa rincian per kanal');
 
   // ---------------------------------------------------------------- Admin PDC & Supervisor PDC: PDC + Online
   for (const [email, role] of [['admin.pdc@primaderma.id', 'admin_pdc'], ['spv.pdc@primaderma.id', 'supervisor_pdc']]) {
@@ -169,6 +187,15 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
       : await p.locator('[data-online-mark]').count() === 2 && await p.locator('[data-online-compare]').count() === 1
         && await p.locator('[data-online-mark-add]').count() === 0,
       role === 'admin_pdc' ? 'Admin PDC: tanpa penanda & kartu dampak (analitik.dampak)' : 'Supervisor PDC: penanda & dampak terlihat, tanpa Tambah penanda');
+    const loyal = await p.locator('[data-al-loyal]').count();
+    const attn = await p.locator('[data-al-attention]').count();
+    const rows = await p.$$eval('[data-al-loyal-row]', a => a.map(x => x.getAttribute('data-al-loyal-row')).join());
+    await p.goto(B + '/pdc/online/laporan?' + RANGE);
+    const old = await p.locator('[data-online-loyal]').count();
+    ok(role === 'admin_pdc' ? loyal === 0 && old === 0 && attn === 1
+      : loyal === 1 && rows === 'pdc,shopee,tokopedia' && old === 1,
+      role === 'admin_pdc' ? 'Admin PDC: tanpa kartu pelanggan lama di Laporan Analitik maupun Laporan Pembeli Online'
+        : 'Supervisor PDC: kartu pelanggan lama per kanal PDC · Shopee · Tokopedia, juga di Laporan Pembeli Online');
   }
 
   // ---------------------------------------------------------------- BA: ditolak
