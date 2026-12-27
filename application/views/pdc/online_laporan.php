@@ -39,7 +39,7 @@ $range = function ($a, $b) {
 	return substr($a, 0, 7) === substr($b, 0, 7) ? (int) substr($a, 8).'–'.tanggal_indo($b, 'short') : tanggal_indo($a, 'short').' – '.tanggal_indo($b, 'short');
 };
 $jump  = array_filter(array('ringkasan' => 'Ringkasan', 'advice-title' => 'Perlu dilakukan', 'compare' => $marker ? 'Dampak penanda' : '',
-	'heat-title' => 'Jam ramai', 'gone-title' => 'Menghilang', 'loyal-title' => 'Belanja lagi', 'area-title' => 'Area', 'items-title' => 'Produk'));
+	'heat-title' => 'Jam ramai', 'gone-title' => 'Menghilang', 'loyal-title' => $can_impact ? 'Belanja lagi' : '', 'area-title' => 'Area', 'items-title' => 'Produk'));
 $terms = array(
 	'Pembeli baru' => 'Pesanan pertamanya seumur jatuh di periode ini.',
 	'Pembeli kembali' => 'Belanja di periode ini dan pernah belanja sebelum periode ini.',
@@ -137,7 +137,7 @@ $terms = array(
 		<?php endif; ?>
 	</section>
 
-	<?php $this->load->view('pdc/_online_penanda', array('url' => $url)); ?>
+	<?php $this->load->view('pdc/_online_penanda', array('url' => $url, 'scope_default' => 'online')); ?>
 </div>
 
 <div class="mb-6 grid gap-6 xl:grid-cols-5">
@@ -213,8 +213,8 @@ $terms = array(
 	</section>
 </div>
 
-<div class="mb-6 grid gap-6 xl:grid-cols-2 xl:items-start">
-	<?php $this->load->view('pdc/_online_kembali', compact('thin', 'day', 'pct')); ?>
+<div class="mb-6 grid gap-6 xl:items-start <?= $can_impact ? 'xl:grid-cols-2' : '' ?>">
+	<?php if ($can_impact) $this->load->view('pdc/_online_kembali', compact('thin', 'day', 'pct')); // kartu dampak & pelanggan lama: analitik.dampak ?>
 	<?php $this->load->view('pdc/_online_tren'); ?>
 </div>
 

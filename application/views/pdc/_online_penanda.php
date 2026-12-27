@@ -3,7 +3,8 @@
  * Penanda Laporan Pembeli Online & Laporan Analitik (migrasi 115; berlaku untuk semua kanal / Offline / Online, migrasi 118) + grafik
  * sebelum / sesudah (_online_banding.php). Variabel: $markers (di periode), $marker (terpilih | NULL; NULL juga tanpa analitik.dampak),
  * $marker_items (kode => nama), $url (tautan Laporan + periode & kanal), $can_mark (tambah & hapus), $can_impact (Lihat dampak),
- * $wide (kartu selebar halaman); lihat juga _online_banding.
+ * $scope_default (pilihan awal Berlaku untuk);
+ * lihat juga _online_banding.
  */
 $kinds = Online_marker_model::KINDS;
 $tone  = array('harga' => 'bg-accent-soft text-accent-strong', 'promo' => 'bg-amber-100 text-amber-900',
@@ -14,15 +15,13 @@ $when  = function ($m) {
 };
 $item  = function ($k) use ($marker_items) { return $k === NULL ? 'semua barang' : html_escape(isset($marker_items[$k]) ? $marker_items[$k] : $k); };
 $scope = array(Sales_channel::ALL => 'Semua kanal') + Sales_channel::GROUPS;
-$wide  = ! empty($wide);
 $link  = function ($m, $on) use ($url, $can_impact) {
 	$name = html_escape($m['judul']);
 	return $can_impact ? '<a href="'.$url(array('penanda' => $m['id'])).'#online-an-compare" class="font-medium text-ink-900 hover:text-accent-strong" '
 		.($on ? 'aria-current="true"' : '').'>'.$name.'</a>' : '<span class="font-medium text-ink-900">'.$name.'</span>';
 };
-$half  = $wide ? 'sm:col-span-2' : 'sm:col-span-2 xl:col-span-1';
 ?>
-<section class="<?= UI_CARD ?> min-w-0 <?= $wide ? 'xl:col-span-3' : '' ?>" aria-labelledby="online-an-marks-title" data-online-marks>
+<section class="<?= UI_CARD ?> min-w-0" aria-labelledby="online-an-marks-title" data-online-marks>
 	<div class="flex flex-wrap items-baseline gap-x-3 border-b border-line-200 px-5 py-4">
 		<h2 id="online-an-marks-title" class="text-base font-semibold text-ink-900">Penanda</h2>
 		<p class="text-sm text-ink-600" data-online-marks-count><?= $markers ? angka(count($markers)).' di periode ini' : 'harga, promo, kampanye' ?></p>
@@ -67,15 +66,14 @@ $half  = $wide ? 'sm:col-span-2' : 'sm:col-span-2 xl:col-span-1';
 		<summary class="mx-5 my-4 flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 rounded-md border border-dashed border-line-500 px-3
 			text-sm font-semibold text-accent-strong transition-colors hover:bg-paper [&::-webkit-details-marker]:hidden">
 			<?= icon('plus', 'h-4 w-4') ?> Tambah penanda</summary>
-		<form action="<?= site_url('analitik/laporan/penanda') ?>" data-ajax-form novalidate class="grid gap-4 px-5 pb-5 sm:grid-cols-2 <?=
-			$wide ? 'lg:grid-cols-3' : 'xl:grid-cols-1' ?>">
+		<form action="<?= site_url('analitik/laporan/penanda') ?>" data-ajax-form novalidate class="grid gap-4 px-5 pb-5 sm:grid-cols-2 xl:grid-cols-1">
 			<div data-field>
 				<label for="mark-jenis" class="<?= UI_LABEL ?>">Jenis</label>
 				<select id="mark-jenis" name="jenis" class="<?= UI_INPUT ?>">
 					<?php foreach ($kinds as $k => $text): ?><option value="<?= $k ?>"><?= $text ?></option><?php endforeach; ?>
 				</select>
 			</div>
-			<div class="<?= $half ?>" data-field>
+			<div class="sm:col-span-2 xl:col-span-1" data-field>
 				<label for="mark-judul" class="<?= UI_LABEL ?>">Judul</label>
 				<input id="mark-judul" name="judul" type="text" maxlength="120" required class="<?= UI_INPUT ?>" placeholder="Mis. Harga Acne Gel naik 10%">
 			</div>
@@ -90,7 +88,7 @@ $half  = $wide ? 'sm:col-span-2' : 'sm:col-span-2 xl:col-span-1';
 			<div data-field>
 				<label for="mark-berlaku" class="<?= UI_LABEL ?>">Berlaku untuk</label>
 				<select id="mark-berlaku" name="berlaku" class="<?= UI_INPUT ?>">
-					<?php foreach ($scope as $k => $text): ?><option value="<?= $k ?>" <?= $k === ($wide ? Sales_channel::ALL : 'online') ? 'selected' : '' ?>><?= $text ?></option><?php endforeach; ?>
+					<?php foreach ($scope as $k => $text): ?><option value="<?= $k ?>" <?= $k === $scope_default ? 'selected' : '' ?>><?= $text ?></option><?php endforeach; ?>
 				</select>
 			</div>
 			<div data-field>
@@ -100,7 +98,7 @@ $half  = $wide ? 'sm:col-span-2' : 'sm:col-span-2 xl:col-span-1';
 					<?php foreach ($marker_items as $k => $text): ?><option value="<?= html_escape($k) ?>"><?= html_escape($text) ?></option><?php endforeach; ?>
 				</select>
 			</div>
-			<div class="flex items-end <?= $half ?>">
+			<div class="flex items-end sm:col-span-2 xl:col-span-1">
 				<button type="submit" class="<?= UI_BTN_PRIMARY ?>" data-online-mark-save>Simpan penanda</button>
 			</div>
 		</form>

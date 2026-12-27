@@ -3,7 +3,8 @@
  * Laporan Analitik gabungan (Analitik_laporan::index). Variabel: $unit (retail | pdc: tab unit), $base (alamat halaman), $period,
  * $query (periode), $kanal (Sales_channel::resolve), $options (Sales_channel::options), $now & $prev (Sales_channel_model::totals),
  * $monthly (Sales_channel_model::monthly), $scope (Nasional / Kota … / N kota), $impact (izin analitik.dampak: penanda & kartu dampaknya,
- * Online_marker_model::impact + $mark_keep, $can_mark, $marker_items — PR 2A).
+ * Online_marker_model::impact + $mark_keep, $can_mark, $marker_items — PR 2A; + $loyal & $loyal_prev — PR 2B), $attention
+ * (Sales_channel_model::attention, PR 2B).
  * Warna kanal: Offline = keluarga mint (Retail tua, PDC muda), Online = keluarga mawar (Shopee tua, Tokopedia muda).
  */
 $color  = array('retail' => 'bg-brand-mint-700', 'pdc' => 'bg-brand-mint-400', 'shopee' => 'bg-brand-pink-700',
@@ -66,13 +67,12 @@ $side   = $this->load->view('analitik/_kanal', compact('options', 'kanal', 'url'
 	<?php $this->load->view('analitik/_laporan_tren', compact('chs', 'monthly', 'dot', 'color')); ?>
 </div>
 
-<?php if ($impact): ?>
-	<div class="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
-		<?php $this->load->view('pdc/_online_penanda', array('wide' => TRUE, 'mark_base' => $base, 'url' => function (array $over) use ($base, $mark_keep) {
-			return site_url($base).'?'.http_build_query(array_filter($over + $mark_keep, 'strlen'));
-		})); ?>
-	</div>
-<?php endif; ?>
+<div class="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
+	<?php $this->load->view('analitik/_laporan_perhatian', array('span' => $impact ? 'xl:col-span-2' : 'xl:col-span-3')); ?>
+	<?php if ($impact) $this->load->view('pdc/_online_penanda', array('mark_base' => $base, 'scope_default' => Sales_channel::ALL,
+		'url' => function (array $over) use ($base, $mark_keep) { return site_url($base).'?'.http_build_query(array_filter($over + $mark_keep, 'strlen')); })); ?>
+</div>
+<?php if ($impact) $this->load->view('analitik/_laporan_kembali'); ?>
 
 <p class="text-xs text-ink-600" data-al-source>
 	<?= implode(' · ', array_filter(array(in_array('retail', $chs, TRUE) ? 'Retail dari LogBook BA (barang = item Purchase, nilai = harga jual di toko)' : '',
