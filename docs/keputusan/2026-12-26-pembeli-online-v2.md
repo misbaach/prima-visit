@@ -78,3 +78,9 @@ baru 3 hari belanja. Area & tren sebaris; tren memakai batang per bulan bertumpu
 per platform di tooltip). Produk terlaris menjadi tabel dengan porsi online; *Arti istilah* selalu terbuka. Saran pasangan
 produk per bundel dari mockup tidak dibuat (butuh hitungan baru di luar cakupan tampilan). Status sinkron yang sehat hanya titik
 hijau di bawah 2xl (teks untuk pembaca layar & tooltip); gagal / terlambat tetap tertulis.
+
+Catatan pengerjaan PR C (Pola produk, tanpa migrasi): *Perlu diingatkan* di Pola produk (daftar & detail barang) kini mulai di
+**85%** siklus × pcs terakhir sampai 2× (`Online_pattern_model::REMIND`); kolom *Diingatkan hari ke-* memakai angka yang sama.
+Empat kartu ringkasan, tabel siklus berurutan + kolom **Keyakinan** (Tinggi ≥ 10 jarak, Sedang 6–9, Rendah < 6; lama pakai sendiri
+diberi label *Angka sendiri*), 15 barang dulu lalu *Tampilkan N barang lainnya*. Produk pembuka diberi batang jumlah pembeli dan
+*Belum bisa dinilai* bila belum ada pembeli ≥ 90 hari; pasangan tampil sebagai kartu dengan batang % dan tombol *Usulkan*.
