@@ -16,6 +16,7 @@ require_once APPPATH.'libraries/Sales_period.php';
  * PR 2B: pelanggan lama per kanal (loyal) dan daftar "Yang perlu diperhatikan" (attention, murni — tools/tests/unit/sales_channel.php).
  * PR 3: produk teratas lintas kanal (top_items) dan butir pembeli online di "Yang perlu diperhatikan".
  * PR 6: tab Produk (items — semua barang + periode pembanding) dan tab Waktu (hours — peta hari × jam).
+ * PR 7A: tab Pelanggan — pembeli per sumber & yang belanja di lebih dari satu sumber (overlap).
  */
 class Sales_channel_model extends MY_Model {
 
@@ -214,6 +215,31 @@ class Sales_channel_model extends MY_Model {
 			$lama += array_sum(array_map(function ($l) use ($k) { return isset($l[$k]) ? $l[$k] : 0; }, $life)) >= 2 ? 1 : 0;
 		}
 		return array('per' => $per, 'pembeli' => count($buyers), 'lama' => $lama);
+	}
+
+	/** Pembeli per sumber (Retail, Primaderma Center, Online = Shopee + Tokopedia) dan irisannya; kunci pembeli sama dengan totals() */
+	public function overlap($dari, $sampai, array $channels)
+	{
+		$keys = array();
+		foreach ($channels as $ch) {
+			$src        = Sales_channel::group_of($ch) === 'online' ? 'online' : $ch;
+			$keys[$src] = (isset($keys[$src]) ? $keys[$src] : array()) + $this->_orders_by_buyer($ch, $dari, $sampai);
+		}
+		return self::overlap_of($keys);
+	}
+
+	/**
+	 * @param array $keys sumber => kunci pembeli => pesanan
+	 * @return array per (sumber => pembeli), pembeli (unik), lintas (di > 1 sumber), combos ('retail+pdc' => pembeli, terbanyak dulu)
+	 */
+	public static function overlap_of(array $keys)
+	{
+		$by = array();
+		foreach ($keys as $src => $k) foreach (array_keys($k) as $b) $by[$b][] = $src;
+		$combos = array_count_values(array_map(function ($s) { return implode('+', $s); },
+			array_filter($by, function ($s) { return count($s) > 1; })));
+		arsort($combos);
+		return array('per' => array_map('count', $keys), 'pembeli' => count($by), 'lintas' => array_sum($combos), 'combos' => $combos);
 	}
 
 	/**
