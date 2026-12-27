@@ -1,22 +1,31 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Pola produk Pembeli Online (Pdc_online_pola::index, seri v2 PR 3; tampilan revisi UI PR C). Variabel: $cycles
- * (Online_pattern_model::cycles), $urut (kunci SORTS), $semua (tabel siklus tanpa batas 15), $openers, $pairs, $bundles, $items
- * (kode => nama ringkas), $reseller (pesanan reseller diikutkan), $can_settings, variabel _online_sinkron.php.
+ * Pola produk Pembeli Online (Pdc_online_pola::index, seri v2 PR 3; tampilan revisi UI PR C & PR J). Variabel: $cycles
+ * (Online_pattern_model::cycles), $urut (kunci SORTS), $cek (hanya keyakinan rendah), $semua (tabel siklus tanpa batas 15), $openers,
+ * $pairs, $bundles, $items (kode => nama ringkas), $reseller (pesanan reseller diikutkan), $mulai (belanja pertama paling awal), $can_settings,
+ * variabel _online_sinkron.php.
  */
 $name    = function ($k) use ($items) { return html_escape(isset($items[$k]) ? $items[$k] : $k); };
 $rq      = $reseller ? '&reseller=1' : '';
-$url     = function (array $q) use ($reseller, $urut) {
+$url     = function (array $q) use ($reseller, $urut, $cek) {
 	return site_url('pdc/online/pola').'?'.http_build_query(array_filter($q + array('urut' => $urut === 'ingatkan' ? '' : $urut,
-		'reseller' => $reseller ? '1' : ''), 'strlen'));
+		'cek' => $cek ? '1' : '', 'reseller' => $reseller ? '1' : ''), 'strlen'));
 };
 $known   = Online_pattern_model::rank($cycles, $urut);
-$shown   = $semua ? $known : array_slice($known, 0, 15, TRUE);
+$weak    = function ($c) { return Online_pattern_model::confidence($c) === 'rendah'; };
+$list    = $cek ? array_filter($known, $weak) : $known;
+$shown   = $semua ? $list : array_slice($list, 0, 15, TRUE);
 $due     = array_sum(array_map(function ($c) { return count($c['ingatkan']); }, $known));
-$longest = $known ? max(array_column($known, 'siklus')) : 1;
-$sure    = array('sendiri' => array('Angka sendiri', 'bg-accent-soft text-accent-strong'), 'tinggi' => array('Tinggi', 'bg-brand-mint-100 text-brand-mint-800'),
-	'sedang' => array('Sedang', 'bg-amber-100 text-amber-900'), 'rendah' => array('Rendah', 'bg-line-100 text-ink-700'));
+$most_due = $known ? max(1, max(array_map(function ($c) { return count($c['ingatkan']); }, $known))) : 1;
+$sure    = array('tinggi' => array('Tinggi', 3, 'bg-brand-mint-700', 'text-brand-mint-800'),
+	'sedang' => array('Sedang', 2, 'bg-amber-500', 'text-amber-800'), 'rendah' => array('Rendah', 1, 'bg-accent', 'text-accent-strong'));
+$dots    = function ($n, $tone) {
+	$out = '';
+	for ($i = 0; $i < 3; $i++) $out .= '<span class="h-2 w-2 rounded-full '.($i < $n ? $tone : 'bg-line-300').'"></span>';
+	return '<span class="inline-flex gap-0.5" aria-hidden="true">'.$out.'</span>';
+};
 $most    = $openers ? max(array_column($openers, 'pembeli')) : 1;
+$ripe    = array_sum(array_column($openers, 'matang')) > 0;   // ada pembeli yang belanja pertamanya ≥ 90 hari lalu
 $pct     = function ($a, $b) { return $b > 0 ? round($a * 100 / $b).'%' : '<span class="text-xs font-normal text-ink-600">Belum bisa dinilai</span>'; };
 $bundled = array();
 foreach ($bundles as $p) $bundled[$p['kode_a'].'|'.$p['kode_b']] = TRUE;
@@ -24,17 +33,17 @@ $bar     = function ($w, $tone = 'bg-viz-series') {
 	return '<span class="block h-1.5 overflow-hidden rounded-full bg-line-100" aria-hidden="true"><span class="block h-full rounded-full '.$tone
 		.'" style="width: '.max(2, min(100, round($w))).'%"></span></span>';
 };
+$switch  = '<form method="get" action="'.site_url('pdc/online/pola').'" data-online-pola-reseller>'
+	.($urut !== 'ingatkan' ? '<input type="hidden" name="urut" value="'.$urut.'">' : '').($cek ? '<input type="hidden" name="cek" value="1">' : '')
+	.'<label class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line-300 bg-white px-3 text-sm font-medium'
+	.' text-ink-700 hover:bg-paper mouse:lg:min-h-9"><input type="checkbox" role="switch" name="reseller" value="1" '.($reseller ? 'checked' : '')
+	.' data-autosubmit class="peer sr-only"><span class="relative h-5 w-9 shrink-0 rounded-full bg-line-300 transition-colors after:absolute'
+	.' after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition-transform'
+	.' peer-checked:bg-accent peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-accent'
+	.' peer-focus-visible:ring-offset-2" aria-hidden="true"></span>Ikutkan pesanan reseller</label></form>';
 ?>
 
-<?php $this->load->view('pdc/_online_head', array('current' => 'pola')); ?>
-
-<form method="get" action="<?= site_url('pdc/online/pola') ?>" class="mb-5 flex flex-wrap items-center gap-x-3" data-online-pola-reseller>
-	<?php if ($urut !== 'ingatkan'): ?><input type="hidden" name="urut" value="<?= $urut ?>"><?php endif; ?>
-	<label class="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink-700 mouse:lg:min-h-8">
-		<input type="checkbox" name="reseller" value="1" <?= $reseller ? 'checked' : '' ?> data-autosubmit class="h-4 w-4 rounded border-line-500 text-accent focus:ring-accent">
-		Ikutkan pesanan reseller</label>
-	<p class="text-xs text-ink-600">Bawaan: pesanan reseller & kemungkinan reseller tidak dihitung — borongan mereka bukan pola pemakaian.</p>
-</form>
+<?php $this->load->view('pdc/_online_head', array('current' => 'pola', 'actions' => $switch)); ?>
 
 <section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Ringkasan pola produk">
 	<?= stat_tile('Barang punya siklus', angka(count($known)), array('attr' => 'data-online-pola-kpi="siklus"',
@@ -51,19 +60,30 @@ $bar     = function ($w, $tone = 'bg-viz-series') {
 	<div class="flex flex-wrap items-start justify-between gap-3 border-b border-line-200 px-5 py-4">
 		<div class="min-w-0">
 			<h2 id="pola-siklus-title" class="text-base font-semibold text-ink-900">Siklus beli ulang</h2>
+			<p class="text-sm text-ink-600">hari sampai barang yang sama dibeli lagi, per 1 pcs · menentukan “Waktunya belanja lagi”</p>
 			<p class="mt-1 text-sm text-ink-600" data-online-due-total><?= angka(count($known)) ?> barang punya siklus · <?= angka($due) ?> pembeli perlu diingatkan sekarang</p>
 		</div>
 		<?php if ($known): ?>
-			<nav class="<?= UI_TABS ?> max-w-full" aria-label="Urutkan siklus">
-				<?php foreach (Online_pattern_model::SORTS as $k => $text): $on = $urut === $k; ?>
-					<a href="<?= $url(array('urut' => $k === 'ingatkan' ? '' : $k)) ?>" class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $on ? 'aria-current="true"' : '' ?>
-						data-online-cycle-sort="<?= $k ?>"><?= $text ?></a>
-				<?php endforeach; ?>
-			</nav>
+			<div class="flex max-w-full flex-wrap gap-2">
+				<nav class="<?= UI_TABS ?> max-w-full" aria-label="Saring siklus">
+					<?php foreach (array('semua' => 'Semua', 'cek' => 'Perlu dicek') as $k => $text): $on = $cek === ($k === 'cek'); ?>
+						<a href="<?= $url(array('cek' => $k === 'cek' ? '1' : '')) ?>" class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $on ? 'aria-current="true"' : '' ?>
+							data-online-cycle-filter="<?= $k ?>"><?= $text ?></a>
+					<?php endforeach; ?>
+				</nav>
+				<nav class="<?= UI_TABS ?> max-w-full" aria-label="Urutkan siklus">
+					<?php foreach (Online_pattern_model::SORTS as $k => $text): $on = $urut === $k; ?>
+						<a href="<?= $url(array('urut' => $k === 'ingatkan' ? '' : $k)) ?>" class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $on ? 'aria-current="true"' : '' ?>
+							data-online-cycle-sort="<?= $k ?>"><?= $text ?></a>
+					<?php endforeach; ?>
+				</nav>
+			</div>
 		<?php endif; ?>
 	</div>
 	<?php if ( ! $known): ?>
 		<?= empty_state('Belum ada siklus', 'Siklus muncul setelah barang dibeli ulang minimal 3 kali (jarak ≥ 7 hari) oleh pembeli yang sama.', 'refresh') ?>
+	<?php elseif ( ! $list): ?>
+		<?= empty_state('Tidak ada yang perlu dicek', 'Semua barang bersiklus sudah punya minimal 6 jarak beli ulang.', 'check') ?>
 	<?php else: ?>
 		<?php // tanpa batas tinggi UI_TABLE_WRAP: tabel sudah dibatasi 15 baris, sisanya lewat Tampilkan ?>
 		<div class="scrollbar-thin overflow-x-auto">
@@ -72,115 +92,143 @@ $bar     = function ($w, $tone = 'bg-viz-series') {
 					<tr>
 						<th scope="col" data-card="title" class="<?= UI_TH ?>">Barang</th>
 						<th scope="col" class="<?= UI_TH ?> text-right">Pembeli</th>
-						<th scope="col" class="<?= UI_TH ?>">Siklus per pcs</th>
-						<th scope="col" class="<?= UI_TH ?>">Keyakinan</th>
-						<th scope="col" class="<?= UI_TH ?> text-right">Diingatkan hari ke-</th>
-						<th scope="col" class="<?= UI_TH ?> text-right">Perlu diingatkan</th>
+						<th scope="col" class="<?= UI_TH ?> text-right">Siklus</th>
+						<th scope="col" class="<?= UI_TH ?>">Sumber angka</th>
+						<th scope="col" class="<?= UI_TH ?>">Ingatkan di</th>
+						<th scope="col" class="<?= UI_TH ?>">Perlu diingatkan</th>
 						<th scope="col" data-card="actions" class="<?= UI_TH ?>"><span class="sr-only">Tautan</span></th>
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-line-100">
 					<?php foreach ($shown as $k => $c): $go = site_url('pdc/online/pola/produk').'?kode='.rawurlencode($k).$rq;
-						list($label, $tone) = $sure[Online_pattern_model::confidence($c)]; ?>
+						$level = Online_pattern_model::confidence($c); list($label, $n, $dot, $tone) = $sure[$level]; $late = count($c['ingatkan']); ?>
 						<tr class="hover:bg-paper" data-online-cycle="<?= html_escape($k) ?>">
-							<td class="<?= UI_TD ?> min-w-[12rem]"><a href="<?= $go ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= $name($k) ?></a></td>
+							<td class="<?= UI_TD ?> min-w-[12rem]"><a href="<?= $go ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= $name($k) ?></a>
+								<?php if ($level === 'rendah'): ?><span class="ml-1 inline-grid h-5 w-5 place-items-center rounded-full bg-amber-100 align-middle text-xs
+									font-bold text-amber-900" title="Data masih sedikit (kurang dari 6 jarak) — cek angka siklusnya" data-online-cycle-check><span
+									aria-hidden="true">!</span><span class="sr-only">perlu dicek</span></span><?php endif; ?></td>
 							<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-700"><?= angka($c['pembeli']) ?></td>
-							<td class="<?= UI_TD ?> min-w-[9rem]" data-online-cycle-days>
-								<span class="flex items-center gap-3"><span class="flex-1"><?= $bar($c['siklus'] * 100 / $longest) ?></span>
-									<span class="whitespace-nowrap tabular text-ink-900"><?= angka($c['siklus']) ?> hari</span></span></td>
-							<td class="<?= UI_TD ?> whitespace-nowrap" data-online-cycle-sure="<?= Online_pattern_model::confidence($c) ?>">
-								<span class="rounded px-1.5 py-0.5 text-xs font-semibold <?= $tone ?>"><?= $label ?></span>
-								<span class="ml-1 text-xs text-ink-600"><?= angka($c['sampel']) ?> jarak</span></td>
-							<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-900" data-online-cycle-remind>hari ke-<?= angka(Online_pattern_model::remind_day($c['siklus'])) ?></td>
-							<td class="<?= UI_TD ?> whitespace-nowrap text-right font-semibold tabular <?= $c['ingatkan'] ? 'text-accent-strong' : 'text-ink-500' ?>" data-online-cycle-due><?= angka(count($c['ingatkan'])) ?></td>
+							<td class="<?= UI_TD ?> whitespace-nowrap text-right font-semibold tabular text-ink-900" data-online-cycle-days><?= angka($c['siklus']) ?> hari</td>
+							<td class="<?= UI_TD ?> whitespace-nowrap" data-online-cycle-sure="<?= $level ?>">
+								<?php if ($c['hari']): ?><span class="mr-2 rounded bg-brand-mint-100 px-1.5 py-0.5 text-xs font-medium text-brand-mint-800"
+									title="Lama pakai diisi di Pengaturan → Produk" data-online-cycle-own>Angka sendiri</span><?php endif; ?>
+								<?= $dots($n, $dot) ?> <span class="ml-1 font-medium <?= $tone ?>"><?= $label ?></span>
+								<span class="text-xs text-ink-600">· <?= angka($c['sampel']) ?> jarak</span></td>
+							<td class="<?= UI_TD ?> whitespace-nowrap tabular text-ink-700" data-online-cycle-remind>hari ke-<?= angka(Online_pattern_model::remind_day($c['siklus'])) ?></td>
+							<td class="<?= UI_TD ?> min-w-[10rem]">
+								<span class="flex items-center gap-3"><span class="flex-1"><?= $bar($late * 100 / $most_due, $level === 'rendah' ? 'bg-brand-pink-300' : 'bg-accent') ?></span>
+									<span class="w-8 text-right font-semibold tabular <?= $late ? 'text-accent-strong' : 'text-ink-500' ?>" data-online-cycle-due><?= angka($late) ?></span></span></td>
 							<td class="<?= UI_TD ?> text-right"><a href="<?= $go ?>" class="<?= UI_LINK ?> whitespace-nowrap">Lihat <?= icon('chevron-right', 'h-4 w-4') ?></a></td>
 						</tr>
 					<?php endforeach; ?>
 				</tbody>
 			</table>
 		</div>
-		<?php if (count($known) > count($shown)): ?>
-			<a href="<?= $url(array('semua' => '1')) ?>" class="flex min-h-11 items-center justify-center border-t border-line-200 text-sm font-semibold text-accent-strong hover:bg-paper"
-				data-online-cycle-more>Tampilkan <?= angka(count($known) - count($shown)) ?> barang lainnya</a>
-		<?php endif; ?>
 	<?php endif; ?>
-	<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600">
-		Siklus = median jarak hari antar-pembelian barang yang sama oleh pembeli yang sama, dibagi jumlah pcs sebelumnya (beli 2 pcs = habis 2× lebih
-		lama); butuh ≥ 3 jarak, jarak &lt; 7 hari diabaikan. Lama pakai yang diisi di Pengaturan → Produk menggantikan angka data. Keyakinan: Tinggi
-		≥ 10 jarak, Sedang 6–9, Rendah &lt; 6. Diingatkan hari ke- = 85% siklus × pcs terakhir (sebelum habis); perlu diingatkan sampai 2× siklus.
-		<?= angka(count($cycles) - count($known)) ?> barang lain belum cukup data.
-	</p>
+	<div class="flex flex-wrap items-center gap-x-4 border-t border-line-200 px-5 py-2">
+		<?php if (count($list) > count($shown)): ?>
+			<a href="<?= $url(array('semua' => '1')) ?>" class="inline-flex min-h-11 items-center text-sm font-semibold text-accent-strong hover:underline"
+				data-online-cycle-more>Tampilkan <?= angka(count($list) - count($shown)) ?> barang lainnya</a>
+		<?php endif; ?>
+		<p class="min-w-0 flex-1 py-1 text-xs text-ink-600">
+			Siklus = median jarak hari antar-pembelian barang yang sama oleh pembeli yang sama, dibagi jumlah pcs sebelumnya; butuh ≥ 3 jarak,
+			jarak &lt; 7 hari diabaikan. Keyakinan dari jumlah jarak: tinggi 10+ · sedang 6–9 · rendah di bawah 6 (perlu dicek). “Angka sendiri”
+			diisi di Pengaturan → Produk dan menggantikan angka data; keyakinan datanya tetap ditampilkan. Ingatkan di = 85% siklus × pcs terakhir;
+			perlu diingatkan sampai 2× siklus. Pesanan reseller tidak dihitung kecuali diikutkan.
+			<?= angka(count($cycles) - count($known)) ?> barang lain belum cukup data.</p>
+	</div>
 </section>
 
 <div class="grid gap-6 2xl:grid-cols-2">
 	<section class="<?= UI_CARD ?> min-w-0" aria-labelledby="pola-pembuka-title" data-online-openers>
 		<div class="border-b border-line-200 px-5 py-4">
 			<h2 id="pola-pembuka-title" class="text-base font-semibold text-ink-900">Produk pembuka</h2>
-			<p class="mt-1 text-sm text-ink-600">Barang di belanja pertama pembeli, dan berapa yang kemudian kembali.</p>
+			<p class="text-sm text-ink-600">barang di belanja pertama pembeli baru</p>
 		</div>
 		<?php if ( ! $openers): ?>
 			<?= empty_state('Belum ada data', '', 'bag') ?>
 		<?php else: ?>
-			<div class="<?= UI_TABLE_WRAP ?>">
-				<table data-cards class="min-w-full divide-y divide-line-100 text-sm">
-					<thead class="bg-paper">
-						<tr>
-							<th scope="col" data-card="title" class="<?= UI_TH ?>">Barang</th>
-							<th scope="col" class="<?= UI_TH ?> text-right">Pembeli baru</th>
-							<th scope="col" class="<?= UI_TH ?> text-right">Kembali ≤ 90 hari</th>
-							<th scope="col" class="<?= UI_TH ?> text-right">Jadi pelanggan tetap</th>
-						</tr>
-					</thead>
-					<tbody class="divide-y divide-line-100">
-						<?php foreach ($openers as $o): ?>
-							<tr data-online-opener="<?= html_escape($o['kode_barang']) ?>">
-								<td class="<?= UI_TD ?> min-w-[12rem]"><span class="font-medium text-ink-900"><?= $name($o['kode_barang']) ?></span>
-									<span class="mt-1 block"><?= $bar($o['pembeli'] * 100 / $most) ?></span></td>
-								<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-700"><?= angka($o['pembeli']) ?></td>
-								<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-900" data-online-opener-return><?= $pct($o['kembali'], $o['matang']) ?></td>
-								<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-900" data-online-opener-regular><?= $pct($o['tetap'], $o['matang']) ?></td>
+			<div class="flex flex-col sm:flex-row">
+				<div class="<?= UI_TABLE_WRAP ?> min-w-0 flex-1">
+					<table data-cards class="min-w-full divide-y divide-line-100 text-sm">
+						<thead class="bg-paper">
+							<tr>
+								<th scope="col" data-card="title" class="<?= UI_TH ?>">Barang</th>
+								<th scope="col" class="<?= UI_TH ?> text-right">Baru</th>
+								<?php if ($ripe): ?>
+									<th scope="col" class="<?= UI_TH ?> text-right">Kembali ≤ 90 hari</th>
+									<th scope="col" class="<?= UI_TH ?> text-right">Jadi pelanggan tetap</th>
+								<?php endif; ?>
 							</tr>
-						<?php endforeach; ?>
-					</tbody>
-				</table>
+						</thead>
+						<tbody class="divide-y divide-line-100">
+							<?php foreach ($openers as $o): ?>
+								<tr data-online-opener="<?= html_escape($o['kode_barang']) ?>">
+									<td class="<?= UI_TD ?> min-w-[12rem]"><span class="flex items-center gap-3"><span class="min-w-0 flex-1 truncate font-medium text-ink-900"
+										title="<?= $name($o['kode_barang']) ?>"><?= $name($o['kode_barang']) ?></span><span class="w-20 shrink-0"><?=
+										$bar($o['pembeli'] * 100 / $most, 'bg-brand-pink-300') ?></span></span></td>
+									<td class="<?= UI_TD ?> whitespace-nowrap text-right font-semibold tabular text-ink-900"><?= angka($o['pembeli']) ?></td>
+									<?php if ($ripe): ?>
+										<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-900" data-online-opener-return><?= $pct($o['kembali'], $o['matang']) ?></td>
+										<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-900" data-online-opener-regular><?= $pct($o['tetap'], $o['matang']) ?></td>
+									<?php endif; ?>
+								</tr>
+							<?php endforeach; ?>
+						</tbody>
+					</table>
+				</div>
+				<?php if ( ! $ripe): $from = date('Y-m-d', strtotime(($mulai ?: date('Y-m-d')).' +'.Online_pattern_model::RETURN_DAYS.' days')); ?>
+					<div class="m-4 flex flex-col items-center justify-center gap-1 rounded-md border border-dashed border-line-300 px-4 py-6 text-center
+						text-xs text-ink-600 [background:repeating-linear-gradient(135deg,transparent_0_6px,theme(colors.line.100)_6px_8px)] sm:w-44"
+						data-online-openers-wait>
+						<span class="font-medium text-ink-700">Kembali ≤ 90 hari</span>
+						<?= icon('clock', 'h-5 w-5 text-ink-500') ?>
+						<span class="text-sm font-semibold text-ink-900">Mulai terisi <?= tanggal_indo($from, 'short').' '.substr($from, 0, 4) ?></span>
+						<span>Butuh pembeli yang belanja pertamanya ≥ 90 hari lalu.<?php if ($mulai): ?> Data mulai <?= tanggal_indo($mulai, 'short').' '
+							.substr($mulai, 0, 4) ?>.<?php endif; ?></span>
+					</div>
+				<?php endif; ?>
 			</div>
 		<?php endif; ?>
-		<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600">Persen dari pembeli yang belanja pertamanya ≥ 90 hari lalu; yang lebih baru
-			belum sempat kembali (<em>Belum bisa dinilai</em> bila belum ada). Pelanggan tetap = sudah belanja 5× atau lebih.</p>
+		<p class="border-t border-line-200 px-5 py-3 text-xs text-ink-600"><?php if ($openers && ! $ripe): ?>Setelah terisi, kolom ini menunjukkan berapa
+			dari 100 pembeli baru yang kembali belanja dalam 90 hari.<?php else: ?>Persen dari pembeli yang belanja pertamanya ≥ 90 hari lalu; yang lebih baru
+			belum sempat kembali (<em>Belum bisa dinilai</em> bila belum ada). Pelanggan tetap = sudah belanja 5× atau lebih.<?php endif; ?></p>
 	</section>
 
 	<section class="<?= UI_CARD ?> min-w-0" aria-labelledby="pola-bersama-title" data-online-pairs>
 		<div class="flex flex-wrap items-start justify-between gap-3 border-b border-line-200 px-5 py-4">
 			<div class="min-w-0">
 				<h2 id="pola-bersama-title" class="text-base font-semibold text-ink-900">Sering dibeli bersama</h2>
-				<p class="mt-1 text-sm text-ink-600">Pasangan barang dalam satu pesanan — calon paket.</p>
+				<p class="text-sm text-ink-600">pasangan barang dalam satu pesanan · calon paket</p>
 			</div>
-			<span class="whitespace-nowrap text-sm text-ink-600" data-online-bundle-count>Usulan paket: <strong class="tabular text-ink-900"><?= angka(count($bundles)) ?></strong></span>
+			<span class="whitespace-nowrap rounded-full bg-line-100 px-2.5 py-0.5 text-sm text-ink-700" data-online-bundle-count>Usulan paket:
+				<strong class="tabular text-ink-900"><?= angka(count($bundles)) ?></strong></span>
 		</div>
 		<?php if ( ! $pairs): ?>
 			<?= empty_state('Belum ada pasangan', 'Pasangan muncul bila dua barang ada di satu pesanan minimal 2 kali.', 'bag') ?>
 		<?php else: ?>
-			<ul class="grid gap-3 p-4 sm:grid-cols-2">
+			<ul class="divide-y divide-line-100">
 				<?php foreach ($pairs as $p): $done = isset($bundled[$p['kode_a'].'|'.$p['kode_b']]); ?>
-					<li class="flex flex-col gap-3 rounded-md border border-line-200 p-4" data-online-pair="<?= html_escape($p['kode_a'].'|'.$p['kode_b']) ?>">
+					<li class="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_9rem_auto] sm:items-center" data-online-pair="<?= html_escape($p['kode_a'].'|'.$p['kode_b']) ?>">
 						<div class="min-w-0">
-							<p class="font-medium text-ink-900"><?= $name($p['kode_a']) ?> + <?= $name($p['kode_b']) ?></p>
-							<p class="text-xs text-ink-600"><?= angka($p['n']) ?> pesanan bersama</p>
+							<p class="font-medium text-ink-900"><?= $name($p['kode_a']) ?> <span class="text-accent">+</span> <?= $name($p['kode_b']) ?></p>
+							<p class="text-xs text-ink-600"><?= angka($p['n']) ?> pesanan bersama · <?= $p['pa'] ?> dari 100 pesanan <?= $name($p['kode_a']) ?> juga berisi
+								<?= $name($p['kode_b']) ?></p>
 						</div>
-						<dl class="space-y-1.5 text-xs text-ink-700">
-							<?php foreach (array('pa' => $p['kode_a'], 'pb' => $p['kode_b']) as $k => $kode): ?>
-								<div class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1">
-									<dt class="truncate">dari pesanan <?= $name($kode) ?></dt><dd class="font-semibold tabular text-ink-900"><?= $p[$k] ?>%</dd>
-									<dd class="col-span-2"><?= $bar($p[$k]) ?></dd>
+						<dl class="space-y-1.5 text-xs">
+							<?php foreach (array('pa' => array($p['kode_a'], 'bg-accent'), 'pb' => array($p['kode_b'], 'bg-brand-pink-300')) as $k => $v): ?>
+								<div class="flex items-center gap-2" title="<?= $p[$k] ?>% pesanan <?= $name($v[0]) ?> juga berisi pasangannya">
+									<dt class="sr-only">dari pesanan <?= $name($v[0]) ?></dt><dd class="flex-1"><?= $bar($p[$k], $v[1]) ?></dd>
+									<dd class="w-9 text-right font-semibold tabular text-ink-900"><?= $p[$k] ?>%</dd>
 								</div>
 							<?php endforeach; ?>
 						</dl>
 						<?php if ($done): ?>
-							<span class="mt-auto w-fit rounded bg-brand-mint-100 px-1.5 py-0.5 text-xs font-semibold text-brand-mint-800" data-online-pair-done>Sudah diusulkan</span>
+							<span class="w-fit rounded bg-brand-mint-100 px-1.5 py-0.5 text-xs font-semibold text-brand-mint-800" data-online-pair-done>Sudah diusulkan</span>
 						<?php else: ?>
-							<form action="<?= site_url('pdc/online/pola/paket') ?>" data-ajax-form data-reset="false" novalidate class="mt-auto">
+							<form action="<?= site_url('pdc/online/pola/paket') ?>" data-ajax-form data-reset="false" novalidate>
 								<input type="hidden" name="kode_a" value="<?= html_escape($p['kode_a']) ?>"><input type="hidden" name="kode_b" value="<?= html_escape($p['kode_b']) ?>">
-								<button type="submit" class="<?= UI_BTN ?>" data-online-pair-add><?= icon('plus', 'h-4 w-4') ?> Usulkan</button>
+								<button type="submit" class="<?= UI_BTN ?> text-accent-strong" data-online-pair-add><?= icon('plus', 'h-4 w-4') ?> Usulkan</button>
 							</form>
 						<?php endif; ?>
 					</li>
