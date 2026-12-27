@@ -49,7 +49,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     'Daftar dikelompokkan per role: Manager Retail → Team Leader → BA … Admin terakhir (' + groups.join(', ') + ')');
   ok((await rina.$$('[data-user-row]')).length === total && (await rina.textContent('[data-user-total]')).trim().startsWith(total + ' pengguna'),
     'Semua akun tampil + ringkasan "N pengguna · N aktif · N nonaktif"');
-  ok(/Pengguna\s*\d+/.test(await rina.textContent('#pg-tab-pengguna')) && /Role\s*7/.test(await rina.textContent('#pg-tab-role')), 'Tab berjumlah: Pengguna · N dan Role · 7');
+  ok(/Pengguna\s*\d+/.test(await rina.textContent('#pg-tab-pengguna')) && /Role\s*10/.test(await rina.textContent('#pg-tab-role')), 'Tab berjumlah: Pengguna · N dan Role · 10 (+ Direktur, Manager PE, PE — migrasi 119)');
   ok(/bg-brand-mint-100/.test(await rina.innerHTML('[data-user-group="supervisor_pdc"]')) && /bg-brand-pink-100/.test(await rina.innerHTML('[data-user-group="manager_retail"]')),
     'Lencana role: Retail pink, Primaderma Center mint');
 

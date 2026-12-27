@@ -101,4 +101,13 @@ check('Produk teratas: A1 Retail 3 + PDC 2 = 5 setara B2 (urut kunci), nama Reta
 	array_column($T, 'k') === array('A1', 'B2', 'S1', 'S2', 'S3') && $T[0]['nama'] === 'Sunscreen'
 	&& $T[0]['per'] === array('retail' => 3.0, 'pdc' => 2.0) && $T[0]['qty'] === 5.0);
 
+// kesimpulan eksekutif: total, lalu per grup (≥ 2 grup) atau per kanal (satu grup)
+$K = function (array $n) { return array('per' => array_map(function ($b) { return array('barang' => $b); }, $n), 'barang' => array_sum($n)); };
+check('Kesimpulan: total naik, per grup Offline (Retail + PDC) & Online; pembanding 0 → belum ada pembanding; satu grup → per kanal',
+	Sales_channel_model::conclusion($K(array('retail' => 6, 'pdc' => 3, 'shopee' => 2)), $K(array('retail' => 1, 'pdc' => 0, 'shopee' => 0)),
+		array('retail', 'pdc', 'shopee')) === 'Penjualan naik 1000%. Offline naik 800%, Shopee belum ada pembanding.'
+	&& Sales_channel_model::conclusion($K(array('shopee' => 9, 'tokopedia' => 10)), $K(array('shopee' => 10, 'tokopedia' => 10)),
+		array('shopee', 'tokopedia')) === 'Penjualan turun 5%. Shopee turun 10%, Tokopedia tetap.'
+	&& Sales_channel_model::conclusion($K(array('retail' => 0)), $K(array('retail' => 0)), array('retail')) === 'Penjualan belum ada.');
+
 exit($failures ? 1 : 0);
