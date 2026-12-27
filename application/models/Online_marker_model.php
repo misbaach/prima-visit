@@ -4,11 +4,13 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 require_once APPPATH.'libraries/Online_buyer_filter.php';
 require_once APPPATH.'libraries/Sales_period.php';
+require_once APPPATH.'libraries/Sales_channel.php';
 
 /**
- * Penanda Laporan Pembeli Online (migrasi 115, seri v2 PR 5): perubahan harga, promo, kampanye. compare() = pesanan online harian
- * N hari (DAYS) sebelum vs N hari mulai tanggal penanda; hari promo lain boleh diabaikan agar lonjakan promo tidak mengaburkan
- * dampak perubahan harga. Pesanan Selesai + masih berjalan (Online_running_model); hari yang belum lewat & hari ini tidak dihitung.
+ * Penanda Laporan (migrasi 115, seri v2 PR 5; berlaku untuk semua kanal / Offline / Online sejak migrasi 118): perubahan harga, promo,
+ * kampanye. compare() = pesanan harian kanal yang terkena penanda, N hari (DAYS) sebelum vs N hari mulai tanggal penanda; hari promo
+ * lain boleh diabaikan agar lonjakan promo tidak mengaburkan dampak perubahan harga. Online = pesanan Selesai + masih berjalan
+ * (Online_running_model), Retail & Primaderma Center = Sales_channel_model::daily; hari yang belum lewat & hari ini tidak dihitung.
  */
 class Online_marker_model extends MY_Model {
 
@@ -38,13 +40,39 @@ class Online_marker_model extends MY_Model {
 		'kosong'  => array('Belum bisa dibandingkan', 'Tidak ada pesanan di hari sebelum penanda.'),
 	);
 	const VERDICT_ORDER = array('data', 'sesudah', 'sebelum', 'lain');
+	/** Angka per hari: pesanan, omzet, qty (barang penanda), lalu pesanan per grup kanal */
+	const FIELDS = array('pesanan', 'omzet', 'qty', 'offline', 'online');
 
-	/** @return array[] penanda yang menyentuh periode (+ pembuat), terbaru dulu */
-	public function in_period($dari, $sampai)
+	/**
+	 * @param string[] $groups grup kanal yang terlihat (Sales_channel::groups); penanda lain grup tidak ikut
+	 * @return array[] penanda yang menyentuh periode (+ pembuat), terbaru dulu
+	 */
+	public function in_period($dari, $sampai, array $groups)
 	{
 		return $this->db->select('m.*, u.nama_lengkap pembuat')->from('online_markers m')->join('users u', 'u.id = m.dibuat_oleh', 'left')
 			->where('m.mulai <=', $sampai)->where('COALESCE(m.sampai, m.mulai) >=', $dari)
+			->where_in('m.berlaku', array_merge(array(Sales_channel::ALL), $groups))
 			->order_by('m.mulai DESC, m.id DESC')->get()->result_array();
+	}
+
+	/**
+	 * Kartu dampak penanda di Laporan. @param string[] $channels kanal terpilih @param array $q GET: penanda (id; bawaan penanda
+	 * terbaru yang sudah mulai), hari (DAYS), abaikan ('1')
+	 * @return array markers (di periode), marker (| NULL), hari, abaikan, cmp (compare | NULL), gap (banner bila periode sampai ke
+	 *         hari sepi)
+	 */
+	public function impact($dari, $sampai, array $channels, array $q, $today)
+	{
+		$list  = $this->in_period($dari, $sampai, Sales_channel::groups($channels));
+		$begun = array_filter($list, function ($x) use ($today) { return $x['mulai'] <= $today; });
+		$mark  = $this->find(isset($q['penanda']) ? $q['penanda'] : 0);
+		$mark  = $mark && Sales_channel::scope($mark['berlaku'], $channels) ? $mark : (reset($begun) ?: NULL);
+		$days  = isset($q['hari']) && in_array((int) $q['hari'], self::DAYS, TRUE) ? (int) $q['hari'] : self::DAY;
+		$skip  = isset($q['abaikan']) && $q['abaikan'] === '1';
+		$gap   = Sales_channel::scope('online', $channels) ? $this->gap($today) : NULL;
+		return array('markers' => $list, 'marker' => $mark, 'hari' => $days, 'abaikan' => $skip,
+			'cmp' => $mark ? $this->compare($mark, $channels, $days, $skip, $today, $gap) : NULL,
+			'gap' => $gap && $sampai >= $gap['dari'] ? $gap : NULL);
 	}
 
 	public function find($id)
@@ -53,7 +81,7 @@ class Online_marker_model extends MY_Model {
 	}
 
 	/**
-	 * @param array $in jenis, judul, mulai, sampai, kode_barang (teks; '' = kosong) @param array $items kode => nama barang online
+	 * @param array $in jenis, judul, mulai, sampai, kode_barang (teks; '' = kosong), berlaku @param array $items kode => nama barang online
 	 * @return string[] kolom => pesan galat (kosong = sah)
 	 */
 	public static function invalid(array $in, array $items)
@@ -67,10 +95,11 @@ class Online_marker_model extends MY_Model {
 				: 'Tanggal selesai harus sesudah mulai.',
 			'kode_barang' => $in['kode_barang'] === '' || isset($items[$in['kode_barang']]) ? ''
 				: 'Pilih barang yang pernah terjual online.',
+			'berlaku' => $in['berlaku'] === Sales_channel::ALL || isset(Sales_channel::GROUPS[$in['berlaku']]) ? '' : 'Pilih kanal.',
 		), 'strlen');
 	}
 
-	/** @param array $m jenis, judul, mulai, sampai (NULL), kode_barang (NULL) */
+	/** @param array $m jenis, judul, mulai, sampai (NULL), kode_barang (NULL), berlaku */
 	public function add(array $m, $user_id)
 	{
 		$this->db->insert('online_markers', $m + array('dibuat_oleh' => (int) $user_id, 'dibuat_pada' => date('Y-m-d H:i:s')));
@@ -82,19 +111,34 @@ class Online_marker_model extends MY_Model {
 	}
 
 	/**
+	 * @param string[] $channels kanal terpilih; yang dihitung hanya yang terkena penanda (Sales_channel::scope)
 	 * @param int $n hari sebelum & sesudah (DAYS) @param bool $skip_promo hari yang tercakup promo lain diabaikan
 	 * @param array|NULL $gap gap() — hari sepi ditandai data belum lengkap
-	 * @return array days (frame + pesanan, omzet, qty), sum (summarize), marks (penanda di rentang grafik, terlama dulu)
+	 * @return array days (frame + FIELDS), sum (summarize; ubah omzet NULL bila Retail ikut), marks (penanda di rentang grafik,
+	 *         terlama dulu), channels (kanal yang dihitung)
 	 */
-	public function compare(array $marker, $kanal, $n, $skip_promo, $today, $gap = NULL)
+	public function compare(array $marker, array $channels, $n, $skip_promo, $today, $gap = NULL)
 	{
 		$from  = date('Y-m-d', strtotime($marker['mulai'].' -'.$n.' days'));
 		$to    = date('Y-m-d', strtotime($marker['mulai'].' +'.($n - 1).' days'));
-		$marks = array_reverse($this->in_period($from, $to));
+		$chs   = Sales_channel::scope($marker['berlaku'], $channels);
+		$marks = array_reverse($this->in_period($from, $to, Sales_channel::groups($channels)));
 		$days  = self::frame($marker, $marks, $n, $skip_promo, $today, $gap);
-		foreach ($this->_daily($from, $to, $kanal, $marker['kode_barang']) as $r) $days[$r['d']] = array('pesanan' => (int) $r['n'],
-			'omzet' => (float) $r['omzet'], 'qty' => (float) $r['qty']) + $days[$r['d']];
-		return array('days' => $days, 'sum' => self::summarize($days), 'marks' => $marks);
+		foreach ($this->_daily($from, $to, $chs, $marker['kode_barang']) as $r) $days[$r['d']] = self::tally($days[$r['d']], $r);
+		$sum = self::summarize($days);
+		// pesanan Retail tidak punya omzet langsung (nilai LogBook = harga jual di toko), jadi omzet per pesanan tidak bermakna
+		if (in_array('retail', $chs, TRUE)) $sum['ubah']['omzet'] = NULL;
+		return array('days' => $days, 'sum' => $sum, 'marks' => $marks, 'channels' => $chs);
+	}
+
+	/** @param array $r baris _daily (d, ch, n, omzet, qty) @return array $day + pesanan kanal itu; nilai Retail tidak masuk omzet */
+	public static function tally(array $day, array $r)
+	{
+		$day['pesanan'] += (int) $r['n'];
+		$day[Sales_channel::group_of($r['ch'])] += (int) $r['n'];
+		$day['omzet'] += $r['ch'] === 'retail' ? 0.0 : (float) $r['omzet'];
+		$day['qty'] += (float) $r['qty'];
+		return $day;
 	}
 
 	/**
@@ -112,7 +156,7 @@ class Online_marker_model extends MY_Model {
 			$sepi = $gap && $d >= $gap['dari'] && $d <= $gap['sampai'];
 			$rest = $d < $lo || $d >= $hi ? 'harga' : ($hit ? 'promo' : '');
 			$skip = $d > $today ? 'nanti' : ($d > $fresh ? 'belum' : ($sepi ? 'sepi' : $rest));
-			$out[$d] = array('sesudah' => $i >= 0, 'pesanan' => 0, 'omzet' => 0.0, 'qty' => 0.0, 'abaikan' => $skip);
+			$out[$d] = array('sesudah' => $i >= 0, 'abaikan' => $skip) + array_fill_keys(self::FIELDS, 0);
 		}
 		return $out;
 	}
@@ -134,7 +178,7 @@ class Online_marker_model extends MY_Model {
 		return array($lo, $hi, $promo);
 	}
 
-	/** @return array sebelum & sesudah: hari (dihitung), pesanan, omzet, qty (rata-rata per hari); ubah: % (NULL tanpa pembanding) */
+	/** @return array sebelum & sesudah: hari (dihitung) + FIELDS (rata-rata per hari); ubah: FIELDS => % (NULL tanpa pembanding) */
 	public static function summarize(array $days)
 	{
 		$side = array();
@@ -142,14 +186,13 @@ class Online_marker_model extends MY_Model {
 			$rows = array_filter($days, function ($d) use ($after) { return $d['sesudah'] === $after && $d['abaikan'] === ''; });
 			$n    = count($rows);
 			$avg  = function ($f) use ($rows, $n) { return $n ? array_sum(array_column($rows, $f)) / $n : 0.0; };
-			$side[$k] = array('hari' => $n, 'pesanan' => $avg('pesanan'), 'omzet' => $avg('omzet'), 'qty' => $avg('qty'));
+			$side[$k] = array('hari' => $n) + array_combine(self::FIELDS, array_map($avg, self::FIELDS));
 		}
 		$change = function ($f) use ($side) {
 			$a = $side['sebelum'];
 			return $a['hari'] && $side['sesudah']['hari'] && $a[$f] > 0 ? round(($side['sesudah'][$f] - $a[$f]) * 100 / $a[$f]) : NULL;
 		};
-		$keys = array('pesanan', 'omzet', 'qty');
-		return $side + array('ubah' => array_combine($keys, array_map($change, $keys)));
+		return $side + array('ubah' => array_combine(self::FIELDS, array_map($change, self::FIELDS)));
 	}
 
 	/**
@@ -169,7 +212,6 @@ class Online_marker_model extends MY_Model {
 			.($o > $p ? 'besar' : 'kecil').'.');
 	}
 
-	/** @return array[] d, n (pesanan), omzet, qty (barang penanda; 0 tanpa barang) per hari — pesanan Selesai + masih berjalan */
 	/**
 	 * Panel kesimpulan: hanya bila ≥ MIN_DAYS hari sebelum & sesudah lengkap, tanpa hari data belum lengkap, dan tanpa promo /
 	 * kampanye / lainnya di hari yang dibandingkan (perubahan harga lain sudah dikeluarkan limits()).
@@ -218,7 +260,8 @@ class Online_marker_model extends MY_Model {
 	public function gap($today)
 	{
 		$from = date('Y-m-d', strtotime($today.' -'.(self::GAP_DAYS + self::GAP_BASE).' days'));
-		return self::gap_of(array_column($this->_daily($from, date('Y-m-d', strtotime($today.' -1 day')), '', NULL), 'n', 'd'), $today);
+		$rows = $this->_online_daily($from, date('Y-m-d', strtotime($today.' -1 day')), '', NULL);
+		return self::gap_of(array_column($rows, 'n', 'd'), $today);
 	}
 
 	/**
@@ -237,7 +280,24 @@ class Online_marker_model extends MY_Model {
 			'base_dari' => $day(self::GAP_DAYS + self::GAP_BASE), 'base_sampai' => $day(self::GAP_DAYS + 1), 'avg' => $base);
 	}
 
-	protected function _daily($from, $to, $kanal, $kode)
+	/** @return array[] d, ch, n (pesanan), omzet, qty per kanal per hari */
+	protected function _daily($from, $to, array $channels, $kode)
+	{
+		$this->load->model('sales_channel_model');
+		$rows = array();
+		foreach ($channels as $ch) {
+			$list = isset(Online_buyer_filter::PLATFORMS[$ch]) ? $this->_online_daily($from, $to, $ch, $kode)
+				: $this->sales_channel_model->daily($from, $to, $ch, $kode);
+			foreach ($list as $r) $rows[] = $r + array('ch' => $ch);
+		}
+		return $rows;
+	}
+
+	/**
+	 * @param string $kanal shopee | tokopedia | '' (semua)
+	 * @return array[] d, n (pesanan), omzet, qty (barang penanda; 0 tanpa barang) per hari — pesanan Selesai + masih berjalan
+	 */
+	protected function _online_daily($from, $to, $kanal, $kode)
 	{
 		$db   = $this->db;
 		$part = function ($orders, $items) use ($db, $from, $to, $kanal, $kode) {

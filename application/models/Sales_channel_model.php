@@ -62,6 +62,21 @@ class Sales_channel_model extends MY_Model {
 		return $out;
 	}
 
+	/**
+	 * Per hari untuk grafik dampak penanda (Online_marker_model::compare); online dihitung di sana karena pesanan yang masih berjalan
+	 * ikut. @param string|NULL $kode kode barang Jubelio penanda (Retail lewat products.kode_barang); NULL = qty 0
+	 * @return array[] d, n (pesanan), omzet (nilai), qty (barang penanda)
+	 */
+	public function daily($dari, $sampai, $ch, $kode)
+	{
+		$k   = $kode === NULL ? NULL : $this->db->escape($kode);
+		$qty = $k === NULL ? '0' : ($ch === 'retail' ? 'SUM(CASE WHEN p.kode_barang = '.$k.' THEN li.jumlah ELSE 0 END)'
+			: 'COALESCE(SUM((SELECT SUM(x.qty) FROM jubelio_order_items x WHERE x.salesorder_id = o.salesorder_id
+				AND x.kode_barang = '.$k.')), 0)');
+		list($sql, $bind) = $this->_query($ch, 'DATE({tanggal}) d, {pesanan} n, {nilai} omzet, '.$qty.' qty', $dari, $sampai, 'd');
+		return $this->db->query($sql, $bind)->result_array();
+	}
+
 	/** Pembeli unik lintas kanal: gabungan kunci pembeli tiap kanal (UNION membuang yang sama) */
 	protected function _unique_buyers($dari, $sampai, array $channels)
 	{
