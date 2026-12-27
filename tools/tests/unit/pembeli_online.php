@@ -80,8 +80,14 @@ check('Pola: sebaran per batas bawah, ≥ 90 di ember terakhir', Online_pattern_
 $p = array('1' => array('terakhir' => '2026-03-01', 'qty' => 1.0), '2' => array('terakhir' => '2026-02-10', 'qty' => 1.0),
 	'3' => array('terakhir' => '2026-01-30', 'qty' => 2.0), '4' => array('terakhir' => '2026-01-01', 'qty' => 1.0));
 $due = Online_pattern_model::due($p, 20, '2026-03-12');
-check('Pola: diingatkan bila sejak beli ∈ [siklus × qty, 2×], jatuh tempo terlama dulu',
-	array_keys($due) === array(2, 3) && $due[2]['jatuh_tempo'] === '2026-03-02' && $due[3]['jatuh_tempo'] === '2026-03-11');
+check('Pola: diingatkan bila sejak beli ∈ [85% siklus × qty, 2×] (hari ke-17 / ke-34 untuk 2 pcs), jatuh tempo terlama dulu',
+	array_keys($due) === array(2, 3) && $due[2]['jatuh_tempo'] === '2026-02-27' && $due[3]['jatuh_tempo'] === '2026-03-05'
+	&& array_keys(Online_pattern_model::due($p, 20, '2026-02-27')) === array(2) && Online_pattern_model::remind_day(30) === 26);
+$c = function ($n, $own = NULL, $cycle = 30) { return array('sampel' => $n, 'hari' => $own, 'siklus' => $cycle); };
+check('Pola: keyakinan Tinggi ≥ 10 jarak, Sedang 6–9, Rendah < 6, angka sendiri tersendiri; urut siklus terpendek & paling yakin',
+	array_map(array('Online_pattern_model', 'confidence'), array($c(10), $c(9), $c(6), $c(5), $c(3, 20))) === array('tinggi', 'sedang', 'sedang', 'rendah', 'sendiri')
+	&& array_keys(Online_pattern_model::rank(array('A' => $c(3, NULL, 40), 'B' => $c(12, NULL, 20), 'C' => $c(1, NULL, NULL)), 'siklus')) === array('B', 'A')
+	&& array_keys(Online_pattern_model::rank(array('A' => $c(3, NULL, 10), 'B' => $c(12, NULL, 20)), 'yakin')) === array('B', 'A'));
 $row = Online_pattern_model::cycle_row($p, array(10, 30, 40), NULL, '2026-03-12');
 check('Pola: siklus = median bila ≥ 3 jarak; angka sendiri menggantikan; < 3 jarak tanpa siklus & tanpa pengingat',
 	$row['median'] === 30 && $row['siklus'] === 30 && Online_pattern_model::cycle_row($p, array(30, 40), 15, '2026-03-12')['siklus'] === 15

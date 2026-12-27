@@ -7,6 +7,7 @@ require_once APPPATH.'core/Online_sync_state.php';
 /**
  * Pola produk Pembeli Online (/pdc/online/pola, seri v2 PR 3 — docs/keputusan/2026-12-26-pembeli-online-v2.md), izin pdc.online.
  * Siklus beli ulang per barang + pembeli yang perlu diingatkan, produk pembuka, sering dibeli bersama, usulan paket (migrasi 114).
+ * Tabel siklus: ?urut= (Online_pattern_model::SORTS), 15 barang dulu, ?semua=1 menampilkan semuanya.
  * Pembeli reseller (ditandai & kemungkinan) tidak dihitung kecuali ?reseller=1 — borongan mereka mengaburkan pola pemakaian.
  *
  * @property Online_pattern_model $online_pattern_model
@@ -27,7 +28,10 @@ class Pdc_online_pola extends MY_Controller {
 	{
 		$m    = $this->online_pattern_model;
 		$skip = $this->_skip();
-		$this->render('pdc/online_pola', array('cycles' => $m->cycles($skip), 'openers' => $m->openers($skip), 'pairs' => $m->pairs($skip),
+		$urut = input_str($this->input->get('urut'));
+		$urut = isset(Online_pattern_model::SORTS[$urut]) ? $urut : 'ingatkan';
+		$this->render('pdc/online_pola', array('cycles' => $m->cycles($skip), 'urut' => $urut,
+			'semua' => $this->input->get('semua') === '1', 'openers' => $m->openers($skip), 'pairs' => $m->pairs($skip),
 			'bundles' => $m->bundles()) + $this->_common() + $this->_sync_state(), array('title' => 'Pola produk', 'active' => 'pdc_online',
 			'breadcrumbs' => array('Pembeli Online' => 'pdc/online', 'Pola produk' => NULL)));
 	}

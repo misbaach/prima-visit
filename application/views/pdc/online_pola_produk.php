@@ -50,7 +50,7 @@ $setup = site_url('pdc/pengaturan/produk').'?q='.rawurlencode($kode);
 	<section class="<?= UI_CARD ?> lg:col-span-3" aria-labelledby="pola-ingatkan-title" data-online-remind>
 		<div class="border-b border-line-200 px-5 py-4">
 			<h2 id="pola-ingatkan-title" class="text-base font-semibold text-ink-900">Pembeli yang perlu diingatkan</h2>
-			<p class="mt-1 text-sm text-ink-600">Sudah lewat siklus × pcs terakhir, belum sampai 2×. Buka profil untuk menyalin teks pengingat.</p>
+			<p class="mt-1 text-sm text-ink-600">Sudah lewat 85% siklus × pcs terakhir (sebelum habis), belum sampai 2×. Buka profil untuk menyalin teks pengingat.</p>
 		</div>
 		<?php if ( ! $buyers): ?>
 			<?= empty_state('Tidak ada yang perlu diingatkan', $c['siklus'] ? 'Semua pembeli barang ini belum waktunya atau sudah lewat 2× siklus.' : 'Siklus barang ini belum ada.', 'bell') ?>
@@ -61,7 +61,7 @@ $setup = site_url('pdc/pengaturan/produk').'?q='.rawurlencode($kode);
 						<tr>
 							<th scope="col" data-card="title" class="<?= UI_TH ?>">Pembeli</th>
 							<th scope="col" class="<?= UI_TH ?>">Beli terakhir</th>
-							<th scope="col" class="<?= UI_TH ?>">Waktunya sejak</th>
+							<th scope="col" class="<?= UI_TH ?>">Diingatkan sejak</th>
 						</tr>
 					</thead>
 					<tbody class="divide-y divide-line-100">
