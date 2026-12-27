@@ -96,10 +96,9 @@ class Online_pattern_model extends MY_Model {
 		return (int) round($days * self::REMIND);
 	}
 
-	/** @return string sendiri (lama pakai Pengaturan → Produk) | tinggi | sedang | rendah — dari jumlah jarak */
+	/** @return string tinggi | sedang | rendah — keyakinan data dari jumlah jarak, juga bila ada angka sendiri (Pengaturan → Produk) */
 	public static function confidence(array $c)
 	{
-		if ($c['hari']) return 'sendiri';
 		foreach (self::SURE as $level => $min) if ($c['sampel'] >= $min) return $level;
 		return 'rendah';
 	}
@@ -153,6 +152,13 @@ class Online_pattern_model extends MY_Model {
 		return array_map(function ($r) use ($orders) {
 			return $r + array('pa' => round($r['n'] * 100 / $orders[$r['kode_a']]), 'pb' => round($r['n'] * 100 / $orders[$r['kode_b']]));
 		}, $rows);
+	}
+
+	/** @return string|NULL belanja pertama paling awal; kolom Kembali ≤ 90 hari produk pembuka mulai terisi 90 hari sesudahnya */
+	public function first_buyer()
+	{
+		$t = $this->db->select_min('pesanan_pertama')->get('online_buyers')->row()->pesanan_pertama;
+		return $t ? substr($t, 0, 10) : NULL;
 	}
 
 	/** @return array[] id, kode_a, kode_b, diusulkan_pada, pengusul — terbaru dulu */
