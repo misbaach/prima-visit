@@ -61,11 +61,11 @@ Retur belum dikurangi (keputusan terpisah).
 | **1** | Laporan bagian atas (kalimat ringkasan, 4 angka utama, porsi kanal, tren 6 bulan) + izin kanal | **117** |
 | **2A** | Penanda *berlaku untuk* Semua / Offline / Online + kartu dampak (harga naik) semua kanal + izin dampak & penanda | **118** |
 | **2B** | Yang perlu diperhatikan + pembeli kembali per kanal | — |
-| 3 | Sisa isi Laporan Online + Unduh PDF; Laporan Online lama dialihkan | — |
+| **3** | Produk teratas, butir pembeli online di Yang perlu diperhatikan, Arti istilah, Unduh PDF (Laporan Online lama tetap) | — |
 | 4 | Tampilan eksekutif + peran Direktur, Manager PE, PE | 119 |
 | 5 | PE *pantau saja* (izin lihat dipisah dari izin ubah) | mungkin 120 |
 | 6 | Tab Produk + Waktu | — |
-| 7 | Tab Pelanggan + Siklus & paket | — |
+| 7 | Tab Pelanggan + Siklus & paket; Laporan Online lama dialihkan | — |
 | 8 | Follow up & kampanye, Toko & tim, Profil kulit; satu menu | — |
 
 ## 6. PR 1 — yang dibuat
@@ -99,3 +99,13 @@ Retur belum dikurangi (keputusan terpisah).
   2 pesanan atau lebih. Per kanal dihitung dari pesanan di kanal itu; total menjumlah pesanan semua kanal per pembeli (pembeli
   dihitung sekali). Ditampilkan sebagai *N dari 10* agar mudah dibaca.
 - Laporan Pembeli Online: kartu *Pembeli kembali* ikut izin `analitik.dampak` (Admin PDC tidak melihatnya, sesuai §3).
+
+## 9. PR 3 — yang dibuat
+
+- Keputusan 27 Des: **bertahap**. Laporan Pembeli Online lama tetap ada untuk peta jam ramai (+ banding kasir), daftar *Mulai
+  menghilang*, area pembeli dan tren 12 bulan; dialihkan setelah bagian itu pindah ke tab Waktu (PR 6) dan Pelanggan (PR 7).
+- Laporan Analitik: kartu **Produk teratas** (5 barang, digabung per kode barang lintas kanal), butir pembeli online di *Yang perlu
+  diperhatikan* (data Jubelio belum masuk, waktunya belanja lagi, mulai menghilang — keadaan hari ini, jadi hanya untuk periode yang
+  sampai hari ini; tombol ke daftar nama hanya bagi izin `pdc.online`), kartu **Arti istilah**, tombol **Unduh PDF** (cetak browser).
+- Kartu *Pembeli baru & kembali* di mockup tidak dibuat terpisah: pertanyaannya sudah dijawab kartu *Pelanggan lama* per kanal (PR 2B),
+  dan dua definisi "baru" di satu halaman membingungkan.

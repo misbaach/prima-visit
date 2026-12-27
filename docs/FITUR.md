@@ -596,6 +596,19 @@ Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokop
 - Laporan Pembeli Online: kartu *Pembeli kembali* kini juga mengikuti `analitik.dampak` (Admin PDC tidak melihatnya).
 - Uji: `tools/tests/e2e/analitik-laporan.js`, unit `tools/tests/unit/sales_channel.php`.
 
+### Analitik gabungan — Produk teratas, pembeli online, Arti istilah & Unduh PDF (PR 3, tanpa migrasi)
+
+- Kartu **Produk teratas** (`analitik/_laporan_produk.php`, semua peran yang membuka Laporan): 5 barang terbanyak terjual di kanal
+  terpilih, digabung per kode barang (Retail lewat kode barang produk, PDC & Online kode barang Jubelio; tanpa kode per nama),
+  batang bertumpuk per kanal + rincian jumlahnya (`Sales_channel_model::top_items`).
+- *Yang perlu diperhatikan* bila kanal Online ikut dan periodenya sampai hari ini: pesanan online beberapa hari terakhir hampir
+  kosong (data Jubelio kemungkinan belum masuk; tombol *Cek sinkron* bagi `pdc.settings`), jumlah pembeli online yang sudah
+  waktunya belanja lagi & mulai menghilang (tombol *Lihat pembeli* ke daftar Pembeli Online hanya bagi `pdc.online`; MR angka saja).
+- Kartu **Arti istilah** (`analitik/_laporan_istilah.php`): hanya istilah kanal yang tampil. Tombol **Unduh PDF** = cetak browser;
+  tab, bilah kanal & periode disembunyikan, diganti baris periode cetak.
+- Laporan Pembeli Online (`/pdc/online/laporan`) **tetap ada** untuk peta jam, mulai menghilang, area & tren 12 bulan sampai bagian
+  itu pindah ke tab Waktu / Pelanggan (PR 6–7), lalu dialihkan (keputusan 27 Des: bertahap).
+
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
 - Jadwal tim, hari libur, dan absensi BA dikelola di aplikasi lain sejak migrasi 030 (lihat §1 dan §5).
