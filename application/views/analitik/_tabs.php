@@ -1,10 +1,12 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Tab Analitik Retail: Laporan (/analitik/laporan, gabungan kanal yang diizinkan — Analitik_laporan) | Produk (/analitik, Tahap A) |
+ * Tab Analitik Retail: Laporan (/analitik/laporan, gabungan kanal yang diizinkan — Analitik_laporan) | Produk & Waktu (gabungan, PR 6;
+ * produk Retail lengkap /analitik — Tahap A — dibuka dari tab Produk) |
  * Sample & tester (Tahap B) | Toko (Tahap C) | Pelanggan (Tahap D) | Produktivitas BA (Tahap E) | Follow up (Tahap F) | Stok (Tahap G).
  * Periode & saringan wilayah ikut pindah tab. Variabel: $tab (kunci $tabs), $query
  */
-$tabs = array('laporan' => array('Laporan', 'chart', 'analitik/laporan'), 'produk' => array('Produk', 'cube', 'analitik'),
+$tabs = array('laporan' => array('Laporan', 'chart', 'analitik/laporan'), 'produk' => array('Produk', 'cube', 'analitik/laporan/produk'),
+	'waktu' => array('Waktu', 'clock', 'analitik/laporan/waktu'),
 	'sample' => array('Sample & tester', 'beaker', 'analitik/sample'),
 	'toko' => array('Toko', 'store', 'analitik/toko'), 'pelanggan' => array('Pelanggan', 'users', 'analitik/pelanggan'),
 	'produktivitas' => array('Produktivitas BA', 'clock', 'analitik/produktivitas'),
