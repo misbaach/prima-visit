@@ -984,7 +984,7 @@ Penjualan & Analitik) berupa grup segmen; di Laporan pilihan kanal di ujung kana
   untuk pemegang `pdc.online`.
 - **Pola produk** (seri v2 PR 3, migrasi 114; tab *Daftar pembeli · Pola produk* di kepala halaman — `/pdc/online/pola`,
   `controllers/Pdc_online_pola.php`, `models/Online_pattern_model.php`). Pesanan reseller & kemungkinan reseller **tidak dihitung**
-  kecuali dicentang *Ikutkan pesanan reseller* (`?reseller=1`) — borongan bukan pola pemakaian.
+  kecuali sakelar *Ikutkan pesanan reseller* dinyalakan (`?reseller=1`) — borongan bukan pola pemakaian.
   - **Siklus beli ulang** per barang = median jarak hari antar-pembelian barang yang sama oleh pembeli yang sama **dibagi pcs
     pembelian sebelumnya** (2 pcs = habis 2× lebih lama); jarak < 7 hari diabaikan, butuh ≥ 3 jarak (ambang sama dengan saran
     lama pakai, `Pdc_item_model`). **Angka sendiri** = lama pakai di Pengaturan → Produk (`pdc_item_durations.hari`, izin
@@ -1001,6 +1001,13 @@ Penjualan & Analitik) berupa grup segmen; di Laporan pilihan kanal di ujung kana
     teratas; jumlah *Usulan paket* di kepala kartu.
     **Usulkan paket** mencatat pasangan di `online_bundles` (sekali per pasangan, pengusul & waktu); *Hapus* lewat konfirmasi.
     Catatan tim saja — paket di marketplace tetap dibuat di Shopee / Tokopedia.
+  - Revisi UI PR J (27 Des 2026, tanpa migrasi): *Ikutkan pesanan reseller* jadi sakelar di kepala halaman. Tabel siklus: kolom
+    Siklus · **Sumber angka** (lencana *Angka sendiri* + titik keyakinan data — keyakinan tetap dari jumlah jarak walau ada angka
+    sendiri, `Online_pattern_model::confidence`) · Ingatkan di · Perlu diingatkan (batang + angka); batang siklus dihapus; saringan
+    **Semua | Perlu dicek** (`?cek=1`, keyakinan Rendah, bertanda ! di nama barang) di samping urutan. Produk pembuka: batang di
+    samping nama; bila belum ada pembeli yang belanja pertamanya ≥ 90 hari lalu, kolom Kembali & Pelanggan tetap diganti kotak
+    arsir *Mulai terisi <belanja pertama paling awal + 90 hari>* (`Online_pattern_model::first_buyer`). Sering dibeli bersama jadi
+    daftar: *N dari 100 pesanan A juga berisi B*, dua batang %, tombol *+ Usulkan*.
 
 ### Penjualan Primaderma Center (migrasi 073)
 
