@@ -9,7 +9,8 @@ require_once APPPATH.'models/Pdc_item_model.php';   // ambang jarak & median, sa
  * - Siklus beli ulang per barang: jarak antarhari beli barang yang sama oleh pembeli yang sama, dibagi qty pembelian sebelumnya
  *   (2 pcs = 2× lebih lama); jarak < 7 hari diabaikan, median bila ≥ 3 jarak (aturan Pdc_item_model). Angka sendiri = lama pakai
  *   Pengaturan → Produk (pdc_item_durations) bila diisi — satu angka untuk toko & online.
- * - Perlu diingatkan: hari sejak beli terakhir antara 1× dan 2× (siklus × qty terakhir), sama dengan segmen Waktunya belanja lagi.
+ * - Perlu diingatkan: hari sejak beli terakhir antara 85% (sebelum habis) dan 2× siklus × qty terakhir — 85% hanya di Pola produk,
+ *   segmen Waktunya belanja lagi di Daftar tetap mulai 1× (keputusan revisi UI 26 Des 2026).
  * - Produk pembuka (barang di hari belanja pertama), sering dibeli bersama, usulan paket (migrasi 114).
  * $skip = id pembeli yang tidak dihitung (reseller — Online_buyer_model::reseller_ids).
  */
@@ -20,6 +21,9 @@ class Online_pattern_model extends MY_Model {
 	const REGULAR     = 5;    // pelanggan tetap = belanja ≥ 5× (lencana Sering belanja & Loyal)
 	const TOP         = 10;
 	const MIN_PAIR    = 2;
+	const REMIND      = 0.85;
+	const SURE        = array('tinggi' => 10, 'sedang' => 6);   // keyakinan siklus dari jumlah jarak; di bawahnya rendah
+	const SORTS       = array('ingatkan' => 'Perlu diingatkan', 'siklus' => 'Siklus terpendek', 'yakin' => 'Paling yakin');
 
 	/**
 	 * $kode = hanya satu barang (halaman detail).
@@ -69,8 +73,8 @@ class Online_pattern_model extends MY_Model {
 	}
 
 	/**
-	 * @return array id pembeli => terakhir, qty, jatuh_tempo — yang hari ini antara 1× dan 2× (siklus × qty) sejak beli terakhir,
-	 *               jatuh tempo terlama dulu
+	 * @return array id pembeli => terakhir, qty, jatuh_tempo (hari diingatkan = 85% siklus × qty) — yang hari ini antara 85% dan 2×
+	 *               (siklus × qty) sejak beli terakhir, jatuh tempo terlama dulu
 	 */
 	public static function due(array $buyers, $cycle, $today)
 	{
@@ -78,11 +82,35 @@ class Online_pattern_model extends MY_Model {
 		foreach ($buyers as $id => $p) {
 			$span  = (int) round($cycle * $p['qty']);
 			$since = (strtotime($today) - strtotime($p['terakhir'])) / 86400;
-			$at    = date('Y-m-d', strtotime($p['terakhir'].' +'.$span.' days'));
-			if ($since >= $span && $since <= 2 * $span) $out[$id] = $p + array('jatuh_tempo' => $at);
+			$from  = self::remind_day($cycle * $p['qty']);
+			$at    = date('Y-m-d', strtotime($p['terakhir'].' +'.$from.' days'));
+			if ($since >= $from && $since <= 2 * $span) $out[$id] = $p + array('jatuh_tempo' => $at);
 		}
 		uasort($out, function ($a, $b) { return strcmp($a['jatuh_tempo'], $b['jatuh_tempo']); });
 		return $out;
+	}
+
+	/** @return int hari ke- sejak beli terakhir pembeli diingatkan (85% lama pakai, sebelum habis) */
+	public static function remind_day($days)
+	{
+		return (int) round($days * self::REMIND);
+	}
+
+	/** @return string sendiri (lama pakai Pengaturan → Produk) | tinggi | sedang | rendah — dari jumlah jarak */
+	public static function confidence(array $c)
+	{
+		if ($c['hari']) return 'sendiri';
+		foreach (self::SURE as $level => $min) if ($c['sampel'] >= $min) return $level;
+		return 'rendah';
+	}
+
+	/** @param string $by kunci SORTS; ingatkan = urutan cycles() @return array barang bersiklus, urut $by */
+	public static function rank(array $cycles, $by)
+	{
+		$known = array_filter($cycles, function ($c) { return $c['siklus']; });
+		if ($by === 'siklus') uasort($known, function ($a, $b) { return $a['siklus'] <=> $b['siklus']; });
+		if ($by === 'yakin') uasort($known, function ($a, $b) { return $b['sampel'] <=> $a['sampel']; });
+		return $known;
 	}
 
 	/** @return int[] batas bawah BUCKETS => jumlah jarak */
