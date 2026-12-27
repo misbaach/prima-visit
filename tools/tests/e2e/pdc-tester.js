@@ -33,8 +33,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- migrasi 081 & 095
   ok(['pdc_testers', 'pdc_tester_logs', 'pdc_tester_skips'].every(t => sql(`SHOW TABLES LIKE '${t}'`) === t)
     && sql("SELECT GROUP_CONCAT(r.kode ORDER BY r.kode) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id WHERE p.kode_fitur = 'pdc.tester'")
-      === 'admin,admin_pdc,ba_pdc,supervisor_pdc',
-    'Migrasi 081 & 095: tabel pdc_testers, pdc_tester_logs, pdc_tester_skips; izin pdc.tester = Admin + semua peran PDC');
+      === 'admin,admin_pdc,ba_pdc,pe,supervisor_pdc',
+    'Migrasi 081 & 095: tabel pdc_testers, pdc_tester_logs, pdc_tester_skips; izin pdc.tester = Admin + semua peran PDC + PE pantau');
 
   // ---------------------------------------------------------------- toko PDC, akun, barang Jubelio
   const rina = await login('rina.admin@primaderma.id');

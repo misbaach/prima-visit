@@ -53,7 +53,7 @@ function payload(over) {
   const customer = hp => sql(`SELECT CONCAT_WS('|', id, nama_customer, IFNULL(gender, '-'), IFNULL(tanggal_lahir, '-'), IFNULL(tipe_kulit, '-'), IFNULL(kode, '-'), kunjungan) FROM customers WHERE no_hp = '${hp}'`).split('|');
 
   // ---------------------------------------------------------------- migrasi 082
-  ok(roles('pdc.linevu') === 'admin,admin_pdc,ba_pdc,supervisor_pdc' && roles('pdc.linevu_delete') === 'admin,admin_pdc',
+  ok(roles('pdc.linevu') === 'admin,admin_pdc,ba_pdc,pe,supervisor_pdc' && roles('pdc.linevu_delete') === 'admin,admin_pdc',
     `Migrasi 082: pdc.linevu = ${roles('pdc.linevu')}; pdc.linevu_delete = ${roles('pdc.linevu_delete')}`);
   ok(roles('analisis_kulit.import') === '', 'Impor lapangan (analisis_kulit.import) tetap tanpa pemegang — diarsipkan');
 

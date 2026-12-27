@@ -28,7 +28,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- migrasi 074
   const holders = sql(`SELECT GROUP_CONCAT(r.kode ORDER BY r.kode) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id
     JOIN permissions p ON p.id = rp.permission_id WHERE p.kode_fitur = 'pdc.serve'`);
-  ok(holders === 'admin,admin_pdc,ba_pdc,supervisor_pdc', 'Migrasi 074: pdc.serve = Admin & semua peran PDC — ' + holders);
+  ok(holders === 'admin,admin_pdc,ba_pdc,pe,supervisor_pdc', 'Migrasi 074: pdc.serve = Admin & semua peran PDC (+ PE pantau saja, 120) — ' + holders);
   ok(sql("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('pdc_customer_notes', 'pdc_customer_contact')") === '2',
     'Migrasi 074: tabel catatan & status kontak');
 

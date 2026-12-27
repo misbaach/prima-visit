@@ -19,6 +19,7 @@ function check($label, $ok)
 
 $both = array(Work_unit::RETAIL, Work_unit::PDC);
 check('Admin (pdc.toko) → dua unit, Retail dulu', Work_unit::available(array('role' => 'admin'), array('pdc.toko', 'stok.view')) === $both);
+check('PE (pdc.sales, migrasi 120) → dua unit', Work_unit::available(array('role' => 'pe'), array('pdc.sales')) === $both);
 check('BA / TL / MR → Retail saja', Work_unit::available(array('role' => 'ba'), array('stok.view')) === array(Work_unit::RETAIL));
 check('Peran PDC → Primaderma Center saja', Work_unit::available(array('role' => 'admin_pdc'), array('pdc.sync')) === array(Work_unit::PDC));
 check('Peran PDC tetap satu unit walau diberi pdc.toko', Work_unit::available(array('role' => 'ba_pdc'), array('pdc.toko')) === array(Work_unit::PDC));

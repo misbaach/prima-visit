@@ -36,8 +36,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- migrasi 094: izin & template bersama
   const holders = kode => sql(`SELECT GROUP_CONCAT(r.kode ORDER BY r.kode) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id
     JOIN permissions p ON p.id = rp.permission_id WHERE p.kode_fitur = '${kode}'`);
-  ok(holders('followup.manage') === 'ba' && holders('followup.view_all') === 'admin,manager_retail,tl' && holders('followup.template') === 'admin',
-    'Izin: followup.manage = BA · followup.template = Admin · followup.view_all = Admin, TL & MR (098)');
+  ok(holders('followup.manage') === 'ba' && holders('followup.view_all') === 'admin,manager_retail,pe,tl' && holders('followup.template') === 'admin',
+    'Izin: followup.manage = BA · followup.template = Admin · followup.view_all = Admin, TL & MR (098) + PE pantau (120)');
   ok(sql('SELECT GROUP_CONCAT(jenis ORDER BY urutan) FROM retail_wa_templates WHERE pemilik_id IS NULL AND aktif = 1') === 'sample,pembelian,umum,lama,ultah',
     'Template bersama awal: setelah sample, setelah membeli, umum (094) + lama tidak datang, ulang tahun (096)');
   // Follow up otomatis (096) diuji di follow-up-retail-otomatis.js — dimatikan di sini agar data demo tidak menambah follow up

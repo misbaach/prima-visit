@@ -21,6 +21,9 @@ require_once APPPATH.'core/Work_unit.php';
  */
 class MY_Controller extends CI_Controller {
 
+	/** Akun pantau saja (PE, migrasi 120): semua permintaan selain GET ditolak, kecuali aksi di $watch_writes */
+	const WATCH_PERM = 'akses.pantau';
+
 	/** @var array */
 	protected $user;
 
@@ -41,6 +44,9 @@ class MY_Controller extends CI_Controller {
 	 */
 	protected $read_only_session = array();
 
+	/** @var string[] aksi yang menulis tapi tetap boleh bagi akun pantau saja (WATCH_PERM) */
+	protected $watch_writes = array();
+
 	/** @var string|NULL diisi reject_repeat() */
 	protected $repeat_key = NULL;
 
@@ -54,6 +60,7 @@ class MY_Controller extends CI_Controller {
 		if ( ! $this->user) $this->_reject_guest();
 		$this->session_guard->enforce_password_change($this->user);
 		$this->perms = $this->permission_model->effective($this->user);
+		$this->_reject_watch_write();
 		$this->_apply_region_scope();
 		$this->session_guard->require_today_store($this->user, $this->read_only_session);
 	}
@@ -97,6 +104,13 @@ class MY_Controller extends CI_Controller {
 		}
 		if ($this->input->method() === 'get') $this->session->set_userdata('redirect_after_login', $this->session_guard->current_path());
 		redirect('login');
+	}
+
+	protected function _reject_watch_write()
+	{
+		if ( ! $this->can(self::WATCH_PERM) || $this->input->method() === 'get') return;
+		if (in_array($this->router->fetch_method(), $this->watch_writes, TRUE)) return;
+		$this->_json_exit(array('ok' => FALSE, 'message' => 'Akun pantau hanya bisa melihat — perubahan tidak disimpan.'), 403);
 	}
 
 	/**

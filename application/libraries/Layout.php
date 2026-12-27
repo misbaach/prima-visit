@@ -121,6 +121,7 @@ class Layout {
 			'wilayah'     => $this->ctx['region'],
 			'can_sign'    => $this->_can_any(Permission_model::REQUEST_ACCESS),
 			'can_pin'     => $this->_can('permohonan.approve_mr'),   // PIN TTD untuk link persetujuan WhatsApp
+			'watch'       => $this->_can(MY_Controller::WATCH_PERM),
 			'today_store' => $this->_today_store(),
 		);
 	}

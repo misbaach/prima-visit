@@ -10,6 +10,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Notifikasi extends MY_Controller {
 
+	protected $watch_writes = array('baca');
+
 	/** GET notifikasi/buka?k=KUNCI — tujuan diambil dari item milik pemakai (bukan dari URL), jadi tidak bisa dipakai untuk mengalihkan ke situs lain */
 	public function buka()
 	{

@@ -30,7 +30,7 @@ const PREV1 = env.month(-1) + '-01';
   // ---------------------------------------------------------------- migrasi 073
   const holders = k => sql(`SELECT GROUP_CONCAT(r.kode ORDER BY r.kode) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id
     JOIN permissions p ON p.id = rp.permission_id WHERE p.kode_fitur = '${k}'`);
-  ok(holders('pdc.sales') === 'admin,admin_pdc,supervisor_pdc', 'Migrasi 073: pdc.sales = Admin, Admin PDC, Supervisor PDC — ' + holders('pdc.sales'));
+  ok(holders('pdc.sales') === 'admin,admin_pdc,pe,supervisor_pdc', 'Migrasi 073: pdc.sales = Admin, Admin PDC, Supervisor PDC, PE (120) — ' + holders('pdc.sales'));
   ok(holders('pdc.export') === 'admin,admin_pdc', 'Migrasi 073: pdc.export = Admin & Admin PDC — ' + holders('pdc.export'));
 
   // ---------------------------------------------------------------- toko PDC, akun PDC & order uji

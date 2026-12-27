@@ -9,7 +9,7 @@
  */
 $items     = array_merge(array(), ...array_column($menu, 'items'));   // semua item menu (rel tablet, bilah bawah)
 $priority  = array('dashboard', 'pdc', 'kunjungan_tl', 'logbook_add', 'stok', 'analisis_kulit', 'permohonan', 'penjualan', 'logbook', 'performa',
-	'customer', 'analitik');   // analitik: Direktur, Manager PE, PE (119) — hanya menu itu
+	'customer', 'analitik');   // analitik: Direktur & Manager PE (119) — hanya menu itu
 $primary   = array();
 foreach ($priority as $k) foreach ($items as $it) if ($it['key'] === $k && count($primary) < 4) $primary[] = $it;
 $prim_keys = array_column($primary, 'key');
@@ -44,7 +44,7 @@ $badge_html = function ($n, $cls) { return $n ? '<span class="'.$cls.' grid min-
 	<meta name="csrf-hash" content="<?= $this->security->get_csrf_hash() ?>">
 	<meta name="base-url" content="<?= rtrim(site_url(), '/') ?>">
 </head>
-<body class="h-full bg-paper font-sans text-ink-900 antialiased">
+<body class="h-full bg-paper font-sans text-ink-900 antialiased"<?= $watch ? ' data-pantau' : '' ?>>
 
 <a href="#konten" class="sr-only z-50 rounded-md bg-accent px-3 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Lewati ke konten</a>
 
@@ -196,6 +196,10 @@ $badge_html = function ($n, $cls) { return $n ? '<span class="'.$cls.' grid min-
 	</header>
 
 	<main id="konten" class="mx-auto max-w-7xl px-4 py-5 sm:px-6 md:py-6 lg:py-8" tabindex="-1">
+		<?php if ($watch): ?>
+		<p class="mb-4 flex items-center gap-2 rounded-md border border-line-200 bg-white px-4 py-2.5 text-sm text-ink-700 print:hidden" data-pantau-info>
+			<?= icon('eye', 'h-4 w-4 shrink-0 text-ink-500') ?> Mode pantau — Anda bisa membuka halaman tim, tetapi tidak bisa menyimpan perubahan.</p>
+		<?php endif; ?>
 		<?php if ($preview): ?>
 		<!-- Ganti akun cepat (mobile, hanya development) -->
 		<div class="<?= UI_TABS ?> mb-4 text-xs sm:hidden">

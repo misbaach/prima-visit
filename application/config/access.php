@@ -50,6 +50,9 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'master.ba',           'nama_fitur' => 'Kelola Beauty Advisor',               'modul' => 'Data Master'),
 	array('kode_fitur' => 'akses.users',         'nama_fitur' => 'Kelola pengguna & role',              'modul' => 'Akun & Akses'),
 	array('kode_fitur' => 'akses.permission',    'nama_fitur' => 'Atur permission',                     'modul' => 'Akun & Akses'),
+	// migrasi 120: semua halaman yang diizinkan hanya dibaca — simpan & ubah ditolak server (MY_Controller), kecuali Akun saya & penanda
+	array('kode_fitur' => 'akses.pantau',        'modul' => 'Akun & Akses',
+		'nama_fitur' => 'Pantau saja: halaman yang diizinkan hanya dibaca (simpan & ubah ditolak, kecuali Akun saya & penanda Analitik)'),
 	array('kode_fitur' => 'wilayah.nasional',    'nama_fitur' => 'Melihat data semua kota (nasional)',  'modul' => 'Akun & Akses'),   // Admin & MR (migrasi 059); tanpa ini & tanpa kota = tidak ada data
 	array('kode_fitur' => 'kunjungan_tl.record', 'nama_fitur' => 'Catat kunjungan Team Leader ke toko', 'modul' => 'Kunjungan'),
 	array('kode_fitur' => 'kunjungan_tl.view',   'nama_fitur' => 'Pantau kunjungan Team Leader',       'modul' => 'Laporan'),
@@ -98,7 +101,7 @@ $config['role_permissions'] = array(
 	                 'analitik.dampak'),
 	'admin' => array_values(array_diff(array_column($config['permissions'], 'kode_fitur'),
 		array('logbook.create', 'logbook.view_own', 'target.view_own', 'permohonan.create', 'kunjungan_tl.record', 'stok.opname', 'analisis_kulit.import',
-			'followup.manage', 'analitik.eksekutif'))),   // Admin memantau follow up BA (followup.view_all), tidak mengirim   // Admin: Penyesuaian stok; analisis kulit diarsipkan (migrasi 052)
+			'followup.manage', 'analitik.eksekutif', 'akses.pantau'))),   // Admin memantau follow up BA (followup.view_all), tidak mengirim   // Admin: Penyesuaian stok; analisis kulit diarsipkan (migrasi 052)
 	// Manager Retail: memantau TL & seluruh BA (LogBook, Performa, Target, Follow up — nasional, keputusan 24 Des 2026);
 	// ringkasan BA di Dashboard tetap kota tanpa TL. Tanpa Analisis Kulit, Selisih Stok, Kota & Retailer, Toko, Penugasan BA (belum
 	// diperlukan — migrasi 111, keputusan 26 Des 2026; selisih kota tanpa TL dicek Admin)
@@ -114,9 +117,12 @@ $config['role_permissions'] = array(
 	'admin_pdc'      => array('pdc.sync', 'customer.view', 'customer.create', 'pdc.sales', 'pdc.export', 'pdc.serve', 'pdc.settings', 'pdc.merge',
 	                          'pdc.tester', 'pdc.linevu', 'pdc.linevu_delete', 'pdc.live', 'pdc.live_verify', 'pdc.live_settings',
 	                          'pdc.online', 'analitik.pdc', 'analitik.online'),
-	// Analitik gabungan PR 4 (migrasi 119): hanya Analitik, nasional; halaman pantau PE menyusul (PR 5)
+	// Analitik gabungan PR 4 (migrasi 119): Analitik nasional. PE (PR 5, migrasi 120): juga halaman TL & Supervisor PDC, baca saja
 	'direktur'       => array('wilayah.nasional', 'analitik.retail', 'analitik.pdc', 'analitik.online', 'analitik.dampak', 'analitik.eksekutif'),
 	'manager_pe'     => array('wilayah.nasional', 'analitik.retail', 'analitik.pdc', 'analitik.online', 'analitik.dampak', 'analitik.eksekutif',
 	                          'analitik.penanda'),
-	'pe'             => array('wilayah.nasional', 'analitik.retail', 'analitik.pdc', 'analitik.online', 'analitik.dampak', 'analitik.penanda'),
+	'pe'             => array('wilayah.nasional', 'analitik.retail', 'analitik.pdc', 'analitik.online', 'analitik.dampak', 'analitik.penanda',
+	                          'akses.pantau', 'logbook.view_all', 'stok.view', 'performa.view', 'laporan.penjualan', 'laporan.export',
+	                          'kunjungan_tl.view', 'customer.view', 'jadwal_pabrik.view', 'followup.view_all', 'pdc.sales', 'pdc.serve',
+	                          'pdc.tester', 'pdc.linevu', 'pdc.live', 'pdc.live_verify', 'pdc.online'),
 );

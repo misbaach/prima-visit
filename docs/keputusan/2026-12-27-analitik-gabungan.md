@@ -63,7 +63,7 @@ Retur belum dikurangi (keputusan terpisah).
 | **2B** | Yang perlu diperhatikan + pembeli kembali per kanal | — |
 | **3** | Produk teratas, butir pembeli online di Yang perlu diperhatikan, Arti istilah, Unduh PDF (Laporan Online lama tetap) | — |
 | **4** | Tampilan eksekutif + peran Direktur, Manager PE, PE | **119** |
-| 5 | PE *pantau saja* (izin lihat dipisah dari izin ubah) | mungkin 120 |
+| **5** | PE *pantau saja* (kunci baca-saja `akses.pantau`) | **120** |
 | 6 | Tab Produk + Waktu | — |
 | 7 | Tab Pelanggan + Siklus & paket; Laporan Online lama dialihkan | — |
 | 8 | Follow up & kampanye, Toko & tim, Profil kulit; satu menu | — |
@@ -120,3 +120,11 @@ Retur belum dikurangi (keputusan terpisah).
 - Tampilan eksekutif memakai halaman Laporan yang sama: kalimat ringkasan diganti banner *Kesimpulan*, *Yang perlu diperhatikan*
   diganti *Hal penting* (maks. 3, tanpa tombol), produk teratas & tab rinci tidak tampil. Kartu penanda/dampak dan pelanggan lama
   memakai kartu yang sama dengan tampilan lengkap (bukan versi ringkas mockup) agar satu kode; Manager PE menambah penanda di sana.
+
+## 11. PR 5 — yang dibuat
+
+- Keputusan 27 Des: **kunci baca-saja**, bukan memecah tiap izin jadi lihat & ubah. Izin `akses.pantau` (migrasi 120, PE) membuat
+  server menolak semua simpan & ubah kecuali Akun saya, tandai notifikasi dibaca dan penanda Analitik; tombol simpan / hapus
+  disembunyikan dan banner *Mode pantau* tampil. Aman walau ada tombol yang terlewat disembunyikan.
+- Halaman PE = halaman TL & Supervisor PDC (nasional, nama terlihat), **tanpa Permohonan** agar PE tidak masuk antrean validasi &
+  email. PE memegang dua unit kerja (pemilih unit) dan berandanya Dashboard; Laporan Analitik PE kini dengan tab rinci.

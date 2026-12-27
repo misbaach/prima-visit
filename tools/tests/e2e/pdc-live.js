@@ -31,7 +31,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   const grants = kode => sql(`SELECT GROUP_CONCAT(r.kode ORDER BY r.kode) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id
     JOIN permissions p ON p.id = rp.permission_id WHERE p.kode_fitur = '${kode}'`);
   ok(['pdc_live_accounts', 'pdc_live_hosts', 'pdc_live_targets', 'pdc_live_sessions'].every(t => sql(`SHOW TABLES LIKE '${t}'`) === t)
-    && grants('pdc.live') === 'admin,admin_pdc,ba_pdc,supervisor_pdc' && grants('pdc.live_verify') === 'admin,admin_pdc,supervisor_pdc'
+    && grants('pdc.live') === 'admin,admin_pdc,ba_pdc,pe,supervisor_pdc' && grants('pdc.live_verify') === 'admin,admin_pdc,pe,supervisor_pdc'
     && grants('pdc.live_settings') === 'admin,admin_pdc',
     'Migrasi 084: 4 tabel live; pdc.live semua peran PDC, pdc.live_verify + Supervisor, pdc.live_settings Admin & Admin PDC');
 
