@@ -92,3 +92,12 @@ satu. Irisan keduanya sengaja tidak dipakai: uji coba di data laptop menunjukkan
 bisa menunjuk kabupaten yang salah. Provinsi yang salah tetap membuat pencocokan gagal (tidak mencari ke provinsi lain). Dry-run di
 data laptop: 136 dari 143 pembeli tanpa kabupaten kini dikenali. Data lama diperbaiki otomatis oleh setiap sinkron online
 (`Online_order_model::rematch`), sehingga server ikut membaik pada sinkron pertama setelah rilis.
+
+Catatan PR E (27 Des 2026, tanpa migrasi, dari mockup "Apa yang terjadi setelah harga naik?"): keputusan pengguna —
+(1) diskon yang berlaku terus (bukan sehari) dicatat sebagai **perubahan harga**, jadi jenis *Kenaikan harga* berganti label
+*Perubahan harga* (kunci `harga` tetap); (2) **hanya hari dengan harga yang sama** yang dibandingkan: sisi sesudah berhenti
+sehari sebelum perubahan harga berikutnya, sisi sebelum mulai dari perubahan harga sebelumnya — kolom *Selesai* penanda harga
+tidak dipakai untuk ini; (3) definisi pelanggan lama untuk kartu "Apakah pembeli kembali belanja?" (PR F) = pembeli periode itu
+dengan ≥ 2 pesanan sampai akhir periode; (4) karena data hanya *Pesanan Selesai*, 7 hari terakhir ditandai *belum lengkap* dan
+tidak dihitung (disetujui 27 Des) — menghitung pesanan yang masih berjalan dari Jubelio direncanakan sebagai PR tersendiri.
+Jendela grafik bisa dipilih 7 / 10 / 14 hari (bawaan 10, sesuai mockup).
