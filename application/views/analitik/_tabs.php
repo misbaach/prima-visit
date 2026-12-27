@@ -1,10 +1,11 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Tab Analitik Retail: Produk (/analitik, Tahap A) | Sample & tester (Tahap B) | Toko (Tahap C) | Pelanggan (Tahap D) |
- * Produktivitas BA (Tahap E) | Follow up (Tahap F) | Stok (Tahap G). Periode & saringan wilayah ikut pindah tab.
- * Variabel: $tab (kunci $tabs), $query
+ * Tab Analitik Retail: Laporan (/analitik/laporan, gabungan kanal yang diizinkan — Analitik_laporan) | Produk (/analitik, Tahap A) |
+ * Sample & tester (Tahap B) | Toko (Tahap C) | Pelanggan (Tahap D) | Produktivitas BA (Tahap E) | Follow up (Tahap F) | Stok (Tahap G).
+ * Periode & saringan wilayah ikut pindah tab. Variabel: $tab (kunci $tabs), $query
  */
-$tabs = array('produk' => array('Produk', 'cube', 'analitik'), 'sample' => array('Sample & tester', 'beaker', 'analitik/sample'),
+$tabs = array('laporan' => array('Laporan', 'chart', 'analitik/laporan'), 'produk' => array('Produk', 'cube', 'analitik'),
+	'sample' => array('Sample & tester', 'beaker', 'analitik/sample'),
 	'toko' => array('Toko', 'store', 'analitik/toko'), 'pelanggan' => array('Pelanggan', 'users', 'analitik/pelanggan'),
 	'produktivitas' => array('Produktivitas BA', 'clock', 'analitik/produktivitas'),
 	'follow-up' => array('Follow up', 'chat', 'analitik/follow-up'), 'stok' => array('Stok', 'database', 'analitik/stok'));

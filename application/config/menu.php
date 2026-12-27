@@ -63,7 +63,7 @@ $config['units'] = array(
 				'perm' => 'performa.view'),
 			array('key' => 'target', 'label' => 'Target & KPI', 'short' => 'Target', 'icon' => 'trend-up', 'url' => 'target',
 				'perm' => 'target.manage'),
-			array('key' => 'analitik', 'label' => 'Analitik', 'short' => 'Analitik', 'icon' => 'chart-pie', 'url' => 'analitik',
+			array('key' => 'analitik', 'label' => 'Analitik', 'short' => 'Analitik', 'icon' => 'chart-pie', 'url' => 'analitik/laporan',
 				'perm' => 'performa.view'),   // analitik produk Retail (24 Des 2026, docs/keputusan/2026-12-24-analitik-retail.md)
 		)),
 		array('heading' => 'Data Master', 'icon' => 'database', 'fold' => TRUE, 'bottom' => TRUE, 'items' => array(
@@ -108,8 +108,10 @@ $config['units'] = array(
 				'badge' => 'pdc_tester_due'),   // 081
 		)),
 		array('items' => array(
-			array('key' => 'pdc_analitik', 'label' => 'Analitik', 'short' => 'Analitik', 'icon' => 'trend-up', 'url' => 'pdc/analitik',
+			array('key' => 'pdc_analitik', 'label' => 'Analitik', 'short' => 'Analitik', 'icon' => 'trend-up', 'url' => 'pdc/analitik/laporan',
 				'perm' => 'pdc.sales', 'children' => array(   // sama dengan tab halaman Analitik (_analitik_tabs.php)
+					array('label' => 'Laporan',      'url' => 'pdc/analitik/laporan', 'match' => array('pdc/analitik/laporan'),
+						'perm' => array('analitik.pdc', 'analitik.online')),   // Laporan gabungan (migrasi 117)
 					array('label' => 'Produk',       'url' => 'pdc/analitik',           'match' => array('pdc/analitik')),
 					array('label' => 'Transaksi',    'url' => 'pdc/analitik/transaksi', 'match' => array('pdc/analitik/transaksi', 'pdc/analitik/follow-up')),
 					array('label' => 'Pelanggan',    'url' => 'pdc/analitik/pelanggan', 'match' => array('pdc/analitik/pelanggan')),
