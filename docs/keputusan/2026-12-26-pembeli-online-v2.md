@@ -84,3 +84,11 @@ Catatan pengerjaan PR C (Pola produk, tanpa migrasi): *Perlu diingatkan* di Pola
 Empat kartu ringkasan, tabel siklus berurutan + kolom **Keyakinan** (Tinggi ≥ 10 jarak, Sedang 6–9, Rendah < 6; lama pakai sendiri
 diberi label *Angka sendiri*), 15 barang dulu lalu *Tampilkan N barang lainnya*. Produk pembuka diberi batang jumlah pembeli dan
 *Belum bisa dinilai* bila belum ada pembeli ≥ 90 hari; pasangan tampil sebagai kartu dengan batang % dan tombol *Usulkan*.
+
+Catatan pengerjaan PR D (pencocokan wilayah, tanpa migrasi): `Region_match` membandingkan nama tanpa spasi, membuang akhiran kode
+kurir kecamatan, menerima "X Kota", mengenali provinsi salah ketik dari kata terakhir (kecuali kata arah), dan untuk kota yang
+bukan nama kabupaten mencari kabupaten lewat kecamatan pengiriman lalu kecamatan bernama kota itu — masing-masing hanya bila tepat
+satu. Irisan keduanya sengaja tidak dipakai: uji coba di data laptop menunjukkan kecamatan salah ketik ("Purwosari" untuk Purwoasri)
+bisa menunjuk kabupaten yang salah. Provinsi yang salah tetap membuat pencocokan gagal (tidak mencari ke provinsi lain). Dry-run di
+data laptop: 136 dari 143 pembeli tanpa kabupaten kini dikenali. Data lama diperbaiki otomatis oleh setiap sinkron online
+(`Online_order_model::rematch`), sehingga server ikut membaik pada sinkron pertama setelah rilis.

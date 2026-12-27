@@ -852,7 +852,12 @@ tab Analitik *Online* (PR berikutnya).
   diskon, ongkir, grand total, kurir & COD tetap disimpan per pesanan (`online_orders`, barang di `online_order_items`).
 - **Wilayah:** teks asli provinsi/kota/kecamatan + kode `wil_*` bila cocok (`libraries/Region_match.php`: "Kab." = Kabupaten,
   "Kota Adm." = Kota Administrasi, DKI/DI; nama kota tanpa jenis dipakai bila hanya satu, bila ganda dipilih dari kecamatannya).
-  Tidak yakin = kode kosong, teks asli tetap tampil.
+  Tidak yakin = kode kosong, teks asli tetap tampil. Revisi UI 27 Des 2026 (PR D, tanpa migrasi): nama dibandingkan tanpa spasi
+  ("Gunung Kidul" = Gunungkidul), akhiran kode kurir kecamatan dibuang ("Lengkong-BDO"), "Trenggalek Kota" = Trenggalek, provinsi
+  salah ketik dikenali dari kata terakhir bila satu-satunya (bukan kata arah), dan kota yang bukan nama kabupaten (ibu kota kabupaten
+  seperti "Kepanjen", atau "Jakarta") dicari lewat kecamatan pengiriman lalu kecamatan bernama kota itu di provinsi yang sama —
+  masing-masing hanya bila tepat satu kabupaten. Setiap sinkron online mencocokkan ulang teks yang kodenya masih kosong
+  (`Online_order_model::rematch`; ringkasan sinkron menyebut *wilayah N pembeli kini dikenali*), jadi data lama ikut membaik.
 - **Data minimal:** tanpa alamat lengkap, nama penerima, nomor HP (tersamar marketplace).
 - **Pengaturan → Sinkronisasi:** kartu *Pesanan online dari Jubelio* (`views/pdc/_jubelio_online.php`) — pesanan tersimpan per
   platform, pembeli, pesanan terakhir, riwayat tersedia sejak, catatan sinkron terakhir; kartu **merah** bila sukses terakhir
