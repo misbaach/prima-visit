@@ -847,7 +847,8 @@ tab Analitik *Online* (PR berikutnya).
   Detail yang dijawab 404 dilewati ("tidak ditemukan").
 - **Pesanan masih berjalan** (migrasi 116, `models/Online_running_model.php`, tabel `online_orders_berjalan` +
   `online_berjalan_items`): setelah pesanan terbaru, daftar `sales/orders/` 14 hari terakhir (terbaru dulu) dibaca; status
-  internal **PROCESSING** yang tidak batal (diproses / siap kirim / dikirim, termasuk COD belum dibayar) disimpan — tanggal,
+  internal **PROCESSING** (diproses / siap kirim, termasuk COD belum dibayar) & **SHIPPED** (dikirim kurir, menunggu konfirmasi
+  terima — ditambahkan 27 Des 2026 setelah cek API) yang tidak batal disimpan — tanggal,
   platform, nilai barang, status kanal, kode & pcs barang, tanpa data pembeli. PENDING (belum dibayar) & batal tidak disimpan;
   detail dibaca sekali, jalan berikutnya hanya statusnya diperbarui. Dibuang saat Selesai (masuk `online_orders`), batal, atau
   lewat 14 hari. Hanya dipakai grafik penanda Laporan; daftar pembeli, siklus, & laporan lain tetap pesanan Selesai. Galat daftar
