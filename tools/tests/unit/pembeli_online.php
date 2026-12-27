@@ -2,8 +2,8 @@
 /**
  * Unit test menu Pembeli Online PDC tanpa database (migrasi 110): Online_buyer_filter (parse, query, chips, level, region) dan
  * Online_profile_model::name, Online_analytics_model::grid, peak & months (tab Online Analitik PDC), Online_pattern_model::walk, histogram,
- * due & cycle_row (Pola produk), Online_marker_model::frame, summarize, story & invalid, Online_analytics_model::advice (penanda &
- * rekomendasi Laporan) — data fiktif:
+ * due & cycle_row (Pola produk), Online_marker_model::frame, summarize, story & invalid, Online_running_model::running,
+ * Online_analytics_model::advice (penanda & rekomendasi Laporan) — data fiktif:
  *   php tools/tests/unit/pembeli_online.php      (atau: bash tools/tests/run.sh unit)
  */
 
@@ -15,6 +15,7 @@ require_once APPPATH.'models/Online_profile_model.php';
 require_once APPPATH.'models/Online_analytics_model.php';
 require_once APPPATH.'models/Online_pattern_model.php';
 require_once APPPATH.'models/Online_marker_model.php';
+require_once APPPATH.'models/Online_running_model.php';
 require_once APPPATH.'helpers/format_helper.php';
 
 $failures = 0;
@@ -96,10 +97,10 @@ check('Pola: siklus = median bila ≥ 3 jarak; angka sendiri menggantikan; < 3 j
 $mk   = function ($id, $jenis, $mulai, $sampai = NULL) { return compact('id', 'jenis', 'mulai', 'sampai'); };
 $mark = $mk(1, 'harga', '2026-03-15');
 $days = Online_marker_model::frame($mark, array($mark, $mk(2, 'promo', '2026-03-10')), 14, TRUE, '2026-03-24');
-check('Penanda: 14 hari sebelum + 14 hari mulai tanggal penanda; hari promo lain, 7 hari terakhir (belum lengkap) & belum lewat ditandai',
+check('Penanda: 14 hari sebelum + 14 hari mulai tanggal penanda; hari promo lain, hari ini (belum lengkap) & belum lewat ditandai',
 	count($days) === 28 && array_keys($days)[0] === '2026-03-01' && array_keys($days)[27] === '2026-03-28' && ! $days['2026-03-14']['sesudah']
 	&& $days['2026-03-15']['sesudah'] && $days['2026-03-10']['abaikan'] === 'promo' && $days['2026-03-25']['abaikan'] === 'nanti'
-	&& $days['2026-03-18']['abaikan'] === 'belum' && $days['2026-03-24']['abaikan'] === 'belum' && $days['2026-03-17']['abaikan'] === '');
+	&& $days['2026-03-24']['abaikan'] === 'belum' && $days['2026-03-23']['abaikan'] === '');
 $cut = Online_marker_model::frame($mark, array($mk(3, 'harga', '2026-03-08'), $mark, $mk(4, 'harga', '2026-03-19'), $mk(5, 'promo', '2026-03-16',
 	'2026-03-17')), 10, FALSE, '2026-03-30');
 check('Penanda: 10 hari; hanya hari dengan harga yang sama dibandingkan (sebelum 8 Mar & mulai 19 Mar = harga); promo tanpa centang dihitung',
@@ -107,8 +108,8 @@ check('Penanda: 10 hari; hanya hari dengan harga yang sama dibandingkan (sebelum
 	&& $cut['2026-03-18']['abaikan'] === '' && $cut['2026-03-19']['abaikan'] === 'harga' && $cut['2026-03-16']['abaikan'] === '');
 foreach ($days as $d => $r) $days[$d]['pesanan'] = $r['sesudah'] ? 1 : ($r['abaikan'] === 'promo' ? 10 : 2);
 $s = Online_marker_model::summarize($days);
-check('Penanda: rata-rata per hari tanpa hari yang diabaikan (13 hari sebelum × 2, 3 hari sesudah × 1 → −50%)',
-	$s['sebelum']['hari'] === 13 && $s['sebelum']['pesanan'] == 2 && $s['sesudah']['hari'] === 3 && $s['sesudah']['pesanan'] == 1
+check('Penanda: rata-rata per hari tanpa hari yang diabaikan (13 hari sebelum × 2, 9 hari sesudah × 1 → −50%)',
+	$s['sebelum']['hari'] === 13 && $s['sebelum']['pesanan'] == 2 && $s['sesudah']['hari'] === 9 && $s['sesudah']['pesanan'] == 1
 	&& $s['ubah']['pesanan'] == -50 && $s['ubah']['omzet'] === NULL);
 $st = function ($p, $o) { return Online_marker_model::story(array('pesanan' => $p, 'omzet' => $o, 'qty' => NULL)); };
 check('Penanda: kalimat judul — omzet turun lebih sedikit = tiap pesanan lebih besar; arah berlawanan = justru; tanpa pembanding NULL',
@@ -117,6 +118,11 @@ check('Penanda: kalimat judul — omzet turun lebih sedikit = tiap pesanan lebih
 	&& $st(10.0, -5.0)['omzet'] === 'Omzet per hari justru turun 5% karena tiap pesanan bernilai lebih kecil.'
 	&& $st(0.0, 8.0) === array('pesanan' => 'hampir sama', 'omzet' => 'Omzet per hari naik 8% karena tiap pesanan bernilai lebih besar.')
 	&& $st(-5.0, -5.0)['omzet'] === 'Omzet per hari ikut turun 5%.' && $st(12.0, NULL)['omzet'] === '' && $st(NULL, NULL) === NULL);
+$st = array('internal_status' => 'PROCESSING');
+check('Pesanan berjalan: hanya PROCESSING yang tidak batal (COD belum dibayar tetap); PENDING, COMPLETED, CANCELED tidak',
+	Online_running_model::running($st) && Online_running_model::running($st + array('is_paid' => FALSE))
+	&& ! Online_running_model::running($st + array('is_canceled' => TRUE)) && ! Online_running_model::running(array('internal_status' => 'PENDING'))
+	&& ! Online_running_model::running(array('internal_status' => 'COMPLETED')) && ! Online_running_model::running(array()));
 $ok  = array('jenis' => 'harga', 'judul' => 'Harga naik', 'mulai' => '2026-03-15', 'sampai' => '', 'kode_barang' => 'K-1');
 $bad = Online_marker_model::invalid(array('jenis' => 'x', 'judul' => 'ab', 'mulai' => '2026-02-30', 'sampai' => '2026-01-01',
 	'kode_barang' => 'TIDAK-ADA'), array('K-1' => 'Produk'));

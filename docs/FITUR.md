@@ -845,6 +845,13 @@ tab Analitik *Online* (PR berikutnya).
   dibaca satu per satu — paling banyak **300 detail atau 4 menit per jalan** (`online_batas`); bila batas tercapai, rentang yang
   sama diulang di jalan berikutnya (pesanan tersimpan yang tidak berubah dilewati). Riwayat ±20 ribu pesanan lengkap dalam ±3 hari.
   Detail yang dijawab 404 dilewati ("tidak ditemukan").
+- **Pesanan masih berjalan** (migrasi 116, `models/Online_running_model.php`, tabel `online_orders_berjalan` +
+  `online_berjalan_items`): setelah pesanan terbaru, daftar `sales/orders/` 14 hari terakhir (terbaru dulu) dibaca; status
+  internal **PROCESSING** yang tidak batal (diproses / siap kirim / dikirim, termasuk COD belum dibayar) disimpan — tanggal,
+  platform, nilai barang, status kanal, kode & pcs barang, tanpa data pembeli. PENDING (belum dibayar) & batal tidak disimpan;
+  detail dibaca sekali, jalan berikutnya hanya statusnya diperbarui. Dibuang saat Selesai (masuk `online_orders`), batal, atau
+  lewat 14 hari. Hanya dipakai grafik penanda Laporan; daftar pembeli, siklus, & laporan lain tetap pesanan Selesai. Galat daftar
+  ini hanya dicatat di ringkasan ("Pesanan berjalan belum terbaca"), sinkron tetap berhasil.
 - **Pembeli** (`online_buyers`): satu per **platform + ID pembeli marketplace** (`buyer_id`); dua toko Tokopedia = satu platform.
   Username hanya Shopee; nama apa adanya (Tokopedia tersamar). Ringkasan (pesanan pertama/terakhir, jumlah, total) dihitung ulang
   tiap pesanannya tersimpan; **domisili = wilayah pesanan terakhir**. Pesanan tanpa ID pembeli tetap tersimpan tanpa pembeli.
@@ -912,8 +919,8 @@ Penjualan & Analitik) berupa grup segmen; di Laporan pilihan kanal di ujung kana
     per pesanan) dan daftar *Penanda di grafik ini*. Hanya hari dengan harga yang sama yang dibandingkan
     (`Online_marker_model::limits`): hari sebelum perubahan harga lain terakhir dan mulai perubahan harga berikutnya tidak
     dihitung. *Abaikan <tanggal> (<promo>)* (`?abaikan=1`) mengeluarkan hari promo lain; hari belum lewat tidak dihitung, dan
-    `Online_marker_model::FRESH` (7) hari terakhir ditandai *belum lengkap* (arsir abu) karena pesanan baru masuk setelah
-    berstatus Selesai di Jubelio (±95% pesanan Shopee selesai ≤ 7 hari).
+    hari ini (`Online_marker_model::FRESH` = 1) ditandai *belum selesai* (arsir abu). Pesanan dihitung dari yang Selesai +
+    masih berjalan (migrasi 116), jadi hari-hari terakhir tidak tampak sepi (PR E sempat memakai 7 hari terakhir).
     Ikut pilihan kanal.
   - **Unduh PDF** = cetak browser (Simpan sebagai PDF): tombol, saringan & tautan disembunyikan, periode + pembanding + kanal +
     tanggal cetak ditulis di atas.

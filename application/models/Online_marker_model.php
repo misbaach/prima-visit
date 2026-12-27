@@ -8,16 +8,16 @@ require_once APPPATH.'libraries/Sales_period.php';
 /**
  * Penanda Laporan Pembeli Online (migrasi 115, seri v2 PR 5): perubahan harga, promo, kampanye. compare() = pesanan online harian
  * N hari (DAYS) sebelum vs N hari mulai tanggal penanda; hari promo lain boleh diabaikan agar lonjakan promo tidak mengaburkan
- * dampak perubahan harga. Hari yang belum lewat & FRESH hari terakhir (pesanan belum semua Selesai) tidak dihitung.
+ * dampak perubahan harga. Pesanan Selesai + masih berjalan (Online_running_model); hari yang belum lewat & hari ini tidak dihitung.
  */
 class Online_marker_model extends MY_Model {
 
 	const KINDS = array('harga' => 'Perubahan harga', 'promo' => 'Promo', 'kampanye' => 'Kampanye', 'lain' => 'Lainnya');
 	const DAYS  = array(7, 10, 14);
 	const DAY   = 10;
-	// Pesanan baru masuk setelah berstatus Selesai di Jubelio: ±95% pesanan Shopee selesai ≤ 7 hari (diukur 27 Des 2026), jadi
-	// 7 hari terakhir tidak dihitung — bila ikut, sisi sesudah tampak lebih sepi dari kenyataan.
-	const FRESH = 7;
+	// Hari ini belum selesai. Hari sebelumnya lengkap karena pesanan yang masih berjalan ikut dihitung (migrasi 116); tanpa itu
+	// ±95% pesanan Shopee baru Selesai ≤ 7 hari (diukur 27 Des 2026) dan hari-hari terakhir tampak sepi.
+	const FRESH = 1;
 
 	/** @return array[] penanda yang menyentuh periode (+ pembuat), terbaru dulu */
 	public function in_period($dari, $sampai)
@@ -145,14 +145,20 @@ class Online_marker_model extends MY_Model {
 			.($o > $p ? 'besar' : 'kecil').'.');
 	}
 
-	/** @return array[] d, n (pesanan), omzet, qty (barang penanda; 0 tanpa barang) per hari */
+	/** @return array[] d, n (pesanan), omzet, qty (barang penanda; 0 tanpa barang) per hari — pesanan Selesai + masih berjalan */
 	protected function _daily($from, $to, $kanal, $kode)
 	{
-		$qty = $kode === NULL ? '0' : '(SELECT COALESCE(SUM(i.qty), 0) FROM online_order_items i WHERE i.salesorder_id = o.salesorder_id
-			AND i.kode_barang = '.$this->db->escape($kode).')';
-		$this->db->select('DATE(o.tanggal) d, COUNT(*) n, SUM(o.nilai_barang) omzet, SUM('.$qty.') qty', FALSE)->from('online_orders o')
-			->where('o.tanggal >=', $from.' 00:00:00')->where('o.tanggal <=', $to.' 23:59:59');
-		if (isset(Online_buyer_filter::PLATFORMS[$kanal])) $this->db->where('o.platform', $kanal);
-		return $this->db->group_by('d')->get()->result_array();
+		$db   = $this->db;
+		$part = function ($orders, $items) use ($db, $from, $to, $kanal, $kode) {
+			$qty = $kode === NULL ? '0' : '(SELECT COALESCE(SUM(i.qty), 0) FROM '.$items.' i WHERE i.salesorder_id = o.salesorder_id
+				AND i.kode_barang = '.$db->escape($kode).')';
+			return 'SELECT DATE(o.tanggal) d, o.nilai_barang omzet, '.$qty.' qty FROM '.$orders.' o WHERE o.tanggal BETWEEN '
+				.$db->escape($from.' 00:00:00').' AND '.$db->escape($to.' 23:59:59')
+				.(isset(Online_buyer_filter::PLATFORMS[$kanal]) ? ' AND o.platform = '.$db->escape($kanal) : '');
+		};
+		$running = $part('online_orders_berjalan', 'online_berjalan_items')
+			.' AND NOT EXISTS (SELECT 1 FROM online_orders s WHERE s.salesorder_id = o.salesorder_id)';
+		return $db->query('SELECT d, COUNT(*) n, SUM(omzet) omzet, SUM(qty) qty FROM ('.$part('online_orders', 'online_order_items')
+			.' UNION ALL '.$running.') t GROUP BY d')->result_array();
 	}
 }

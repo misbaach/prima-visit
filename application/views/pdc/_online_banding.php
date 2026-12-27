@@ -26,7 +26,7 @@ $fresh  = 'bg-[repeating-linear-gradient(135deg,theme(colors.line.500)_0_2px,the
 $bars   = array('' => 'bg-brand-pink-300 ring-1 ring-inset ring-brand-pink-500', 'promo' => $hatch, 'harga' => 'bg-line-300',
 	'belum' => $fresh, 'nanti' => '');
 $state  = array('harga' => 'tidak dibandingkan, harga lain berlaku', 'promo' => 'promo, diabaikan',
-	'belum' => 'belum lengkap, pesanan masih berjalan', 'nanti' => 'belum lewat');
+	'belum' => 'hari ini, belum selesai', 'nanti' => 'belum lewat');
 $num    = function ($v) { return str_replace('.', ',', (string) round($v, 1)); };
 $move   = function ($p, $what) {
 	if ($p === NULL) return '<span class="font-semibold text-ink-600">—</span> '.$what;
@@ -133,8 +133,8 @@ $cards  = array('sebelum' => array('Sebelum', 'border-line-300 bg-white', 'bg-br
 				dibandingkan (harga lain berlaku)</span><?php endif; ?>
 			<?php if (isset($skip['promo'])): ?><span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-sm align-middle <?= $hatch ?>"></span>Hari
 				promo, diabaikan</span><?php endif; ?>
-			<?php if (isset($skip['belum'])): ?><span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-sm align-middle <?= $fresh ?>"></span>Belum
-				lengkap (pesanan belum semua selesai)</span><?php endif; ?>
+			<?php if (isset($skip['belum'])): ?><span><span class="mr-1 inline-block h-2.5 w-2.5 rounded-sm align-middle <?= $fresh ?>"></span>Hari ini
+				(belum selesai)</span><?php endif; ?>
 		</p>
 	</div>
 
@@ -181,9 +181,9 @@ $cards  = array('sebelum' => array('Sebelum', 'border-line-300 bg-white', 'bg-br
 		Dihitung <?= angka($s['sebelum']['hari']) ?> hari sebelum &amp; <?= angka($s['sesudah']['hari']) ?> hari sesudah<?=
 		isset($skip['harga']) ? ' · '.angka($skip['harga']).' hari tidak dibandingkan karena ada perubahan harga lain' : '' ?><?=
 		isset($skip['promo']) ? ' · '.angka($skip['promo']).' hari promo diabaikan' : '' ?><?=
-		isset($skip['belum']) ? ' · '.angka($skip['belum']).' hari terakhir belum lengkap' : '' ?><?=
+		isset($skip['belum']) ? ' · hari ini belum dihitung' : '' ?><?=
 		isset($skip['nanti']) ? ' · '.angka($skip['nanti']).' hari belum lewat' : '' ?>.
-		Dari pesanan online Jubelio berstatus Selesai; pesanan <?= Online_marker_model::FRESH ?> hari terakhir sebagian besar masih dalam
-		pengiriman, jadi belum dihitung. Penanda dibuat Admin &amp; Supervisor PDC dan tampil di laporan semua orang.
+		Dari pesanan online Jubelio yang Selesai dan yang masih diproses atau dikirim (pesanan batal tidak dihitung). Penanda dibuat
+		Admin &amp; Supervisor PDC dan tampil di laporan semua orang.
 	</p>
 </section>
