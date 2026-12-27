@@ -93,6 +93,10 @@ const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia -
     const got = (await ids(rina)).split(',').filter(Boolean).sort().join(',');
     ok(got === want.slice().sort().join(','), label + ' — ' + q + ' → ' + (got || 'kosong'));
   };
+  await rina.goto(B + P12);
+  const logos = await rina.$$eval('[data-online-logo] img', i => [...new Set(i.filter(x => x.complete && x.naturalWidth > 0)
+    .map(x => x.closest('[data-online-logo]').getAttribute('data-online-logo') + ':' + x.src.split('/').pop()))].sort().join(','));
+  ok(logos === 'shopee:shopee.svg,tokopedia:shoptokopedia.svg', 'Logo Shopee & Tokopedia (dua toko satu logo) tampil di tiap baris — ' + logos);
   await only('kanal=tokopedia', [BUDI, CICA], 'Platform Tokopedia (dua toko)');
   await only('toko=' + encodeURIComponent(TTS), [CICA], 'Toko TTS saja');
   await only('barang=K-3', [CICA], 'Pernah membeli barang K-3');
@@ -176,8 +180,9 @@ const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia -
   ok(/ani\.uji[\s\S]*Ani Uji/.test(await row(ANI)) && /2 hari lalu/.test(await row(ANI)) && /tiap 38 hari baru 1 jarak/.test(await row(ANI))
     && /tiap 20 hari/.test(await row(FANI)) && !/baru 1 jarak/.test(await row(FANI)) && /160 hari lalu/.test(await row(FANI))
     && /Nama disamarkan Tokopedia/.test(await row(BUDI)) && /—/.test(await rina.locator(`[data-online-row="${BUDI}"] [data-online-gap]`).innerText())
-    && await rina.locator(`[data-online-row="${ANI}"] .bg-orange-700`).innerText() === 'S' && await rina.locator(`[data-online-row="${BUDI}"] .bg-green-700`).innerText() === 'T',
-    'Tabel: ikon S/T, nama di bawah username (Tokopedia: disamarkan), "N hari lalu", jarak biasanya (2 hari belanja = baru 1 jarak)');
+    && await rina.getAttribute(`[data-online-row="${ANI}"] [data-online-logo]`, 'data-online-logo') === 'shopee'
+    && await rina.getAttribute(`[data-online-row="${BUDI}"] [data-online-logo]`, 'data-online-logo') === 'tokopedia',
+    'Tabel: logo kanal, nama di bawah username (Tokopedia: disamarkan), "N hari lalu", jarak biasanya (2 hari belanja = baru 1 jarak)');
   await rina.click('[data-pop="kanal"] > summary');
   await rina.click('[data-pop="toko"] > summary');
   const open = async k => (await rina.locator(`[data-pop="${k}"]`).getAttribute('open')) !== null;

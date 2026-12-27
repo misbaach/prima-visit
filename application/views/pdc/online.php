@@ -56,7 +56,9 @@ $badge  = array('Loyal' => 'bg-brand-mint-100 text-brand-mint-800', 'Sering bela
 $pill   = function ($text, $key) use ($badge) {
 	return '<span class="ml-1 whitespace-nowrap rounded px-1.5 py-0.5 text-xs font-semibold '.$badge[$key].'" data-online-badge="'.html_escape($key).'">'.$text.'</span>';
 };
-$mark   = array('shopee' => array('S', 'bg-orange-700'), 'tokopedia' => array('T', 'bg-green-700'));
+// logo dari tim PDC (revisi UI PR K); berkas TikTok Shop berupa tulisan putih → latar gelap, dipotong ke ikon not di kirinya
+$mark   = array('shopee' => array('shopee.svg', 'bg-orange-50', 'h-5 w-5 object-contain'),
+	'tokopedia' => array('shoptokopedia.svg', 'bg-ink-900', 'h-5 w-4 object-cover object-left'));
 $picked = $f['wil'] === '' ? array() : explode(',', $f['wil']);
 $wil    = function ($code, array $n) use (&$wil, $picked) {
 	$box  = '<label class="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 mouse:lg:min-h-8"><input type="checkbox" name="wil[]" value="'.$code.'"'
@@ -167,7 +169,9 @@ $more   = count(array_filter(array($f['barang'], $f['tautan']), 'strlen'));
 						<tr class="hover:bg-paper" data-online-row="<?= $b['id'] ?>">
 							<td class="<?= UI_TD ?>">
 								<div class="flex items-start gap-3">
-									<span class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-md text-xs font-bold text-white <?= $mark[$b['platform']][1] ?>" aria-hidden="true"><?= $mark[$b['platform']][0] ?></span>
+									<span class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-md <?= $mark[$b['platform']][1] ?>" aria-hidden="true"
+										data-online-logo="<?= $b['platform'] ?>"><img src="<?= base_url('assets/img/kanal/'.$mark[$b['platform']][0]) ?>" alt=""
+										class="<?= $mark[$b['platform']][2] ?>"></span>
 									<div class="min-w-0">
 										<a href="<?= site_url('pdc/online/'.$b['id']) ?>" class="font-semibold text-ink-900 hover:text-accent-strong"><?= html_escape($name) ?></a>
 										<span class="sr-only">(<?= Online_buyer_filter::PLATFORMS[$b['platform']] ?>)</span>

@@ -963,8 +963,9 @@ Penjualan & Analitik) berupa grup segmen; di Laporan pilihan kanal di ujung kana
   (rentang) · tidak belanja lagi ≥ 30 / 60 / 90 hari · tertaut customer. Satu baris tombol bertingkap (`details[data-pop]`;
   pilihan sekali ketuk langsung diterapkan, Daerah & Total belanja lewat *Terapkan*; di HP panel jadi lembar bawah), barang &
   customer di *+ Saring lainnya*. Label saringan aktif di baris hasil bisa dihapus satu per satu atau *Hapus semua saringan*.
-- **Daftar** 50 per halaman (pilihan 20 / 50 / 100, `?per=`; nomor halaman dengan halaman pertama & terakhir) — ikon platform
-  S / T, username + nama (Tokopedia: *Nama disamarkan Tokopedia*), lencana *Baru* 1× / *Mulai kembali* 2–4× / *Sering belanja* 5–19× /
+- **Daftar** 50 per halaman (pilihan 20 / 50 / 100, `?per=`; nomor halaman dengan halaman pertama & terakhir) — logo platform
+  (revisi UI PR K: `assets/img/kanal/shopee.svg`; Tokopedia = berkas TikTok Shop `shoptokopedia.svg` bertulisan putih, jadi
+  ditampilkan di kotak gelap dan dipotong ke ikon not; satu logo untuk dua toko Tokopedia), username + nama (Tokopedia: *Nama disamarkan Tokopedia*), lencana *Baru* 1× / *Mulai kembali* 2–4× / *Sering belanja* 5–19× /
   *Loyal* 20×+ & *Waktunya belanja lagi* / *Menghilang* / *Reseller* / *Reseller?*, kecamatan & kota — wilayah tak dikenal ditandai *belum
   dikenali* —, berapa kali & total belanja seumur, terakhir belanja + *N hari lalu*, **jarak biasanya** *tiap N hari* (2 hari belanja:
   *baru 1 jarak*)); urut Terbaru / Belanja terbesar / Paling sering.
