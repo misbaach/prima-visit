@@ -1,0 +1,93 @@
+<?php
+
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+require_once APPPATH.'libraries/Sales_channel.php';
+require_once APPPATH.'libraries/Sales_period.php';
+
+/**
+ * Angka Laporan Analitik gabungan per kanal (Sales_channel), satu bentuk untuk tiga sumber:
+ * - Retail: LogBook BA berisi item Purchase di toko lapangan wilayah akun (MY_Model::$wilayah); pesanan = LogBook, barang = jumlah item
+ *   Purchase (sample & tester tidak dihitung), nilai = jumlah × harga saat dicatat (harga jual di toko, bukan uang masuk Primaderma).
+ * - Primaderma Center: transaksi kasir Jubelio (jubelio_orders); nilai = grand_total, sama dengan halaman Penjualan PDC.
+ * - Shopee / Tokopedia: pesanan selesai (online_orders, sama dengan Laporan Pembeli Online); nilai = nilai barang tanpa ongkir.
+ * Pembeli = customer (Data Customer dipakai bersama Retail & PDC); pembeli online yang ditautkan ke customer dihitung sebagai
+ * customer itu, sisanya per pembeli online — jadi pembeli yang belanja di beberapa kanal dihitung sekali di total.
+ */
+class Sales_channel_model extends MY_Model {
+
+	const MONTHS = 6;
+	/** kanal => [FROM, kolom tanggal, syarat, pesanan, barang, nilai, kunci pembeli (NULL = pembeli umum, tidak dihitung)] */
+	const SPECS = array(
+		'retail' => array('logbook_items li JOIN logbooks l ON l.id = li.logbook_id JOIN visits v ON v.id = l.visit_id
+			JOIN stores s ON s.id = v.store_id JOIN products p ON p.id = li.produk_id', 'v.tanggal', "li.jenis_item = 'Purchase'",
+			'COUNT(DISTINCT l.id)', 'SUM(li.jumlah)', 'SUM(li.jumlah * COALESCE(li.harga_satuan, p.harga, 0))',
+			"CONCAT('c', l.customer_id)"),
+		'pdc' => array('jubelio_orders o', 'o.tanggal', '1 = 1', 'COUNT(*)',
+			'SUM((SELECT SUM(x.qty) FROM jubelio_order_items x WHERE x.salesorder_id = o.salesorder_id))', 'SUM(o.grand_total)',
+			"CONCAT('c', o.customer_id)"),
+		'online' => array('online_orders o LEFT JOIN online_buyers b ON b.id = o.online_buyer_id', 'o.tanggal', 'o.platform = ?',
+			'COUNT(*)',
+			'SUM((SELECT SUM(x.qty) FROM online_order_items x WHERE x.salesorder_id = o.salesorder_id))', 'SUM(o.nilai_barang)',
+			"COALESCE(CONCAT('c', b.customer_id), CONCAT('o', o.online_buyer_id))"),
+	);
+
+	/**
+	 * @param string[] $channels kanal terpilih (Sales_channel::resolve)
+	 * @return array per (kanal => pesanan, barang, nilai, pembeli), barang, pembeli (unik lintas kanal), lintas (pembeli di > 1 kanal)
+	 */
+	public function totals($dari, $sampai, array $channels)
+	{
+		$per = array();
+		foreach ($channels as $ch) {
+			list($sql, $bind) = $this->_query($ch, '{pesanan} pesanan, {barang} barang, {nilai} nilai, COUNT(DISTINCT {pembeli}) pembeli',
+				$dari, $sampai);
+			$per[$ch] = array_map('floatval', $this->db->query($sql, $bind)->row_array());
+		}
+		$buyers = $this->_unique_buyers($dari, $sampai, $channels);
+		return array('per' => $per, 'barang' => array_sum(array_column($per, 'barang')), 'pembeli' => $buyers,
+			'lintas' => max(0, array_sum(array_column($per, 'pembeli')) - $buyers));
+	}
+
+	/** @return array<string, array> Y-m (MONTHS bulan s.d. bulan $sampai) => kanal => barang */
+	public function monthly($sampai, array $channels)
+	{
+		$end   = date('Y-m-t', strtotime($sampai));
+		$start = date('Y-m-01', strtotime(substr($sampai, 0, 7).'-01 -'.(self::MONTHS - 1).' months'));
+		$out   = array_fill_keys(Sales_period::months($start, $end), array_fill_keys($channels, 0.0));
+		foreach ($channels as $ch) {
+			list($sql, $bind) = $this->_query($ch, "DATE_FORMAT({tanggal}, '%Y-%m') m, {barang} barang", $start, $end, 'm');
+			foreach ($this->db->query($sql, $bind)->result_array() as $r) $out[$r['m']][$ch] = (float) $r['barang'];
+		}
+		return $out;
+	}
+
+	/** Pembeli unik lintas kanal: gabungan kunci pembeli tiap kanal (UNION membuang yang sama) */
+	protected function _unique_buyers($dari, $sampai, array $channels)
+	{
+		list($parts, $bind) = array(array(), array());
+		foreach ($channels as $ch) {
+			list($sql, $b) = $this->_query($ch, '{pembeli} k', $dari, $sampai);
+			$parts[] = $sql;
+			$bind    = array_merge($bind, $b);
+		}
+		if ( ! $parts) return 0;
+		return (int) $this->db->query('SELECT COUNT(k) n FROM ('.implode(' UNION ', $parts).') u', $bind)->row('n');
+	}
+
+	/**
+	 * SQL satu kanal: {pesanan} {barang} {nilai} {pembeli} {tanggal} di $select diganti kolom SPECS. Pembeli umum (kunci NULL) tidak
+	 * terhitung oleh COUNT; Retail dibatasi toko lapangan di wilayah akun. @return array [sql, bindings]
+	 */
+	protected function _query($ch, $select, $dari, $sampai, $group = '')
+	{
+		$online = ! isset(self::SPECS[$ch]);   // shopee / tokopedia: satu SPECS, platform jadi parameter
+		list($from, $date, $where, $orders, $items, $value, $buyer) = self::SPECS[$online ? 'online' : $ch];
+		$map  = array('{pesanan}' => $orders, '{barang}' => $items, '{nilai}' => $value, '{pembeli}' => $buyer, '{tanggal}' => $date);
+		$sql  = 'SELECT '.strtr($select, $map).' FROM '.$from.' WHERE '.$where.' AND '.$date.' >= ? AND '.$date.' <= ?';
+		$bind = array_merge($online ? array($ch) : array(), array($dari.' 00:00:00', $sampai.' 23:59:59'));
+		if ($ch === 'retail') $sql .= " AND s.unit = '".self::UNIT_FIELD."'"
+			.(self::$wilayah !== NULL ? ' AND s.kota_id IN ('.self::_in().')' : '');
+		return array($sql.($group ? ' GROUP BY '.$group : ''), $bind);
+	}
+}
