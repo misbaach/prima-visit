@@ -101,3 +101,9 @@ tidak dipakai untuk ini; (3) definisi pelanggan lama untuk kartu "Apakah pembeli
 dengan ≥ 2 pesanan sampai akhir periode; (4) karena data hanya *Pesanan Selesai*, 7 hari terakhir ditandai *belum lengkap* dan
 tidak dihitung (disetujui 27 Des) — menghitung pesanan yang masih berjalan dari Jubelio direncanakan sebagai PR tersendiri.
 Jendela grafik bisa dipilih 7 / 10 / 14 hari (bawaan 10, sesuai mockup).
+
+Catatan PR pesanan berjalan (27 Des 2026, migrasi 116): uji baca API (hanya status & jumlah) menunjukkan daftar
+`sales/orders/` memuat pesanan yang belum Selesai — status internal PENDING / PROCESSING / CANCELED — sedangkan alamat lain
+(ready-to-ship, shipped, …) tidak ada. Pesanan **PROCESSING** yang tidak batal (termasuk COD belum dibayar) disimpan di tabel
+terpisah 14 hari terakhir dan ikut grafik penanda; batas *belum lengkap* turun dari 7 hari menjadi hari ini saja. Fitur lain
+tetap hanya pesanan Selesai. Retur (`sales/orders/returned-list/`) belum dikurangkan — keputusan terpisah.

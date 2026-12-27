@@ -26,7 +26,7 @@ marketplace tidak masuk sama sekali.
 | Kanal | **SHOPEE – Primaderma Official Store**, **Shop \| Tokopedia – Primaderma**, dan **TOKOPEDIA – Primaderma (TTS)** | semua tiga |
 | Riwayat | a. **semua riwayat yang ada di Jubelio** (sejak toko terhubung, akhir Jul 2025) · b. sejak tanggal tertentu | **a** |
 | Tempat data | a. **daftar Pembeli Online terpisah**, ditautkan ke customer bila nomornya diketahui · b. langsung ke Data Customer | **a** |
-| Pesanan yang dihitung | hanya status **Pesanan Selesai** (daftar `sales/orders/completed` Jubelio) | — |
+| Pesanan yang dihitung | hanya status **Pesanan Selesai** (daftar `sales/orders/completed` Jubelio); grafik penanda Laporan juga pesanan yang masih berjalan (migrasi 116, 27 Des 2026) | — |
 | Identitas Tokopedia | username tidak tersedia → tampil **nama tersamar + ID pembeli** | setuju |
 | Kecamatan yang tidak cocok tabel wilayah | a. **tampil dengan nama aslinya** dulu · b. halaman padanan wilayah sekarang | **a** |
 | Yang boleh melihat | **Admin, Admin PDC, Supervisor PDC** | — |
