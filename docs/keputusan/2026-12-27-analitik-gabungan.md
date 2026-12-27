@@ -1,0 +1,77 @@
+# Lembar keputusan — Analitik gabungan Retail + Primaderma Center + Online
+
+| | |
+|---|---|
+| Tanggal | 27 Des 2026 |
+| Diputuskan oleh | Pemilik aplikasi |
+| Status | Disetujui — dikerjakan bertahap (8 PR) |
+| Berlaku sejak | PR 1: rilis berikutnya (**migrasi 117**) |
+| Mengubah | Analitik Retail (`/analitik`), Analitik PDC (`/pdc/analitik`), Laporan Pembeli Online (`/pdc/online/laporan`), izin bawaan peran ([ATURAN-AKSES](../ATURAN-AKSES.md)) |
+
+## 1. Masalah
+
+Penjualan dan analitik tersebar di tiga menu (Analitik Retail, Penjualan & Analitik PDC, Pembeli Online) dengan bagian yang
+berulang (jam ramai, barang terlaris, tren, retensi). Pertanyaan yang penting justru lintas kanal: barang mana laku di toko tapi
+lemah di online, apakah pembeli pindah kanal setelah harga naik, berapa pelanggan belanja di dua tempat.
+
+## 2. Pilihan
+
+| Hal | Pilihan | Dipilih |
+|---|---|---|
+| Tampilan | a. dipisah total (tombol Offline / Online) · b. dilebur jadi satu angka · c. **gabung, sekat tetap terlihat** | **c**: total + warna per kanal; bilah *Semua · Offline · Online*, sub-kanal Retail · PDC / Shopee · Tokopedia |
+| Penjualan Retail | LogBook BA dianggap mewakili penjualan toko | **ya** — BA wajib input tiap penjualan |
+| Nilai rupiah | a. dijumlah semua · b. **dipisah** | **b**: *Omzet langsung* (PDC + Online) terpisah dari *Penjualan Retail* (harga jual di toko mitra, bukan uang masuk Primaderma) |
+| Menu | a. dua menu + satu gabungan · b. **satu Analitik, isi menurut izin** | **b**: halaman sama, kanal mengikuti izin; tab pertama **Laporan** |
+| Detail pribadi lintas unit | a. nama terlihat · b. **angka saja** | **b** (untuk saat ini); nama terlihat bagi yang punya izin kerja unit itu |
+
+## 3. Siapa melihat apa
+
+| Peran | Kanal Analitik | Kartu harga naik & pembeli kembali | Tambah penanda | Tampilan |
+|---|---|---|---|---|
+| Admin | Semua | ✓ | ✓ | lengkap |
+| Manager Retail | Semua (nasional) | ✓ | ✓ | lengkap |
+| Direktur *(peran baru, PR 4)* | Semua | ✓ | — | eksekutif: hanya Laporan + Unduh PDF |
+| Manager PE *(peran baru, PR 4)* | Semua | ✓ | ✓ | eksekutif |
+| PE *(peran baru, PR 4)* | Semua; juga halaman TL + Supervisor PDC **pantau saja**, nasional, nama terlihat | ✓ | ✓ | lengkap |
+| Supervisor PDC | PDC + Online | ✓ | — | lengkap |
+| Team Leader | Retail kotanya | versi tokonya | — | lengkap |
+| Admin PDC | PDC + Online | — | — | lengkap |
+
+Direktur & Manager PE hanya punya menu Analitik dan hanya melihat angka. Manager Retail melihat PDC & Online **hanya di
+Analitik** — halaman kerja PDC tetap tertutup.
+
+## 4. Definisi angka
+
+| | Retail | Primaderma Center | Online |
+|---|---|---|---|
+| Sumber | LogBook BA (`logbook_items` *Purchase*) | kasir Jubelio (`jubelio_orders`) | pesanan selesai Shopee & Tokopedia (`online_orders`) |
+| Pesanan | LogBook berisi pembelian | transaksi kasir | pesanan |
+| Barang | jumlah item *Purchase* (sample & tester tidak dihitung) | qty barang | qty barang |
+| Nilai | jumlah × harga saat dicatat | `grand_total` (sama dengan halaman Penjualan PDC) | nilai barang tanpa ongkir |
+| Tanggal | hari kerja (`visits.tanggal`) | waktu transaksi | waktu pesanan dibuat |
+| Pembeli | customer | customer (pembeli umum tidak dihitung) | pembeli online; yang ditautkan ke customer dihitung sebagai customer itu |
+
+Pembeli di total dihitung **sekali** walau belanja di beberapa kanal (Data Customer dipakai bersama Retail & PDC + tautan online).
+Retur belum dikurangi (keputusan terpisah).
+
+## 5. Rencana
+
+| PR | Isi | Migrasi |
+|---|---|---|
+| **1** | Laporan bagian atas (kalimat ringkasan, 4 angka utama, porsi kanal, tren 6 bulan) + izin kanal | **117** |
+| 2 | Yang perlu diperhatikan + kartu harga naik (penanda *berlaku untuk* Semua / Offline / Online) + pembeli kembali | 118 |
+| 3 | Sisa isi Laporan Online + Unduh PDF; Laporan Online lama dialihkan | — |
+| 4 | Tampilan eksekutif + peran Direktur, Manager PE, PE | 119 |
+| 5 | PE *pantau saja* (izin lihat dipisah dari izin ubah) | mungkin 120 |
+| 6 | Tab Produk + Waktu | — |
+| 7 | Tab Pelanggan + Siklus & paket | — |
+| 8 | Follow up & kampanye, Toko & tim, Profil kulit; satu menu | — |
+
+## 6. PR 1 — yang dibuat
+
+- Izin `analitik.retail` (Admin, Manager Retail, TL), `analitik.pdc` & `analitik.online` (Admin, Manager Retail, Supervisor PDC,
+  Admin PDC) — migrasi 117.
+- Satu halaman dua alamat: `/analitik/laporan` (tab Analitik Retail) dan `/pdc/analitik/laporan` (tab Analitik PDC); akun tanpa
+  tab unit itu dialihkan ke alamat lainnya. Menu Analitik kedua unit kini membuka Laporan.
+- Kanal di `?kanal=` (`semua`, `offline`, `online`, `retail`, `pdc`, `shopee`, `tokopedia`); kanal yang tidak diizinkan diabaikan.
+- Warna: Offline = keluarga mint (Retail tua, PDC muda), Online = keluarga mawar (Shopee tua, Tokopedia muda).

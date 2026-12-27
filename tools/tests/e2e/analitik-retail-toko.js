@@ -104,7 +104,7 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;   // pembanding: 30 
   ok(new RegExp('analitik/toko\\?.*retailer=' + RET).test(await tab.getAttribute('href')), 'Tab Toko membawa periode & saringan');
   await Promise.all([rina.waitForURL(/analitik\/toko/), tab.click()]);
   ok(await rina.getAttribute('[data-an-tabs]', 'data-an-tabs') === 'toko'
-    && await rina.locator('#sidebar a[href$="/analitik"][aria-current="page"]').count() === 1, 'Tab Toko aktif, menu Analitik tetap tersorot');
+    && await rina.locator('#sidebar a[href$="/analitik/laporan"][aria-current="page"]').count() === 1, 'Tab Toko aktif, menu Analitik tetap tersorot');
 
   // ---------------------------------------------------------------- ringkasan, penanda, tabel (retailer uji)
   ok(/^Toko aktif ?3/.test(await text(rina, '[data-an-kpi="aktif"]')) && /1 sepi · 1 menurun/.test(await text(rina, '[data-an-kpi="aktif"]')),

@@ -556,6 +556,21 @@ periode & saringan wilayah sama dengan tahap A–C; tab Analitik menjadi tujuh).
 - **Dirapikan 26 Des 2026** ([keputusan](keputusan/2026-12-26-analitik-retail-rapikan.md), tanpa migrasi): Toko tanpa kartu Tanpa BA &
   Per retailer, urut tanpa muat ulang; Stok tanpa pola selisih opname; Produktivitas BA tanpa hadir × LogBook, peta jam 07–22.
 
+### Analitik gabungan — Laporan (migrasi 117, PR 1 dari 8)
+
+Keputusan 27 Des 2026 ([lembar keputusan](keputusan/2026-12-27-analitik-gabungan.md)): tab pertama Analitik = **Laporan** gabungan
+Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokopedia), kanal menurut izin `analitik.retail`,
+`analitik.pdc`, `analitik.online` (migrasi 117: Admin & Manager Retail semua, TL Retail kotanya, Supervisor & Admin PDC PDC + Online).
+
+- Satu halaman dua alamat (`controllers/Analitik_laporan.php`): `/analitik/laporan` (tab Analitik Retail) dan `/pdc/analitik/laporan`
+  (tab Analitik PDC); akun tanpa tab unit itu dialihkan ke alamat lainnya. Menu Analitik kedua unit membuka Laporan.
+- Bilah kanal `?kanal=` (`libraries/Sales_channel.php`): Semua · Offline · Online, sub-kanal Retail · PDC / Shopee · Tokopedia; grup
+  satu kanal memakai nama kanalnya (Admin PDC: Semua · Primaderma Center · Online); TL tanpa bilah. Kanal tak diizinkan diabaikan.
+- Angka (`models/Sales_channel_model.php`): kalimat ringkasan, Barang terjual, Pembeli (unik lintas kanal: Data Customer + tautan
+  online), *Omzet langsung* (PDC + Online) dan *Penjualan Retail* (harga jual di toko) **tidak dijumlah**; ubin Pesanan bila hanya
+  satu jenis nilai. Porsi kanal (≥ 2 kanal) dan tren 6 bulan bertumpuk; bulan berjalan dipudarkan. Definisi: lembar keputusan §4.
+- Uji: `tools/tests/e2e/analitik-laporan.js`, unit `tools/tests/unit/sales_channel.php`.
+
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
 - Jadwal tim, hari libur, dan absensi BA dikelola di aplikasi lain sejak migrasi 030 (lihat §1 dan §5).
