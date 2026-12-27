@@ -120,4 +120,12 @@ check('Kesimpulan: total naik, per grup Offline (Retail + PDC) & Online; pemband
 		array('shopee', 'tokopedia')) === 'Penjualan turun 5%. Shopee turun 10%, Tokopedia tetap.'
 	&& Sales_channel_model::conclusion($K(array('retail' => 0)), $K(array('retail' => 0)), array('retail')) === 'Penjualan belum ada.');
 
+// tab Pelanggan: c1 di Retail + PDC + Online, c2 & c4 di Retail + PDC, c3 di PDC + Online, o9 hanya Online
+$O = Sales_channel_model::overlap_of(array('retail' => array('c1' => 1, 'c2' => 2, 'c4' => 1), 'pdc' => array('c1' => 1, 'c2' => 1, 'c3' => 1, 'c4' => 1),
+	'online' => array('c1' => 3, 'c3' => 1, 'o9' => 1)));
+check('Tab Pelanggan: per sumber 3 · 4 · 3, unik 5, 4 di > 1 sumber; irisan terbanyak dulu',
+	$O['per'] === array('retail' => 3, 'pdc' => 4, 'online' => 3) && $O['pembeli'] === 5 && $O['lintas'] === 4
+	&& $O['combos'] === array('retail+pdc' => 2, 'retail+pdc+online' => 1, 'pdc+online' => 1));
+check('Tab Pelanggan: satu sumber → tanpa irisan', Sales_channel_model::overlap_of(array('retail' => array('c1' => 1)))['lintas'] === 0);
+
 exit($failures ? 1 : 0);

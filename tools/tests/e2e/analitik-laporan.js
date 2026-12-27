@@ -6,6 +6,7 @@
 // PR 3: produk teratas lintas kanal, butir pembeli online di Yang perlu diperhatikan (izin nama: pdc.online), Arti istilah, Unduh PDF.
 // PR 4 (migrasi 119): Direktur & Manager PE tampilan eksekutif (kesimpulan, Hal penting), langsung ke Analitik. PE: pe-pantau.js.
 // PR 6: tab Produk (semua barang lintas kanal, cari & urut, rincian per kanal) & Waktu (peta hari × jam per sumber, per hari).
+// PR 7A: tab Pelanggan (belanja di > 1 tempat, pelanggan lama, Online: mulai menghilang & area; nama hanya bagi pdc.online).
 // Data fiktif di Maret 2024 (pembanding Februari 2024) agar tidak tercampur data demo.
 const env = require('../lib/env');
 const B = env.BASE + '/index.php';
@@ -301,6 +302,37 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
     && await apdc.locator('#sidebar a[href*="pdc/analitik/laporan/waktu"]').count() > 0,
     'Admin PDC: tab Produk dialihkan ke alamat PDC (PDC 3 + Online 3 = 6), tab & submenu Waktu ada');
 
+  // ---------------------------------------------------------------- PR 7A: tab Pelanggan
+  sql("UPDATE online_buyers SET kabupaten_kode = '32.73', provinsi = 'JAWA BARAT' WHERE buyer_id = 'al9002'");
+  const src = async p => p.$$eval('[data-ac-src]', a => a.map(x => x.dataset.acSrc + ' ' + x.lastElementChild.textContent.replace(/\s+/g, ' ').trim()));
+  const more = async p => p.$$eval('[data-ac-more] a', a => a.map(x => new URL(x.href).pathname.replace(/^.*index\.php/, '')).join());
+  await rina.goto(B + '/analitik/laporan/pelanggan?' + RANGE);
+  ok(await rina.getAttribute('[data-an-tab="pelanggan"]', 'aria-current') === 'page'
+    && await text(rina, '[data-ac-lintas]') === '2 dari 4 pembeli belanja di 2 tempat atau lebih.'
+    && (await src(rina)).join(' · ') === 'retail 3 pembeli · pdc 1 pembeli · online 2 pembeli'
+    && await rina.$$eval('[data-ac-combo]', a => a.map(x => x.dataset.acCombo).join()) === 'retail+pdc,retail+online'
+    && await rina.locator('[data-al-loyal]').count() === 1,
+    'Tab Pelanggan (Admin): 2 dari 4 pembeli di 2 tempat (C1 Retail & PDC, C2 Retail & Online tertaut), per sumber 3 · 1 · 2, pelanggan lama');
+  ok(await rina.locator(`[data-online-an-gone-row="${GONE}"]`).count() === 1 && await rina.locator('[data-online-an-area-buyers]').count() > 0
+    && await more(rina) === '/analitik/pelanggan,/pdc/analitik/pelanggan,/pdc/online',
+    'Tab Pelanggan (Admin): mulai menghilang dengan nama, area dengan Lihat pembeli, rincian Pelanggan Retail · PDC · daftar Online');
+  await sinta.goto(B + '/analitik/laporan/pelanggan?' + RANGE);
+  ok(await text(sinta, '[data-ac-lintas]') === '2 dari 4 pembeli belanja di 2 tempat atau lebih.'
+    && await sinta.locator('[data-online-an-gone-row]').count() === 0 && await sinta.locator('[data-online-an-gone-all]').count() === 0
+    && await sinta.locator('[data-online-an-gone-private]').count() === 1 && await sinta.locator('[data-online-an-area]').count() === 1
+    && await sinta.locator('[data-online-an-area-buyers]').count() === 0 && await more(sinta) === '/analitik/pelanggan',
+    'Tab Pelanggan (MR, tanpa pdc.online): angka sama, menghilang & area tanpa nama maupun tautan daftar pembeli; rincian Retail saja');
+  await bayu.goto(B + '/analitik/laporan/pelanggan?' + RANGE);
+  ok(await bayu.locator('[data-ac-overlap]').count() === 0 && /^5 dari 10 pembeli/.test(await text(bayu, '[data-al-loyal-headline]'))
+    && await bayu.locator('[data-online-an-gone]').count() === 0,
+    'Tab Pelanggan (TL): Retail kotanya saja — tanpa kartu lintas tempat & kartu Online, pelanggan lama 5 dari 10');
+  await apdc.goto(B + '/analitik/laporan/pelanggan?' + RANGE);
+  ok(/\/pdc\/analitik\/laporan\/pelanggan\?/.test(apdc.url()) && await apdc.getAttribute('[data-pdc-an-tab="pelanggan"]', 'aria-current') === 'page'
+    && await text(apdc, '[data-ac-lintas]') === '0 dari 3 pembeli belanja di 2 tempat atau lebih.' && await apdc.locator('[data-ac-combo]').count() === 0
+    && await apdc.locator('[data-al-loyal]').count() === 0 && await apdc.locator(`[data-online-an-gone-row="${GONE}"]`).count() === 1
+    && await apdc.locator('#sidebar a[href*="pdc/analitik/laporan/pelanggan"]').count() > 0,
+    'Admin PDC: tab Pelanggan di alamat PDC, 0 dari 3 pembeli di 2 tempat, tanpa pelanggan lama (analitik.dampak), menghilang bernama, submenu');
+
   // ---------------------------------------------------------------- BA: ditolak
   const ayu = await login('ayu.ba@primaderma.id');
   ok((await ayu.request.get(B + '/analitik/laporan')).status() === 403 && (await ayu.request.get(B + '/pdc/analitik/laporan')).status() === 403,
@@ -309,7 +341,7 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
   // ---------------------------------------------------------------- aksesibilitas & HP
   const phone = await login('rina.admin@primaderma.id', { width: 390, height: 844 });
   for (const url of ['/analitik/laporan?' + RANGE, '/analitik/laporan?' + RANGE + '&kanal=offline', '/pdc/analitik/laporan?' + RANGE,
-    '/analitik/laporan/produk?' + RANGE, '/analitik/laporan/waktu?' + RANGE]) {
+    '/analitik/laporan/produk?' + RANGE, '/analitik/laporan/waktu?' + RANGE, '/analitik/laporan/pelanggan?' + RANGE]) {
     await phone.goto(B + url);
     await phone.evaluate(AXE);
     const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(x => x.id));
