@@ -2,7 +2,8 @@
 /**
  * Laporan Analitik gabungan (Analitik_laporan::index). Variabel: $unit (retail | pdc: tab unit), $base (alamat halaman), $period,
  * $query (periode), $kanal (Sales_channel::resolve), $options (Sales_channel::options), $now & $prev (Sales_channel_model::totals),
- * $monthly (Sales_channel_model::monthly), $scope (Nasional / Kota … / N kota).
+ * $monthly (Sales_channel_model::monthly), $scope (Nasional / Kota … / N kota), $impact (izin analitik.dampak: penanda & kartu dampaknya,
+ * Online_marker_model::impact + $mark_keep, $can_mark, $marker_items — PR 2A).
  * Warna kanal: Offline = keluarga mint (Retail tua, PDC muda), Online = keluarga mawar (Shopee tua, Tokopedia muda).
  */
 $color  = array('retail' => 'bg-brand-mint-700', 'pdc' => 'bg-brand-mint-400', 'shopee' => 'bg-brand-pink-700',
@@ -18,7 +19,7 @@ $sum    = function (array $t, $k, array $only = NULL) use ($chs) {
 $direct = array_values(array_intersect($chs, array('pdc', 'shopee', 'tokopedia')));
 $online = $sum($now, 'barang', Sales_channel::of_group('online'));
 $change = Sales_period::change($now['barang'], $prev['barang']);
-$both   = count(array_unique(array_map('Sales_channel::group_of', $chs))) > 1;
+$both   = count(Sales_channel::groups($chs)) > 1;
 $side   = $this->load->view('analitik/_kanal', compact('options', 'kanal', 'url', 'dot'), TRUE);
 ?>
 
@@ -64,6 +65,14 @@ $side   = $this->load->view('analitik/_kanal', compact('options', 'kanal', 'url'
 	<?php if (count($chs) > 1) $this->load->view('analitik/_laporan_porsi', compact('chs', 'now', 'prev', 'dot', 'color')); ?>
 	<?php $this->load->view('analitik/_laporan_tren', compact('chs', 'monthly', 'dot', 'color')); ?>
 </div>
+
+<?php if ($impact): ?>
+	<div class="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
+		<?php $this->load->view('pdc/_online_penanda', array('wide' => TRUE, 'mark_base' => $base, 'url' => function (array $over) use ($base, $mark_keep) {
+			return site_url($base).'?'.http_build_query(array_filter($over + $mark_keep, 'strlen'));
+		})); ?>
+	</div>
+<?php endif; ?>
 
 <p class="text-xs text-ink-600" data-al-source>
 	<?= implode(' · ', array_filter(array(in_array('retail', $chs, TRUE) ? 'Retail dari LogBook BA (barang = item Purchase, nilai = harga jual di toko)' : '',

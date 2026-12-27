@@ -45,7 +45,7 @@ class Sales_channel {
 	 */
 	public static function options($pick, array $allowed)
 	{
-		$groups = array_values(array_unique(array_map(function ($c) { return self::CHANNELS[$c][1]; }, $allowed)));
+		$groups = self::groups($allowed);
 		$tabs   = array(self::ALL => 'Semua');
 		foreach ($groups as $g) {
 			$in = array_values(array_intersect($allowed, self::of_group($g)));
@@ -68,6 +68,18 @@ class Sales_channel {
 	public static function of_group($group)
 	{
 		return array_keys(array_filter(self::CHANNELS, function ($c) use ($group) { return $c[1] === $group; }));
+	}
+
+	/** @return string[] grup dari kanal-kanal, urut kemunculan */
+	public static function groups(array $channels)
+	{
+		return array_values(array_unique(array_map(function ($c) { return self::CHANNELS[$c][1]; }, $channels)));
+	}
+
+	/** @param string $berlaku penanda berlaku untuk: semua | offline | online @return string[] kanal terpilih yang terkena penanda */
+	public static function scope($berlaku, array $channels)
+	{
+		return $berlaku === self::ALL ? $channels : array_values(array_intersect($channels, self::of_group($berlaku)));
 	}
 
 	public static function label($channel)

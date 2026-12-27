@@ -9,9 +9,13 @@ require_once APPPATH.'libraries/Sales_channel.php';
  * Laporan Analitik gabungan (keputusan 27 Des 2026, docs/keputusan/2026-12-27-analitik-gabungan.md, PR 1): tab pertama Analitik,
  * Retail + Primaderma Center + Online menurut izin analitik.retail / .pdc / .online (migrasi 117). Satu halaman dua alamat agar
  * sidebar & tab ikut unit: /analitik/laporan (Retail, tab Analitik Retail) dan /pdc/analitik/laporan (tab Analitik PDC); akun yang
- * tidak punya tab unit itu dialihkan ke alamat unit lainnya. Periode = Sales_period, kanal = ?kanal= (Sales_channel).
+ * tidak punya tab unit itu dialihkan ke alamat unit lainnya. Periode = Sales_period, kanal = ?kanal= (Sales_channel). PR 2A
+ * (migrasi 118): penanda berkanal + kartu dampaknya (analitik.dampak); tambah & hapus penanda di sini (analitik.penanda), juga dari
+ * Laporan Pembeli Online.
  *
- * @property Sales_channel_model $sales_channel_model
+ * @property Sales_channel_model  $sales_channel_model
+ * @property Online_marker_model  $online_marker_model
+ * @property Online_buyer_model   $online_buyer_model
  */
 class Analitik_laporan extends MY_Controller {
 
@@ -38,7 +42,47 @@ class Analitik_laporan extends MY_Controller {
 		$kanal   = Sales_channel::resolve($get('kanal'), $allowed);
 		$this->render('analitik/laporan', array('unit' => $unit, 'base' => self::UNITS[$unit][0], 'period' => $period,
 			'query' => Sales_period::query($period), 'kanal' => $kanal, 'options' => Sales_channel::options($kanal['pick'], $allowed))
-			+ $this->_numbers($period, $kanal['channels']), array('title' => 'Analitik', 'active' => self::UNITS[$unit][1]));
+			+ $this->_numbers($period, $kanal['channels']) + $this->_impact($period, $kanal), array('title' => 'Analitik',
+			'active' => self::UNITS[$unit][1]));
+	}
+
+	/** POST jenis, judul, mulai, sampai (opsional, promo & kampanye), kode_barang (opsional), berlaku (semua | offline | online) */
+	public function penanda()
+	{
+		$this->require_post();
+		$this->require_perm('analitik.penanda');
+		$this->load->model(array('online_marker_model', 'online_buyer_model'));
+		$keys = array('jenis', 'judul', 'mulai', 'sampai', 'kode_barang', 'berlaku');
+		$in   = array_combine($keys, array_map(function ($k) { return input_str($this->input->post($k)); }, $keys));
+		$bad  = Online_marker_model::invalid($in, $this->online_buyer_model->items());
+		if ($bad) return $this->json_error('Periksa kembali isian yang ditandai.', $bad);
+		$this->online_marker_model->add(array('sampai' => $in['sampai'] ?: NULL, 'kode_barang' => $in['kode_barang'] ?: NULL) + $in,
+			$this->user['id']);
+		$this->json_ok('Penanda "'.$in['judul'].'" disimpan.', array('reload' => TRUE));
+	}
+
+	/** POST id */
+	public function hapus_penanda()
+	{
+		$this->require_post();
+		$this->require_perm('analitik.penanda');
+		$this->load->model('online_marker_model');
+		$this->online_marker_model->drop($this->input->post('id'));
+		$this->json_ok('Penanda dihapus.', array('reload' => TRUE));
+	}
+
+	/** @return array Online_marker_model::impact (tanpa analitik.dampak: kosong) + marker_items, can_mark, mark_base, mark_keep */
+	protected function _impact(array $p, array $kanal)
+	{
+		if ( ! $this->can('analitik.dampak')) return array('impact' => FALSE);
+		$this->load->model(array('online_marker_model', 'online_buyer_model'));
+		$this->load->helper('chart');
+		$pick = $kanal['pick'] === Sales_channel::ALL ? '' : $kanal['pick'];
+		$keep = Sales_period::query($p) + array_filter(array('kanal' => $pick), 'strlen');
+		return array('impact' => TRUE, 'can_mark' => $this->can('analitik.penanda'), 'can_impact' => TRUE, 'mark_keep' => $keep,
+			'marker_items' => array_map('nama_ringkas', $this->online_buyer_model->items()))
+			+ $this->online_marker_model->impact($p['dari'], $p['sampai'], $kanal['channels'], $this->input->get() ?: array(),
+				date('Y-m-d'));
 	}
 
 	/** Akun tanpa tab Analitik unit ini (mis. Admin PDC di /analitik/laporan) dialihkan ke alamat unit lainnya, query ikut */
