@@ -13,10 +13,9 @@ $when  = function ($m) {
 $item  = function ($k) use ($marker_items) { return $k === NULL ? 'semua barang' : html_escape(isset($marker_items[$k]) ? $marker_items[$k] : $k); };
 ?>
 <section class="<?= UI_CARD ?> min-w-0" aria-labelledby="online-an-marks-title" data-online-marks>
-	<div class="border-b border-line-200 px-5 py-4">
+	<div class="flex flex-wrap items-baseline gap-x-3 border-b border-line-200 px-5 py-4">
 		<h2 id="online-an-marks-title" class="text-base font-semibold text-ink-900">Penanda</h2>
-		<p class="text-sm text-ink-600">Perubahan harga, promo, atau kampanye di periode ini. Pilih satu untuk melihat pesanan sebelum
-			&amp; sesudahnya.</p>
+		<p class="text-sm text-ink-600" data-online-marks-count><?= $markers ? angka(count($markers)).' di periode ini' : 'harga, promo, kampanye' ?></p>
 	</div>
 	<?php if ( ! $markers): ?>
 		<div class="px-5 pt-4 text-sm text-ink-600" data-online-marks-empty>
@@ -27,16 +26,26 @@ $item  = function ($k) use ($marker_items) { return $k === NULL ? 'semua barang'
 	<?php else: ?>
 		<ul class="divide-y divide-line-100">
 			<?php foreach ($markers as $m): $on = $marker && (int) $marker['id'] === (int) $m['id']; ?>
-				<li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 <?= $on ? 'bg-paper' : '' ?>" data-online-mark="<?= $m['id'] ?>">
+				<li class="flex items-start justify-between gap-2 border-l-4 py-3 pl-4 pr-3 <?= $on ? 'border-accent bg-paper' : 'border-transparent' ?>"
+					data-online-mark="<?= $m['id'] ?>">
 					<div class="min-w-0">
-						<span class="rounded px-1.5 py-0.5 text-xs font-semibold <?= $tone[$m['jenis']] ?>"><?= $kinds[$m['jenis']] ?></span>
-						<a href="<?= $url(array('penanda' => $m['id'])) ?>#online-an-compare" class="ml-1 font-medium text-ink-900 hover:text-accent-strong"
-							<?= $on ? 'aria-current="true"' : '' ?>><?= html_escape($m['judul']) ?></a>
-						<p class="text-xs text-ink-600"><?= $when($m) ?> · <?= $item($m['kode_barang']) ?> · <?= html_escape($m['pembuat'] ?: 'akun terhapus') ?></p>
+						<p class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="rounded px-1.5 py-0.5 text-xs font-semibold <?= $tone[$m['jenis']] ?>"><?=
+							$kinds[$m['jenis']] ?></span><a href="<?= $url(array('penanda' => $m['id'])) ?>#online-an-compare" class="font-medium text-ink-900
+							hover:text-accent-strong" <?= $on ? 'aria-current="true"' : '' ?>><?= html_escape($m['judul']) ?></a></p>
+						<p class="mt-1 text-xs text-ink-600"><?= $when($m) ?> · <?= $item($m['kode_barang']) ?> · <?= html_escape($m['pembuat'] ?: 'akun terhapus') ?></p>
 					</div>
-					<button type="button" class="<?= UI_BTN_TEXT ?> text-red-700 print:hidden" data-confirm="Hapus penanda ini?" data-confirm-title="Hapus penanda"
-						data-confirm-ok="Hapus" data-confirm-url="pdc/online/laporan/hapus_penanda" data-confirm-data='<?= json_attr(array('id' => (int) $m['id'])) ?>'
-						data-online-mark-drop><?= icon('trash', 'h-4 w-4') ?> Hapus</button>
+					<details class="relative shrink-0 print:hidden" data-pop="penanda-<?= $m['id'] ?>" data-online-mark-menu>
+						<summary class="grid h-11 w-11 cursor-pointer list-none place-items-center rounded-md text-ink-600 hover:bg-line-100 hover:text-ink-900
+							mouse:lg:h-8 mouse:lg:w-8 [&::-webkit-details-marker]:hidden" aria-label="Pilihan untuk <?= html_escape($m['judul']) ?>"><?= icon('dots') ?></summary>
+						<div class="absolute right-0 z-10 mt-1 w-44 rounded-md border border-line-300 bg-white py-1 shadow-lg">
+							<a href="<?= $url(array('penanda' => $m['id'])) ?>#online-an-compare" class="flex min-h-11 items-center gap-2 px-3 text-sm text-ink-900
+								hover:bg-paper mouse:lg:min-h-9"><?= icon('chart', 'h-4 w-4') ?> Lihat dampak</a>
+							<button type="button" class="flex min-h-11 w-full items-center gap-2 px-3 text-sm text-red-700 hover:bg-red-50 mouse:lg:min-h-9"
+								data-confirm="Hapus penanda ini?" data-confirm-title="Hapus penanda" data-confirm-ok="Hapus"
+								data-confirm-url="pdc/online/laporan/hapus_penanda" data-confirm-data='<?= json_attr(array('id' => (int) $m['id'])) ?>'
+								data-online-mark-drop><?= icon('trash', 'h-4 w-4') ?> Hapus</button>
+						</div>
+					</details>
 				</li>
 			<?php endforeach; ?>
 		</ul>

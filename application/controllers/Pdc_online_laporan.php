@@ -64,7 +64,7 @@ class Pdc_online_laporan extends MY_Controller {
 
 	/**
 	 * @return array markers (di periode), marker (?penanda=, bawaan penanda terbaru yang sudah mulai), hari (?hari=, DAYS), abaikan,
-	 * cmp (Online_marker_model::compare | NULL), marker_items
+	 * cmp (Online_marker_model::compare | NULL), marker_items, gap (Online_marker_model::gap bila periode sampai ke hari sepi | NULL)
 	 */
 	protected function _markers(array $p, array $f)
 	{
@@ -74,10 +74,12 @@ class Pdc_online_laporan extends MY_Controller {
 		$mark  = $m->find($this->input->get('penanda')) ?: (reset($begun) ?: NULL);
 		$days  = in_array((int) $this->input->get('hari'), Online_marker_model::DAYS, TRUE) ? (int) $this->input->get('hari') : $m::DAY;
 		$skip  = $this->input->get('abaikan') === '1';
+		$gap   = $m->gap(date('Y-m-d'));
 		$this->load->helper('chart');
 		return array('markers' => $list, 'marker' => $mark, 'hari' => $days, 'abaikan' => $skip,
 			'cmp' => $mark ? $m->compare($mark, $f['kanal'], $days, $skip, date('Y-m-d')) : NULL,
-			'marker_items' => array_map('nama_ringkas', $this->online_buyer_model->items()));
+			'marker_items' => array_map('nama_ringkas', $this->online_buyer_model->items()),
+			'gap' => $gap && $p['sampai'] >= $gap['dari'] ? $gap : NULL);
 	}
 
 	/** Alamat lama tab Online Analitik PDC (rilis v2026.12.18) → Laporan, saringan ikut */

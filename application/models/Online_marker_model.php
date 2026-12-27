@@ -18,6 +18,12 @@ class Online_marker_model extends MY_Model {
 	// Hari ini belum selesai. Hari sebelumnya lengkap karena pesanan yang masih berjalan ikut dihitung (migrasi 116); tanpa itu
 	// ±95% pesanan Shopee baru Selesai ≤ 7 hari (diukur 27 Des 2026) dan hari-hari terakhir tampak sepi.
 	const FRESH = 1;
+	/** Banner "pesanan hampir kosong" (revisi UI PR G): GAP_DAYS hari terakhir vs GAP_BASE hari sebelumnya */
+	const GAP_DAYS  = 3;
+	const GAP_BASE  = 14;
+	const GAP_SHARE = 0.25;
+	/** Pembanding < 4 pesanan per hari: volume kecil, hari sepi wajar */
+	const GAP_MIN   = 4;
 
 	/** @return array[] penanda yang menyentuh periode (+ pembuat), terbaru dulu */
 	public function in_period($dari, $sampai)
@@ -146,6 +152,29 @@ class Online_marker_model extends MY_Model {
 	}
 
 	/** @return array[] d, n (pesanan), omzet, qty (barang penanda; 0 tanpa barang) per hari — pesanan Selesai + masih berjalan */
+	/** @return array|NULL gap_of() dari pesanan harian semua kanal (Selesai + masih berjalan) */
+	public function gap($today)
+	{
+		$from = date('Y-m-d', strtotime($today.' -'.(self::GAP_DAYS + self::GAP_BASE).' days'));
+		return self::gap_of(array_column($this->_daily($from, date('Y-m-d', strtotime($today.' -1 day')), '', NULL), 'n', 'd'), $today);
+	}
+
+	/**
+	 * Rata-rata pesanan per hari GAP_DAYS hari terakhir (tanpa hari ini) < GAP_SHARE × rata-rata GAP_BASE hari sebelumnya →
+	 * kemungkinan data Jubelio belum masuk. $n = tanggal => pesanan.
+	 * @return array|NULL dari, sampai, min, max (pesanan per hari di hari sepi), base_dari, base_sampai, avg (pembanding)
+	 */
+	public static function gap_of(array $n, $today)
+	{
+		$day  = function ($k) use ($today) { return date('Y-m-d', strtotime($today.' -'.$k.' days')); };
+		$get  = function ($k) use ($n, $day) { return isset($n[$day($k)]) ? (int) $n[$day($k)] : 0; };
+		$low  = array_map($get, range(1, self::GAP_DAYS));
+		$base = array_sum(array_map($get, range(self::GAP_DAYS + 1, self::GAP_DAYS + self::GAP_BASE))) / self::GAP_BASE;
+		if ($base < self::GAP_MIN || array_sum($low) / self::GAP_DAYS >= self::GAP_SHARE * $base) return NULL;
+		return array('dari' => $day(self::GAP_DAYS), 'sampai' => $day(1), 'min' => min($low), 'max' => max($low),
+			'base_dari' => $day(self::GAP_DAYS + self::GAP_BASE), 'base_sampai' => $day(self::GAP_DAYS + 1), 'avg' => $base);
+	}
+
 	protected function _daily($from, $to, $kanal, $kode)
 	{
 		$db   = $this->db;

@@ -2,7 +2,7 @@
 /**
  * Unit test menu Pembeli Online PDC tanpa database (migrasi 110): Online_buyer_filter (parse, query, chips, level, region) dan
  * Online_profile_model::name, Online_analytics_model::grid, peak & months (tab Online Analitik PDC), Online_pattern_model::walk, histogram,
- * due & cycle_row (Pola produk), Online_marker_model::frame, summarize, story & invalid, Online_running_model::running,
+ * due & cycle_row (Pola produk), Online_marker_model::frame, summarize, story, invalid & gap_of, Online_running_model::running,
  * Online_analytics_model::advice & loyal (penanda, rekomendasi & pelanggan lama Laporan) — data fiktif:
  *   php tools/tests/unit/pembeli_online.php      (atau: bash tools/tests/run.sh unit)
  */
@@ -149,6 +149,18 @@ check('Pelanggan lama: per 10 pembeli dibulatkan (35% → 4), banding naik/turun
 	$a['ten'] === 4 && $a['ten_prev'] === 3 && $a['ubah'] === 'Naik dari 30% di periode lalu.'
 	&& $loyal(10, 1, 10, 3)['ubah'] === 'Turun dari 30% di periode lalu.' && $loyal(20, 6, 10, 3)['ubah'] === 'Sama dengan periode lalu (30%).'
 	&& $b['ten'] === 2 && $b['ten_prev'] === NULL && $b['ubah'] === 'Periode lalu belum ada pembeli.' && $loyal(0, 0, 0, 0)['ten'] === NULL);
+$days = function (array $recent, $base) {
+	$n = array();
+	for ($k = 4; $k <= 17; $k++) $n[date('Y-m-d', strtotime('2026-03-24 -'.$k.' days'))] = $base;
+	foreach ($recent as $k => $v) $n[date('Y-m-d', strtotime('2026-03-24 -'.($k + 1).' days'))] = $v;
+	return $n;
+};
+$gap = Online_marker_model::gap_of($days(array(3, 0, 2), 40), '2026-03-24');
+check('Hari sepi: 3 hari terakhir < 25% dari 14 hari sebelumnya → rentang, min–maks & rata-rata pembanding; normal / volume kecil → NULL',
+	$gap === array('dari' => '2026-03-21', 'sampai' => '2026-03-23', 'min' => 0, 'max' => 3, 'base_dari' => '2026-03-07',
+		'base_sampai' => '2026-03-20', 'avg' => 40) && Online_marker_model::gap_of($days(array(9, 10, 10), 40), '2026-03-24') !== NULL
+	&& Online_marker_model::gap_of($days(array(10, 10, 11), 40), '2026-03-24') === NULL
+	&& Online_marker_model::gap_of($days(array(0, 0, 0), 3), '2026-03-24') === NULL && Online_marker_model::gap_of(array(), '2026-03-24') === NULL);
 
 echo $failures ? $failures.' FAILED'.PHP_EOL : 'ALL PASSED'.PHP_EOL;
 exit($failures ? 1 : 0);
