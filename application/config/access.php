@@ -11,6 +11,10 @@ $config['roles'] = array(
 	'ba_pdc'         => array('id' => 6, 'nama_role' => 'BA PDC', 'deskripsi' => 'Beauty Advisor Primaderma Center: melayani pelanggan toko PDC'),
 	'supervisor_pdc' => array('id' => 7, 'nama_role' => 'Supervisor PDC', 'deskripsi' => 'Kepala toko Primaderma Center: memantau tim & penjualan PDC'),
 	'admin_pdc'      => array('id' => 8, 'nama_role' => 'Admin PDC', 'deskripsi' => 'Pengelola modul Primaderma Center: template WhatsApp, aturan otomatis, sinkron Jubelio, ekspor'),
+	// Analitik gabungan PR 4 (migrasi 119, docs/keputusan/2026-12-27-analitik-gabungan.md §3): nasional, Retail + PDC + Online
+	'direktur'       => array('id' => 9, 'nama_role' => 'Direktur', 'deskripsi' => 'Membaca laporan penjualan semua kanal (tampilan eksekutif, angka saja)'),
+	'manager_pe'     => array('id' => 10, 'nama_role' => 'Manager PE', 'deskripsi' => 'Product Executive: laporan penjualan semua kanal (tampilan eksekutif) & penanda harga / promo'),
+	'pe'             => array('id' => 11, 'nama_role' => 'PE', 'deskripsi' => 'Product Executive: Analitik semua kanal & penanda harga / promo'),
 );
 
 $config['permissions'] = array(
@@ -81,6 +85,8 @@ $config['permissions'] = array(
 	// migrasi 118: kartu dampak penanda (harga naik) & menambah / menghapus penanda — Admin PDC tidak (keputusan 27 Des 2026)
 	array('kode_fitur' => 'analitik.dampak',     'nama_fitur' => 'Analitik: lihat dampak penanda (setelah harga naik, promo, kampanye)', 'modul' => 'Analitik'),
 	array('kode_fitur' => 'analitik.penanda',    'nama_fitur' => 'Analitik: tambah & hapus penanda (harga, promo, kampanye)', 'modul' => 'Analitik'),
+	// migrasi 119: hanya Laporan ringkas + Unduh PDF, langsung dibuka setelah login (Direktur & Manager PE; Admin tidak)
+	array('kode_fitur' => 'analitik.eksekutif',  'nama_fitur' => 'Analitik: tampilan eksekutif (hanya Laporan ringkas & Unduh PDF)', 'modul' => 'Analitik'),
 );
 
 $config['role_permissions'] = array(
@@ -92,7 +98,7 @@ $config['role_permissions'] = array(
 	                 'analitik.dampak'),
 	'admin' => array_values(array_diff(array_column($config['permissions'], 'kode_fitur'),
 		array('logbook.create', 'logbook.view_own', 'target.view_own', 'permohonan.create', 'kunjungan_tl.record', 'stok.opname', 'analisis_kulit.import',
-			'followup.manage'))),   // Admin memantau follow up BA (followup.view_all), tidak mengirim   // Admin: Penyesuaian stok; analisis kulit diarsipkan (migrasi 052)
+			'followup.manage', 'analitik.eksekutif'))),   // Admin memantau follow up BA (followup.view_all), tidak mengirim   // Admin: Penyesuaian stok; analisis kulit diarsipkan (migrasi 052)
 	// Manager Retail: memantau TL & seluruh BA (LogBook, Performa, Target, Follow up — nasional, keputusan 24 Des 2026);
 	// ringkasan BA di Dashboard tetap kota tanpa TL. Tanpa Analisis Kulit, Selisih Stok, Kota & Retailer, Toko, Penugasan BA (belum
 	// diperlukan — migrasi 111, keputusan 26 Des 2026; selisih kota tanpa TL dicek Admin)
@@ -108,4 +114,9 @@ $config['role_permissions'] = array(
 	'admin_pdc'      => array('pdc.sync', 'customer.view', 'customer.create', 'pdc.sales', 'pdc.export', 'pdc.serve', 'pdc.settings', 'pdc.merge',
 	                          'pdc.tester', 'pdc.linevu', 'pdc.linevu_delete', 'pdc.live', 'pdc.live_verify', 'pdc.live_settings',
 	                          'pdc.online', 'analitik.pdc', 'analitik.online'),
+	// Analitik gabungan PR 4 (migrasi 119): hanya Analitik, nasional; halaman pantau PE menyusul (PR 5)
+	'direktur'       => array('wilayah.nasional', 'analitik.retail', 'analitik.pdc', 'analitik.online', 'analitik.dampak', 'analitik.eksekutif'),
+	'manager_pe'     => array('wilayah.nasional', 'analitik.retail', 'analitik.pdc', 'analitik.online', 'analitik.dampak', 'analitik.eksekutif',
+	                          'analitik.penanda'),
+	'pe'             => array('wilayah.nasional', 'analitik.retail', 'analitik.pdc', 'analitik.online', 'analitik.dampak', 'analitik.penanda'),
 );

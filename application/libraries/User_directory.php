@@ -10,13 +10,14 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class User_directory {
 
 	/** Urutan kelompok di daftar & tab Role; role lain (dibuat Admin) menyusul di belakang */
-	const ORDER = array(Role::MANAGER_RETAIL, Role::TL, Role::BA, Role::SUPERVISOR_PDC, Role::ADMIN_PDC, Role::BA_PDC, Role::ADMIN);
+	const ORDER = array(Role::DIREKTUR, Role::MANAGER_PE, Role::PE, Role::MANAGER_RETAIL, Role::TL, Role::BA, Role::SUPERVISOR_PDC,
+		Role::ADMIN_PDC, Role::BA_PDC, Role::ADMIN);
 	const UNITS = array('retail' => 'Retail', 'pdc' => 'Primaderma Center', 'semua' => 'Semua bagian');
 
 	/** @return string retail | pdc | semua */
 	public static function unit($role)
 	{
-		if ($role === Role::ADMIN) return 'semua';
+		if (in_array($role, array(Role::ADMIN, Role::DIREKTUR, Role::MANAGER_PE, Role::PE), TRUE)) return 'semua';
 		return in_array($role, Role::PDC, TRUE) ? 'pdc' : 'retail';
 	}
 
