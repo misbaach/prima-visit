@@ -46,6 +46,7 @@ bila dibuka lewat alamat langsung.
 | Performa BA | — | Lihat | Lihat (semua BA) | Lihat |
 | Laporan penjualan & sample | — | Lihat + ekspor | — | Lihat + ekspor |
 | **Analitik** (`/analitik`: analitik produk dari LogBook — Tahap A; tab *Sample & tester* `/analitik/sample` — Tahap B; tab *Toko* `/analitik/toko` & detail toko — Tahap C; tab *Pelanggan*, *Produktivitas BA*, *Follow up* `/analitik/follow-up`, *Stok* — Tahap D–G, [keputusan 25 Des 2026](keputusan/2026-12-25-analitik-retail-lanjutan.md); izin `performa.view`, ekspor `laporan.export`) | — | Lihat + ekspor (kotanya) | Lihat (nasional) | Lihat + ekspor |
+| **Laporan Analitik gabungan** (`/analitik/laporan`: ringkasan, angka utama, porsi kanal, tren 6 bulan; izin `analitik.retail` / `.pdc` / `.online`, migrasi 117, [keputusan 27 Des 2026](keputusan/2026-12-27-analitik-gabungan.md)) | — | Lihat — Retail kotanya | Lihat — Retail nasional + PDC + Online (angka saja) | Lihat — semua kanal |
 | Buat follow up WhatsApp dari pencarian *Ajak kembali* (`/analitik/follow-up/buat`: satu follow up per customer, milik BA aktif yang terakhir mencatat LogBook-nya — BA nonaktif → penggantinya; maks. 300 sekali buat; izin `followup.analitik`, migrasi 109) | — | Buat (kotanya) | Buat (nasional) | Buat |
 | Jadwal & kehadiran (sistem pabrik) | Lihat — miliknya | Lihat — miliknya + BA di kotanya | Lihat — semua + log absensi | Lihat — semua + log absensi |
 | **Data Customer** | **Lihat** | **Lihat** (+ ekspor wilayahnya) | **Lihat** | **Ubah** (+ ekspor) |
@@ -69,6 +70,7 @@ bila dibuka lewat alamat langsung.
 |---|---|---|---|---|
 | Beranda Primaderma Center (ringkasan modul menurut izin masing-masing; grafik omzet per bulan izin `pdc.sales`, 22 Des 2026) | Lihat | Lihat | Lihat | Lihat (unit Primaderma Center) |
 | Pengaturan → kartu **Toko & Tim** (`/pdc/pengaturan/toko`: informasi toko PDC + daftar akun PDC; izin `pdc.settings`, form toko izin `pdc.toko`) | — | — | Lihat | Ubah |
+| **Laporan Analitik gabungan** (`/pdc/analitik/laporan`, tab pertama Analitik; izin `analitik.pdc` & `analitik.online`, migrasi 117) | — | Lihat — PDC + Online | Lihat — PDC + Online | Lihat — semua kanal |
 | Sinkron Jubelio sekarang | — | — | Ubah | Ubah |
 | Pesanan online Shopee & Tokopedia (sinkron otomatis setelah POS, migrasi 110; kartu di Pengaturan → Sinkronisasi izin `pdc.settings`) | — | — | Lihat | Lihat |
 | **Pembeli Online** (`/pdc/online`: saringan, daftar, pola produk `/pdc/online/pola`, profil `/pdc/online/{id}`; izin `pdc.online`) | — | Lihat | Lihat | Lihat |
