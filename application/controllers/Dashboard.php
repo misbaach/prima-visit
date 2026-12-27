@@ -5,7 +5,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Beranda Retail. Akun yang sedang di unit Primaderma Center (peran PDC; Admin yang terakhir membuka PDC) diarahkan ke
  * beranda PDC (/pdc) — Work_unit. Pemilih unit di header: dashboard/unit/<retail|pdc>. Akun tanpa halaman kerja Retail (LogBook)
- * yang memegang Analitik (Direktur, Manager PE, PE — migrasi 119) langsung ke Laporan Analitik.
+ * yang memegang Analitik (Direktur & Manager PE — migrasi 119) langsung ke Laporan Analitik.
  *
  * @property Dashboard_model $dashboard_model
  */
