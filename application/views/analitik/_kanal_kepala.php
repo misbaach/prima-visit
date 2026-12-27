@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Kepala tab Produk & Waktu Analitik gabungan (PR 6): judul + cakupan, tab unit (bila $tabs), periode & bilah kanal — sama dengan
- * Laporan. Variabel: $tab (kunci tab), $unit, $base, $scope, $kanal, $options, $query, $tabs
+ * Kepala tab Produk, Waktu (PR 6) & Pelanggan (PR 7A) Analitik gabungan: judul + cakupan, tab unit (bila $tabs), periode & bilah
+ * kanal — sama dengan Laporan. Variabel: $tab (kunci tab), $unit, $base, $scope, $kanal, $options, $query, $tabs
  */
 $url  = function ($pick) use ($base, $query) {
 	return site_url($base).'?'.http_build_query($query + ($pick === Sales_channel::ALL ? array() : array('kanal' => $pick)));
