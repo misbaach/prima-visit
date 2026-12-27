@@ -928,6 +928,13 @@ Penjualan & Analitik) berupa grup segmen; di Laporan pilihan kanal di ujung kana
     hari ini (`Online_marker_model::FRESH` = 1) ditandai *belum selesai* (arsir abu). Pesanan dihitung dari yang Selesai +
     masih berjalan (migrasi 116), jadi hari-hari terakhir tidak tampak sepi (PR E sempat memakai 7 hari terakhir).
     Ikut pilihan kanal.
+    Revisi UI PR H (27 Des 2026, tanpa migrasi): kepala *Dampak penanda* dengan pemilih penanda (tombol bersebelahan, pengganti
+    daftar *Penanda di grafik ini*) + *Bandingkan*; angka pesanan di atas batang (layar ≥ md); masa berlaku perubahan harga yang
+    punya tanggal selesai diarsir merah muda; hari sepi dari banner (`gap`) ditandai *data belum lengkap* dan tidak dihitung.
+    **Panel kesimpulan** (`Online_marker_model::verdict`): *Sudah bisa disimpulkan* (kalimat judul + kartu Perubahan) hanya bila
+    ≥ 7 hari sebelum & sesudah lengkap (`MIN_DAYS`), tidak ada hari data belum lengkap, dan tidak ada promo / kampanye / lainnya
+    di hari yang dibandingkan; selain itu *Belum bisa disimpulkan* dengan judul alasan pertama (Tunggu data lengkap · Pembanding
+    terlalu pendek · Dampaknya bercampur · Belum bisa dibandingkan) dan daftar syarat ✓ / ✗.
   - **Apakah pembeli kembali belanja?** (PR F 27 Des 2026, partial `pdc/_online_kembali.php`, tanpa migrasi): *N dari 10 pembeli
     adalah pelanggan lama* + gambar 10 orang (terisi = pelanggan lama) untuk periode ini & periode lalu, kalimat naik / turun / sama
     (`Online_analytics_model::loyal`), kartu jumlah pelanggan lama & pembeli baru. **Pelanggan lama** = pembeli periode ini yang
