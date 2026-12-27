@@ -264,6 +264,17 @@ const dow = days => wib(days).getUTCDay();   // 0 = Minggu
   await rina.goto(B + P + '&kanal=tokopedia');
   ok(/^0 pembeli/.test(await text(rina, '[data-online-an-gone-count]')), 'Kanal Tokopedia: pembeli Shopee yang menghilang tidak dihitung');
 
+  // ---------------------------------------------------------------- wilayah lama dicocokkan ulang saat sinkron (revisi UI PR D)
+  sql("UPDATE online_buyers SET provinsi = 'DKI JAKARTA', kota = 'JAKARTA', kecamatan = 'CILANDAK-JKT' WHERE username = 'gina.uji'");
+  sql(`UPDATE online_orders SET provinsi = 'DKI JAKARTA', kota = 'JAKARTA', kecamatan = 'CILANDAK-JKT' WHERE online_buyer_id = ${GINA}`);
+  env.cron('jubelio');
+  const JS = sql("SELECT kode FROM wil_kabupaten WHERE nama LIKE '%Jakarta Selatan'");
+  const CIL = sql(`SELECT kode FROM wil_kecamatan WHERE kabupaten_kode = '${JS}' AND nama = 'Cilandak'`);
+  ok(JS !== '' && CIL !== '' && sql(`SELECT CONCAT(kabupaten_kode, '|', kecamatan_kode) FROM online_buyers WHERE id = ${GINA}`) === `${JS}|${CIL}`
+    && sql(`SELECT COUNT(*) FROM online_orders WHERE online_buyer_id = ${GINA} AND kecamatan_kode = '${CIL}'`) === '3'
+    && /wilayah 1 pembeli kini dikenali/.test(sql("SELECT ringkasan FROM jubelio_sync_runs WHERE jenis = 'online' ORDER BY id DESC LIMIT 1")),
+    'Sinkron berikutnya: "JAKARTA / CILANDAK-JKT" (tanpa kode) dikenali lewat kecamatan → Jakarta Selatan, Cilandak; pembeli & 3 pesanan');
+
   // ---------------------------------------------------------------- tanpa izin pdc.online
   sql(`DELETE rp FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id JOIN roles r ON r.id = rp.role_id
     WHERE p.kode_fitur = 'pdc.online' AND r.kode = 'supervisor_pdc'`);

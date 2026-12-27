@@ -17,7 +17,8 @@ function check($label, $ok)
 }
 
 $provinsi  = array(array('kode' => '91', 'nama' => 'Daerah Khusus Ibukota Contoh'), array('kode' => '92', 'nama' => 'Jawa Contoh'),
-	array('kode' => '93', 'nama' => 'Daerah Istimewa Contoh'), array('kode' => '94', 'nama' => 'Sumatera Contoh'));
+	array('kode' => '93', 'nama' => 'Daerah Istimewa Contoh'), array('kode' => '94', 'nama' => 'Sumatera Contoh'),
+	array('kode' => '95', 'nama' => 'Daerah Istimewa Jauhkarta'), array('kode' => '96', 'nama' => 'Sulawesi Tenggara'));
 $kabupaten = array(
 	array('kode' => '91.01', 'provinsi_kode' => '91', 'nama' => 'Kota Administrasi Contoh Selatan'),
 	array('kode' => '92.01', 'provinsi_kode' => '92', 'nama' => 'Kabupaten Sukamaju'),
@@ -25,6 +26,8 @@ $kabupaten = array(
 	array('kode' => '92.02', 'provinsi_kode' => '92', 'nama' => 'Kabupaten Tunggal'),
 	array('kode' => '93.01', 'provinsi_kode' => '93', 'nama' => 'Kabupaten Kembar'),
 	array('kode' => '94.01', 'provinsi_kode' => '94', 'nama' => 'Kabupaten Kembar'),
+	array('kode' => '92.03', 'provinsi_kode' => '92', 'nama' => 'Kabupaten Gunungsari'),
+	array('kode' => '95.01', 'provinsi_kode' => '95', 'nama' => 'Kabupaten Jauh'),
 );
 $kecamatan = array(
 	'91.01' => array('91.01.01' => 'Pasar Contoh'),
@@ -33,6 +36,7 @@ $kecamatan = array(
 	'92.02' => array('92.02.01' => 'Tiro/Truseb'),
 	'93.01' => array('93.01.01' => 'Kidul'),
 	'94.01' => array('94.01.01' => 'Lor'),
+	'92.03' => array('92.03.01' => 'Ngadirejo', '92.03.02' => 'Pakisaji'),
 );
 $loads = 0;
 $m = new Region_match($provinsi, $kabupaten, function ($kode) use ($kecamatan, &$loads) {
@@ -64,6 +68,17 @@ check('Kecamatan dicocokkan di kabupaten itu (Kec. dibuang, tanda baca diabaikan
 check('Kecamatan tidak cocok → kode kecamatan NULL, kota tetap; kota tidak cocok → keduanya NULL',
 	$m->match('Jawa Contoh', 'Kota Sukamaju', 'Cileuncang') === array('kabupaten_kode' => '92.71', 'kecamatan_kode' => NULL)
 	&& $m->match('', 'Antah', 'Kidul') === array('kabupaten_kode' => NULL, 'kecamatan_kode' => NULL));
+check('Revisi PR D: tanpa spasi (Gunung Sari = Gunungsari), "Tunggal Kota" = Tunggal, akhiran kode kurir kecamatan dibuang',
+	$m->city('Jawa Contoh', 'KAB. GUNUNG SARI') === '92.03' && $m->city('Jawa Contoh', 'Tunggal Kota') === '92.02'
+	&& $m->match('Jawa Contoh', 'Gunungsari', 'PAKIS AJI-GNS') === array('kabupaten_kode' => '92.03', 'kecamatan_kode' => '92.03.02')
+	&& $m->city('Jawa Contoh', 'Sukamaju', 'KOTA LAMA-SKM') === '92.71');
+check('Revisi PR D: kota bukan kabupaten → kecamatan pengiriman di provinsi itu, lalu kecamatan bernama kota itu; ganda → NULL',
+	$m->city('Jawa Contoh', 'Ibukota', 'Cileuncang') === '92.01' && $m->city('Jawa Contoh', 'NGADIREJO', '') === '92.03'
+	&& $m->city('Jawa Contoh', 'Cileuncang', "Ma'u") === '92.01' && $m->city('Jawa Contoh', 'Ibukota', "Ma'u") === NULL
+	&& $m->city('', 'Ibukota', 'Cileuncang') === NULL && $m->city('Sumatera Contoh', 'Ibukota', 'Cileuncang') === NULL);
+check('Revisi PR D: provinsi salah ketik dikenali dari kata terakhir bila satu-satunya; kata arah & nama ganda tidak',
+	$m->province('D.Il. Jauhkarta') === '95' && $m->city('D.Il. Jauhkarta', 'Kab. Jauh') === '95.01'
+	&& $m->province('Nusa Tenggara') === NULL && $m->province('Antah Contoh') === NULL && $m->province('') === NULL);
 $before = $loads;
 $m->district('92.01', 'Cileuncang');
 $m->district('92.01', 'Lainnya');
