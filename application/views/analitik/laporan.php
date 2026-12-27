@@ -4,7 +4,8 @@
  * $query (periode), $kanal (Sales_channel::resolve), $options (Sales_channel::options), $now & $prev (Sales_channel_model::totals),
  * $monthly (Sales_channel_model::monthly), $scope (Nasional / Kota … / N kota), $impact (izin analitik.dampak: penanda & kartu dampaknya,
  * Online_marker_model::impact + $mark_keep, $can_mark, $marker_items — PR 2A; + $loyal & $loyal_prev — PR 2B), $attention
- * (Sales_channel_model::attention, PR 2B).
+ * (Sales_channel_model::attention, PR 2B), $items (Sales_channel_model::top_items, PR 3). Unduh PDF = cetak browser; navigasi
+ * & tombol print:hidden.
  * Warna kanal: Offline = keluarga mint (Retail tua, PDC muda), Online = keluarga mawar (Shopee tua, Tokopedia muda).
  */
 $color  = array('retail' => 'bg-brand-mint-700', 'pdc' => 'bg-brand-mint-400', 'shopee' => 'bg-brand-pink-700',
@@ -22,15 +23,21 @@ $online = $sum($now, 'barang', Sales_channel::of_group('online'));
 $change = Sales_period::change($now['barang'], $prev['barang']);
 $both   = count(Sales_channel::groups($chs)) > 1;
 $side   = $this->load->view('analitik/_kanal', compact('options', 'kanal', 'url', 'dot'), TRUE);
+$day    = function ($t) { return tanggal_indo($t, 'short').' '.date('Y', strtotime($t)); };
 ?>
 
-<?= page_header('Analitik', $scope.' · '.implode(', ', array_map('Sales_channel::label', $chs))) ?>
+<?= page_header('Analitik', $scope.' · '.implode(', ', array_map('Sales_channel::label', $chs)),
+	'<button type="button" class="'.UI_BTN.' print:hidden" data-print data-al-pdf>'.icon('download', 'h-4 w-4').' Unduh PDF</button>') ?>
+<p class="mb-4 hidden text-sm text-ink-700 print:block" data-al-print-period>Periode <?= $day($period['dari']) ?> – <?= $day($period['sampai']) ?>
+	dibanding <?= $day($period['prev_dari']) ?> – <?= $day($period['prev_sampai']) ?> · dicetak <?= $day(date('Y-m-d')) ?></p>
 
+<div class="print:hidden">
 <?php $unit === 'pdc' ? $this->load->view('pdc/_analitik_tabs', array('tab' => 'laporan', 'query' => $query))
 	: $this->load->view('analitik/_tabs', array('tab' => 'laporan', 'query' => $query)); ?>
 
 <?php $this->load->view('partials/period', array('base' => $base, 'side' => $side,
 	'keep' => $kanal['pick'] === Sales_channel::ALL ? array() : array('kanal' => $kanal['pick']))); ?>
+</div>
 
 <p class="mb-5 max-w-3xl text-[15px] leading-relaxed text-ink-700" data-al-lead>
 	<b class="font-semibold text-ink-900"><?= angka($now['barang']) ?> barang</b> terjual ke
@@ -73,6 +80,10 @@ $side   = $this->load->view('analitik/_kanal', compact('options', 'kanal', 'url'
 		'url' => function (array $over) use ($base, $mark_keep) { return site_url($base).'?'.http_build_query(array_filter($over + $mark_keep, 'strlen')); })); ?>
 </div>
 <?php if ($impact) $this->load->view('analitik/_laporan_kembali'); ?>
+<div class="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-2 xl:items-start">
+	<?php $this->load->view('analitik/_laporan_produk', compact('items', 'chs', 'dot', 'color')); ?>
+	<?php $this->load->view('analitik/_laporan_istilah', compact('chs', 'direct', 'impact')); ?>
+</div>
 
 <p class="text-xs text-ink-600" data-al-source>
 	<?= implode(' · ', array_filter(array(in_array('retail', $chs, TRUE) ? 'Retail dari LogBook BA (barang = item Purchase, nilai = harga jual di toko)' : '',

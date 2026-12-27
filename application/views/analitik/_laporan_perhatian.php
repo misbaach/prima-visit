@@ -1,17 +1,20 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Kartu "Yang perlu diperhatikan" (Laporan Analitik, PR 2B). Variabel: $attention (Sales_channel_model::attention), $url (kanal → URL
- * Laporan), $query (periode), $dot, $span (kelas lebar kolom)
+ * Kartu "Yang perlu diperhatikan" (Laporan Analitik, PR 2B; butir pembeli online PR 3). Variabel: $attention
+ * (Sales_channel_model::attention), $url (kanal → URL Laporan), $query (periode), $dot, $span (kelas lebar kolom)
  */
 $tags = Sales_channel::GROUPS + array(Sales_channel::ALL => 'Semua kanal');
 $tag  = function ($t) use ($tags, $dot) {
 	return ($t === Sales_channel::ALL ? '' : $dot($t)).(isset($tags[$t]) ? $tags[$t] : Sales_channel::label($t));
 };
-$go   = function ($link) use ($url, $query) {
-	if (strpos($link, 'kanal:') === 0) { $c = substr($link, 6); return array($url($c), 'Lihat '.Sales_channel::label($c)); }
+$go   = function (array $a) use ($url, $query) {
+	list($kind, $arg) = explode(':', $a['link'].':');
+	if ($kind === 'kanal') return array($url($arg), 'Lihat '.Sales_channel::label($arg));
+	if ($kind === 'pembeli') return array(site_url('pdc/online').'?'.http_build_query(array_filter(array('pembeli' => $arg,
+		'kanal' => isset(Online_buyer_filter::PLATFORMS[$a['tag']]) ? $a['tag'] : '', 'urut' => $arg === 'menghilang' ? 'belanja' : ''), 'strlen')), 'Lihat pembeli');
 	$to = array('toko' => array(site_url('analitik/toko').'?'.http_build_query($query), 'Toko'), 'dampak' => array('#online-an-compare', 'Lihat dampak'),
-		'kembali' => array('#al-loyal-title', 'Lihat pelanggan'));
-	return $to[$link];
+		'kembali' => array('#al-loyal-title', 'Lihat pelanggan'), 'sinkron' => array(site_url('pdc/pengaturan/sinkronisasi'), 'Cek sinkron'));
+	return $kind === '' ? NULL : $to[$kind];
 };
 ?>
 <section class="<?= UI_CARD ?> min-w-0 <?= $span ?>" aria-labelledby="al-attn-title" data-al-attention>
@@ -23,14 +26,14 @@ $go   = function ($link) use ($url, $query) {
 		<p class="px-5 py-4 text-sm text-ink-600" data-al-attn-empty>Tidak ada yang perlu diperhatikan di periode ini.</p>
 	<?php else: ?>
 		<ul class="divide-y divide-line-100">
-			<?php foreach ($attention as $a): list($href, $label) = $go($a['link']); ?>
-				<li class="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-3 sm:flex-nowrap" data-al-attn="<?= html_escape($a['link']) ?>">
+			<?php foreach ($attention as $a): $btn = $go($a); ?>
+				<li class="flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-3 sm:flex-nowrap" data-al-attn="<?= html_escape($a['link'] ?: 'info') ?>">
 					<span class="inline-flex shrink-0 items-center gap-1.5 rounded bg-line-100 px-2 py-0.5 text-xs font-medium text-ink-700 sm:mt-0.5 sm:w-36"><?= $tag($a['tag']) ?></span>
 					<div class="min-w-0 flex-1 basis-60">
 						<p class="font-medium text-ink-900"><?= html_escape($a['judul']) ?></p>
 						<p class="text-sm text-ink-600"><?= html_escape($a['teks']) ?></p>
 					</div>
-					<a href="<?= $href ?>" class="<?= UI_BTN ?> shrink-0 print:hidden"><?= $label ?></a>
+					<?php if ($btn): ?><a href="<?= $btn[0] ?>" class="<?= UI_BTN ?> shrink-0 print:hidden"><?= $btn[1] ?></a><?php endif; ?>
 				</li>
 			<?php endforeach; ?>
 		</ul>
