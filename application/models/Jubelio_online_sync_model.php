@@ -73,6 +73,7 @@ class Jubelio_online_sync_model extends Jubelio_sync_model {
 		$this->sum = array('baru' => 0, 'diubah' => 0, 'hilang' => 0);
 		$behind = $this->_recent();
 		$until  = $this->_backfill();
+		$this->sum['wilayah'] = $this->online_order_model->rematch();
 		return $this->_summary($until, $behind);
 	}
 
@@ -136,7 +137,8 @@ class Jubelio_online_sync_model extends Jubelio_sync_model {
 	protected function _summary($until, $behind)
 	{
 		$s    = $this->sum;
-		$text = 'Pesanan online baru '.$s['baru'].', diperbarui '.$s['diubah'].($s['hilang'] ? ', tidak ditemukan '.$s['hilang'] : '').'. ';
+		$text = 'Pesanan online baru '.$s['baru'].', diperbarui '.$s['diubah'].($s['hilang'] ? ', tidak ditemukan '.$s['hilang'] : '')
+			.($s['wilayah'] ? ', wilayah '.$s['wilayah'].' pembeli kini dikenali' : '').'. ';
 		$next = ' Berlanjut di sinkron berikutnya.';
 		if ($behind !== NULL) return $text.'Pesanan 31 hari terakhir belum lengkap.'.$next;
 		$day   = function ($d) { return tanggal_indo($d, 'short').' '.substr($d, 0, 4); };

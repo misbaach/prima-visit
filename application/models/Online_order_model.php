@@ -95,6 +95,35 @@ class Online_order_model extends MY_Model {
 		$this->db->where('id', $buyer_id)->update('online_buyers', $sum + ($last ?: array()));
 	}
 
+	/**
+	 * Cocokkan ulang teks wilayah yang belum dikenali (kabupaten atau kecamatan kosong) dengan aturan Region_match terbaru — tiap
+	 * sinkron online, jadi perbaikan aturan berlaku untuk data lama tanpa migrasi. Per kombinasi teks, bukan per pesanan.
+	 * @return int pembeli yang wilayahnya kini dikenali (lebih lengkap)
+	 */
+	public function rematch()
+	{
+		$rows  = $this->db->distinct()->select('provinsi, kota, kecamatan')->where('kota IS NOT NULL', NULL, FALSE)
+			->where('(kabupaten_kode IS NULL OR kecamatan_kode IS NULL)', NULL, FALSE)->get('online_orders')->result_array();
+		$fixed = 0;
+		foreach ($rows as $r) {
+			$codes = $this->_regions()->match($r['provinsi'], $r['kota'], $r['kecamatan']);
+			if ($codes['kabupaten_kode'] === NULL) continue;
+			$this->_set_region('online_orders', $r, $codes);
+			$fixed += $this->_set_region('online_buyers', $r, $codes);
+		}
+		return $fixed;
+	}
+
+	/** @return int baris berteks wilayah $text yang kodenya kini lebih lengkap (kecamatan hanya diisi bila kabupatennya sama) */
+	protected function _set_region($table, array $text, array $codes)
+	{
+		list($kab, $kec) = array_values($codes);
+		$this->db->query('UPDATE '.$table.' SET kabupaten_kode = ?, kecamatan_kode = ? WHERE provinsi <=> ? AND kota <=> ?
+			AND kecamatan <=> ? AND (kabupaten_kode IS NULL OR (kabupaten_kode = ? AND kecamatan_kode IS NULL AND ? IS NOT NULL))',
+			array_merge(array($kab, $kec), array_values($text), array($kab, $kec)));
+		return $this->db->affected_rows();
+	}
+
 	/** @return Region_match data provinsi & kabupaten dibaca sekali, kecamatan per kabupaten saat dibutuhkan */
 	protected function _regions()
 	{
