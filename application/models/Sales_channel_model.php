@@ -93,6 +93,29 @@ class Sales_channel_model extends MY_Model {
 		return $this->db->query($sql, $bind)->result_array();
 	}
 
+	/**
+	 * Kesimpulan tampilan eksekutif (PR 4): perubahan barang terjual total, lalu per grup (≥ 2 grup; grup satu kanal memakai nama
+	 * kanalnya) atau per kanal (satu grup, ≥ 2 kanal). @param array $now & $prev totals() @return string
+	 */
+	public static function conclusion(array $now, array $prev, array $channels)
+	{
+		$say   = function ($label, $a, $b) {
+			if ($b <= 0) return $label.($a > 0 ? ' belum ada pembanding' : ' belum ada');
+			$c = Sales_period::change($a, $b);
+			return $label.($c === 0 ? ' tetap' : ($c > 0 ? ' naik ' : ' turun ').abs($c).'%');
+		};
+		$sum   = function (array $t, array $chs) {
+			return array_sum(array_map(function ($c) use ($t) { return $t['per'][$c]['barang']; }, $chs));
+		};
+		$parts = array();
+		$sets  = count(Sales_channel::groups($channels)) > 1 ? array_map(function ($g) use ($channels) {
+			return array_values(array_intersect(Sales_channel::of_group($g), $channels)); }, Sales_channel::groups($channels))
+			: (count($channels) > 1 ? array_map(function ($c) { return array($c); }, $channels) : array());
+		foreach ($sets as $chs) $parts[] = $say(count($chs) > 1 ? Sales_channel::GROUPS[Sales_channel::group_of($chs[0])]
+			: Sales_channel::label($chs[0]), $sum($now, $chs), $sum($prev, $chs));
+		return $say('Penjualan', $now['barang'], $prev['barang']).'.'.($parts ? ' '.implode(', ', $parts).'.' : '');
+	}
+
 	/** @return array[] TOP_ITEMS barang terbanyak terjual di kanal terpilih: k, nama, qty, per (kanal => qty) */
 	public function top_items($dari, $sampai, array $channels)
 	{

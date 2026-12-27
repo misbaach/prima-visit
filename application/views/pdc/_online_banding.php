@@ -221,6 +221,6 @@ $today  = date('Y-m-d');
 		isset($skip['sepi']) ? ' · '.angka($skip['sepi']).' hari data belum lengkap' : '' ?><?=
 		isset($skip['belum']) ? ' · hari ini belum dihitung' : '' ?><?=
 		isset($skip['nanti']) ? ' · '.angka($skip['nanti']).' hari belum lewat' : '' ?>.
-		Dari <?= implode(', ', $src) ?>. Penanda dibuat Admin &amp; Manager Retail dan tampil di laporan semua yang melihat kanalnya.
+		Dari <?= implode(', ', $src) ?>. Penanda dibuat Admin, Manager Retail, Manager PE &amp; PE dan tampil di laporan semua yang melihat kanalnya.
 	</p>
 </section>
