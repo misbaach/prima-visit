@@ -114,6 +114,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await ad.goto(B + '/pdc/analitik');
   ok((await ad.textContent('#sidebar [data-sb-fold][open] a[aria-current="page"]')).trim() === 'Produk' && /Produk/.test(await ad.textContent('[data-an-tab="produk"]'))
     && /Profil kulit/.test(await ad.textContent('[data-an-tab="kulit"]')), 'Analitik barang: submenu "Produk" aktif; label tab sama (Produk, Profil kulit)');
+  await ad.goto(B + '/pdc/analitik/follow-up');
+  ok((await ad.textContent('#sidebar [data-sb-fold][open] a[aria-current="page"]')).trim() === 'Transaksi',
+    'Buat follow up dari filter PDC: submenu "Transaksi" tetap aktif (PR 8B)');
   ok(/\/customer$/.test(await ad.getAttribute('[data-menu-search]', 'action')) && /menu/.test(await ad.getAttribute('#cari-global', 'placeholder')),
     'PDC: kotak cari mencari Data Customer + menu');
   await Promise.all([ad.waitForURL(/\/dashboard$/), ad.click('#sidebar [data-unit-switch] [data-unit="retail"]')]);

@@ -1,4 +1,4 @@
-// Analitik Primaderma Center — hasil kampanye follow up (/pdc/analitik/kampanye, migrasi 100, keputusan 23 Des 2026 —
+// Analitik Primaderma Center — hasil kampanye follow up (tab Follow up & kampanye, PR 8B; dulu /pdc/analitik/kampanye, migrasi 100, keputusan 23 Des 2026 —
 // docs/keputusan/2026-12-23-kampanye-retensi-pdc.md): follow up lama "Dari analitik" dikelompokkan jadi kampanye saat migrasi,
 // nama kampanye (bawaan dari filter) saat membuat follow up, corong dibuat → terkirim → dibalas → membeli dengan belanja tertaut
 // (atribusi 14 hari), pembanding follow up biasa, per pengirim, daftar pelanggan per status, tautan filter asal. Izin pdc.sales.
@@ -11,7 +11,8 @@ let failures = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failures++; };
 
 const TODAY = env.today();
-const K = '/pdc/analitik/kampanye';
+const K = '/pdc/analitik/laporan/follow-up';
+const D = '/pdc/analitik/kampanye';   // detail /<id>; tanpa id = alamat lama (dialihkan ke K)
 const migrate = v => require('child_process').execSync(JSON.stringify(env.PHP) + ' index.php migrate' + (v ? ' version ' + v : ''), {
   cwd: require('path').join(__dirname, '..', '..', '..'), env: Object.assign({}, process.env, { DB_NAME: process.env.PF_TEST_DB,
     DB_USER: process.env.PF_TEST_DB_USER || 'root', DB_PASS: process.env.PF_TEST_DB_PASS || '', DB_HOST: '127.0.0.1' }) }).toString();
@@ -81,11 +82,18 @@ const migrate = v => require('child_process').execSync(JSON.stringify(env.PHP) +
   const spv = await login('spv.pdc@primaderma.id');
   const baPdc = await login('ba.pdc@primaderma.id');
   sql("UPDATE pdc_followups SET status = 'batal' WHERE otomatis_kunci IS NOT NULL");   // follow up otomatis saat login: di luar skenario
-  ok(await status(spv, K) === 200 && await status(rina, K) === 200 && await status(baPdc, K) === 403 && await status(spv, K + '/999999') === 404,
-    'Tab Kampanye: Supervisor PDC & Admin; BA PDC (tanpa pdc.sales) tidak; kampanye tak dikenal 404');
+  ok(await status(spv, K) === 200 && await status(rina, K) === 200 && await status(baPdc, K) === 403 && await status(spv, D + '/999999') === 404,
+    'Tab Follow up & kampanye: Supervisor PDC & Admin; BA PDC (tanpa pdc.sales) tidak; kampanye tak dikenal 404');
+  await spv.goto(B + D + '?periode=bulan-lalu');
+  ok(/\/pdc\/analitik\/laporan\/follow-up\?periode=bulan-lalu$/.test(spv.url()) && await spv.locator('[data-an-team="retail"]').count() === 0
+    && await spv.locator('[data-an-team="pdc"] [data-pdc-kp-list]').count() === 1,
+    'Alamat lama /pdc/analitik/kampanye → tab Follow up & kampanye, periode ikut; Supervisor PDC: bagian kampanye saja (PR 8B)');
   await spv.goto(B + K);
-  ok(await spv.locator('[data-an-tab="kampanye"][aria-current="page"]').count() === 1 && /Belum ada kampanye/.test(await text(spv, '[data-pdc-kp-list]')),
-    'Tab Kampanye aktif; kosong: ajakan membuat dari tab Transaksi');
+  ok(await spv.locator('[data-an-tab="follow-up"][aria-current="page"]').count() === 1 && /Belum ada kampanye/.test(await text(spv, '[data-pdc-kp-list]')),
+    'Tab Follow up & kampanye aktif; kosong: ajakan membuat dari tab Transaksi');
+  await rina.goto(B + K);
+  ok(await rina.locator('[data-an-team="retail"] [data-an-kpi="terkirim"]').count() === 1 && await rina.locator('[data-an-team="pdc"] [data-pdc-kp-list]').count() === 1,
+    'Admin: follow up WA Retail lalu kampanye Primaderma Center, bertumpuk');
 
   // ---------------------------------------------------------------- buat kampanye bernama
   sql(`INSERT INTO pdc_followups (customer_id, sumber, pesan, tanggal_rencana, status, dibuat_oleh, terkirim_oleh, terkirim_pada, dibuat_pada, diubah_pada)
@@ -143,12 +151,12 @@ const migrate = v => require('child_process').execSync(JSON.stringify(env.PHP) +
   await Promise.all([spv.waitForNavigation(), spv.click('[data-pdc-kp-origin]')]);
   ok(/\/pdc\/analitik\/transaksi\?periode=pilih/.test(spv.url()) && /Belanja ≥ Rp100\.000/.test(await text(spv, 'main')),
     'Buka filter asal → tab Transaksi dengan periode & filter yang sama');
-  await spv.goto(B + K + '/' + CID);
-  ok(/\/pdc\/analitik\/kampanye$/.test(await spv.locator('[data-back]').getAttribute('href')), 'Detail: tombol Kembali ke daftar kampanye');
+  await spv.goto(B + D + '/' + CID);
+  ok(/\/pdc\/analitik\/laporan\/follow-up$/.test(await spv.locator('[data-back]').getAttribute('href')), 'Detail: tombol Kembali ke tab Follow up & kampanye');
 
   // ---------------------------------------------------------------- aksesibilitas (HP)
   const phone = await login('spv.pdc@primaderma.id', { width: 390, height: 844 });
-  for (const url of [K, K + '/' + CID]) {
+  for (const url of [K, D + '/' + CID]) {
     await phone.goto(B + url);
     await phone.evaluate(AXE);
     const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(x => x.id));

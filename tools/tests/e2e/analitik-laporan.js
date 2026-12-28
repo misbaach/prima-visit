@@ -338,11 +338,25 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
     'Admin PDC: tab Toko & tim di alamat PDC, kinerja per penjual saja (tanpa saringan wilayah); tab diawali lima tab bersama Retail');
   await rina.goto(B + '/pdc/analitik/laporan/tim?' + RANGE);
   ok(await rina.locator('[data-an-team="retail"] [data-an-store]').count() > 0 && await rina.locator('[data-an-team="pdc"] [data-pdc-perf]').count() === 1
-    && await tabs(rina) === 'laporan,produk,waktu,pelanggan,tim,transaksi,siklus,kulit,kampanye',
+    && await tabs(rina) === 'laporan,produk,waktu,pelanggan,tim,follow-up,kulit,transaksi,siklus',
     'Admin di unit PDC: toko Retail + produktivitas BA + kinerja penjual; sembilan tab PDC');
   await bayu.goto(B + '/analitik/laporan/tim?' + RANGE);
   ok(await bayu.locator('[data-an-team="retail"] [data-an-heatmap]').count() === 1 && await bayu.locator('[data-an-team="pdc"]').count() === 0,
     'TL: Toko & tim Retail kotanya (toko + produktivitas BA), tanpa penjual PDC');
+
+  // ---------------------------------------------------------------- PR 8B: Follow up & kampanye + Profil kulit
+  await apdc.goto(B + '/analitik/laporan/follow-up?' + RANGE);
+  ok(/\/pdc\/analitik\/laporan\/follow-up\?/.test(apdc.url()) && await apdc.getAttribute('[data-an-tab="follow-up"]', 'aria-current') === 'page'
+    && await apdc.locator('[data-an-team="pdc"] [data-pdc-kp-list]').count() === 1 && await apdc.locator('[data-an-team="retail"], [data-an-area]').count() === 0,
+    'Admin PDC: tab Follow up & kampanye di alamat PDC, kampanye saja (tanpa saringan wilayah)');
+  await bayu.goto(B + '/analitik/laporan/follow-up?' + RANGE);
+  ok(await bayu.locator('[data-an-team="retail"] [data-an-fu-group="sumber"]').count() === 1 && await bayu.locator('[data-an-team="pdc"]').count() === 0
+    && await tabs(bayu) === 'laporan,produk,waktu,pelanggan,tim,follow-up,sample,stok' && (await bayu.request.get(B + '/analitik/laporan/kulit')).status() === 403,
+    'TL: follow up WA Retail saja; tanpa tab Profil kulit (pdc.sales), alamatnya ditolak');
+  await rina.goto(B + '/analitik/laporan/kulit?' + RANGE);
+  ok(await rina.getAttribute('[data-an-tab="kulit"]', 'aria-current') === 'page' && await rina.locator('[data-pdc-sk-products]').count() === 1
+    && /\/analitik\/laporan\/produk\?periode=pilih/.test(await rina.getAttribute('[data-an-tab="produk"]', 'href')),
+    'Admin di unit Retail: tab Profil kulit (data Primaderma Center), periode ikut pindah tab');
 
   // ---------------------------------------------------------------- BA: ditolak
   const ayu = await login('ayu.ba@primaderma.id');
@@ -353,7 +367,8 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
   const phone = await login('rina.admin@primaderma.id', { width: 390, height: 844 });
   for (const url of ['/analitik/laporan?' + RANGE, '/analitik/laporan?' + RANGE + '&kanal=offline', '/pdc/analitik/laporan?' + RANGE,
     '/analitik/laporan/produk?' + RANGE, '/analitik/laporan/waktu?' + RANGE, '/analitik/laporan/pelanggan?' + RANGE,
-    '/analitik/laporan/tim?' + RANGE, '/pdc/analitik/laporan/tim?' + RANGE]) {
+    '/analitik/laporan/tim?' + RANGE, '/pdc/analitik/laporan/tim?' + RANGE, '/analitik/laporan/follow-up?' + RANGE,
+    '/pdc/analitik/laporan/kulit?' + RANGE]) {
     await phone.goto(B + url);
     await phone.evaluate(AXE);
     const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(x => x.id));
