@@ -124,8 +124,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   x = await xl(d, 'laporan/export?tab=transaksi');
   const lines = n(`SELECT COUNT(*) ${BASE_SQL.replace('WHERE', "JOIN logbook_items li ON li.logbook_id = l.id WHERE li.jenis_item = 'Purchase' AND")}`);
   ok(x.header.join('|') === 'Tanggal|Waktu|No. Order|Kode Barang|Nama Barang|Qty|Harga Jual (Rp)|Nilai (Rp)|Toko|BA|Customer'
-    && x.rows.length === lines && x.rows.every(r => +r[5] * +r[6] === +r[7]),
-    `Ekspor Transaksi: urutan kolom 28 Des 2026, satu baris per produk per transaksi (${lines} baris), Qty × Harga Jual = Nilai`);
+    && x.rows.length === lines && x.rows.every(r => +r[5] * +r[6] === +r[7] && /^(\d\d:\d\d)?$/.test(r[1])),
+    `Ekspor Transaksi: urutan kolom 28 Des 2026, satu baris per produk per transaksi (${lines} baris), Qty × Harga Jual = Nilai, Waktu teks JJ:MM (bukan desimal 19,3)`);
   x = await xl(d, 'laporan/export?tab=transaksi&ba=' + ba);
   ok(x.rows.length > 0 && x.rows.every(r => r[9] === baName), 'Ekspor mengikuti saringan (BA)');
 
