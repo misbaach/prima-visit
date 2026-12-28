@@ -123,10 +123,20 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(x.header[0] === 'No.' && x.header.includes('Porsi Omzet (%)') && x.rows.length === prods.length + 1, 'Ekspor Per produk: satu baris per produk + total, kolom porsi');
   x = await xl(d, 'laporan/export?tab=transaksi');
   const lines = n(`SELECT COUNT(*) ${BASE_SQL.replace('WHERE', "JOIN logbook_items li ON li.logbook_id = l.id WHERE li.jenis_item = 'Purchase' AND")}`);
-  ok(x.header.join('|') === 'Tanggal|Jam|LogBook|Customer|Toko|BA|Kode Barang|Produk|Unit|Subtotal (Rp)' && x.rows.length === lines,
-    `Ekspor Transaksi: satu baris per produk per transaksi (${lines} baris, termasuk di luar 200 terbaru)`);
+  ok(x.header.join('|') === 'Tanggal|Waktu|No. Order|Kode Barang|Nama Barang|Qty|Harga Jual (Rp)|Nilai (Rp)|Toko|BA|Customer'
+    && x.rows.length === lines && x.rows.every(r => +r[5] * +r[6] === +r[7]),
+    `Ekspor Transaksi: urutan kolom 28 Des 2026, satu baris per produk per transaksi (${lines} baris), Qty × Harga Jual = Nilai`);
   x = await xl(d, 'laporan/export?tab=transaksi&ba=' + ba);
-  ok(x.rows.length > 0 && x.rows.every(r => r[5] === baName), 'Ekspor mengikuti saringan (BA)');
+  ok(x.rows.length > 0 && x.rows.every(r => r[9] === baName), 'Ekspor mengikuti saringan (BA)');
+
+  // ---------------------------------------------------------------- Manager Retail (migrasi 121): lihat + ekspor, nasional
+  const mr = await login('sinta.mr@primaderma.id');
+  await mr.goto(B + '/laporan/penjualan');
+  const mrX = await xl(mr, 'laporan/export?tab=transaksi');
+  ok(await mr.locator('[data-sales-export]').count() === 1 && await mr.locator('#sidebar a[href$="/laporan/penjualan"]').count() === 1
+    && mrX.status === 200 && mrX.rows.length === lines && rp(await mr.getAttribute('[data-sales-kpi="omzet"] [data-value]', 'title')) === want.omzet,
+    `Manager Retail: menu & halaman Laporan Penjualan, ringkasan nasional sama dengan Admin, ekspor Transaksi ${mrX.rows.length} baris`);
+  await mr.context().close();
 
   // ---------------------------------------------------------------- Cetak
   await d.goto(B + '/laporan/penjualan');

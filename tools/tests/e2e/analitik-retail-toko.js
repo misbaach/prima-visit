@@ -151,14 +151,14 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;   // pembanding: 30 
   ok(await order(bayu, '[data-an-store]', 'data-an-store') === [T1, T2].join(',') && /^Toko aktif ?2/.test(await text(bayu, '[data-an-kpi="aktif"]')),
     'TL: hanya toko di kotanya');
   await sinta.goto(B + '/analitik/laporan/tim?' + RANGE + '&retailer=' + RET);
-  ok(await sinta.locator('[data-an-store]').count() === 3 && await sinta.locator('[data-an-export]').count() === 0
-    && await status(sinta, '/analitik/ekspor_toko') === 403, 'Manager Retail: nasional, tanpa ekspor (laporan.export)');
+  ok(await sinta.locator('[data-an-store]').count() === 3 && await sinta.locator('[data-an-export]').count() === 1
+    && await status(sinta, '/analitik/ekspor_toko') === 200, 'Manager Retail: nasional, dengan ekspor (laporan.export, migrasi 121)');
   await rina.goto(B + '/analitik/laporan/tim?' + RANGE + '&retailer=' + RET);
   const href = await rina.getAttribute('[data-an-export]', 'href');
   const res = await rina.request.get(href);
   ok(new RegExp('retailer=' + RET).test(href) && res.status() === 200 && /spreadsheetml/.test(res.headers()['content-type'] || '')
     && /analitik_toko_/.test(res.headers()['content-disposition'] || '')
-    && Number(sql("SELECT COUNT(*) FROM export_logs WHERE judul = 'Analitik toko Retail'")) === 1, 'Admin: ekspor Excel tabel toko, tercatat di Log Ekspor');
+    && Number(sql("SELECT COUNT(*) FROM export_logs WHERE judul = 'Analitik toko Retail'")) === 2, 'Admin: ekspor Excel tabel toko, tercatat di Log Ekspor (MR + Admin)');
 
   // ---------------------------------------------------------------- detail toko
   await Promise.all([rina.waitForURL(/analitik\/toko\/\d+/), rina.click(`${t1} a`)]);
