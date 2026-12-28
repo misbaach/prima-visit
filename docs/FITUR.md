@@ -441,9 +441,10 @@ Menu **Performa BA** (permission `performa.view`, default TL & Admin) untuk memo
 
 ### Laporan Penjualan (revisi UI 25 Des 2026 — tanpa migrasi)
 - `/laporan/penjualan` (izin `laporan.penjualan`; [lembar keputusan](keputusan/2026-12-25-revisi-ui-laporan-penjualan.md)), sumber:
-  transaksi yang dicatat BA di LogBook. Saringan berlabel **Periode** (7 · 14 · 30 · 90 hari terakhir, dengan rentang tanggalnya,
-  atau **Pilih tanggal** — isian Dari–Sampai + Tampilkan, maks. 366 hari, paling lambat hari ini, `Sales_presenter::period`; 26 Des 2026)
-  · **Kota** (disembunyikan bila wilayah satu kota) · **Toko** · **BA** (BA nonaktif berlabel *(nonaktif)*); di HP hanya Periode +
+  transaksi yang dicatat BA di LogBook. Saringan berlabel **Periode** — sejak 28 Des 2026 tombol rentang tanggal yang sama dengan
+  Riwayat LogBook (`views/partials/date_range.php`): pilihan cepat Hari ini · 7 · 14 · 30 hari · Bulan ini, atau Dari–Sampai +
+  Terapkan (maks. 366 hari, paling lambat hari ini, `Sales_presenter::period`; bawaan 7 hari; tautan lama `?periode=90` tetap jalan)
+  · **Kota** (disembunyikan bila wilayah satu kota) · **Toko** (toko aktif saja sejak 28 Des 2026) · **BA** (BA nonaktif berlabel *(nonaktif)*); di HP hanya Periode +
   tombol **Toko & BA**. Aksi **Cetak** (`window.print()`; menu, saringan & tombol tidak ikut tercetak, diganti satu baris
   keterangan saringan) dan **Ekspor Excel**.
 - **Ringkasan 4 angka**: Omzet · Transaksi (LogBook membeli) · Unit terjual · Rata-rata per transaksi, masing-masing dengan angka

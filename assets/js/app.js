@@ -610,6 +610,12 @@
 		var btn = e.target.closest('[data-toast-title]');
 		if (btn) showToast(btn.title);
 		if (e.target.closest('[data-print]')) window.print();   // Cetak / Unduh PDF (Laporan Penjualan, Laporan Pembeli Online)
+		var range = e.target.closest('[data-range]');   // pilihan cepat rentang tanggal (partials/date_range.php)
+		if (!range) return;
+		var r = range.dataset.range.split('|');
+		range.form.elements.dari.value = r[0];
+		range.form.elements.sampai.value = r[1];
+		range.form.submit();
 	});
 
 	document.addEventListener('click', function (e) {
