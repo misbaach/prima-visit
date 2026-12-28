@@ -665,6 +665,18 @@ kanal yang boleh dilihat (MR: Semua & Offline), server menolak yang lain (`Onlin
   - **Ekspor Excel** (`/analitik/laporan/produk/ekspor`, `/pdc/analitik/laporan/produk/ekspor`; izin `laporan.export`, tercatat di Log
     Ekspor): semua baris dengan periode, kanal, varian, pencarian & urutan yang sama — No., Kode (varian: semua kodenya), Produk, satu
     kolom per kanal terpilih, Barang, Periode lalu, Selisih, Porsi (%).
+- **Revisi UI tab Waktu 28 Des 2026** (dari rancangan pengguna, tanpa migrasi):
+  - kalimat ringkasan per sumber: *<Sumber> paling ramai <hari> <pagi/siang/sore/malam> (jam)*, ditambah *hari teramai …* bila
+    berbeda dari hari jam teramai; di kanan berapa kali tiap hari muncul di periode (*tiap hari muncul tepat 4 kali*, atau hari yang
+    muncul lebih sering) supaya perbandingan antarhari tidak menyesatkan;
+  - kartu **Hari paling ramai per kanal** (pengganti batang bertumpuk *Per hari dalam seminggu*): satu kolom per sumber, total,
+    batang Sen–Min berskala sendiri, hari teramai tebal; kaki *Paling ramai … · rata-rata N per hari* (total ÷ jumlah hari periode);
+  - peta Online selebar kartu (00–23), Retail & Primaderma Center berdampingan pada **sumbu jam buka bersama 08–21**
+    (`Sales_channel_model::OPEN_HOURS`, `open_grid`) + kolom **Luar** bergaris putus = transaksi di luar jam itu (tetap dihitung per
+    hari, tidak ikut skala warna); jam teramai *Paling ramai Selasa 12.00 · 22 pesanan* di kanan judul, total di baris legenda;
+  - tanda **data sedikit** bila sumber < 50 transaksi di periode itu;
+  - tidak dibuat: tanda "!" di sel 00.00 Online (lonjakan jam 00 = flash sale tengah malam, keputusan 26 Des) dan catatan "Cek:"
+    di rancangan (catatan pembuat rancangan, bukan fitur).
 
 ### Analitik gabungan — tab Pelanggan (PR 7A, tanpa migrasi)
 

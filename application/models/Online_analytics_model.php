@@ -34,14 +34,6 @@ class Online_analytics_model extends MY_Model {
 		return array('ten' => $ten($now), 'ten_prev' => $ten($was), 'pct' => $now, 'pct_prev' => $was, 'ubah' => $ubah);
 	}
 
-	/** @return string "Paling ramai Selasa 20.00–20.59 (2 pesanan)", '' bila peta kosong */
-	public static function peak_text(array $grid, $unit)
-	{
-		$p = self::peak($grid);
-		return $p ? 'Paling ramai '.Pdc_order_filter::DAYS[$p['d']].' '.Pdc_order_filter::hours_label((string) $p['h'], (string) $p['h'])
-			.' ('.angka($p['n']).' '.$unit.')' : '';
-	}
-
 	/**
 	 * @param array $grid cells [hari 1–7][jam] => n, max (Pdc_order_analytics_model::grid)
 	 * @return array|NULL d, h, n sel teramai (hari & jam paling awal bila seri)

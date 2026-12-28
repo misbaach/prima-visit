@@ -3,9 +3,12 @@
  * Peta panas hari × jam (tab Transaksi & tab Online Analitik PDC). Warna menurut jumlah dibanding sel teramai di peta yang sama.
  * Variabel: $heat (cells [hari 1–7][jam] => n, hours, max), $unit ('transaksi' | 'pesanan'), $name (awalan atribut data:
  * data-<name>-heatmap di tabel, data-<name>-heat="<hari>-<jam>" di sel berisi), $label (nama wilayah untuk pembaca layar),
- * $href (callable(hari, jam) → URL saringan, atau NULL bila sel bukan tautan).
+ * $href (callable(hari, jam) → URL saringan, atau NULL bila sel bukan tautan). $heat['luar'] (hari => n, Sales_channel_model::open_grid)
+ * menambah kolom Luar = di luar jam buka, bergaris putus & di luar skala warna.
  */
 $link  = ! empty($href);
+$luar  = isset($heat['luar']) ? $heat['luar'] : NULL;
+$total = array_sum(array_map('array_sum', $heat['cells'])) + ($luar ? array_sum($luar) : 0);
 $level = function ($n) use ($heat, $link) {
 	if ( ! $n) return 'bg-line-100 text-ink-500';
 	$r = $n / max(1, $heat['max']);
@@ -22,6 +25,7 @@ $box = 'grid h-11 w-full place-items-center rounded tabular transition-colors mo
 			<tr>
 				<th scope="col" class="w-10"><span class="sr-only">Hari</span></th>
 				<?php foreach ($heat['hours'] as $h): ?><th scope="col" class="px-0.5 pb-1 text-center font-medium tabular text-ink-600"><?= sprintf('%02d', $h) ?></th><?php endforeach; ?>
+				<?php if ($luar): ?><th scope="col" class="w-10 px-0.5 pb-1 text-center font-medium text-amber-800" title="Di luar jam buka toko">Luar</th><?php endif; ?>
 			</tr>
 		</thead>
 		<tbody>
@@ -41,12 +45,17 @@ $box = 'grid h-11 w-full place-items-center rounded tabular transition-colors mo
 							<?php endif; ?>
 						</td>
 					<?php endforeach; ?>
+					<?php if ($luar): $aria = $day.' di luar jam buka: '.$luar[$d].' '.$unit; ?>
+						<td class="p-0"><span class="<?= $box ?> border border-dashed <?= $luar[$d] ? 'border-amber-400 bg-amber-50 font-semibold text-amber-800' : 'border-line-300 text-ink-500' ?>"
+							title="<?= $aria ?>" data-<?= $name ?>-luar="<?= $d ?>"><span aria-hidden="true"><?= $luar[$d] ?: '' ?></span><span class="sr-only"><?= $aria ?></span></span></td>
+					<?php endif; ?>
 				</tr>
 			<?php endforeach; ?>
 		</tbody>
 	</table>
-	<p class="mt-3 flex items-center gap-2 text-xs text-ink-600" aria-hidden="true">Sepi
+	<p class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-600" aria-hidden="true">Sepi
 		<span class="h-3 w-5 rounded-sm bg-brand-pink-100"></span><span class="h-3 w-5 rounded-sm bg-brand-pink-200"></span>
 		<span class="h-3 w-5 rounded-sm bg-brand-pink-400"></span><span class="h-3 w-5 rounded-sm bg-accent"></span> Ramai
-		<span class="ml-2">· tertinggi <?= angka($heat['max']) ?> <?= $unit ?> per jam</span></p>
+		<span class="ml-2 whitespace-nowrap">· tertinggi <?= angka($heat['max']) ?> <?= $unit ?> per jam</span>
+		<span class="ml-auto whitespace-nowrap font-medium tabular text-ink-900" data-<?= $name ?>-total><?= angka($total) ?> <?= $unit ?></span></p>
 </div>

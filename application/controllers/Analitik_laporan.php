@@ -101,9 +101,13 @@ class Analitik_laporan extends MY_Controller {
 	public function waktu($unit = 'retail')
 	{
 		$c = $this->_context($unit, '/waktu');
-		$this->load->model(array('pdc_order_analytics_model', 'online_analytics_model'));   // grid & peak_text peta jam
-		$rows = $this->sales_channel_model->hours($c['period']['dari'], $c['period']['sampai'], $c['kanal']['channels']);
-		$this->render('analitik/waktu', $c + array('heat' => array_map('Pdc_order_analytics_model::grid', $rows)),
+		$this->load->model(array('pdc_order_analytics_model', 'online_analytics_model'));   // grid & peak peta jam
+		$heat = array_map('Pdc_order_analytics_model::grid', $this->sales_channel_model->hours($c['period']['dari'], $c['period']['sampai'],
+			$c['kanal']['channels']));
+		foreach (array_intersect_key($heat, array('retail' => 1, 'pdc' => 1)) as $src => $g) {
+			$heat[$src] = Sales_channel_model::open_grid($g);
+		}
+		$this->render('analitik/waktu', $c + array('heat' => $heat),
 			array('title' => 'Waktu', 'active' => self::UNITS[$c['unit']][1]));
 	}
 
