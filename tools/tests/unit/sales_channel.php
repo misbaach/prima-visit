@@ -122,6 +122,23 @@ $keys = function (array $l) { return implode(',', array_column($l, 'k')); };
 check('Tab Produk: urut naik (B2 +4, C3 +2, A1 −1), turun (A1, C3, B2), cari nama / kode tanpa huruf besar-kecil',
 	$keys(Sales_channel_model::pick_items($I, '', 'naik')) === 'B2,C3,A1' && $keys(Sales_channel_model::pick_items($I, '', 'turun')) === 'A1,C3,B2'
 	&& $keys(Sales_channel_model::pick_items($I, 'toner', '')) === 'B2' && $keys(Sales_channel_model::pick_items($I, 'c3', '')) === 'C3');
+check('Tab Produk: urut A–Z menurut nama', $keys(Sales_channel_model::pick_items($I, '', 'az')) === 'C3,A1,B2');
+
+// Gabungkan varian (28 Des 2026): nama sama setelah ukuran di akhir dibuang (135 ml, 12.5 gr, 30G); satu varian tetap barisnya
+$V = Sales_channel_model::merge_variants(array(
+	array('k' => 'K30', 'nama' => 'Krim Uji 30G', 'qty' => 6.0, 'prev' => 1.0, 'per' => array('shopee' => 6.0), 'id' => NULL),
+	array('k' => 'T1', 'nama' => 'Toner Uji 135 ml', 'qty' => 5.0, 'prev' => 5.0, 'per' => array('retail' => 5.0), 'id' => 3),
+	array('k' => 'K12', 'nama' => 'KRIM UJI 12.5 gr', 'qty' => 4.0, 'prev' => 2.0, 'per' => array('retail' => 1.0, 'shopee' => 3.0), 'id' => 4)));
+check('Gabungkan varian: Krim Uji 30G + 12.5 gr jadi satu baris (10 barang, per kanal & pembanding dijumlah), Toner tetap',
+	$keys($V) === '~KRIM UJI,T1' && $V[0]['nama'] === 'Krim Uji' && $V[0]['qty'] === 10.0 && $V[0]['prev'] === 3.0
+	&& $V[0]['per'] === array('shopee' => 9.0, 'retail' => 1.0) && $keys($V[0]['items']) === 'K30,K12' && $V[0]['id'] === NULL
+	&& ! isset($V[1]['items']) && Sales_channel_model::base_name('Serum 15 ml') === 'Serum'
+	&& Sales_channel_model::base_name('SPF 34 PA++++') === 'SPF 34 PA++++');
+$S = Sales_channel_model::item_summary(array_merge($V, array_map(function ($i) {
+	return array('k' => 'X'.$i, 'nama' => 'X', 'qty' => 1.0, 'prev' => 0.0, 'per' => array('shopee' => 1.0)); }, range(1, 10))));
+check('Ringkasan tab Produk: 12 produk, 25 barang, 10 teratas = 23 barang (92%), Shopee terbesar di 11 produk',
+	$S['produk'] === 12 && $S['barang'] === 25.0 && round($S['top10']) == 92 && $S['kanal'] === 'shopee' && $S['menang'] === 11
+	&& Sales_channel_model::item_summary($V)['top10'] === NULL);
 
 // kesimpulan eksekutif: total, lalu per grup (≥ 2 grup) atau per kanal (satu grup)
 $K = function (array $n) { return array('per' => array_map(function ($b) { return array('barang' => $b); }, $n), 'barang' => array_sum($n)); };
