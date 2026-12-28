@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Tab Analitik › Kulit — progres kulit sebelum–sesudah per produk (Pdc_analitik::kulit, tanpa migrasi). Variabel: $query (periode
- * tab lain), $board (Pdc_skin_progress_model::board: total, dengan, tanpa, products, tipis).
+ * Tab Analitik › Profil kulit — progres kulit sebelum–sesudah per produk (Analitik_laporan::kulit, PR 8B; tanpa migrasi). Variabel:
+ * $base (alamat tab ini), $query (periode tab lain), $board (Pdc_skin_progress_model::board: total, dengan, tanpa, products, tipis).
  */
 $P     = 'Pdc_skin_progress_model';
 $M     = Skin_analysis_model::METRICS;
@@ -55,7 +55,7 @@ $label = function ($k) use ($M) { return $k ? preg_replace('/\s*\(.*\)$/', '', $
 				<tbody class="divide-y divide-line-100">
 					<?php foreach ($board['products'] as $p): ?>
 						<tr class="hover:bg-paper" data-pdc-sk-product="<?= html_escape($p['kunci']) ?>">
-							<td class="<?= UI_TD ?> min-w-[14rem]"><a href="<?= site_url('pdc/analitik/kulit').'?'.http_build_query($query + array('b' => $p['kunci'])) ?>"
+							<td class="<?= UI_TD ?> min-w-[14rem]"><a href="<?= site_url($base).'?'.http_build_query($query + array('b' => $p['kunci'])) ?>"
 								class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape(nama_ringkas($p['nama'])) ?></a></td>
 							<td class="<?= UI_TD ?> whitespace-nowrap text-right tabular text-ink-700"><?= angka($p['pasangan']) ?>
 								<span class="block text-xs text-ink-500"><?= angka($p['pelanggan']) ?> pelanggan</span></td>
