@@ -157,4 +157,10 @@ check('Tab Pelanggan: per sumber 3 · 4 · 3, unik 5, 4 di > 1 sumber; irisan te
 	&& $O['combos'] === array('retail+pdc' => 2, 'retail+pdc+online' => 1, 'pdc+online' => 1));
 check('Tab Pelanggan: satu sumber → tanpa irisan', Sales_channel_model::overlap_of(array('retail' => array('c1' => 1)))['lintas'] === 0);
 
+// tab Waktu: Selasa 03.00 (2) & Sabtu 22.00 (1) ke kolom Luar; skala warna hanya dari jam buka (Selasa 09.00 = 3)
+$G = Sales_channel_model::open_grid(array('cells' => array(1 => array(), 2 => array(3 => 2, 9 => 3), 6 => array(21 => 1, 22 => 1)), 'max' => 3));
+check('Tab Waktu: sumbu 08–21, di luar jam buka → Luar per hari, maks dari jam buka', $G['hours'] === range(8, 21) && $G['max'] === 3
+	&& $G['luar'] === array(1 => 0, 2 => 2, 6 => 1) && $G['cells'] === array(1 => array(), 2 => array(9 => 3), 6 => array(21 => 1)));
+check('Tab Waktu: semua di luar jam buka → maks 0', Sales_channel_model::open_grid(array('cells' => array(1 => array(4 => 5)), 'max' => 5))['max'] === 0);
+
 exit($failures ? 1 : 0);

@@ -360,14 +360,32 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
   await rina.goto(B + '/analitik/laporan/waktu?' + RANGE);
   const day = async (p, d) => text(p, `[data-aw-day="${d}"] [data-aw-day-n]`);
   ok(await rina.getAttribute('[data-an-tab="waktu"]', 'aria-current') === 'page'
-    && await rina.$$eval('[data-aw-source]', a => a.map(x => x.dataset.awSource).join()) === 'retail,pdc,online'
-    && await text(rina, '[data-aw-source="retail"] [data-aw-peak]') === 'Paling ramai Selasa 10.00–10.59 (1 LogBook)'
+    && await rina.$$eval('[data-aw-source]', a => a.map(x => x.dataset.awSource).join()) === 'online,retail,pdc'
+    && await text(rina, '[data-aw-source="retail"] [data-aw-peak]') === 'Paling ramai Selasa 10.00 · 1 LogBook'
     && /^2\D/.test(await text(rina, '[data-aw-pdc-heat="5-10"]')) && /^2\D/.test(await text(rina, '[data-aw-online-heat="6-10"]'))
-    && await day(rina, 2) === '1 · 0 · 0' && await day(rina, 5) === '0 · 2 · 0' && await day(rina, 6) === '0 · 0 · 2',
-    'Tab Waktu (Admin): peta Retail (jam kunjungan LogBook), PDC Jumat 10.00 = 2, Online Sabtu 10.00 = 2 (Shopee + Tokopedia); per hari');
+    && await day(rina, 'retail-2') === '1' && await day(rina, 'pdc-5') === '2' && await day(rina, 'online-6') === '2',
+    'Tab Waktu (Admin): peta Online dulu, lalu Retail (jam kunjungan LogBook) & PDC; PDC Jumat 10.00 = 2, Online Sabtu 10.00 = 2; per hari');
+  ok((await text(rina, '[data-aw-lead]')).includes('Primaderma Center paling ramai Jumat pagi (10.00)')
+    && (await text(rina, '[data-aw-lead]')).includes('Retail paling ramai Selasa pagi (10.00), hari teramai Sel & Rab & Kam')
+    && await text(rina, '[data-aw-fair]') === '1–31 Mar 2024: Jum, Sab, Min muncul 5 kali, hari lain 4 kali'
+    && await text(rina, '[data-aw-day-src="retail"] [data-aw-day-best]') === 'Paling ramai Sel & Rab & Kam (1 LogBook) · rata-rata 0,1 per hari'
+    && await text(rina, '[data-aw-day-src="pdc"] [data-aw-day-total]') === '2',
+    'Tab Waktu: kalimat ringkas per sumber, Maret 2024 = Jum/Sab/Min 5 kali, hari teramai + rata-rata per hari (3 LogBook / 31 hari)');
+  ok(await rina.locator('[data-aw-source="retail"] [data-aw-few]').count() === 1 && await rina.locator('[data-aw-retail-luar]').count() === 7
+    && await rina.locator('[data-aw-online-luar]').count() === 0 && await text(rina, '[data-aw-online-total]') === '2 pesanan'
+    && (await text(rina, '[data-aw-axis]')).startsWith('Retail dan Primaderma Center memakai sumbu jam yang sama (08–21)'),
+    'Tab Waktu: Retail < 50 LogBook bertanda "data sedikit"; peta toko fisik sumbu 08–21 + kolom Luar, Online 00–23 tanpa Luar');
+  sql("UPDATE jubelio_orders SET tanggal = '2024-03-08 22:00:00' WHERE salesorder_id = 93002");
+  await rina.goto(B + '/analitik/laporan/waktu?' + RANGE);
+  const luar = await text(rina, '[data-aw-pdc-luar="5"]');
+  sql("UPDATE jubelio_orders SET tanggal = '2024-03-08 10:00:00' WHERE salesorder_id = 93002");
+  ok(/^1\D/.test(luar) && /^1\D/.test(await text(rina, '[data-aw-pdc-heat="5-10"]')) && await day(rina, 'pdc-5') === '2'
+    && await rina.locator('[data-aw-pdc-heat="5-22"]').count() === 0,
+    'Tab Waktu: transaksi PDC 22.00 masuk kolom Luar Jumat, tetap terhitung di hari Jumat');
   await bayu.goto(B + '/analitik/laporan/waktu?' + RANGE);
   ok(await bayu.$$eval('[data-aw-source]', a => a.map(x => x.dataset.awSource).join()) === 'retail'
-    && await bayu.locator('[data-aw-retail-heat="4-10"]').count() === 0 && await day(bayu, 3) === '1' && await day(bayu, 4) === '0',
+    && await bayu.locator('[data-aw-retail-heat="4-10"]').count() === 0 && await day(bayu, 'retail-3') === '1'
+    && await day(bayu, 'retail-4') === '0',
     'Tab Waktu (TL): hanya Retail kotanya — LogBook toko kota lain (Kamis) tidak ikut');
   const apdc = await login('admin.pdc@primaderma.id');
   await apdc.goto(B + '/analitik/laporan/produk?' + RANGE);
