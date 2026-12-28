@@ -5,6 +5,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 require_once APPPATH.'libraries/Sales_period.php';
 require_once APPPATH.'libraries/Sales_channel.php';
 require_once APPPATH.'libraries/Online_buyer_filter.php';
+require_once APPPATH.'libraries/Retail_area_filter.php';
 
 /**
  * Laporan Analitik gabungan (keputusan 27 Des 2026, docs/keputusan/2026-12-27-analitik-gabungan.md, PR 1): tab pertama Analitik,
@@ -18,7 +19,8 @@ require_once APPPATH.'libraries/Online_buyer_filter.php';
  * tab Analitik hanya bagi pemegang izin tab unit itu. PR 6: tab Produk (semua barang lintas kanal) & Waktu (peta hari × jam per
  * sumber) di /analitik/laporan/produk|waktu dan /pdc/analitik/laporan/produk|waktu. PR 7A: tab Pelanggan (…/laporan/pelanggan) —
  * belanja di lebih dari satu sumber, pelanggan lama, Online: mulai menghilang & area pembeli (nama hanya bagi pdc.online). PR 7B:
- * Laporan Pembeli Online lama dialihkan ke Laporan kanal Online (online_lama); tab Siklus & paket = Pdc_online_pola.
+ * Laporan Pembeli Online lama dialihkan ke Laporan kanal Online (online_lama); tab Siklus & paket = Pdc_online_pola. PR 8A: tab Toko &
+ * tim (…/laporan/tim) — toko & produktivitas BA Retail + kinerja per penjual PDC; /analitik/toko & /analitik/produktivitas dialihkan.
  *
  * @property Sales_channel_model  $sales_channel_model
  * @property Online_marker_model  $online_marker_model
@@ -93,6 +95,25 @@ class Analitik_laporan extends MY_Controller {
 			'loyal_prev' => $m->loyal($p['prev_dari'], $p['prev_sampai'], $chs));
 		if ($on) $d += $this->_online_buyers(count($on) > 1 ? '' : $on[0], $p);
 		$this->render('analitik/pelanggan_kanal', $c + $d, array('title' => 'Pelanggan', 'active' => self::UNITS[$c['unit']][1]));
+	}
+
+	/** Tab Toko & tim (PR 8A): toko & produktivitas BA Retail (performa.view) lalu kinerja per penjual Primaderma Center (pdc.sales) */
+	public function tim($unit = 'retail')
+	{
+		$this->require_perm(array('performa.view', 'pdc.sales'));
+		$c    = $this->_context($unit, '/tim');
+		$team = array('retail' => $this->can('performa.view'), 'pdc' => $this->can('pdc.sales'));
+		$d    = ($team['retail'] ? $this->_team_retail($c['period']) : array())
+			+ ($team['pdc'] ? $this->_team_pdc($c['period']) : array());
+		$this->render('analitik/tim', $c + $d + array('team' => $team),
+			array('title' => 'Toko & tim', 'active' => self::UNITS[$c['unit']][1]));
+	}
+
+	/** Alamat lama tab Toko & Produktivitas BA Retail (/analitik/toko, /analitik/produktivitas — PR 8A) → tab Toko & tim, query ikut */
+	public function tim_lama()
+	{
+		$q = $this->input->server('QUERY_STRING');
+		redirect('analitik/laporan/tim'.($q ? '?'.$q : ''), 'location', 301);
 	}
 
 	/** Alamat lama Laporan Pembeli Online (/pdc/online/laporan, /pdc/analitik/online — PR 7B) → Laporan kanal Online, query ikut */
@@ -204,7 +225,7 @@ class Analitik_laporan extends MY_Controller {
 	}
 
 	/**
-	 * @param string $tab '' (Laporan) | '/produk' | '/waktu' | '/pelanggan'
+	 * @param string $tab '' (Laporan) | '/produk' | '/waktu' | '/pelanggan' | '/tim'
 	 * @return array unit, base (alamat tab ini), period, query, kanal, options, tabs (izin tab unit), scope
 	 */
 	protected function _context($unit, $tab)
@@ -224,6 +245,27 @@ class Analitik_laporan extends MY_Controller {
 	protected function _open()
 	{
 		return array('retail' => $this->can('performa.view'), 'pdc' => $this->can('pdc.sales'), 'online' => $this->can('pdc.online'));
+	}
+
+	/** @return array Retail tab Toko & tim: saringan wilayah (Retail_area_filter), urutan toko, board toko & report produktivitas BA */
+	protected function _team_retail(array $p)
+	{
+		$this->load->model(array('master_model', 'retail_store_analytics_model', 'retail_ba_analytics_model'));
+		$stores = array_values($this->master_model->stores());
+		$f      = Retail_area_filter::parse($this->input->get() ?: array(), $stores);
+		$sort   = input_str($this->input->get('urut'));
+		$sort   = isset(Retail_store_analytics_model::STORE_SORTS[$sort]) ? $sort : 'nilai';
+		return array('f' => $f, 'sort' => $sort, 'can_export' => $this->can('laporan.export'))
+			+ $this->retail_store_analytics_model->board($p, $f, $sort) + $this->retail_ba_analytics_model->report($p, $f)
+			+ Retail_area_filter::options($stores, $f);
+	}
+
+	/** @return array PDC tab Toko & tim: kinerja per penjual (Pdc_salesman_model::performance) & omzet periode untuk porsinya */
+	protected function _team_pdc(array $p)
+	{
+		$this->load->model(array('pdc_sales_model', 'pdc_salesman_model'));
+		return array('kinerja' => $this->pdc_salesman_model->performance($p), 'can_link' => $this->can('pdc.settings'),
+			'pdc_now' => $this->pdc_sales_model->totals($p['dari'], $p['sampai']));
 	}
 
 	/** Akun tanpa tab Analitik unit ini (mis. Admin PDC di /analitik/laporan) dialihkan ke tab sama di unit lainnya, query ikut */

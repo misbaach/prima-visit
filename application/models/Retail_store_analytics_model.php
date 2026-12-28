@@ -5,7 +5,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 require_once APPPATH.'models/Retail_product_analytics_model.php';
 
 /**
- * Analitik toko & wilayah Retail (/analitik/toko, Tahap C — keputusan 24 Des 2026 §6, docs/keputusan/2026-12-24-analitik-retail.md)
+ * Analitik toko & wilayah Retail (tab Toko & tim sejak PR 8A, dulu /analitik/toko; Tahap C — keputusan 24 Des 2026 §6,
+ * docs/keputusan/2026-12-24-analitik-retail.md)
  * dari ringkasan per LogBook (logbooks.pertama, membeli, nilai, sample). Wilayah & saringan sama dengan Tahap A (_scope_sql).
  * - Hari kerja = hari BA di toko yang berisi LogBook (visits); kunjungan = LogBook; konversi = LogBook membeli ÷ LogBook.
  * - Penanda: Menurun = nilai turun ≥ DROP % dan periode lalu ≥ DROP_MIN kunjungan; Sepi = toko aktif (= punya BA aktif, aturan
