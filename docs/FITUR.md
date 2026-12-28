@@ -509,7 +509,7 @@ pemberian yang sudah lewat 30 hari (sisanya *masih berjalan*).
   belum ditautkan (tautan ke Data Master bagi pemegang `master.produk`).
 - Uji: `tools/tests/e2e/analitik-retail-sample.js`, unit `tools/tests/unit/analitik_retail.php`.
 
-**Tahap C — Toko & wilayah** (tanpa migrasi; tab *Toko* `/analitik/toko`, `Analitik::toko`, `models/Retail_store_analytics_model.php`,
+**Tahap C — Toko & wilayah** (tanpa migrasi; sejak PR 8A bagian tab *Toko & tim* `/analitik/laporan/tim`, dulu `/analitik/toko`; `models/Retail_store_analytics_model.php`,
 periode & saringan sama). Dihitung dari ringkasan per LogBook (`logbooks.pertama`, `membeli`, `nilai`, `sample`). *Hari kerja* = hari
 BA di toko yang berisi LogBook; *konversi* = kunjungan yang membeli ÷ kunjungan (penyebut < 5 bertanda *data sedikit*).
 
@@ -542,7 +542,7 @@ periode & saringan wilayah sama dengan tahap A–C; tab Analitik menjadi tujuh).
   Analitik* di kartu BA), milik BA aktif yang terakhir mencatat LogBook-nya (BA nonaktif → penggantinya di toko itu), konteks pesan =
   LogBook terakhir; template bersama aktif (bawaan *Lama tidak datang*), pesan dirangkai saat dibuka BA. Dilewati: meminta tidak
   dihubungi, nomor tidak sah, tanpa BA aktif, (bawaan) masih punya follow up terbuka. Maks. 300 sekali buat, satu transaksi.
-- **Produktivitas BA** (`/analitik/produktivitas`, `models/Retail_ba_analytics_model.php`): peta panas hari × jam kunjungan, selalu jam
+- **Produktivitas BA** (sejak PR 8A di tab *Toko & tim*, dulu `/analitik/produktivitas`; `models/Retail_ba_analytics_model.php`): peta panas hari × jam kunjungan, selalu jam
   07–22 (+ konversi per sel, hari & jam paling ramai; kunjungan di luar rentang hanya disebut jumlahnya); **topik
   edukasi → pembelian** (topik dipecah per koma, huruf & spasi disamakan; % membeli dibanding rata-rata semua kunjungan).
 - **Follow up** (`/analitik/follow-up`, `models/Retail_followup_analytics_model.php`): follow up Retail yang *terkirim* di periode
@@ -587,9 +587,9 @@ Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokop
 ### Analitik gabungan — Yang perlu diperhatikan & pelanggan lama (PR 2B, tanpa migrasi)
 
 - Kartu **Yang perlu diperhatikan** (`analitik/_laporan_perhatian.php`, semua peran yang membuka Laporan; di sebelah kartu Penanda
-  bila ada): dibanding periode sebelumnya — toko sepi / menurun (Retail, bila boleh membuka tab Toko), barang terjual tiap kanal
+  bila ada): dibanding periode sebelumnya — toko sepi / menurun (Retail, bila boleh membuka tab Toko & tim), barang terjual tiap kanal
   turun ≥ 10%, dampak penanda terpilih yang sudah bisa disimpulkan, dan porsi pelanggan lama turun ≥ 5 poin. Tiap baris bertanda
-  kanal / grup dan bertautan (kanal itu, tab Toko, grafik dampak, kartu pelanggan lama). Aturan: `Sales_channel_model::attention`.
+  kanal / grup dan bertautan (kanal itu, tab Toko & tim, grafik dampak, kartu pelanggan lama). Aturan: `Sales_channel_model::attention`.
 - Kartu **Pelanggan lama** (`analitik/_laporan_kembali.php`, izin `analitik.dampak`): berapa dari 10 pembeli periode ini yang sampai
   akhir periode sudah punya 2 pesanan atau lebih, pelanggan lama vs pembeli baru, rincian per kanal (dihitung dari pesanan di kanal
   itu saja; pembeli di total tetap dihitung sekali) dan perubahan dari periode lalu (`Sales_channel_model::loyal`).
@@ -667,6 +667,19 @@ Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokop
   produk (Produk), mulai menghilang & area (Pelanggan). Tidak dipindah: tren 12 bulan per platform, saran *Yang perlu dilakukan*,
   banding peta jam dengan kasir, produk terlaris online + toko, Unduh PDF khusus online (Laporan Analitik punya Unduh PDF sendiri).
 - Uji: `tools/tests/e2e/pdc-pola-produk.js`, `pdc-online-laporan.js` (alamat lama & data online di Analitik), unit `pembeli_online.php`.
+
+### Analitik gabungan — satu daftar tab & tab Toko & tim (PR 8A, tanpa migrasi)
+
+- **Satu daftar tab**: submenu Analitik kedua unit dibuat dari satu daftar di `config/menu.php` (`$analitik`) dan sama dengan tab
+  halaman (`views/analitik/_tabs.php`; `pdc/_analitik_tabs.php` dihapus). Tab bersama: Laporan · Produk · Waktu · Pelanggan · Toko & tim;
+  lalu khusus unit — Retail: Sample & tester · Follow up · Stok; Primaderma Center: Transaksi · Siklus & paket · Profil kulit ·
+  Kampanye. Analitik Retail kini juga bersubmenu di sidebar (tanpa `performa.view`, mis. Direktur: tetap satu tautan ke Laporan).
+- **Toko & tim** (`/analitik/laporan/tim` & `/pdc/analitik/laporan/tim`, `Analitik_laporan::tim`): bagian menurut izin, masing-masing
+  apa adanya — Retail (`performa.view`, wilayah akun): papan toko & wilayah (`_tim_toko`) + produktivitas BA (`_tim_ba`) dengan satu
+  saringan periode + kota / retailer / toko, ekspor & detail toko `/analitik/toko/<id>` tetap; Primaderma Center (`pdc.sales`):
+  kinerja per penjual (`pdc/_penjualan_kinerja`, juga tetap di halaman Penjualan PDC). Tab lain dari halaman ini membawa saringan
+  wilayah. `/analitik/toko` & `/analitik/produktivitas` dialihkan (301, query ikut).
+- Uji: `tools/tests/e2e/analitik-laporan.js` (bagian PR 8A), `analitik-retail-toko.js`, `analitik-retail-lanjutan.js`, `sidebar.js`.
 
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
