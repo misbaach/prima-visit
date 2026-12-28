@@ -604,7 +604,7 @@ Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokop
 - *Yang perlu diperhatikan* bila kanal Online ikut dan periodenya sampai hari ini: pesanan online beberapa hari terakhir hampir
   kosong (data Jubelio kemungkinan belum masuk; tombol *Cek sinkron* bagi `pdc.settings`), jumlah pembeli online yang sudah
   waktunya belanja lagi & mulai menghilang (tombol *Lihat pembeli* ke daftar Pembeli Online hanya bagi `pdc.online`; MR angka saja).
-- Kartu **Arti istilah** (`analitik/_laporan_istilah.php`): hanya istilah kanal yang tampil. Tombol **Unduh PDF** = cetak browser;
+- Kartu **Arti istilah** (dihapus di revisi UI R4). Tombol **Unduh PDF** = cetak browser;
   tab, bilah kanal & periode disembunyikan, diganti baris periode cetak.
 - Laporan Pembeli Online (`/pdc/online/laporan`) sempat tetap ada sampai bagiannya pindah ke tab Waktu / Pelanggan (PR 6–7A); sejak
   PR 7B dialihkan ke Laporan kanal Online (keputusan 27 Des: bertahap).
@@ -735,6 +735,22 @@ Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokop
   sebelum …* di catatan bawah dihapus (jumlah hari ada di kartu Sebelum / Sesudah, hari yang tidak dihitung di keterangan batang).
 - Kartu Penanda tidak berubah (garis aksen pada penanda terpilih & menu "…" sudah ada).
 - Uji: `tools/tests/unit/sales_channel.php`, `tools/tests/e2e/analitik-laporan.js`, `pdc-online-laporan.js`.
+
+### Revisi UI Laporan Analitik — R4 pembeli kembali & produk teratas (tanpa migrasi)
+
+- **Apakah pembeli kembali?** (`views/analitik/_laporan_kembali.php`, juga di tab Pelanggan): judul *N dari 10 pembeli adalah
+  pelanggan lama* + chip *lalu N%* (porsi periode lalu), dua kotak Pelanggan lama / Pembeli baru, *Per kanal* dengan 10 titik berwarna
+  kanal (di HP titik pindah ke baris kedua). Ikon orang & kalimat definisi di bawah kartu dihapus.
+- **Produk teratas** (`views/analitik/_laporan_produk.php`): nomor peringkat (1 berwarna aksen), jumlah di kanan, subjudul *semua
+  kanal* bila Semua dipilih, tautan *Lihat tab Produk ›* (membawa periode & kanal; hanya bila tab unit boleh dibuka). Kedua kartu
+  berdampingan di layar lebar.
+- Kartu **Arti istilah** (`_laporan_istilah.php`) & catatan sumber di bawah halaman dihapus (keputusan 28 Des: ikut mockup).
+- Penelusuran angka yang ditandai *cek* di mockup: *Retail 0 dari 10* = per kanal dihitung dari pesanan di kanal itu, dan Retail
+  baru punya kunci pembeli lewat LogBook pembelian (`logbooks.customer_id`); pelanggan lama Retail = ≥ 2 LogBook pembelian sampai akhir
+  periode, jadi wajar 0 selama LogBook pembelian masih baru. *29% di Pembeli Online* = pelanggan lama di antara **semua pembeli sejak
+  data pertama** (`online_buyers.jumlah_pesanan ≥ 2`), sedangkan Laporan menghitung di antara **pembeli periode ini** — beda penyebut,
+  bukan salah hitung; subjudul kartu kini menyebut *di periode ini*.
+- Uji: `tools/tests/e2e/analitik-laporan.js` (bagian R4).
 
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
