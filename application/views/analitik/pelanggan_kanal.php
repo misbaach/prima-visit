@@ -38,7 +38,7 @@ $more  = array_filter(array(
 		data-ac-lead>
 		<p class="text-lg leading-snug text-ink-700 text-balance"><?= $b(angka($ov['pembeli']).' pembeli') ?> periode ini<?php if ($l && $l['ten'] !== NULL): ?>,
 			<?= $b($l['ten'].' dari 10') ?> pelanggan lama<?= $l['pct_prev'] !== NULL ? ' (periode lalu '.round($l['pct_prev']).'%)' : '' ?><?php endif; ?>.
-			<?php if ( ! empty($gone)): ?><?= $b(angka($gone).' pembeli online') ?> sudah lewat 2× jarak belanja biasanya.<?php endif; ?></p>
+			<?php if ( ! empty($gone)): ?><?= $b(angka($gone).' pembeli online') ?> sudah lewat 2× jarak belanja biasanya dan <?= Online_buyer_model::GONE_DAYS ?> hari.<?php endif; ?></p>
 		<p class="shrink-0 text-xs text-ink-600 sm:text-right"><?= $short($period['dari'], $period['sampai']) ?> vs
 			<span class="sm:block"><?= $short($period['prev_dari'], $period['prev_sampai']) ?></span></p>
 	</div>

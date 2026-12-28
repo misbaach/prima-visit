@@ -1,6 +1,6 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Kartu "Mulai menghilang" (pembeli online yang belum belanja lagi lebih dari 2× jarak biasanya, keadaan hari ini) di tab Pelanggan
+ * Kartu "Mulai menghilang" (pembeli online yang belum belanja lagi lebih dari 2× jarak biasanya & GONE_DAYS hari, keadaan hari ini) di tab Pelanggan
  * Analitik (PR 7A; revisi UI 28 Des 2026: > 90 hari tanpa belanja = batang abu-abu + lencana). Variabel: $gone (jumlah), $gone_rows (belanja terbesar dulu; kosong = nama tidak
  * boleh dilihat — tanpa izin pdc.online), $gone_all (URL daftar lengkap di Pembeli Online, '' = tanpa tombol)
  */
@@ -13,7 +13,7 @@ $span = $gone_rows ? max(array_map(function ($b) use ($ago) { return $ago($b['pe
 		<div class="min-w-0">
 			<h2 id="online-an-gone-title" class="text-base font-semibold text-ink-900">Mulai menghilang
 				<span class="tabular text-accent-strong" data-online-an-gone-count><?= angka($gone) ?></span></h2>
-			<p class="text-sm text-ink-600">pembeli online · lewat 2× jarak biasanya · belanja terbesar dulu</p>
+			<p class="text-sm text-ink-600">pembeli online · lewat 2× jarak biasanya &amp; <?= Online_buyer_model::GONE_DAYS ?> hari · belanja terbesar dulu</p>
 		</div>
 		<?php if ($gone && $gone_all): ?>
 			<a href="<?= $gone_all ?>" class="<?= UI_BTN ?> shrink-0 print:hidden" data-online-an-gone-all>Lihat semua</a>

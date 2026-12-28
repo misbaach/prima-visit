@@ -44,10 +44,10 @@ $radios = function ($name, array $options, $all) use ($f) {
 $apply  = '<button type="submit" class="'.UI_BTN_PRIMARY.' w-full">Terapkan</button>';
 $label  = function ($a) { return $a[0]; };
 $segments = array('' => array('Semua', 'Semua pembeli Shopee & Tokopedia sejak data Jubelio pertama.'),
-	'waktunya' => array('Waktunya belanja lagi', 'Sudah lewat jarak belanja biasanya, belum sampai 2×. Saat yang pas untuk diingatkan.'),
+	'waktunya' => array('Waktunya belanja lagi', 'Sudah lewat jarak belanja biasanya, belum sampai 2× jarak itu atau '.Online_buyer_model::GONE_DAYS.' hari. Saat yang pas untuk diingatkan.'),
 	'ulang' => array('Pelanggan lama', 'Sudah belanja 2× atau lebih.'), 'baru' => array('Baru', 'Baru belanja 1×.'),
 	'pertama' => array('Pertama kali di periode ini', 'Pesanan pertamanya jatuh di periode terpilih.'),
-	'menghilang' => array('Mulai menghilang', 'Belum belanja lagi lebih dari 2× jarak biasanya (minimal 3 hari belanja).'),
+	'menghilang' => array('Mulai menghilang', 'Belum belanja lagi lebih dari 2× jarak biasanya dan lebih dari '.Online_buyer_model::GONE_DAYS.' hari (minimal 3 hari belanja).'),
 	'reseller' => array('Reseller', 'Ditandai reseller oleh tim PDC, atau kemungkinan reseller (≥ 3 pcs barang yang sama di ≥ 2 pesanan) yang belum diputuskan di profilnya.'));
 $badge  = array('Loyal' => 'bg-brand-mint-100 text-brand-mint-800', 'Sering belanja' => 'bg-brand-cream-100 text-brand-cream-800',
 	'Mulai kembali' => 'bg-brand-peach-100 text-brand-peach-800', 'Baru' => 'bg-brand-pink-50 text-brand-pink-800',

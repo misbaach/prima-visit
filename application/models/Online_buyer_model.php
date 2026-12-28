@@ -23,8 +23,11 @@ class Online_buyer_model extends MY_Model {
 		FROM online_orders o LEFT JOIN online_order_items i ON i.salesorder_id = o.salesorder_id AND i.qty >= 3
 		WHERE o.online_buyer_id IS NOT NULL GROUP BY o.online_buyer_id) h';
 	const GAP_SQL     = 'ROUND(DATEDIFF(DATE(b.pesanan_terakhir), DATE(b.pesanan_pertama)) / NULLIF(h.hari - 1, 0))';
+	/** Pembeli bertempo cepat (mis. flash sale tiap 1–3 hari) baru dianggap menghilang setelah sekian hari (keputusan 29 Des 2026) */
+	const GONE_DAYS   = 30;
 	/** %1$s = jarak biasanya, %2$s = hari sejak belanja terakhir; menghilang butuh ≥ 3 hari belanja (≥ 2 jarak) */
-	const SEGMENT_SQL = array('waktunya' => '%2$s BETWEEN %1$s AND 2 * %1$s', 'menghilang' => 'h.hari >= 3 AND %2$s > 2 * %1$s');
+	const SEGMENT_SQL = array('waktunya' => '%2$s BETWEEN %1$s AND GREATEST(2 * %1$s, '.self::GONE_DAYS.')',
+		'menghilang' => 'h.hari >= 3 AND %2$s > GREATEST(2 * %1$s, '.self::GONE_DAYS.')');
 	/** Kemungkinan reseller: borongan di ≥ 2 pesanan, belum diputuskan tim PDC (migrasi 113) */
 	const RESELLER_SQL = "CASE WHEN b.reseller = 'ya' THEN 'ya' WHEN b.reseller IS NULL AND h.borong >= 2 THEN 'mungkin' END";
 
