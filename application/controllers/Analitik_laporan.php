@@ -17,7 +17,8 @@ require_once APPPATH.'libraries/Online_buyer_filter.php';
  * 119): tampilan eksekutif (analitik.eksekutif: Direktur & Manager PE) — kesimpulan + hal penting, tanpa tab rinci & produk teratas;
  * tab Analitik hanya bagi pemegang izin tab unit itu. PR 6: tab Produk (semua barang lintas kanal) & Waktu (peta hari × jam per
  * sumber) di /analitik/laporan/produk|waktu dan /pdc/analitik/laporan/produk|waktu. PR 7A: tab Pelanggan (…/laporan/pelanggan) —
- * belanja di lebih dari satu sumber, pelanggan lama, Online: mulai menghilang & area pembeli (nama hanya bagi pdc.online).
+ * belanja di lebih dari satu sumber, pelanggan lama, Online: mulai menghilang & area pembeli (nama hanya bagi pdc.online). PR 7B:
+ * Laporan Pembeli Online lama dialihkan ke Laporan kanal Online (online_lama); tab Siklus & paket = Pdc_online_pola.
  *
  * @property Sales_channel_model  $sales_channel_model
  * @property Online_marker_model  $online_marker_model
@@ -92,6 +93,14 @@ class Analitik_laporan extends MY_Controller {
 			'loyal_prev' => $m->loyal($p['prev_dari'], $p['prev_sampai'], $chs));
 		if ($on) $d += $this->_online_buyers(count($on) > 1 ? '' : $on[0], $p);
 		$this->render('analitik/pelanggan_kanal', $c + $d, array('title' => 'Pelanggan', 'active' => self::UNITS[$c['unit']][1]));
+	}
+
+	/** Alamat lama Laporan Pembeli Online (/pdc/online/laporan, /pdc/analitik/online — PR 7B) → Laporan kanal Online, query ikut */
+	public function online_lama()
+	{
+		$q = $this->input->get() ?: array();
+		$q['kanal'] = isset($q['kanal']) && in_array($q['kanal'], Sales_channel::of_group('online'), TRUE) ? $q['kanal'] : 'online';
+		redirect('pdc/analitik/laporan?'.http_build_query($q), 'location', 301);
 	}
 
 	/** POST jenis, judul, mulai, sampai (opsional, promo & kampanye), kode_barang (opsional), berlaku (semua | offline | online) */

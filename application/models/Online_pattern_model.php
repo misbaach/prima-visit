@@ -5,7 +5,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 require_once APPPATH.'models/Pdc_item_model.php';   // ambang jarak & median, sama dengan saran lama pakai PDC
 
 /**
- * Pola produk Pembeli Online (/pdc/online/pola, seri v2 PR 3 — docs/keputusan/2026-12-26-pembeli-online-v2.md).
+ * Pola produk Pembeli Online (tab Siklus & paket Analitik PDC sejak PR 7B; seri v2 PR 3 — docs/keputusan/2026-12-26-pembeli-online-v2.md).
  * - Siklus beli ulang per barang: jarak antarhari beli barang yang sama oleh pembeli yang sama, dibagi qty pembelian sebelumnya
  *   (2 pcs = 2× lebih lama); jarak < 7 hari diabaikan, median bila ≥ 3 jarak (aturan Pdc_item_model). Angka sendiri = lama pakai
  *   Pengaturan → Produk (pdc_item_durations) bila diisi — satu angka untuk toko & online.
