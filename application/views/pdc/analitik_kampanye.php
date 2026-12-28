@@ -10,7 +10,7 @@ $vs   = $base['terkirim'] ? 'follow up biasa '.$rate($base['beli']).' dari '.ang
 
 <?= page_header('Analitik', 'Hasil kampanye follow up dari hasil filter: berapa yang sudah dikirim, dibalas, dan akhirnya membeli.') ?>
 
-<?php $this->load->view('pdc/_analitik_tabs', array('tab' => 'kampanye', 'query' => $query)); ?>
+<?php $this->load->view('analitik/_tabs', array('tab' => 'kampanye', 'query' => $query)); ?>
 
 <?php $this->load->view('partials/period', array('period' => $period, 'base' => 'pdc/analitik/kampanye')); ?>
 

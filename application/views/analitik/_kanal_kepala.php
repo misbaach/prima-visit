@@ -10,7 +10,6 @@ $dot  = function ($k) { return '<span class="h-2.5 w-2.5 shrink-0 rounded-sm '.S
 $side = $this->load->view('analitik/_kanal', compact('options', 'kanal', 'url', 'dot'), TRUE);
 ?>
 <?= page_header('Analitik', $scope.' · '.implode(', ', array_map('Sales_channel::label', $kanal['channels']))) ?>
-<?php if ($tabs) $this->load->view($unit === 'pdc' ? 'pdc/_analitik_tabs' : 'analitik/_tabs',
-	array('tab' => $unit === 'pdc' && $tab === 'produk' ? 'barang' : $tab, 'query' => $query)); ?>
+<?php if ($tabs) $this->load->view('analitik/_tabs', array('tab' => $tab, 'query' => $query)); ?>
 <?php $this->load->view('partials/period', array('base' => $base, 'side' => $side,
 	'keep' => $kanal['pick'] === Sales_channel::ALL ? array() : array('kanal' => $kanal['pick']))); ?>

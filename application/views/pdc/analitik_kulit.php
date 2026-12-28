@@ -12,7 +12,7 @@ $label = function ($k) use ($M) { return $k ? preg_replace('/\s*\(.*\)$/', '', $
 
 <?= page_header('Analitik', 'Perubahan kulit pelanggan di antara dua cek LineVu, dikaitkan dengan barang yang dibeli di kasir Primaderma Center di antaranya.') ?>
 
-<?php $this->load->view('pdc/_analitik_tabs', array('tab' => 'kulit', 'query' => $query)); ?>
+<?php $this->load->view('analitik/_tabs', array('tab' => 'kulit', 'query' => $query)); ?>
 
 <p class="mb-5 rounded-md bg-brand-peach-50 px-4 py-3 text-sm text-brand-peach-800" data-pdc-sk-note>
 	<strong class="font-semibold">Pengamatan, bukan uji klinis.</strong> Kondisi kulit dipengaruhi banyak hal (cuaca, kebiasaan, produk lain).
