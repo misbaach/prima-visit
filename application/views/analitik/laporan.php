@@ -95,7 +95,7 @@ $dir_by = implode(' + ', array_merge(array_map('Sales_channel::label', array_dif
 </section>
 
 <div class="mb-6 grid grid-cols-1 gap-5 <?= count($chs) > 1 ? 'xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]' : '' ?>">
-	<?php if (count($chs) > 1) $this->load->view('analitik/_laporan_porsi', compact('chs', 'now', 'prev', 'dot', 'color')); ?>
+	<?php if (count($chs) > 1) $this->load->view('analitik/_laporan_porsi', compact('chs', 'now', 'prev', 'dot', 'color', 'url')); ?>
 	<?php $this->load->view('analitik/_laporan_tren', compact('chs', 'monthly', 'dot', 'color')); ?>
 </div>
 
