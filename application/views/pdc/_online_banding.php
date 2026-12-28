@@ -104,7 +104,7 @@ $p      = $s['ubah']['pesanan'];
 
 	<div class="grid lg:grid-cols-3">
 		<div class="min-w-0 px-5 py-5 lg:col-span-2" data-online-compare-chart>
-			<div class="ml-10 space-y-1" aria-hidden="true">
+			<div class="relative z-10 ml-10 space-y-1" aria-hidden="true">   <!-- label di atas garis penanda lain: teks tidak tercoret -->
 				<?php foreach ($marks as $m): $left = $pos($m['mulai']); ?>
 					<div class="relative h-5"><span class="absolute top-0 whitespace-nowrap rounded-sm border-l-2 px-1.5 text-xs font-semibold <?=
 						$line[$m['jenis']].' '.$flag[$m['jenis']] ?> <?= $left >= 45 ? '-translate-x-full' : '' ?>" style="left: <?= $left ?>%" data-online-compare-flag="<?= $m['id'] ?>">
