@@ -52,8 +52,10 @@ class Sales_channel_model extends MY_Model {
 			"IF(i.kode_barang = '', CONCAT('#', i.nama_barang), i.kode_barang)", 'i.nama_barang', 'i.qty'),
 	);
 	const TOP_ITEMS = 5;
-	/** Urutan tab Produk: terlaris | naik / turun (selisih barang dari periode pembanding) */
-	const ITEM_SORTS = array('' => 'Terlaris', 'naik' => 'Naik', 'turun' => 'Turun');
+	/** Urutan tab Produk: terlaris | naik / turun (selisih barang dari periode pembanding) | nama */
+	const ITEM_SORTS = array('' => 'Terlaris', 'naik' => 'Naik', 'turun' => 'Turun', 'az' => 'A–Z');
+	/** Ukuran di akhir nama ("135 ml", "12.5 gr", "30G") — dibuang saat Gabungkan varian (keputusan 28 Des 2026) */
+	const SIZE_TAIL = '/\s*\d+(?:[.,]\d+)?\s*(?:ml|gr|gram|g|kg|l|pcs)\.?$/i';
 
 	/**
 	 * @param string[] $channels kanal terpilih (Sales_channel::resolve)
@@ -142,11 +144,54 @@ class Sales_channel_model extends MY_Model {
 	{
 		if ($cari !== '') $items = array_values(array_filter($items, function ($it) use ($cari) {
 			return stripos($it['nama'], $cari) !== FALSE || stripos($it['k'], $cari) !== FALSE; }));
+		if ($urut === 'az') usort($items, function ($a, $b) { return strcasecmp($a['nama'], $b['nama']); });
 		if ($urut === 'naik' || $urut === 'turun') usort($items, function ($a, $b) use ($urut) {
 			$d = ($b['qty'] - $b['prev']) <=> ($a['qty'] - $a['prev']);
 			return ($urut === 'naik' ? $d : -$d) ?: $b['qty'] <=> $a['qty'];
 		});
 		return $items;
+	}
+
+	/**
+	 * Gabungkan varian (tab Produk): barang bernama sama setelah ukuran di akhir dibuang jadi satu baris berkunci '~NAMA', variannya di
+	 * 'items' (terbanyak dulu); nama tanpa kembaran tetap barisnya sendiri. @param array[] $items items() (urut terlaris)
+	 */
+	public static function merge_variants(array $items)
+	{
+		$groups = array();
+		foreach ($items as $it) $groups[strtoupper(self::base_name($it['nama']))][] = $it;
+		$out = array_map(function ($list) { return count($list) === 1 ? $list[0] : self::_merged($list); }, array_values($groups));
+		usort($out, function ($a, $b) { return $b['qty'] <=> $a['qty'] ?: strcmp($a['k'], $b['k']); });
+		return $out;
+	}
+
+	/** "Vita B Gel 12.5 gr" → "Vita B Gel" */
+	public static function base_name($nama)
+	{
+		return trim(preg_replace(self::SIZE_TAIL, '', $nama));
+	}
+
+	/** @param array[] $list varian satu nama (terbanyak dulu) @return array baris gabungan: barang & per kanal dijumlah */
+	protected static function _merged(array $list)
+	{
+		$per = array();
+		foreach ($list as $it) foreach ($it['per'] as $c => $n) $per[$c] = (isset($per[$c]) ? $per[$c] : 0.0) + $n;
+		$name = self::base_name($list[0]['nama']);
+		return array('k' => '~'.strtoupper($name), 'nama' => $name, 'id' => NULL, 'per' => $per, 'items' => $list,
+			'qty' => array_sum(array_column($list, 'qty')), 'prev' => array_sum(array_column($list, 'prev')));
+	}
+
+	/**
+	 * Kalimat ringkasan tab Produk. @param array[] $items items() / merge_variants() (urut terlaris)
+	 * @return array produk, barang, top10 (% barang 10 teratas; NULL bila ≤ 10 produk), kanal (paling sering terbesar per produk), menang
+	 */
+	public static function item_summary(array $items)
+	{
+		$sum  = array_sum(array_column($items, 'qty'));
+		$wins = array_count_values(array_map(function ($it) { return array_search(max($it['per']), $it['per'], TRUE); }, $items));
+		arsort($wins);
+		return array('produk' => count($items), 'barang' => $sum, 'kanal' => key($wins), 'menang' => (int) current($wins),
+			'top10' => count($items) > 10 && $sum > 0 ? array_sum(array_slice(array_column($items, 'qty'), 0, 10)) * 100 / $sum : NULL);
 	}
 
 	/**
