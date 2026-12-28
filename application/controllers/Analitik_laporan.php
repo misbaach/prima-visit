@@ -37,6 +37,7 @@ class Analitik_laporan extends MY_Controller {
 	);
 
 	const PER_PAGE = 25;
+	const PER_OPTIONS = array(25, 50, 100);   // tab Produk ?per=
 	const GONE_TOP = 5;
 
 	/** PE (akun pantau saja) tetap menambah & menghapus penanda — keputusan 27 Des 2026 §3 */
@@ -62,14 +63,38 @@ class Analitik_laporan extends MY_Controller {
 	/** Tab Produk (PR 6): semua barang di kanal terpilih, naik / turun dari periode pembanding; tautan rincian per kanal sesuai izin */
 	public function produk($unit = 'retail')
 	{
-		$c    = $this->_context($unit, '/produk');
-		$f    = array('cari' => input_str($this->input->get('cari')), 'urut' => input_str($this->input->get('urut')));
-		$all  = Sales_channel_model::pick_items($this->sales_channel_model->items($c['period'], $c['kanal']['channels']), $f['cari'],
-			$f['urut']);
-		$pg   = $this->paginate(count($all), self::PER_PAGE);
+		$c   = $this->_context($unit, '/produk');
+		list($f, $base, $all) = $this->_products($c);
+		$per = (int) $this->input->get('per');
+		$pg  = $this->paginate(count($all), in_array($per, self::PER_OPTIONS, TRUE) ? $per : self::PER_PAGE);
 		$this->render('analitik/produk_kanal', $c + $pg + array('f' => $f, 'detail' => $this->_open(), 'total' => count($all),
-			'items' => array_slice($all, $pg['offset'], $pg['per_page'])),
+			'sum' => Sales_channel_model::item_summary($base), 'top' => $all ? max(array_column($all, 'qty')) : 0,
+			'can_export' => $this->can('laporan.export'), 'items' => array_slice($all, $pg['offset'], $pg['per_page'])),
 			array('title' => 'Produk', 'active' => self::UNITS[$c['unit']][1]));
+	}
+
+	/** Excel tab Produk (28 Des 2026): semua baris dengan periode, kanal, varian, pencarian & urutan yang sama */
+	public function produk_ekspor($unit = 'retail')
+	{
+		$this->require_perm('laporan.export');
+		$c   = $this->_context($unit, '/produk/ekspor');
+		$chs = $c['kanal']['channels'];
+		list(, $base, $all) = $this->_products($c);
+		$this->xlsx('analitik_produk_kanal_'.$c['period']['dari'].'_'.$c['period']['sampai'],
+			array_merge(array('No.', 'Kode', 'Produk'), array_map('Sales_channel::label', $chs),
+				array('Barang', 'Periode lalu', 'Selisih', 'Porsi (%)')),
+			self::item_rows($all, $chs, array_sum(array_column($base, 'qty'))), 'Produk');
+	}
+
+	/** @return array[] baris Excel tab Produk; varian gabungan berkode semua variannya @param float $sum barang semua produk (porsi) */
+	public static function item_rows(array $items, array $chs, $sum)
+	{
+		return array_map(function ($it, $i) use ($chs, $sum) {
+			$kode = isset($it['items']) ? implode(', ', array_column($it['items'], 'k')) : $it['k'];
+			return array_merge(array($i + 1, ltrim($kode, '#'), $it['nama']),
+				array_map(function ($c) use ($it) { return isset($it['per'][$c]) ? $it['per'][$c] : 0; }, $chs),
+				array($it['qty'], $it['prev'], $it['qty'] - $it['prev'], $sum > 0 ? round($it['qty'] * 100 / $sum, 1) : 0));
+		}, $items, array_keys($items));
 	}
 
 	/** Tab Waktu (PR 6): peta hari × jam per sumber (Retail, Primaderma Center, Online) */
@@ -264,6 +289,16 @@ class Analitik_laporan extends MY_Controller {
 			'kanal' => $kanal, 'options' => Sales_channel::options($kanal['pick'], $allowed), 'tabs' => $this->can(self::UNITS[$unit][2]),
 			'groups' => Sales_channel::groups($allowed),
 			'scope' => $this->_scope_label($kanal['channels']));
+	}
+
+	/** @return array saringan tab Produk (cari, urut, varian), semua barang (varian digabung bila diminta), hasil saring & urut */
+	protected function _products(array $c)
+	{
+		$f    = array('cari' => input_str($this->input->get('cari')), 'urut' => input_str($this->input->get('urut')),
+			'varian' => $this->input->get('varian') === '1' ? '1' : '');
+		$base = $this->sales_channel_model->items($c['period'], $c['kanal']['channels']);
+		if ($f['varian']) $base = Sales_channel_model::merge_variants($base);
+		return array($f, $base, Sales_channel_model::pick_items($base, $f['cari'], $f['urut']));
 	}
 
 	/** @return bool[] halaman rinci per sumber yang boleh dibuka: Retail (performa.view), PDC (pdc.sales), Online (pdc.online) */

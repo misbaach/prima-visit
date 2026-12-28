@@ -1,7 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Pagination sederhana yang mempertahankan query string filter.
- * Variabel: $page_no, $pages, $total, $per_page, $base (uri), $per_options (opsional: pilihan baris per halaman, parameter ?per=)
+ * Variabel: $page_no, $pages, $total, $per_page, $base (uri), $per_options (opsional: pilihan baris per halaman, parameter ?per=),
+ * $pager_extra (opsional: HTML terpercaya di sisi kiri, mis. keterangan warna kanal)
  */
 $q = $_GET;
 $link = function ($p) use ($q, $base) { $q['page'] = $p; return site_url($base).'?'.http_build_query($q); };
@@ -29,6 +30,7 @@ $hi   = min($pages, $page_no + 2);
 				</select>
 			</form>
 		<?php endif; ?>
+		<?= empty($pager_extra) ? '' : '<span class="flex flex-wrap gap-x-4 gap-y-1">'.$pager_extra.'</span>' ?>
 	</div>
 	<?php if ($pages > 1): ?>
 	<nav class="flex items-center gap-1" aria-label="Halaman">

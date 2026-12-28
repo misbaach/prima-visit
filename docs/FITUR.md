@@ -649,6 +649,22 @@ kanal yang boleh dilihat (MR: Semua & Offline), server menolak yang lain (`Onlin
   Primaderma Center = jam transaksi kasir, Online = jam pesanan (Shopee & Tokopedia dijumlah) — dengan jam teramai, lalu batang per
   hari dalam seminggu bertumpuk per sumber. Kartu *Hari & jam ramai* di Laporan Pembeli Online lama ikut dihapus di PR 7B.
 - Uji: `tools/tests/e2e/analitik-laporan.js` (bagian PR 6), unit `tools/tests/unit/sales_channel.php`.
+- **Revisi UI tab Produk 28 Des 2026** (dari rancangan pengguna, tanpa migrasi):
+  - kalimat ringkasan: *N produk terjual N barang. 10 produk teratas menyumbang N%, dan <kanal> mendominasi hampir semua produk*
+    (`Sales_channel_model::item_summary`; kanal disebut bila terbesar di ≥ 50% produk — *terbesar di sebagian besar produk*, ≥ 80% —
+    *mendominasi hampir semua produk*; 10 teratas hanya bila > 10 produk);
+  - tabel: # (1–3 aksen) · Produk · Per kanal (batang berlintasan sama panjang, relatif ke barang terbanyak, + singkatan R / PDC / S /
+    T) · Barang · vs lalu (*baru* bila periode lalu 0; *basis kecil* bila periode lalu < 20 barang) · Selisih · Porsi (dari semua
+    barang). Di bawah xl: nama 2 baris, batang di bawahnya, barang + perubahan di kanan;
+  - klik baris (›) membuka laci *Rincian per kanal* (`<details>`, tanpa JS) — pengganti tautan Rincian di bawah nama (keputusan
+    pengguna);
+  - **Gabungkan varian** (`?varian=1`, `Sales_channel_model::merge_variants`): barang bernama sama setelah ukuran di akhir dibuang
+    (`SIZE_TAIL`: 135 ml, 12.5 gr, 30G …) jadi satu baris *· N varian*; lacinya berisi tiap varian + rinciannya (keputusan pengguna:
+    data produk tidak punya penanda varian, jadi diambil dari nama);
+  - urut **A–Z**; **Per halaman** 25 · 50 · 100 (`?per=`); keterangan warna kanal di baris halaman (`partials/pagination` `$pager_extra`);
+  - **Ekspor Excel** (`/analitik/laporan/produk/ekspor`, `/pdc/analitik/laporan/produk/ekspor`; izin `laporan.export`, tercatat di Log
+    Ekspor): semua baris dengan periode, kanal, varian, pencarian & urutan yang sama — No., Kode (varian: semua kodenya), Produk, satu
+    kolom per kanal terpilih, Barang, Periode lalu, Selisih, Porsi (%).
 
 ### Analitik gabungan — tab Pelanggan (PR 7A, tanpa migrasi)
 

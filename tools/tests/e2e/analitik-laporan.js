@@ -322,11 +322,36 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
   await rina.goto(B + '/analitik/laporan/produk?' + RANGE);
   const item = '[data-ap-item="UJI-AL-A"]';
   ok(await rina.getAttribute('[data-an-tab="produk"]', 'aria-current') === 'page' && await text(rina, item + ' [data-ap-qty]') === '12'
-    && await text(rina, item + ' [data-ap-per]') === 'Retail 6 · Primaderma Center 3 · Shopee 2 · Tokopedia 1'
+    && await text(rina, item + ' [data-ap-per]') === 'R 6 · PDC 3 · S 2 · T 1'
     && /1100%/.test(await text(rina, item + ' [data-ap-trend]'))
     && await rina.$$eval(item + ' [data-ap-detail]', a => a.map(x => x.dataset.apDetail).join()) === 'Retail,Primaderma Center,Online'
     && new URL(await rina.getAttribute(item + ' [data-ap-detail="Retail"]', 'href')).pathname.endsWith('/analitik/produk/' + A),
     'Tab Produk (Admin): SERUM UJI 12 barang = Retail 6 · PDC 3 · Shopee 2 · Tokopedia 1, naik 1100%, rincian Retail / PDC / Online');
+  // revisi UI 28 Des 2026: ringkasan, kolom selisih & porsi, laci rincian, Gabungkan varian, A–Z, Ekspor Excel
+  ok(/^\d+ produk terjual [\d.]+ barang\./.test(await text(rina, '[data-ap-lead] p')) && await text(rina, item + ' [data-ap-diff]') === '+11'
+    && /%$/.test(await text(rina, item + ' [data-ap-share]')) && await rina.locator(item + ' [data-ap-trend] [data-ap-small]').count() === 1
+    && !(await rina.isVisible(item + ' [data-ap-drawer]')), 'Tab Produk: kalimat ringkasan, selisih +11, porsi, basis kecil (lalu 1 barang), laci rincian tertutup');
+  await rina.click(item + ' [data-ap-open]');
+  ok(await rina.isVisible(item + ' [data-ap-detail="Online"]'), 'Klik baris → laci rincian per kanal terbuka');
+  await Promise.all([rina.waitForURL(/varian=1/), rina.click('text=Gabungkan varian')]);
+  await Promise.all([rina.waitForURL(/urut=az/), rina.click('[data-ap-sort="az"]')]);
+  ok(/varian=1/.test(rina.url()) && await rina.isChecked('[data-ap-variant]') && /varian=1&?.*urut=az|urut=az.*varian=1/.test(await rina.getAttribute('[data-ap-export]', 'href')),
+    'Gabungkan varian & urut A–Z tersimpan di alamat dan tautan Ekspor Excel');
+  await rina.goto(B + '/analitik/laporan/produk?' + RANGE);
+  const xr = await rina.request.get(await rina.getAttribute('[data-ap-export]', 'href'));
+  const xf = env.out('ap_' + Date.now() + '.xlsx');
+  require('fs').writeFileSync(xf, await xr.body());
+  const xj = JSON.parse(require('child_process').execFileSync(env.PHP, [env.XLSX_DUMP, xf]).toString());
+  require('fs').unlinkSync(xf);
+  const xa = xj.rows.find(r => r[1] === 'UJI-AL-A');
+  ok(xj.header.join('|') === 'No.|Kode|Produk|Retail|Primaderma Center|Shopee|Tokopedia|Barang|Periode lalu|Selisih|Porsi (%)'
+    && xa && xa.slice(3, 10).map(Number).join() === '6,3,2,1,12,1,11', 'Ekspor Excel tab Produk: kolom per kanal, barang, periode lalu, selisih, porsi');
+  sql(`INSERT INTO user_permissions (user_id, permission_id, boleh_akses) SELECT u.id, p.id, 0 FROM users u JOIN permissions p ON p.kode_fitur = 'laporan.export'
+    WHERE u.email = 'rina.admin@primaderma.id' ON DUPLICATE KEY UPDATE boleh_akses = 0`);
+  await rina.goto(B + '/analitik/laporan/produk?' + RANGE);
+  ok(await rina.locator('[data-ap-export]').count() === 0 && (await rina.request.get(B + '/analitik/laporan/produk/ekspor?' + RANGE)).status() === 403,
+    'Tanpa laporan.export: tombol Ekspor Excel tidak ada, alamat ekspor ditolak (403)');
+  env.ungrant('rina.admin@primaderma.id', ['laporan.export']);
   await rina.goto(B + '/analitik/laporan/produk?' + RANGE + '&kanal=online&urut=turun');
   const onlineQty = await text(rina, item + ' [data-ap-qty]');
   await rina.goto(B + '/analitik/laporan/produk?' + RANGE + '&cari=tidak-ada-produk-ini');
