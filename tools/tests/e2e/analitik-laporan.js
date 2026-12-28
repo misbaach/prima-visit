@@ -110,6 +110,20 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
     && await rina.locator('[data-al-trend-month]').count() === 6, 'Tren 6 bulan: Okt 2023–Mar 2024, Maret 12, Februari 1');
   ok(/12 barang terjual ke 4 pembeli/.test(await text(rina, '[data-al-lead]')) && /Online menyumbang 25%/.test(await text(rina, '[data-al-lead]')),
     'Kalimat ringkasan: 12 barang ke 4 pembeli, online 25%');
+  // ---------------------------------------------------------------- Revisi UI R1: kepala, kalimat utama berkartu, angka berlabel
+  ok(/naik 1100% dari periode lalu/.test(await text(rina, '[data-al-lead]')) && !/sendiri/.test(await text(rina, '[data-al-lead]'))
+    && await rina.locator('[data-al-running]').count() === 0 && /Nasional · 4 kanal/.test(await text(rina, 'main h1 + p')),
+    'R1: naik berwarna "dari periode lalu"; kanal terbesar Retail (offline) → tanpa "sendiri"; periode lampau tanpa "berjalan"; cakupan ringkas');
+  ok(/^Volume\s*Barang terjual$/i.test(await text(rina, '[data-al-kpi="barang"] p:first-child'))
+    && /^Nilai di toko mitra/i.test(await text(rina, '[data-al-kpi="retail"] p:first-child'))
+    && /harga jual toko, bukan uang masuk/.test(await text(rina, '[data-al-kpi="retail"]'))
+    && /^belum ada pembanding$/.test(await text(rina, '[data-al-kpi="omzet"] p:nth-child(3)')),
+    'R1: angka berlabel kelompok (Volume … Nilai di toko mitra); tanpa pembanding → keterangan di baris sendiri');
+  ok(await rina.evaluate(() => getComputedStyle(document.querySelector('[data-an-tabs]').previousElementSibling).borderBottomWidth) === '0px',
+    'R1: kepala halaman tanpa garis bila langsung diikuti tab bergaris bawah');
+  await rina.goto(B + '/analitik/laporan?periode=bulan-ini');
+  ok(/berjalan\s*\d+ dari \d+ hari/.test(await text(rina, '[data-al-running]')), 'R1: periode sampai hari ini → "<Bulan> berjalan · N dari M hari"');
+  await rina.goto(B + '/analitik/laporan?' + RANGE);
   ok(await rina.locator('[data-al-item]').count() === 1 && await rina.getAttribute('[data-al-item]', 'data-al-item') === 'UJI-AL-A'
     && await text(rina, '[data-al-item-qty]') === '12' && /SERUM UJI LAPORAN/.test(await text(rina, '[data-al-item]'))
     && await text(rina, '[data-al-item-per]') === 'Retail 6 · Primaderma Center 3 · Shopee 2 · Tokopedia 1',

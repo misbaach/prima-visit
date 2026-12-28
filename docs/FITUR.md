@@ -697,6 +697,18 @@ Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokop
 - Uji: `tools/tests/e2e/analitik-laporan.js` (bagian PR 8B), `pdc-analitik-kampanye.js`, `pdc-analitik-kulit.js`,
   `analitik-retail-lanjutan.js`.
 
+### Revisi UI Laporan Analitik — R1 kepala, kalimat utama & angka utama (tanpa migrasi)
+
+- Seri 4 PR dari mockup (28 Des 2026): R1 kepala + kalimat utama + angka utama; R2 asal penjualan + tren 6 bulan; R3 Yang perlu
+  diperhatikan + Penanda + Dampak penanda; R4 Pembeli kembali + Produk teratas (Arti istilah & catatan sumber dihapus). Submenu
+  Analitik di sidebar tetap.
+- **Tab bergaris bawah** (`views/analitik/_tabs.php`, semua tab Analitik kedua unit): `page_header` melepas garis bawahnya bila
+  langsung diikuti tab ini (`[&:has(+[data-an-tabs])]`), jadi garis tab yang dipakai. Cakupan di bawah judul diringkas: *Nasional · 4 kanal*.
+- **Kalimat utama berkartu** (garis aksen kiri): naik/turun berwarna, *Online menyumbang N% barang, <kanal terbesar> sendiri M%* (bila
+  kanal terbesar online & lebih dari satu kanal online), dan *<Bulan> berjalan · N dari M hari* bila periode sampai hari ini.
+- **Angka utama** berlabel kelompok (Volume, Uang masuk, Nilai di toko mitra), angka lebih besar, tren panah berwarna + keterangan
+  (Penjualan Retail: *harga jual toko, bukan uang masuk*; tanpa pembanding: keterangan di baris sendiri).
+
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
 - Jadwal tim, hari libur, dan absensi BA dikelola di aplikasi lain sejak migrasi 030 (lihat §1 dan §5).

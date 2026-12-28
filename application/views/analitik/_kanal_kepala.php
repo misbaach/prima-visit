@@ -9,7 +9,7 @@ $url  = function ($pick) use ($base, $query) {
 $dot  = function ($k) { return '<span class="h-2.5 w-2.5 shrink-0 rounded-sm '.Sales_channel::COLORS[$k].'" aria-hidden="true"></span>'; };
 $side = $this->load->view('analitik/_kanal', compact('options', 'kanal', 'url', 'dot'), TRUE);
 ?>
-<?= page_header('Analitik', $scope.' · '.implode(', ', array_map('Sales_channel::label', $kanal['channels']))) ?>
+<?= page_header('Analitik', $scope.' · '.(count($kanal['channels']) > 1 ? count($kanal['channels']).' kanal' : Sales_channel::label($kanal['channels'][0]))) ?>
 <?php if ($tabs) $this->load->view('analitik/_tabs', array('tab' => $tab, 'query' => $query)); ?>
 <?php $this->load->view('partials/period', array('base' => $base, 'side' => $side,
 	'keep' => $kanal['pick'] === Sales_channel::ALL ? array() : array('kanal' => $kanal['pick']))); ?>
