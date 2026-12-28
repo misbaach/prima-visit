@@ -121,8 +121,24 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
     'R1: angka berlabel kelompok (Volume … Nilai di toko mitra); tanpa pembanding → keterangan di baris sendiri');
   ok(await rina.evaluate(() => getComputedStyle(document.querySelector('[data-an-tabs]').previousElementSibling).borderBottomWidth) === '0px',
     'R1: kepala halaman tanpa garis bila langsung diikuti tab bergaris bawah');
+  // ---------------------------------------------------------------- Revisi UI R2: asal penjualan & tren per hari
+  const shopee = await rina.getAttribute('[data-al-share-row="shopee"] [data-al-share-link]', 'href');
+  ok(await text(rina, '[data-al-share-group="offline"]') === '75%' && await text(rina, '[data-al-share-group="online"]') === '25%'
+    && /kanal=shopee/.test(shopee) && /dari=2024-03-01/.test(shopee) && /Klik kanal untuk melihat rinciannya/.test(await text(rina, '[data-al-share]'))
+    && await text(rina, '[data-al-share-row="pdc"] [data-al-share-link] + span') === 'kasir Jubelio',
+    'R2: porsi Offline 75% / Online 25%; nama kanal → Laporan berfilter kanal, periode sama; sumber data di bawah nama kanal');
+  const shown = (m, i) => rina.$eval(`[data-al-trend-month="${m}"] > span:nth-child(${i})`,
+    e => getComputedStyle(e).display === 'none' ? '' : e.textContent.trim());
+  ok(await rina.getAttribute('[data-al-trend-month="2024-03"]', 'data-al-trend-avg') === '0.4'
+    && await shown('2024-03', 1) === '0,4' && await shown('2024-03', 2) === '' && await shown('2024-02', 1) === '< 0,1'
+    && (await rina.$$eval('[data-al-trend-days]', a => a.map(e => e.textContent.trim()).join())) === '31 hari,30 hari,31 hari,31 hari,29 hari,31 hari',
+    'R2: tren bawaan rata-rata per hari (Maret 12 ÷ 31 = 0,4), label jumlah hari tiap bulan (Feb 2024 29 hari); 1 ÷ 29 → "< 0,1", bukan 0');
+  await rina.click('label[for="al-trend-sum"]');
+  ok(await shown('2024-03', 2) === '12' && await shown('2024-03', 1) === '', 'R2: pilihan Total tanpa muat ulang → Maret 12');
   await rina.goto(B + '/analitik/laporan?periode=bulan-ini');
   ok(/berjalan\s*\d+ dari \d+ hari/.test(await text(rina, '[data-al-running]')), 'R1: periode sampai hari ini → "<Bulan> berjalan · N dari M hari"');
+  ok(/^1–\d+ [A-Z][a-z]{2}$/.test((await rina.$$eval('[data-al-trend-days]', a => a.map(e => e.textContent.trim()))).pop()),
+    'R2: bulan berjalan berlabel "1–N <Bln>" (dibagi hari yang sudah lewat)');
   await rina.goto(B + '/analitik/laporan?' + RANGE);
   ok(await rina.locator('[data-al-item]').count() === 1 && await rina.getAttribute('[data-al-item]', 'data-al-item') === 'UJI-AL-A'
     && await text(rina, '[data-al-item-qty]') === '12' && /SERUM UJI LAPORAN/.test(await text(rina, '[data-al-item]'))
