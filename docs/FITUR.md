@@ -662,6 +662,19 @@ kanal yang boleh dilihat (MR: Semua & Offline), server menolak yang lain (`Onlin
 - Bila kanal Online terpilih: **Mulai menghilang** (`views/pdc/_online_hilang.php`) & **Area
   pembeli** (`_online_area.php`). Nama pembeli, tombol *Lihat semua* dan *Lihat pembeli* hanya bagi `pdc.online`; MR melihat angkanya.
 - Uji: `tools/tests/e2e/analitik-laporan.js` (bagian PR 7A), unit `tools/tests/unit/sales_channel.php`.
+- **Revisi UI 28 Des 2026** (dari rancangan pengguna, tanpa migrasi):
+  - kalimat ringkasan di atas: *N pembeli periode ini, N dari 10 pelanggan lama (periode lalu N%). N pembeli online sudah lewat 2×
+    jarak belanja biasanya* + rentang periode vs pembanding;
+  - *Apakah pembeli kembali?* dua kolom (per kanal di kanan sejak md, titik lonjong — `$loyal_split`), berdampingan dengan
+    **Pembeli per kanal** (pengganti *Belanja di lebih dari satu tempat*): total pembeli, tabel Retail / Primaderma Center / Online
+    (orang, batang berskala sama, porsi dari total). Irisan per pasangan tempat dihapus; jumlah yang belanja di 2 tempat atau lebih
+    tinggal satu baris di kaki kartu (keputusan pengguna);
+  - *Mulai menghilang*: jumlah merah di judul, belanja & *N× belanja* di kolom kanan, batang aksen; tanpa belanja > 90 hari = batang
+    abu-abu + lencana *> 90 hari* (saringan Pembeli Online memakai ≥ 90 hari);
+  - *Area pembeli online* jadi tabel (# · wilayah · batang · Pembeli · Pesanan · Omzet · Ulang; di HP hanya kolom yang diurutkan).
+    9 baris pertama, sisanya lewat *Tampilkan N … lainnya* (tanpa muat ulang, `data-show-rows` di `assets/js/app.js`; tercetak semua).
+    Nama wilayah tetap membuka tingkat di bawahnya (keputusan pengguna); jumlah pembeli menautkan daftar Pembeli Online (pengganti
+    *Lihat pembeli*); lencana *N nama wilayah belum dikenali*. Label urut *Pembeli ulang* → *Ulang*.
 
 ### Analitik gabungan — tab Siklus & paket (PR 7B, tanpa migrasi)
 
@@ -747,7 +760,7 @@ kanal yang boleh dilihat (MR: Semua & Offline), server menolak yang lain (`Onlin
 ### Revisi UI Laporan Analitik — R4 pembeli kembali & produk teratas (tanpa migrasi)
 
 - **Apakah pembeli kembali?** (`views/analitik/_laporan_kembali.php`, juga di tab Pelanggan): judul *N dari 10 pembeli adalah
-  pelanggan lama* + chip *lalu N%* (porsi periode lalu), dua kotak Pelanggan lama / Pembeli baru, *Per kanal* dengan 10 titik berwarna
+  pelanggan lama* + baris *periode lalu N% · ▲/▼ N poin* (pengganti chip *lalu N%*, 28 Des 2026), dua kotak Pelanggan lama / Pembeli baru, *Per kanal* dengan 10 titik berwarna
   kanal (di HP titik pindah ke baris kedua). Ikon orang & kalimat definisi di bawah kartu dihapus.
 - **Produk teratas** (`views/analitik/_laporan_produk.php`): nomor peringkat (1 berwarna aksen), jumlah di kanan, subjudul *semua
   kanal* bila Semua dipilih, tautan *Lihat tab Produk ›* (membawa periode & kanal; hanya bila tab unit boleh dibuka). Kedua kartu
