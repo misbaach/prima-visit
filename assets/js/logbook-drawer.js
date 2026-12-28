@@ -107,15 +107,6 @@
 		open(btn);
 	});
 
-	document.querySelectorAll('[data-lb-range]').forEach(function (b) {
-		b.addEventListener('click', function () {
-			var r = b.dataset.lbRange.split('|'), form = b.closest('form');
-			form.elements.dari.value = r[0];
-			form.elements.sampai.value = r[1];
-			form.submit();
-		});
-	});
-
 	// Ganti ukuran layar: detail yang sedang terbuka pindah antara panel & laci; awalnya tertutup
 	function sync() {
 		var cur = drawer.classList.contains('flex') && document.querySelector('[data-lb-open][aria-current]');

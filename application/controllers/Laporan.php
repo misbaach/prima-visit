@@ -4,7 +4,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
  * Laporan Penjualan Retail (revisi UI 25 Des 2026): ringkasan + pembanding periode sebelumnya, tab Harian · Per produk · Transaksi,
- * saringan periode (7 · 14 · 30 · 90 hari atau Pilih tanggal — Sales_presenter::period), kota, toko & BA.
+ * saringan rentang tanggal (partials/date_range.php — Sales_presenter::period), kota, toko aktif & BA.
  * Ekspor Excel mengikuti tab aktif.
  * @property Report_model $report_model
  * @property Master_model $master_model
@@ -29,7 +29,7 @@ class Laporan extends MY_Controller {
 			'f'           => $f,
 			'tab'         => $tab,
 			'cities'      => $this->master_model->cities(),
-			'stores'      => $this->master_model->stores(FALSE, $f['kota'] ?: NULL),
+			'stores'      => $this->master_model->stores(TRUE, $f['kota'] ?: NULL),   // toko aktif saja (28 Des 2026)
 			'bas'         => $this->user_model->bas(FALSE, $f['kota'] ?: NULL),
 			'can_export'  => $this->can('laporan.export'),
 			'can_logbook' => $this->can('logbook.view_all'),
