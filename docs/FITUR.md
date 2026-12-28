@@ -457,7 +457,7 @@ Menu **Performa BA** (permission `performa.view`, default TL & Admin) untuk memo
   omzet; klik baris membuka produk yang dibeli (unit & subtotal).
 - **Ekspor Excel mengikuti tab aktif** dan saringan: Harian (tanggal, transaksi, unit, omzet, kumulatif + total), Per produk (no.,
   kode, produk, unit, transaksi, omzet, porsi + total), Transaksi (satu baris per produk per transaksi — semua transaksi, bukan
-  hanya 200; urutan kolom sejak 28 Des 2026: Tanggal, Waktu, No. Order (= nomor LogBook), Kode Barang, Nama Barang, Qty,
+  hanya 200; urutan kolom sejak 28 Des 2026: Tanggal, Waktu (teks JJ:MM — "19.30" terbaca angka 19,3 di Excel), No. Order (= nomor LogBook), Kode Barang, Nama Barang, Qty,
   Harga Jual, Nilai (Qty × Harga Jual), lalu Toko, BA, Customer).
 - **Manager Retail** (migrasi 121, 28 Des 2026): menu & halaman Laporan Penjualan nasional + Ekspor Excel. Izin `laporan.export`
   berlaku global, jadi MR kini juga bisa mengekspor LogBook, Performa, Permohonan, Kunjungan TL, Analitik & Data Customer.

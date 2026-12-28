@@ -125,12 +125,15 @@ class Sales_presenter {
 		return array('header' => self::HEADER_PRODUCT, 'rows' => $rows);
 	}
 
-	/** @return array header & baris Ekspor Excel tab Transaksi: satu baris per produk per transaksi */
+	/**
+	 * @return array header & baris Ekspor Excel tab Transaksi: satu baris per produk per transaksi. Waktu "19:30", bukan clock() "19.30":
+	 * Xlsx_stream menyimpan teks mirip angka sebagai angka, jadi "19.30" tampil 19,3 di Excel
+	 */
 	public static function transaction_sheet(array $lines)
 	{
 		$rows = array();
 		foreach ($lines as $l){
-			$rows[] = array($l['tanggal'], self::clock($l['jam']), (int) $l['logbook'], $l['kode'], $l['nama'], (int) $l['unit'],
+			$rows[] = array($l['tanggal'], substr((string) $l['jam'], 0, 5), (int) $l['logbook'], $l['kode'], $l['nama'], (int) $l['unit'],
 				(int) round($l['harga']), (int) round($l['subtotal']), $l['toko'], $l['ba'], $l['customer']);
 		}
 		return array('header' => self::HEADER_TRX, 'rows' => $rows);
