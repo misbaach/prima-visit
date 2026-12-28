@@ -26,6 +26,8 @@ class Sales_channel_model extends MY_Model {
 	/** Yang perlu diperhatikan: barang terjual satu kanal turun ≥ DROP %; porsi pelanggan lama turun ≥ LOYAL_DROP poin */
 	const DROP       = 10;
 	const LOYAL_DROP = 5;
+	/** Tab Waktu: sumbu jam bersama peta Retail & PDC (jam buka toko fisik) supaya kedua peta bisa dibandingkan */
+	const OPEN_HOURS = array(8, 21);
 	/**
 	 * kanal => [FROM, kolom tanggal, syarat, pesanan, barang, nilai, kunci pembeli (NULL = pembeli umum, tidak dihitung), jam (Retail:
 	 * jam kunjungan yang diisi BA di LogBook; PDC & Online: jam transaksi / pesanan dibuat)]
@@ -230,6 +232,22 @@ class Sales_channel_model extends MY_Model {
 			}
 		}
 		return array_map('array_values', $sum);
+	}
+
+	/**
+	 * Peta toko fisik pada sumbu OPEN_HOURS; sel di luar jam itu dijumlah per hari ke 'luar' dan tidak ikut skala warna.
+	 * @param array $grid Pdc_order_analytics_model::grid @return array cells, hours, max, luar (hari => n)
+	 */
+	public static function open_grid(array $grid)
+	{
+		list($from, $to) = self::OPEN_HOURS;
+		$luar = array_fill_keys(array_keys($grid['cells']), 0);
+		foreach ($grid['cells'] as $d => $hours) foreach ($hours as $h => $n) if ($h < $from || $h > $to) {
+			$luar[$d] += $n;
+			unset($grid['cells'][$d][$h]);
+		}
+		$max = max(array_merge(array(0), ...array_map('array_values', $grid['cells'])));
+		return array('cells' => $grid['cells'], 'hours' => range($from, $to), 'max' => $max, 'luar' => $luar);
 	}
 
 	/**
