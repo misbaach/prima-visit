@@ -243,7 +243,7 @@ class Analitik_laporan extends MY_Controller {
 	{
 		if ( ! $d['cmp'] || ! Online_marker_model::verdict($d['marker'], $d['cmp'])['ok']) return NULL;
 		return array('judul' => $d['marker']['judul'], 'berlaku' => $d['marker']['berlaku'],
-			'kalimat' => Online_marker_model::story($d['cmp']['sum']['ubah'])['pesanan']);
+			'kalimat' => Online_marker_model::story($d['cmp']['sum']['ubah'])['pesanan'], 'ubah' => $d['cmp']['sum']['ubah']['pesanan']);
 	}
 
 	/**
