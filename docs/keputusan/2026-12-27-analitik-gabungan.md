@@ -66,7 +66,7 @@ Retur belum dikurangi (keputusan terpisah).
 | **5** | PE *pantau saja* (kunci baca-saja `akses.pantau`) | **120** |
 | **6** | Tab Produk + Waktu | — |
 | **7A** | Tab Pelanggan (lintas tempat + kartu Online) | — |
-| 7B | Tab Siklus & paket (Pola produk Online dipindah); Laporan Pembeli Online & Pola produk lama dialihkan | — |
+| **7B** | Tab Siklus & paket (Pola produk Online dipindah); Laporan Pembeli Online & Pola produk lama dialihkan | — |
 | 8 | Follow up & kampanye, Toko & tim, Profil kulit; satu menu | — |
 
 ## 6. PR 1 — yang dibuat
@@ -145,3 +145,12 @@ Retur belum dikurangi (keputusan terpisah).
   sampai PR 8. Siklus & paket (7B) = Pola produk Online **dipindah apa adanya**, tanpa hitung ulang lintas kanal.
 - Kartu *Belanja di lebih dari satu tempat* menjawab pertanyaan di §1 (berapa pelanggan belanja di dua tempat), angka saja sesuai §2.
   Kartu *Mulai menghilang* & *Area pembeli* dari Laporan Pembeli Online ikut tampil bila Online terpilih; nama hanya bagi `pdc.online`.
+
+## 14. PR 7B — yang dibuat
+
+- Tab **Siklus & paket** (Analitik PDC, `pdc.online` saja): Pola produk Online dipindah apa adanya — halaman, alamat detail & usulan
+  paket kini di `/pdc/analitik/laporan/siklus…`; menu Pembeli Online tanpa tab.
+- Laporan Pembeli Online **dihapus**; alamat lamanya (dan tab Online Analitik PDC lama) dialihkan ke Laporan kanal Online, Pola produk
+  lama ke tab baru — tautan simpanan tetap jalan.
+- Tidak dipindah (sudah terwakili tab lain atau jarang dipakai): tren 12 bulan per platform, saran *Yang perlu dilakukan*, banding peta
+  jam online dengan kasir, produk terlaris online + toko, Unduh PDF khusus online. Bila dibutuhkan lagi, dibuat di tab gabungan.

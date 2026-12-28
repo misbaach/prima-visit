@@ -606,8 +606,8 @@ Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokop
   waktunya belanja lagi & mulai menghilang (tombol *Lihat pembeli* ke daftar Pembeli Online hanya bagi `pdc.online`; MR angka saja).
 - Kartu **Arti istilah** (`analitik/_laporan_istilah.php`): hanya istilah kanal yang tampil. Tombol **Unduh PDF** = cetak browser;
   tab, bilah kanal & periode disembunyikan, diganti baris periode cetak.
-- Laporan Pembeli Online (`/pdc/online/laporan`) **tetap ada** untuk peta jam, mulai menghilang, area & tren 12 bulan sampai bagian
-  itu pindah ke tab Waktu / Pelanggan (PR 6–7), lalu dialihkan (keputusan 27 Des: bertahap).
+- Laporan Pembeli Online (`/pdc/online/laporan`) sempat tetap ada sampai bagiannya pindah ke tab Waktu / Pelanggan (PR 6–7A); sejak
+  PR 7B dialihkan ke Laporan kanal Online (keputusan 27 Des: bertahap).
 
 ### Analitik gabungan — Tampilan eksekutif & peran Direktur, Manager PE, PE (migrasi 119, PR 4)
 
@@ -639,7 +639,7 @@ Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokop
   lama (melambat, dibeli bersama, ekspor) tetap dibuka dari tautan di bawah tabel.
 - **Waktu** (`Sales_channel_model::hours`): peta hari × jam per sumber — Retail = LogBook berisi pembelian menurut jam kunjungan,
   Primaderma Center = jam transaksi kasir, Online = jam pesanan (Shopee & Tokopedia dijumlah) — dengan jam teramai, lalu batang per
-  hari dalam seminggu bertumpuk per sumber. Kartu *Hari & jam ramai* di Laporan Pembeli Online lama ikut hilang di PR 7.
+  hari dalam seminggu bertumpuk per sumber. Kartu *Hari & jam ramai* di Laporan Pembeli Online lama ikut dihapus di PR 7B.
 - Uji: `tools/tests/e2e/analitik-laporan.js` (bagian PR 6), unit `tools/tests/unit/sales_channel.php`.
 
 ### Analitik gabungan — tab Pelanggan (PR 7A, tanpa migrasi)
@@ -651,9 +651,22 @@ Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokop
   Primaderma Center, Online = Shopee + Tokopedia), berapa yang belanja di 2 tempat atau lebih, dan irisannya (mis. Retail &
   Primaderma Center) — angka saja. Kunci pembeli sama dengan Laporan: customer, pembeli online tertaut dihitung sebagai customer itu.
 - **Pelanggan lama** (`analitik.dampak`): kartu yang sama dengan Laporan.
-- Bila kanal Online terpilih: **Mulai menghilang** (`views/pdc/_online_hilang.php`, dipakai bersama Laporan Pembeli Online) & **Area
+- Bila kanal Online terpilih: **Mulai menghilang** (`views/pdc/_online_hilang.php`) & **Area
   pembeli** (`_online_area.php`). Nama pembeli, tombol *Lihat semua* dan *Lihat pembeli* hanya bagi `pdc.online`; MR melihat angkanya.
 - Uji: `tools/tests/e2e/analitik-laporan.js` (bagian PR 7A), unit `tools/tests/unit/sales_channel.php`.
+
+### Analitik gabungan — tab Siklus & paket (PR 7B, tanpa migrasi)
+
+- Pola produk Online pindah apa adanya menjadi tab **Siklus & paket** Analitik PDC (`/pdc/analitik/laporan/siklus`, detail
+  `…/siklus/produk?kode=`); tab & submenu hanya bagi `pdc.online` — unit Retail & TL tidak. Isinya tetap: siklus beli ulang, perlu
+  diingatkan, produk pembuka, sering dibeli bersama & usulan paket; seluruh data tanpa periode, tidak dihitung ulang lintas kanal.
+- Laporan Pembeli Online dihapus: `/pdc/online/laporan` & `/pdc/analitik/online` dialihkan (301) ke Laporan Analitik kanal Online
+  (`Analitik_laporan::online_lama`; Shopee / Tokopedia ikut bila dipilih), `/pdc/online/pola…` ke tab Siklus & paket
+  (`Pdc_online_pola::pindah`). Halaman Pembeli Online kini tanpa tab.
+- Yang sudah ada di Analitik: ringkasan, pelanggan lama, penanda & dampak, data Jubelio belum masuk (Laporan), peta jam (Waktu),
+  produk (Produk), mulai menghilang & area (Pelanggan). Tidak dipindah: tren 12 bulan per platform, saran *Yang perlu dilakukan*,
+  banding peta jam dengan kasir, produk terlaris online + toko, Unduh PDF khusus online (Laporan Analitik punya Unduh PDF sendiri).
+- Uji: `tools/tests/e2e/pdc-pola-produk.js`, `pdc-online-laporan.js` (alamat lama & data online di Analitik), unit `pembeli_online.php`.
 
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
@@ -976,22 +989,21 @@ tab Analitik *Online* (PR berikutnya).
   (`_check_company`) lalu membaca paling banyak `NOW_DETAILS` = 100 pesanan baru / ±60 detik; sisanya berlanjut di Cron per jam.
   Kunci MySQL yang sama dengan Cron: bila sedang berjalan, tombol menjawab "dilewati". Kepala Pembeli Online menampilkan
   *Sinkron … lalu* dengan titik hijau / kuning (lewat `STALE_HOURS`) / merah (atau *Sinkron gagal … · Lihat detail* ke Pengaturan →
-  Sinkronisasi) di ketiga tab untuk semua pemegang `pdc.online` (trait `core/Online_sync_state.php`).
-- **Izin** `pdc.online` (Admin, Admin PDC, Supervisor PDC) untuk menu *Pembeli Online* di bawah (tab Laporan, Daftar pembeli, Pola produk).
+  Sinkronisasi) di Pembeli Online & tab Siklus & paket untuk semua pemegang `pdc.online` (trait `core/Online_sync_state.php`).
+- **Izin** `pdc.online` (Admin, Admin PDC, Supervisor PDC) untuk menu *Pembeli Online* di bawah & tab *Siklus & paket* Analitik PDC.
 
 ### Pembeli Online (migrasi 110, Pembeli Online PR 2 — tanpa migrasi baru)
 
 Menu **Pelanggan → Pembeli Online** (`/pdc/online`, izin `pdc.online`: Admin, Admin PDC, Supervisor PDC; `controllers/Pdc_online.php`).
 
-Tab halaman: **Laporan** (`/pdc/online/laporan`) · **Daftar pembeli** (`/pdc/online`, tujuan menu) · **Pola produk**
-(`/pdc/online/pola`). Kepala bersama `pdc/_online_head.php` (revisi UI 26 Des 2026): judul + tab sebaris, status sinkron +
-*Sinkron sekarang* + Kembali + tombol halaman (Ekspor Excel / Unduh PDF) di kanan. Pemilih periode (`partials/period.php`, juga
-Penjualan & Analitik) berupa grup segmen; di Laporan pilihan kanal di ujung kanan barisnya.
+Sejak Analitik gabungan PR 7B halaman ini tanpa tab: Laporan dialihkan ke Laporan Analitik kanal Online, Pola produk menjadi tab
+*Siklus & paket* Analitik PDC. Kepala `pdc/_online_head.php`: judul, status sinkron + *Sinkron sekarang* + Kembali + Ekspor Excel
+di kanan. Pemilih periode (`partials/period.php`, juga Penjualan & Analitik) berupa grup segmen.
 
 - **Periode** sama dengan Analitik PDC (Bulan ini, Bulan lalu, 3 / 12 bulan, rentang sendiri) — di Daftar hanya untuk segmen
   *Pertama kali di periode ini* & kolom ekspor "di Periode". Daftar memuat **semua pembeli** yang cocok saringan (keputusan
   26 Des 2026, seri Pembeli Online v2 PR 1); pesanan tanpa ID pembeli tidak ikut. Kartu ringkasan pindah ke tab Laporan (PR 4).
-- **Laporan** (seri v2 PR 4, tanpa migrasi; dulu tab *Online* Analitik PDC — `/pdc/analitik/online` dialihkan ke sini beserta
+- **Laporan** — *dihapus di Analitik gabungan PR 7B (lihat bagian Analitik gabungan — tab Siklus & paket); uraian di bawah sejarah.* (seri v2 PR 4, tanpa migrasi; dulu tab *Online* Analitik PDC — `/pdc/analitik/online` dialihkan ke sini beserta
   saringannya; `controllers/Pdc_online_laporan.php`, `models/Online_analytics_model.php`): pilihan kanal (Semua / Shopee /
   Tokopedia) · ringkasan vs periode lalu: pesanan, omzet (nilai barang tanpa ongkir), rata-rata per pesanan, pembeli, **pembeli
   kembali** (% pembeli periode ini yang pesanan pertamanya sebelum periode; *N kembali · N baru*; lencana *cek* bila data online
@@ -1015,7 +1027,7 @@ Penjualan & Analitik) berupa grup segmen; di Laporan pilihan kanal di ujung kana
   catatan bulan *mulai <tanggal>* / *belum lengkap* / *bulan penuh* + peringatan *jangan bandingkan total bulanannya apa adanya*.
   **Area** jadi daftar berbatang (nilai urutan terpilih + angka lain di bawahnya). **Produk** jadi daftar bernomor dengan satu
   batang porsi online (merah) vs toko fisik (hijau), *N online · N toko · N% online*; rincian Shopee / Tokopedia di tooltip.
-- **Laporan 2** (seri v2 PR 5, migrasi 115; `models/Online_marker_model.php`, partial `pdc/_online_penanda.php`):
+- **Laporan 2** — *penanda & dampak kini di Laporan Analitik; saran, pelanggan lama & Unduh PDF halaman ini dihapus di PR 7B.* (seri v2 PR 5, migrasi 115; `models/Online_marker_model.php`, partial `pdc/_online_penanda.php`):
   - **Yang perlu dilakukan** (dulu *Rekomendasi*) di atas laporan: saran otomatis dari angka halaman (`Online_analytics_model::advice`)
     — waktunya belanja lagi, mulai menghilang, porsi pembeli kembali turun ≥ 5 poin, omzet turun ≥ 10%, jam teramai, pembeli baru >
     kembali; tiap saran berlencana angka dan bertombol ke segmen / Pola produk / penanda / peta jam.
@@ -1083,7 +1095,7 @@ Penjualan & Analitik) berupa grup segmen; di Laporan pilihan kanal di ujung kana
   customer; satu customer boleh punya beberapa akun marketplace. Siapa & kapan menautkan / melepas dicatat. Setelah tertaut,
   tab *Riwayat belanja* profil Data Customer menampilkan bagian **Belanja online** (akun + 10 pesanan online terbaru) — hanya
   untuk pemegang `pdc.online`.
-- **Pola produk** (seri v2 PR 3, migrasi 114; tab *Daftar pembeli · Pola produk* di kepala halaman — `/pdc/online/pola`,
+- **Pola produk** (seri v2 PR 3, migrasi 114; sejak PR 7B tab **Siklus & paket** Analitik PDC — `/pdc/analitik/laporan/siklus`, alamat lama `/pdc/online/pola` dialihkan;
   `controllers/Pdc_online_pola.php`, `models/Online_pattern_model.php`). Pesanan reseller & kemungkinan reseller **tidak dihitung**
   kecuali sakelar *Ikutkan pesanan reseller* dinyalakan (`?reseller=1`) — borongan bukan pola pemakaian.
   - **Siklus beli ulang** per barang = median jarak hari antar-pembelian barang yang sama oleh pembeli yang sama **dibagi pcs
@@ -1094,7 +1106,7 @@ Penjualan & Analitik) berupa grup segmen; di Laporan pilihan kanal di ujung kana
     tetap mulai 1×. Revisi UI 27 Des 2026 (PR C): 4 kartu (barang bersiklus, perlu diingatkan, pasangan terkuat, pembelian pertama
     terbanyak); tabel siklus berurutan *Perlu diingatkan / Siklus terpendek / Paling yakin* (`?urut=`), batang siklus, **Keyakinan**
     (Tinggi ≥ 10 jarak, Sedang 6–9, Rendah < 6, atau *Angka sendiri*), 15 barang dulu lalu *Tampilkan N barang lainnya* (`?semua=1`).
-  - **Detail barang** `/pdc/online/pola/produk?kode=`: sebaran jarak (0–14 / 15–29 / 30–44 / 45–59 / 60–89 / ≥ 90 hari), sumber
+  - **Detail barang** `/pdc/analitik/laporan/siklus/produk?kode=`: sebaran jarak (0–14 / 15–29 / 30–44 / 45–59 / 60–89 / ≥ 90 hari), sumber
     siklus + tautan atur lama pakai, daftar pembeli yang perlu diingatkan (tautan profil untuk salin teks pengingat).
   - **Produk pembuka**: barang di hari belanja pertama pembeli; % kembali ≤ 90 hari & % jadi pelanggan tetap (≥ 5×) dihitung dari
     pembeli yang belanja pertamanya ≥ 90 hari lalu (*Belum bisa dinilai* bila belum ada); batang jumlah pembeli. 10 teratas.
@@ -1182,7 +1194,8 @@ dengan *Penjualan* (partial `views/partials/period.php`); kartu *Barang terlaris
   membeli, omzet tertaut), pelanggan yang *mulai menjauh* (genap 61 hari tanpa belanja di minggu itu, belum kembali; 5 belanja
   terbesar). Tombol *Ringkasan mingguan* di Beranda PDC; notifikasi lonceng (Informasi) tiap Senin untuk minggu yang baru lewat
   (kunci `pdc-mingguan:<Senin>`, `Notification_model::_weekly_item`). Tanpa cron baru.
-- **Tab Online** dipindah ke tab *Laporan* Pembeli Online (seri v2 PR 4, 26 Des 2026); `/pdc/analitik/online` dialihkan ke `/pdc/online/laporan`.
+- **Tab Online** dipindah ke tab *Laporan* Pembeli Online (seri v2 PR 4, 26 Des 2026); `/pdc/analitik/online` dialihkan ke `/pdc/online/laporan`; sejak PR 7B
+  keduanya dialihkan ke Laporan Analitik kanal Online.
 
 ### Pelanggan Primaderma Center (migrasi 074)
 
