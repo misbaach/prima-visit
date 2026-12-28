@@ -334,14 +334,15 @@ class Analitik_laporan extends MY_Controller {
 		return array('f' => $f) + Retail_area_filter::options($stores, $f);
 	}
 
-	/** @return array Retail tab Toko & tim: saringan wilayah, urutan toko, board toko & report produktivitas BA */
+	/** @return array Retail tab Toko & tim: saringan wilayah, urutan toko & topik (?topik=beli), board toko & report produktivitas BA */
 	protected function _tim_retail(array $p)
 	{
 		$this->load->model(array('retail_store_analytics_model', 'retail_ba_analytics_model'));
 		$a    = $this->_area();
 		$sort = input_str($this->input->get('urut'));
 		$sort = isset(Retail_store_analytics_model::STORE_SORTS[$sort]) ? $sort : 'nilai';
-		return $a + array('sort' => $sort, 'can_export' => $this->can('laporan.export'))
+		return $a + array('sort' => $sort, 'can_export' => $this->can('laporan.export'),
+			'topic_sort' => input_str($this->input->get('topik')) === 'beli' ? 'beli' : '')
 			+ $this->retail_store_analytics_model->board($p, $a['f'], $sort) + $this->retail_ba_analytics_model->report($p, $a['f']);
 	}
 
