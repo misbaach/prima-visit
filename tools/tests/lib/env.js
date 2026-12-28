@@ -52,7 +52,7 @@ const env = {
  * 10 kosong dari 4.000 tanpa opsi ini, 0 dari 3.000 dengan opsi ini).
  */
 env.sql = q => execFileSync(env.MYSQL, ['-u' + DB_USER, '-h127.0.0.1', DB, '-N', '--unbuffered', '-e', q],
-  { stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, MYSQL_PWD: DB_PASS } }).toString().trim();
+  { stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, MYSQL_PWD: DB_PASS } }).toString().replace(/\r\n/g, '\n').trim();
 
 /**
  * Izin per akun (user_permissions, sama dengan centang di halaman Permission) — mis. membuka lagi fitur yang disembunyikan dari TL

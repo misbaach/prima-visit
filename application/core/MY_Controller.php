@@ -83,7 +83,8 @@ class MY_Controller extends CI_Controller {
 		if ($method === '' || $method[0] === '_' || method_exists('CI_Controller', $method) || ! method_exists($this, $method)){
 			return FALSE;
 		}
-		return (new ReflectionMethod($this, $method))->isPublic();
+		$r = new ReflectionMethod($this, $method);
+		return $r->isPublic() && ! $r->isStatic();   // public static = fungsi bantu (mis. baris Excel), bukan alamat halaman
 	}
 
 	/** Halaman 404 penuh tanpa sidebar (JSON untuk AJAX) — sama untuk "tidak ada" dan "di luar jangkauan" */

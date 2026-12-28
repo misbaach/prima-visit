@@ -43,6 +43,10 @@ const AJAX = { 'X-Requested-With': 'XMLHttpRequest' };
   const admin = await login('rina.admin@primaderma.id');
   r = await admin.goto(B + '/master/export/tidak-ada');
   ok(r.status() === 404 && await shown(admin, 404), 'show_404() (mis. master tidak dikenal) → halaman 404 yang sama');
+  const helpers = ['analitik/store_rows', 'analitik/export_rows', 'analitik_follow_up/default_template', 'analitik_laporan/item_rows', 'pdc_gabung/phone_hint'];
+  const codes = [];
+  for (const u of helpers) codes.push((await admin.request.get(B + '/' + u)).status());
+  ok(codes.every(c => c === 404), 'Fungsi bantu public static di controller bukan alamat halaman → 404 (bukan 500): ' + codes.join(', '));
 
   // ---------------------------------------------------------------- 403
   await admin.context().close();
