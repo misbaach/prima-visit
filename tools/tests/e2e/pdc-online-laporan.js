@@ -246,6 +246,15 @@ const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia -
     'Lihat semua → daftar segmen Mulai menghilang, urut belanja terbesar');
   await rina.goto(B + P2.replace('kanal=online', 'kanal=tokopedia'));
   ok(await text(rina, '[data-online-an-gone-count]') === '0', 'Kanal Tokopedia: pembeli Shopee yang menghilang tidak dihitung');
+  const IKA = gone(9103, 'ika.uji', [24, 21, 18], 60000);    // tiap 3 hari, 18 hari lalu: lewat 2× jarak, belum 30 hari
+  const JOKO = gone(9104, 'joko.uji', [46, 43, 40], 60000);  // tiap 3 hari, 40 hari lalu
+  await rina.goto(B + P2);
+  ok(await text(rina, '[data-online-an-gone-count]') === '3' && await rina.locator(`[data-online-an-gone-row="${JOKO}"]`).count() === 1
+    && await rina.locator(`[data-online-an-gone-row="${IKA}"]`).count() === 0
+    && sql(`SELECT COUNT(*) FROM online_buyers WHERE id = ${IKA}`) === '1',
+    'Tempo cepat (tiap 3 hari): 18 hari belum menghilang (minimal 30 hari), 40 hari menghilang');
+  sql(`DELETE FROM online_orders WHERE online_buyer_id IN (${IKA}, ${JOKO})`);
+  sql(`DELETE FROM online_buyers WHERE id IN (${IKA}, ${JOKO})`);
 
   // ---------------------------------------------------------------- wilayah lama dicocokkan ulang saat sinkron (revisi UI PR D)
   sql("UPDATE online_buyers SET provinsi = 'DKI JAKARTA', kota = 'JAKARTA', kecamatan = 'CILANDAK-JKT' WHERE username = 'gina.uji'");
