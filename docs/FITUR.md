@@ -709,6 +709,18 @@ Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokop
 - **Angka utama** berlabel kelompok (Volume, Uang masuk, Nilai di toko mitra), angka lebih besar, tren panah berwarna + keterangan
   (Penjualan Retail: *harga jual toko, bukan uang masuk*; tanpa pembanding: keterangan di baris sendiri).
 
+### Revisi UI Laporan Analitik — R2 asal penjualan & tren 6 bulan (tanpa migrasi)
+
+- **Dari mana penjualan datang** (`views/analitik/_laporan_porsi.php`): batang bertumpuk lebih tinggi + *Offline N% / Online M%*
+  di bawahnya (bila kedua kelompok ada), kepala kolom Kanal / Barang / Porsi / vs lalu, sumber data di bawah nama kanal (Retail
+  *LogBook BA*, PDC *kasir Jubelio*, Shopee & Tokopedia *pesanan online*). Satu baris kanal = satu tautan ke Laporan berfilter kanal
+  itu dengan periode yang sama. Kanal tanpa penjualan di periode lalu ditulis *—* dengan keterangan di bawah kartu.
+- **Tren 6 bulan** (`views/analitik/_laporan_tren.php`): bawaan **Rata-rata per hari** — total bulan ÷ jumlah harinya, bulan
+  berjalan ÷ hari yang sudah lewat — supaya bulan yang belum selesai adil dibanding bulan penuh; pilihan **Total** (bulan berjalan
+  dipudarkan). Pilihan tanpa JavaScript: tombol radio + `group-has-[#al-trend-sum:checked]`, tinggi batang lewat variabel CSS
+  `--h-avg` / `--h-sum`. Di bawah tiap bulan jumlah harinya (*31 hari*); bulan berjalan *1–28 Des* berwarna aksen.
+- Uji: `tools/tests/e2e/analitik-laporan.js` (bagian R2).
+
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
 - Jadwal tim, hari libur, dan absensi BA dikelola di aplikasi lain sejak migrasi 030 (lihat §1 dan §5).
