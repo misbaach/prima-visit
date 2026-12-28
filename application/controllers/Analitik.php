@@ -35,6 +35,8 @@ class Analitik extends MY_Controller {
 	const STORE_HEADER  = array('Toko', 'Kota', 'Retailer', 'Status', 'BA ditugaskan', 'Hari kerja', 'Kunjungan',
 		'Kunjungan per hari kerja', 'Customer baru', 'Konversi (%)', 'Nilai (Rp)', 'Nilai periode lalu (Rp)', 'Nilai per kunjungan (Rp)',
 		'Sample (pcs)', 'Penanda');
+	const STOCK_HEADER  = array('Toko', 'Kota', 'Produk', 'Jenis', 'Stok (pcs)', 'Keluar di periode (pcs)', 'Keluar per hari',
+		'Sisa hari', 'Nilai stok (Rp)');
 
 	protected $stores;
 
@@ -112,8 +114,31 @@ class Analitik extends MY_Controller {
 	{
 		$this->load->model('retail_stock_analytics_model');
 		list($p, $f) = $this->_scope();
-		$this->_tab('stok', 'Stok', $p, $f, $this->retail_stock_analytics_model->report($p, $f, date('Y-m-d H:i:s'))
-			+ array('can_requests' => $this->can_any(Permission_model::REQUEST_ACCESS)));
+		$jenis = input_str($this->input->get('jenis'));
+		$jenis = isset(Retail_stock_analytics_model::KINDS[$jenis]) ? $jenis : '';
+		$this->_tab('stok', 'Stok', $p, $f, $this->retail_stock_analytics_model->report($p, $f, date('Y-m-d H:i:s'), $jenis)
+			+ array('can_requests' => $this->can_any(Permission_model::REQUEST_ACCESS), 'jenis' => $jenis,
+				'can_export' => $this->can(self::EXPORT_PERM)));
+	}
+
+	/** Excel stok per toko × produk dengan periode & saringan yang sama */
+	public function ekspor_stok()
+	{
+		$this->require_perm(self::EXPORT_PERM);
+		$this->load->model('retail_stock_analytics_model');
+		list($p, $f) = $this->_scope();
+		$rows = $this->retail_stock_analytics_model->speed($p, $f, date('Y-m-d'));
+		$this->xlsx('analitik_stok_'.$p['dari'].'_'.$p['sampai'], self::STOCK_HEADER, self::stock_rows($rows), 'Analitik stok Retail');
+	}
+
+	/** @param array $rows Retail_stock_analytics_model::speed @return array baris Excel (urutan STOCK_HEADER), per toko lalu produk */
+	private static function stock_rows(array $rows)
+	{
+		usort($rows, function ($a, $b) { return strcmp($a['toko'], $b['toko']) ?: strcmp($a['nama'], $b['nama']); });
+		return array_map(function ($r) {
+			return array($r['toko'], $r['kota'], $r['nama'], $r['jenis'], $r['stok'], $r['keluar'], $r['per_hari'],
+				$r['sisa'] === NULL ? '' : $r['sisa'], (int) round(max(0, $r['stok']) * $r['harga']));
+		}, $rows);
 	}
 
 	/** Excel tabel toko dengan periode, saringan & urutan yang sama */
