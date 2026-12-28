@@ -194,6 +194,15 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;
     'Hadir & LogBook per BA serta ringkasannya tidak ditampilkan lagi');
   ok(/^2$/.test(await text(rina, '[data-an-topic="jerawat"] [data-an-cell="n"]')) && /^50%/.test(await text(rina, '[data-an-topic="jerawat"] [data-an-cell="konversi"]'))
     && /^100%/.test(await text(rina, '[data-an-topic="mencerahkan kulit"] [data-an-cell="konversi"]')), 'Topik: jerawat 2 kunjungan 50%, mencerahkan kulit 100%');
+  const rowSum = await rina.$$eval(`[data-an-heat-day="${dow}"] [data-an-heat] [aria-hidden]`, c => c.reduce((s, x) => s + (Number(x.textContent) || 0), 0));
+  ok(await text(rina, `[data-an-heat-total="${dow}"]`) === String(rowSum) && rowSum >= 2
+    && await rina.locator('[data-an-topic="jerawat"] [data-an-few]').count() === 1,
+    'Peta panas: kolom Jml = kunjungan hari itu (jam 07–22); topik < 5 kunjungan bertanda data sedikit');
+  await rina.goto(B + '/analitik/laporan/tim?' + Q + '&topik=beli');
+  const topics = await rina.$$eval('[data-an-topic]', r => r.map(x => x.dataset.anTopic));
+  ok(topics.indexOf('mencerahkan kulit') < topics.indexOf('jerawat') && await rina.getAttribute('[data-an-topic-sort]', 'data-an-topic-sort') === 'beli'
+    && await rina.locator('[data-an-area] input[name="topik"][value="beli"]').count() === 1,
+    'Urut topik Yang membeli (?topik=beli): 100% sebelum 50%, saringan wilayah membawa urutan topik');
 
   // ---------------------------------------------------------------- Follow up
   await rina.goto(B + '/analitik/follow-up?' + Q);
