@@ -156,6 +156,10 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
   ok(await rina.isVisible('[data-al-print-period]') && !(await rina.isVisible('[data-al-kanal-tab="semua"]'))
     && /^Periode 1 Mar 2024 – 31 Mar 2024 dibanding/.test(await text(rina, '[data-al-print-period]')),
     'Cetak: baris periode tampil, tab & bilah kanal disembunyikan');
+  ok(await rina.$eval('body', e => getComputedStyle(e).printColorAdjust) === 'exact'
+    && await rina.$eval('[data-al-trend]', e => getComputedStyle(e).breakInside) === 'avoid'
+    && await rina.isHidden('[data-al-trend-switch]') && !/Klik kanal/.test(await rina.$eval('[data-al-share]', e => e.innerText)),
+    'Cetak: warna grafik ikut tanpa "Grafis latar belakang", kartu tidak terbelah, pilihan tren & petunjuk klik disembunyikan');
   await rina.emulateMedia({ media: 'screen' });
   await rina.goto(B + '/analitik/laporan?kanal=online');
   const goneHref = await rina.getAttribute('[data-al-attn="pembeli:menghilang"] a', 'href');
