@@ -1,6 +1,6 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Detail progres kulit satu produk (Pdc_analitik::kulit ?b=<kunci>). Variabel: $query, $board (semua pasangan — pembanding),
+ * Detail progres kulit satu produk (Analitik_laporan::kulit ?b=<kunci>, PR 8B). Variabel: $query, $board (semua pasangan — pembanding),
  * $key, $name, $mine (pasangan yang membeli barang ini, terbaru dulu), $detail (Pdc_skin_progress_model::stats($mine)).
  */
 $P     = 'Pdc_skin_progress_model';

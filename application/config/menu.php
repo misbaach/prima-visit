@@ -13,12 +13,13 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 /*
  * Submenu Analitik = tab halaman Analitik (views/analitik/_tabs.php), satu daftar untuk kedua unit (Analitik gabungan PR 8A):
- * tab bersama berawalan unit ($base), lalu tab khusus unit ($own). 'tab' = kunci tab di halaman, $perm = izin tab bersama unit itu.
+ * tab bersama berawalan unit ($base), lalu tab khusus unit ($own). 'tab' = kunci tab di halaman, $perm = izin tab bersama unit itu
+ * ($own_perm: izin khusus satu tab, mis. Profil kulit = pdc.sales; $fu_match: alamat lain yang menandai Follow up & kampanye).
  */
-$analitik = function ($base, $perm, array $own) {
-	$tab = function ($label, $url, array $match, $key, $icon) use ($base, $perm) {
+$analitik = function ($base, $perm, array $own, array $fu_match = array()) {
+	$tab = function ($label, $url, array $match, $key, $icon, $own_perm = NULL) use ($base, $perm) {
 		return array('label' => $label, 'url' => $base.$url, 'match' => array_map(function ($m) use ($base) { return $base.$m; }, $match),
-			'perm' => $perm, 'tab' => $key, 'icon' => $icon);
+			'perm' => $own_perm ?: $perm, 'tab' => $key, 'icon' => $icon);
 	};
 	return array_merge(array(
 		$tab('Laporan', '/laporan', array('/laporan'), 'laporan', 'chart'),
@@ -26,6 +27,8 @@ $analitik = function ($base, $perm, array $own) {
 		$tab('Waktu', '/laporan/waktu', array('/laporan/waktu'), 'waktu', 'clock'),
 		$tab('Pelanggan', '/laporan/pelanggan', array('/laporan/pelanggan', '/pelanggan'), 'pelanggan', 'users'),
 		$tab('Toko & tim', '/laporan/tim', array('/laporan/tim', '/toko'), 'tim', 'store'),
+		$tab('Follow up & kampanye', '/laporan/follow-up', array_merge(array('/laporan/follow-up', '/kampanye'), $fu_match), 'follow-up', 'send'),
+		$tab('Profil kulit', '/laporan/kulit', array('/laporan/kulit'), 'kulit', 'sparkles', 'pdc.sales'),   // data PDC (LineVu)
 	), $own);
 };
 $customer = array('key' => 'customer', 'label' => 'Data Customer', 'short' => 'Customer', 'icon' => 'user', 'url' => 'customer',
@@ -85,11 +88,9 @@ $config['units'] = array(
 				'perm' => array('performa.view', 'analitik.retail'), 'children' => $analitik('analitik', 'performa.view', array(   // tanpa performa.view (eksekutif): tanpa submenu
 					array('label' => 'Sample & tester', 'url' => 'analitik/sample', 'match' => array('analitik/sample'), 'perm' => 'performa.view',
 						'tab' => 'sample', 'icon' => 'beaker'),
-					array('label' => 'Follow up', 'url' => 'analitik/follow-up', 'match' => array('analitik/follow-up'), 'perm' => 'performa.view',
-						'tab' => 'follow-up', 'icon' => 'chat'),
 					array('label' => 'Stok', 'url' => 'analitik/stok', 'match' => array('analitik/stok'), 'perm' => 'performa.view',
 						'tab' => 'stok', 'icon' => 'database'),
-				))),
+				), array('/follow-up'))),   // /analitik/follow-up/buat (Ajak kembali) menandai Follow up & kampanye
 		)),
 		array('heading' => 'Data Master', 'icon' => 'database', 'fold' => TRUE, 'bottom' => TRUE, 'items' => array(
 			array('key' => 'm_kota', 'label' => 'Kota', 'short' => 'Kota', 'icon' => 'map-pin', 'url' => 'master/kota', 'perm' => 'master.kota'),
@@ -139,10 +140,6 @@ $config['units'] = array(
 						'tab' => 'transaksi', 'icon' => 'bag'),
 					array('label' => 'Siklus & paket', 'url' => 'pdc/analitik/laporan/siklus', 'match' => array('pdc/analitik/laporan/siklus'),
 						'perm' => 'pdc.online', 'tab' => 'siklus', 'icon' => 'refresh'),   // Pola produk Online (PR 7B)
-					array('label' => 'Profil kulit', 'url' => 'pdc/analitik/kulit', 'match' => array('pdc/analitik/kulit'), 'tab' => 'kulit',
-						'icon' => 'sparkles'),
-					array('label' => 'Kampanye', 'url' => 'pdc/analitik/kampanye', 'match' => array('pdc/analitik/kampanye'), 'tab' => 'kampanye',
-						'icon' => 'send'),
 				))),
 		)),
 		array('heading' => 'Akun & Akses', 'icon' => 'shield', 'fold' => TRUE, 'bottom' => TRUE, 'items' => $account),

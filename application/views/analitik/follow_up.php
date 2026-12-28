@@ -1,29 +1,38 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Hasil follow up WhatsApp Retail (Analitik::follow_up, tahap F). Variabel: $period, $f, $query, $total (summarize), $sumber & $ba
- * (group_by) — Retail_followup_analytics_model::report; $cities, $retailers, $stores, $can_campaign (tautan Ajak kembali).
+ * Tab Follow up & kampanye Analitik gabungan (Analitik_laporan::follow_up, PR 8B), bagian menurut izin, masing-masing apa adanya dari
+ * halaman lamanya: Retail (performa.view, wilayah akun) — hasil follow up WhatsApp (dulu tab Follow up, tahap F) dengan saringan
+ * periode + kota / retailer / toko; Primaderma Center (pdc.sales) — hasil kampanye (analitik/_kampanye, dulu tab Kampanye).
+ * Variabel: $team (retail, pdc), $base, $query, $tabs, $period; Retail: $f, $total (summarize), $sumber & $ba (group_by) —
+ * Retail_followup_analytics_model::report; $cities, $retailers, $stores, $can_campaign (tautan Ajak kembali); PDC: lihat _kampanye.
  */
-$M    = 'Retail_followup_analytics_model';
-$few  = $M::FEW;
-$t    = $total;
-$rate = function (array $r) use ($few) {
+$M     = 'Retail_followup_analytics_model';   // konstantanya hanya dipakai di bagian Retail (model tidak dimuat tanpa performa.view)
+$t     = $team['retail'] ? $total : array();
+$label = function ($text) { return '<h2 class="mb-3 mt-6 text-sm font-semibold uppercase tracking-wide text-ink-600 first:mt-0">'.$text.'</h2>'; };
+$rate = function (array $r) use ($M) {
 	if ($r['persen'] === NULL) return '<span class="text-ink-600">—</span>';
 	return '<span class="font-semibold text-ink-900">'.$r['persen'].'%</span><span class="block text-xs text-ink-600">'.angka($r['kembali']).' dari '
-		.angka($r['matang']).($r['matang'] < $few ? ' · <span data-an-few>data sedikit</span>' : '').'</span>';
+		.angka($r['matang']).($r['matang'] < $M::FEW ? ' · <span data-an-few>data sedikit</span>' : '').'</span>';
 };
 $head = function ($id, $title, $desc) {
 	return '<div class="border-b border-line-200 px-5 py-4"><h2 id="'.$id.'" class="text-base font-semibold text-ink-900">'.$title.'</h2>'
 		.'<p class="text-sm text-ink-600">'.$desc.'</p></div>';
 };
-$actions = $can_campaign ? '<a href="'.site_url('analitik/pelanggan').'?'.http_build_query($query).'#an-cari" class="'.UI_BTN.'" data-an-to-finder>'
+$actions = $team['retail'] && $can_campaign ? '<a href="'.site_url('analitik/pelanggan').'?'.http_build_query($query).'#an-cari" class="'.UI_BTN.'" data-an-to-finder>'
 	.icon('chat', 'h-4 w-4').' Ajak kembali customer</a>' : '';
+$desc    = array_filter(array($team['retail'] ? 'Follow up WhatsApp Retail: berapa customer yang kembali membeli dalam '.$M::WINDOW.' hari.' : '',
+	$team['pdc'] ? 'Kampanye Primaderma Center: berapa yang dikirim, dibalas, dan akhirnya membeli.' : ''));
 ?>
 
-<?= page_header('Analitik', 'Follow up WhatsApp yang terkirim: berapa customer yang kembali membeli dalam '.$M::WINDOW.' hari, per pemicu dan per BA.', $actions) ?>
+<?= page_header('Analitik', implode(' ', $desc), $actions) ?>
 
-<?php $this->load->view('analitik/_tabs', array('tab' => 'follow-up', 'query' => $query)); ?>
+<?php if ($tabs) $this->load->view('analitik/_tabs', array('tab' => 'follow-up',
+	'query' => $query + ($team['retail'] ? Retail_area_filter::query($f) : array()))); ?>
 
-<?php $this->load->view('analitik/_saring', array('base' => 'analitik/follow-up')); ?>
+<?php if ($team['retail']): ?>
+<?php $this->load->view('analitik/_saring'); ?>
+<div data-an-team="retail">
+<?= $label('Follow up WhatsApp Retail') ?>
 
 <section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Ringkasan follow up">
 	<?= stat_tile('Follow up terkirim', angka($t['terkirim']), array('attr' => 'data-an-kpi="terkirim"',
@@ -75,3 +84,14 @@ $actions = $can_campaign ? '<a href="'.site_url('analitik/pelanggan').'?'.http_b
 
 <p class="text-xs text-ink-600"><em>Kembali membeli</em> = customer mencatat pembelian di LogBook toko Retail mana pun setelah pesan terkirim, paling lambat <?= $M::WINDOW ?> hari
 	kemudian. Persentase hanya dari follow up yang <?= $M::WINDOW ?> harinya sudah lewat. <em>Ditandai BA</em> = status yang dipilih BA di menu Follow up.</p>
+</div>
+<?php else: ?>
+	<?php $this->load->view('partials/period'); ?>
+<?php endif; ?>
+
+<?php if ($team['pdc']): ?>
+	<div class="mt-6" data-an-team="pdc">
+		<?= $label('Kampanye Primaderma Center') ?>
+		<?php $this->load->view('analitik/_kampanye'); ?>
+	</div>
+<?php endif; ?>

@@ -15,15 +15,14 @@ require_once APPPATH.'libraries/Retail_area_filter.php';
  * detail toko (/analitik/toko/<id>) tetap di sini: grafik, BA, produk terlaris, asal customer, peluang produk.
  * Tahap D–G (keputusan 25 Des 2026 — docs/keputusan/2026-12-25-analitik-retail-lanjutan.md): Pelanggan (/analitik/pelanggan —
  * kohort, baru vs loyal, profil × produk, belanja di > 1 toko, Ajak kembali), Produktivitas BA (peta panas 07–22, topik edukasi —
- * kini di tab Toko & tim), Follow up (/analitik/follow-up — kembali membeli ≤ 14 hari), Stok (/analitik/stok — kecepatan keluar,
- * stok diam, lama permohonan). Buat follow up massal: Analitik_follow_up.
+ * kini di tab Toko & tim), Follow up (kembali membeli ≤ 14 hari — kini di tab Follow up & kampanye), Stok (/analitik/stok —
+ * kecepatan keluar, stok diam, lama permohonan). Buat follow up massal: Analitik_follow_up.
  * Periode = Sales_period (sama dengan Analitik PDC); saringan kota / retailer / toko = Retail_area_filter.
  *
  * @property Retail_product_analytics_model $retail_product_analytics_model
  * @property Retail_sample_analytics_model  $retail_sample_analytics_model
  * @property Retail_store_analytics_model   $retail_store_analytics_model
  * @property Retail_customer_analytics_model $retail_customer_analytics_model
- * @property Retail_followup_analytics_model $retail_followup_analytics_model
  * @property Retail_stock_analytics_model    $retail_stock_analytics_model
  * @property Master_model                   $master_model
  */
@@ -106,15 +105,6 @@ class Analitik extends MY_Controller {
 		$data = $this->retail_customer_analytics_model->report($p, $f, $c, date('Y-m-d'));
 		$this->_tab('pelanggan', 'Pelanggan', $p, $f, $data + array('c' => $c,
 			'can_campaign' => $this->can('followup.analitik'), 'can_customer' => $this->can('customer.view')));
-	}
-
-	/** Tahap F: hasil follow up WhatsApp (/analitik/follow-up) */
-	public function follow_up()
-	{
-		$this->load->model('retail_followup_analytics_model');
-		list($p, $f) = $this->_scope();
-		$this->_tab('follow_up', 'Follow up', $p, $f, $this->retail_followup_analytics_model->report($p, $f, date('Y-m-d H:i:s'))
-			+ array('can_campaign' => $this->can('followup.analitik')));
 	}
 
 	/** Tahap G: stok */

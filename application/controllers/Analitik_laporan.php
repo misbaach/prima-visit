@@ -21,6 +21,8 @@ require_once APPPATH.'libraries/Retail_area_filter.php';
  * belanja di lebih dari satu sumber, pelanggan lama, Online: mulai menghilang & area pembeli (nama hanya bagi pdc.online). PR 7B:
  * Laporan Pembeli Online lama dialihkan ke Laporan kanal Online (online_lama); tab Siklus & paket = Pdc_online_pola. PR 8A: tab Toko &
  * tim (…/laporan/tim) — toko & produktivitas BA Retail + kinerja per penjual PDC; /analitik/toko & /analitik/produktivitas dialihkan.
+ * PR 8B: tab Follow up & kampanye (…/laporan/follow-up) — hasil follow up WA Retail + kampanye PDC; tab Profil kulit
+ * (…/laporan/kulit, pdc.sales); /analitik/follow-up, /pdc/analitik/kampanye & /pdc/analitik/kulit dialihkan.
  *
  * @property Sales_channel_model  $sales_channel_model
  * @property Online_marker_model  $online_marker_model
@@ -97,23 +99,43 @@ class Analitik_laporan extends MY_Controller {
 		$this->render('analitik/pelanggan_kanal', $c + $d, array('title' => 'Pelanggan', 'active' => self::UNITS[$c['unit']][1]));
 	}
 
-	/** Tab Toko & tim (PR 8A): toko & produktivitas BA Retail (performa.view) lalu kinerja per penjual Primaderma Center (pdc.sales) */
+	/** Tab Toko & tim (PR 8A): toko & produktivitas BA Retail lalu kinerja per penjual Primaderma Center */
 	public function tim($unit = 'retail')
 	{
-		$this->require_perm(array('performa.view', 'pdc.sales'));
-		$c    = $this->_context($unit, '/tim');
-		$team = array('retail' => $this->can('performa.view'), 'pdc' => $this->can('pdc.sales'));
-		$d    = ($team['retail'] ? $this->_team_retail($c['period']) : array())
-			+ ($team['pdc'] ? $this->_team_pdc($c['period']) : array());
-		$this->render('analitik/tim', $c + $d + array('team' => $team),
-			array('title' => 'Toko & tim', 'active' => self::UNITS[$c['unit']][1]));
+		$this->_per_unit($unit, 'tim', 'Toko & tim');
 	}
 
-	/** Alamat lama tab Toko & Produktivitas BA Retail (/analitik/toko, /analitik/produktivitas — PR 8A) → tab Toko & tim, query ikut */
-	public function tim_lama()
+	/** Tab Follow up & kampanye (PR 8B): hasil follow up WhatsApp Retail lalu hasil kampanye Primaderma Center */
+	public function follow_up($unit = 'retail')
+	{
+		$this->_per_unit($unit, 'follow_up', 'Follow up & kampanye');
+	}
+
+	/** Tab Profil kulit (PR 8B, dulu /pdc/analitik/kulit): progres kulit per produk; ?b=<kunci> = detail satu produk */
+	public function kulit($unit = 'retail')
+	{
+		$this->require_perm('pdc.sales');
+		$c = $this->_context($unit, '/kulit');
+		$this->load->model('pdc_skin_progress_model');
+		$pairs = $this->pdc_skin_progress_model->pairs();
+		$key   = input_str($this->input->get('b'));
+		$has   = function ($p) use ($key) { return isset($p['items'][$key]); };
+		$mine  = $key === '' ? array() : array_values(array_filter($pairs, $has));
+		if ($key !== '' && ! $mine) show_404();
+		$name  = $mine ? nama_ringkas($mine[0]['items'][$key]) : '';
+		$back  = $c['base'].'?'.http_build_query($c['query']);
+		$this->render($mine ? 'pdc/analitik_kulit_detail' : 'pdc/analitik_kulit', $c + array('key' => $key, 'name' => $name,
+			'board' => Pdc_skin_progress_model::board($pairs), 'mine' => $mine,
+			'detail' => $mine ? Pdc_skin_progress_model::stats($mine) : NULL),
+			array('title' => $name !== '' ? $name : 'Profil kulit', 'active' => self::UNITS[$c['unit']][1],
+				'breadcrumbs' => $name === '' ? array() : array('Profil kulit' => $back, $name => NULL)));
+	}
+
+	/** Alamat lama tab (PR 8A: /analitik/toko|produktivitas; PR 8B: /analitik/follow-up, /pdc/analitik/kampanye|kulit), query ikut */
+	public function lama($unit = 'retail', $tab = '')
 	{
 		$q = $this->input->server('QUERY_STRING');
-		redirect('analitik/laporan/tim'.($q ? '?'.$q : ''), 'location', 301);
+		redirect(self::UNITS[isset(self::UNITS[$unit]) ? $unit : 'retail'][0].'/'.$tab.($q ? '?'.$q : ''), 'location', 301);
 	}
 
 	/** Alamat lama Laporan Pembeli Online (/pdc/online/laporan, /pdc/analitik/online — PR 7B) → Laporan kanal Online, query ikut */
@@ -225,7 +247,7 @@ class Analitik_laporan extends MY_Controller {
 	}
 
 	/**
-	 * @param string $tab '' (Laporan) | '/produk' | '/waktu' | '/pelanggan' | '/tim'
+	 * @param string $tab '' (Laporan) | '/produk' | '/waktu' | '/pelanggan' | '/tim' | '/follow-up' | '/kulit'
 	 * @return array unit, base (alamat tab ini), period, query, kanal, options, tabs (izin tab unit), scope
 	 */
 	protected function _context($unit, $tab)
@@ -247,25 +269,69 @@ class Analitik_laporan extends MY_Controller {
 		return array('retail' => $this->can('performa.view'), 'pdc' => $this->can('pdc.sales'), 'online' => $this->can('pdc.online'));
 	}
 
-	/** @return array Retail tab Toko & tim: saringan wilayah (Retail_area_filter), urutan toko, board toko & report produktivitas BA */
-	protected function _team_retail(array $p)
+	/**
+	 * Tab berbagian per unit (PR 8A & 8B): bagian Retail (performa.view, _<tab>_retail) lalu Primaderma Center (pdc.sales,
+	 * _<tab>_pdc), masing-masing apa adanya dari halaman lamanya; view analitik/<tab>, $team = bagian yang boleh dilihat
+	 */
+	protected function _per_unit($unit, $tab, $title)
 	{
-		$this->load->model(array('master_model', 'retail_store_analytics_model', 'retail_ba_analytics_model'));
+		$this->require_perm(array('performa.view', 'pdc.sales'));
+		$c    = $this->_context($unit, '/'.str_replace('_', '-', $tab));
+		$team = array('retail' => $this->can('performa.view'), 'pdc' => $this->can('pdc.sales'));
+		$d    = array();
+		foreach (array_keys(array_filter($team)) as $u) $d += $this->{'_'.$tab.'_'.$u}($c['period']);
+		$this->render('analitik/'.$tab, $c + $d + array('team' => $team), array('title' => $title, 'active' => self::UNITS[$c['unit']][1]));
+	}
+
+	/** @return array f (Retail_area_filter, wilayah akun) + pilihan kota / retailer / toko */
+	protected function _area()
+	{
+		$this->load->model('master_model');
 		$stores = array_values($this->master_model->stores());
 		$f      = Retail_area_filter::parse($this->input->get() ?: array(), $stores);
-		$sort   = input_str($this->input->get('urut'));
-		$sort   = isset(Retail_store_analytics_model::STORE_SORTS[$sort]) ? $sort : 'nilai';
-		return array('f' => $f, 'sort' => $sort, 'can_export' => $this->can('laporan.export'))
-			+ $this->retail_store_analytics_model->board($p, $f, $sort) + $this->retail_ba_analytics_model->report($p, $f)
-			+ Retail_area_filter::options($stores, $f);
+		return array('f' => $f) + Retail_area_filter::options($stores, $f);
+	}
+
+	/** @return array Retail tab Toko & tim: saringan wilayah, urutan toko, board toko & report produktivitas BA */
+	protected function _tim_retail(array $p)
+	{
+		$this->load->model(array('retail_store_analytics_model', 'retail_ba_analytics_model'));
+		$a    = $this->_area();
+		$sort = input_str($this->input->get('urut'));
+		$sort = isset(Retail_store_analytics_model::STORE_SORTS[$sort]) ? $sort : 'nilai';
+		return $a + array('sort' => $sort, 'can_export' => $this->can('laporan.export'))
+			+ $this->retail_store_analytics_model->board($p, $a['f'], $sort) + $this->retail_ba_analytics_model->report($p, $a['f']);
 	}
 
 	/** @return array PDC tab Toko & tim: kinerja per penjual (Pdc_salesman_model::performance) & omzet periode untuk porsinya */
-	protected function _team_pdc(array $p)
+	protected function _tim_pdc(array $p)
 	{
 		$this->load->model(array('pdc_sales_model', 'pdc_salesman_model'));
 		return array('kinerja' => $this->pdc_salesman_model->performance($p), 'can_link' => $this->can('pdc.settings'),
 			'pdc_now' => $this->pdc_sales_model->totals($p['dari'], $p['sampai']));
+	}
+
+	/** @return array Retail tab Follow up & kampanye: saringan wilayah + Retail_followup_analytics_model::report, can_campaign */
+	protected function _follow_up_retail(array $p)
+	{
+		$this->load->model('retail_followup_analytics_model');
+		$a = $this->_area();
+		return $a + array('can_campaign' => $this->can('followup.analitik'))
+			+ $this->retail_followup_analytics_model->report($p, $a['f'], date('Y-m-d H:i:s'));
+	}
+
+	/**
+	 * @return array PDC tab Follow up & kampanye: kp_rows (kampanye dibuat di periode), kp_total, kp_base (follow up biasa —
+	 *         pembanding), can_create. Berawalan kp_ agar tidak bertabrakan dengan $total/$base bagian Retail. Atribusi belanja dulu.
+	 */
+	protected function _follow_up_pdc(array $p)
+	{
+		$this->load->model(array('pdc_campaign_report_model', 'pdc_followup_model'));
+		$this->pdc_followup_model->attribute();
+		$m    = $this->pdc_campaign_report_model;
+		$rows = $m->campaigns($p['dari'], $p['sampai']);
+		return array('kp_rows' => $rows, 'kp_total' => Pdc_campaign_report_model::totals($rows),
+			'kp_base' => $m->baseline($p['dari'], $p['sampai']), 'can_create' => $this->can('pdc.serve'));
 	}
 
 	/** Akun tanpa tab Analitik unit ini (mis. Admin PDC di /analitik/laporan) dialihkan ke tab sama di unit lainnya, query ikut */

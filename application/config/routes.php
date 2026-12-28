@@ -90,19 +90,22 @@ $route['pdc/penjualan/ekspor']  = 'pdc_penjualan/ekspor';
 $route['pdc/penjualan/transaksi'] = 'pdc_penjualan/transaksi';   // semua transaksi periode (revisi UI 17 Des 2026)
 $route['analitik/laporan']               = 'analitik_laporan/index/retail';   // Laporan gabungan Retail + PDC + Online (migrasi 117)
 $route['analitik/laporan/(penanda|hapus_penanda)'] = 'analitik_laporan/$1';   // penanda berkanal (migrasi 118)
-$route['analitik/laporan/(produk|waktu|pelanggan|tim)'] = 'analitik_laporan/$1/retail';   // tab gabungan (PR 6, 7A, 8A)
-$route['analitik/(toko|produktivitas)'] = 'analitik_laporan/tim_lama';   // alamat lama → tab Toko & tim (PR 8A); detail /analitik/toko/<id> tetap
-$route['analitik/follow-up']            = 'analitik/follow_up';             // hasil follow up WA Retail (Analitik tahap F, 25 Des 2026)
+$route['analitik/laporan/(produk|waktu|pelanggan|tim|kulit)'] = 'analitik_laporan/$1/retail';   // tab gabungan (PR 6, 7A, 8A, 8B)
+$route['analitik/laporan/follow-up']   = 'analitik_laporan/follow_up/retail';   // Follow up & kampanye (PR 8B)
+$route['analitik/(toko|produktivitas)'] = 'analitik_laporan/lama/retail/tim';   // alamat lama → tab Toko & tim (PR 8A); detail /analitik/toko/<id> tetap
+$route['analitik/follow-up']            = 'analitik_laporan/lama/retail/follow-up';   // alamat lama → Follow up & kampanye (PR 8B)
 $route['analitik/follow-up/buat']       = 'analitik_follow_up/index';       // follow up dari pencarian Ajak kembali (migrasi 109)
 $route['analitik/follow-up/simpan']     = 'analitik_follow_up/simpan';
 $route['pdc/analitik']          = 'pdc_analitik/index';     // analitik barang & transaksi PDC (23 Des 2026)
 $route['pdc/analitik/follow-up'] = 'pdc_analitik_follow_up/index';   // follow up WA dari hasil filter (migrasi 099)
 $route['pdc/analitik/follow-up/simpan'] = 'pdc_analitik_follow_up/simpan';
-$route['pdc/analitik/kampanye'] = 'pdc_analitik_kampanye/index';   // hasil kampanye follow up (migrasi 100)
+$route['pdc/analitik/kampanye'] = 'analitik_laporan/lama/pdc/follow-up';   // alamat lama → Follow up & kampanye (PR 8B)
+$route['pdc/analitik/kulit']    = 'analitik_laporan/lama/pdc/kulit';   // alamat lama → tab Profil kulit (PR 8B), ?b= ikut
 $route['pdc/analitik/kampanye/(:num)'] = 'pdc_analitik_kampanye/lihat/$1';
 $route['pdc/analitik/online'] = 'analitik_laporan/online_lama';   // alamat lama tab Online → Laporan kanal Online (PR 7B)
 $route['pdc/analitik/laporan'] = 'analitik_laporan/index/pdc';   // Laporan gabungan, tab Analitik PDC
-$route['pdc/analitik/laporan/(produk|waktu|pelanggan|tim)'] = 'analitik_laporan/$1/pdc';
+$route['pdc/analitik/laporan/(produk|waktu|pelanggan|tim|kulit)'] = 'analitik_laporan/$1/pdc';
+$route['pdc/analitik/laporan/follow-up'] = 'analitik_laporan/follow_up/pdc';
 $route['pdc/analitik/laporan/siklus'] = 'pdc_online_pola/index';   // tab Siklus & paket = Pola produk Online (PR 7B)
 $route['pdc/analitik/laporan/siklus/(:any)'] = 'pdc_online_pola/$1';
 $route['pdc/analitik/(.+)']     = 'pdc_analitik/$1';

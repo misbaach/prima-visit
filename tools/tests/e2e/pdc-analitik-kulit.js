@@ -1,4 +1,4 @@
-// Analitik Primaderma Center — tab Kulit / progres sebelum–sesudah (/pdc/analitik/kulit, tanpa migrasi, keputusan 23 Des 2026 —
+// Analitik Primaderma Center — tab Profil kulit / progres sebelum–sesudah (PR 8B; dulu /pdc/analitik/kulit, tanpa migrasi, keputusan 23 Des 2026 —
 // docs/keputusan/2026-12-23-progres-siklus-ringkasan-pdc.md): pasangan dua cek LineVu berjarak ≥ 14 hari, penilaian dari status
 // LineVu, barang yang dibeli di antara dua cek, rekap per produk (≥ 3 pasangan), detail produk, dan kartu Bandingkan di profil
 // (semua metrik + belanja di antara kedua tanggal). Izin pdc.sales. Data cek & order fiktif (DB uji).
@@ -9,7 +9,7 @@ const AXE = env.axe();
 let failures = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failures++; };
 
-const K = '/pdc/analitik/kulit';
+const K = '/pdc/analitik/laporan/kulit';
 
 (async () => {
   const browser = await env.launch();
@@ -93,7 +93,10 @@ const K = '/pdc/analitik/kulit';
     && /2 membaik · 0 tetap · 1 memburuk/.test(await text(spv, '[data-pdc-sk-metric="pores"]')),
     'Detail serum: 3 pelanggan; pori-pori 2 membaik, 1 memburuk');
   ok(/semua pasangan: 0,8 metrik/.test(await text(spv, '[data-pdc-sk-kpi="membaik"]')), 'Detail: pembanding semua pasangan');
-  ok(/\/pdc\/analitik\/kulit/.test(await spv.locator('[data-back]').getAttribute('href')), 'Detail: Kembali ke tab Kulit');
+  ok(/\/pdc\/analitik\/laporan\/kulit\?/.test(await spv.locator('[data-back]').getAttribute('href')), 'Detail: Kembali ke tab Profil kulit');
+  await spv.goto(B + '/pdc/analitik/kulit?b=PDC-SERUM');
+  ok(/\/pdc\/analitik\/laporan\/kulit\?b=PDC-SERUM$/.test(spv.url()) && await spv.locator('[data-pdc-sk-pair]').count() === 3,
+    'Alamat lama /pdc/analitik/kulit?b= → tab Profil kulit, detail produk ikut (PR 8B)');
   await spv.goto(B + K + '?b=PDC-TONER');
   ok(await spv.locator('[data-pdc-sk-thin]').count() === 1, 'Produk 1 pasangan: peringatan belum cukup data');
 
@@ -109,6 +112,7 @@ const K = '/pdc/analitik/kulit';
   const tlKulit = await login('bayu.tl@primaderma.id');
   await tlKulit.goto(spv.url());
   ok(/SERUM UJI, TONER UJI/.test(await text(tlKulit, '[data-skin-between]')), 'TL lapangan: belanja di antara kedua tanggal juga tampil (sama dengan Riwayat belanja, 25 Des 2026)');
+  ok(await status(tlKulit, '/analitik/laporan/kulit') === 403, 'TL (tanpa pdc.sales): tab Profil kulit ditolak');
 
   // ---------------------------------------------------------------- aksesibilitas (HP)
   const phone = await login('spv.pdc@primaderma.id', { width: 390, height: 844 });

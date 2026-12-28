@@ -1,30 +1,24 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Tab Analitik › Kampanye (Pdc_analitik_kampanye::index, migrasi 100). Variabel: $period, $query (periode), $rows (kampanye periode
- * ini — Pdc_campaign_report_model::campaigns), $total (totals), $base (baseline: follow up bukan kampanye yang terkirim di periode),
- * $can_create (pdc.serve: tautan ke tab Transaksi untuk membuat kampanye).
+ * Bagian Primaderma Center tab Follow up & kampanye (Analitik_laporan::_follow_up_pdc, migrasi 100; dulu tab Kampanye). Variabel:
+ * $period, $query (periode), $kp_rows (kampanye periode ini — Pdc_campaign_report_model::campaigns), $kp_total (totals), $kp_base
+ * (baseline: follow up bukan kampanye yang terkirim di periode), $can_create (pdc.serve: tautan ke tab Transaksi untuk membuat kampanye).
  */
 $rate = function ($v) { return $v === NULL ? '—' : $v.'%'; };
-$vs   = $base['terkirim'] ? 'follow up biasa '.$rate($base['beli']).' dari '.angka($base['terkirim']).' terkirim' : 'belum ada follow up biasa terkirim';
+$vs   = $kp_base['terkirim'] ? 'follow up biasa '.$rate($kp_base['beli']).' dari '.angka($kp_base['terkirim']).' terkirim' : 'belum ada follow up biasa terkirim';
 ?>
 
-<?= page_header('Analitik', 'Hasil kampanye follow up dari hasil filter: berapa yang sudah dikirim, dibalas, dan akhirnya membeli.') ?>
-
-<?php $this->load->view('analitik/_tabs', array('tab' => 'kampanye', 'query' => $query)); ?>
-
-<?php $this->load->view('partials/period', array('period' => $period, 'base' => 'pdc/analitik/kampanye')); ?>
-
 <section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Ringkasan kampanye periode ini">
-	<?= stat_tile('Kampanye', angka($total['kampanye']), array('attr' => 'data-pdc-kp-kpi="kampanye"',
-		'sub' => array(angka($total['total']).' follow up dibuat'))) ?>
-	<?= stat_tile('Terkirim', angka($total['terkirim']), array('attr' => 'data-pdc-kp-kpi="terkirim"',
-		'sub' => array_filter(array($total['belum'] ? angka($total['belum']).' belum dikirim' : 'semua sudah dikirim',
-			$total['batal'] ? angka($total['batal']).' batal' : '')))) ?>
-	<?= stat_tile('Membeli', angka($total['membeli']), array('attr' => 'data-pdc-kp-kpi="membeli"',
-		'sub' => array('<span data-pdc-kp-rate>'.$rate($total['beli']).'</span> dari terkirim · dibalas '.$rate($total['balas']),
+	<?= stat_tile('Kampanye', angka($kp_total['kampanye']), array('attr' => 'data-pdc-kp-kpi="kampanye"',
+		'sub' => array(angka($kp_total['total']).' follow up dibuat'))) ?>
+	<?= stat_tile('Terkirim', angka($kp_total['terkirim']), array('attr' => 'data-pdc-kp-kpi="terkirim"',
+		'sub' => array_filter(array($kp_total['belum'] ? angka($kp_total['belum']).' belum dikirim' : 'semua sudah dikirim',
+			$kp_total['batal'] ? angka($kp_total['batal']).' batal' : '')))) ?>
+	<?= stat_tile('Membeli', angka($kp_total['membeli']), array('attr' => 'data-pdc-kp-kpi="membeli"',
+		'sub' => array('<span data-pdc-kp-rate>'.$rate($kp_total['beli']).'</span> dari terkirim · dibalas '.$rate($kp_total['balas']),
 			'<span data-pdc-kp-base>'.$vs.'</span>'))) ?>
-	<?= stat_tile('Omzet tertaut', rupiah_singkat($total['omzet']), array('attr' => 'data-pdc-kp-kpi="omzet"', 'size' => 'whitespace-nowrap text-2xl',
-		'value_attr' => 'title="'.rupiah($total['omzet']).'"', 'sub' => array('belanja ≤ '.Pdc_followup_model::ATTRIBUTION_DAYS.' hari setelah dikirim'))) ?>
+	<?= stat_tile('Omzet tertaut', rupiah_singkat($kp_total['omzet']), array('attr' => 'data-pdc-kp-kpi="omzet"', 'size' => 'whitespace-nowrap text-2xl',
+		'value_attr' => 'title="'.rupiah($kp_total['omzet']).'"', 'sub' => array('belanja ≤ '.Pdc_followup_model::ATTRIBUTION_DAYS.' hari setelah dikirim'))) ?>
 </section>
 
 <section class="<?= UI_CARD ?>" aria-labelledby="pdc-kp-list-title" data-pdc-kp-list>
@@ -35,7 +29,7 @@ $vs   = $base['terkirim'] ? 'follow up biasa '.$rate($base['beli']).' dari '.ang
 				<?= icon('plus', 'h-4 w-4') ?> Kampanye baru dari filter</a>
 		<?php endif; ?>
 	</div>
-	<?php if ( ! $rows): ?>
+	<?php if ( ! $kp_rows): ?>
 		<?= empty_state('Belum ada kampanye di periode ini', 'Buat dari tab Transaksi: saring pelanggan, lalu pilih "Follow up … pelanggan".', 'send') ?>
 	<?php else: ?>
 		<div class="<?= UI_TABLE_WRAP ?>">
@@ -51,7 +45,7 @@ $vs   = $base['terkirim'] ? 'follow up biasa '.$rate($base['beli']).' dari '.ang
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-line-100">
-					<?php foreach ($rows as $c): ?>
+					<?php foreach ($kp_rows as $c): ?>
 						<tr class="hover:bg-paper" data-pdc-kp-row="<?= (int) $c['id'] ?>">
 							<td class="<?= UI_TD ?> min-w-[16rem]">
 								<a href="<?= site_url('pdc/analitik/kampanye/'.$c['id']) ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= html_escape($c['nama']) ?></a>

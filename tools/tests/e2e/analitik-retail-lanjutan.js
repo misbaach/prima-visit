@@ -127,8 +127,8 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;
   for (const t of TABS.concat(['follow-up/buat'])) codes.push(await status(ayu, '/analitik/' + t));
   ok(codes.every(c => c === 403), 'BA tidak boleh membuka Analitik maupun Buat follow up');
   await rina.goto(B + '/analitik/laporan/tim?' + Q);
-  ok(await rina.$$eval('[data-an-tab]', a => a.map(x => x.getAttribute('data-an-tab')).join()) === 'laporan,produk,waktu,pelanggan,tim,sample,follow-up,stok',
-    'Delapan tab Analitik: lima bersama PDC (Laporan, Produk, Waktu, Pelanggan, Toko & tim) + Sample & tester, Follow up, Stok (PR 8A)');
+  ok(await rina.$$eval('[data-an-tab]', a => a.map(x => x.getAttribute('data-an-tab')).join()) === 'laporan,produk,waktu,pelanggan,tim,follow-up,kulit,sample,stok',
+    'Sembilan tab Analitik Admin: tujuh bersama PDC (… Toko & tim, Follow up & kampanye, Profil kulit) + Sample & tester, Stok (PR 8B)');
   const tab = rina.locator('[data-an-tab="stok"]');
   ok(new RegExp('analitik/stok\\?.*retailer=' + RET).test(await tab.getAttribute('href')), 'Tab dari Toko & tim membawa periode & saringan wilayah');
 
@@ -197,13 +197,17 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;
 
   // ---------------------------------------------------------------- Follow up
   await rina.goto(B + '/analitik/follow-up?' + Q);
-  ok(await rina.getAttribute('[data-an-tabs]', 'data-an-tabs') === 'follow-up', 'Tab Follow up aktif (URL berstrip)');
+  ok(rina.url().endsWith('/analitik/laporan/follow-up?' + Q) && await rina.getAttribute('[data-an-tabs]', 'data-an-tabs') === 'follow-up',
+    'Alamat lama /analitik/follow-up → tab Follow up & kampanye, periode & saringan ikut (PR 8B)');
   ok(/^Follow up terkirim ?3/.test(await text(rina, '[data-an-kpi="terkirim"]')) && /1 masih berjalan/.test(await text(rina, '[data-an-kpi="terkirim"]'))
     && /^Kembali membeli ≤ 14 hari ?50%/.test(await text(rina, '[data-an-kpi="persen"]')) && /100/.test(await text(rina, '[data-an-kpi="nilai"]'))
     && /2 dibalas · 1 ditandai membeli/.test(await text(rina, '[data-an-kpi="dibalas"]')), 'Ringkasan: 3 terkirim (1 berjalan), 50% kembali membeli, Rp100 rb');
   ok(await rina.$$eval('[data-an-fu-group="sumber"] [data-an-fu-row]', r => r.map(x => x.getAttribute('data-an-fu-row')).join(',')) === 'manual,lama,analitik'
     && /^100%/.test(await text(rina, '[data-an-fu-row="lama"] [data-an-cell="persen"]')), 'Per pemicu: manual, lama (100%), analitik');
   ok(await rina.locator(`[data-an-fu-group="ba"] [data-an-fu-row="${AYU}"]`).count() === 1, 'Per BA: Ayu');
+  await rina.goto(B + '/analitik/follow-up/buat?' + Q);
+  ok((await rina.textContent('#sidebar [data-sb-fold][open] a[aria-current="page"]')).trim() === 'Follow up & kampanye',
+    'Buat follow up dari Ajak kembali: submenu "Follow up & kampanye" aktif');
 
   // ---------------------------------------------------------------- Stok
   await rina.goto(B + '/analitik/stok?' + Q);
@@ -218,7 +222,7 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;
 
   // ---------------------------------------------------------------- aksesibilitas & HP
   const phone = await login('rina.admin@primaderma.id', { width: 390, height: 844 });
-  for (const url of ['/analitik/pelanggan', '/analitik/laporan/tim', '/analitik/follow-up', '/analitik/stok', '/analitik/follow-up/buat']) {
+  for (const url of ['/analitik/pelanggan', '/analitik/laporan/tim', '/analitik/laporan/follow-up', '/analitik/stok', '/analitik/follow-up/buat']) {
     await phone.goto(B + url + '?' + Q);
     await phone.evaluate(AXE);
     const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(x => x.id));

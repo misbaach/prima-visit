@@ -62,7 +62,7 @@ class Analitik_follow_up extends MY_Controller {
 		}
 		$this->retail_followup_campaign_model->create($plan['targets'], $o + array('produk' => $this->_product($c)), $this->user['id']);
 		$this->json_ok(angka($n).' follow up direncanakan — muncul di daftar Follow up BA masing-masing.',
-			array('redirect' => site_url($this->can('followup.view_all') ? 'follow-up/pantau' : 'analitik/follow-up')));
+			array('redirect' => site_url($this->can('followup.view_all') ? 'follow-up/pantau' : 'analitik/laporan/follow-up')));
 	}
 
 	/** @return array periode, saringan wilayah, saringan customer, pengaturan (template_id, tanggal, terbuka) */
