@@ -564,6 +564,8 @@ periode & saringan wilayah sama dengan tahap A–C; tab Analitik menjadi tujuh).
 Keputusan 27 Des 2026 ([lembar keputusan](keputusan/2026-12-27-analitik-gabungan.md)): tab pertama Analitik = **Laporan** gabungan
 Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokopedia), kanal menurut izin `analitik.retail`,
 `analitik.pdc`, `analitik.online` (migrasi 117: Admin & Manager Retail semua, TL Retail kotanya, Supervisor & Admin PDC PDC + Online).
+Sejak migrasi 122 (28 Des 2026) Manager Retail hanya Retail nasional; pilihan *Berlaku untuk* penanda dibatasi ke Semua kanal + grup
+kanal yang boleh dilihat (MR: Semua & Offline), server menolak yang lain (`Online_marker_model::invalid`).
 
 - Satu halaman dua alamat (`controllers/Analitik_laporan.php`): `/analitik/laporan` (tab Analitik Retail) dan `/pdc/analitik/laporan`
   (tab Analitik PDC); akun tanpa tab unit itu dialihkan ke alamat lainnya. Menu Analitik kedua unit membuka Laporan.
