@@ -10,12 +10,12 @@ require_once APPPATH.'models/Retail_product_analytics_model.php';
  * dari ringkasan per LogBook (logbooks.pertama, membeli, nilai, sample). Wilayah & saringan sama dengan Tahap A (_scope_sql).
  * - Hari kerja = hari BA di toko yang berisi LogBook (visits); kunjungan = LogBook; konversi = LogBook membeli ÷ LogBook.
  * - Penanda: Menurun = nilai turun ≥ DROP % dan periode lalu ≥ DROP_MIN kunjungan; Sepi = toko aktif (= punya BA aktif, aturan
- *   Store_ba_model) tanpa LogBook di periode. Urutan Nilai | Kunjungan berganti di browser tanpa muat ulang (rank per baris).
+ *   Store_ba_model) tanpa LogBook di periode. Urutan Nilai | Kunjungan | Konversi berganti di browser tanpa muat ulang (rank per baris).
  * - Asal customer: kecamatan di data customer; "kota sama" = kabupaten "Kabupaten <kota>" / "Kota <kota>" (cara migrasi 016).
  */
 class Retail_store_analytics_model extends Retail_product_analytics_model {
 
-	const STORE_SORTS = array('nilai' => 'Nilai', 'kunjungan' => 'Kunjungan');
+	const STORE_SORTS = array('nilai' => 'Nilai', 'kunjungan' => 'Kunjungan', 'konversi' => 'Konversi');
 	const RANK_ID     = 'id';   // kolom kunci baris untuk ranked()
 	const DROP        = 30;
 	const DROP_MIN    = 5;

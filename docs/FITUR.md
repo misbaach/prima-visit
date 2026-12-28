@@ -729,6 +729,22 @@ kanal yang boleh dilihat (MR: Semua & Offline), server menolak yang lain (`Onlin
   kinerja per penjual (`pdc/_penjualan_kinerja`, juga tetap di halaman Penjualan PDC). Tab lain dari halaman ini membawa saringan
   wilayah. `/analitik/toko` & `/analitik/produktivitas` dialihkan (301, query ikut).
 - Uji: `tools/tests/e2e/analitik-laporan.js` (bagian PR 8A), `analitik-retail-toko.js`, `analitik-retail-lanjutan.js`, `sidebar.js`.
+- **Revisi UI tab Toko & tim 28 Des 2026** (dari rancangan pengguna, tanpa migrasi):
+  - saringan kota / retailer / toko pindah ke ujung kanan baris periode (`analitik/_saring`, semua halaman Analitik Retail);
+  - kalimat ringkasan: *N kunjungan BA di N toko aktif, N dari 10 kunjungan berujung pembelian senilai Rp …*, lalu toko sepi &
+    toko menurun; di kanan rentang + *dibanding …* / *belum ada pembanding*;
+  - angka: Toko aktif (*N ada kunjungan · N sepi*), Kunjungan (*per hari kerja · customer baru*), Konversi (*N dari N kunjungan
+    membeli*), Nilai (*harga toko mitra · per toko*);
+  - **kartu Menurun dihapus** (keputusan pengguna): toko menurun cukup bertanda di barisnya + disebut di kalimat ringkasan;
+  - *Semua toko*: hanya toko ber-LogBook; Konversi dengan batang + *N dari N · sedikit*; urut Nilai · Kunjungan · **Konversi**
+    (`STORE_SORTS`, juga di ekspor); toko **Sepi** berjajar di bawah tabel (nama, kota · N BA);
+  - *Per kota* (batang nilai, *Rp …/toko*, kota tanpa kunjungan abu-abu) berdampingan dengan *Hari & jam ramai* mulai layar 1440 px;
+    hari & jam teramai pindah ke kepala kartu peta, kolom **Jml** per hari (`analitik/_tim_jam`);
+  - *Topik edukasi → pembelian* (`analitik/_tim_ba`): batang kunjungan, titik persen membeli terhadap garis rata-rata (hijau di atas,
+    merah di bawah, abu-abu bila < 5 kunjungan), *▲/▼ N poin*; urut Kunjungan · Yang membeli (`?topik=beli`); topik 1 kunjungan
+    dilipat di balik *Tampilkan N topik dengan 1 kunjungan*;
+  - *Kinerja per penjual* PDC (juga di halaman Penjualan PDC — keputusan pengguna): omzet & transaksi periode di kepala kartu,
+    kolom *Omzet & porsi* dengan batang, *vs lalu*, Pelanggan *N · N baru*, *Tanpa penjual* = kasir tidak memilih penjual.
 
 ### Analitik gabungan — tab Follow up & kampanye & tab Profil kulit (PR 8B, tanpa migrasi)
 

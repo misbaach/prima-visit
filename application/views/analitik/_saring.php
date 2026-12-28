@@ -1,14 +1,14 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Periode (partials/period) + saringan wilayah Analitik Retail (Retail_area_filter): kota (bila wilayah > 1 kota), retailer
- * (bila > 1), toko. Tanpa JS tambahan — select data-autosubmit (app.js). Variabel: $period, $f, $cities, $retailers, $stores,
+ * Periode (partials/period) + saringan wilayah Analitik Retail (Retail_area_filter) di ujung kanan baris periode: kota (bila wilayah
+ * > 1 kota), retailer (bila > 1), toko. Tanpa JS tambahan — select data-autosubmit (app.js). Variabel: $period, $f, $cities, $retailers, $stores,
  * $base (URL halaman), $keep (opsional: query lain yang dipertahankan, mis. urut).
  */
 $keep  = isset($keep) ? array_filter($keep, 'strlen') : array();
 $range = $period['kode'] === Sales_period::CUSTOM ? array('dari' => $period['dari'], 'sampai' => $period['sampai']) : array();
-$this->load->view('partials/period', array('period' => $period, 'base' => $base, 'keep' => Retail_area_filter::query($f) + $keep));
+ob_start();
 ?>
-<form method="get" action="<?= site_url($base) ?>" class="mb-6 flex flex-wrap items-center gap-2" data-an-area>
+<form method="get" action="<?= site_url($base) ?>" class="flex flex-wrap items-center gap-2" data-an-area>
 	<?php foreach (array('periode' => $period['kode']) + $range + $keep as $k => $v): ?>
 		<input type="hidden" name="<?= html_escape($k) ?>" value="<?= html_escape($v) ?>">
 	<?php endforeach; ?>
@@ -35,3 +35,5 @@ $this->load->view('partials/period', array('period' => $period, 'base' => $base,
 		<a href="<?= site_url($base).'?'.http_build_query(Sales_period::query($period) + $keep) ?>" class="<?= UI_BTN_TEXT ?>" data-an-clear>Hapus saringan</a>
 	<?php endif; ?>
 </form>
+<?php $this->load->view('partials/period', array('period' => $period, 'base' => $base, 'keep' => Retail_area_filter::query($f) + $keep,
+	'side' => ob_get_clean())); ?>

@@ -140,12 +140,15 @@ check('Total: 2 toko aktif, 1 sepi, 1 menurun, 5 kunjungan, konversi 80%, nilai 
 $g = $T::group_rows(array($r1, $r2, $r3), 'kota');
 check('Per kota: Kediri (2 toko, Rp350 rb) lalu Jombang; nilai per toko aktif Jombang kosong (tanpa toko aktif)',
 	array_column($g, 'nama') === array('Kediri', 'Jombang') && $g[0]['toko'] === 2 && $g[0]['per_toko'] == 175000 && $g[1]['per_toko'] === NULL);
-$rk = function ($id, $nama, $nilai, $kunjungan) { return array('id' => $id, 'nama' => $nama, 'nilai' => $nilai, 'kunjungan' => $kunjungan); };
-$rk = $T::ranked(array($rk(1, 'B', 500.0, 2), $rk(2, 'A', 100.0, 9), $rk(3, 'C', 500.0, 9)), 'kunjungan',
+$rk = function ($id, $nama, $nilai, $kunjungan, $konversi) {
+	return array('id' => $id, 'nama' => $nama, 'nilai' => $nilai, 'kunjungan' => $kunjungan, 'konversi' => $konversi);
+};
+$rk = $T::ranked(array($rk(1, 'B', 500.0, 2, 50), $rk(2, 'A', 100.0, 9, 11), $rk(3, 'C', 500.0, 9, NULL)), 'kunjungan',
 	$T::STORE_SORTS);
-check('Urut toko: kunjungan (seri → nama), rank nilai & kunjungan tiap baris untuk urut di browser tanpa muat ulang',
-	array_column($rk, 'id') === array(2, 3, 1) && $rk[0]['rank'] === array('nilai' => 3, 'kunjungan' => 1)
-	&& $rk[1]['rank'] === array('nilai' => 2, 'kunjungan' => 2) && $rk[2]['rank'] === array('nilai' => 1, 'kunjungan' => 3));
+check('Urut toko: kunjungan (seri → nama), rank nilai, kunjungan & konversi (tanpa konversi di akhir) untuk urut di browser',
+	array_column($rk, 'id') === array(2, 3, 1) && $rk[0]['rank'] === array('nilai' => 3, 'kunjungan' => 1, 'konversi' => 2)
+	&& $rk[1]['rank'] === array('nilai' => 2, 'kunjungan' => 2, 'konversi' => 3)
+	&& $rk[2]['rank'] === array('nilai' => 1, 'kunjungan' => 3, 'konversi' => 1));
 $pk = function ($k, $nama, $nilai, $qty) { return array('k' => $k, 'nama' => $nama, 'nilai' => $nilai, 'qty' => $qty); };
 $pk = $M::ranked(array($pk(7, 'Serum', 400.0, 2), $pk(8, 'Toner', 150.0, 5)), 'nilai', $M::SORTS);
 check('Urut produk: nilai, rank per kunci produk (k) — Unit membalik urutan', array_column($pk, 'k') === array(7, 8)
