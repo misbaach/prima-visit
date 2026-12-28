@@ -721,6 +721,21 @@ Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokop
   `--h-avg` / `--h-sum`. Di bawah tiap bulan jumlah harinya (*31 hari*); bulan berjalan *1–28 Des* berwarna aksen.
 - Uji: `tools/tests/e2e/analitik-laporan.js` (bagian R2).
 
+### Revisi UI Laporan Analitik — R3 yang perlu diperhatikan & dampak penanda (tanpa migrasi)
+
+- **Yang perlu diperhatikan** (`views/analitik/_laporan_perhatian.php`): tiap butir diawali lencana angka (`Sales_channel_model::attention`
+  kini memberi `angka` & `nada`): jumlah toko / pembeli (abu), *▼31%* kanal turun & porsi pelanggan lama (merah muda), *▲/▼* dampak
+  penanda, ikon peringatan untuk data Jubelio belum masuk. Tag kanal sebaris dengan judul tebal; jumlah pembeli online pindah dari judul
+  ke lencana. Kanal yang turun diurutkan dari yang terdalam; penurunan terdalam (bila tidak seri) diberi *Penurunan terbesar di antara
+  kanal*, kanal dengan barang terbanyak *Kanal terbesar, jadi paling terasa di total*. Tombol toko kini *Lihat toko*.
+- **Dampak penanda** (`views/pdc/_online_banding.php`): batang satu warna — merah muda = sebelum, aksen = sesudah (rincian Offline /
+  Online tetap di kartu Sebelum / Sesudah, keterangan batang, dan Perubahan); label penanda di atas grafik bertinta jenisnya; baris jenis
+  & tanggal di bawah judul dihapus (sudah ada di daftar Penanda). Panel kanan berlatar abu: bila belum bisa disimpulkan tetapi kedua sisi
+  sudah berisi, tampil **Indikasi awal** — *Naik ±N% dalam M hari pertama* + alasan belum bisa disimpulkan. Kalimat *Dihitung N hari
+  sebelum …* di catatan bawah dihapus (jumlah hari ada di kartu Sebelum / Sesudah, hari yang tidak dihitung di keterangan batang).
+- Kartu Penanda tidak berubah (garis aksen pada penanda terpilih & menu "…" sudah ada).
+- Uji: `tools/tests/unit/sales_channel.php`, `tools/tests/e2e/analitik-laporan.js`, `pdc-online-laporan.js`.
+
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
 - Jadwal tim, hari libur, dan absensi BA dikelola di aplikasi lain sejak migrasi 030 (lihat §1 dan §5).
