@@ -91,8 +91,8 @@ const YEAR = Number(env.today().slice(0, 4));
   ok(await status(rina, '/analitik') === 200 && await status(bayu, '/analitik') === 200 && await status(sinta, '/analitik') === 200
     && await status(ayu, '/analitik') === 403, 'Analitik: Admin, TL & Manager Retail boleh; BA tidak (izin performa.view)');
   await rina.goto(B + '/analitik');
-  ok(await rina.locator('#sidebar a[href$="/analitik/laporan"][aria-current="page"]').count() === 1
-    && await rina.locator('#sidebar a[href$="/pdc/analitik/laporan"]').count() === 0, 'Menu Analitik di sidebar Retail tersorot');
+  ok(await rina.locator('#sidebar a[href$="/analitik/laporan/produk"][aria-current="page"]').count() === 1
+    && await rina.locator('#sidebar a[href$="/pdc/analitik/laporan"]').count() === 0, 'Submenu Analitik › Produk di sidebar Retail tersorot');
   await ayu.goto(B + '/dashboard');
   ok(await ayu.locator('nav a[href$="/analitik"]').count() === 0, 'BA: tanpa menu Analitik');
   ok(await status(rina, '/analitik/produk/' + S) === 404 && await status(rina, '/analitik/produk/999999') === 404,

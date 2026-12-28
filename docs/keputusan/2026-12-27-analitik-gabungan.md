@@ -67,7 +67,8 @@ Retur belum dikurangi (keputusan terpisah).
 | **6** | Tab Produk + Waktu | — |
 | **7A** | Tab Pelanggan (lintas tempat + kartu Online) | — |
 | **7B** | Tab Siklus & paket (Pola produk Online dipindah); Laporan Pembeli Online & Pola produk lama dialihkan | — |
-| 8 | Follow up & kampanye, Toko & tim, Profil kulit; satu menu | — |
+| **8A** | Satu daftar tab (submenu = tab, kedua unit) + tab Toko & tim | — |
+| 8B | Follow up & kampanye + Profil kulit | — |
 
 ## 6. PR 1 — yang dibuat
 
@@ -154,3 +155,11 @@ Retur belum dikurangi (keputusan terpisah).
   lama ke tab baru — tautan simpanan tetap jalan.
 - Tidak dipindah (sudah terwakili tab lain atau jarang dipakai): tren 12 bulan per platform, saran *Yang perlu dilakukan*, banding peta
   jam online dengan kasir, produk terlaris online + toko, Unduh PDF khusus online. Bila dibutuhkan lagi, dibuat di tab gabungan.
+
+## 15. PR 8A — yang dibuat
+
+- Keputusan 28 Des: PR 8 **dipecah** (8A satu daftar tab + Toko & tim, 8B Follow up & kampanye + Profil kulit). *Satu menu* = **satu
+  daftar tab & submenu** untuk Retail dan Primaderma Center (tab bersama + tab khusus unit, disaring izin); alamat per unit & pemilih
+  unit tetap. Isi tab gabungan **bertumpuk per unit, apa adanya** — tanpa angka baru lintas unit.
+- Tab **Toko & tim**: toko & produktivitas BA Retail + kinerja per penjual Primaderma Center. Halaman Toko & Produktivitas BA lama
+  dialihkan; kinerja per penjual tetap juga di halaman Penjualan PDC (halaman kerja kasir).

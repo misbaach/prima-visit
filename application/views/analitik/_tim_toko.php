@@ -1,12 +1,12 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Analitik toko & wilayah Retail (Analitik::toko, Tahap C). Variabel: $period, $f, $query, $sort (nilai | kunjungan), $rows, $totals,
- * $kota (Retail_store_analytics_model::board), $cities, $retailers, $stores (saringan), $can_export.
+ * Toko & wilayah Retail di tab Toko & tim (analitik/tim; dulu halaman /analitik/toko, Tahap C). Variabel: $area_q (periode + saringan
+ * wilayah), $base, $sort (nilai | kunjungan), $rows, $totals, $kota (Retail_store_analytics_model::board).
  * Baris toko membuka detail /analitik/toko/<id>; tab Nilai | Kunjungan mengurutkan ulang tabel tanpa muat ulang (assets/js/analitik-urut.js).
  */
 $t      = $totals;
 $few    = Retail_store_analytics_model::FEW;
-$detail = function ($id) use ($query) { return site_url('analitik/toko/'.(int) $id).($query ? '?'.http_build_query($query) : ''); };
+$detail = function ($id) use ($area_q) { return site_url('analitik/toko/'.(int) $id).($area_q ? '?'.http_build_query($area_q) : ''); };
 $money  = function ($v) { return '<span title="'.rupiah($v).'">'.rupiah_singkat($v).'</span>'; };
 $tag    = function ($label, $tone, $attr) {
 	return '<span class="inline-flex items-center rounded-md border px-1.5 py-0.5 text-xs font-semibold '.$tone.'" '.$attr.'>'.$label.'</span>';
@@ -22,17 +22,7 @@ $head   = function ($id, $title, $desc) {
 };
 $falling = array_values(array_filter($rows, function ($r) { return $r['menurun']; }));
 $quiet   = array_values(array_filter($rows, function ($r) { return $r['sepi']; }));
-$sort_q  = $sort === 'nilai' ? array() : array('urut' => $sort);
-$actions = $can_export ? '<a href="'.site_url('analitik/ekspor_toko').'?'.http_build_query($query + $sort_q).'" class="'.UI_BTN.'" data-an-export>'
-	.icon('download', 'h-4 w-4').' Ekspor Excel</a>' : '';
 ?>
-
-<?= page_header('Analitik', 'Kinerja tiap toko dari LogBook BA: hari kerja, kunjungan, customer baru, konversi, dan nilai — plus toko yang menurun atau sepi.', $actions) ?>
-
-<?php $this->load->view('analitik/_tabs', array('tab' => 'toko', 'query' => $query)); ?>
-
-<?php $this->load->view('analitik/_saring', array('base' => 'analitik/toko', 'keep' => $sort_q)); ?>
-
 <section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Ringkasan toko">
 	<?= stat_tile('Toko aktif', angka($t['aktif']), array('attr' => 'data-an-kpi="aktif"',
 		'sub' => array(angka($t['sepi']).' sepi · '.angka($t['menurun']).' menurun'))) ?>
@@ -81,9 +71,9 @@ $actions = $can_export ? '<a href="'.site_url('analitik/ekspor_toko').'?'.http_b
 			<p class="text-sm text-ink-600">Toko aktif dan toko nonaktif yang masih punya LogBook di periode ini. Pilih toko untuk melihat detailnya.</p>
 		</div>
 		<nav class="<?= UI_TABS ?>" aria-label="Urutkan toko" data-an-sort="<?= $sort ?>" data-on="<?= UI_TAB_ACTIVE ?>" data-off="<?= UI_TAB ?>"
-			data-an-sort-paths="analitik/toko analitik/ekspor_toko">
+			data-an-sort-paths="<?= $base ?> analitik/ekspor_toko">
 			<?php foreach (Retail_store_analytics_model::STORE_SORTS as $k => $label): $on = $sort === $k; ?>
-				<a href="<?= site_url('analitik/toko').'?'.http_build_query($query + ($k === 'nilai' ? array() : array('urut' => $k))) ?>"
+				<a href="<?= site_url($base).'?'.http_build_query($area_q + ($k === 'nilai' ? array() : array('urut' => $k))) ?>"
 					class="<?= $on ? UI_TAB_ACTIVE : UI_TAB ?>" <?= $on ? 'aria-current="true"' : '' ?> data-an-sort-by="<?= $k ?>"><?= $label ?></a>
 			<?php endforeach; ?>
 		</nav>

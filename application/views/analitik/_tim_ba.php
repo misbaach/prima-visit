@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Analitik waktu & produktivitas BA Retail (Analitik::produktivitas, tahap E). Variabel: $period, $f, $query, $peta (heat_grid,
- * jam 07–22), $topik (topic_rows) — Retail_ba_analytics_model::report; $cities, $retailers, $stores.
+ * Produktivitas BA Retail di tab Toko & tim (analitik/tim; dulu halaman /analitik/produktivitas, tahap E). Variabel: $peta
+ * (heat_grid, jam 07–22), $topik (topic_rows) — Retail_ba_analytics_model::report.
  */
 $M     = 'Retail_ba_analytics_model';
 $few   = $M::FEW;
@@ -20,12 +20,6 @@ $head  = function ($id, $title, $desc) {
 $day_peak  = $peta['hari'] ? array_search(max(array_column($peta['hari'], 'n')), array_map(function ($c) { return $c['n']; }, $peta['hari']), TRUE) : NULL;
 $hour_peak = $peta['per_jam'] ? array_search(max(array_column($peta['per_jam'], 'n')), array_map(function ($c) { return $c['n']; }, $peta['per_jam']), TRUE) : NULL;
 ?>
-
-<?= page_header('Analitik', 'Kapan toko ramai (jam 07–22) dan topik edukasi yang paling sering berujung pembelian.') ?>
-
-<?php $this->load->view('analitik/_tabs', array('tab' => 'produktivitas', 'query' => $query)); ?>
-
-<?php $this->load->view('analitik/_saring', array('base' => 'analitik/produktivitas')); ?>
 
 <section class="mb-6 grid grid-cols-2 gap-4" aria-label="Ringkasan produktivitas">
 	<?= stat_tile('Hari paling ramai', $day_peak === NULL ? '—' : $M::DAYS[$day_peak], array('attr' => 'data-an-kpi="hari"',

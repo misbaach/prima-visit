@@ -46,7 +46,7 @@ $switch  = '<form method="get" action="'.site_url(Pdc_online_pola::BASE).'" data
 
 <?= page_header('Analitik', 'Pembeli Online Shopee & Tokopedia · seluruh data, tanpa periode', $this->load->view('pdc/_online_sinkron', array(), TRUE)
 	.$switch) ?>
-<?php $this->load->view('pdc/_analitik_tabs', array('tab' => 'siklus', 'query' => array())); ?>
+<?php $this->load->view('analitik/_tabs', array('tab' => 'siklus', 'query' => array())); ?>
 
 <section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Ringkasan pola produk">
 	<?= stat_tile('Barang punya siklus', angka(count($known)), array('attr' => 'data-online-pola-kpi="siklus"',

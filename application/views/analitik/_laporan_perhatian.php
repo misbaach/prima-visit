@@ -13,7 +13,7 @@ $go   = function (array $a) use ($url, $query) {
 	if ($kind === 'kanal') return array($url($arg), 'Lihat '.Sales_channel::label($arg));
 	if ($kind === 'pembeli') return array(site_url('pdc/online').'?'.http_build_query(array_filter(array('pembeli' => $arg,
 		'kanal' => isset(Online_buyer_filter::PLATFORMS[$a['tag']]) ? $a['tag'] : '', 'urut' => $arg === 'menghilang' ? 'belanja' : ''), 'strlen')), 'Lihat pembeli');
-	$to = array('toko' => array(site_url('analitik/toko').'?'.http_build_query($query), 'Toko'), 'dampak' => array('#online-an-compare', 'Lihat dampak'),
+	$to = array('toko' => array(site_url('analitik/laporan/tim').'?'.http_build_query($query), 'Toko'), 'dampak' => array('#online-an-compare', 'Lihat dampak'),
 		'kembali' => array('#al-loyal-title', 'Lihat pelanggan'), 'sinkron' => array(site_url('pdc/pengaturan/sinkronisasi'), 'Cek sinkron'));
 	return $kind === '' ? NULL : $to[$kind];
 };

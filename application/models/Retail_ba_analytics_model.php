@@ -5,7 +5,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 require_once APPPATH.'models/Retail_store_analytics_model.php';
 
 /**
- * Analitik waktu & produktivitas BA Retail (/analitik/produktivitas, tahap E — keputusan 25 Des 2026 §5,
+ * Analitik waktu & produktivitas BA Retail (tab Toko & tim sejak PR 8A, dulu /analitik/produktivitas; tahap E — keputusan 25 Des 2026 §5,
  * docs/keputusan/2026-12-25-analitik-retail-lanjutan.md). Wilayah & saringan sama dengan tahap A–C (_scope_sql).
  * - Peta panas: LogBook per hari (Senin–Minggu) × jam kunjungan (logbooks.jam_kunjungan) + konversi per sel, selalu jam HOURS
  *   (07.00–22.59); kunjungan di luar rentang itu hanya dihitung (luar).

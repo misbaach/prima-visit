@@ -29,7 +29,7 @@ for ($h = 0; $h < 24; $h++) $hours[$h] = sprintf('%02d.00', $h);
 
 <?= page_header('Analitik', 'Transaksi kasir Primaderma Center yang bisa disaring: nominal, jumlah barang, barang, penjual, data pelanggan, serta hari & jam.') ?>
 
-<?php $this->load->view('pdc/_analitik_tabs', array('tab' => 'transaksi', 'query' => $query)); ?>
+<?php $this->load->view('analitik/_tabs', array('tab' => 'transaksi', 'query' => $query)); ?>
 
 <?php $this->load->view('partials/period', array('period' => $period, 'base' => 'pdc/analitik/transaksi', 'keep' => $fq + $lq)); ?>
 

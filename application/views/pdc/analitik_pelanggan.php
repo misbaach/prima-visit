@@ -32,7 +32,7 @@ $moved = array_sum($moves) - $moves['tetap'];
 
 <?= page_header('Analitik', 'Pelanggan yang kembali belanja, nilai belanja seumur hidup, dan perpindahan segmen pelanggan.') ?>
 
-<?php $this->load->view('pdc/_analitik_tabs', array('tab' => 'pelanggan', 'query' => $query)); ?>
+<?php $this->load->view('analitik/_tabs', array('tab' => 'pelanggan', 'query' => $query)); ?>
 
 <?php $this->load->view('partials/period', array('period' => $period, 'base' => 'pdc/analitik/pelanggan')); ?>
 

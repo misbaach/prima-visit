@@ -7,10 +7,27 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  *   heading — judul bagian (huruf kapital kecil di sidebar, ikut jejak navigasi); tanpa heading = tanpa judul
  *   fold    — bagian terlipat (Data Master, Akun & Akses): baris berikon + panah, isi tampil saat dibuka / flyout di sidebar ciut
  *   bottom  — ditaruh di kaki sidebar
- * Item tampil bila akun memegang salah satu 'perm' (tanpa perm = semua) dan tidak memegang 'hide'. Item dengan 'children' (Analitik PDC) membuka submenu;
+ * Item tampil bila akun memegang salah satu 'perm' (tanpa perm = semua) dan tidak memegang 'hide'. Item dengan 'children' (Analitik) membuka submenu;
  * anak aktif = pola 'match' terpanjang yang cocok dengan URL. Item yang ada di kedua unit (Data Customer, Akun & Akses) = halaman
  * umum: unitnya mengikuti unit terakhir akun.
  */
+/*
+ * Submenu Analitik = tab halaman Analitik (views/analitik/_tabs.php), satu daftar untuk kedua unit (Analitik gabungan PR 8A):
+ * tab bersama berawalan unit ($base), lalu tab khusus unit ($own). 'tab' = kunci tab di halaman, $perm = izin tab bersama unit itu.
+ */
+$analitik = function ($base, $perm, array $own) {
+	$tab = function ($label, $url, array $match, $key, $icon) use ($base, $perm) {
+		return array('label' => $label, 'url' => $base.$url, 'match' => array_map(function ($m) use ($base) { return $base.$m; }, $match),
+			'perm' => $perm, 'tab' => $key, 'icon' => $icon);
+	};
+	return array_merge(array(
+		$tab('Laporan', '/laporan', array('/laporan'), 'laporan', 'chart'),
+		$tab('Produk', '/laporan/produk', array('/laporan/produk', '', '/produk', '/barang'), 'produk', 'cube'),
+		$tab('Waktu', '/laporan/waktu', array('/laporan/waktu'), 'waktu', 'clock'),
+		$tab('Pelanggan', '/laporan/pelanggan', array('/laporan/pelanggan', '/pelanggan'), 'pelanggan', 'users'),
+		$tab('Toko & tim', '/laporan/tim', array('/laporan/tim', '/toko'), 'tim', 'store'),
+	), $own);
+};
 $customer = array('key' => 'customer', 'label' => 'Data Customer', 'short' => 'Customer', 'icon' => 'user', 'url' => 'customer',
 	'perm' => 'customer.view');   // buku bersama (071); + Pelanggan PDC (16 Des 2026)
 $account  = array(
@@ -65,7 +82,14 @@ $config['units'] = array(
 			array('key' => 'target', 'label' => 'Target & KPI', 'short' => 'Target', 'icon' => 'trend-up', 'url' => 'target',
 				'perm' => 'target.manage'),
 			array('key' => 'analitik', 'label' => 'Analitik', 'short' => 'Analitik', 'icon' => 'chart-pie', 'url' => 'analitik/laporan',
-				'perm' => array('performa.view', 'analitik.retail')),   // analitik produk Retail (24 Des 2026, docs/keputusan/2026-12-24-analitik-retail.md)
+				'perm' => array('performa.view', 'analitik.retail'), 'children' => $analitik('analitik', 'performa.view', array(   // tanpa performa.view (eksekutif): tanpa submenu
+					array('label' => 'Sample & tester', 'url' => 'analitik/sample', 'match' => array('analitik/sample'), 'perm' => 'performa.view',
+						'tab' => 'sample', 'icon' => 'beaker'),
+					array('label' => 'Follow up', 'url' => 'analitik/follow-up', 'match' => array('analitik/follow-up'), 'perm' => 'performa.view',
+						'tab' => 'follow-up', 'icon' => 'chat'),
+					array('label' => 'Stok', 'url' => 'analitik/stok', 'match' => array('analitik/stok'), 'perm' => 'performa.view',
+						'tab' => 'stok', 'icon' => 'database'),
+				))),
 		)),
 		array('heading' => 'Data Master', 'icon' => 'database', 'fold' => TRUE, 'bottom' => TRUE, 'items' => array(
 			array('key' => 'm_kota', 'label' => 'Kota', 'short' => 'Kota', 'icon' => 'map-pin', 'url' => 'master/kota', 'perm' => 'master.kota'),
@@ -110,21 +134,16 @@ $config['units'] = array(
 		)),
 		array('items' => array(
 			array('key' => 'pdc_analitik', 'label' => 'Analitik', 'short' => 'Analitik', 'icon' => 'trend-up', 'url' => 'pdc/analitik/laporan',
-				'perm' => 'pdc.sales', 'children' => array(   // sama dengan tab halaman Analitik (_analitik_tabs.php)
-					array('label' => 'Laporan',      'url' => 'pdc/analitik/laporan', 'match' => array('pdc/analitik/laporan'),
-						'perm' => array('analitik.pdc', 'analitik.online')),   // Laporan gabungan (migrasi 117)
-					array('label' => 'Produk',       'url' => 'pdc/analitik/laporan/produk', 'match' => array('pdc/analitik/laporan/produk',
-						'pdc/analitik', 'pdc/analitik/barang'), 'perm' => array('analitik.pdc', 'analitik.online')),   // gabungan (PR 6)
-					array('label' => 'Waktu',        'url' => 'pdc/analitik/laporan/waktu', 'match' => array('pdc/analitik/laporan/waktu'),
-						'perm' => array('analitik.pdc', 'analitik.online')),
-					array('label' => 'Transaksi',    'url' => 'pdc/analitik/transaksi', 'match' => array('pdc/analitik/transaksi', 'pdc/analitik/follow-up')),
-					array('label' => 'Pelanggan',    'url' => 'pdc/analitik/laporan/pelanggan', 'match' => array('pdc/analitik/laporan/pelanggan',
-						'pdc/analitik/pelanggan'), 'perm' => array('analitik.pdc', 'analitik.online')),   // gabungan (PR 7A)
+				'perm' => 'pdc.sales', 'children' => $analitik('pdc/analitik', array('analitik.pdc', 'analitik.online'), array(
+					array('label' => 'Transaksi', 'url' => 'pdc/analitik/transaksi', 'match' => array('pdc/analitik/transaksi', 'pdc/analitik/follow-up'),
+						'tab' => 'transaksi', 'icon' => 'bag'),
 					array('label' => 'Siklus & paket', 'url' => 'pdc/analitik/laporan/siklus', 'match' => array('pdc/analitik/laporan/siklus'),
-						'perm' => 'pdc.online'),   // Pola produk Online (PR 7B)
-					array('label' => 'Profil kulit', 'url' => 'pdc/analitik/kulit',     'match' => array('pdc/analitik/kulit')),
-					array('label' => 'Kampanye',     'url' => 'pdc/analitik/kampanye',  'match' => array('pdc/analitik/kampanye')),
-				)),
+						'perm' => 'pdc.online', 'tab' => 'siklus', 'icon' => 'refresh'),   // Pola produk Online (PR 7B)
+					array('label' => 'Profil kulit', 'url' => 'pdc/analitik/kulit', 'match' => array('pdc/analitik/kulit'), 'tab' => 'kulit',
+						'icon' => 'sparkles'),
+					array('label' => 'Kampanye', 'url' => 'pdc/analitik/kampanye', 'match' => array('pdc/analitik/kampanye'), 'tab' => 'kampanye',
+						'icon' => 'send'),
+				))),
 		)),
 		array('heading' => 'Akun & Akses', 'icon' => 'shield', 'fold' => TRUE, 'bottom' => TRUE, 'items' => $account),
 		array('bottom' => TRUE, 'items' => array(
