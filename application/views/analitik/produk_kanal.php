@@ -3,7 +3,7 @@
  * Tab Produk Analitik gabungan (PR 6, Analitik_laporan::produk): semua barang di kanal terpilih digabung per kode barang — terjual,
  * porsi per kanal (warna Sales_channel::COLORS, panjang relatif terhadap barang teratas), perubahan dari periode pembanding. Rincian
  * per kanal sesuai izin ($detail): Retail /analitik/produk/<id>, Primaderma Center /pdc/analitik/barang?b=<kunci>, Online
- * /pdc/online/pola/produk?kode=<kode>. Variabel: _kanal_kepala + $items (halaman ini), $total, $f (cari, urut), $page_no, $pages,
+ * tab Siklus & paket (/pdc/analitik/laporan/siklus/produk?kode=<kode>). Variabel: _kanal_kepala + $items (halaman ini), $total, $f (cari, urut), $page_no, $pages,
  * $per_page
  */
 $chs   = $kanal['channels'];
@@ -20,14 +20,15 @@ $links = function (array $it) use ($detail, $query) {
 	if ($detail['pdc'] && ! empty($it['per']['pdc'])) $out['Primaderma Center'] = site_url('pdc/analitik/barang').'?'
 		.http_build_query(array('b' => $it['k']) + $query);
 	$online = ! empty($it['per']['shopee']) || ! empty($it['per']['tokopedia']);
-	if ($detail['online'] && $online && $it['k'][0] !== '#') $out['Online'] = site_url('pdc/online/pola/produk').'?'
+	if ($detail['online'] && $online && $it['k'][0] !== '#') $out['Online'] = site_url('pdc/analitik/laporan/siklus/produk').'?'
 		.http_build_query(array('kode' => $it['k']));
 	return $out;
 };
 $more  = array_filter(array(
 	'Produk Retail' => $detail['retail'] && in_array('retail', $chs, TRUE) ? site_url('analitik').'?'.http_build_query($query) : NULL,
 	'Produk Primaderma Center' => $detail['pdc'] && in_array('pdc', $chs, TRUE) ? site_url('pdc/analitik').'?'.http_build_query($query) : NULL,
-	'Pola produk Online' => $detail['online'] && array_intersect(array('shopee', 'tokopedia'), $chs) ? site_url('pdc/online/pola') : NULL));
+	'Siklus & paket Online' => $detail['online'] && array_intersect(array('shopee', 'tokopedia'), $chs)
+		? site_url('pdc/analitik/laporan/siklus') : NULL));
 ?>
 <?php $this->load->view('analitik/_kanal_kepala', array('tab' => 'produk')); ?>
 

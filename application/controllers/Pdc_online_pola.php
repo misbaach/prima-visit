@@ -5,7 +5,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 require_once APPPATH.'core/Online_sync_state.php';
 
 /**
- * Pola produk Pembeli Online (/pdc/online/pola, seri v2 PR 3 — docs/keputusan/2026-12-26-pembeli-online-v2.md), izin pdc.online.
+ * Pola produk Pembeli Online (seri v2 PR 3 — docs/keputusan/2026-12-26-pembeli-online-v2.md), izin pdc.online; sejak PR 7B Analitik
+ * gabungan menjadi tab Siklus & paket Analitik PDC (/pdc/analitik/laporan/siklus), alamat lama /pdc/online/pola dialihkan.
  * Siklus beli ulang per barang + pembeli yang perlu diingatkan, produk pembuka, sering dibeli bersama, usulan paket (migrasi 114).
  * Tabel siklus: ?urut= (Online_pattern_model::SORTS), ?cek=1 hanya keyakinan rendah, 15 barang dulu, ?semua=1 menampilkan semuanya.
  * Pembeli reseller (ditandai & kemungkinan) tidak dihitung kecuali ?reseller=1 — borongan mereka mengaburkan pola pemakaian.
@@ -15,6 +16,9 @@ require_once APPPATH.'core/Online_sync_state.php';
 class Pdc_online_pola extends MY_Controller {
 
 	use Online_sync_state;
+
+	const BASE = 'pdc/analitik/laporan/siklus';
+	const CRUMB = array('Analitik' => 'pdc/analitik/laporan');
 
 	public function __construct()
 	{
@@ -32,8 +36,8 @@ class Pdc_online_pola extends MY_Controller {
 		$this->render('pdc/online_pola', array('cycles' => $m->cycles($skip), 'urut' => $urut,
 			'semua' => $this->input->get('semua') === '1', 'cek' => $this->input->get('cek') === '1', 'openers' => $m->openers($skip),
 			'pairs' => $m->pairs($skip), 'bundles' => $m->bundles(), 'mulai' => $m->first_buyer())
-			+ $this->_common() + $this->_sync_state(), array('title' => 'Pola produk', 'active' => 'pdc_online',
-			'breadcrumbs' => array('Pembeli Online' => 'pdc/online', 'Pola produk' => NULL)));
+			+ $this->_common() + $this->_sync_state(), array('title' => 'Siklus & paket', 'active' => 'pdc_analitik',
+			'breadcrumbs' => self::CRUMB + array('Siklus & paket' => NULL)));
 	}
 
 	/** ?kode= — sebaran jarak beli ulang & pembeli yang perlu diingatkan untuk satu barang */
@@ -48,8 +52,15 @@ class Pdc_online_pola extends MY_Controller {
 		$c     = isset($rows[$kode]) ? $rows[$kode] : Online_pattern_model::cycle_row(array(), array(), NULL, date('Y-m-d'));
 		$this->render('pdc/online_pola_produk', array('kode' => $kode, 'c' => $c,
 			'buyers' => $this->online_pattern_model->buyers(array_keys($c['ingatkan']))) + $this->_common($items),
-			array('title' => $items[$kode], 'active' => 'pdc_online',
-				'breadcrumbs' => array('Pembeli Online' => 'pdc/online', 'Pola produk' => 'pdc/online/pola', $items[$kode] => NULL)));
+			array('title' => $items[$kode], 'active' => 'pdc_analitik',
+				'breadcrumbs' => self::CRUMB + array('Siklus & paket' => self::BASE, $items[$kode] => NULL)));
+	}
+
+	/** Alamat lama /pdc/online/pola[/produk] → tab Siklus & paket, query ikut */
+	public function pindah($page = '')
+	{
+		$q = $this->input->server('QUERY_STRING');
+		redirect(self::BASE.($page === 'produk' ? '/produk' : '').($q ? '?'.$q : ''), 'location', 301);
 	}
 
 	/** POST kode_a, kode_b — usulan paket dari pasangan yang sering dibeli bersama */

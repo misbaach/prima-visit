@@ -170,10 +170,10 @@ const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia -
   // ---------------------------------------------------------------- kepala, segmen berjumlah, tabel & tombol saringan (revisi UI 26 Des)
   await rina.goto(B + P12);
   const segN = async k => (await rina.locator(`[data-online-segment="${k}"] [data-online-segment-n]`).innerText()).trim();
-  ok(await rina.locator('[data-online-head] h1').innerText() === 'Pembeli Online' && await rina.getAttribute('[data-online-tab="daftar"]', 'aria-current') === 'page'
+  ok(await rina.locator('[data-online-head] h1').innerText() === 'Pembeli Online' && await rina.locator('[data-online-tab]').count() === 0
     && await rina.locator('[data-online-head] [data-online-sync-bar]').count() === 1 && await rina.locator('[data-online-head] [data-online-export]').count() === 1
     && await rina.locator('[data-pdc-sales-period]').count() === 0,
-    'Kepala: judul + tab sebaris, status sinkron & Ekspor Excel di kanan; pilihan periode hanya untuk segmen Pertama kali');
+    'Kepala: judul tanpa tab (Laporan & Pola pindah ke Analitik, PR 7B), status sinkron & Ekspor Excel di kanan; pilihan periode hanya untuk segmen Pertama kali');
   ok(await segN('') === '6' && await segN('waktunya') === '1' && await segN('menghilang') === '1'
     && await rina.locator('[data-online-segment="baru"] [data-online-segment-n]').count() === 0 && await rina.locator('[data-online-segment-help]').count() === 0,
     'Segmen berjumlah: Semua 6 · Waktunya belanja lagi 1 · Mulai menghilang 1; segmen lain tanpa angka');

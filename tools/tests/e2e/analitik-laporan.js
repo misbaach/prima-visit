@@ -236,12 +236,8 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
     const loyal = await p.locator('[data-al-loyal]').count();
     const attn = await p.locator('[data-al-attention]').count();
     const rows = await p.$$eval('[data-al-loyal-row]', a => a.map(x => x.getAttribute('data-al-loyal-row')).join());
-    await p.goto(B + '/pdc/online/laporan?' + RANGE);
-    const old = await p.locator('[data-online-loyal]').count();
-    ok(role === 'admin_pdc' ? loyal === 0 && old === 0 && attn === 1
-      : loyal === 1 && rows === 'pdc,shopee,tokopedia' && old === 1,
-      role === 'admin_pdc' ? 'Admin PDC: tanpa kartu pelanggan lama di Laporan Analitik maupun Laporan Pembeli Online'
-        : 'Supervisor PDC: kartu pelanggan lama per kanal PDC · Shopee · Tokopedia, juga di Laporan Pembeli Online');
+    ok(role === 'admin_pdc' ? loyal === 0 && attn === 1 : loyal === 1 && rows === 'pdc,shopee,tokopedia',
+      role === 'admin_pdc' ? 'Admin PDC: tanpa kartu pelanggan lama' : 'Supervisor PDC: kartu pelanggan lama per kanal PDC · Shopee · Tokopedia');
   }
 
   // ---------------------------------------------------------------- PR 4: Direktur & Manager PE (eksekutif, migrasi 119)

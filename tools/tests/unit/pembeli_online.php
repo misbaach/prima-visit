@@ -1,9 +1,9 @@
 <?php
 /**
  * Unit test menu Pembeli Online PDC tanpa database (migrasi 110): Online_buyer_filter (parse, query, chips, level, region) dan
- * Online_profile_model::name, Online_analytics_model::grid, peak & months (tab Online Analitik PDC), Online_pattern_model::walk, histogram,
+ * Online_profile_model::name, Online_analytics_model::peak (jam teramai), Online_pattern_model::walk, histogram,
  * due & cycle_row (Pola produk), Online_marker_model::frame, summarize, story, invalid, gap_of & verdict, Online_running_model::running,
- * Online_analytics_model::advice & loyal (penanda, rekomendasi & pelanggan lama Laporan) — data fiktif:
+ * Online_analytics_model::loyal (pelanggan lama Laporan Analitik) — data fiktif:
  *   php tools/tests/unit/pembeli_online.php      (atau: bash tools/tests/run.sh unit)
  */
 
@@ -61,15 +61,10 @@ check('Nama tampilan: username, lalu nama, lalu "Pembeli #ID"', Online_profile_m
 	'buyer_id' => '1')) === 'akun.uji' && Online_profile_model::name(array('username' => NULL, 'nama' => 'U***i', 'buyer_id' => '2')) === 'U***i'
 	&& Online_profile_model::name(array('username' => '', 'nama' => '', 'buyer_id' => '3')) === 'Pembeli #3');
 
-$g = Online_analytics_model::grid(array(array('d' => '4', 'h' => '20', 'n' => '3'), array('d' => '2', 'h' => '21', 'n' => '3'),
-	array('d' => '2', 'h' => '9', 'n' => '1')));
-check('Peta jam online: 7 hari × 24 jam, nilai terbesar', count($g['cells']) === 7 && $g['hours'] === range(0, 23) && $g['max'] === 3
-	&& $g['cells'][2][9] === 1);
+$g = array('cells' => array(1 => array(), 2 => array(9 => 1, 21 => 3), 3 => array(), 4 => array(20 => 3), 5 => array(), 6 => array(), 7 => array()),
+	'max' => 3);
 check('Sel teramai: hari paling awal bila seri; peta kosong → NULL', Online_analytics_model::peak($g) === array('d' => 2, 'h' => 21, 'n' => 3)
-	&& Online_analytics_model::peak(Online_analytics_model::grid(array())) === NULL);
-$m = Online_analytics_model::months('2026-02-01');
-check('Tren: 12 bulan berurutan dengan nol per platform', count($m) === 12 && array_keys($m)[0] === '2026-02' && array_keys($m)[11] === '2027-01'
-	&& $m['2026-02']['shopee'] === array('pesanan' => 0, 'omzet' => 0.0) && $m['2026-02']['tokopedia']['pesanan'] === 0);
+	&& Online_analytics_model::peak(array('cells' => array(), 'max' => 0)) === NULL);
 
 $buy = function ($k, $b, $d, $q = 1) { return array('k' => $k, 'b' => $b, 'd' => $d, 'q' => $q); };
 list($gaps, $last) = Online_pattern_model::walk(array($buy('A', '1', '2026-01-01', 2), $buy('A', '1', '2026-03-02'), $buy('A', '1', '2026-03-05'),
@@ -160,17 +155,6 @@ check('Penanda: isian sah lolos; jenis, judul pendek, tanggal salah, selesai seb
 	Online_marker_model::invalid($ok, array('K-1' => 'Produk')) === array()
 	&& array_keys($bad) === array('jenis', 'judul', 'mulai', 'sampai', 'kode_barang', 'berlaku')
 	&& array_keys(Online_marker_model::invalid(array('sampai' => '2026-03-01') + $ok, array('K-1' => 'Produk'))) === array('sampai'));
-$now = array('pembeli' => 10, 'baru' => 7, 'kembali' => 3, 'omzet' => 80.0);
-$was = array('pembeli' => 10, 'baru' => 4, 'kembali' => 6, 'omzet' => 100.0);
-$tip = Online_analytics_model::advice($now, $was, 4, 2, 'Paling ramai Selasa 20.00–20.59 (3 pesanan)');
-check('Rekomendasi: urut prioritas, angka dari laporan (kembali 60% → 30%, omzet turun 20%)',
-	array_keys($tip) === array('waktunya', 'menghilang', 'kembali', 'omzet', 'jam', 'baru') && $tip['waktunya']['n'] === '4'
-	&& $tip['kembali']['n'] === '30%' && strpos($tip['kembali']['teks'], 'Dari 60% ke 30%') === 0 && $tip['omzet']['n'] === '−20%'
-	&& $tip['jam']['n'] === NULL && strpos($tip['jam']['judul'], 'Paling ramai Selasa') === 0);
-$zero = array('pembeli' => 0, 'baru' => 0, 'kembali' => 0, 'omzet' => 0.0);
-check('Rekomendasi: tanpa data → kosong; omzet naik tidak memicu saran omzet',
-	Online_analytics_model::advice($zero, $zero, 0, 0, '') === array()
-	&& ! isset(Online_analytics_model::advice(array('omzet' => 120.0) + $was, $was, 0, 0, '')['omzet']));
 $loyal = function ($n, $lama, $n_prev, $lama_prev) {
 	return Online_analytics_model::loyal(array('pembeli' => $n, 'lama' => $lama), array('pembeli' => $n_prev, 'lama' => $lama_prev));
 };

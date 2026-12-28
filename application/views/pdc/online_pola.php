@@ -1,6 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Pola produk Pembeli Online (Pdc_online_pola::index, seri v2 PR 3; tampilan revisi UI PR C & PR J). Variabel: $cycles
+ * Tab Siklus & paket Analitik PDC = Pola produk Pembeli Online (Pdc_online_pola::index, seri v2 PR 3; tampilan revisi UI PR C & PR J;
+ * pindah ke Analitik di PR 7B, isi tetap: seumur data online, tanpa periode & bilah kanal). Variabel: $cycles
  * (Online_pattern_model::cycles), $urut (kunci SORTS), $cek (hanya keyakinan rendah), $semua (tabel siklus tanpa batas 15), $openers,
  * $pairs, $bundles, $items (kode => nama ringkas), $reseller (pesanan reseller diikutkan), $mulai (belanja pertama paling awal), $can_settings,
  * variabel _online_sinkron.php.
@@ -8,7 +9,7 @@
 $name    = function ($k) use ($items) { return html_escape(isset($items[$k]) ? $items[$k] : $k); };
 $rq      = $reseller ? '&reseller=1' : '';
 $url     = function (array $q) use ($reseller, $urut, $cek) {
-	return site_url('pdc/online/pola').'?'.http_build_query(array_filter($q + array('urut' => $urut === 'ingatkan' ? '' : $urut,
+	return site_url(Pdc_online_pola::BASE).'?'.http_build_query(array_filter($q + array('urut' => $urut === 'ingatkan' ? '' : $urut,
 		'cek' => $cek ? '1' : '', 'reseller' => $reseller ? '1' : ''), 'strlen'));
 };
 $known   = Online_pattern_model::rank($cycles, $urut);
@@ -33,7 +34,7 @@ $bar     = function ($w, $tone = 'bg-viz-series') {
 	return '<span class="block h-1.5 overflow-hidden rounded-full bg-line-100" aria-hidden="true"><span class="block h-full rounded-full '.$tone
 		.'" style="width: '.max(2, min(100, round($w))).'%"></span></span>';
 };
-$switch  = '<form method="get" action="'.site_url('pdc/online/pola').'" data-online-pola-reseller>'
+$switch  = '<form method="get" action="'.site_url(Pdc_online_pola::BASE).'" data-online-pola-reseller>'
 	.($urut !== 'ingatkan' ? '<input type="hidden" name="urut" value="'.$urut.'">' : '').($cek ? '<input type="hidden" name="cek" value="1">' : '')
 	.'<label class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line-300 bg-white px-3 text-sm font-medium'
 	.' text-ink-700 hover:bg-paper mouse:lg:min-h-9"><input type="checkbox" role="switch" name="reseller" value="1" '.($reseller ? 'checked' : '')
@@ -43,7 +44,9 @@ $switch  = '<form method="get" action="'.site_url('pdc/online/pola').'" data-onl
 	.' peer-focus-visible:ring-offset-2" aria-hidden="true"></span>Ikutkan pesanan reseller</label></form>';
 ?>
 
-<?php $this->load->view('pdc/_online_head', array('current' => 'pola', 'actions' => $switch)); ?>
+<?= page_header('Analitik', 'Pembeli Online Shopee & Tokopedia · seluruh data, tanpa periode', $this->load->view('pdc/_online_sinkron', array(), TRUE)
+	.$switch) ?>
+<?php $this->load->view('pdc/_analitik_tabs', array('tab' => 'siklus', 'query' => array())); ?>
 
 <section class="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="Ringkasan pola produk">
 	<?= stat_tile('Barang punya siklus', angka(count($known)), array('attr' => 'data-online-pola-kpi="siklus"',
@@ -100,7 +103,7 @@ $switch  = '<form method="get" action="'.site_url('pdc/online/pola').'" data-onl
 					</tr>
 				</thead>
 				<tbody class="divide-y divide-line-100">
-					<?php foreach ($shown as $k => $c): $go = site_url('pdc/online/pola/produk').'?kode='.rawurlencode($k).$rq;
+					<?php foreach ($shown as $k => $c): $go = site_url(Pdc_online_pola::BASE.'/produk').'?kode='.rawurlencode($k).$rq;
 						$level = Online_pattern_model::confidence($c); list($label, $n, $dot, $tone) = $sure[$level]; $late = count($c['ingatkan']); ?>
 						<tr class="hover:bg-paper" data-online-cycle="<?= html_escape($k) ?>">
 							<td class="<?= UI_TD ?> min-w-[12rem]"><a href="<?= $go ?>" class="font-medium text-ink-900 hover:text-accent-strong"><?= $name($k) ?></a>
@@ -226,7 +229,7 @@ $switch  = '<form method="get" action="'.site_url('pdc/online/pola').'" data-onl
 						<?php if ($done): ?>
 							<span class="w-fit rounded bg-brand-mint-100 px-1.5 py-0.5 text-xs font-semibold text-brand-mint-800" data-online-pair-done>Sudah diusulkan</span>
 						<?php else: ?>
-							<form action="<?= site_url('pdc/online/pola/paket') ?>" data-ajax-form data-reset="false" novalidate>
+							<form action="<?= site_url(Pdc_online_pola::BASE.'/paket') ?>" data-ajax-form data-reset="false" novalidate>
 								<input type="hidden" name="kode_a" value="<?= html_escape($p['kode_a']) ?>"><input type="hidden" name="kode_b" value="<?= html_escape($p['kode_b']) ?>">
 								<button type="submit" class="<?= UI_BTN ?> text-accent-strong" data-online-pair-add><?= icon('plus', 'h-4 w-4') ?> Usulkan</button>
 							</form>
@@ -244,7 +247,7 @@ $switch  = '<form method="get" action="'.site_url('pdc/online/pola').'" data-onl
 							<span class="min-w-0"><span class="font-medium text-ink-900"><?= $name($p['kode_a']) ?> + <?= $name($p['kode_b']) ?></span>
 								<span class="block text-xs text-ink-600"><?= html_escape($p['pengusul'] ?: 'akun terhapus') ?>, <?= tanggal_indo($p['diusulkan_pada'], 'short') ?></span></span>
 							<button type="button" class="<?= UI_BTN_TEXT ?> text-red-700" data-confirm="Hapus usulan paket ini?" data-confirm-title="Hapus usulan paket"
-								data-confirm-ok="Hapus" data-confirm-url="pdc/online/pola/hapus_paket" data-confirm-data='<?= json_attr(array('id' => (int) $p['id'])) ?>'
+								data-confirm-ok="Hapus" data-confirm-url="<?= Pdc_online_pola::BASE ?>/hapus_paket" data-confirm-data='<?= json_attr(array('id' => (int) $p['id'])) ?>'
 								data-online-bundle-drop><?= icon('trash', 'h-4 w-4') ?> Hapus</button>
 						</li>
 					<?php endforeach; ?>

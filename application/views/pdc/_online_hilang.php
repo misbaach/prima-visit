@@ -1,15 +1,14 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Kartu "Mulai menghilang" (pembeli online yang belum belanja lagi lebih dari 2× jarak biasanya, keadaan hari ini), dipakai Laporan
- * Pembeli Online & tab Pelanggan Analitik (PR 7A). Variabel: $gone (jumlah), $gone_rows (belanja terbesar dulu; kosong = nama tidak
- * boleh dilihat — tanpa izin pdc.online), $gone_all (URL daftar lengkap di Pembeli Online, '' = tanpa tombol), $wide (kelas
- * tambahan, opsional)
+ * Kartu "Mulai menghilang" (pembeli online yang belum belanja lagi lebih dari 2× jarak biasanya, keadaan hari ini) di tab Pelanggan
+ * Analitik (PR 7A). Variabel: $gone (jumlah), $gone_rows (belanja terbesar dulu; kosong = nama tidak
+ * boleh dilihat — tanpa izin pdc.online), $gone_all (URL daftar lengkap di Pembeli Online, '' = tanpa tombol)
  */
 $day  = function ($t) { return tanggal_indo($t, 'short').' '.date('Y', strtotime($t)); };
 $ago  = function ($t) { return (int) round((strtotime(date('Y-m-d')) - strtotime(substr($t, 0, 10))) / 86400); };
 $span = $gone_rows ? max(array_map(function ($b) use ($ago) { return $ago($b['pesanan_terakhir']); }, $gone_rows)) * 1.1 : 1;
 ?>
-<section class="<?= UI_CARD ?> flex min-w-0 flex-col <?= isset($wide) ? $wide : '' ?>" aria-labelledby="online-an-gone-title" data-online-an-gone>
+<section class="<?= UI_CARD ?> flex min-w-0 flex-col" aria-labelledby="online-an-gone-title" data-online-an-gone>
 	<div class="flex flex-wrap items-start justify-between gap-3 border-b border-line-200 px-5 py-4">
 		<div class="min-w-0">
 			<h2 id="online-an-gone-title" class="flex items-center gap-2 text-base font-semibold text-ink-900">Mulai menghilang

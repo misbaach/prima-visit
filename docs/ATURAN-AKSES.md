@@ -76,12 +76,11 @@ bila dibuka lewat alamat langsung.
 | **Laporan Analitik gabungan** (`/pdc/analitik/laporan`, tab pertama Analitik; izin `analitik.pdc` & `analitik.online`, migrasi 117) | — | Lihat — PDC + Online | Lihat — PDC + Online | Lihat — semua kanal |
 | Sinkron Jubelio sekarang | — | — | Ubah | Ubah |
 | Pesanan online Shopee & Tokopedia (sinkron otomatis setelah POS, migrasi 110; kartu di Pengaturan → Sinkronisasi izin `pdc.settings`) | — | — | Lihat | Lihat |
-| **Pembeli Online** (`/pdc/online`: saringan, daftar, pola produk `/pdc/online/pola`, profil `/pdc/online/{id}`; izin `pdc.online`) | — | Lihat | Lihat | Lihat |
+| **Pembeli Online** (`/pdc/online`: saringan, daftar, profil `/pdc/online/{id}`; izin `pdc.online`) · tab **Siklus & paket** Analitik PDC (`/pdc/analitik/laporan/siklus`, dulu Pola produk `/pdc/online/pola`, PR 7B) | — | Lihat | Lihat | Lihat |
 | Ekspor Excel Pembeli Online (hasil saringan; izin `pdc.export`, tercatat di Log Ekspor) | — | — | Ya | Ya |
-| Pembeli Online tab **Laporan** (`/pdc/online/laporan`, dulu tab Online Analitik: ringkasan, pembeli kembali (izin `analitik.dampak` sejak PR 2B), mulai menghilang, peta jam + banding kasir, area pembeli, tren 12 bulan, 5 produk terlaris, rekomendasi, Unduh PDF; izin `pdc.online`) | — | Lihat | Lihat | Lihat |
-| Penanda Laporan Pembeli Online & Laporan Analitik (kenaikan harga / promo / kampanye + grafik sebelum / sesudah; pembuat dicatat; migrasi 115) — tambah & hapus izin `analitik.penanda`, kartu dampak izin `analitik.dampak` (migrasi 118) | — | Lihat (penanda & dampak) | Lihat penanda, tanpa kartu dampak | Ubah |
+| Penanda Laporan Analitik (kenaikan harga / promo / kampanye + grafik sebelum / sesudah; pembuat dicatat; migrasi 115) — tambah & hapus izin `analitik.penanda`, kartu dampak izin `analitik.dampak` (migrasi 118) | — | Lihat (penanda & dampak) | Lihat penanda, tanpa kartu dampak | Ubah |
 | Laporan Analitik: *Produk teratas*, *Arti istilah*, *Unduh PDF*, butir pembeli online + tombol ke daftar Pembeli Online (PR 3) | — | Lihat | Lihat | Lihat |
-| Laporan Analitik & Laporan Pembeli Online: kartu *Pelanggan lama* / *Pembeli kembali* (izin `analitik.dampak`, PR 2B) · *Yang perlu diperhatikan* | — | Lihat · Lihat | — · Lihat | Lihat · Lihat |
+| Laporan Analitik: kartu *Pelanggan lama* (izin `analitik.dampak`, PR 2B) · *Yang perlu diperhatikan* | — | Lihat · Lihat | — · Lihat | Lihat · Lihat |
 | Tautkan / lepas pembeli online ke customer (siapa & kapan dicatat; izin `pdc.online`) · bagian *Belanja online* di tab Riwayat belanja Data Customer | — | Ubah · lihat | Ubah · lihat | Ubah · lihat |
 | **Penjualan** (`/pdc/penjualan`: omzet, transaksi, customer, barang terlaris, daftar transaksi POS) | — | Lihat | Lihat | Lihat |
 | **Analitik** (`/pdc/analitik`: barang terlaris per qty & nominal, beli ulang, barang melambat, sering dibeli bersama, detail per barang; tab *Transaksi* `/pdc/analitik/transaksi`: filter nominal, barang, penjual, pelanggan, hari & jam, peta panas, daftar transaksi & pelanggan; izin `pdc.sales`, 23 Des 2026) | — | Lihat | Lihat | Lihat |
