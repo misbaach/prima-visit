@@ -60,7 +60,7 @@ $more  = array_filter(array(
 			Center); pembeli online ikut dihitung bila sudah ditautkan ke customer. Pembeli umum kasir tidak dihitung.</p>
 	</section>
 <?php endif; ?>
-<?php if ($impact) $this->load->view('analitik/_laporan_kembali', compact('dot')); ?>
+<?php if ($impact): ?><div class="mb-6"><?php $this->load->view('analitik/_laporan_kembali', compact('dot', 'color')); ?></div><?php endif; ?>
 
 <?php if (isset($gone)): ?>
 	<div class="mb-6 grid gap-6 xl:grid-cols-2 xl:items-start">

@@ -144,9 +144,14 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
     && await text(rina, '[data-al-item-qty]') === '12' && /SERUM UJI LAPORAN/.test(await text(rina, '[data-al-item]'))
     && await text(rina, '[data-al-item-per]') === 'Retail 6 · Primaderma Center 3 · Shopee 2 · Tokopedia 1',
     'Produk teratas: kode barang sama digabung lintas kanal (12 = Retail 6 + PDC 3 + Shopee 2 + Tokopedia 1), nama produk Prima Field');
-  ok(await rina.locator('[data-al-term]').count() === 8 && await rina.locator('[data-al-attn^="pembeli:"]').count() === 0
+  ok(await rina.locator('[data-al-term], [data-al-source]').count() === 0 && await rina.locator('[data-al-attn^="pembeli:"]').count() === 0
     && await rina.locator('[data-al-pdf][data-print]').count() === 1,
-    'Arti istilah 8 butir (semua kanal); Maret 2024 tanpa butir pembeli online (keadaan hari ini); tombol Unduh PDF');
+    'R4: tanpa Arti istilah & catatan sumber; Maret 2024 tanpa butir pembeli online (keadaan hari ini); tombol Unduh PDF');
+  const itemsMore = await rina.getAttribute('[data-al-items-more]', 'href');
+  ok(/\/analitik\/laporan\/produk\?/.test(itemsMore) && /dari=2024-03-01/.test(itemsMore) && !/kanal=/.test(itemsMore)
+    && /semua kanal$/.test(await text(rina, '#al-items-title + p'))
+    && await rina.$eval('[data-al-item] > span:first-child', e => e.textContent.trim() + ' ' + e.className.includes('bg-accent')) === '1 true',
+    'R4: Produk teratas "semua kanal", peringkat 1 berwarna aksen, tautan Lihat tab Produk membawa periode');
   await rina.emulateMedia({ media: 'print' });
   ok(await rina.isVisible('[data-al-print-period]') && !(await rina.isVisible('[data-al-kanal-tab="semua"]'))
     && /^Periode 1 Mar 2024 – 31 Mar 2024 dibanding/.test(await text(rina, '[data-al-print-period]')),
@@ -191,12 +196,13 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
     && await rina.locator('[data-online-compare-key]').count() === 2 && await rina.locator('[data-online-compare-day] span[style*=flex]').count() === 0,
     'R3: batang satu warna (muda = sebelum, aksen = sesudah), keterangan Sebelum / Sesudah; rincian Offline / Online tetap di kartu');
   // PR 2B: pelanggan lama Maret — C1 (Retail Feb + Mar, PDC) & C2 (Retail + Shopee tertaut) lama; C3 & pembeli Tokopedia baru
-  ok(/^5 dari 10 pembeli periode ini adalah pelanggan lama\.$/.test(await text(rina, '[data-al-loyal-headline]'))
-    && /2 pelanggan lama/.test(await text(rina, '[data-al-loyal-stat="lama"]')) && /2 pembeli baru/.test(await text(rina, '[data-al-loyal-stat="baru"]'))
+  ok(/^5 dari 10 pembeli adalah pelanggan lama lalu 0%$/.test(await text(rina, '[data-al-loyal-headline]'))
+    && /^Pelanggan lama\s*2\s*sudah/.test(await text(rina, '[data-al-loyal-stat="lama"]')) && /^Pembeli baru\s*2\s*baru/.test(await text(rina, '[data-al-loyal-stat="baru"]'))
+    && await rina.locator('[data-al-loyal-row="retail"] [role=img] span.bg-brand-mint-700').count() === 3
     && await text(rina, '[data-al-loyal-row="retail"] [data-al-loyal-ten]') === '3 dari 10'
     && await text(rina, '[data-al-loyal-row="pdc"] [data-al-loyal-ten]') === '0 dari 10'
-    && /^Naik dari 0% di periode lalu\./.test(await text(rina, '[data-al-loyal-change]')),
-    'Pelanggan lama: 5 dari 10 (2 lama, 2 baru), per kanal dari pesanan kanal itu (Retail 1 dari 3 → 3 dari 10, PDC 0), naik dari 0%');
+    && await text(rina, '[data-al-loyal-change]') === 'lalu 0%',
+    'Pelanggan lama: 5 dari 10 (2 lama, 2 baru), per kanal dari pesanan kanal itu (Retail 1 dari 3 → 3 dari 10, 3 titik warna Retail; PDC 0), chip lalu 0%');
   ok(/^Setelah “Harga naik uji”, pesanan per hari naik 150%$/.test(await text(rina, '[data-al-attn="dampak"] p'))
     && await text(rina, '[data-al-attn="dampak"] [data-al-attn-badge="naik"]') === '▲150%'
     && await rina.locator('[data-al-attn="toko"]').count() === 1 && await rina.locator('[data-al-attn^="kanal:"]').count() === 0,
@@ -243,10 +249,8 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
   ok(/^5 dari 10 pembeli/.test(await text(bayu, '[data-al-loyal-headline]')) && await bayu.locator('[data-al-loyal-row]').count() === 0,
     'TL: pelanggan lama dari toko kotanya (C1 lama, C2 baru → 5 dari 10), tanpa rincian per kanal');
   ok(await text(bayu, '[data-al-item-qty]') === '3' && await bayu.locator('[data-al-item-per]').count() === 0
-    && await bayu.locator('[data-al-term]', { hasText: 'Omzet langsung' }).count() === 0
-    && await bayu.locator('[data-al-term]', { hasText: 'Mulai menghilang' }).count() === 0
-    && await bayu.locator('[data-al-term]', { hasText: 'Penjualan Retail' }).count() === 1,
-    'TL: produk teratas dari toko kotanya (3), tanpa rincian kanal; Arti istilah tanpa omzet langsung & istilah online');
+    && /Barang terjual · Retail$/.test(await text(bayu, '#al-items-title + p')),
+    'TL: produk teratas dari toko kotanya (3), tanpa rincian kanal, subjudul menyebut kanalnya');
 
   // ---------------------------------------------------------------- Admin PDC & Supervisor PDC: PDC + Online
   for (const [email, role] of [['admin.pdc@primaderma.id', 'admin_pdc'], ['spv.pdc@primaderma.id', 'supervisor_pdc']]) {
@@ -265,9 +269,8 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
         && await p.locator('[data-online-mark-add]').count() === 0,
       role === 'admin_pdc' ? 'Admin PDC: tanpa penanda & kartu dampak (analitik.dampak)' : 'Supervisor PDC: penanda & dampak terlihat, tanpa Tambah penanda');
     ok(await text(p, '[data-al-item-qty]') === '6' && await text(p, '[data-al-item-per]') === 'Primaderma Center 3 · Shopee 2 · Tokopedia 1'
-      && await p.locator('[data-al-term]', { hasText: 'Penjualan Retail' }).count() === 0
-      && await p.locator('[data-al-term]', { hasText: 'Pelanggan lama' }).count() === (role === 'admin_pdc' ? 0 : 1),
-      `${email}: produk teratas tanpa Retail (6); Arti istilah tanpa Penjualan Retail` + (role === 'admin_pdc' ? ' & Pelanggan lama' : ''));
+      && /\/pdc\/analitik\/laporan\/produk\?/.test(await p.getAttribute('[data-al-items-more]', 'href')),
+      `${email}: produk teratas tanpa Retail (6), tautan ke tab Produk PDC`);
     const loyal = await p.locator('[data-al-loyal]').count();
     const attn = await p.locator('[data-al-attention]').count();
     const rows = await p.$$eval('[data-al-loyal-row]', a => a.map(x => x.getAttribute('data-al-loyal-row')).join());
