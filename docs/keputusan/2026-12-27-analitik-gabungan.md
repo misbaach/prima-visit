@@ -68,7 +68,7 @@ Retur belum dikurangi (keputusan terpisah).
 | **7A** | Tab Pelanggan (lintas tempat + kartu Online) | — |
 | **7B** | Tab Siklus & paket (Pola produk Online dipindah); Laporan Pembeli Online & Pola produk lama dialihkan | — |
 | **8A** | Satu daftar tab (submenu = tab, kedua unit) + tab Toko & tim | — |
-| 8B | Follow up & kampanye + Profil kulit | — |
+| **8B** | Follow up & kampanye + Profil kulit | — |
 
 ## 6. PR 1 — yang dibuat
 
@@ -163,3 +163,12 @@ Retur belum dikurangi (keputusan terpisah).
   unit tetap. Isi tab gabungan **bertumpuk per unit, apa adanya** — tanpa angka baru lintas unit.
 - Tab **Toko & tim**: toko & produktivitas BA Retail + kinerja per penjual Primaderma Center. Halaman Toko & Produktivitas BA lama
   dialihkan; kinerja per penjual tetap juga di halaman Penjualan PDC (halaman kerja kasir).
+
+## 16. PR 8B — yang dibuat
+
+- Tab **Follow up & kampanye**: hasil follow up WhatsApp Retail lalu hasil kampanye Primaderma Center, bertumpuk per unit & apa adanya
+  menurut izin (`performa.view` / `pdc.sales`); tab Follow up Retail & tab Kampanye PDC lama dialihkan, detail kampanye tetap.
+- Tab **Profil kulit** (`pdc.sales`) jadi tab bersama — tampil juga di Analitik Retail bagi akun yang punya Primaderma Center (Admin).
+  Progres kulit PDC dipindah apa adanya; Analisis Kulit Retail (Mark-Vu) tidak digabung.
+- Halaman membuat follow up dari Analitik (Retail *Ajak kembali*, PDC dari Transaksi) kini menandai tab Follow up & kampanye.
+- Dengan PR 8B **seri Analitik gabungan selesai** (PR 1–8B).

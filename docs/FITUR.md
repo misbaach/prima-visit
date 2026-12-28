@@ -545,7 +545,7 @@ periode & saringan wilayah sama dengan tahap A–C; tab Analitik menjadi tujuh).
 - **Produktivitas BA** (sejak PR 8A di tab *Toko & tim*, dulu `/analitik/produktivitas`; `models/Retail_ba_analytics_model.php`): peta panas hari × jam kunjungan, selalu jam
   07–22 (+ konversi per sel, hari & jam paling ramai; kunjungan di luar rentang hanya disebut jumlahnya); **topik
   edukasi → pembelian** (topik dipecah per koma, huruf & spasi disamakan; % membeli dibanding rata-rata semua kunjungan).
-- **Follow up** (`/analitik/follow-up`, `models/Retail_followup_analytics_model.php`): follow up Retail yang *terkirim* di periode
+- **Follow up** (sejak PR 8B bagian tab *Follow up & kampanye* `/analitik/laporan/follow-up`, dulu `/analitik/follow-up`; `models/Retail_followup_analytics_model.php`): follow up Retail yang *terkirim* di periode
   (toko follow up dalam saringan); **kembali membeli ≤ 14 hari** = LogBook membeli customer itu di toko Retail mana pun, dicatat setelah
   pesan terkirim, tanggal kunjungan ≤ 14 hari kemudian (nilai dijumlahkan; hanya follow up yang 14 harinya sudah lewat); status yang
   ditandai BA (dibalas, membeli); per pemicu & per BA.
@@ -680,6 +680,22 @@ Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokop
   kinerja per penjual (`pdc/_penjualan_kinerja`, juga tetap di halaman Penjualan PDC). Tab lain dari halaman ini membawa saringan
   wilayah. `/analitik/toko` & `/analitik/produktivitas` dialihkan (301, query ikut).
 - Uji: `tools/tests/e2e/analitik-laporan.js` (bagian PR 8A), `analitik-retail-toko.js`, `analitik-retail-lanjutan.js`, `sidebar.js`.
+
+### Analitik gabungan — tab Follow up & kampanye & tab Profil kulit (PR 8B, tanpa migrasi)
+
+- Daftar tab kini: Laporan · Produk · Waktu · Pelanggan · Toko & tim · **Follow up & kampanye** · **Profil kulit** (`pdc.sales`); lalu
+  Retail: Sample & tester · Stok; Primaderma Center: Transaksi · Siklus & paket. Seri Analitik gabungan selesai.
+- **Follow up & kampanye** (`/analitik/laporan/follow-up` & `/pdc/analitik/laporan/follow-up`, `Analitik_laporan::follow_up`): bagian
+  menurut izin, apa adanya — Retail (`performa.view`, wilayah akun): hasil follow up WhatsApp (kembali membeli ≤ 14 hari, per pemicu &
+  per BA) dengan saringan periode + kota / retailer / toko & tautan *Ajak kembali customer*; Primaderma Center (`pdc.sales`): hasil
+  kampanye (`views/analitik/_kampanye.php`, atribusi belanja dijalankan dulu). Detail kampanye `/pdc/analitik/kampanye/<id>` tetap.
+  Halaman membuat follow up (`/analitik/follow-up/buat`, `/pdc/analitik/follow-up`) kini menandai tab ini di submenu.
+- **Profil kulit** (`/analitik/laporan/kulit` & `/pdc/analitik/laporan/kulit[?b=<kunci>]`, `Analitik_laporan::kulit`, izin `pdc.sales`):
+  progres kulit PDC dipindah apa adanya; Analisis Kulit Retail (Mark-Vu) tidak digabung.
+- `/analitik/follow-up`, `/pdc/analitik/kampanye` & `/pdc/analitik/kulit` dialihkan (301, query ikut — termasuk `?b=`) lewat
+  `Analitik_laporan::lama` (juga dipakai alamat lama PR 8A).
+- Uji: `tools/tests/e2e/analitik-laporan.js` (bagian PR 8B), `pdc-analitik-kampanye.js`, `pdc-analitik-kulit.js`,
+  `analitik-retail-lanjutan.js`.
 
 ## 8. Notifikasi (jadwal & absensi di aplikasi lain)
 
@@ -1178,8 +1194,8 @@ dengan *Penjualan* (partial `views/partials/period.php`); kartu *Barang terlaris
   Transaksi, izin `pdc.sales` + `pdc.serve`): satu follow up per pelanggan bernomor dengan satu template (pratinjau 3 pesan);
   dilewati: jangan dihubungi, nomor tidak sah, (bawaan) masih punya follow up terbuka; pilih tanggal & pemilik ("Milik saya");
   maks. 300 sekali buat; sumber *Dari analitik* (`models/Pdc_followup_campaign_model.php`).
-- **Tahap D — Hasil kampanye** (migrasi 100, [lembar keputusan](keputusan/2026-12-23-kampanye-retensi-pdc.md); tab *Kampanye*
-  `/pdc/analitik/kampanye`, `controllers/Pdc_analitik_kampanye.php`, `models/Pdc_campaign_report_model.php`): setiap "Buat
+- **Tahap D — Hasil kampanye** (migrasi 100, [lembar keputusan](keputusan/2026-12-23-kampanye-retensi-pdc.md); tab *Kampanye*,
+  sejak PR 8B bagian tab *Follow up & kampanye* `/pdc/analitik/laporan/follow-up`, `controllers/Pdc_analitik_kampanye.php` (detail), `models/Pdc_campaign_report_model.php`): setiap "Buat
   follow up" dari hasil filter = satu kampanye bernama (`pdc_campaigns`; nama bawaan label filter + periode, tautan filter asal
   bertanggal tetap). Daftar kampanye yang dibuat dalam periode: terkirim, dibalas, membeli (tingkat dari terkirim), omzet
   tertaut (atribusi 14 hari), pembanding follow up biasa yang terkirim di periode. Detail `/pdc/analitik/kampanye/<id>`: corong
@@ -1190,8 +1206,8 @@ dengan *Penjualan* (partial `views/partials/period.php`); kartu *Barang terlaris
   kembali ≤ 30/60/90 hari (hanya dari pelanggan yang jendelanya sudah lewat; bulan awal data ditandai), belanja seumur hidup
   rata-rata, nilai menurut frekuensi belanja (1, 2, 3–5, 6+ kali: rata-rata & % omzet), perpindahan segmen sehari sebelum →
   akhir periode (baru, naik kelas, kembali aktif, menjauh + matriks).
-- **Tahap F — Progres kulit** (tanpa migrasi, [lembar keputusan](keputusan/2026-12-23-progres-siklus-ringkasan-pdc.md); tab *Kulit*
-  `/pdc/analitik/kulit`, `Pdc_analitik::kulit`, `models/Pdc_skin_progress_model.php`): pasangan dua cek LineVu berurutan di PDC
+- **Tahap F — Progres kulit** (tanpa migrasi, [lembar keputusan](keputusan/2026-12-23-progres-siklus-ringkasan-pdc.md); tab *Kulit*,
+  sejak PR 8B tab *Profil kulit* `/pdc/analitik/laporan/kulit`, `Analitik_laporan::kulit`, `models/Pdc_skin_progress_model.php`): pasangan dua cek LineVu berurutan di PDC
   (≥ 14 hari), penilaian dari status LineVu, barang yang dibeli di kasir di antara dua cek; ringkasan dengan vs tanpa belanja,
   tabel per produk (≥ 3 pasangan), detail produk `?b=<kode>` (per metrik + daftar pelanggan → *Bandingkan* di profil). Kartu
   *Bandingkan dua tanggal* di profil kini menampilkan ringkasan semua metrik + belanja PDC di antara kedua tanggal (`pdc.serve`).
