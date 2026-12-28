@@ -104,11 +104,12 @@ $config['role_permissions'] = array(
 			'followup.manage', 'analitik.eksekutif', 'akses.pantau'))),   // Admin memantau follow up BA (followup.view_all), tidak mengirim   // Admin: Penyesuaian stok; analisis kulit diarsipkan (migrasi 052)
 	// Manager Retail: memantau TL & seluruh BA (LogBook, Performa, Target, Follow up — nasional, keputusan 24 Des 2026);
 	// ringkasan BA di Dashboard tetap kota tanpa TL. Tanpa Analisis Kulit, Selisih Stok, Kota & Retailer, Toko, Penugasan BA (belum
-	// diperlukan — migrasi 111, keputusan 26 Des 2026; selisih kota tanpa TL dicek Admin)
+	// diperlukan — migrasi 111, keputusan 26 Des 2026; selisih kota tanpa TL dicek Admin). Laporan Penjualan + semua ekspor Excel
+	// (migrasi 121, keputusan 28 Des 2026)
 	'manager_retail' => array('permohonan.approve_mr', 'kunjungan_tl.view', 'wilayah.nasional', 'target.manage', 'performa.view',
 	                          'logbook.view_all', 'customer.view', 'absensi_pabrik.view', 'jadwal_pabrik.view', 'followup.view_all',
 	                          'followup.analitik', 'analitik.retail', 'analitik.pdc', 'analitik.online', 'analitik.dampak',
-	                          'analitik.penanda'),
+	                          'analitik.penanda', 'laporan.penjualan', 'laporan.export'),
 	// Primaderma Center (migrasi 068): izin fitur PDC ditambahkan per tahap (docs/RANCANGAN-PDC.md); tanpa izin lapangan.
 	// Data Customer = buku customer bersama (migrasi 071); ubah data tetap Admin; tambah customer baru boleh (087, keputusan 20 Des 2026).
 	'ba_pdc'         => array('customer.view', 'customer.create', 'pdc.serve', 'pdc.tester', 'pdc.linevu', 'pdc.live'),
