@@ -28,22 +28,6 @@ class Online_buyer_model extends MY_Model {
 	/** Kemungkinan reseller: borongan di ≥ 2 pesanan, belum diputuskan tim PDC (migrasi 113) */
 	const RESELLER_SQL = "CASE WHEN b.reseller = 'ya' THEN 'ya' WHEN b.reseller IS NULL AND h.borong >= 2 THEN 'mungkin' END";
 
-	/**
-	 * @return array pembeli, baru (pesanan pertama di periode), kembali (pesanan pertama sebelum periode), lama (_loyal), pesanan,
-	 *               omzet, rata
-	 */
-	public function summary($dari, $sampai, array $f)
-	{
-		$from = $this->db->escape($dari.' 00:00:00');
-		$r = $this->_base($dari, $sampai, $f)->select('COUNT(DISTINCT b.id) pembeli, COUNT(*) pesanan,
-			COALESCE(SUM(o.nilai_barang), 0) omzet, COUNT(DISTINCT CASE WHEN b.pesanan_pertama >= '.$from.' THEN b.id END) baru', FALSE)
-			->get()->row_array();
-		$n = (int) $r['pesanan'];
-		return array('pembeli' => (int) $r['pembeli'], 'baru' => (int) $r['baru'], 'kembali' => $r['pembeli'] - $r['baru'],
-			'lama' => $this->_loyal($dari, $sampai, $f), 'pesanan' => $n, 'omzet' => (float) $r['omzet'],
-			'rata' => $n ? $r['omzet'] / $n : 0.0);
-	}
-
 	/** @return int jumlah pembeli yang cocok saringan (seumur, tidak terbatas periode) */
 	public function count($dari, $sampai, array $f)
 	{
@@ -147,29 +131,6 @@ class Online_buyer_model extends MY_Model {
 		};
 		return array_column($this->db->select('kode, nama')->get('wil_provinsi')->result_array(), 'nama', 'kode')
 			+ $get('wil_kabupaten', $kab) + $get('wil_kecamatan', $kec);
-	}
-
-	/** @return CI_DB_query_builder pesanan di periode yang cocok saringan, bergabung dengan pembelinya */
-	protected function _base($dari, $sampai, array $f)
-	{
-		$this->db->from('online_orders o')->join('online_buyers b', 'b.id = o.online_buyer_id')
-			->join(self::DAYS_SQL, 'h.online_buyer_id = b.id', 'left', FALSE)
-			->where('o.tanggal >=', $dari.' 00:00:00')->where('o.tanggal <=', $sampai.' 23:59:59');
-		if ($f['kanal'] !== '') $this->db->where('o.platform', $f['kanal']);
-		if ($w = $this->_order_where($f)) $this->db->where($w, NULL, FALSE);
-		return $this->_buyer_where($dari, $sampai, $f);
-	}
-
-	/**
-	 * Pelanggan lama (kartu "Apakah pembeli kembali belanja?", PR F): pembeli periode ini yang sampai akhir periode sudah ≥ 2 pesanan —
-	 * pernah belanja sebelum periode, atau ≥ 2 pesanan di dalamnya.
-	 * @return int
-	 */
-	protected function _loyal($dari, $sampai, array $f)
-	{
-		$sql = $this->_base($dari, $sampai, $f)->select('b.id')->group_by('b.id')->having('MIN(b.pesanan_pertama) < '
-			.$this->db->escape($dari.' 00:00:00').' OR COUNT(*) >= 2', NULL, FALSE)->get_compiled_select();
-		return (int) $this->db->query('SELECT COUNT(*) n FROM ('.$sql.') x')->row()->n;
 	}
 
 	/** @return CI_DB_query_builder pembeli (seumur) yang cocok saringan; saringan toko & barang = punya pesanan seperti itu */

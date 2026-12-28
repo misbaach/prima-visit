@@ -1,6 +1,6 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Penanda Laporan Pembeli Online & Laporan Analitik (migrasi 115; berlaku untuk semua kanal / Offline / Online, migrasi 118) + grafik
+ * Penanda Laporan Analitik (migrasi 115; dulu juga Laporan Pembeli Online; berlaku untuk semua kanal / Offline / Online, migrasi 118) + grafik
  * sebelum / sesudah (_online_banding.php). Variabel: $markers (di periode), $marker (terpilih | NULL; NULL juga tanpa analitik.dampak),
  * $marker_items (kode => nama), $url (tautan Laporan + periode & kanal), $can_mark (tambah & hapus), $can_impact (Lihat dampak),
  * $scope_default (pilihan awal Berlaku untuk);

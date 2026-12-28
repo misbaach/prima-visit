@@ -28,7 +28,7 @@
 @tailwind utilities;
 
 @layer base {
-	/* Tujuan "Lompat ke" Laporan Pembeli Online tidak tertutup kepala lengket (h-16) */
+	/* Tujuan tautan #online-an-… (dampak penanda Laporan Analitik) tidak tertutup kepala lengket (h-16) */
 	[id^="online-an-"] {
 		scroll-margin-top: 5.5rem;
 	}

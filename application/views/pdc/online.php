@@ -76,7 +76,7 @@ $wil    = function ($code, array $n) use (&$wil, $picked) {
 $more   = count(array_filter(array($f['barang'], $f['tautan']), 'strlen'));
 ?>
 
-<?php $this->load->view('pdc/_online_head', array('current' => 'daftar', 'actions' => $can_export && $rows
+<?php $this->load->view('pdc/_online_head', array('actions' => $can_export && $rows
 	? '<a href="'.site_url('pdc/online/ekspor').'?'.http_build_query($query + $fq + $sq).'" class="'.UI_BTN.'" data-online-export>'.icon('download', 'h-4 w-4').' Ekspor Excel</a>' : '')); ?>
 
 <nav class="mb-2 flex flex-wrap gap-2 text-sm" aria-label="Segmen pembeli" data-online-segments>
