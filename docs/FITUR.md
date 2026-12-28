@@ -1227,8 +1227,8 @@ di kanan. Pemilih periode (`partials/period.php`, juga Penjualan & Analitik) ber
     tanggal cetak ditulis di atas.
 - **Segmen** (tombol di atas saringan; *Semua*, *Waktunya belanja lagi* & *Mulai menghilang* memuat jumlah pembeli menurut saringan
   lain yang aktif; pilihan periode hanya tampil di segmen *Pertama kali*): Semua · *Waktunya belanja lagi* (hari sejak belanja terakhir antara 1× dan 2× jarak
-  biasanya) · *Pelanggan lama* (≥ 2×) · *Baru* (1×) · *Pertama kali di periode ini* · *Mulai menghilang* (> 2× jarak biasanya,
-  minimal 3 hari belanja) · *Reseller* (diputuskan Ya, atau kemungkinan reseller yang belum diputuskan). Rumus di
+  biasanya, paling sedikit sampai hari ke-30) · *Pelanggan lama* (≥ 2×) · *Baru* (1×) · *Pertama kali di periode ini* · *Mulai menghilang* (> 2× jarak biasanya **dan > 30 hari**
+  — `GONE_DAYS`, keputusan 29 Des 2026: pembeli flash sale tiap 1–3 hari tidak langsung dianggap hilang —, minimal 3 hari belanja) · *Reseller* (diputuskan Ya, atau kemungkinan reseller yang belum diputuskan). Rumus di
   `Online_buyer_model::SEGMENT_SQL` & `RESELLER_SQL`, dipakai saringan & lencana status.
 - **Saringan** (`libraries/Online_buyer_filter.php`): cari username / nama / ID pembeli / nomor pesanan · platform · toko ·
   pernah membeli barang · **daerah** (pohon provinsi → kota → kecamatan dengan jumlah pembeli, centang beberapa sekaligus; kode
