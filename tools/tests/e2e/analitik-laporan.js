@@ -200,13 +200,13 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
     && await rina.locator('[data-online-compare-key]').count() === 2 && await rina.locator('[data-online-compare-day] span[style*=flex]').count() === 0,
     'R3: batang satu warna (muda = sebelum, aksen = sesudah), keterangan Sebelum / Sesudah; rincian Offline / Online tetap di kartu');
   // PR 2B: pelanggan lama Maret — C1 (Retail Feb + Mar, PDC) & C2 (Retail + Shopee tertaut) lama; C3 & pembeli Tokopedia baru
-  ok(/^5 dari 10 pembeli adalah pelanggan lama lalu 0%$/.test(await text(rina, '[data-al-loyal-headline]'))
+  ok(await text(rina, '[data-al-loyal-headline]') === '5 dari 10 pembeli adalah pelanggan lama'
     && /^Pelanggan lama\s*2\s*sudah/.test(await text(rina, '[data-al-loyal-stat="lama"]')) && /^Pembeli baru\s*2\s*baru/.test(await text(rina, '[data-al-loyal-stat="baru"]'))
     && await rina.locator('[data-al-loyal-row="retail"] [role=img] span.bg-brand-mint-700').count() === 3
     && await text(rina, '[data-al-loyal-row="retail"] [data-al-loyal-ten]') === '3 dari 10'
     && await text(rina, '[data-al-loyal-row="pdc"] [data-al-loyal-ten]') === '0 dari 10'
-    && await text(rina, '[data-al-loyal-change]') === 'lalu 0%',
-    'Pelanggan lama: 5 dari 10 (2 lama, 2 baru), per kanal dari pesanan kanal itu (Retail 1 dari 3 → 3 dari 10, 3 titik warna Retail; PDC 0), chip lalu 0%');
+    && await text(rina, '[data-al-loyal-change]') === 'periode lalu 0% · ▲ 50 poin',
+    'Pelanggan lama: 5 dari 10 (2 lama, 2 baru), per kanal dari pesanan kanal itu (Retail 1 dari 3 → 3 dari 10, 3 titik warna Retail; PDC 0), periode lalu 0% · ▲ 50 poin');
   ok(/^Setelah “Harga naik uji”, pesanan per hari naik 150%$/.test(await text(rina, '[data-al-attn="dampak"] p'))
     && await text(rina, '[data-al-attn="dampak"] [data-al-attn-badge="naik"]') === '▲150%'
     && await rina.locator('[data-al-attn="toko"]').count() === 1 && await rina.locator('[data-al-attn^="kanal:"]').count() === 0,
@@ -353,18 +353,18 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
 
   // ---------------------------------------------------------------- PR 7A: tab Pelanggan
   sql("UPDATE online_buyers SET kabupaten_kode = '32.73', provinsi = 'JAWA BARAT' WHERE buyer_id = 'al9002'");
-  const src = async p => p.$$eval('[data-ac-src]', a => a.map(x => x.dataset.acSrc + ' ' + x.lastElementChild.textContent.replace(/\s+/g, ' ').trim()));
+  const src = async p => p.$$eval('[data-ac-src]', a => a.map(x => x.dataset.acSrc + ' ' + x.querySelector('[data-ac-src-n]').textContent.trim()));
   const more = async p => p.$$eval('[data-ac-more] a', a => a.map(x => new URL(x.href).pathname.replace(/^.*index\.php/, '')).join());
   await rina.goto(B + '/analitik/laporan/pelanggan?' + RANGE);
   ok(await rina.getAttribute('[data-an-tab="pelanggan"]', 'aria-current') === 'page'
     && await text(rina, '[data-ac-lintas]') === '2 dari 4 pembeli belanja di 2 tempat atau lebih.'
-    && (await src(rina)).join(' · ') === 'retail 3 pembeli · pdc 1 pembeli · online 2 pembeli'
-    && await rina.$$eval('[data-ac-combo]', a => a.map(x => x.dataset.acCombo).join()) === 'retail+pdc,retail+online'
+    && (await src(rina)).join(' · ') === 'retail 3 · pdc 1 · online 2' && await text(rina, '[data-ac-total]') === '4'
+    && /^4 pembeli periode ini, 5 dari 10 pelanggan lama \(periode lalu 0%\)\. \d+ pembeli online sudah lewat/.test(await text(rina, '[data-ac-lead]'))
     && await rina.locator('[data-al-loyal]').count() === 1,
-    'Tab Pelanggan (Admin): 2 dari 4 pembeli di 2 tempat (C1 Retail & PDC, C2 Retail & Online tertaut), per sumber 3 · 1 · 2, pelanggan lama');
+    'Tab Pelanggan (Admin): kalimat ringkasan, 2 dari 4 pembeli di 2 tempat (C1 Retail & PDC, C2 Retail & Online tertaut), per kanal 3 · 1 · 2, pelanggan lama');
   ok(await rina.locator(`[data-online-an-gone-row="${GONE}"]`).count() === 1 && await rina.locator('[data-online-an-area-buyers]').count() > 0
     && await more(rina) === '/analitik/pelanggan,/pdc/analitik/pelanggan,/pdc/online',
-    'Tab Pelanggan (Admin): mulai menghilang dengan nama, area dengan Lihat pembeli, rincian Pelanggan Retail · PDC · daftar Online');
+    'Tab Pelanggan (Admin): mulai menghilang dengan nama, area dengan tautan jumlah pembeli, rincian Pelanggan Retail · PDC · daftar Online');
   await sinta.goto(B + '/analitik/laporan/pelanggan?' + RANGE);
   ok(await sinta.locator('[data-ac-overlap]').count() === 0 && await sinta.locator('[data-online-an-gone]').count() === 0
     && await sinta.locator('[data-online-an-area]').count() === 0 && await more(sinta) === '/analitik/pelanggan',
@@ -382,7 +382,7 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
     'Tab Pelanggan (TL): Retail kotanya saja — tanpa kartu lintas tempat & kartu Online, pelanggan lama 5 dari 10');
   await apdc.goto(B + '/analitik/laporan/pelanggan?' + RANGE);
   ok(/\/pdc\/analitik\/laporan\/pelanggan\?/.test(apdc.url()) && await apdc.getAttribute('[data-an-tab="pelanggan"]', 'aria-current') === 'page'
-    && await text(apdc, '[data-ac-lintas]') === '0 dari 3 pembeli belanja di 2 tempat atau lebih.' && await apdc.locator('[data-ac-combo]').count() === 0
+    && await text(apdc, '[data-ac-lintas]') === '0 dari 3 pembeli belanja di 2 tempat atau lebih.' && await text(apdc, '[data-ac-total]') === '3'
     && await apdc.locator('[data-al-loyal]').count() === 0 && await apdc.locator(`[data-online-an-gone-row="${GONE}"]`).count() === 1
     && await apdc.locator('#sidebar a[href*="pdc/analitik/laporan/pelanggan"]').count() > 0,
     'Admin PDC: tab Pelanggan di alamat PDC, 0 dari 3 pembeli di 2 tempat, tanpa pelanggan lama (analitik.dampak), menghilang bernama, submenu');
