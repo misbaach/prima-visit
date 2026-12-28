@@ -31,7 +31,7 @@ $running = isset($monthly[$now_m]);
 				? ', supaya '.strtok(tanggal_indo($now_m.'-01', 'bulan'), ' ').' yang belum selesai adil dibandingkan' : ', rata-rata tiap bulan' ?></p>
 			<p class="mt-0.5 text-sm text-ink-600 <?= $sum_only ?>">Barang terjual per bulan</p>
 		</div>
-		<fieldset class="flex gap-1 rounded-lg border border-line-200 p-0.5" data-al-trend-switch>
+		<fieldset class="flex gap-1 rounded-lg border border-line-200 p-0.5 print:hidden" data-al-trend-switch>
 			<legend class="sr-only">Tampilkan tren</legend>
 			<?php foreach (array('avg' => 'Rata-rata per hari', 'sum' => 'Total') as $k => $label): ?>
 				<span><input type="radio" name="al-trend" id="al-trend-<?= $k ?>" value="<?= $k ?>" class="peer sr-only"

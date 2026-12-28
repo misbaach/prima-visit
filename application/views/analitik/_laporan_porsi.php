@@ -45,6 +45,6 @@ $fresh  = FALSE;
 			</li>
 		<?php endforeach; ?>
 	</ul>
-	<p class="mt-3 text-xs text-ink-500">Klik kanal untuk melihat rinciannya.<?= $fresh ? ' — = belum ada penjualan di periode lalu.' : '' ?>
+	<p class="mt-3 text-xs text-ink-500"><span class="print:hidden">Klik kanal untuk melihat rinciannya.</span><?= $fresh ? ' — = belum ada penjualan di periode lalu.' : '' ?>
 	</p>
 </section>
