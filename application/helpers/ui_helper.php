@@ -237,11 +237,16 @@ if ( ! function_exists('back_button')){
 }
 
 if ( ! function_exists('page_header')){
-	/** Judul halaman + tombol aksi. Urutan aksi: Kembali (otomatis) → aksi sekunder (Rekap, Ekspor) → satu aksi utama (Tambah / Input / Buat) paling kanan */
+	/**
+	 * Judul halaman + tombol aksi. Urutan aksi: Kembali (otomatis) → aksi sekunder (Rekap, Ekspor) → satu aksi utama
+	 * (Tambah / Input / Buat) paling kanan. Bila langsung diikuti tab bergaris bawah (data-an-tabs, Analitik), garis kepala
+	 * dilepas: garis tab yang dipakai.
+	 */
 	function page_header($title, $subtitle = NULL, $actions = '')
 	{
 		$actions = back_button().$actions;
-		return '<div class="mb-6 flex flex-col gap-4 border-b border-line-200 pb-5 sm:flex-row sm:items-end sm:justify-between">'
+		return '<div class="mb-6 flex flex-col gap-4 border-b border-line-200 pb-5 sm:flex-row sm:items-end sm:justify-between'
+			.' [&:has(+[data-an-tabs])]:mb-0 [&:has(+[data-an-tabs])]:border-b-0 [&:has(+[data-an-tabs])]:pb-3">'
 			.'<div class="min-w-0"><h1 class="text-2xl text-ink-900 sm:leading-tight">'.html_escape($title).'</h1>'
 			.($subtitle ? '<p class="mt-1 max-w-2xl text-sm text-ink-600">'.html_escape($subtitle).'</p>' : '')
 			.'</div>'
