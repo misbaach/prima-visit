@@ -155,10 +155,11 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
   await rina.goto(B + '/analitik/laporan?kanal=online');
   const goneHref = await rina.getAttribute('[data-al-attn="pembeli:menghilang"] a', 'href');
   await rina.goto(B + '/analitik/laporan?kanal=shopee');
-  ok(/^\d+ pembeli online mulai menghilang$/.test(await text(rina, '[data-al-attn="pembeli:menghilang"] p'))
+  ok(await text(rina, '[data-al-attn="pembeli:menghilang"] p') === 'Pembeli online mulai menghilang'
+    && /^\d+$/.test(await text(rina, '[data-al-attn="pembeli:menghilang"] [data-al-attn-badge="netral"]'))
     && /\/pdc\/online\?pembeli=menghilang&urut=belanja$/.test(goneHref)
     && /pembeli=menghilang&kanal=shopee&urut=belanja$/.test(await rina.getAttribute('[data-al-attn="pembeli:menghilang"] a', 'href')),
-    'Bulan ini: pembeli online mulai menghilang di Yang perlu diperhatikan, tombol ke daftar Pembeli Online (kanal ikut bila satu platform)');
+    'Bulan ini: pembeli online mulai menghilang di Yang perlu diperhatikan (jumlah di lencana), tombol ke daftar Pembeli Online (kanal ikut bila satu platform)');
   await rina.goto(B + '/analitik/laporan?' + RANGE);
   await rina.click('[data-al-kanal-tab="online"]');
   ok(/kanal=online/.test(rina.url()) && /periode=pilih/.test(rina.url()) && await kpi(rina, 'barang') === '3'
@@ -185,9 +186,10 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
     && /LogBook BA \(Retail\), transaksi kasir Primaderma Center, pesanan online/.test(await text(rina, '[data-online-compare-note]'))
     && !/Rp/.test(await text(rina, '[data-online-compare-side="sesudah"]')),
     'Retail ikut: omzet & rata-rata per pesanan tidak tampil (nilai LogBook bukan omzet langsung); sumber ketiga kanal disebut');
-  ok(await rina.locator('[data-online-compare-day="2024-03-05"] span.bg-brand-mint-300').count() === 1
-    && await rina.locator('[data-online-compare-day="2024-03-09"] span.bg-accent').count() === 1
-    && await rina.locator('[data-online-compare-group]').count() === 2, 'Batang bertumpuk: Offline mint (pudar = sebelum), Online mawar; keterangan 2 grup');
+  ok(await rina.locator('[data-online-compare-day="2024-03-05"] div.bg-brand-pink-200').count() === 1
+    && await rina.locator('[data-online-compare-day="2024-03-09"] div.bg-accent').count() === 1
+    && await rina.locator('[data-online-compare-key]').count() === 2 && await rina.locator('[data-online-compare-day] span[style*=flex]').count() === 0,
+    'R3: batang satu warna (muda = sebelum, aksen = sesudah), keterangan Sebelum / Sesudah; rincian Offline / Online tetap di kartu');
   // PR 2B: pelanggan lama Maret — C1 (Retail Feb + Mar, PDC) & C2 (Retail + Shopee tertaut) lama; C3 & pembeli Tokopedia baru
   ok(/^5 dari 10 pembeli periode ini adalah pelanggan lama\.$/.test(await text(rina, '[data-al-loyal-headline]'))
     && /2 pelanggan lama/.test(await text(rina, '[data-al-loyal-stat="lama"]')) && /2 pembeli baru/.test(await text(rina, '[data-al-loyal-stat="baru"]'))
@@ -196,14 +198,17 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
     && /^Naik dari 0% di periode lalu\./.test(await text(rina, '[data-al-loyal-change]')),
     'Pelanggan lama: 5 dari 10 (2 lama, 2 baru), per kanal dari pesanan kanal itu (Retail 1 dari 3 → 3 dari 10, PDC 0), naik dari 0%');
   ok(/^Setelah “Harga naik uji”, pesanan per hari naik 150%$/.test(await text(rina, '[data-al-attn="dampak"] p'))
+    && await text(rina, '[data-al-attn="dampak"] [data-al-attn-badge="naik"]') === '▲150%'
     && await rina.locator('[data-al-attn="toko"]').count() === 1 && await rina.locator('[data-al-attn^="kanal:"]').count() === 0,
     'Yang perlu diperhatikan: toko sepi (Retail) & dampak penanda yang sudah bisa disimpulkan; tidak ada kanal yang turun');
   await rina.goto(B + '/analitik/laporan?periode=pilih&dari=2024-04-01&sampai=2024-04-30');
   ok(await rina.$$eval('[data-al-attn^="kanal:"]', a => a.map(x => x.getAttribute('data-al-attn')).join()) === 'kanal:retail,kanal:pdc,kanal:shopee,kanal:tokopedia'
     && await text(rina, '[data-al-attn="kanal:retail"] p') === 'Barang terjual Retail turun 100%'
+    && await text(rina, '[data-al-attn="kanal:retail"] [data-al-attn-badge="turun"]') === '▼100%'
+    && !/terbesar/.test(await text(rina, '[data-al-attn^="kanal:"]'))
     && /kanal=retail/.test(await rina.getAttribute('[data-al-attn="kanal:retail"] a', 'href'))
     && await text(rina, '[data-al-loyal-headline]') === 'Belum ada pembeli di periode ini.',
-    'April 2024 (kosong) dibanding Maret: keempat kanal turun 100% dengan tautan ke kanalnya; kartu pelanggan lama tanpa pembeli');
+    'April 2024 (kosong) dibanding Maret: keempat kanal turun 100% (lencana ▼100%, seri → tanpa "terbesar") dengan tautan ke kanalnya; kartu pelanggan lama tanpa pembeli');
   await rina.goto(B + '/analitik/laporan?' + RANGE + '&hari=7&kanal=online');
   ok(await rina.locator('[data-online-compare-split]').count() === 0 && /Rp 26 rb\/hari/.test(await text(rina, '[data-online-compare-side="sesudah"]'))
     && !/LogBook/.test(await text(rina, '[data-online-compare-note]'))
