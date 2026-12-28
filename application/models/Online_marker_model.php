@@ -82,9 +82,10 @@ class Online_marker_model extends MY_Model {
 
 	/**
 	 * @param array $in jenis, judul, mulai, sampai, kode_barang (teks; '' = kosong), berlaku @param array $items kode => nama barang online
+	 * @param string[] $groups grup kanal yang boleh dilihat (Sales_channel::groups) — penanda hanya untuk Semua atau grup itu
 	 * @return string[] kolom => pesan galat (kosong = sah)
 	 */
-	public static function invalid(array $in, array $items)
+	public static function invalid(array $in, array $items, array $groups)
 	{
 		$len = mb_strlen($in['judul']);
 		return array_filter(array(
@@ -95,7 +96,7 @@ class Online_marker_model extends MY_Model {
 				: 'Tanggal selesai harus sesudah mulai.',
 			'kode_barang' => $in['kode_barang'] === '' || isset($items[$in['kode_barang']]) ? ''
 				: 'Pilih barang yang pernah terjual online.',
-			'berlaku' => $in['berlaku'] === Sales_channel::ALL || isset(Sales_channel::GROUPS[$in['berlaku']]) ? '' : 'Pilih kanal.',
+			'berlaku' => $in['berlaku'] === Sales_channel::ALL || in_array($in['berlaku'], $groups, TRUE) ? '' : 'Pilih kanal.',
 		), 'strlen');
 	}
 
