@@ -225,17 +225,28 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
     && await rina.inputValue('[data-online-compare-form] input[name=kanal]') === 'online',
     'Pilih Online: penanda semua kanal dihitung dari Online saja, omzet tampil lagi, form Bandingkan membawa kanal');
 
-  // ---------------------------------------------------------------- MR: semua kanal, menu ke Laporan
+  // ---------------------------------------------------------------- MR: Retail nasional saja (migrasi 122), menu ke Laporan
   const sinta = await login('sinta.mr@primaderma.id');
-  await sinta.goto(B + '/analitik/laporan?' + RANGE);
-  ok(await kpi(sinta, 'barang') === '12' && /^Nasional/.test(await text(sinta, 'h1 + p')), 'MR: semua kanal nasional (12 barang)');
+  await sinta.goto(B + '/analitik/laporan?' + RANGE + '&kanal=online');
+  ok(await kpi(sinta, 'barang') === '6' && await text(sinta, 'h1 + p') === 'Nasional · Retail' && await sinta.locator('[data-al-kanal-tab]').count() === 0
+    && await sinta.locator('[data-al-kpi="omzet"]').count() === 0 && await sinta.locator('[data-al-share]').count() === 0,
+    'MR (migrasi 122): Retail nasional saja (6 barang), ?kanal=online diabaikan, tanpa bilah kanal, Omzet langsung & porsi kanal');
   ok(/\/analitik\/laporan$/.test(await sinta.getAttribute('a[href$="/analitik/laporan"]', 'href') || ''), 'MR: menu Analitik membuka Laporan');
   r = await env.api(sinta, 'analitik/laporan/penanda', { jenis: 'promo', judul: 'Promo online uji', mulai: '2024-03-09', sampai: '', kode_barang: '', berlaku: 'online' });
-  ok(r.ok && sql("SELECT berlaku FROM online_markers WHERE judul = 'Promo online uji'") === 'online', 'MR: boleh menambah penanda (berlaku Online)');
+  ok(await sinta.$$eval('#mark-berlaku option', o => o.map(x => x.value).join()) === 'semua,offline' && !r.ok
+    && sql("SELECT COUNT(*) FROM online_markers WHERE judul = 'Promo online uji'") === '0', 'MR: penanda hanya Semua kanal / Offline, Online ditolak server');
+  r = await env.api(rina, 'analitik/laporan/penanda', { jenis: 'promo', judul: 'Promo online uji', mulai: '2024-03-09', sampai: '', kode_barang: '', berlaku: 'online' });
+  ok(r.ok && sql("SELECT berlaku FROM online_markers WHERE judul = 'Promo online uji'") === 'online', 'Admin: boleh menambah penanda berlaku Online');
+  // Pengaman nama pembeli online (analitik.online tanpa pdc.online): tak ada peran bawaan seperti itu lagi → dibuka per akun MR sementara
+  const mrOnline = on => (on ? env.grant : env.ungrant)('sinta.mr@primaderma.id', ['analitik.online']);
   await sinta.goto(B + '/analitik/laporan?kanal=online');
   const mrGone = sinta.locator('[data-al-attn]', { hasText: 'mulai menghilang' });
-  ok(await mrGone.count() === 1 && await mrGone.getAttribute('data-al-attn') === 'info' && await mrGone.locator('a').count() === 0,
-    'MR (tanpa pdc.online): jumlah pembeli online mulai menghilang tampil tanpa tombol ke daftar nama');
+  const mrGoneBefore = await mrGone.count();
+  mrOnline(true);
+  await sinta.goto(B + '/analitik/laporan?kanal=online');
+  ok(mrGoneBefore === 0 && await mrGone.count() === 1 && await mrGone.getAttribute('data-al-attn') === 'info' && await mrGone.locator('a').count() === 0,
+    'MR tanpa Online: tanpa butir pembeli online; dengan analitik.online tanpa pdc.online: jumlah mulai menghilang tanpa tombol ke daftar nama');
+  mrOnline(false);
 
   // ---------------------------------------------------------------- TL: Retail kotanya saja
   const bayu = await login('bayu.tl@primaderma.id');
@@ -355,11 +366,16 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
     && await more(rina) === '/analitik/pelanggan,/pdc/analitik/pelanggan,/pdc/online',
     'Tab Pelanggan (Admin): mulai menghilang dengan nama, area dengan Lihat pembeli, rincian Pelanggan Retail · PDC · daftar Online');
   await sinta.goto(B + '/analitik/laporan/pelanggan?' + RANGE);
-  ok(await text(sinta, '[data-ac-lintas]') === '2 dari 4 pembeli belanja di 2 tempat atau lebih.'
-    && await sinta.locator('[data-online-an-gone-row]').count() === 0 && await sinta.locator('[data-online-an-gone-all]').count() === 0
+  ok(await sinta.locator('[data-ac-overlap]').count() === 0 && await sinta.locator('[data-online-an-gone]').count() === 0
+    && await sinta.locator('[data-online-an-area]').count() === 0 && await more(sinta) === '/analitik/pelanggan',
+    'Tab Pelanggan (MR, migrasi 122): Retail saja — tanpa lintas tempat, pembeli online menghilang & area; rincian Retail');
+  mrOnline(true);
+  await sinta.goto(B + '/analitik/laporan/pelanggan?' + RANGE);
+  ok(await sinta.locator('[data-online-an-gone-row]').count() === 0 && await sinta.locator('[data-online-an-gone-all]').count() === 0
     && await sinta.locator('[data-online-an-gone-private]').count() === 1 && await sinta.locator('[data-online-an-area]').count() === 1
-    && await sinta.locator('[data-online-an-area-buyers]').count() === 0 && await more(sinta) === '/analitik/pelanggan',
-    'Tab Pelanggan (MR, tanpa pdc.online): angka sama, menghilang & area tanpa nama maupun tautan daftar pembeli; rincian Retail saja');
+    && await sinta.locator('[data-online-an-area-buyers]').count() === 0,
+    'Tab Pelanggan (analitik.online tanpa pdc.online, izin sementara): menghilang & area tanpa nama maupun tautan daftar pembeli');
+  mrOnline(false);
   await bayu.goto(B + '/analitik/laporan/pelanggan?' + RANGE);
   ok(await bayu.locator('[data-ac-overlap]').count() === 0 && /^5 dari 10 pembeli/.test(await text(bayu, '[data-al-loyal-headline]'))
     && await bayu.locator('[data-online-an-gone]').count() === 0,
