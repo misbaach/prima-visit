@@ -147,6 +147,12 @@ check('Kecepatan: 20 pcs / 10 hari = 2 per hari, stok 6 → 3 hari', $sp[0]['per
 check('Kecepatan: tidak keluar → sisa NULL', $sp[1]['sisa'] === NULL);
 $low = $S::running_low($sp);
 check('Hampir habis: habis dulu, lalu sisa 3 hari', $low['total'] === 2 && $low['rows'][0]['store_id'] === 2 && $low['rows'][1]['sisa'] === 3);
+check('Hampir habis: 1 sudah habis di 2 toko, per jenis', $low['habis'] === 1 && $low['toko'] === 2 && $low['per'] === array('Jual' => 2));
+$sample = $S::speed_rows(array(array('store_id' => 1, 'toko' => 'A', 'kota' => 'K', 'produk_id' => 9, 'nama' => 'Sachet', 'jenis' => 'Sample',
+	'stok' => '1', 'harga' => '0', 'keluar' => '4')), 10);
+$low = $S::running_low(array_merge($sp, $sample), 'Sample');
+check('Hampir habis ?jenis=Sample: daftar hanya sample, angka tetap semua jenis', $low['total'] === 3 && $low['cocok'] === 1
+	&& count($low['rows']) === 1 && $low['rows'][0]['produk_id'] === 9 && $low['per'] === array('Jual' => 2, 'Sample' => 1));
 $st = $S::store_summary($sp);
 check('Per toko: hampir habis, habis & nilai stok', $st[0]['store_id'] === 1 && $st[0]['hampir'] === 1 && $st[0]['nilai'] == 300000
 	&& $st[1]['habis'] === 1);

@@ -102,11 +102,12 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;
   sent(C1, 'lama', 'membeli', 20);
   sent(C6, 'manual', 'terkirim', 25);
   sent(C3, 'analitik', 'dibalas', 3);
-  // stok: serum toko satu 3 pcs, keluar 30 pcs → 3 hari; serum toko dua habis padahal laku; toner toko satu diam sejak D-90
-  sql(`INSERT INTO store_stocks (store_id, produk_id, stok) VALUES (${T1}, ${A}, 3), (${T1}, ${Bp}, 40), (${T2}, ${A}, 0)`);
+  // stok: serum toko satu 3 pcs, keluar 30 pcs → 3 hari; serum toko dua habis padahal laku; toner toko satu diam sejak D-90;
+  // sample toko satu 2 pcs, keluar 10 pcs → 6 hari
+  sql(`INSERT INTO store_stocks (store_id, produk_id, stok) VALUES (${T1}, ${A}, 3), (${T1}, ${Bp}, 40), (${T2}, ${A}, 0), (${T1}, ${S}, 2)`);
   const move = (st, prod, jenis, qty, day, sumber) => sql(`INSERT INTO stock_movements (produk_id, store_id, jenis_pergerakan, jumlah,
     sumber, dicatat_oleh, waktu) VALUES (${prod}, ${st}, '${jenis}', ${qty}, '${sumber || 'LogBook'}', ${AYU}, '${D(day)} 10:00:00')`);
-  move(T1, A, 'Keluar', 30, 10); move(T2, A, 'Keluar', 5, 12); move(T1, Bp, 'Masuk', 40, 90, 'Penambahan Manual');
+  move(T1, A, 'Keluar', 30, 10); move(T2, A, 'Keluar', 5, 12); move(T1, Bp, 'Masuk', 40, 90, 'Penambahan Manual'); move(T1, S, 'Keluar', 10, 5);
   const letter = (nomor, st, made, decided, received) => sql(`INSERT INTO stock_requests (nomor, ba_id, store_id, keperluan, status, tahap,
     dibuat_pada, diputuskan_pada, diterima_pada) VALUES ('${nomor}', ${AYU}, ${st}, 'Uji lanjut', 'Disetujui', 'TOKO',
     '${D(made)} 08:00:00', '${D(decided)} 08:00:00', ${received === null ? 'NULL' : `'${D(received)} 08:00:00'`})`);
@@ -220,14 +221,39 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;
 
   // ---------------------------------------------------------------- Stok
   await rina.goto(B + '/analitik/stok?' + Q);
-  ok(await rina.locator('[data-an-low-item]').count() === 2 && await rina.$$eval('[data-an-low-item]', r => r[0].getAttribute('data-an-low-item')) === `${T2}-${A}`
-    && /^3 hari/.test(await text(rina, `[data-an-low-item="${T1}-${A}"] [data-an-cell="sisa"]`)), 'Hampir habis: serum toko dua (habis), toko satu 3 hari');
+  ok(await rina.locator('[data-an-low-item]').count() === 3 && await rina.$$eval('[data-an-low-item]', r => r[0].getAttribute('data-an-low-item')) === `${T2}-${A}`
+    && /^3 hari/.test(await text(rina, `[data-an-low-item="${T1}-${A}"] [data-an-cell="sisa"]`))
+    && /^6 hari/.test(await text(rina, `[data-an-low-item="${T1}-${S}"] [data-an-cell="sisa"]`)), 'Hampir habis: serum toko dua (habis), toko satu 3 hari, sample 6 hari');
+  ok(/^3 produk di 2 toko akan habis dalam 14 hari, 1 sudah habis\. Sebagian besar adalah produk jual \(2 dari 3\)\./.test(await text(rina, '[data-an-lead] p')),
+    'Kalimat ringkasan: 3 produk di 2 toko, 1 habis, sebagian besar produk jual');
+  ok(await rina.getAttribute('[data-an-low-kind]', 'data-an-low-kind') === 'semua'
+    && await rina.locator('[data-an-low-kind] a').count() === 3, 'Saring jenis: Semua, Produk jual, Sample');
+  await rina.click('[data-an-low-kind] a:has-text("Sample")');
+  ok(await rina.getAttribute('[data-an-low-kind]', 'data-an-low-kind') === 'Sample' && /jenis=Sample/.test(rina.url())
+    && (await rina.$$eval('[data-an-low-item]', r => r.map(x => x.getAttribute('data-an-low-item')))).join() === `${T1}-${S}`
+    && await rina.locator('[data-an-area] input[name="jenis"][value="Sample"]').count() === 1,
+    '?jenis=Sample: hanya sample toko satu, saringan wilayah membawa jenis');
+  ok(/^Total ?45 pcs ?1 ?2/.test(await text(rina, '[data-an-stock-total]')), 'Per toko: baris Total keluar 45 pcs, 1 habis, 2 hampir habis');
   ok(await rina.getAttribute('[data-an-idle]', 'data-an-idle') === '1' && /TONER UJI LANJUT/i.test(await text(rina, '[data-an-idle-item]')),
     'Stok tidak bergerak: toner toko satu');
   ok(/^1$/.test(await text(rina, `[data-an-stock-store="${T2}"] [data-an-cell="habis"]`)), 'Per toko: toko dua 1 produk habis padahal laku');
   ok(await rina.locator('[data-an-gaps], [data-an-gap-recap]').count() === 0, 'Pola selisih opname tidak ditampilkan lagi (Admin)');
   ok(await rina.getAttribute('[data-an-requests]', 'data-an-requests') === '2' && /^5 hari/.test(await text(rina, '[data-an-req-total] [data-an-cell="total"]'))
     && await rina.getAttribute('[data-an-late]', 'data-an-late') === '1', 'Permohonan: 2 surat, total 5 hari, 1 tertahan > 7 hari');
+  const sx = await rina.request.get(await rina.getAttribute('[data-an-export]', 'href'));
+  const sf = env.out('stok_' + Date.now() + '.xlsx');
+  require('fs').writeFileSync(sf, await sx.body());
+  const sj = JSON.parse(require('child_process').execFileSync(env.PHP, [env.XLSX_DUMP, sf]).toString());
+  require('fs').unlinkSync(sf);
+  const sr = sj.rows.filter(r => r[2] === 'SERUM UJI LANJUT').map(r => r.slice(4).map(Number).join());
+  ok(sx.status() === 200 && sj.header.join('|') === 'Toko|Kota|Produk|Jenis|Stok (pcs)|Keluar di periode (pcs)|Keluar per hari|Sisa hari|Nilai stok (Rp)'
+    && sr.indexOf('3,30,1,3,300000') >= 0 && sr.indexOf('0,5,0.17,0,0') >= 0, 'Ekspor Excel stok: per toko × produk, kecepatan & nilai stok');
+  sql(`INSERT INTO user_permissions (user_id, permission_id, boleh_akses) SELECT u.id, p.id, 0 FROM users u JOIN permissions p ON p.kode_fitur = 'laporan.export'
+    WHERE u.email = 'rina.admin@primaderma.id' ON DUPLICATE KEY UPDATE boleh_akses = 0`);
+  await rina.goto(B + '/analitik/stok?' + Q);
+  ok(await rina.locator('[data-an-export]').count() === 0 && await status(rina, '/analitik/ekspor_stok?' + Q) === 403,
+    'Tanpa laporan.export: tombol ekspor stok tidak ada, alamat ekspor ditolak (403)');
+  env.ungrant('rina.admin@primaderma.id', ['laporan.export']);
 
   // ---------------------------------------------------------------- aksesibilitas & HP
   const phone = await login('rina.admin@primaderma.id', { width: 390, height: 844 });
