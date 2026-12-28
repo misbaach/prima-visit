@@ -154,7 +154,8 @@ class Analitik_laporan extends MY_Controller {
 		$this->load->model(array('online_marker_model', 'online_buyer_model'));
 		$keys = array('jenis', 'judul', 'mulai', 'sampai', 'kode_barang', 'berlaku');
 		$in   = array_combine($keys, array_map(function ($k) { return input_str($this->input->post($k)); }, $keys));
-		$bad  = Online_marker_model::invalid($in, $this->online_buyer_model->items());
+		$bad  = Online_marker_model::invalid($in, $this->online_buyer_model->items(),
+			Sales_channel::groups(Sales_channel::allowed($this->perms)));
 		if ($bad) return $this->json_error('Periksa kembali isian yang ditandai.', $bad);
 		$this->online_marker_model->add(array('sampai' => $in['sampai'] ?: NULL, 'kode_barang' => $in['kode_barang'] ?: NULL) + $in,
 			$this->user['id']);
@@ -248,7 +249,8 @@ class Analitik_laporan extends MY_Controller {
 
 	/**
 	 * @param string $tab '' (Laporan) | '/produk' | '/waktu' | '/pelanggan' | '/tim' | '/follow-up' | '/kulit'
-	 * @return array unit, base (alamat tab ini), period, query, kanal, options, tabs (izin tab unit), scope
+	 * @return array unit, base (alamat tab ini), period, query, kanal, options, tabs (izin tab unit), groups (grup kanal yang boleh
+	 *         dilihat), scope
 	 */
 	protected function _context($unit, $tab)
 	{
@@ -260,6 +262,7 @@ class Analitik_laporan extends MY_Controller {
 		$kanal   = Sales_channel::resolve($get('kanal'), $allowed);
 		return array('unit' => $unit, 'base' => self::UNITS[$unit][0].$tab, 'period' => $period, 'query' => Sales_period::query($period),
 			'kanal' => $kanal, 'options' => Sales_channel::options($kanal['pick'], $allowed), 'tabs' => $this->can(self::UNITS[$unit][2]),
+			'groups' => Sales_channel::groups($allowed),
 			'scope' => $this->_scope_label($kanal['channels']));
 	}
 

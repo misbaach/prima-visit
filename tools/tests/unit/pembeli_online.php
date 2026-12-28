@@ -150,11 +150,16 @@ check('Pesanan berjalan: PROCESSING & SHIPPED yang tidak batal (COD belum dibaya
 $ok  = array('jenis' => 'harga', 'judul' => 'Harga naik', 'mulai' => '2026-03-15', 'sampai' => '', 'kode_barang' => 'K-1',
 	'berlaku' => 'semua');
 $bad = Online_marker_model::invalid(array('jenis' => 'x', 'judul' => 'ab', 'mulai' => '2026-02-30', 'sampai' => '2026-01-01',
-	'kode_barang' => 'TIDAK-ADA', 'berlaku' => 'retail'), array('K-1' => 'Produk'));
+	'kode_barang' => 'TIDAK-ADA', 'berlaku' => 'retail'), array('K-1' => 'Produk'), array('offline', 'online'));
+$both = array('offline', 'online');
 check('Penanda: isian sah lolos; jenis, judul pendek, tanggal salah, selesai sebelum mulai, barang asing & kanal bukan grup ditolak',
-	Online_marker_model::invalid($ok, array('K-1' => 'Produk')) === array()
+	Online_marker_model::invalid($ok, array('K-1' => 'Produk'), $both) === array()
 	&& array_keys($bad) === array('jenis', 'judul', 'mulai', 'sampai', 'kode_barang', 'berlaku')
-	&& array_keys(Online_marker_model::invalid(array('sampai' => '2026-03-01') + $ok, array('K-1' => 'Produk'))) === array('sampai'));
+	&& array_keys(Online_marker_model::invalid(array('sampai' => '2026-03-01') + $ok, array('K-1' => 'Produk'), $both)) === array('sampai'));
+check('Penanda: Berlaku untuk hanya Semua atau grup kanal yang boleh dilihat (MR Retail saja: Online ditolak, Offline & Semua boleh)',
+	array_keys(Online_marker_model::invalid(array('berlaku' => 'online') + $ok, array('K-1' => 'Produk'), array('offline'))) === array('berlaku')
+	&& Online_marker_model::invalid(array('berlaku' => 'offline') + $ok, array('K-1' => 'Produk'), array('offline')) === array()
+	&& Online_marker_model::invalid($ok, array('K-1' => 'Produk'), array('offline')) === array());
 $loyal = function ($n, $lama, $n_prev, $lama_prev) {
 	return Online_analytics_model::loyal(array('pembeli' => $n, 'lama' => $lama), array('pembeli' => $n_prev, 'lama' => $lama_prev));
 };

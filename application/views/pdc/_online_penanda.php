@@ -3,7 +3,7 @@
  * Penanda Laporan Analitik (migrasi 115; dulu juga Laporan Pembeli Online; berlaku untuk semua kanal / Offline / Online, migrasi 118) + grafik
  * sebelum / sesudah (_online_banding.php). Variabel: $markers (di periode), $marker (terpilih | NULL; NULL juga tanpa analitik.dampak),
  * $marker_items (kode => nama), $url (tautan Laporan + periode & kanal), $can_mark (tambah & hapus), $can_impact (Lihat dampak),
- * $scope_default (pilihan awal Berlaku untuk);
+ * $scope_default (pilihan awal Berlaku untuk), $groups (grup kanal yang boleh dilihat — pilihan Berlaku untuk selain Semua);
  * lihat juga _online_banding.
  */
 $kinds = Online_marker_model::KINDS;
@@ -88,7 +88,7 @@ $link  = function ($m, $on) use ($url, $can_impact) {
 			<div data-field>
 				<label for="mark-berlaku" class="<?= UI_LABEL ?>">Berlaku untuk</label>
 				<select id="mark-berlaku" name="berlaku" class="<?= UI_INPUT ?>">
-					<?php foreach ($scope as $k => $text): ?><option value="<?= $k ?>" <?= $k === $scope_default ? 'selected' : '' ?>><?= $text ?></option><?php endforeach; ?>
+					<?php foreach (array_intersect_key($scope, array_flip(array_merge(array(Sales_channel::ALL), $groups))) as $k => $text): ?><option value="<?= $k ?>" <?= $k === $scope_default ? 'selected' : '' ?>><?= $text ?></option><?php endforeach; ?>
 				</select>
 			</div>
 			<div data-field>
