@@ -146,17 +146,19 @@ const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia -
   const note = async () => text(rina, '[data-online-compare-note]');
   const skips = async v => rina.locator(`[data-online-compare-day][data-skip="${v}"]`).count();
   ok(new RegExp(`penanda=${MARK}`).test(rina.url()) && await rina.locator('[data-online-compare-day]').count() === 20 && await skips('belum') === 1
-    && /^Dihitung 10 hari sebelum & 5 hari sesudah · hari ini belum dihitung · 4 hari belum lewat\./.test(await note())
+    && await skips('nanti') === 4 && !/Dihitung/.test(await note())
     && await rina.locator('#online-compare-days').inputValue() === '10' && /Hari ini \(belum selesai\)/.test(await text(rina, '[data-online-compare-legend]')),
     'Pilih penanda: bawaan 10 hari → 20 batang harian; hari ini & hari yang belum lewat tidak dihitung');
   const checks = () => rina.$$eval('[data-online-compare-check]', l => l.map(x => x.getAttribute('data-online-compare-check') + ':' + x.innerText.replace(/\s+/g, ' ').trim()));
-  ok(await rina.getAttribute('[data-online-compare-verdict]', 'data-online-compare-verdict') === 'belum'
-    && await text(rina, '[data-online-compare-headline]') === 'Tunggu data lengkap' && /^Hari sesudah penanda belum cukup/.test(await text(rina, '[data-online-compare-story]'))
+  ok(await rina.getAttribute('[data-online-compare-verdict]', 'data-online-compare-verdict') === 'awal'
+    && /Indikasi awal/.test(await text(rina, '[data-online-compare-verdict]'))
+    && /^Naik ±\d+% dalam 5 hari pertama$/.test(await text(rina, '[data-online-compare-headline]'))
+    && /^Tunggu data lengkap\. Hari sesudah penanda belum cukup/.test(await text(rina, '[data-online-compare-story]'))
     && JSON.stringify(await checks()) === JSON.stringify(['tidak:Belum: Hari sesudah yang lengkap: 5 dari minimal 7',
       'ya:Terpenuhi: Hari sebelum yang lengkap: 10 dari minimal 7', 'ya:Terpenuhi: Data harian lengkap',
       'ya:Terpenuhi: Tidak ada promo atau kampanye lain di hari yang dibandingkan'])
     && await rina.locator('[data-online-compare-side="ubah"]').count() === 0,
-    'Panel kesimpulan: baru 5 hari sesudah → Belum bisa disimpulkan, "Tunggu data lengkap" + daftar syarat; tanpa kartu Perubahan');
+    'Panel kesimpulan: baru 5 hari sesudah → Indikasi awal (arah sementara, alasan "Tunggu data lengkap") + daftar syarat; tanpa kartu Perubahan');
   ok(/^Sebelum · .+ 0,1 pesanan\/hari · Rp 3 rb\/hari · 0 pcs · 10 hari lengkap$/.test(await text(rina, '[data-online-compare-side="sebelum"]'))
     && /^Sesudah · .+ 0,6 pesanan\/hari · Rp 45 rb\/hari · 0,6 pcs · 5 hari lengkap$/.test(await text(rina, '[data-online-compare-side="sesudah"]'))
     && await text(rina, `[data-online-compare-day="${env.today(-5)}"] [data-online-compare-value]`) === '1'
@@ -169,7 +171,7 @@ const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia -
     'Fokus / sentuh batang: pesanan & omzet hari itu (pesanan berjalan ikut), hari ini diberi alasan; 1 label penanda; tanpa promo → tanpa Abaikan');
   await Promise.all([rina.waitForNavigation(), rina.selectOption('#online-compare-days', '14')]);
   ok(/hari=14/.test(rina.url()) && await rina.locator('[data-online-compare-day]').count() === 28
-    && /^Dihitung 14 hari sebelum & 5 hari sesudah · hari ini belum dihitung · 8 hari belum lewat\./.test(await note()), 'Bandingkan 14 hari: 28 batang');
+    && await skips('nanti') === 8, 'Bandingkan 14 hari: 28 batang');
 
   r = await env.api(rina, 'analitik/laporan/penanda', { berlaku: 'online', jenis: 'promo', judul: 'Promo 2 hari', mulai: env.today(-10), sampai: env.today(-9), kode_barang: '' });
   ok(r.ok && sql('SELECT COUNT(*) FROM online_markers WHERE sampai IS NOT NULL AND kode_barang IS NULL') === '1', 'Penanda promo 2 hari (semua barang) tersimpan');
@@ -182,14 +184,14 @@ const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia -
     'Pilihan Abaikan menyebut tanggal & nama promonya');
   await go(rina, '[data-online-compare] input[name=abaikan]');
   ok(/abaikan=1/.test(rina.url()) && /hari=14/.test(rina.url()) && new RegExp(`penanda=${MARK}`).test(rina.url()) && await skips('promo') === 2
-    && /^Dihitung 12 hari sebelum & 5 hari sesudah · 2 hari promo diabaikan · hari ini belum dihitung · 8 hari belum lewat\./.test(await note())
+    && /12 hari lengkap$/.test(await text(rina, '[data-online-compare-side="sebelum"]'))
     && (await checks())[3] === 'ya:Terpenuhi: Tidak ada promo atau kampanye lain di hari yang dibandingkan',
     'Abaikan hari promo: 2 hari promo tidak dihitung → tidak lagi tumpang tindih');
   r = await env.api(rina, 'analitik/laporan/penanda', { berlaku: 'online', jenis: 'harga', judul: 'Diskon uji', mulai: env.today(-2), kode_barang: '' });
   const CUT = sql("SELECT id FROM online_markers WHERE judul = 'Diskon uji'");
   await rina.goto(B + P + `&penanda=${MARK}`);
   ok(r.ok && await skips('harga') === 2 && await rina.locator('[data-online-compare-flag]').count() === 3
-    && /^Dihitung 10 hari sebelum & 3 hari sesudah · 2 hari tidak dibandingkan karena ada perubahan harga lain · hari ini belum dihitung · 4 hari belum lewat\./.test(await note()),
+    && /3 hari lengkap$/.test(await text(rina, '[data-online-compare-side="sesudah"]')),
     'Perubahan harga berikutnya (2 hari lalu): hari sesudahnya tidak dibandingkan, 3 garis penanda (promo, penanda, harga berikutnya)');
   sql(`UPDATE online_markers SET sampai = CURDATE() - INTERVAL 3 DAY WHERE id = ${MARK}`);
   await go(rina, `a[data-online-compare-mark="${CUT}"]`);
@@ -268,7 +270,7 @@ const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia -
   await rina.goto(B + P + `&penanda=${MARK}&hari=7`);
   ok(await skips('sepi') === 3 && /^tidak:Belum: Data harian .+ belum lengkap$/.test((await checks())[2])
     && /Data belum lengkap/.test(await text(rina, '[data-online-compare-legend]'))
-    && /· 3 hari data belum lengkap ·/.test(await note()),
+    && !/Dihitung/.test(await note()),
     'Dampak penanda: hari sepi di sisi sesudah ditandai data belum lengkap, tidak dihitung, syarat data gagal');
   r = await env.api(rina, 'analitik/laporan/penanda', { berlaku: 'online', jenis: 'lain', judul: 'Uji kesimpulan', mulai: env.today(-12), kode_barang: '' });
   await rina.goto(B + P + `&penanda=${sql("SELECT id FROM online_markers WHERE judul = 'Uji kesimpulan'")}&hari=7`);

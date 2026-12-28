@@ -106,4 +106,4 @@ $link  = function ($m, $on) use ($url, $can_impact) {
 	<?php endif; ?>
 </section>
 
-<?php if ($marker) $this->load->view('pdc/_online_banding', compact('url', 'when', 'item', 'tone')); ?>
+<?php if ($marker) $this->load->view('pdc/_online_banding', compact('url')); ?>

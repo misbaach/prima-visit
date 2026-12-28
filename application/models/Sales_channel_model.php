@@ -243,28 +243,60 @@ class Sales_channel_model extends MY_Model {
 	}
 
 	/**
-	 * Yang perlu diperhatikan, urut: toko Retail sepi / menurun, kanal yang barangnya turun ≥ DROP %, pembeli online (data Jubelio
-	 * belum masuk, waktunya belanja lagi, mulai menghilang), dampak penanda yang sudah bisa disimpulkan, porsi pelanggan lama turun
-	 * ≥ LOYAL_DROP poin.
+	 * Yang perlu diperhatikan, urut: toko Retail sepi / menurun, kanal yang barangnya turun ≥ DROP % (terdalam dulu), pembeli online
+	 * (data Jubelio belum masuk, waktunya belanja lagi, mulai menghilang), dampak penanda yang sudah bisa disimpulkan, porsi pelanggan
+	 * lama turun ≥ LOYAL_DROP poin.
 	 * @param array $now & $prev totals() @param array $more opsional: stores (sepi, menurun), online (_online_items), impact
-	 *        (judul, berlaku, kalimat), loyal & loyal_prev (loyal())
-	 * @return array[] tag (kanal | semua | offline | online), judul, teks, link (kanal:<kanal> | toko | sinkron | pembeli:<segmen> |
+	 *        (judul, berlaku, kalimat, ubah), loyal & loyal_prev (loyal())
+	 * @return array[] tag (kanal | semua | offline | online), judul, teks, angka (lencana: jumlah / ▼ persen; '' = ikon), nada
+	 *         (turun | naik | netral | peringatan), link (kanal:<kanal> | toko | sinkron | pembeli:<segmen> |
 	 *         dampak | kembali | '' tanpa tombol)
 	 */
 	public static function attention(array $now, array $prev, array $more)
 	{
-		$out = isset($more['stores']) ? self::_store_item($more['stores']) : array();
-		foreach ($now['per'] as $ch => $t) {
-			$was = $prev['per'][$ch]['barang'];
-			if ($was > 0 && Sales_period::change($t['barang'], $was) <= -self::DROP) $out[] = array('tag' => $ch, 'link' => 'kanal:'.$ch,
-				'judul' => 'Barang terjual '.Sales_channel::label($ch).' turun '.abs(Sales_period::change($t['barang'], $was)).'%',
-				'teks' => angka($t['barang']).' barang, periode lalu '.angka($was).'.');
-		}
-		$out = array_merge($out, isset($more['online']) ? self::_online_items($more['online']) : array());
+		$out = array_merge(isset($more['stores']) ? self::_store_item($more['stores']) : array(), self::_drop_items($now, $prev),
+			isset($more['online']) ? self::_online_items($more['online']) : array());
 		if ( ! empty($more['impact'])) $out[] = array('tag' => $more['impact']['berlaku'], 'link' => 'dampak',
 			'teks' => 'Sudah bisa disimpulkan.',
-			'judul' => 'Setelah “'.$more['impact']['judul'].'”, pesanan per hari '.$more['impact']['kalimat']);
+			'judul' => 'Setelah “'.$more['impact']['judul'].'”, pesanan per hari '.$more['impact']['kalimat'])
+			+ self::_badge($more['impact']['ubah']);
 		return array_merge($out, isset($more['loyal']) ? self::_loyal_item($more['loyal'], $more['loyal_prev']) : array());
+	}
+
+	/** Kanal yang barangnya turun ≥ DROP %, terdalam dulu */
+	protected static function _drop_items(array $now, array $prev)
+	{
+		$drop = array();
+		foreach ($now['per'] as $ch => $t) {
+			$was = $prev['per'][$ch]['barang'];
+			if ($was > 0 && ($p = Sales_period::change($t['barang'], $was)) <= -self::DROP) $drop[$ch] = $p;
+		}
+		asort($drop);
+		$note = self::_drop_notes($drop, $now);
+		return array_map(function ($ch, $p) use ($now, $prev, $note) {
+			return array('tag' => $ch, 'link' => 'kanal:'.$ch, 'judul' => 'Barang terjual '.Sales_channel::label($ch).' turun '.abs($p).'%',
+				'teks' => angka($now['per'][$ch]['barang']).' barang, periode lalu '.angka($prev['per'][$ch]['barang']).'.'.$note[$ch])
+				+ self::_badge($p);
+		}, array_keys($drop), $drop);
+	}
+
+	/** @return array kanal turun => keterangan tambahan: penurunan terdalam (tanpa seri), kanal terbesar (barang > 0) */
+	protected static function _drop_notes(array $drop, array $now)
+	{
+		$out = array_fill_keys(array_keys($drop), '');
+		list($a, $b) = array_values($drop) + array(0, 0);
+		if (count($drop) > 1 && $a < $b) $out[key($drop)] .= ' Penurunan terbesar di antara kanal.';
+		$size = array_map(function ($t) { return $t['barang']; }, $now['per']);
+		$big  = array_search(max($size), $size);
+		if (count($size) > 1 && max($size) > 0 && isset($out[$big])) $out[$big] .= ' Kanal terbesar, jadi paling terasa di total.';
+		return $out;
+	}
+
+	/** Lencana butir: ▲ / ▼ persen berwarna; NULL / 0 = tanpa angka */
+	protected static function _badge($p)
+	{
+		if ( ! $p) return array('angka' => '', 'nada' => 'netral');
+		return array('angka' => ($p < 0 ? '▼' : '▲').abs($p).'%', 'nada' => $p < 0 ? 'turun' : 'naik');
 	}
 
 	/**
@@ -274,21 +306,22 @@ class Sales_channel_model extends MY_Model {
 	protected static function _online_items(array $o)
 	{
 		$row = function ($on, $link, $judul, $teks) use ($o) {
-			return $on ? array(array('tag' => $o['tag'], 'link' => $link, 'judul' => $judul, 'teks' => $teks)) : array();
+			return $on ? array(array('tag' => $o['tag'], 'link' => $link, 'judul' => $judul, 'teks' => $teks,
+				'angka' => $on === TRUE ? '' : angka($on), 'nada' => $on === TRUE ? 'peringatan' : 'netral')) : array();
 		};
 		$see = function ($seg) use ($o) { return $o['buyers'] ? 'pembeli:'.$seg : ''; };
 		return array_merge($row($o['gap'], $o['sync'] ? 'sinkron' : '', 'Pesanan online beberapa hari terakhir hampir kosong',
 			'Kemungkinan data Jubelio belum masuk; angka Online bisa berubah setelah sinkron.'),
-			$row($o['due'], $see('waktunya'), angka($o['due']).' pembeli online sudah waktunya belanja lagi',
+			$row($o['due'], $see('waktunya'), 'Pembeli online sudah waktunya belanja lagi',
 				'Sudah lewat jarak belanja biasanya, belum sampai 2×; kirim pengingat dari profilnya.'),
-			$row($o['gone'], $see('menghilang'), angka($o['gone']).' pembeli online mulai menghilang',
+			$row($o['gone'], $see('menghilang'), 'Pembeli online mulai menghilang',
 				'Belum belanja lagi lebih dari 2× jarak biasanya; ajak kembali, mulai dari belanja terbesar.'));
 	}
 
 	protected static function _store_item(array $s)
 	{
 		if ( ! $s['sepi'] && ! $s['menurun']) return array();
-		return array(array('tag' => 'retail', 'link' => 'toko',
+		return array(array('tag' => 'retail', 'link' => 'toko', 'angka' => angka($s['sepi'] ?: $s['menurun']), 'nada' => 'netral',
 			'judul' => $s['sepi'] ? angka($s['sepi']).' toko sepi' : angka($s['menurun']).' toko menurun',
 			'teks' => ($s['sepi'] ? 'Toko aktif dengan BA bertugas, tanpa LogBook di periode ini'
 				: 'Nilai turun ≥ 30% dibanding periode lalu')
@@ -301,7 +334,8 @@ class Sales_channel_model extends MY_Model {
 		list($a, $b) = array(round($was['lama'] * 100 / $was['pembeli']), round($l['lama'] * 100 / $l['pembeli']));
 		if ($a - $b < self::LOYAL_DROP) return array();
 		return array(array('tag' => count($l['per']) > 1 ? Sales_channel::ALL : key($l['per']), 'link' => 'kembali',
-			'judul' => 'Porsi pelanggan lama turun dari '.$a.'% ke '.$b.'%', 'teks' => 'Lebih banyak pembeli yang baru sekali belanja.'));
+			'judul' => 'Porsi pelanggan lama turun dari '.$a.'% ke '.$b.'%', 'teks' => 'Lebih banyak pembeli yang baru sekali belanja.',
+			'angka' => $b.'%', 'nada' => 'turun'));
 	}
 
 	/** @return array kanal => [k, nama, qty, id (Retail)] barang terjual per kanal */

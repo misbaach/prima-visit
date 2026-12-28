@@ -70,15 +70,26 @@ check('Pelanggan lama: per kanal dari pesanan kanal itu (Retail 1 dari 2), total
 	&& $L['pembeli'] === 3 && $L['lama'] === 2);
 $tot = function ($r, $s) { return array('per' => array('retail' => array('barang' => $r), 'shopee' => array('barang' => $s))); };
 $A = Sales_channel_model::attention($tot(80, 50), $tot(100, 50), array('stores' => array('sepi' => 3, 'menurun' => 2),
-	'impact' => array('judul' => 'Harga naik', 'berlaku' => 'semua', 'kalimat' => 'turun 8%'),
+	'impact' => array('judul' => 'Harga naik', 'berlaku' => 'semua', 'kalimat' => 'turun 8%', 'ubah' => -8),
 	'loyal' => array('per' => array('retail' => 1, 'shopee' => 1), 'pembeli' => 10, 'lama' => 4),
 	'loyal_prev' => array('per' => array(), 'pembeli' => 10, 'lama' => 6)));
 check('Yang perlu diperhatikan: toko sepi, kanal turun ≥ 10% (Retail −20%, Shopee tetap), dampak penanda, porsi pelanggan lama turun 20 poin',
 	array_column($A, 'link') === array('toko', 'kanal:retail', 'dampak', 'kembali') && $A[0]['judul'] === '3 toko sepi'
 	&& $A[0]['teks'] === 'Toko aktif dengan BA bertugas, tanpa LogBook di periode ini · 2 toko lain menurun.'
-	&& $A[1]['judul'] === 'Barang terjual Retail turun 20%' && $A[1]['teks'] === '80 barang, periode lalu 100.'
+	&& $A[1]['judul'] === 'Barang terjual Retail turun 20%' && $A[1]['teks'] === '80 barang, periode lalu 100. Kanal terbesar, jadi paling terasa di total.'
 	&& $A[2]['judul'] === 'Setelah “Harga naik”, pesanan per hari turun 8%' && $A[2]['tag'] === 'semua'
 	&& $A[3]['judul'] === 'Porsi pelanggan lama turun dari 60% ke 40%' && $A[3]['tag'] === 'semua');
+check('Lencana butir (revisi UI R3): jumlah toko netral, ▼ persen kanal & dampak turun, porsi pelanggan lama kini',
+	array_map(function ($a) { return $a['angka'].' '.$a['nada']; }, $A) === array('3 netral', '▼20% turun', '▼8% turun', '40% turun'));
+$per = function (array $b) { return array('per' => array_map(function ($n) { return array('barang' => $n); }, $b)); };
+$D = Sales_channel_model::attention($per(array('retail' => 70, 'pdc' => 9, 'shopee' => 45, 'tokopedia' => 5)),
+	$per(array('retail' => 100, 'pdc' => 10, 'shopee' => 50, 'tokopedia' => 10)), array());
+$E = Sales_channel_model::attention($per(array('retail' => 0, 'pdc' => 0)), $per(array('retail' => 4, 'pdc' => 2)), array());
+check('Kanal turun: terdalam dulu (Tokopedia −50%, Retail −30%, Shopee −10%; PDC −10% ikut, urutan seri tetap); terdalam & kanal terbesar diberi keterangan; seri / semua 0 tanpa keterangan',
+	array_column($D, 'link') === array('kanal:tokopedia', 'kanal:retail', 'kanal:pdc', 'kanal:shopee')
+	&& $D[0]['teks'] === '5 barang, periode lalu 10. Penurunan terbesar di antara kanal.'
+	&& $D[1]['teks'] === '70 barang, periode lalu 100. Kanal terbesar, jadi paling terasa di total.' && $D[3]['teks'] === '45 barang, periode lalu 50.'
+	&& array_column($E, 'teks') === array('0 barang, periode lalu 4.', '0 barang, periode lalu 2.'));
 check('Yang perlu diperhatikan: turun < 10%, pembanding 0, toko normal, porsi turun < 5 poin → kosong; hanya toko menurun → judul menurun',
 	Sales_channel_model::attention($tot(91, 5), $tot(100, 0), array('stores' => array('sepi' => 0, 'menurun' => 0),
 		'loyal' => array('per' => array('retail' => 1), 'pembeli' => 100, 'lama' => 57), 'loyal_prev' => array('pembeli' => 100, 'lama' => 60))) === array()
@@ -86,10 +97,11 @@ check('Yang perlu diperhatikan: turun < 10%, pembanding 0, toko normal, porsi tu
 
 $O = Sales_channel_model::attention($tot(1, 1), $tot(1, 1), array('stores' => array('sepi' => 1, 'menurun' => 0),
 	'online' => array('tag' => 'shopee', 'gap' => TRUE, 'due' => 4, 'gone' => 2, 'buyers' => TRUE, 'sync' => FALSE),
-	'impact' => array('judul' => 'Promo', 'berlaku' => 'online', 'kalimat' => 'naik 5%')));
+	'impact' => array('judul' => 'Promo', 'berlaku' => 'online', 'kalimat' => 'naik 5%', 'ubah' => 5)));
 check('Yang perlu diperhatikan: butir online sesudah kanal turun, sebelum dampak; tanpa pdc.settings / pdc.online tanpa tombol',
 	array_column($O, 'link') === array('toko', '', 'pembeli:waktunya', 'pembeli:menghilang', 'dampak') && $O[1]['tag'] === 'shopee'
-	&& $O[2]['judul'] === '4 pembeli online sudah waktunya belanja lagi' && $O[3]['judul'] === '2 pembeli online mulai menghilang'
+	&& $O[2]['judul'] === 'Pembeli online sudah waktunya belanja lagi' && $O[3]['judul'] === 'Pembeli online mulai menghilang'
+	&& array_map(function ($a) { return $a['angka'].' '.$a['nada']; }, $O) === array('1 netral', ' peringatan', '4 netral', '2 netral', '▲5% naik')
 	&& array_column(Sales_channel_model::attention($tot(1, 1), $tot(1, 1), array('online' => array('tag' => 'online', 'gap' => FALSE,
 		'due' => 0, 'gone' => 3, 'buyers' => FALSE, 'sync' => TRUE))), 'link') === array(''));
 
