@@ -19,20 +19,22 @@ class Retail_stock_analytics_model extends Retail_store_analytics_model {
 	const IDLE_DAYS = 60;
 	const LATE_DAYS = 7;
 	const LIST_MAX  = 20;
+	/** Saringan daftar Hampir habis per jenis produk (?jenis=) */
+	const KINDS     = array('Jual' => 'Produk jual', 'Sample' => 'Sample', 'Tester' => 'Tester');
 	const APPROVED  = 'Disetujui';   // Stock_request_model::APPROVED
 	const OUT_SQL   = "jenis_pergerakan = 'Keluar' AND sumber = 'LogBook'";
 	const STOCK_FROM = 'store_stocks ss JOIN stores s ON s.id = ss.store_id JOIN cities c ON c.id = s.kota_id
 		JOIN products p ON p.id = ss.produk_id';
 
-	/** @return array semua bagian tab Stok */
-	public function report(array $p, array $f, $now)
+	/** @return array semua bagian tab Stok; $jenis (kunci KINDS, '' = semua) hanya menyaring baris daftar Hampir habis */
+	public function report(array $p, array $f, $now, $jenis = '')
 	{
 		$rows = $this->speed($p, $f, substr($now, 0, 10));
 		$req  = $this->requests($p['dari'], $p['sampai'], $f);
-		return array('hari' => self::period_days($p, substr($now, 0, 10)), 'hampir_habis' => self::running_low($rows),
+		return array('hari' => self::period_days($p, substr($now, 0, 10)), 'hampir_habis' => self::running_low($rows, $jenis),
 			'per_toko' => self::store_summary($rows), 'diam' => $this->idle($f, $now),
-			'permohonan' => self::request_summary($req), 'permohonan_kota' => self::request_groups($req, 'kota'),
-			'permohonan_toko' => self::request_groups($req, 'toko'), 'terlambat' => $this->late_requests($f, $now));
+			'permohonan' => self::request_summary($req), 'permohonan_toko' => self::request_groups($req, 'toko'),
+			'terlambat' => $this->late_requests($f, $now));
 	}
 
 	/** @return array speed_rows(): stok per toko × produk (stok > 0 atau keluar di periode) */
@@ -110,17 +112,24 @@ class Retail_stock_analytics_model extends Retail_store_analytics_model {
 		}, $rows);
 	}
 
-	/** @return array total, rows (LIST_MAX: sisa ≤ LOW_DAYS, paling cepat habis dulu) */
-	public static function running_low(array $rows)
+	/**
+	 * @return array total (sisa ≤ LOW_DAYS), per (jenis => jumlah), habis (stok 0), toko (jumlah toko), cocok (baris jenis $jenis),
+	 *               rows (LIST_MAX baris jenis $jenis — '' = semua, paling cepat habis dulu)
+	 */
+	public static function running_low(array $rows, $jenis = '')
 	{
 		$low = array_values(array_filter($rows, function ($r) { return $r['sisa'] !== NULL && $r['sisa'] <= self::LOW_DAYS; }));
 		usort($low, function ($a, $b) { return $a['sisa'] <=> $b['sisa'] ?: $b['per_hari'] <=> $a['per_hari']; });
-		return array('total' => count($low), 'rows' => array_slice($low, 0, self::LIST_MAX));
+		$mine = $jenis === '' ? $low : array_values(array_filter($low, function ($r) use ($jenis) { return $r['jenis'] === $jenis; }));
+		return array('total' => count($low), 'per' => array_count_values(array_column($low, 'jenis')),
+			'habis' => count(array_filter($low, function ($r) { return $r['stok'] <= 0; })),
+			'toko' => count(array_unique(array_column($low, 'store_id'))), 'cocok' => count($mine),
+			'rows' => array_slice($mine, 0, self::LIST_MAX));
 	}
 
 	/**
 	 * @return array per toko: store_id, toko, kota, produk (stok > 0), keluar, hampir (sisa ≤ LOW_DAYS), habis (stok 0 padahal
-	 *               keluar), nilai — paling banyak hampir habis + habis dulu
+	 *               keluar), nilai — barang keluar terbanyak dulu
 	 */
 	public static function store_summary(array $rows)
 	{
@@ -135,9 +144,7 @@ class Retail_stock_analytics_model extends Retail_store_analytics_model {
 			$out[$id]['habis'] += (int) ($r['stok'] <= 0 && $r['keluar'] > 0);
 			$out[$id]['nilai'] += max(0, $r['stok']) * $r['harga'];
 		}
-		usort($out, function ($a, $b) {
-			return array($b['habis'] + $b['hampir'], $b['keluar']) <=> array($a['habis'] + $a['hampir'], $a['keluar']);
-		});
+		usort($out, function ($a, $b) { return $b['keluar'] <=> $a['keluar'] ?: strcmp($a['toko'], $b['toko']); });
 		return $out;
 	}
 

@@ -555,10 +555,22 @@ periode & saringan wilayah sama dengan tahap A–C; tab Analitik menjadi tujuh).
   ditandai BA (dibalas, membeli); per pemicu & per BA.
 - **Stok** (`/analitik/stok`, `models/Retail_stock_analytics_model.php`): kecepatan keluar lewat LogBook per hari → **sisa hari** stok,
   *hampir habis* (≤ 14 hari, termasuk stok 0 yang masih laku); ringkasan per toko; **stok tidak bergerak** (bukan tester, tanpa keluar
-  60 hari dan sudah tercatat ≥ 60 hari); **lama permohonan** (dibuat → diputuskan → diterima per kota & toko; disetujui belum diterima > 7 hari).
+  60 hari dan sudah tercatat ≥ 60 hari); **lama permohonan** (dibuat → diputuskan → diterima, per toko; disetujui belum diterima > 7 hari).
 - Uji: `tools/tests/e2e/analitik-retail-lanjutan.js`, unit `tools/tests/unit/analitik_retail_lanjutan.php`.
 - **Dirapikan 26 Des 2026** ([keputusan](keputusan/2026-12-26-analitik-retail-rapikan.md), tanpa migrasi): Toko tanpa kartu Tanpa BA &
   Per retailer, urut tanpa muat ulang; Stok tanpa pola selisih opname; Produktivitas BA tanpa hadir × LogBook, peta jam 07–22.
+- **Revisi UI tab Stok 28 Des 2026** (dari rancangan pengguna, tanpa migrasi):
+  - kalimat ringkasan: *N produk di N toko akan habis dalam 14 hari, N sudah habis*, jenis terbanyak bila > separuh (*Sebagian besar
+    adalah sample (N dari N)*), nilai stok semua toko; di kanan *stok per hari ini · kecepatan N hari terakhir*;
+  - angka: Hampir habis (*N sudah habis*), Stok tidak bergerak (*Rp …*), Permohonan barang (*N ditolak · N belum diterima*), Kiriman tertahan;
+  - *Hampir habis* dengan saringan jenis **Semua · Produk jual · Sample · Tester** (`?jenis=`, hanya jenis yang ada; angka di atas
+    tetap semua jenis), batang sisa hari skala 14 hari, *Stok · keluar* (pcs, per hari);
+  - *Per toko*: urut barang keluar terbanyak, kolom Keluar · Habis · Hampir · Nilai stok + baris **Total**; mulai layar 1440 px
+    berdampingan (dua kolom sama lebar) dengan Hampir habis;
+  - *Permohonan barang*: tahap Dibuat → Diputuskan → Diterima (rata-rata hari per tahap, garis putus bila belum ada data), total
+    dibuat → diterima, daftar per toko (surat · ditolak · belum diterima; tabel per kota dihapus) dan kiriman tertahan > 7 hari;
+  - **Ekspor Excel** (`/analitik/ekspor_stok`, izin `laporan.export`, keputusan pengguna): satu baris per toko × produk — toko, kota,
+    produk, jenis, stok, keluar di periode, keluar per hari, sisa hari, nilai stok; periode & saringan wilayah sama dengan halaman.
 
 ### Analitik gabungan — Laporan (migrasi 117, PR 1 dari 8)
 
