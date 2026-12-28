@@ -69,8 +69,8 @@ const T = '/pdc/analitik/transaksi';
   ok(await status(rina, T) === 200 && await status(spv, T) === 200 && await status(baPdc, T) === 403 && await status(ayu, T) === 403,
     'Tab Transaksi: Admin & Supervisor PDC (pdc.sales); BA PDC & BA retail tidak');
   await spv.goto(B + '/pdc/analitik?periode=bulan-lalu');
-  await Promise.all([spv.waitForNavigation(), spv.click('[data-pdc-an-tab="transaksi"]')]);
-  ok(/\/pdc\/analitik\/transaksi\?periode=bulan-lalu$/.test(spv.url()) && await spv.getAttribute('[data-pdc-an-tab="transaksi"]', 'aria-current') === 'page',
+  await Promise.all([spv.waitForNavigation(), spv.click('[data-an-tab="transaksi"]')]);
+  ok(/\/pdc\/analitik\/transaksi\?periode=bulan-lalu$/.test(spv.url()) && await spv.getAttribute('[data-an-tab="transaksi"]', 'aria-current') === 'page',
     'Tab Barang → Transaksi (periode ikut)');
   ok(await spv.locator('[data-back]').count() === 0, 'Tab Transaksi tanpa tombol Kembali (setara tab Barang)');
 

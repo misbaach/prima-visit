@@ -60,8 +60,8 @@ function buyer(bid, orders, reseller) {
     && await ba.evaluate(() => api('pdc/analitik/laporan/siklus/paket', { kode_a: 'O-1', kode_b: 'P-1' }).then(j => j.ok)) === false,
     'BA PDC: 403 di Pola produk, detail & usulan paket');
   await spv.goto(B + '/pdc/analitik/laporan?periode=12-bulan');
-  await Promise.all([spv.waitForNavigation(), spv.click('[data-pdc-an-tab="siklus"]')]);
-  ok(/\/pdc\/analitik\/laporan\/siklus\?periode=12-bulan$/.test(spv.url()) && await spv.getAttribute('[data-pdc-an-tab="siklus"]', 'aria-current') === 'page'
+  await Promise.all([spv.waitForNavigation(), spv.click('[data-an-tab="siklus"]')]);
+  ok(/\/pdc\/analitik\/laporan\/siklus\?periode=12-bulan$/.test(spv.url()) && await spv.getAttribute('[data-an-tab="siklus"]', 'aria-current') === 'page'
     && await spv.locator('aside a[href$="/pdc/analitik/laporan/siklus"][aria-current]').count() === 1
     && /Analitik.+Siklus & paket/.test(await text(spv, 'nav[aria-label="Breadcrumb"]')),
     'Supervisor PDC membuka Siklus & paket dari tab Analitik: tab & submenu aktif, jejak Analitik › Siklus & paket');

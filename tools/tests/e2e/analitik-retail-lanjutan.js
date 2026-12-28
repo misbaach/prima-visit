@@ -126,10 +126,11 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;
   codes = [];
   for (const t of TABS.concat(['follow-up/buat'])) codes.push(await status(ayu, '/analitik/' + t));
   ok(codes.every(c => c === 403), 'BA tidak boleh membuka Analitik maupun Buat follow up');
-  await rina.goto(B + '/analitik/toko?' + Q);
-  ok(await rina.locator('[data-an-tab]').count() === 9, 'Sembilan tab Analitik (Laporan, Produk, Waktu + enam)');
-  const tab = rina.locator('[data-an-tab="produktivitas"]');
-  ok(new RegExp('analitik/produktivitas\\?.*retailer=' + RET).test(await tab.getAttribute('href')), 'Tab Produktivitas BA membawa periode & saringan');
+  await rina.goto(B + '/analitik/laporan/tim?' + Q);
+  ok(await rina.$$eval('[data-an-tab]', a => a.map(x => x.getAttribute('data-an-tab')).join()) === 'laporan,produk,waktu,pelanggan,tim,sample,follow-up,stok',
+    'Delapan tab Analitik: lima bersama PDC (Laporan, Produk, Waktu, Pelanggan, Toko & tim) + Sample & tester, Follow up, Stok (PR 8A)');
+  const tab = rina.locator('[data-an-tab="stok"]');
+  ok(new RegExp('analitik/stok\\?.*retailer=' + RET).test(await tab.getAttribute('href')), 'Tab dari Toko & tim membawa periode & saringan wilayah');
 
   // ---------------------------------------------------------------- Pelanggan
   await rina.goto(B + '/analitik/pelanggan?' + Q);
@@ -180,8 +181,9 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;
   sql(`UPDATE users SET status_aktif = 1 WHERE id = ${PUTRI}`);
   ok(await status(bayu, '/analitik/follow-up/buat?' + Q) === 200, 'TL boleh membuat follow up dari Analitik (wilayahnya)');
 
-  // ---------------------------------------------------------------- Produktivitas BA
+  // ---------------------------------------------------------------- Produktivitas BA (tab Toko & tim sejak PR 8A)
   await rina.goto(B + '/analitik/produktivitas?' + Q);
+  ok(/\/analitik\/laporan\/tim\?/.test(rina.url()) && await rina.locator('[data-an-team="retail"]').count() === 1, 'Alamat lama Produktivitas BA → tab Toko & tim');
   const dow = sql(`SELECT DAYOFWEEK('${D(10)}')`);
   ok(/^2/.test(await text(rina, `[data-an-heat="${dow}-10"]`)) && /^Jam paling ramai ?14\.00/.test(await text(rina, '[data-an-kpi="jam"]')),
     'Peta panas: 2 kunjungan jam 10 di hari D-10; jam paling ramai 14.00');
@@ -216,7 +218,7 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;
 
   // ---------------------------------------------------------------- aksesibilitas & HP
   const phone = await login('rina.admin@primaderma.id', { width: 390, height: 844 });
-  for (const url of ['/analitik/pelanggan', '/analitik/produktivitas', '/analitik/follow-up', '/analitik/stok', '/analitik/follow-up/buat']) {
+  for (const url of ['/analitik/pelanggan', '/analitik/laporan/tim', '/analitik/follow-up', '/analitik/stok', '/analitik/follow-up/buat']) {
     await phone.goto(B + url + '?' + Q);
     await phone.evaluate(AXE);
     const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(x => x.id));

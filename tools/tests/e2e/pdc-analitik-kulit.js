@@ -73,7 +73,7 @@ const K = '/pdc/analitik/kulit';
   ok(await status(spv, K) === 200 && await status(rina, K) === 200 && await status(baPdc, K) === 403 && await status(spv, K + '?b=TIDAK-ADA') === 404,
     'Tab Kulit: Supervisor PDC & Admin; BA PDC (tanpa pdc.sales) tidak; barang tak dikenal 404');
   await spv.goto(B + K);
-  ok(await spv.locator('[data-pdc-an-tab="kulit"][aria-current="page"]').count() === 1 && await spv.locator('[data-pdc-sk-note]').count() === 1,
+  ok(await spv.locator('[data-an-tab="kulit"][aria-current="page"]').count() === 1 && await spv.locator('[data-pdc-sk-note]').count() === 1,
     'Tab Kulit aktif + catatan "Pengamatan, bukan uji klinis"');
   const kpi = async k => text(spv, `[data-pdc-sk-kpi="${k}"]`);
   ok(/^Pasangan cek 4 dari 4 pelanggan/.test(await kpi('pasangan')), 'Pasangan: 4 dari 4 pelanggan (cek berjarak 5 hari tidak dipasangkan)');

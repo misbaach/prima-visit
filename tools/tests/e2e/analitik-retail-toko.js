@@ -1,4 +1,4 @@
-// Analitik Retail — Tahap C: toko & wilayah (/analitik/toko, keputusan 24 Des 2026 §6 — docs/keputusan/2026-12-24-analitik-retail.md):
+// Analitik Retail — Tahap C: toko & wilayah (tab Toko & tim /analitik/laporan/tim sejak PR 8A, dulu /analitik/toko; keputusan 24 Des 2026 §6 — docs/keputusan/2026-12-24-analitik-retail.md):
 // ringkasan, penanda Menurun / Sepi, tabel toko (urut nilai / kunjungan tanpa muat ulang — revisi 26 Des 2026, konversi + data sedikit,
 // vs periode lalu), per kota (kartu Tanpa BA & Per retailer dihapus 26 Des), ekspor Excel, wilayah TL vs Admin, detail toko (grafik, BA & kontribusi, produk terlaris, peluang produk, asal
 // customer per kecamatan). Data LogBook fiktif di toko uji ber-retailer sendiri (saringan retailer = tanpa data demo).
@@ -95,16 +95,18 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;   // pembanding: 30 
   const ayu = await login('ayu.ba@primaderma.id');
 
   // ---------------------------------------------------------------- hak akses & tab
-  ok(await status(rina, '/analitik/toko') === 200 && await status(bayu, '/analitik/toko') === 200 && await status(sinta, '/analitik/toko') === 200
-    && await status(ayu, '/analitik/toko') === 403 && await status(ayu, '/analitik/toko/' + T1) === 403, 'Toko: izin performa.view (BA tidak)');
+  ok(await status(rina, '/analitik/laporan/tim') === 200 && await status(bayu, '/analitik/laporan/tim') === 200 && await status(sinta, '/analitik/laporan/tim') === 200
+    && await status(ayu, '/analitik/laporan/tim') === 403 && await status(ayu, '/analitik/toko/' + T1) === 403, 'Toko: izin performa.view (BA tidak)');
   ok(await status(bayu, '/analitik/toko/' + T4) === 404 && await status(rina, '/analitik/toko/999999') === 404,
     'Detail: toko di luar wilayah TL / tidak dikenal → 404');
   await rina.goto(B + '/analitik/sample?' + RANGE + '&retailer=' + RET);
-  const tab = rina.locator('[data-an-tab="toko"]');
-  ok(new RegExp('analitik/toko\\?.*retailer=' + RET).test(await tab.getAttribute('href')), 'Tab Toko membawa periode & saringan');
-  await Promise.all([rina.waitForURL(/analitik\/toko/), tab.click()]);
-  ok(await rina.getAttribute('[data-an-tabs]', 'data-an-tabs') === 'toko'
-    && await rina.locator('#sidebar a[href$="/analitik/laporan"][aria-current="page"]').count() === 1, 'Tab Toko aktif, menu Analitik tetap tersorot');
+  const tab = rina.locator('[data-an-tab="tim"]');
+  ok(new RegExp('analitik/laporan/tim\\?.*retailer=' + RET).test(await tab.getAttribute('href')), 'Tab Toko & tim membawa periode & saringan');
+  await Promise.all([rina.waitForURL(/analitik\/laporan\/tim/), tab.click()]);
+  ok(await rina.getAttribute('[data-an-tabs]', 'data-an-tabs') === 'tim'
+    && await rina.locator('#sidebar a[href$="/analitik/laporan/tim"][aria-current="page"]').count() === 1, 'Tab Toko & tim aktif, submenu Toko & tim tersorot');
+  await rina.goto(B + '/analitik/toko?' + RANGE + '&retailer=' + RET);
+  ok(new RegExp('/analitik/laporan/tim\\?.*retailer=' + RET + '$').test(rina.url()), 'Alamat lama /analitik/toko → tab Toko & tim, saringan ikut');
 
   // ---------------------------------------------------------------- ringkasan, penanda, tabel (retailer uji)
   ok(/^Toko aktif ?3/.test(await text(rina, '[data-an-kpi="aktif"]')) && /1 sepi · 1 menurun/.test(await text(rina, '[data-an-kpi="aktif"]')),
@@ -137,7 +139,7 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;   // pembanding: 30 
   ok(await order(rina, '[data-an-store]', 'data-an-store') === [T4, T1, T2].join(',') && !/urut=/.test(rina.url())
     && await rina.locator('[data-an-area] input[name="urut"]').count() === 0 && await rina.evaluate(() => window.__anNoReload === 1),
     'Kembali ke urut nilai tanpa muat ulang; ?urut dihapus');
-  await rina.goto(B + '/analitik/toko?' + RANGE + '&retailer=' + RET + '&urut=kunjungan');
+  await rina.goto(B + '/analitik/laporan/tim?' + RANGE + '&retailer=' + RET + '&urut=kunjungan');
   ok(await order(rina, '[data-an-store]', 'data-an-store') === [T1, T4, T2].join(','), 'Tautan langsung ?urut=kunjungan tetap terurut dari server');
   ok(await order(rina, '[data-an-group="kota"] [data-an-group-row]', 'data-an-group-row') === [FAR_CITY, CITY].join(',')
     && await cell(rina, `[data-an-group="kota"] [data-an-group-row="${CITY}"]`, 'aktif') === '2'
@@ -145,13 +147,13 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;   // pembanding: 30 
   ok(await rina.locator('[data-an-group="retailer"]').count() === 0, 'Per retailer tidak ditampilkan lagi');
 
   // ---------------------------------------------------------------- wilayah & ekspor
-  await bayu.goto(B + '/analitik/toko?' + RANGE + '&retailer=' + RET);
+  await bayu.goto(B + '/analitik/laporan/tim?' + RANGE + '&retailer=' + RET);
   ok(await order(bayu, '[data-an-store]', 'data-an-store') === [T1, T2].join(',') && /^Toko aktif ?2/.test(await text(bayu, '[data-an-kpi="aktif"]')),
     'TL: hanya toko di kotanya');
-  await sinta.goto(B + '/analitik/toko?' + RANGE + '&retailer=' + RET);
+  await sinta.goto(B + '/analitik/laporan/tim?' + RANGE + '&retailer=' + RET);
   ok(await sinta.locator('[data-an-store]').count() === 3 && await sinta.locator('[data-an-export]').count() === 0
     && await status(sinta, '/analitik/ekspor_toko') === 403, 'Manager Retail: nasional, tanpa ekspor (laporan.export)');
-  await rina.goto(B + '/analitik/toko?' + RANGE + '&retailer=' + RET);
+  await rina.goto(B + '/analitik/laporan/tim?' + RANGE + '&retailer=' + RET);
   const href = await rina.getAttribute('[data-an-export]', 'href');
   const res = await rina.request.get(href);
   ok(new RegExp('retailer=' + RET).test(href) && res.status() === 200 && /spreadsheetml/.test(res.headers()['content-type'] || '')
@@ -177,11 +179,11 @@ const RANGE = `periode=pilih&dari=${D(29)}&sampai=${D(0)}`;   // pembanding: 30 
     && /2 · 67%/.test(await text(rina, '[data-an-origin-share="sama"]')) && /1 · 33%/.test(await text(rina, '[data-an-origin-share="luar"]'))
     && /^1 customer belum diisi/.test(await text(rina, '[data-an-origin-share="tanpa"]')) && await rina.locator('[data-an-district]').count() === 2,
     `Asal customer: 4 customer, ${CITY} 67%, luar 33%, 1 tanpa kecamatan, 2 kecamatan`);
-  ok(new RegExp('/analitik/toko\\?.*retailer=' + RET).test(await rina.getAttribute('[data-back]', 'href')), 'Kembali ke tab Toko dengan saringan yang sama');
+  ok(new RegExp('/analitik/laporan/tim\\?.*retailer=' + RET).test(await rina.getAttribute('[data-back]', 'href')), 'Kembali ke tab Toko & tim dengan saringan yang sama');
 
   // ---------------------------------------------------------------- aksesibilitas & HP
   const phone = await login('rina.admin@primaderma.id', { width: 390, height: 844 });
-  for (const url of ['/analitik/toko?' + RANGE + '&retailer=' + RET, '/analitik/toko/' + T1 + '?' + RANGE]) {
+  for (const url of ['/analitik/laporan/tim?' + RANGE + '&retailer=' + RET, '/analitik/toko/' + T1 + '?' + RANGE]) {
     await phone.goto(B + url);
     await phone.evaluate(AXE);
     const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(x => x.id));

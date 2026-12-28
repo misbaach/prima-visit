@@ -30,10 +30,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- Admin Retail: bagian, kaki sidebar, pemilih unit
   const ad = await login(ADMIN);
   ok((await headings(ad)).join('|') === 'Tim Lapangan|Pelanggan|Produk & Stok|Kinerja', 'Retail: judul bagian Tim Lapangan, Pelanggan, Produk & Stok, Kinerja');
-  ok((await folds(ad)).join('|') === 'Data Master|Akun & Akses'
+  ok((await folds(ad)).join('|') === 'Analitik|Data Master|Akun & Akses'
     && await ad.locator('#sidebar [data-sb-bottom] [data-sb-list] a[href$="/pengaturan"]').count() === 1,
-    'Kaki sidebar: Data Master & Akun & Akses (terlipat) + Pengaturan');
-  ok(await ad.locator('#sidebar [data-sb-fold]:not([open])').count() === 2 && await ad.isHidden('#sidebar a[href$="master/toko"]'),
+    'Analitik bersubmenu (satu daftar dengan PDC, PR 8A); kaki sidebar: Data Master & Akun & Akses (terlipat) + Pengaturan');
+  ok(await ad.locator('#sidebar [data-sb-fold]:not([open])').count() === 3 && await ad.isHidden('#sidebar a[href$="master/toko"]'),
     'Bagian terlipat tertutup bila halaman aktif bukan di dalamnya');
   ok(await ad.isVisible('#sidebar [data-unit-switch] [data-unit="pdc"]') && await ad.isHidden('header [data-unit-switch]'),
     'Sidebar lebar: pemilih unit di bawah logo, topbar tanpa pemilih');
@@ -87,10 +87,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const tip = await ad.evaluate(() => { const t = [...document.body.children].find(e => e.matches('div.fixed.bg-ink-900')); return t && !t.classList.contains('hidden') ? t.textContent : ''; });
   ok(tip === 'Stok Toko', 'Sorot ikon: tooltip label "' + tip + '"');
   ok(await ad.$eval('#sidebar a[href$="/stok"] [data-sb-text]', e => e.getBoundingClientRect().width <= 1), 'Label disembunyikan secara visual (tetap terbaca pembaca layar)');
-  await ad.click('#sidebar [data-sb-fold] > summary >> nth=0');
+  await ad.click('#sidebar [data-sb-fold]:has(a[href$="master/toko"]) > summary');
   const fly = ad.locator('[data-sb-flyout]');
   ok(await fly.isVisible() && /Data Master/.test(await fly.locator('p').textContent()) && await fly.locator('a[href$="master/toko"]').count() === 1
-    && await ad.isHidden('#sidebar [data-sb-sub] >> nth=0'), 'Klik "Data Master" saat ciut: flyout berisi Kota, Retailer, Toko, …');
+    && await ad.isHidden('#sidebar [data-sb-fold]:has(a[href$="master/toko"]) [data-sb-sub]'), 'Klik "Data Master" saat ciut: flyout berisi Kota, Retailer, Toko, …');
   await ad.keyboard.press('Escape');
   ok(await fly.isHidden(), 'Escape menutup flyout');
   v = await axe(ad);
@@ -109,11 +109,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     'PDC: kaki sidebar Pengaturan PDC (Pengaturan umum lewat kartu Umum di halaman itu)');
   await ad.goto(B + '/pdc/analitik/transaksi');
   const child = ad.locator('#sidebar [data-sb-fold][open] a[aria-current="page"]');
-  ok(await child.count() === 1 && (await child.textContent()).trim() === 'Transaksi' && await ad.locator('#sidebar [data-sb-fold][open] [data-sb-sub] a').count() === 8,
-    'Analitik transaksi: submenu terbuka, "Transaksi" aktif (8 submenu, termasuk Waktu & Siklus & paket)');
+  ok(await child.count() === 1 && (await child.textContent()).trim() === 'Transaksi' && await ad.locator('#sidebar [data-sb-fold][open] [data-sb-sub] a').count() === 9,
+    'Analitik transaksi: submenu terbuka, "Transaksi" aktif (9 submenu, termasuk Toko & tim & Siklus & paket)');
   await ad.goto(B + '/pdc/analitik');
-  ok((await ad.textContent('#sidebar [data-sb-fold][open] a[aria-current="page"]')).trim() === 'Produk' && /Produk/.test(await ad.textContent('[data-pdc-an-tab="barang"]'))
-    && /Profil kulit/.test(await ad.textContent('[data-pdc-an-tab="kulit"]')), 'Analitik barang: submenu "Produk" aktif; label tab sama (Produk, Profil kulit)');
+  ok((await ad.textContent('#sidebar [data-sb-fold][open] a[aria-current="page"]')).trim() === 'Produk' && /Produk/.test(await ad.textContent('[data-an-tab="produk"]'))
+    && /Profil kulit/.test(await ad.textContent('[data-an-tab="kulit"]')), 'Analitik barang: submenu "Produk" aktif; label tab sama (Produk, Profil kulit)');
   ok(/\/customer$/.test(await ad.getAttribute('[data-menu-search]', 'action')) && /menu/.test(await ad.getAttribute('#cari-global', 'placeholder')),
     'PDC: kotak cari mencari Data Customer + menu');
   await Promise.all([ad.waitForURL(/\/dashboard$/), ad.click('#sidebar [data-unit-switch] [data-unit="retail"]')]);

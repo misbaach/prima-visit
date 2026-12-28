@@ -78,7 +78,7 @@ const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia -
   ok(await status(ba, P) === 403 && await status(ba, P2) === 403, 'BA PDC: 403');
   const spv = await login('spv.pdc@primaderma.id');
   await spv.goto(B + '/pdc/analitik');
-  ok(await spv.locator('[data-pdc-an-tab="online"]').count() === 0 && await spv.locator('nav a[href*="/pdc/analitik/online"]').count() === 0,
+  ok(await spv.locator('[data-an-tab="online"]').count() === 0 && await spv.locator('nav a[href*="/pdc/analitik/online"]').count() === 0,
     'Analitik PDC: tab & submenu Online sudah tidak ada');
   await spv.goto(B + '/pdc/online');
   ok(await spv.locator('[data-online-tab]').count() === 0, 'Pembeli Online: tanpa tab Laporan / Pola produk (pindah ke Analitik)');
@@ -281,7 +281,7 @@ const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia -
   sql(`DELETE rp FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id JOIN roles r ON r.id = rp.role_id
     WHERE p.kode_fitur = 'pdc.online' AND r.kode = 'supervisor_pdc'`);
   await spv.goto(B + P2);
-  ok(await status(spv, '/pdc/analitik/laporan/siklus') === 403 && await spv.locator('[data-pdc-an-tab="siklus"]').count() === 0
+  ok(await status(spv, '/pdc/analitik/laporan/siklus') === 403 && await spv.locator('[data-an-tab="siklus"]').count() === 0
     && await spv.locator('[data-online-an-gone-row]').count() === 0 && await spv.locator('[data-online-an-gone-private]').count() === 1,
     'Izin pdc.online dicabut: Siklus & paket 403 & tanpa tab; nama pembeli menghilang disembunyikan');
 

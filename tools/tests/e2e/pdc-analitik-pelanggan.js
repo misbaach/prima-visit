@@ -57,8 +57,8 @@ const U = `/pdc/analitik/pelanggan?periode=pilih&dari=${DARI}&sampai=${env.today
   ok(await status(spv, U) === 200 && await status(rina, U) === 200 && await status(baPdc, U) === 403,
     'Tab Pelanggan: Supervisor PDC & Admin; BA PDC (tanpa pdc.sales) tidak');
   await spv.goto(B + U);
-  ok(await spv.locator('[data-pdc-an-tab="pelanggan"][aria-current="page"]').count() === 1
-    && /periode=pilih/.test(await spv.locator('[data-pdc-an-tab="kampanye"]').getAttribute('href')), 'Tab Pelanggan aktif; periode ikut pindah tab');
+  ok(await spv.locator('[data-an-tab="pelanggan"][aria-current="page"]').count() === 1
+    && /periode=pilih/.test(await spv.locator('[data-an-tab="kampanye"]').getAttribute('href')), 'Tab Pelanggan aktif; periode ikut pindah tab');
 
   // ---------------------------------------------------------------- ringkasan
   const kpi = async k => text(spv, `[data-pdc-rt-kpi="${k}"]`);

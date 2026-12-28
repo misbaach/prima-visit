@@ -84,7 +84,7 @@ const migrate = v => require('child_process').execSync(JSON.stringify(env.PHP) +
   ok(await status(spv, K) === 200 && await status(rina, K) === 200 && await status(baPdc, K) === 403 && await status(spv, K + '/999999') === 404,
     'Tab Kampanye: Supervisor PDC & Admin; BA PDC (tanpa pdc.sales) tidak; kampanye tak dikenal 404');
   await spv.goto(B + K);
-  ok(await spv.locator('[data-pdc-an-tab="kampanye"][aria-current="page"]').count() === 1 && /Belum ada kampanye/.test(await text(spv, '[data-pdc-kp-list]')),
+  ok(await spv.locator('[data-an-tab="kampanye"][aria-current="page"]').count() === 1 && /Belum ada kampanye/.test(await text(spv, '[data-pdc-kp-list]')),
     'Tab Kampanye aktif; kosong: ajakan membuat dari tab Transaksi');
 
   // ---------------------------------------------------------------- buat kampanye bernama
