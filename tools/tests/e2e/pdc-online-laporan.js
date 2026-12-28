@@ -94,10 +94,11 @@ const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia -
   const KEC = sql("SELECT kecamatan_kode FROM online_buyers WHERE buyer_id = '5001'");
   await rina.goto(B + P2);
   const rows = async p => p.$$eval('[data-online-an-area-row]', r => r.map(x => x.getAttribute('data-online-an-area-row')));
-  ok(JSON.stringify(await rows(rina)) === JSON.stringify(['32', '#Antah', '31']) && await rina.locator('[data-online-an-area-asli]').count() === 1,
-    'Area provinsi (urut pembeli): Jawa Barat dulu; wilayah tak dikenal tampil dengan teks asli');
-  ok(/^Jawa Barat/.test(await text(rina, '[data-online-an-area-row="32"]')) && /Rp 650 rb/.test(await text(rina, '[data-online-an-area-row="32"]')),
-    'Jawa Barat: nama wilayah & omzet');
+  ok(JSON.stringify(await rows(rina)) === JSON.stringify(['32', '#Antah', '31']) && await rina.locator('[data-online-an-area-asli]').count() === 1
+    && await text(rina, '[data-online-an-area-raw]') === '1 nama wilayah belum dikenali',
+    'Area provinsi (urut pembeli): Jawa Barat dulu; wilayah tak dikenal tampil dengan teks asli + lencana di kaki tabel');
+  ok(/^1 Jawa Barat/.test(await text(rina, '[data-online-an-area-row="32"]')) && /Rp 650 rb/.test(await text(rina, '[data-online-an-area-row="32"]')),
+    'Jawa Barat: peringkat 1, nama wilayah & omzet');
   await go(rina, '[data-online-an-area-row="32"] [data-online-an-area-drill]');
   ok(await rina.getAttribute('[data-online-an-area]', 'data-online-an-area') === 'kota' && (await rows(rina)).length === 2
     && /Jawa Barat/.test(await text(rina, '[data-online-an-area-crumbs]')), 'Klik provinsi → peringkat kota + jejak wilayah');
@@ -236,9 +237,10 @@ const SHOPEE = 'SHOPEE - Primaderma Official Store', TOPED = 'Shop | Tokopedia -
   await rina.goto(B + P2);
   const goneRows = await rina.$$eval('[data-online-an-gone-row]', r => r.map(x => x.getAttribute('data-online-an-gone-row')));
   ok(await text(rina, '[data-online-an-gone-count]') === '2' && JSON.stringify(goneRows) === JSON.stringify([HANA, GINA])
-    && /3× belanja tiap 20 hr · sudah 460 hr/.test(await text(rina, `[data-online-an-gone-row="${GINA}"]`))
+    && /tiap 20 hr · sudah 460 hr.*Rp 90 rb 3× belanja$/.test(await text(rina, `[data-online-an-gone-row="${GINA}"]`))
+    && await rina.locator('[data-online-an-gone-old]').count() === 2
     && await rina.locator('[data-online-an-gone-thin]').count() === 2,
-    'Mulai menghilang: 2 pembeli, belanja terbesar dulu (Hana), jarak biasanya, sudah 460 hr, data tipis (3 hari belanja)');
+    'Mulai menghilang: 2 pembeli, belanja terbesar dulu (Hana), jarak biasanya, sudah 460 hr, belanja di kanan, > 90 hari, data tipis (3 hari belanja)');
   await go(rina, '[data-online-an-gone-all]');
   ok(/pembeli=menghilang/.test(rina.url()) && /urut=belanja/.test(rina.url()) && await rina.locator('[data-online-row]').count() === 2,
     'Lihat semua → daftar segmen Mulai menghilang, urut belanja terbesar');

@@ -13,7 +13,8 @@ require_once APPPATH.'libraries/Pdc_order_filter.php';
 class Online_analytics_model extends MY_Model {
 
 	const AREA_MAX   = 30;
-	const AREA_SORTS = array('pembeli' => 'Pembeli', 'pesanan' => 'Pesanan', 'omzet' => 'Omzet', 'ulang' => 'Pembeli ulang');
+	/** ulang = pembeli yang belanja ≥ 2× */
+	const AREA_SORTS = array('pembeli' => 'Pembeli', 'pesanan' => 'Pesanan', 'omzet' => 'Omzet', 'ulang' => 'Ulang');
 
 	/**
 	 * Kartu "Apakah pembeli kembali belanja?" (PR F): pelanggan lama per 10 pembeli periode ini & lalu. $sum & $prev = pembeli, lama
