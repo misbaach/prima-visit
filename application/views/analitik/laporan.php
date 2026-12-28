@@ -6,10 +6,13 @@
  * Online_marker_model::impact + $mark_keep, $can_mark, $marker_items — PR 2A; + $loyal & $loyal_prev — PR 2B), $attention
  * (Sales_channel_model::attention, PR 2B), $items (Sales_channel_model::top_items, PR 3). Unduh PDF = cetak browser; navigasi
  * & tombol print:hidden. $exec (analitik.eksekutif, PR 4): kesimpulan + hal penting, tanpa produk teratas; $tabs (izin tab unit).
+ * Revisi UI R4: kartu Arti istilah & catatan sumber dihapus.
  */
 $color  = Sales_channel::COLORS;
 $dot    = function ($k) use ($color) { return '<span class="h-2.5 w-2.5 shrink-0 rounded-sm '.$color[$k].'" aria-hidden="true"></span>'; };
 $chs    = $kanal['channels'];
+$all    = $kanal['pick'] === Sales_channel::ALL;
+$keep   = $all ? array() : array('kanal' => $kanal['pick']);
 $url    = function ($pick) use ($base, $query) {
 	return site_url($base).'?'.http_build_query($query + ($pick === Sales_channel::ALL ? array() : array('kanal' => $pick)));
 };
@@ -45,7 +48,7 @@ $dir_by = implode(' + ', array_merge(array_map('Sales_channel::label', array_dif
 
 <div class="print:hidden">
 <?php $this->load->view('partials/period', array('base' => $base, 'side' => $side,
-	'keep' => $kanal['pick'] === Sales_channel::ALL ? array() : array('kanal' => $kanal['pick']))); ?>
+	'keep' => $keep)); ?>
 </div>
 
 <?php if ($exec): ?>
@@ -104,14 +107,10 @@ $dir_by = implode(' + ', array_merge(array_map('Sales_channel::label', array_dif
 	<?php if ($impact) $this->load->view('pdc/_online_penanda', array('mark_base' => $base, 'scope_default' => Sales_channel::ALL,
 		'url' => function (array $over) use ($base, $mark_keep) { return site_url($base).'?'.http_build_query(array_filter($over + $mark_keep, 'strlen')); })); ?>
 </div>
-<?php if ($impact) $this->load->view('analitik/_laporan_kembali'); ?>
-<div class="mb-6 grid grid-cols-1 gap-6 xl:items-start <?= $exec ? '' : 'xl:grid-cols-2' ?>">
-	<?php if ( ! $exec) $this->load->view('analitik/_laporan_produk', compact('items', 'chs', 'dot', 'color')); ?>
-	<?php $this->load->view('analitik/_laporan_istilah', compact('chs', 'direct', 'impact')); ?>
+<?php if ($impact || ! $exec): ?>
+<div class="mb-6 grid grid-cols-1 gap-6 xl:items-start <?= $impact && ! $exec ? 'xl:grid-cols-2' : '' ?>">
+	<?php if ($impact) $this->load->view('analitik/_laporan_kembali', compact('dot', 'color')); ?>
+	<?php if ( ! $exec) $this->load->view('analitik/_laporan_produk', compact('items', 'chs', 'dot', 'color')
+		+ array('all' => $all && count($chs) > 1, 'more' => $tabs ? site_url($base.'/produk').'?'.http_build_query($query + $keep) : '')); ?>
 </div>
-
-<p class="text-xs text-ink-600" data-al-source>
-	<?= implode(' · ', array_filter(array(in_array('retail', $chs, TRUE) ? 'Retail dari LogBook BA (barang = item Purchase, nilai = harga jual di toko)' : '',
-		in_array('pdc', $chs, TRUE) ? 'Primaderma Center dari kasir Jubelio' : '',
-		array_intersect($chs, Sales_channel::of_group('online')) ? 'Online = pesanan selesai Shopee & Tokopedia lewat Jubelio (tanpa ongkir)' : ''))) ?>
-</p>
+<?php endif; ?>
