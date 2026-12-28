@@ -1,4 +1,4 @@
-// Pola produk Pembeli Online (/pdc/online/pola, seri v2 PR 3 — docs/keputusan/2026-12-26-pembeli-online-v2.md, migrasi 114).
+// Pola produk Pembeli Online (tab Siklus & paket Analitik PDC /pdc/analitik/laporan/siklus sejak PR 7B; seri v2 PR 3 — docs/keputusan/2026-12-26-pembeli-online-v2.md, migrasi 114).
 // Data fiktif lewat SQL: siklus beli ulang per pcs (median, jarak dibagi qty), pembeli yang perlu diingatkan, angka sendiri dari
 // Pengaturan → Produk, reseller tidak dihitung kecuali diikutkan, produk pembuka, sering dibeli bersama + usulan paket, izin pdc.online.
 const env = require('../lib/env');
@@ -56,18 +56,22 @@ function buyer(bid, orders, reseller) {
   const text = async (p, s) => (await p.locator(s).innerText()).replace(/\s+/g, ' ');
 
   // ---------------------------------------------------------------- akses & tab
-  ok(await status(ba, '/pdc/online/pola') === 403 && await status(ba, '/pdc/online/pola/produk?kode=P-1') === 403
-    && await ba.evaluate(() => api('pdc/online/pola/paket', { kode_a: 'O-1', kode_b: 'P-1' }).then(j => j.ok)) === false,
+  ok(await status(ba, '/pdc/analitik/laporan/siklus') === 403 && await status(ba, '/pdc/analitik/laporan/siklus/produk?kode=P-1') === 403
+    && await ba.evaluate(() => api('pdc/analitik/laporan/siklus/paket', { kode_a: 'O-1', kode_b: 'P-1' }).then(j => j.ok)) === false,
     'BA PDC: 403 di Pola produk, detail & usulan paket');
-  await spv.goto(B + '/pdc/online');
-  ok(await spv.getAttribute('[data-online-tab="daftar"]', 'aria-current') === 'page' && await spv.locator('[data-online-tab="pola"]').count() === 1,
-    'Daftar pembeli: tab Daftar pembeli aktif + tab Pola produk');
-  await Promise.all([spv.waitForNavigation(), spv.click('[data-online-tab="pola"]')]);
-  ok(/\/pdc\/online\/pola$/.test(spv.url()) && await spv.getAttribute('[data-online-tab="pola"]', 'aria-current') === 'page',
-    'Supervisor PDC membuka Pola produk dari tab');
+  await spv.goto(B + '/pdc/analitik/laporan?periode=12-bulan');
+  await Promise.all([spv.waitForNavigation(), spv.click('[data-pdc-an-tab="siklus"]')]);
+  ok(/\/pdc\/analitik\/laporan\/siklus\?periode=12-bulan$/.test(spv.url()) && await spv.getAttribute('[data-pdc-an-tab="siklus"]', 'aria-current') === 'page'
+    && await spv.locator('aside a[href$="/pdc/analitik/laporan/siklus"][aria-current]').count() === 1
+    && /Analitik.+Siklus & paket/.test(await text(spv, 'nav[aria-label="Breadcrumb"]')),
+    'Supervisor PDC membuka Siklus & paket dari tab Analitik: tab & submenu aktif, jejak Analitik › Siklus & paket');
+  await spv.goto(B + '/pdc/online/pola?reseller=1');
+  ok(/\/pdc\/analitik\/laporan\/siklus\?reseller=1$/.test(spv.url()), 'Alamat lama Pola produk → tab Siklus & paket, saringan ikut');
+  await spv.goto(B + '/pdc/online/pola/produk?kode=P-1');
+  ok(/\/pdc\/analitik\/laporan\/siklus\/produk\?kode=P-1$/.test(spv.url()), 'Alamat lama detail produk → detail di Siklus & paket');
 
   // ---------------------------------------------------------------- siklus beli ulang (tanpa reseller)
-  await rina.goto(B + '/pdc/online/pola');
+  await rina.goto(B + '/pdc/analitik/laporan/siklus');
   const row = k => text(rina, `[data-online-cycle="${k}"]`);
   const cell = (k, c) => text(rina, `[data-online-cycle="${k}"] [data-online-cycle-${c}]`);
   ok(/^Produk Uji P-1 ! perlu dicek 4 /.test(await row('P-1')) && (await cell('P-1', 'days')).trim() === '30 hari' && (await cell('P-1', 'sure')).trim() === 'Rendah · 4 jarak'
@@ -81,7 +85,7 @@ function buyer(bid, orders, reseller) {
   ok(/urut=yakin/.test(rina.url()) && await rina.getAttribute('[data-online-cycle-sort="yakin"]', 'aria-current') === 'true'
     && await rina.locator('[data-online-cycle]').count() === 1 && await rina.locator('[data-online-cycle-more]').count() === 0,
     'Urut Paling yakin; ≤ 15 barang → tanpa tautan Tampilkan barang lainnya');
-  await rina.goto(B + '/pdc/online/pola');
+  await rina.goto(B + '/pdc/analitik/laporan/siklus');
   ok(await rina.locator('[data-online-cycle]').count() === 1 && /1 barang punya siklus · 1 pembeli perlu diingatkan/.test(await text(rina, '[data-online-due-total]'))
     && /2 barang lain belum cukup data/.test(await text(rina, '[data-online-cycles]')), 'Hanya barang dengan ≥ 3 jarak tampil; O-1 & Q-1 belum cukup data');
   await Promise.all([rina.waitForNavigation(), rina.click('[data-online-cycle-filter="cek"]')]);
@@ -109,10 +113,10 @@ function buyer(bid, orders, reseller) {
     && await rina.locator(`${pair} [data-online-pair-done]`).count() === 1 && await rina.locator('[data-online-bundle]').count() === 1
     && /Usulan paket: 1/.test(await text(rina, '[data-online-bundle-count]')),
     'Usulkan paket: tersimpan dengan pengusul; pasangan bertanda "Sudah diusulkan"; muncul di Usulan paket');
-  let r = await env.api(spv, 'pdc/online/pola/paket', { kode_a: 'P-1', kode_b: 'O-1' });
+  let r = await env.api(spv, 'pdc/analitik/laporan/siklus/paket', { kode_a: 'P-1', kode_b: 'O-1' });
   ok(r.ok && sql('SELECT COUNT(*) FROM online_bundles') === '1', 'Usulan ganda (urutan terbalik) tidak menambah baris');
-  r = await env.api(spv, 'pdc/online/pola/paket', { kode_a: 'P-1', kode_b: 'P-1' });
-  const r2 = await env.api(spv, 'pdc/online/pola/paket', { kode_a: 'P-1', kode_b: 'TIDAK-ADA' });
+  r = await env.api(spv, 'pdc/analitik/laporan/siklus/paket', { kode_a: 'P-1', kode_b: 'P-1' });
+  const r2 = await env.api(spv, 'pdc/analitik/laporan/siklus/paket', { kode_a: 'P-1', kode_b: 'TIDAK-ADA' });
   ok(r.ok === false && r2.ok === false && sql('SELECT COUNT(*) FROM online_bundles') === '1', 'Barang sama / tidak pernah terjual → ditolak');
   await rina.click('[data-online-bundle-drop]');
   await Promise.all([rina.waitForNavigation(), rina.click('[data-confirm-accept]')]);
@@ -120,32 +124,32 @@ function buyer(bid, orders, reseller) {
     && await rina.locator(`${pair} [data-online-pair-add]`).count() === 1, 'Hapus usulan paket lewat konfirmasi');
 
   // ---------------------------------------------------------------- detail barang
-  await rina.goto(B + '/pdc/online/pola/produk?kode=P-1');
+  await rina.goto(B + '/pdc/analitik/laporan/siklus/produk?kode=P-1');
   ok(await rina.locator('[data-online-remind-row]').count() === 1 && await rina.locator(`[data-online-remind-row="${BAYU}"]`).count() === 1
     && await rina.locator(`[data-online-remind-row="${BAYU}"] a[href$="/pdc/online/${BAYU}"]`).count() === 1,
     'Detail P-1: Bayu perlu diingatkan (45 hari sejak beli, siklus 30), tautan ke profil');
   ok(/^30–44 hari 4$/.test(await text(rina, '[data-online-hist-bucket="30"]')) && /Siklus dari data: median 30 hari/.test(await text(rina, '[data-online-own]'))
     && await rina.locator('[data-online-own-link]').getAttribute('href').then(h => /pengaturan\/produk\?q=P-1$/.test(h)),
     'Sebaran: 4 jarak di 30–44 hari; siklus dari data + tautan atur lama pakai');
-  ok(await status(rina, '/pdc/online/pola/produk?kode=TIDAK-ADA') === 404, 'Barang yang tidak pernah terjual online → 404');
+  ok(await status(rina, '/pdc/analitik/laporan/siklus/produk?kode=TIDAK-ADA') === 404, 'Barang yang tidak pernah terjual online → 404');
 
   // ---------------------------------------------------------------- angka sendiri (Pengaturan → Produk)
   sql(`INSERT INTO pdc_item_durations (kode_barang, nama_barang, hari, diubah_pada) VALUES ('P-1', 'Produk Uji P-1', 20, NOW())`);
-  await rina.goto(B + '/pdc/online/pola/produk?kode=P-1');
+  await rina.goto(B + '/pdc/analitik/laporan/siklus/produk?kode=P-1');
   ok(await rina.locator('[data-online-remind-row]').count() === 1 && await rina.locator(`[data-online-remind-row="${CITA}"]`).count() === 1
     && /angka sendiri 20 hari[\s\S]*data menunjukkan 30 hari/.test(await text(rina, '[data-online-own]'))
     && /2 pcs/.test(await text(rina, `[data-online-remind-row="${CITA}"]`)),
     'Angka sendiri 20 hari: Cita (2 pcs, 50 hari ∈ [34, 80]) perlu diingatkan, Bayu (45 > 40) tidak lagi');
-  await rina.goto(B + '/pdc/online/pola');
+  await rina.goto(B + '/pdc/analitik/laporan/siklus');
   ok(await rina.locator('[data-online-cycle="P-1"] [data-online-cycle-own]').count() === 1 && (await cell('P-1', 'days')).trim() === '20 hari'
     && /^Angka sendiri Rendah · 4 jarak$/.test((await cell('P-1', 'sure')).trim()),
     'Tabel siklus: lencana Angka sendiri, siklus 20 hari, keyakinan data tetap Rendah · 4 jarak');
-  await spv.goto(B + '/pdc/online/pola/produk?kode=P-1');
+  await spv.goto(B + '/pdc/analitik/laporan/siklus/produk?kode=P-1');
   ok(await spv.locator('[data-online-own-link]').count() === 0, 'Supervisor PDC (tanpa pdc.settings): tanpa tautan Pengaturan → Produk');
   sql("DELETE FROM pdc_item_durations WHERE kode_barang = 'P-1'");
 
   // ---------------------------------------------------------------- ikutkan reseller
-  await rina.goto(B + '/pdc/online/pola');
+  await rina.goto(B + '/pdc/analitik/laporan/siklus');
   await Promise.all([rina.waitForNavigation(), rina.click('[data-online-pola-reseller] label')]);
   ok(/reseller=1/.test(rina.url()) && /^Produk Uji P-1 5 /.test(await row('P-1')) && (await cell('P-1', 'days')).trim() === '8 hari'
     && (await cell('P-1', 'sure')).trim() === 'Sedang · 9 jarak' && /5\s+67%\s+67%$/.test(await opener('P-1')),
@@ -162,7 +166,7 @@ function buyer(bid, orders, reseller) {
   const shift = sql('SELECT DATEDIFF(CURDATE() - INTERVAL 10 DAY, MIN(DATE(pesanan_pertama))) FROM online_buyers');   // geser semua data: awal = 10 hari lalu
   sql(`UPDATE online_buyers SET pesanan_pertama = pesanan_pertama + INTERVAL ${shift} DAY`);
   sql(`UPDATE online_orders SET tanggal = tanggal + INTERVAL ${shift} DAY`);
-  await rina.goto(B + '/pdc/online/pola');
+  await rina.goto(B + '/pdc/analitik/laporan/siklus');
   const wait = await text(rina, '[data-online-openers-wait]').catch(() => '');
   ok(await rina.locator('[data-online-opener-return]').count() === 0 && /Setelah terisi/.test(await text(rina, '[data-online-openers]'))
     && wait === `Kembali ≤ 90 hari Mulai terisi ${day(env.today(80))} Butuh pembeli yang belanja pertamanya ≥ 90 hari lalu. Data mulai ${day(env.today(-10))}.`,
@@ -170,7 +174,7 @@ function buyer(bid, orders, reseller) {
 
   // ---------------------------------------------------------------- aksesibilitas & HP
   const phone = await login('spv.pdc@primaderma.id', { width: 390, height: 844 });
-  for (const url of ['/pdc/online/pola', '/pdc/online/pola/produk?kode=P-1']) {
+  for (const url of ['/pdc/analitik/laporan/siklus', '/pdc/analitik/laporan/siklus/produk?kode=P-1']) {
     await phone.goto(B + url);
     await phone.evaluate(AXE);
     const v = await phone.evaluate(async () => (await axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.map(x => x.id));

@@ -109,8 +109,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     'PDC: kaki sidebar Pengaturan PDC (Pengaturan umum lewat kartu Umum di halaman itu)');
   await ad.goto(B + '/pdc/analitik/transaksi');
   const child = ad.locator('#sidebar [data-sb-fold][open] a[aria-current="page"]');
-  ok(await child.count() === 1 && (await child.textContent()).trim() === 'Transaksi' && await ad.locator('#sidebar [data-sb-fold][open] [data-sb-sub] a').count() === 7,
-    'Analitik transaksi: submenu terbuka, "Transaksi" aktif (7 submenu, termasuk Online & Waktu)');
+  ok(await child.count() === 1 && (await child.textContent()).trim() === 'Transaksi' && await ad.locator('#sidebar [data-sb-fold][open] [data-sb-sub] a').count() === 8,
+    'Analitik transaksi: submenu terbuka, "Transaksi" aktif (8 submenu, termasuk Waktu & Siklus & paket)');
   await ad.goto(B + '/pdc/analitik');
   ok((await ad.textContent('#sidebar [data-sb-fold][open] a[aria-current="page"]')).trim() === 'Produk' && /Produk/.test(await ad.textContent('[data-pdc-an-tab="barang"]'))
     && /Profil kulit/.test(await ad.textContent('[data-pdc-an-tab="kulit"]')), 'Analitik barang: submenu "Produk" aktif; label tab sama (Produk, Profil kulit)');
