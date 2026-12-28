@@ -605,7 +605,9 @@ Retail (LogBook BA) + Primaderma Center (kasir Jubelio) + Online (Shopee & Tokop
   kosong (data Jubelio kemungkinan belum masuk; tombol *Cek sinkron* bagi `pdc.settings`), jumlah pembeli online yang sudah
   waktunya belanja lagi & mulai menghilang (tombol *Lihat pembeli* ke daftar Pembeli Online hanya bagi `pdc.online`; MR angka saja).
 - Kartu **Arti istilah** (dihapus di revisi UI R4). Tombol **Unduh PDF** = cetak browser;
-  tab, bilah kanal & periode disembunyikan, diganti baris periode cetak.
+  tab, bilah kanal & periode disembunyikan, diganti baris periode cetak. Perbaikan cetak (28 Des 2026): grafik & titik kanal
+  tetap berwarna walau "Grafis latar belakang" di Chrome tidak dicentang (`print-color-adjust: exact`, latar halaman putih),
+  kartu (`main section`) tidak terbelah antarhalaman, pilihan Rata-rata/Total & petunjuk "Klik kanal" tidak ikut tercetak.
 - Laporan Pembeli Online (`/pdc/online/laporan`) sempat tetap ada sampai bagiannya pindah ke tab Waktu / Pelanggan (PR 6–7A); sejak
   PR 7B dialihkan ke Laporan kanal Online (keputusan 27 Des: bertahap).
 

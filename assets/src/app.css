@@ -81,6 +81,15 @@
 			max-width: none !important;
 			padding: 0 !important;
 		}
+		/* Grafik batang & titik kanal = warna latar: tanpa ini Chrome membuangnya bila "Grafis latar belakang" tidak dicentang (bawaan) */
+		body {
+			background: #fff !important;
+			-webkit-print-color-adjust: exact;
+			print-color-adjust: exact;
+		}
+		main#konten section {
+			break-inside: avoid;
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
 		*, *::before, *::after {
