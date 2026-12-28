@@ -37,6 +37,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const FROM = "v.tanggal BETWEEN CURDATE() - INTERVAL 6 DAY AND CURDATE()";
   const BASE_SQL = `FROM logbooks l JOIN visits v ON v.id = l.visit_id WHERE ${FROM}`;
   sql("INSERT INTO products (kode_barang, nama_produk, jenis, satuan, harga, status_aktif) VALUES ('UJI-LP-001', 'UJI PRODUK TIDAK TERJUAL', 'Jual', 'pcs', 10000, 1)");
+  sql("INSERT INTO stores (nama_toko, kode, kota_id, retailer_id, status_aktif, unit) SELECT 'TOKO UJI NONAKTIF LP', 'UJI-LP-NA', kota_id, retailer_id, 0, 'lapangan' FROM stores WHERE unit = 'lapangan' LIMIT 1");
+  const INACTIVE = sql("SELECT id FROM stores WHERE kode = 'UJI-LP-NA'");
   const want = { omzet: Math.round(n(`SELECT COALESCE(SUM(l.nilai),0) ${BASE_SQL}`)), trx: n(`SELECT COALESCE(SUM(l.membeli),0) ${BASE_SQL}`), unit: n(`SELECT COALESCE(SUM(l.terjual),0) ${BASE_SQL}`) };
   const prevTrx = n("SELECT COALESCE(SUM(l.membeli),0) FROM logbooks l JOIN visits v ON v.id = l.visit_id WHERE v.tanggal BETWEEN CURDATE() - INTERVAL 13 DAY AND CURDATE() - INTERVAL 7 DAY");
 
@@ -48,8 +50,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     `Ringkasan 4 angka = LogBook 7 hari (omzet Rp ${want.omzet}, ${want.trx} transaksi, ${want.unit} unit)`);
   ok(new RegExp(': ' + prevTrx.toLocaleString('id-ID') + '$').test(await text(d, '[data-sales-kpi="trx"] [data-prev]')) && /^\d+.+: /.test(await text(d, '[data-sales-kpi="omzet"] [data-prev]')),
     'Tiap angka disertai periode sebelumnya (7 hari tepat sebelumnya): ' + await text(d, '[data-sales-kpi="trx"] [data-prev]'));
-  ok(await d.locator('[data-sales-filter] select').count() === 4 && await d.isVisible('#lp-ba') && await d.isHidden('[data-filter-toggle]'),
-    'Saringan berlabel Periode · Kota · Toko · BA (tombol "Toko & BA" hanya di HP)');
+  const tokoOpts = await d.$$eval('#lp-toko option[value]:not([value=""])', os => os.map(o => o.value));
+  ok(await d.locator('[data-sales-filter] select').count() === 3 && await d.isVisible('[data-range-label]') && await d.isVisible('#lp-ba')
+    && await d.isHidden('[data-filter-toggle]') && await d.getAttribute('#lp-dates [data-range]:has-text("7 hari")', 'aria-pressed') === 'true',
+    'Saringan: tombol rentang tanggal (bawaan 7 hari aktif) · Kota · Toko · BA (tombol "Toko & BA" hanya di HP)');
+  ok(tokoOpts.length === n("SELECT COUNT(*) FROM stores WHERE unit = 'lapangan' AND status_aktif = 1") && !tokoOpts.includes(INACTIVE),
+    `Saringan Toko: hanya ${tokoOpts.length} toko aktif (toko nonaktif uji tidak muncul)`);
   ok(await d.isVisible('[data-print]') && await d.isVisible('[data-sales-export]') && /tab=/.test(await d.getAttribute('[data-sales-export]', 'href')) === false,
     'Aksi: Cetak + Ekspor Excel (tab Harian tanpa ?tab)');
   const days = await d.$$eval('[data-sales-day]', rs => rs.map(r => ({ d: r.dataset.salesDay, today: r.hasAttribute('data-today'), muted: r.classList.contains('text-ink-600'), trx: +r.cells[1].innerText.replace(/\D/g, '') })));
@@ -145,27 +151,34 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     && await d.locator('main p.print\\:block').isVisible(), 'Cetak: menu, saringan & tombol disembunyikan; keterangan saringan + tabel tercetak');
   await d.emulateMedia({ media: 'screen' });
 
-  // ---------------------------------------------------------------- Pilih tanggal (revisi 26 Des 2026)
+  // ---------------------------------------------------------------- Rentang tanggal (seperti Riwayat LogBook, 28 Des 2026)
+  const DARI = '#lp-dates input[name=dari]', SAMPAI = '#lp-dates input[name=sampai]';
   await d.goto(B + '/laporan/penjualan');
-  await Promise.all([d.waitForURL(/periode=pilih/), d.selectOption('#lp-periode', 'pilih')]);
-  ok(await d.isVisible('[data-sales-custom]') && await d.inputValue('#lp-dari') === env.today(-6) && await d.inputValue('#lp-sampai') === env.today(0),
-    'Pilih tanggal: isian Dari–Sampai terbuka dengan rentang yang sedang tampil (7 hari)');
-  await d.fill('#lp-dari', env.today(-13));
-  await d.fill('#lp-sampai', env.today(-7));
-  await Promise.all([d.waitForURL(/sampai=/), d.click('[data-sales-custom] button[type=submit]')]);
+  await d.click('[data-range-label]');
+  ok(await d.isVisible(DARI) && await d.inputValue(DARI) === env.today(-6) && await d.inputValue(SAMPAI) === env.today(0)
+    && await d.$$eval('#lp-dates [data-range]', b => b.map(x => x.textContent.trim()).join()) === 'Hari ini,7 hari,14 hari,30 hari,Bulan ini',
+    'Tombol rentang membuka panel: Hari ini · 7 · 14 · 30 hari · Bulan ini, Dari–Sampai = rentang yang tampil (7 hari)');
+  await Promise.all([d.waitForURL(/dari=/), d.click('#lp-dates [data-range]:has-text("14 hari")')]);
+  ok(/periode=pilih/.test(d.url()) && await d.locator('[data-sales-day]').count() === 14
+    && await d.getAttribute('#lp-dates [data-range]:has-text("14 hari")', 'aria-pressed') === 'true', 'Pilihan cepat "14 hari": 14 baris harian, tombolnya aktif');
+  await d.click('[data-range-label]');
+  await d.fill(DARI, env.today(-13));
+  await d.fill(SAMPAI, env.today(-7));
+  await Promise.all([d.waitForURL(/sampai=/), d.click('#lp-dates button[type=submit]')]);
   ok(rp(await text(d, '[data-sales-kpi="trx"] [data-value]')) === prevTrx && await d.locator('[data-sales-day]').count() === 7
-    && await d.locator('[data-sales-day][data-today]').count() === 0, `Rentang 13–7 hari lalu: ${prevTrx} transaksi, 7 baris harian tanpa "hari ini"`);
-  ok(/^Pilih tanggal · /.test(await d.$eval('#lp-periode', s => s.selectedOptions[0].textContent.trim()))
+    && await d.locator('[data-sales-day][data-today]').count() === 0, `Terapkan 13–7 hari lalu: ${prevTrx} transaksi, 7 baris harian tanpa "hari ini"`);
+  ok(/\d/.test(await text(d, '[data-range-label]')) && await d.locator('#lp-dates [data-range][aria-pressed="true"]').count() === 0
     && new RegExp('periode=pilih.*dari=' + env.today(-13)).test(await d.getAttribute('[data-sales-tab="produk"]', 'href'))
     && new RegExp('dari=' + env.today(-13) + '.*sampai=' + env.today(-7)).test(await d.getAttribute('[data-sales-export]', 'href')),
-    'Pilihan periode menampilkan rentang; tab & Ekspor Excel membawa tanggal pilihan');
+    'Tombol menampilkan rentang pilihan (tanpa pilihan cepat aktif); tab & Ekspor Excel membawa tanggal pilihan');
   await Promise.all([d.waitForURL(/ba=/), d.selectOption('#lp-ba', { index: 1 })]);
-  ok(/periode=pilih/.test(d.url()) && await d.inputValue('#lp-dari') === env.today(-13), 'Ganti saringan BA: tanggal pilihan tetap');
+  ok(/periode=pilih/.test(d.url()) && await d.inputValue(DARI) === env.today(-13), 'Ganti saringan BA: tanggal pilihan tetap');
   await d.goto(B + `/laporan/penjualan?periode=pilih&dari=${env.today(-3)}&sampai=${env.today(-40)}`);
-  ok(await d.inputValue('#lp-dari') === env.today(-40) && await d.inputValue('#lp-sampai') === env.today(-3)
+  ok(await d.inputValue(DARI) === env.today(-40) && await d.inputValue(SAMPAI) === env.today(-3)
     && await d.locator('[data-sales-day]').count() === 38, 'Tanggal terbalik ditukar: 38 hari');
+  await d.click('[data-range-label]');
   v = await axe(d);
-  ok(v.length === 0, 'axe Pilih tanggal: 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
+  ok(v.length === 0, 'axe panel rentang tanggal: 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
 
   // ---------------------------------------------------------------- HP 390
   const m = await login('rina.admin@primaderma.id', { width: 390, height: 844 }, true);
@@ -185,8 +198,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   v = await axe(m);
   ok(v.length === 0, 'axe HP Transaksi: 0 pelanggaran' + (v.length ? ' — ' + v.join(', ') : ''));
   await m.goto(B + `/laporan/penjualan?periode=pilih&dari=${env.today(-10)}&sampai=${env.today(-1)}`);
-  ok(await m.isVisible('#lp-dari') && await m.isVisible('#lp-sampai') && await m.isHidden('#lp-toko')
-    && await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'HP: isian Pilih tanggal tetap tampil (Toko & BA terlipat), tanpa geser horizontal');
+  await m.click('[data-range-label]');
+  const panel = await m.$eval('#lp-dates', e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; });
+  ok(await m.isVisible('#lp-dates input[name=dari]') && panel && await m.isHidden('#lp-toko')
+    && await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'HP: panel rentang tanggal muat di layar (Toko & BA terlipat), tanpa geser horizontal');
 
   // ---------------------------------------------------------------- TL: wilayah & tab tak dikenal
   const tl = await login('bayu.tl@primaderma.id');
@@ -197,6 +212,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await tl.getAttribute('[data-sales-tab="harian"]', 'aria-current') === 'page' && tlBas.length > 0 && inRegion === tlBas.length
     && rp(await text(tl, '[data-sales-kpi="trx"] [data-value]')) === 0, 'TL: tab tak dikenal → Harian; pilihan BA hanya di wilayahnya; BA luar wilayah → kosong');
 
+  sql(`DELETE FROM stores WHERE id = ${INACTIVE}`);
   console.log('\nJS errors: ' + (errors.length ? errors.join('\n') : 'none'));
   if (errors.length) failures++;
   console.log(failures ? failures + ' FAILED' : 'ALL PASSED');

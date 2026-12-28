@@ -106,12 +106,12 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(await m.getAttribute('#lb-drawer', 'role') === 'dialog' && await m.evaluate(() => document.body.classList.contains('overflow-hidden')),
     'HP: ketuk baris → laci modal (gulir halaman terkunci)');
   await m.click('#lb-drawer [data-modal-close]'); await m.waitForTimeout(300);
-  await m.click('[data-lb-range-label]');
+  await m.click('[data-range-label]');
   ok(await m.isVisible('#lb-dates input[name=dari]'), 'Chip rentang tanggal membuka pilihan tanggal');
-  await Promise.all([m.waitForURL(/dari=/), m.click('#lb-dates [data-lb-range]:has-text("7 hari")')]);
+  await Promise.all([m.waitForURL(/dari=/), m.click('#lb-dates [data-range]:has-text("7 hari")')]);
   const u = new URL(m.url());
   ok(u.searchParams.get('dari') === env.today(-6) && u.searchParams.get('sampai') === env.today()
-    && await m.getAttribute('#lb-dates [data-lb-range]:has-text("7 hari")', 'aria-pressed') === 'true', 'Pilihan cepat "7 hari" → 7 hari terakhir, tombolnya aktif');
+    && await m.getAttribute('#lb-dates [data-range]:has-text("7 hari")', 'aria-pressed') === 'true', 'Pilihan cepat "7 hari" → 7 hari terakhir, tombolnya aktif');
   await axe(m, 'HP');
 
   // BA: tanpa nama BA di baris, tombol Input LogBook tetap ada
