@@ -237,6 +237,24 @@ const RANGE = 'periode=pilih&dari=2024-03-01&sampai=2024-03-31';
     && sql("SELECT COUNT(*) FROM online_markers WHERE judul = 'Promo online uji'") === '0', 'MR: penanda hanya Semua kanal / Offline, Online ditolak server');
   r = await env.api(rina, 'analitik/laporan/penanda', { jenis: 'promo', judul: 'Promo online uji', mulai: '2024-03-09', sampai: '', kode_barang: '', berlaku: 'online' });
   ok(r.ok && sql("SELECT berlaku FROM online_markers WHERE judul = 'Promo online uji'") === 'online', 'Admin: boleh menambah penanda berlaku Online');
+  await rina.goto(B + '/analitik/laporan?' + RANGE + '&hari=7');
+  const cross = await rina.evaluate(() => {
+    document.querySelector('[data-online-compare-chart]').scrollIntoView({ block: 'center' });   // elementFromPoint hanya di layar
+    const dashed = [...document.querySelectorAll('[data-online-compare-chart] .border-dashed')];
+    dashed.forEach(l => { l.style.pointerEvents = 'auto'; });   // garis pointer-events-none: tanpa ini elementFromPoint menembusnya
+    const lines = dashed.map(l => l.getBoundingClientRect());
+    let n = 0, hidden = 0;
+    for (const f of document.querySelectorAll('[data-online-compare-flag]')) {
+      const b = f.getBoundingClientRect(), y = b.top + b.height / 2;
+      for (const l of lines) {
+        const x = l.left + l.width / 2;
+        if (x <= b.left + 3 || x >= b.right - 3 || l.top > y || l.bottom < y) continue;
+        n++; if (f.contains(document.elementFromPoint(x, y))) hidden++;
+      }
+    }
+    return [n, hidden];
+  });
+  ok(cross[0] > 0 && cross[0] === cross[1], 'Grafik dampak: garis penanda lain lewat di belakang label, teks label tidak tercoret (' + cross.join('/') + ')');
   // Pengaman nama pembeli online (analitik.online tanpa pdc.online): tak ada peran bawaan seperti itu lagi → dibuka per akun MR sementara
   const mrOnline = on => (on ? env.grant : env.ungrant)('sinta.mr@primaderma.id', ['analitik.online']);
   await sinta.goto(B + '/analitik/laporan?kanal=online');
