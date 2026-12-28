@@ -169,13 +169,13 @@ const YEAR = Number(env.today().slice(0, 4));
 
   // ---------------------------------------------------------------- ekspor & Laporan Penjualan
   ok(await bayu.locator('[data-an-export]').count() === 1, 'TL (laporan.export): tombol ekspor');
-  ok(await sinta.locator('[data-an-export]').count() === 0 && await status(sinta, '/analitik/ekspor') === 403, 'MR tanpa laporan.export: tidak bisa ekspor');
+  ok(await sinta.locator('[data-an-export]').count() === 1 && await status(sinta, '/analitik/ekspor') === 200, 'MR (laporan.export, migrasi 121): tombol ekspor');
   await rina.goto(B + '/analitik?toko=' + T);
   const href = await rina.getAttribute('[data-an-export]', 'href');
   const res = await rina.request.get(href);
   ok(new RegExp('toko=' + T).test(href) && res.status() === 200 && /spreadsheetml/.test(res.headers()['content-type'] || '')
     && /analitik_produk_/.test(res.headers()['content-disposition'] || ''), 'Admin: ekspor Excel tabel produk (saringan sama)');
-  ok(Number(sql("SELECT COUNT(*) FROM export_logs WHERE judul = 'Analitik produk Retail'")) === 1, 'Ekspor tercatat di Log Ekspor');
+  ok(Number(sql("SELECT COUNT(*) FROM export_logs WHERE judul = 'Analitik produk Retail'")) === 2, 'Ekspor tercatat di Log Ekspor (MR + Admin)');
   await rina.goto(B + '/laporan/penjualan?periode=90&tab=produk&toko=' + T);
   const link = rina.locator(`[data-sales-analytics][href*="/analitik/produk/${A}?"]`);
   ok(await link.count() === 1 && /periode=pilih/.test(await link.getAttribute('href')) && new RegExp('toko=' + T).test(await link.getAttribute('href')),

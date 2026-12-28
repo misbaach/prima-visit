@@ -6,8 +6,9 @@ require_once APPPATH.'libraries/Sales_presenter.php';   // tab, pembanding & isi
 
 class Report_model extends MY_Model {
 
-	/** Nilai satu baris item: harga saat transaksi, bila kosong harga produk */
-	const ITEM_SUBTOTAL = 'li.jumlah * COALESCE(li.harga_satuan, p.harga, 0)';
+	/** Harga jual satu baris item: harga saat transaksi, bila kosong harga produk */
+	const ITEM_PRICE    = 'COALESCE(li.harga_satuan, p.harga, 0)';
+	const ITEM_SUBTOTAL = 'li.jumlah * '.self::ITEM_PRICE;
 	/** Omzet, transaksi (LogBook membeli) & unit dari ringkasan LogBook */
 	const SALES_SUMS = self::SQL_SALES_VALUE.' omzet, '.self::SQL_BUYING_LOGBOOKS.' trx, '.self::SQL_SOLD_UNITS.' unit';
 
@@ -106,7 +107,7 @@ class Report_model extends MY_Model {
 	{
 		return $this->_sales_items($f)->select('v.tanggal, l.jam_kunjungan AS jam, l.id AS logbook, l.nama_customer AS customer, '
 				.'s.nama_toko AS toko, u.nama_lengkap AS ba, p.kode_barang AS kode, p.nama_produk AS nama, li.jumlah AS unit, '
-				.self::ITEM_SUBTOTAL.' AS subtotal', FALSE)
+				.self::ITEM_PRICE.' AS harga, '.self::ITEM_SUBTOTAL.' AS subtotal', FALSE)
 			->join('users u', 'u.id = v.ba_id')->order_by('v.tanggal, l.jam_kunjungan, l.id, li.id')->get()->result_array();
 	}
 

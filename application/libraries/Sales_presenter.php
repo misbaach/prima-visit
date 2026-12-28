@@ -18,7 +18,8 @@ class Sales_presenter {
 
 	const HEADER_DAILY   = array('Tanggal', 'Transaksi', 'Unit', 'Omzet (Rp)', 'Kumulatif (Rp)');
 	const HEADER_PRODUCT = array('No.', 'Kode Barang', 'Produk', 'Unit', 'Transaksi', 'Omzet (Rp)', 'Porsi Omzet (%)');
-	const HEADER_TRX     = array('Tanggal', 'Jam', 'LogBook', 'Customer', 'Toko', 'BA', 'Kode Barang', 'Produk', 'Unit', 'Subtotal (Rp)');
+	const HEADER_TRX     = array('Tanggal', 'Waktu', 'No. Order', 'Kode Barang', 'Nama Barang', 'Qty', 'Harga Jual (Rp)', 'Nilai (Rp)',
+		'Toko', 'BA', 'Customer');   // urutan diminta 28 Des 2026; No. Order = nomor LogBook
 
 	const PERIODS  = array(7, 14, 30, 90);   // pilihan cepat (hari, s.d. hari ini)
 	const CUSTOM   = 'pilih';                // periode=pilih&dari=Y-m-d&sampai=Y-m-d
@@ -129,8 +130,8 @@ class Sales_presenter {
 	{
 		$rows = array();
 		foreach ($lines as $l){
-			$rows[] = array($l['tanggal'], self::clock($l['jam']), (int) $l['logbook'], $l['customer'], $l['toko'], $l['ba'],
-				$l['kode'], $l['nama'], (int) $l['unit'], (int) round($l['subtotal']));
+			$rows[] = array($l['tanggal'], self::clock($l['jam']), (int) $l['logbook'], $l['kode'], $l['nama'], (int) $l['unit'],
+				(int) round($l['harga']), (int) round($l['subtotal']), $l['toko'], $l['ba'], $l['customer']);
 		}
 		return array('header' => self::HEADER_TRX, 'rows' => $rows);
 	}
