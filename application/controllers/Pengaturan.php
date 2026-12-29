@@ -8,17 +8,20 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * - Email & SMTP: email tujuan surat permohonan (distributor bawaan untuk Produk Jual, pabrik / gudang untuk Tester & Sample),
  *   status SMTP & email uji
  * - Sinkron data pabrik: status terakhir tiap jenis + tombol sinkron
+ * - Kode pabrik: kode karyawan & toko dari absensi/jadwal pabrik ditautkan ke akun & toko (Ufi_kode_model, migrasi 123)
  * - Kesehatan sistem: tugas harian, sinkron, backup, salinan Drive & galat aplikasi (System_health_model, 26 Des 2026)
  * Bagian Umum hanya di unit Retail: membuka /pengaturan dari Primaderma Center memindahkan unit aktif ke Retail.
  * @property Setting_model  $setting_model
  * @property Ufi_sync_model $ufi_sync_model
+ * @property Ufi_kode_model $ufi_kode_model
  * @property Settings_hub   $settings_hub
  * @property System_health_model $system_health_model
  */
 class Pengaturan extends MY_Controller {
 
 	const PERM  = 'akses.users';
-	const PAGES = array('email' => 'Email & SMTP', 'pabrik' => 'Sinkron data pabrik', 'kesehatan' => 'Kesehatan sistem');
+	const PAGES = array('email' => 'Email & SMTP', 'pabrik' => 'Sinkron data pabrik', 'kode' => 'Kode pabrik',
+		'kesehatan' => 'Kesehatan sistem');
 
 	public function index()
 	{
@@ -42,6 +45,35 @@ class Pengaturan extends MY_Controller {
 		$this->require_perm(self::PERM);
 		$this->load->model('ufi_sync_model');
 		$this->_page('pabrik', array('pabrik' => $this->ufi_sync_model->last_runs()));
+	}
+
+	public function kode()
+	{
+		$this->require_perm(self::PERM);
+		$this->load->model('ufi_kode_model');
+		$data = array();
+		foreach (array_keys(Ufi_kode_model::JENIS) as $jenis){
+			$data[$jenis] = array('rows' => $this->ufi_kode_model->codes($jenis), 'options' => $this->ufi_kode_model->options($jenis));
+		}
+		$this->_page('kode', $data);
+	}
+
+	/** POST jenis, kode, target (kosong = lepas tautan) */
+	public function simpan_kode()
+	{
+		$this->require_perm(self::PERM);
+		$this->require_post();
+		$this->load->model('ufi_kode_model');
+		list($jenis, $kode, $target) = array(input_str($this->input->post('jenis')), input_str($this->input->post('kode')),
+			(int) $this->input->post('target'));
+		if ( ! isset(Ufi_kode_model::JENIS[$jenis]) || ! $this->ufi_kode_model->known($jenis, $kode)){
+			return $this->json_error('Kode tidak dikenal.', array(), 404);
+		}
+		if ($target && ! isset($this->ufi_kode_model->options($jenis)[$target])){
+			return $this->json_error('Pilihan tidak tersedia — muat ulang halaman.', array(), 422);
+		}
+		$changed = $this->ufi_kode_model->save($jenis, $kode, $target ?: NULL, $this->user['id']);
+		$this->json_ok(($target ? 'Kode '.$kode.' ditautkan' : 'Tautan kode '.$kode.' dilepas').' · '.$changed.' catatan diperbarui.');
 	}
 
 	/** Tugas harian kini satu baris di Kesehatan sistem (26 Des 2026) — alamat lama dialihkan */
