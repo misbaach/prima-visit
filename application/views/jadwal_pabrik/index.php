@@ -3,6 +3,7 @@
  * Jadwal & Kehadiran (Jadwal_pabrik::index). Variabel: $rows (Ufi_jadwal_model::search), $counts (total + per status),
  * $f (dari, sampai, status), $sync (sinkron jadwal terakhir | NULL), $ada_jadwal, $log_tab, $is_ba, $can_link (tombol Tautkan),
  * $total, $page_no, $pages, $per_page. Kolom Jadwal hanya tampil bila ada jam jadwal (pabrik kini hanya mengirim tanggal, 29 Des 2026).
+ * Baris dikelompokkan per hari (judul tanggal, terbaru di atas) menggantikan kolom Tanggal.
  */
 $link  = function ($status) use ($f) {
 	return site_url('jadwal-pabrik').'?'.http_build_query(array_filter(array('dari' => $f['dari'], 'sampai' => $f['sampai'], 'status' => $status)));
@@ -10,6 +11,7 @@ $link  = function ($status) use ($f) {
 $chips = array('' => 'Semua') + Ufi_jadwal_model::STATUS;
 $today = date('Y-m-d');
 $jam   = $rows && array_filter(array_column($rows, 'jam_mulai'));
+$cols  = 4 + ( ! $is_ba) + $jam;   // Toko, Masuk, Pulang, Status (+ Nama BA, + Jadwal)
 ?>
 
 <?= page_header('Jadwal & Kehadiran', $is_ba ? 'Jadwal kunjungan Anda dari sistem pabrik beserta kehadirannya.'
@@ -57,9 +59,8 @@ $jam   = $rows && array_filter(array_column($rows, 'jam_mulai'));
 		<table data-cards class="min-w-full text-sm">
 			<thead class="bg-paper">
 				<tr class="border-b border-line-200">
-					<th scope="col" data-card="title" class="<?= UI_TH ?>">Tanggal</th>
-					<?php if ( ! $is_ba): ?><th scope="col" class="<?= UI_TH ?>">Nama BA</th><?php endif; ?>
-					<th scope="col" class="<?= UI_TH ?>">Toko</th>
+					<?php if ( ! $is_ba): ?><th scope="col" data-card="title" class="<?= UI_TH ?>">Nama BA</th><?php endif; ?>
+					<th scope="col" <?= $is_ba ? 'data-card="title"' : '' ?> class="<?= UI_TH ?>">Toko</th>
 					<?php if ($jam): ?><th scope="col" class="<?= UI_TH ?>">Jadwal</th><?php endif; ?>
 					<th scope="col" data-card="more" class="<?= UI_TH ?>">Masuk</th>
 					<th scope="col" data-card="more" class="<?= UI_TH ?>">Pulang</th>
@@ -67,12 +68,14 @@ $jam   = $rows && array_filter(array_column($rows, 'jam_mulai'));
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-line-100">
-				<?php foreach ($rows as $a): $mulai = jam($a['jam_mulai']); ?>
+				<?php $day = NULL; foreach ($rows as $a): $mulai = jam($a['jam_mulai']); ?>
+					<?php if ($a['tanggal'] !== $day): $day = $a['tanggal']; ?>
+						<tr data-jadwal-day="<?= $day ?>"><th scope="colgroup" colspan="<?= $cols ?>" class="bg-paper px-4 py-2 text-left text-sm font-semibold text-ink-900">
+							<?= tanggal_indo($day, 'day').', '.tanggal_indo($day, 'short') ?>
+							<?php if ($day === $today): ?><span class="ml-1 text-xs font-semibold text-brand-mint-800">Hari ini</span><?php endif; ?>
+						</th></tr>
+					<?php endif; ?>
 					<tr data-jadwal-row data-status="<?= $a['status'] ?>" class="<?= $a['tanggal'] === $today ? 'bg-brand-mint-50' : '' ?>">
-						<td class="<?= UI_TD ?> whitespace-nowrap tabular text-ink-700">
-							<?= tanggal_indo($a['tanggal'], 'day').', '.tanggal_indo($a['tanggal'], 'short') ?>
-							<?php if ($a['tanggal'] === $today): ?><span class="ml-1 text-xs font-semibold text-brand-mint-800">Hari ini</span><?php endif; ?>
-						</td>
 						<?php if ( ! $is_ba): ?><td class="<?= UI_TD ?>"><?= pabrik_nama($a['nama_lengkap'], $a['kode_karyawan'], 'karyawan', $can_link) ?></td><?php endif; ?>
 						<td class="<?= UI_TD ?>"><?= pabrik_nama($a['nama_toko'], $a['kode_toko'], 'toko', $can_link) ?></td>
 						<?php if ($jam): ?><td class="<?= UI_TD ?> whitespace-nowrap tabular"><?= $mulai ? $mulai.(jam($a['jam_selesai']) ? '–'.jam($a['jam_selesai']) : '') : '—' ?></td><?php endif; ?>
