@@ -101,6 +101,9 @@ const VISITS = [
   ok(all.some(r => /^hadir:.*Ayu Pratiwi.*TOKO UJI SATU.*10:00–17:00.*09:58.*17:05/.test(r)), 'Hadir: jadwal 10:00–17:00, masuk 09:58');
   ok(all.some(r => /^terlambat:.*10:15.*Absen tidak valid/.test(r)), 'Terlambat (> 15 menit) + tanda absen tidak valid');
   ok(all.some(r => /^di_luar_jadwal:.*TOKO UJI BLITAR.*13:00/.test(r)), 'Absensi tanpa jadwal yang cocok: Di luar jadwal');
+  const days = await rina.$$eval('[data-jadwal-day]', trs => trs.map(t => t.dataset.jadwalDay));
+  ok(days.join() === [d(2), d(1), d(-1), d(-2), d(-3)].join() && !(await rina.textContent('thead')).includes('Tanggal'),
+    'Dikelompokkan per hari, tanggal terbaru di atas; kolom Tanggal diganti judul hari — ' + days.join());
   ok(await rina.isVisible('[data-pabrik-tabs] a[href$="absensi-pabrik"]') && /berhasil/.test(await rina.textContent('[data-jadwal-sync]')),
     'Admin: tab Log absensi & info sinkron jadwal');
   await rina.click('[data-jadwal-counts] [data-count="tidak_hadir"]'); await rina.waitForLoadState('load');
