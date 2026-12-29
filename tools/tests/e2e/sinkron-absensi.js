@@ -57,8 +57,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     'Ringkasan: total 3, valid 2, invalid 1, belum tertaut 1');
   ok(await rina.locator('[data-absensi-row]').count() === 3 && await rina.isVisible('[data-absensi-unlinked]'), 'Tabel 3 baris + catatan belum tertaut');
   const text = await rina.textContent('main');
-  ok(text.includes('Ayu Pratiwi') && text.includes('TOKO UJI SATU') && text.includes('Kode EMP-UJI-02') && text.includes('Kode STR-UJI-999'),
-    'Nama akun & toko tampil bila tertaut; kode pabrik bila belum');
+  ok(text.includes('Ayu Pratiwi') && text.includes('TOKO UJI SATU') && text.includes('Belum dikenal · EMP-UJI-02') && text.includes('Belum dikenal · STR-UJI-999'),
+    'Nama akun & toko tampil bila tertaut; "Belum dikenal · kode" bila belum');
   ok(text.includes('7 j 7 m') && text.includes('8 j 30 m'), 'Durasi kunjungan dihitung dari jam masuk & pulang');
   ok(/berhasil/.test(await rina.textContent('[data-absensi-sync]')), 'Info sinkron terakhir tampil');
   await rina.goto(PAGE + '&validasi=invalid');

@@ -112,8 +112,8 @@ const VISITS = [
   // ---------------------------------------------------------------- cakupan per peran
   await ayu.goto(PAGE);
   const own = await rows(ayu);
-  ok(own.length === 5 && !(await ayu.isVisible('[data-pabrik-tabs]')) && !(await ayu.textContent('thead')).includes('Karyawan'),
-    'BA: hanya jadwalnya sendiri (4 jadwal + 1 di luar jadwal), tanpa kolom Karyawan & tanpa tab Log absensi');
+  ok(own.length === 5 && !(await ayu.isVisible('[data-pabrik-tabs]')) && !(await ayu.textContent('thead')).includes('Nama BA'),
+    'BA: hanya jadwalnya sendiri (4 jadwal + 1 di luar jadwal), tanpa kolom Nama BA & tanpa tab Log absensi');
   ok((await ayu.goto(B + '/absensi-pabrik')).status() === 403, 'BA: Log absensi ditolak (403)');
   const bayu = await login('bayu.tl@primaderma.id');
   await bayu.goto(PAGE);
