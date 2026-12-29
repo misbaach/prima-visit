@@ -127,7 +127,7 @@ class Ufi_jadwal_model extends Ufi_record_model {
 		return self::_count_all() > 0;
 	}
 
-	/**
+	/** Urut tanggal terbaru dulu (hari ini di atas, 29 Des 2026), dalam satu hari menurut jam
 	 * @param array $f     dari, sampai, status ('' | kunci STATUS)
 	 * @param array $scope role, user_id, kota_ids (NULL = nasional) — lihat _scope_sql
 	 */
@@ -136,7 +136,7 @@ class Ufi_jadwal_model extends Ufi_record_model {
 		list($where, $binds) = $this->_where($f, $scope);
 		$sql = 'SELECT k.*, u.nama_lengkap, s.nama_toko FROM ('.$this->_kehadiran_sql().') k
 			LEFT JOIN users u ON u.id = k.user_id LEFT JOIN stores s ON s.id = k.store_id WHERE '.$where.'
-			ORDER BY k.tanggal, COALESCE(k.jam_mulai, TIME(k.jam_masuk)), k.kode_karyawan LIMIT '.(int) $offset.', '.self::PER_PAGE;
+			ORDER BY k.tanggal DESC, COALESCE(k.jam_mulai, TIME(k.jam_masuk)), k.kode_karyawan LIMIT '.(int) $offset.', '.self::PER_PAGE;
 		return $this->db->query($sql, $binds)->result_array();
 	}
 
