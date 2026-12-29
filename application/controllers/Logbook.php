@@ -120,7 +120,7 @@ class Logbook extends MY_Controller {
 		if ( ! $lb) return $this->_not_found();
 		$data = array('lb' => $lb, 'history' => $this->logbook_edit_model->history($lb['id'])) + $this->_edit_options($lb);
 		$this->render('logbook/ubah', $data, array('title' => 'Edit LogBook #'.$lb['id'], 'active' => 'logbook',
-			'breadcrumbs' => array('Riwayat LogBook' => site_url('logbook'), 'Edit #'.$lb['id'] => NULL)));
+			'breadcrumbs' => array('Riwayat LogBook' => 'logbook','Edit #'.$lb['id'] => NULL)));
 	}
 
 	public function perbarui($id = 0)

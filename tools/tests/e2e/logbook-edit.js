@@ -178,6 +178,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await Promise.all([rina.waitForNavigation(), rina.click('[data-logbook-edit] button[type=submit]')]);
   ok(lb(LB, 'jam_kunjungan') === '15:30:00' && lb(LB, 'sample') === '1' && stok(store, SAMPLE) === sampleBefore - 1,
     'Simpan lewat form: jam & sample baru tersimpan, stok sample dikurangi');
+  const crumb = await rina.locator('[data-breadcrumb] a[href$="/logbook"]').count();
+  const back = await Promise.all([rina.waitForNavigation(), rina.click('[data-back]')]).then(([res]) => res && res.status());
+  ok(crumb === 1 && back === 200 && new URL(rina.url()).pathname.replace(/^\/index\.php/, '') === '/logbook',
+    'Kembali & breadcrumb "Riwayat LogBook" setelah simpan → /logbook (bukan 404)');
   for (const vp of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
     await rina.setViewportSize(vp);
     await rina.goto(B + '/logbook/ubah/' + LB);
