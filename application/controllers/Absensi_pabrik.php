@@ -27,7 +27,7 @@ class Absensi_pabrik extends MY_Controller {
 			'rows'   => $this->ufi_absensi_model->search($f, $paging['offset']),
 			'counts' => $this->ufi_absensi_model->counts($f),
 			'f'      => $f, 'total' => $total, 'sync' => isset($runs['absensi']) ? $runs['absensi'] : NULL,
-			'log_tab' => TRUE,
+			'log_tab' => TRUE, 'can_link' => $this->can('akses.users'),
 		) + $paging, array('title' => 'Log Absensi Pabrik', 'active' => 'jadwal_pabrik'));
 	}
 

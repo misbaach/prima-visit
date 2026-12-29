@@ -22,14 +22,18 @@ abstract class Ufi_record_model extends MY_Model implements Ufi_feed {
 		return static::ENDPOINT;
 	}
 
-	/** Tautkan catatan yang belum tertaut ke akun (users.kode_pabrik) & toko (stores.kode_pabrik). @return int jumlah tautan baru */
+	/**
+	 * Tautkan ulang semua catatan ke akun & toko: tautan Pengaturan → Kode pabrik (ufi_kode_tautan, migrasi 123) didahulukan,
+	 * lalu users.kode_pabrik / stores.kode_pabrik. Semua baris dihitung ulang agar tautan yang diubah / dilepas ikut berlaku.
+	 * @return int jumlah catatan yang tautannya berubah
+	 */
 	public function link()
 	{
-		$this->db->query('UPDATE '.static::TABLE.' x JOIN users u ON u.kode_pabrik = x.kode_karyawan
-			SET x.user_id = u.id WHERE x.user_id IS NULL');
+		$this->db->query('UPDATE '.static::TABLE." x LEFT JOIN ufi_kode_tautan t ON t.jenis = 'karyawan' AND t.kode = x.kode_karyawan
+			LEFT JOIN users u ON u.kode_pabrik = x.kode_karyawan SET x.user_id = COALESCE(t.user_id, u.id)");
 		$linked = $this->db->affected_rows();
-		$this->db->query('UPDATE '.static::TABLE.' x JOIN stores s ON s.kode_pabrik = x.kode_toko
-			SET x.store_id = s.id WHERE x.store_id IS NULL');
+		$this->db->query('UPDATE '.static::TABLE." x LEFT JOIN ufi_kode_tautan t ON t.jenis = 'toko' AND t.kode = x.kode_toko
+			LEFT JOIN stores s ON s.kode_pabrik = x.kode_toko SET x.store_id = COALESCE(t.store_id, s.id)");
 		return $linked + $this->db->affected_rows();
 	}
 

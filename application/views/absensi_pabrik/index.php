@@ -1,7 +1,7 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Absensi Pabrik (Absensi_pabrik::index). Variabel: $rows (Ufi_absensi_model::search), $counts (total, valid, invalid, belum),
- * $f (dari, sampai, validasi, tautan), $sync (sinkron absensi terakhir | NULL), $log_tab, $total, $page_no, $pages, $per_page
+ * $f (dari, sampai, validasi, tautan), $sync (sinkron absensi terakhir | NULL), $log_tab, $can_link (tombol Tautkan), $total, $page_no, $pages, $per_page
  */
 $time = function ($dt) { return $dt ? substr($dt, 11, 5) : '—'; };
 $dur  = function ($a) {
@@ -48,7 +48,7 @@ $chips = array('total' => 'Total catatan', 'valid' => 'Valid', 'invalid' => 'Inv
 	</dl>
 	<?php if ($counts['belum']): ?>
 		<p class="border-b border-line-200 bg-brand-peach-50 px-4 py-2 text-xs text-brand-peach-800" data-absensi-unlinked>
-			<?= number_format($counts['belum'], 0, ',', '.') ?> catatan belum tertaut: kode karyawan/toko dari pabrik belum cocok dengan akun & toko di Prima Field. Tertaut otomatis begitu kodenya diseragamkan vendor.
+			<?= number_format($counts['belum'], 0, ',', '.') ?> catatan belum tertaut: kode karyawan/toko dari pabrik belum cocok dengan akun & toko di Prima Field. <?php if ($can_link): ?>Tautkan di <a href="<?= site_url('pengaturan/kode') ?>" class="font-medium underline underline-offset-2">Pengaturan → Kode pabrik</a>.<?php else: ?>Admin menautkannya di Pengaturan → Kode pabrik.<?php endif; ?>
 		</p>
 	<?php endif; ?>
 
@@ -73,9 +73,8 @@ $chips = array('total' => 'Total catatan', 'valid' => 'Valid', 'invalid' => 'Inv
 					<tr data-absensi-row>
 						<td class="<?= UI_TD ?> whitespace-nowrap tabular text-ink-700"><?= tanggal_indo($a['tanggal'], 'short').' '.substr($a['tanggal'], 0, 4) ?></td>
 						<td class="<?= UI_TD ?>"><?= $a['nama_lengkap'] ? '<span class="font-medium text-ink-900">'.html_escape($a['nama_lengkap']).'</span>'
-							: '<span class="text-ink-600">Kode '.html_escape($a['kode_karyawan']).'</span> <span class="text-xs text-brand-peach-800">(belum tertaut)</span>' ?></td>
-						<td class="<?= UI_TD ?>"><?= $a['nama_toko'] ? html_escape($a['nama_toko'])
-							: '<span class="text-ink-600">Kode '.html_escape($a['kode_toko']).'</span> <span class="text-xs text-brand-peach-800">(belum tertaut)</span>' ?></td>
+							: pabrik_nama(NULL, $a['kode_karyawan'], 'karyawan', $can_link) ?></td>
+						<td class="<?= UI_TD ?>"><?= pabrik_nama($a['nama_toko'], $a['kode_toko'], 'toko', $can_link) ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap tabular"><?= $time($a['jam_masuk']) ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap tabular"><?= $time($a['jam_pulang']) ?></td>
 						<td class="<?= UI_TD ?> whitespace-nowrap tabular text-ink-700"><?= $dur($a) ?></td>

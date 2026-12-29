@@ -303,3 +303,18 @@ if ( ! function_exists('filter_toggle')){
 			.icon('adjust', 'h-4 w-4').' Filter</button>';
 	}
 }
+
+if ( ! function_exists('pabrik_nama')){
+	/**
+	 * Nama akun / toko dari catatan pabrik, atau "Belum dikenal · kode" bila kodenya belum ditautkan; $link = tombol Tautkan
+	 * ke Pengaturan → Kode pabrik (Admin, migrasi 123). $jenis 'karyawan' | 'toko'.
+	 */
+	function pabrik_nama($name, $code, $jenis, $link = FALSE)
+	{
+		if ($name !== NULL && $name !== '') return html_escape($name);
+		$out = '<span class="text-ink-600" data-pabrik-unknown>Belum dikenal · <span class="tabular">'.html_escape($code).'</span></span>';
+		if ( ! $link) return $out;
+		return $out.' <a href="'.site_url('pengaturan/kode').'#'.html_escape(rawurlencode($jenis.'-'.$code)).'" class="'.UI_LINK.'"'
+			.' data-pabrik-link>Tautkan</a>';
+	}
+}

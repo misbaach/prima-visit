@@ -6,7 +6,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Kartu halaman Pengaturan (24 Des 2026, docs/keputusan/2026-12-24-sidebar.md): tiap kartu membuka satu halaman pengaturan dan
  * meringkas statusnya. Kartu = array(kunci, url, ikon, judul, teks, nada) — nada '' (keterangan), 'ok' (hijau) atau 'warn'
  * (lencana "Perlu dicek"); digambar views/pengaturan/_kartu.php.
- * - general(): bagian Umum, berlaku untuk semua unit (Admin, akses.users) — Email & SMTP, Sinkron data pabrik, Kesehatan sistem
+ * - general(): bagian Umum, berlaku untuk semua unit (Admin, akses.users) — Email & SMTP, Sinkron data pabrik, Kode pabrik,
+ *   Kesehatan sistem
  * - pdc():     bagian Primaderma Center (pdc.settings) — Produk, Sinkronisasi Jubelio, Toko & Tim
  */
 class Settings_hub {
@@ -21,8 +22,8 @@ class Settings_hub {
 
 	public function general()
 	{
-		$this->CI->load->model(array('setting_model', 'ufi_sync_model'));
-		return array($this->_email(), $this->_factory(), $this->_health());
+		$this->CI->load->model(array('setting_model', 'ufi_sync_model', 'ufi_kode_model'));
+		return array($this->_email(), $this->_factory(), $this->_codes(), $this->_health());
 	}
 
 	public function pdc()
@@ -60,6 +61,15 @@ class Settings_hub {
 		$failed = in_array('gagal', array_column($runs, 'status'), TRUE);
 		$text   = ($failed ? 'Gagal' : 'Berhasil').' · '.self::_when(max(array_column($runs, 'selesai')));
 		return self::_card($head, $text, $failed ? 'warn' : 'ok');
+	}
+
+	/** Kode karyawan & toko dari absensi/jadwal pabrik yang belum ditautkan (Ufi_kode_model, migrasi 123) */
+	protected function _codes()
+	{
+		$open = $this->CI->ufi_kode_model->unlinked();
+		$head = array('kode', 'pengaturan/kode', 'link', 'Kode pabrik');
+		if ( ! array_sum($open)) return self::_card($head, 'Tidak ada kode yang menunggu ditautkan', 'ok');
+		return self::_card($head, 'Belum ditautkan: '.$open['toko'].' kode toko, '.$open['karyawan'].' kode karyawan', 'warn');
 	}
 
 	/** Kesehatan sistem (System_health_model): tugas harian, sinkron, backup, salinan Drive & galat aplikasi */
