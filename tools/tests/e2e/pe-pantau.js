@@ -29,8 +29,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   const open = ['dashboard', 'logbook', 'stok', 'performa', 'laporan/penjualan', 'follow-up/pantau', 'kunjungan-tl/pantau', 'jadwal-pabrik',
     'customer', 'analitik/laporan', 'pdc', 'pdc/tugas', 'pdc/follow-up', 'pdc/analisis-kulit', 'pdc/online', 'pdc/penjualan', 'pdc/live',
-    'pdc/tester', 'pdc/analitik/laporan'];
-  const shut = ['permohonan', 'target', 'logbook/tambah', 'stok/selisih', 'pdc/gabung', 'pengguna', 'master/toko', 'pdc/pengaturan'];
+    'pdc/tester', 'pdc/analitik/laporan', 'stok-tl'];
+  const shut = ['permohonan', 'stok-tl/koreksi', 'target', 'logbook/tambah', 'stok/selisih', 'pdc/gabung', 'pengguna', 'master/toko', 'pdc/pengaturan'];
   const got = {};
   for (const u of open.concat(shut)) got[u] = await status(u);
   ok(open.every(u => got[u] === 200), 'PE: halaman TL & Supervisor PDC terbuka — ' + open.filter(u => got[u] !== 200).map(u => u + '=' + got[u]).join(', '));
