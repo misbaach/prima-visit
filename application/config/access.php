@@ -34,6 +34,7 @@ $config['permissions'] = array(
 	array('kode_fitur' => 'stok.verifikasi_selisih', 'nama_fitur' => 'Verifikasi selisih stok opname',  'modul' => 'Stok'),   // Admin (067; TL dicabut 108, MR 111)
 	array('kode_fitur' => 'stok_tl.view',        'nama_fitur' => 'Lihat stok sample & tester di TL (TL: stoknya sendiri)', 'modul' => 'Stok'),   // 124
 	array('kode_fitur' => 'stok_tl.manage',      'nama_fitur' => 'Koreksi stok TL & isi stok awal', 'modul' => 'Stok'),   // Admin (124)
+	array('kode_fitur' => 'stok_tl.kirim',       'nama_fitur' => 'Catat kiriman sample & tester ke TL', 'modul' => 'Stok'),   // PE & Admin (125)
 	array('kode_fitur' => 'target.manage',       'nama_fitur' => 'Atur target / KPI toko & BA',         'modul' => 'Target'),
 	array('kode_fitur' => 'target.view_own',     'nama_fitur' => 'Lihat target & pencapaian sendiri',   'modul' => 'Target'),
 	array('kode_fitur' => 'performa.view',       'nama_fitur' => 'Lihat performa Beauty Advisor',       'modul' => 'Laporan'),
@@ -127,5 +128,5 @@ $config['role_permissions'] = array(
 	'pe'             => array('wilayah.nasional', 'analitik.retail', 'analitik.pdc', 'analitik.online', 'analitik.dampak', 'analitik.penanda',
 	                          'akses.pantau', 'logbook.view_all', 'stok.view', 'performa.view', 'laporan.penjualan', 'laporan.export',
 	                          'kunjungan_tl.view', 'customer.view', 'jadwal_pabrik.view', 'followup.view_all', 'pdc.sales', 'pdc.serve',
-	                          'pdc.tester', 'pdc.linevu', 'pdc.live', 'pdc.live_verify', 'pdc.online', 'stok_tl.view'),
+	                          'pdc.tester', 'pdc.linevu', 'pdc.live', 'pdc.live_verify', 'pdc.online', 'stok_tl.view', 'stok_tl.kirim'),
 );
