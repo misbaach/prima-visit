@@ -72,6 +72,7 @@ $config['units'] = array(
 			array('key' => 'permohonan', 'label' => 'Permohonan Produk', 'short' => 'Permohonan', 'icon' => 'document', 'url' => 'permohonan',
 				'perm' => Permission_model::REQUEST_ACCESS, 'badge' => 'pending_requests'),
 			array('key' => 'stok', 'label' => 'Stok Toko', 'short' => 'Stok', 'icon' => 'beaker', 'url' => 'stok', 'perm' => 'stok.view'),
+			array('key' => 'stok_tl', 'label' => 'Stok TL', 'short' => 'Stok TL', 'icon' => 'cube', 'url' => 'stok-tl', 'perm' => 'stok_tl.view'),   // 124
 			array('key' => 'selisih', 'label' => 'Selisih Stok', 'short' => 'Selisih', 'icon' => 'warning', 'url' => 'stok/selisih',
 				'perm' => 'stok.verifikasi_selisih', 'badge' => 'pending_selisih'),   // MR, Admin (067; TL dicabut 108)
 			array('key' => 'kiriman', 'label' => 'Laporan Kiriman', 'short' => 'Kiriman', 'icon' => 'send', 'url' => 'laporan/kiriman',

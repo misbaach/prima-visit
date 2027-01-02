@@ -22,8 +22,6 @@ class Stok_massal extends MY_Controller {
 		'store_id' => array('Toko', 'required|is_natural_no_zero'),
 		'catatan'  => array('Catatan', 'trim|max_length[200]'),
 	);
-	/** Chip alasan Hitung ulang stok (revisi UI 25 Des 2026) — disimpan di depan catatan: "Barang rusak — 2 botol pecah" */
-	const REASONS = array('Stok awal', 'Hitung ulang rutin', 'Barang rusak', 'Barang hilang', 'Lainnya');
 	const ADJUST_RULES = array(
 		'store_id' => array('Toko', 'required|is_natural_no_zero'),
 		'catatan'  => array('Alasan penyesuaian', 'trim|required|min_length[5]|max_length[200]'),
@@ -59,7 +57,7 @@ class Stok_massal extends MY_Controller {
 	{
 		$this->require_perm('stok.manage');
 		$this->require_post();
-		$_POST['catatan'] = $this->_reason_note();
+		$_POST['catatan'] = Stock_ledger_model::reason_note($this->input->post('alasan'), $this->input->post('catatan'));
 		if ( ! $this->validate(self::ADJUST_RULES)) return;
 		$batch  = array('jenis' => Stock_model::ADJUST) + $this->input->post(array('store_id', 'catatan'))
 			+ array('lines' => (array) $this->input->post('jumlah'));
@@ -99,18 +97,6 @@ class Stok_massal extends MY_Controller {
 		$data  = array('mode' => $mode, 'stores' => $stores, 'store' => $stores[$id], 'items' => $items, 'ready' => $ready);
 		$this->render('stok/massal', $data,
 			array('title' => $page['title'].' — '.$stores[$id]['nama_toko'], 'active' => 'stok', 'breadcrumbs' => $crumb));
-	}
-
-	/**
-	 * Catatan penyesuaian dari chip alasan + catatan opsional: "Stok awal", "Barang rusak — 2 botol pecah"; "Lainnya" / tanpa chip =
-	 * catatan saja (wajib, min. 5 karakter lewat ADJUST_RULES).
-	 */
-	protected function _reason_note()
-	{
-		$reason = (string) $this->input->post('alasan');
-		$note   = trim((string) $this->input->post('catatan'));
-		if ( ! in_array($reason, self::REASONS, TRUE) || $reason === 'Lainnya') return $note;
-		return $reason.($note !== '' ? ' — '.$note : '');
 	}
 
 	/** Produk yang fisiknya kurang dari sistem: alasan wajib, Rusak / Kedaluwarsa wajib foto. @return array produk_id => alasan, foto */

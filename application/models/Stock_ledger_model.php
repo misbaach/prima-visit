@@ -15,6 +15,9 @@ require_once __DIR__.'/Stock_model.php';
  */
 class Stock_ledger_model extends MY_Model {
 
+	/** Chip alasan Hitung ulang stok toko & Koreksi stok TL (revisi UI 25 Des 2026), disimpan di depan catatan: "Barang rusak — …" */
+	const REASONS = array('Stok awal', 'Hitung ulang rutin', 'Barang rusak', 'Barang hilang', 'Lainnya');
+
 	public function __construct()
 	{
 		parent::__construct();
@@ -68,7 +71,8 @@ class Stock_ledger_model extends MY_Model {
 	{
 		$store = $this->master_model->active_store($batch['store_id']);
 		if ( ! $store) throw new Domain_exception('Toko tidak ditemukan / nonaktif.');
-		$lines  = $this->_batch_lines($batch['lines'], isset($batch['types']) ? $batch['types'] : Stock_model::STOCKED_TYPES);
+		$types  = isset($batch['types']) ? $batch['types'] : Stock_model::STOCKED_TYPES;
+		$lines  = $this->batch_lines($batch['lines'], array_intersect($types, Stock_model::STOCKED_TYPES));
 		$result = $this->_transaction(function () use ($batch, $lines, $user_id) {
 			return $this->_apply_batch($batch, $lines, $user_id);
 		}, 'Gagal menyimpan perubahan stok.');
@@ -86,9 +90,21 @@ class Stock_ledger_model extends MY_Model {
 		);
 	}
 
-	protected function _batch_lines(array $input, array $types)
+	/**
+	 * Catatan dari chip alasan + catatan opsional: "Stok awal", "Barang rusak — 2 botol pecah"; "Lainnya" / tanpa chip = catatan saja
+	 * (wajib, min. 5 karakter lewat aturan validasi pemanggil).
+	 */
+	public static function reason_note($reason, $note)
 	{
-		$products = $this->master_model->products(array_intersect($types, Stock_model::STOCKED_TYPES), TRUE);
+		$note = trim((string) $note);
+		if ( ! in_array($reason, self::REASONS, TRUE) || $reason === 'Lainnya') return $note;
+		return $reason.($note !== '' ? ' — '.$note : '');
+	}
+
+	/** Isian jumlah per produk aktif berjenis $types (kosong = dilewati; juga Stok TL). @return array produk_id => jumlah 0–MAX_QTY */
+	public function batch_lines(array $input, array $types)
+	{
+		$products = $this->master_model->products($types, TRUE);
 		$lines    = array();
 		foreach ($input as $id => $qty){
 			$qty = trim((string) $qty);
