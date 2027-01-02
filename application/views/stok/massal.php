@@ -6,18 +6,24 @@
  *   belum pernah diisi) + catatan opsional — disimpan "Alasan — catatan" (Stok_massal::simpan_massal, migrasi 048)
  * - $mode 'opname': BA, Produk Jual saja, hasil hitung fisik, catatan opsional (simpan_opname, migrasi 049); fisik < sistem →
  *   alasan per produk wajib, Rusak / Kedaluwarsa wajib foto, lalu diverifikasi TL (migrasi 067)
+ * - $mode 'tl' ("Koreksi stok TL"): Admin, Sample & Tester di tangan Team Leader, alasan seperti penyesuaian (Stok_tl, migrasi 124)
  * Desktop (≥ 1280 px): daftar kiri, Alasan & "Yang akan berubah" di kanan. HP: Alasan di atas (catatan opname di bawah daftar), bilah bawah "Periksa & simpan"
  * membuka ringkasan (#batch-review) sebagai lembar.
- * Variabel: $mode, $stores, $store, $items (produk toko + stok sekarang), $ready (toko sudah punya catatan stok)
+ * Variabel: $mode, $items (produk + stok sekarang), $ready (sudah punya catatan stok), toko: $stores, $store; tl: $leaders, $leader
  */
-$adjust = $mode === 'penyesuaian';
-$m = $adjust
-	? array('title' => 'Hitung ulang stok', 'url' => 'stok/penyesuaian', 'save' => 'stok/simpan_massal', 'button' => 'Simpan penyesuaian')
-	: array('title' => 'Stok opname', 'url' => 'stok/opname', 'save' => 'stok/simpan_opname', 'button' => 'Simpan stok opname');
-$sub = $adjust ? 'Isi jumlah yang benar-benar ada di toko. Produk yang dikosongkan tidak berubah.'
+$is_tl  = $mode === 'tl';
+$adjust = $mode !== 'opname';
+$m = array(
+	'penyesuaian' => array('title' => 'Hitung ulang stok', 'url' => 'stok/penyesuaian', 'save' => 'stok/simpan_massal', 'button' => 'Simpan penyesuaian'),
+	'opname'      => array('title' => 'Stok opname', 'url' => 'stok/opname', 'save' => 'stok/simpan_opname', 'button' => 'Simpan stok opname'),
+	'tl'          => array('title' => 'Koreksi stok TL', 'url' => 'stok-tl/koreksi', 'save' => 'stok-tl/simpan_koreksi', 'button' => 'Simpan koreksi'),
+)[$mode];
+$owner = $is_tl ? array('field' => 'user_id', 'id' => $leader['id'], 'name' => $leader['nama_lengkap'], 'at' => 'di TL', 'noun' => 'TL')
+	: array('field' => 'store_id', 'id' => $store['id'], 'name' => $store['nama_toko'], 'at' => 'di toko', 'noun' => 'toko');
+$sub = $adjust ? 'Isi jumlah yang benar-benar ada '.$owner['at'].'. Produk yang dikosongkan tidak berubah.'
 	: 'Hitung fisik produk jual di rak & gudang, lalu isi jumlahnya. Bila kurang dari sistem, pilih alasannya — Team Leader akan mengecek.';
 $types = array_values(array_unique(array_column($items, 'jenis')));
-$label = array('Jual' => 'Produk jual', 'Sample' => 'Sample');
+$label = array('Jual' => 'Produk jual', 'Sample' => 'Sample', 'Tester' => 'Tester');
 $count = array_count_values(array_column($items, 'jenis'));
 $tab   = '-mb-px flex min-h-12 flex-1 items-center justify-center gap-1.5 whitespace-nowrap border-b-2 px-3 transition-colors sm:flex-none sm:px-6'
 	.' aria-pressed:border-accent aria-pressed:font-semibold aria-pressed:text-accent-strong border-transparent text-ink-600 hover:text-ink-900';
@@ -26,9 +32,16 @@ $chip  = 'inline-flex min-h-11 cursor-pointer items-center rounded-full border b
 $step  = 'grid h-11 w-11 shrink-0 place-items-center text-xl text-ink-700 transition-colors hover:bg-line-100 mouse:lg:hidden';
 ?>
 
-<?= page_header($m['title'].' · '.$store['nama_toko'], $sub) ?>
+<?= page_header($m['title'].' · '.$owner['name'], $sub) ?>
 
-<?php if (count($stores) > 1): ?>
+<?php if ($is_tl && count($leaders) > 1): ?>
+<form method="get" action="<?= site_url($m['url']) ?>" class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+	<label for="massal-tl" class="text-sm font-medium text-ink-700">Team Leader</label>
+	<select id="massal-tl" name="tl" class="<?= UI_FILTER ?> sm:!w-80" data-autosubmit>
+		<?php foreach ($leaders as $l): ?><option value="<?= $l['id'] ?>" <?= $l['id'] === $leader['id'] ? 'selected' : '' ?>><?= html_escape($l['nama_lengkap']) ?></option><?php endforeach; ?>
+	</select>
+</form>
+<?php elseif ( ! $is_tl && count($stores) > 1): ?>
 <form method="get" action="<?= site_url($m['url']) ?>" class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
 	<label for="massal-toko" class="text-sm font-medium text-ink-700">Toko</label>
 	<select id="massal-toko" name="toko" class="<?= UI_FILTER ?> sm:!w-80" data-autosubmit>
@@ -40,18 +53,18 @@ $step  = 'grid h-11 w-11 shrink-0 place-items-center text-xl text-ink-700 transi
 </form>
 <?php endif; ?>
 
-<form action="<?= site_url($m['save']) ?>" data-ajax-form data-reset="false" data-batch-form data-mode="<?= $mode ?>" data-guard-unsaved novalidate
+<form action="<?= site_url($m['save']) ?>" data-ajax-form data-reset="false" data-batch-form data-mode="<?= $adjust ? 'penyesuaian' : 'opname' ?>" data-guard-unsaved novalidate
 	class="grid grid-cols-1 items-start gap-4 pb-32 xl:grid-cols-[minmax(0,1fr)_22rem] xl:grid-rows-[auto_1fr] xl:pb-0">
-	<input type="hidden" name="store_id" value="<?= $store['id'] ?>">
+	<input type="hidden" name="<?= $owner['field'] ?>" value="<?= $owner['id'] ?>">
 
 	<!-- Alasan / catatan: HP di atas daftar, desktop kolom kanan atas -->
 	<section class="<?= UI_CARD ?> space-y-4 p-4 sm:p-5 xl:col-start-2 xl:row-start-1 <?= $adjust ? '' : 'max-xl:order-last' ?>" aria-label="<?= $adjust ? 'Alasan penyesuaian' : 'Catatan stok opname' ?>">
 		<?php if ($adjust): ?>
 			<fieldset data-field>
 				<legend class="text-base font-semibold text-ink-900">Alasan <span class="text-accent">*</span></legend>
-				<?php if ( ! $ready): ?><p class="mt-0.5 text-sm text-ink-600" data-reason-auto>Dipilih otomatis karena stok toko ini belum pernah diisi.</p><?php endif; ?>
+				<?php if ( ! $ready): ?><p class="mt-0.5 text-sm text-ink-600" data-reason-auto>Dipilih otomatis karena stok <?= $owner['noun'] ?> ini belum pernah diisi.</p><?php endif; ?>
 				<div class="mt-3 flex flex-wrap gap-2">
-					<?php foreach (Stok_massal::REASONS as $r): ?>
+					<?php foreach (Stock_ledger_model::REASONS as $r): ?>
 						<label class="<?= $chip ?>"><input type="radio" name="alasan" value="<?= $r ?>" class="sr-only" <?= ! $ready && $r === 'Stok awal' ? 'checked' : '' ?> data-reason><?= $r ?></label>
 					<?php endforeach; ?>
 				</div>
@@ -89,12 +102,12 @@ $step  = 'grid h-11 w-11 shrink-0 place-items-center text-xl text-ink-700 transi
 			</div>
 			<?php if ($items): ?>
 				<div class="hidden grid-cols-[minmax(0,1fr)_6rem_10rem_5rem] gap-x-4 border-t border-line-200 bg-paper px-5 py-2 text-xs font-semibold text-ink-600 md:grid" aria-hidden="true">
-					<span>Produk</span><span class="text-right">Sekarang</span><span class="text-center"><?= $adjust ? 'Jumlah di toko' : 'Jumlah fisik' ?></span><span class="text-right">Selisih</span>
+					<span>Produk</span><span class="text-right">Sekarang</span><span class="text-center"><?= $adjust ? 'Jumlah '.$owner['at'] : 'Jumlah fisik' ?></span><span class="text-right">Selisih</span>
 				</div>
 			<?php endif; ?>
 		</div>
 		<?php if ( ! $items): ?>
-			<?= empty_state('Belum ada Produk Jual / Sample aktif', 'Tambahkan produk di Data Master → Produk.', 'cube') ?>
+			<?= empty_state('Belum ada produk aktif', 'Tambahkan produk di Data Master → Produk.', 'cube') ?>
 		<?php else: ?>
 		<ul class="divide-y divide-line-100" data-batch-rows>
 			<?php foreach ($items as $p): $name = nama_ringkas($p['nama_produk']); ?>
@@ -113,7 +126,7 @@ $step  = 'grid h-11 w-11 shrink-0 place-items-center text-xl text-ink-700 transi
 						<button type="button" class="<?= $step ?> border-r border-line-200" data-step="-1" aria-label="Kurangi <?= html_escape($name) ?>">−</button>
 						<input id="jml-<?= $p['id'] ?>" name="jumlah[<?= $p['id'] ?>]" type="number" inputmode="numeric" min="0" max="<?= Stock_model::MAX_QTY ?>" step="1"
 							class="h-11 w-16 border-0 text-center text-lg font-semibold tabular text-ink-900 placeholder:font-normal placeholder:text-ink-500 focus:ring-2 focus:ring-inset focus:ring-accent mouse:lg:w-28 mouse:lg:text-base" placeholder="–"
-							aria-label="<?= $adjust ? 'Jumlah di toko' : 'Jumlah fisik' ?> <?= html_escape($name) ?>" data-batch-qty>
+							aria-label="<?= $adjust ? 'Jumlah '.$owner['at'] : 'Jumlah fisik' ?> <?= html_escape($name) ?>" data-batch-qty>
 						<button type="button" class="<?= $step ?> border-l border-line-200" data-step="1" aria-label="Tambah <?= html_escape($name) ?>">+</button>
 					</div>
 					<p class="hidden text-right font-semibold tabular text-ink-500 md:block" data-diff-num>–</p>
