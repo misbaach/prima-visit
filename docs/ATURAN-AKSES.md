@@ -38,6 +38,7 @@ bila dibuka lewat alamat langsung.
 | Template WA follow up (`/follow-up/template`) | Ubah template pribadi; pakai & salin template bersama | — | — | Ubah template bersama |
 | Pengaturan follow up otomatis (bagian di Template WA: aktif & jumlah hari — setelah sample, setelah membeli, lama tidak datang, ulang tahun; migrasi 096) | Lihat ringkasan | — | — | Ubah |
 | Stok toko | Lihat; catat kondisi tester & stok opname (toko di kotanya) | Lihat | — | Lihat; penyesuaian stok |
+| **Stok TL** (`/stok-tl`: sample & tester di Team Leader — On Hand / On Reserve / On Available; izin `stok_tl.view`, koreksi `stok_tl.manage`, migrasi 124, [keputusan 2 Jan 2027](keputusan/2027-01-02-stok-tl.md)) | — | Lihat — stoknya sendiri | Lihat — semua TL | Lihat semua TL; koreksi & stok awal |
 | Selisih stok opname | — | — (disembunyikan sejak 25 Des 2026, migrasi 108) | — (disembunyikan sejak 26 Des 2026, migrasi 111) | Ubah (verifikasi; notifikasi semua kota — selisih kota ber-TL sejak 108 & kota tanpa TL sejak 111 dicek Admin) |
 | Surat permohonan produk | Ubah (buat) | Ubah (validasi tahap TL) | Ubah (validasi tahap MR) | Ubah (semua tahap, kirim ulang email, catat penerimaan) |
 | Laporan kiriman | — | — | Lihat | Lihat |
@@ -144,7 +145,7 @@ adanya. Notifikasi *menunggu verifikasi* live selling tidak dikirim ke akun pant
 | Kartu dampak penanda & pelanggan lama (`analitik.dampak`) · Unduh PDF | Lihat | Lihat | Lihat |
 | Tambah & hapus penanda (`analitik.penanda`) | — | Ubah | Ubah |
 | Tab Analitik lain (Produk, Toko, …) | — | — | Lihat |
-| Retail: Dashboard, LogBook, Stok, Performa, Laporan Penjualan, Pantau Follow up, Pantau Kunjungan TL, Data Customer, Jadwal | — | — | Lihat |
+| Retail: Dashboard, LogBook, Stok, Stok TL (+ notifikasi stok TL menipis), Performa, Laporan Penjualan, Pantau Follow up, Pantau Kunjungan TL, Data Customer, Jadwal | — | — | Lihat |
 | Primaderma Center: Beranda, Tugas, Follow up, Analisis Kulit, Pembeli Online, Penjualan, Live (semua BA), Tester, Analitik PDC | — | — | Lihat |
 | Permohonan, Target, Input LogBook, Selisih Stok, Gabung pelanggan, Pengguna, Data Master, Pengaturan | — | — | — |
 

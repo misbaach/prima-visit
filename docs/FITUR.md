@@ -245,6 +245,17 @@ Prinsipnya: **BA fokus jualan & LogBook**; stok berubah otomatis dari LogBook & 
 - Dihitung dari stok sekarang mundur lewat riwayat `stock_movements` (`Stock_recap_model`): stok akhir bulan M = stok sekarang − pergerakan sesudah M; stok awal = stok akhir − pergerakan bulan M. Tidak butuh tabel tambahan dan data lama ikut terekap.
 - **Ekspor Excel** (`stok/rekap_export`) untuk tampilan yang sedang dilihat (angka bertipe angka, baris Total di akhir); menu tombol yang sama juga memuat unduhan data stok dan riwayat stok.
 
+### Stok TL — sample & tester di Team Leader (migrasi 124, PR 1 dari 5)
+
+> Keputusan: `docs/keputusan/2027-01-02-stok-tl.md`. PR berikutnya: kiriman PE → TL, permintaan BA dengan pesanan, alokasi, surat refill TL.
+
+- **Produk & Stok → Stok TL** (`stok-tl`, izin `stok_tl.view`: TL, Manager Retail, PE, Admin). Stok dipegang **per orang TL** (tabel `tl_stocks`, satu baris per TL × produk Sample/Tester) dengan riwayat `tl_stock_moves` (jenis, jumlah ±, saldo sesudahnya, catatan, oleh).
+- Kolom **On Hand** (fisik di TL) · **On Reserve** (dipesan surat BA yang belum dialokasikan — terisi mulai PR 3A) · **On Available** (On Hand − On Reserve) · status Aman / Menipis / Habis dari tersedia vs **batas stok TL**; produk tanpa catatan = *Belum diisi*. Tab *Sample · Tester*, pita jumlah menipis/habis, dan *Riwayat stok* (10 terakhir).
+- TL hanya melihat stoknya sendiri (`?tl=` TL lain diabaikan). MR, PE & Admin (`wilayah.nasional`) memilih TL; PE baca saja.
+- **Koreksi stok / stok awal** (`stok-tl/koreksi` → `POST stok-tl/simpan_koreksi`, izin `stok_tl.manage`: Admin): halaman isian massal yang sama dengan Penyesuaian stok toko, mode TL (kolom *Jumlah di TL*). Alasan wajib (chip *Stok awal* terpilih otomatis bila TL belum punya stok). Satu transaksi; baris dikunci; jumlah di bawah *On Reserve* ditolak (*"Stok tidak boleh kurang dari yang sedang dipesan BA (N)."*) dan tidak ada yang tersimpan. Riwayat: jenis **Penyesuaian Admin**, catatan *"Stok sebenarnya X, sistem Y. <alasan>"*.
+- **Batas stok TL** per produk (Data Master → Produk, `products.batas_stok_tl`, bawaan 20). Bila tersedia ≤ batas, **semua PE** mendapat notifikasi Informasi per TL (*"Stok TL <nama>: N produk menipis — …"*, menuju Stok TL itu); kunci ikut daftar produknya, jadi muncul lagi sebagai belum dibaca bila ada produk baru yang menipis.
+- Produk yang punya stok TL tidak bisa dihapus dari Data Master; akun TL yang punya stok dianggap punya riwayat (nonaktifkan, bukan hapus).
+
 ## 5. LogBook & data customer
 
 ### Toko hari ini (migrasi 040)
