@@ -14,6 +14,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Visit_model               $visit_model
  * @property Stock_request_model       $stock_request_model
  * @property Notification_feed_model   $notification_feed_model
+ * @property Tl_stock_model            $tl_stock_model
  */
 class Notification_model extends MY_Model {
 
@@ -45,7 +46,7 @@ class Notification_model extends MY_Model {
 			$can('permohonan.create') ? $this->_ba_items($user['id']) : array(), $can('akses.users') ? $this->_daily_run_items() : array(),
 			$can('stok.verifikasi_selisih') ? $this->_selisih_items($user) : array(),
 			$can('pdc.sync') ? $this->_jubelio_items() : array(), $can('pdc.live') ? $this->_live_items($user['id'], $can) : array(),
-			$can('pdc.sales') ? array($this->_weekly_item()) : array());
+			$can('pdc.sales') ? array($this->_weekly_item()) : array(), $user['role'] === Role::PE ? $this->_tl_stock_items() : array());
 	}
 
 	/** @return array|NULL item milik pemakai dengan kunci ini (masih berlaku) */
@@ -160,6 +161,22 @@ class Notification_model extends MY_Model {
 	{
 		return array('key' => 'resi:'.$r['id'].':'.$r['no_resi'], 'group' => 'info', 'waktu' => $r['resi_diisi_pada'], 'icon' => 'map-pin', 'color' => 'text-accent', 'url' => 'permohonan/lihat/'.$r['id'],
 			'html' => 'No. resi '.self::b($r['no_resi']).($r['ekspedisi'] ? ' ('.html_escape($r['ekspedisi']).')' : '').' untuk surat '.self::b($r['nomor']).' sudah diisi — lacak kirimannya.');
+	}
+
+	/** PE: stok sample / tester di TL tersedia ≤ batas (migrasi 124) — satu item per TL; kunci berganti bila daftar produknya berubah */
+	protected function _tl_stock_items()
+	{
+		$this->load->model('tl_stock_model');
+		$items = array();
+		foreach ($this->tl_stock_model->low() as $tl_id => $rows){
+			$name = function ($r) { return html_escape(nama_ringkas($r['nama_produk'])).' '.max(0, (int) $r['tersedia']); };
+			$list = implode(', ', array_map($name, array_slice($rows, 0, 3))).(count($rows) > 3 ? ', …' : '.');
+			$items[] = array('key' => 'stok-tl:'.$tl_id.':'.implode(',', array_column($rows, 'produk_id')), 'group' => 'info',
+				'waktu' => max(array_column($rows, 'diperbarui_pada')), 'icon' => 'warning', 'color' => 'text-brand-peach-600',
+				'url' => 'stok-tl?tl='.$tl_id,
+				'html' => 'Stok TL '.self::b($rows[0]['nama_lengkap']).': '.count($rows).' produk menipis — '.$list);
+		}
+		return $items;
 	}
 
 	/** Selisih stok opname BA yang menunggu cek fisik (TL; kota tanpa TL: MR) — migrasi 067 */
