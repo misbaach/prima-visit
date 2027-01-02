@@ -6,6 +6,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Request_approval_model $request_approval_model
  * @property Master_model           $master_model
  * @property Tester_condition_model $tester_condition_model
+ * @property Tl_request_model       $tl_request_model
+ * @property Tl_stock_model         $tl_stock_model
  */
 class Stock_request_model extends MY_Model {
 
@@ -14,7 +16,8 @@ class Stock_request_model extends MY_Model {
 	const PENDING  = 'Menunggu';
 	const APPROVED = 'Disetujui';
 	const REJECTED = 'Ditolak';
-	const STATUSES = array(self::PENDING, self::APPROVED, self::REJECTED);
+	const CANCELLED = 'Dibatalkan';   // jalur tl: dibatalkan BA sebelum disetujui TL (migrasi 126)
+	const STATUSES = array(self::PENDING, self::APPROVED, self::REJECTED, self::CANCELLED);
 	/** Lampiran wajib: field → judul. Surat manual bila ada Produk Jual; satu foto kondisi bila ada Sample (surat lama: juga Tester) */
 	const ATTACHMENTS = array('lampiran_surat' => 'Foto surat permohonan manual', 'lampiran_kondisi' => 'Foto kondisi sample', 'foto_terima' => 'Foto kiriman diterima');
 	const ATTACHMENT_KINDS = array('surat' => 'lampiran_surat', 'kondisi' => 'lampiran_kondisi', 'terima' => 'foto_terima');
@@ -56,13 +59,27 @@ class Stock_request_model extends MY_Model {
 		if (empty($ba['tanda_tangan_url'])) throw new Domain_exception('Buat tanda tangan Anda terlebih dahulu — tanda tangan pemohon wajib ada di surat.');
 		$store = $this->_store_of_ba($letter['store_id'], $ba);
 		$files = $this->_attachments_of($letter, $lines = $this->_clean_items($items));
+		$route = $this->_route($store, $lines) + array('nama' => array_column($lines['items'], 'nama', 'produk_id'));
 		$lines['items'] = $this->_tester_lines($lines['items'], $store['id'], $letter);
-		return $this->_transaction(function () use ($ba, $store, $letter, $lines, $files) {
-			$id = $this->_insert_request($ba, $store, $files + array('keperluan' => $letter['keperluan'], 'jalur' => $lines['jual'] ? 'jual' : 'standar',
-				'tahap' => $this->request_approval_model->first_step($store['kota_id'])));
+		return $this->_transaction(function () use ($ba, $store, $letter, $lines, $files, $route) {
+			$id = $this->_insert_request($ba, $store, $files + array('keperluan' => $letter['keperluan'], 'jalur' => $route['jalur'],
+				'tl_id' => $route['tl_id'], 'tahap' => $this->request_approval_model->first_step($store['kota_id'])));
 			$this->db->insert_batch('stock_request_items', array_map(function ($row) use ($id) { return $row + array('request_id' => $id); }, array_values($lines['items'])));
+			if ($route['tl_id']) $this->tl_stock_model->reserve($route['tl_id'], array_column($lines['items'], 'jumlah', 'produk_id'),
+				$route['nama']);
 			return $id;
 		}, 'Gagal menyimpan surat permohonan.');
+	}
+
+	/** Produk Jual → 'jual'; Sample & Tester di kota ber-TL → 'tl' (dipesan dari stok TL); selain itu 'standar' (alur lama) */
+	protected function _route(array $store, array $lines)
+	{
+		$this->load->model('tl_request_model');
+		$tl = $lines['tl'] ? $this->tl_request_model->leader($store['kota_id']) : NULL;
+		if ($lines['jual'] && $tl){
+			throw new Domain_exception('Ajukan Produk Jual di surat tersendiri: Sample & Tester kini diminta dari stok Team Leader.');
+		}
+		return array('jalur' => $tl ? Tl_request_model::JALUR : ($lines['jual'] ? 'jual' : 'standar'), 'tl_id' => $tl);
 	}
 
 	protected function _store_of_ba($store_id, array $ba)
@@ -154,11 +171,13 @@ class Stock_request_model extends MY_Model {
 	{
 		$this->load->model('master_model');
 		$products = $this->master_model->products(NULL, TRUE);
-		$lines    = array('items' => array(), 'jual' => FALSE, 'sample' => FALSE);
+		$lines    = array('items' => array(), 'jual' => FALSE, 'sample' => FALSE, 'tl' => FALSE);
 		foreach ($items as $index => $item){
 			$line = $this->_clean_item((array) $item, $products);
 			if ( ! $line) continue;
-			if (($jenis = $products[$line['produk_id']]['jenis']) !== 'Tester') $lines[$jenis === 'Jual' ? 'jual' : 'sample'] = TRUE;
+			$jenis = $products[$line['produk_id']]['jenis'];
+			$lines[$jenis === 'Jual' ? 'jual' : 'tl'] = TRUE;
+			$lines['sample'] = $lines['sample'] || $jenis === 'Sample';
 			$lines['items'] = $this->_merge_item($lines['items'], $line + array('index' => (int) $index));
 		}
 		$this->_validate_item_count(count($lines['items']));
@@ -207,7 +226,8 @@ class Stock_request_model extends MY_Model {
 		$this->db->insert('stock_requests', array(
 			'ba_id' => (int) $ba['id'], 'store_id' => (int) $store['id'], 'keperluan' => trim($letter['keperluan']), 'ttd_pemohon_file' => $ba['tanda_tangan_url'],
 			'lampiran_surat' => isset($letter['lampiran_surat']) ? $letter['lampiran_surat'] : NULL, 'lampiran_kondisi' => isset($letter['lampiran_kondisi']) ? $letter['lampiran_kondisi'] : NULL,
-			'jalur' => $letter['jalur'], 'tanpa_tl' => (int) ($letter['tahap'] !== 'TL'), 'status' => self::PENDING, 'tahap' => $letter['tahap'],
+			'jalur' => $letter['jalur'], 'tl_id' => $letter['tl_id'], 'tanpa_tl' => (int) ($letter['tahap'] !== 'TL'),
+			'status' => self::PENDING, 'tahap' => $letter['tahap'],
 			'dibuat_pada' => date('Y-m-d H:i:s'),
 		));
 		$id = (int) $this->db->insert_id();
@@ -396,7 +416,9 @@ class Stock_request_model extends MY_Model {
 	/** Surat milik BA yang sudah disetujui & kirimannya belum dicatat diterima (notifikasi & badge BA) */
 	public function count_unreceived($ba_id)
 	{
-		return $this->db->where(array('ba_id' => (int) $ba_id, 'status' => self::APPROVED))->where('diterima_pada IS NULL', NULL, FALSE)->count_all_results('stock_requests');
+		return $this->db->where(array('ba_id' => (int) $ba_id, 'status' => self::APPROVED, 'jalur !=' => 'tl'))
+			->where('diterima_pada IS NULL', NULL, FALSE)
+			->count_all_results('stock_requests');   // jalur tl: dicatat setelah dialokasikan TL (PR 3B)
 	}
 
 	public function count_waiting(array $actions)
@@ -410,7 +432,7 @@ class Stock_request_model extends MY_Model {
 	{
 		return $this->db->select('r.id, r.nomor, r.status, r.alasan_penolakan, r.diputuskan_pada AS waktu, d.nama_lengkap AS pemutus')
 			->from('stock_requests r')->join('users d', 'd.id = r.diputuskan_oleh', 'left')
-			->where('r.ba_id', (int) $ba_id)->where('r.status !=', self::PENDING)
+			->where('r.ba_id', (int) $ba_id)->where_not_in('r.status', array(self::PENDING, self::CANCELLED))
 			->where('r.diputuskan_pada >=', date('Y-m-d H:i:s', strtotime('-'.(int) $days.' days')))
 			->order_by('r.diputuskan_pada DESC, r.id DESC')->limit($limit)->get()->result_array();
 	}

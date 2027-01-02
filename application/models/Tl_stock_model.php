@@ -98,6 +98,34 @@ class Tl_stock_model extends MY_Model {
 			'catatan' => $note !== '' ? $note : NULL, 'oleh' => $move['oleh'], 'pada' => $now));
 	}
 
+	/**
+	 * Pesan stok untuk surat BA (di dalam transaksi): hanya sampai jumlah tersedia.
+	 * @param array $lines produk_id => jumlah, $names produk_id => nama produk (pesan galat)
+	 */
+	public function reserve($tl_id, array $lines, array $names)
+	{
+		foreach ($lines as $produk_id => $qty){
+			$row  = $this->lock($tl_id, $produk_id);
+			$free = max(0, $row['on_hand'] - $row['reserved']);
+			if ($qty > $free){
+				throw new Domain_exception('Tersedia di Team Leader: '.$names[$produk_id].' tinggal '.$free.'. Kurangi jumlahnya.');
+			}
+			$this->_reserved($tl_id, $produk_id, $qty);
+		}
+	}
+
+	/** Lepas pesanan surat BA (ditolak, dibatalkan, dikurangi). @param array $lines produk_id => jumlah */
+	public function release($tl_id, array $lines)
+	{
+		foreach ($lines as $produk_id => $qty) if ($qty > 0) $this->_reserved($tl_id, $produk_id, -$qty);
+	}
+
+	protected function _reserved($tl_id, $produk_id, $delta)
+	{
+		$this->db->set('reserved', 'GREATEST(reserved + '.(int) $delta.', 0)', FALSE)->set('diperbarui_pada', date('Y-m-d H:i:s'))
+			->where(array('user_id' => (int) $tl_id, 'produk_id' => (int) $produk_id))->update('tl_stocks');
+	}
+
 	/** Stok TL tersedia ≤ batas (hanya produk yang pernah dicatat untuk TL itu) — notifikasi PE. @return array tl_id => baris */
 	public function low()
 	{
