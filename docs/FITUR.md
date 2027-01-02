@@ -256,6 +256,16 @@ Prinsipnya: **BA fokus jualan & LogBook**; stok berubah otomatis dari LogBook & 
 - **Batas stok TL** per produk (Data Master → Produk, `products.batas_stok_tl`, bawaan 20). Bila tersedia ≤ batas, **semua PE** mendapat notifikasi Informasi per TL (*"Stok TL <nama>: N produk menipis — …"*, menuju Stok TL itu); kunci ikut daftar produknya, jadi muncul lagi sebagai belum dibaca bila ada produk baru yang menipis.
 - Produk yang punya stok TL tidak bisa dihapus dari Data Master; akun TL yang punya stok dianggap punya riwayat (nonaktifkan, bukan hapus).
 
+### Kiriman PE → TL (migrasi 125, PR 2 dari 5)
+
+- **Produk & Stok → Kiriman TL** (`stok-tl/kiriman`, izin `stok_tl.view`; juga tombol *Kiriman* di Stok TL). Tab *Semua · Dalam perjalanan · Selisih · Diterima · Dibatalkan*, pilihan TL (MR, PE, Admin); TL hanya kirimannya (rincian kiriman TL lain = 404). Nomor tampilan **KTL-00012** (dari id). Daftar menampilkan 100 kiriman terbaru.
+- **Catat kiriman** (`stok-tl/kiriman/baru` → `POST stok-tl/kiriman/simpan`, izin baru `stok_tl.kirim`: **PE** & Admin): halaman isian massal mode *Kirim ke TL* — kolom *Stok TL · Jumlah dikirim · Menjadi*, catatan opsional (mis. resi). Hanya Sample & Tester aktif, jumlah > 0. Tabel `tl_shipments` (status **Dikirim**) + `tl_shipment_items`. Selama Dikirim, jumlahnya tampil di kolom **On Delivery** Stok TL; On Hand belum berubah. PE tetap *pantau saja* di menu lain — `Kiriman_tl::$watch_writes` = simpan & batal, aturan CSS pantau mengecualikan form `stok-tl/kiriman/`.
+- **Batalkan** (pengirim / siapa pun ber-`stok_tl.kirim`) selama belum diterima → **Dibatalkan**, keluar dari On Delivery.
+- **Konfirmasi penerimaan** (hanya TL tujuan, `POST stok-tl/kiriman/terima/<id>`): modal yang sama dengan penerimaan surat (`permohonan/_terima`, aturan `Request_receipt_model::lines`) — per produk *Sesuai / Kurang (jumlah diterima) / Rusak (alasan wajib)*, *Semua sesuai*, foto kiriman wajib bila ada yang kurang / rusak (folder `stok`, dibuka lewat `stok-tl/kiriman/foto/<id>`). Satu transaksi: status **Diterima**, yang diterima masuk stok TL (riwayat jenis **Kiriman PE**, *"KTL-… diterima (kurang)."*); rusak tidak menambah stok.
+- **Selisih** (produk Kurang / Rusak → `tl_shipment_items.selisih` = *Menunggu*): Admin (`stok_tl.manage`) memutuskan di rincian kiriman (*Putuskan* → **Sesuai** / **Tidak sesuai**, catatan wajib untuk Tidak sesuai, `POST stok-tl/kiriman/putuskan`). Stok tidak berubah otomatis; bila jumlah fisik lain, Admin mengoreksi lewat Stok TL. Halaman **Selisih Stok** menampilkan pita *"N kiriman ke TL punya produk kurang / rusak"* menuju tab Selisih.
+- **Notifikasi Perlu tindakan**: TL tujuan per kiriman Dikirim (*"Kiriman KTL-… dari <PE>: N produk, X pcs — konfirmasi saat barang sampai."*); Admin per kiriman yang punya selisih menunggu (kunci ikut produknya). Stok TL menampilkan pita *"N kiriman dalam perjalanan"*.
+- Produk / akun TL yang ada di kiriman tidak bisa dihapus (Data Master, Pengguna).
+
 ## 5. LogBook & data customer
 
 ### Toko hari ini (migrasi 040)
