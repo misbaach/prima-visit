@@ -39,6 +39,9 @@ class Product_entity extends Master_entity {
 		array('name' => 'batas_stok_minimum', 'label' => 'Batas stok minimum', 'type' => 'number', 'required' => TRUE,
 			'min' => 0, 'value' => 5, 'help' => 'Untuk Produk Jual & Sample: stok di suatu toko ≤ angka ini ditandai menipis.',
 			'rules' => 'required|is_natural|less_than[100000]'),
+		array('name' => 'batas_stok_tl', 'label' => 'Batas stok TL', 'type' => 'number', 'required' => TRUE,
+			'min' => 0, 'value' => 20, 'help' => 'Untuk Sample & Tester: stok tersedia di TL ≤ angka ini, PE diberi tahu.',
+			'rules' => 'is_natural|less_than[65536]'),
 		array('name' => 'status_aktif', 'label' => 'Produk aktif', 'type' => 'switch'),
 	);
 
@@ -167,7 +170,7 @@ class Product_entity extends Master_entity {
 		return array('id' => $p['id'], 'kode_barang' => $p['kode_barang'], 'nama_produk' => $p['nama_produk'], 'jenis' => $p['jenis'],
 			'produk_jual_id' => $p['produk_jual_id'] !== NULL ? (string) $p['produk_jual_id'] : '',
 			'satuan' => $p['satuan'], 'harga' => $p['harga'] !== NULL ? number_format((float) $p['harga'], 0, ',', '.') : '',
-			'batas_stok_minimum' => $p['batas_stok_minimum'], 'status_aktif' => $p['status_aktif']);
+			'batas_stok_minimum' => $p['batas_stok_minimum'], 'batas_stok_tl' => $p['batas_stok_tl'], 'status_aktif' => $p['status_aktif']);
 	}
 
 	/** Produk yang belum pernah dipakai boleh dihapus; fotonya ikut dihapus dari disk */

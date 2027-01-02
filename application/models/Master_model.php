@@ -19,6 +19,7 @@ class Master_model extends MY_Model {
 			array('stock_movements', 'produk_id', 'riwayat stok'),
 			array('stock_request_items', 'produk_id', 'surat permohonan'),
 			array('skin_analysis_products', 'produk_id', 'analisis kulit'),
+			array('tl_stocks', 'produk_id', 'stok TL'),
 		),
 	);
 
@@ -145,7 +146,7 @@ class Master_model extends MY_Model {
 	public function save_product($id, array $data)
 	{
 		$price = isset($data['harga']) ? preg_replace('/\D/', '', $data['harga']) : '';
-		return $this->_save('products', $id, array(
+		$row   = array(
 			'kode_barang'        => strtoupper(trim($data['kode_barang'])),
 			'nama_produk'        => trim($data['nama_produk']),
 			'jenis'              => $data['jenis'],
@@ -154,7 +155,11 @@ class Master_model extends MY_Model {
 			'harga'              => $price !== '' ? (int) $price : NULL,
 			'batas_stok_minimum' => (int) $data['batas_stok_minimum'],
 			'status_aktif'       => empty($data['status_aktif']) ? 0 : 1,
-		));
+		);
+		if (isset($data['batas_stok_tl']) && $data['batas_stok_tl'] !== ''){   // tidak dikirim: nilai lama / bawaan DB 20
+			$row['batas_stok_tl'] = (int) $data['batas_stok_tl'];
+		}
+		return $this->_save('products', $id, $row);
 	}
 
 	/** @return string|NULL */
