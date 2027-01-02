@@ -1,7 +1,8 @@
 /* Isian stok banyak produk sekaligus (views/stok/massal.php, revisi UI 25 Des 2026): Hitung ulang stok Admin (chip alasan +
  * catatan, migrasi 048) / stok opname BA (migrasi 049) — tab Produk jual / Sample, tombol − / +, "Hanya yang diisi", selisih per
  * baris, ringkasan "Yang akan berubah" (kolom kanan desktop / lembar dari bilah bawah HP) & pencarian produk.
- * Opname: fisik < sistem → kotak alasan (wajib) & foto (rusak / kedaluwarsa) per baris; dicek lagi di server (migrasi 067). */
+ * Opname: fisik < sistem → kotak alasan (wajib) & foto (rusak / kedaluwarsa) per baris; dicek lagi di server (migrasi 067).
+ * Kirim ke TL (migrasi 125): isian = jumlah dikirim (bukan stok sebenarnya), kolom kanan = stok TL setelah diterima. */
 document.addEventListener("DOMContentLoaded", function () {
 	var form = document.querySelector('[data-batch-form]');
 	if (!form) return;
@@ -11,21 +12,22 @@ document.addEventListener("DOMContentLoaded", function () {
 	var fmt = function (n) { return n.toLocaleString('id-ID'); };
 	var signed = function (n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n)); };
 	var state = { jenis: tabs.length ? tabs[0].dataset.batchTab : null };
+	var kirim = form.dataset.mode === 'kirim';
 
 	function qty(row) { return row.querySelector('[data-batch-qty]'); }
 	function filled() { return rows.filter(function (r) { return qty(r).value.trim() !== ''; }); }
 	function diff(row) {
 		var v = qty(row).value.trim();
-		return v === '' ? null : parseInt(v, 10) - parseInt(row.dataset.stok, 10);
+		return v === '' ? null : parseInt(v, 10) - (kirim ? 0 : parseInt(row.dataset.stok, 10));
 	}
 	// Tampilan baris: tersorot bila diisi; selisih stok sebenarnya − sistem
 	function paint(row) {
 		var d = diff(row), has = d !== null && !isNaN(d);
 		row.toggleAttribute('data-on', qty(row).value.trim() !== '');
 		var el = row.querySelector('[data-diff]'), num = row.querySelector('[data-diff-num]');
-		el.textContent = !has ? '' : d === 0 ? 'Sesuai dengan sistem' : (d > 0 ? 'Selisih +' : 'Selisih −') + fmt(Math.abs(d)) + ' — stok menjadi ' + fmt(d + parseInt(row.dataset.stok, 10));
+		el.textContent = !has ? '' : kirim ? 'Dikirim ' + fmt(d) + ' — stok TL menjadi ' + fmt(d + parseInt(row.dataset.stok, 10)) : d === 0 ? 'Sesuai dengan sistem' : (d > 0 ? 'Selisih +' : 'Selisih −') + fmt(Math.abs(d)) + ' — stok menjadi ' + fmt(d + parseInt(row.dataset.stok, 10));
 		el.className = 'block text-xs font-medium md:hidden ' + (d === 0 ? 'text-brand-mint-800' : 'text-brand-peach-800');
-		num.textContent = !has ? '–' : d === 0 ? '0' : signed(d);
+		num.textContent = !has ? '–' : kirim ? fmt(d + parseInt(row.dataset.stok, 10)) : d === 0 ? '0' : signed(d);
 		num.className = 'hidden text-right font-semibold tabular md:block ' + (!has || d === 0 ? 'text-ink-500' : d > 0 ? 'text-brand-mint-800' : 'text-brand-peach-800');
 		shortage(row, has && d < 0);
 	}
@@ -99,7 +101,7 @@ document.addEventListener("DOMContentLoaded", function () {
 	form.addEventListener('click', function (e) {
 		var b = e.target.closest('[data-step]');
 		if (b) {
-			var input = qty(b.closest('[data-batch-row]')), base = input.value.trim() === '' ? parseInt(b.closest('[data-batch-row]').dataset.stok, 10) : parseInt(input.value, 10) || 0;
+			var input = qty(b.closest('[data-batch-row]')), base = input.value.trim() === '' ? (kirim ? 0 : parseInt(b.closest('[data-batch-row]').dataset.stok, 10)) : parseInt(input.value, 10) || 0;
 			input.value = Math.max(0, Math.max(0, base) + parseInt(b.dataset.step, 10));
 			input.dispatchEvent(new Event('input', { bubbles: true }));
 			return;

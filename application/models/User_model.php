@@ -261,6 +261,7 @@ class User_model extends MY_Model {
 			|| $this->db->where('user_id', (int) $id)->count_all_results('stock_request_approvals') > 0
 			|| $this->db->where('tl_id', (int) $id)->count_all_results('tl_visits') > 0
 			|| $this->db->where('user_id', (int) $id)->count_all_results('tl_stocks') > 0
+			|| $this->db->where('user_id', (int) $id)->count_all_results('tl_shipments') > 0
 			|| $this->db->where('user_id', (int) $id)->count_all_results('pdc_live_sessions') > 0
 			|| $this->db->where('user_id', (int) $id)->count_all_results('pdc_live_reviews') > 0;
 	}

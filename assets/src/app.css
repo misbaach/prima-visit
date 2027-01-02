@@ -524,11 +524,11 @@
 /*
  * Akun pantau saja (body[data-pantau], PE — migrasi 120): form simpan di halaman disembunyikan utuh (di modal: tombol simpannya),
  * juga tombol hapus & tautan WhatsApp ke customer; server tetap menolak (MY_Controller::_reject_watch_write). Pengecualian sama
- * dengan $watch_writes: Akun saya & penanda Analitik.
+ * dengan $watch_writes: Akun saya, penanda Analitik & kiriman PE → TL (migrasi 125).
  */
-[data-pantau] [data-ajax-form]:not([data-modal] *):not([action*="/akun/"]):not([action*="/analitik/laporan/"]),
+[data-pantau] [data-ajax-form]:not([data-modal] *):not([action*="/akun/"]):not([action*="/analitik/laporan/"]):not([action*="/stok-tl/kiriman/"]),
 [data-pantau] [data-modal] [data-ajax-form]:not([action*="/analitik/laporan/"]) [type="submit"],
-[data-pantau] [data-confirm-url]:not([data-confirm-url^="analitik/laporan/"]),
+[data-pantau] [data-confirm-url]:not([data-confirm-url^="analitik/laporan/"]):not([data-confirm-url^="stok-tl/kiriman/"]),
 [data-pantau] a[href^="https://api.whatsapp.com/"] {
 	display: none;
 }

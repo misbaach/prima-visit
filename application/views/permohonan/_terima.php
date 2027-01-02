@@ -1,18 +1,20 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
- * Modal catat penerimaan kiriman + review per produk (Permohonan::terima, migrasi 046). Skrip: assets/js/permohonan-terima.js.
- * Variabel: $r (Stock_request_model::find, status Disetujui, belum diterima)
+ * Modal catat penerimaan kiriman + review per produk (Permohonan::terima, migrasi 046; juga kiriman PE → TL, Kiriman_tl::terima, migrasi 125).
+ * Skrip: assets/js/permohonan-terima.js.
+ * Variabel: $r (items: id, nama_produk, jenis, jumlah, satuan), $action (alamat simpan), $subtitle, $qty_label ("di surat"), $followup (HTML info
+ * bila ada yang kurang / rusak)
  */
 $jenis_label = array('Tester' => 'Tester', 'Sample' => 'Sample', 'Jual' => 'Produk Jual');
 $choices = array(Request_receipt_model::OK => array('Sesuai', 'check-circle'), Request_receipt_model::SHORT => array('Kurang', 'minus-circle'),
 	Request_receipt_model::DAMAGED => array('Rusak / ditolak', 'x-circle'));
 ?>
 <div id="receive-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-ink-900/40 p-0 sm:items-center sm:p-4" data-modal role="dialog" aria-modal="true" aria-labelledby="receive-title">
-	<form class="flex max-h-full w-full max-w-xl flex-col rounded-t-lg bg-white shadow-xl sm:rounded-lg" action="<?= site_url('permohonan/terima/'.$r['id']) ?>" data-ajax-form novalidate data-receive-form>
+	<form class="flex max-h-full w-full max-w-xl flex-col rounded-t-lg bg-white shadow-xl sm:rounded-lg" action="<?= site_url($action) ?>" data-ajax-form novalidate data-receive-form>
 		<div class="flex items-center justify-between border-b border-line-200 px-5 py-4">
 			<div class="min-w-0">
 				<h3 id="receive-title" class="text-base font-semibold text-ink-900">Catat penerimaan</h3>
-				<p class="truncate text-xs text-ink-600">Surat <?= html_escape($r['nomor']) ?> · <?= html_escape($r['nama_toko']) ?></p>
+				<p class="truncate text-xs text-ink-600"><?= html_escape($subtitle) ?></p>
 			</div>
 			<button type="button" class="<?= UI_ICON_BTN ?>" data-modal-close aria-label="Tutup"><?= icon('x', 'h-5 w-5') ?></button>
 		</div>
@@ -29,7 +31,7 @@ $choices = array(Request_receipt_model::OK => array('Sesuai', 'check-circle'), R
 						<fieldset>
 							<legend class="w-full">
 								<span class="block text-sm font-medium text-ink-900"><?= html_escape(nama_ringkas($it['nama_produk'])) ?></span>
-								<span class="block text-xs text-ink-600"><?= $jenis_label[$it['jenis']] ?> · di surat <b class="font-semibold text-ink-900 tabular"><?= number_format((int) $it['jumlah'], 0, ',', '.') ?></b> <?= html_escape($it['satuan']) ?></span>
+								<span class="block text-xs text-ink-600"><?= $jenis_label[$it['jenis']] ?> · <?= $qty_label ?> <b class="font-semibold text-ink-900 tabular"><?= number_format((int) $it['jumlah'], 0, ',', '.') ?></b> <?= html_escape($it['satuan']) ?></span>
 							</legend>
 							<div class="mt-2 grid grid-cols-3 gap-1.5" data-field>
 								<?php foreach ($choices as $value => $c): if ($value === Request_receipt_model::SHORT && $max < 0) continue; ?>
@@ -57,7 +59,7 @@ $choices = array(Request_receipt_model::OK => array('Sesuai', 'check-circle'), R
 			</ul>
 
 			<p class="hidden rounded-lg bg-brand-peach-50 p-3 text-sm text-brand-peach-800" data-receive-followup>
-				<?= icon('refresh', 'mr-1 inline h-4 w-4 align-[-3px]') ?> Produk yang kurang / rusak otomatis diajukan ulang lewat <b class="font-semibold">surat susulan</b> — mengikuti persetujuan Team Leader &amp; Manager Retail seperti surat biasa.
+				<?= $followup ?>
 			</p>
 			<div data-field>
 				<label for="rc-catatan" class="<?= UI_LABEL ?>">Catatan <span class="text-xs font-normal text-ink-600">(opsional)</span></label>

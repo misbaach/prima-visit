@@ -46,7 +46,9 @@ class Notification_model extends MY_Model {
 			$can('permohonan.create') ? $this->_ba_items($user['id']) : array(), $can('akses.users') ? $this->_daily_run_items() : array(),
 			$can('stok.verifikasi_selisih') ? $this->_selisih_items($user) : array(),
 			$can('pdc.sync') ? $this->_jubelio_items() : array(), $can('pdc.live') ? $this->_live_items($user['id'], $can) : array(),
-			$can('pdc.sales') ? array($this->_weekly_item()) : array(), $user['role'] === Role::PE ? $this->_tl_stock_items() : array());
+			$can('pdc.sales') ? array($this->_weekly_item()) : array(), $user['role'] === Role::PE ? $this->_tl_stock_items() : array(),
+			$user['role'] === Role::TL ? $this->_shipment_items($user['id']) : array(),
+			$can('stok_tl.manage') ? $this->_shipment_gap_items() : array());
 	}
 
 	/** @return array|NULL item milik pemakai dengan kunci ini (masih berlaku) */
@@ -177,6 +179,30 @@ class Notification_model extends MY_Model {
 				'html' => 'Stok TL '.self::b($rows[0]['nama_lengkap']).': '.count($rows).' produk menipis — '.$list);
 		}
 		return $items;
+	}
+
+	/** TL: kiriman PE yang menunggu dikonfirmasi (migrasi 125) */
+	protected function _shipment_items($tl_id)
+	{
+		$this->load->model('tl_shipment_model');
+		return array_map(function ($r) {
+			$what = ': '.$r['produk'].' produk, '.angka($r['pcs']).' pcs — konfirmasi saat barang sampai.';
+			return array('key' => 'kiriman-tl:'.$r['id'], 'group' => 'aksi', 'waktu' => $r['dikirim_pada'], 'icon' => 'truck',
+				'color' => 'text-accent', 'url' => 'stok-tl/kiriman/lihat/'.$r['id'],
+				'html' => 'Kiriman '.self::b(Tl_shipment_model::number($r['id'])).' dari '.html_escape($r['nama_pengirim'] ?: 'PE').$what);
+		}, $this->tl_shipment_model->waiting($tl_id));
+	}
+
+	/** Admin: selisih kurang / rusak kiriman TL yang menunggu keputusan (kunci ikut produknya) */
+	protected function _shipment_gap_items()
+	{
+		$this->load->model('tl_shipment_model');
+		return array_map(function ($r) {
+			$what = ' di TL '.html_escape($r['nama_tl']).': '.(int) $r['selisih'].' produk kurang / rusak — putuskan.';
+			return array('key' => 'selisih-tl:'.$r['id'].':'.$r['selisih_ids'], 'group' => 'aksi', 'waktu' => $r['diterima_pada'],
+				'icon' => 'warning', 'color' => 'text-brand-peach-600', 'url' => 'stok-tl/kiriman/lihat/'.$r['id'],
+				'html' => 'Selisih kiriman '.self::b(Tl_shipment_model::number($r['id'])).$what);
+		}, $this->tl_shipment_model->with_pending_gap());
 	}
 
 	/** Selisih stok opname BA yang menunggu cek fisik (TL; kota tanpa TL: MR) — migrasi 067 */

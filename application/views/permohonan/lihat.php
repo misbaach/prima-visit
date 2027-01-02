@@ -281,6 +281,8 @@ $has_task  = $sticky || $link_mr || $can_receive;
 	</div>
 </div>
 <?php endif; ?>
-<?php if ($can_receive): $this->load->view('permohonan/_terima', array('r' => $r)); endif; ?>
+<?php if ($can_receive): $this->load->view('permohonan/_terima', array('r' => $r, 'action' => 'permohonan/terima/'.$r['id'],
+	'subtitle' => 'Surat '.$r['nomor'].' · '.$r['nama_toko'], 'qty_label' => 'di surat', 'followup' => icon('refresh', 'mr-1 inline h-4 w-4 align-[-3px]')
+	.' Produk yang kurang / rusak otomatis diajukan ulang lewat <b class="font-semibold">surat susulan</b> — mengikuti persetujuan Team Leader &amp; Manager Retail seperti surat biasa.')); endif; ?>
 <?php if ($can_receive): ?><?= page_script('photo-input') ?><?= page_script('permohonan-terima') ?><?php endif; ?>
 <?= page_script('permohonan-lihat') ?>

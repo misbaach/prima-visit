@@ -20,6 +20,7 @@ class Master_model extends MY_Model {
 			array('stock_request_items', 'produk_id', 'surat permohonan'),
 			array('skin_analysis_products', 'produk_id', 'analisis kulit'),
 			array('tl_stocks', 'produk_id', 'stok TL'),
+			array('tl_shipment_items', 'produk_id', 'kiriman TL'),
 		),
 	);
 

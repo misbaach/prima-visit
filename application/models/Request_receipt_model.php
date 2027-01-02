@@ -62,6 +62,7 @@ class Request_receipt_model extends MY_Model {
 
 	protected function _line(array $item, array $in)
 	{
+		$item   += array('alasan' => NULL, 'foto' => NULL);   // kiriman TL (Tl_shipment_model) tanpa data tester surat
 		$kondisi = isset($in['kondisi']) ? (string) $in['kondisi'] : '';
 		$alasan  = trim(isset($in['alasan']) ? (string) $in['alasan'] : '');
 		$name    = nama_ringkas($item['nama_produk']);

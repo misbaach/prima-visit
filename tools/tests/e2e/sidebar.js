@@ -87,7 +87,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const tip = await ad.evaluate(() => { const t = [...document.body.children].find(e => e.matches('div.fixed.bg-ink-900')); return t && !t.classList.contains('hidden') ? t.textContent : ''; });
   ok(tip === 'Stok Toko', 'Sorot ikon: tooltip label "' + tip + '"');
   ok(await ad.$eval('#sidebar a[href$="/stok"] [data-sb-text]', e => e.getBoundingClientRect().width <= 1), 'Label disembunyikan secara visual (tetap terbaca pembaca layar)');
-  await ad.click('#sidebar [data-sb-fold]:has(a[href$="master/toko"]) > summary');
+  const masterFold = ad.locator('#sidebar [data-sb-fold]:has(a[href$="master/toko"]) > summary');
+  await masterFold.scrollIntoViewIfNeeded(); await ad.waitForTimeout(150);   // nav bisa bergulir; gulir menutup flyout (sidebar.js reset)
+  await masterFold.click();
   const fly = ad.locator('[data-sb-flyout]');
   ok(await fly.isVisible() && /Data Master/.test(await fly.locator('p').textContent()) && await fly.locator('a[href$="master/toko"]').count() === 1
     && await ad.isHidden('#sidebar [data-sb-fold]:has(a[href$="master/toko"]) [data-sb-sub]'), 'Klik "Data Master" saat ciut: flyout berisi Kota, Retailer, Toko, …');
