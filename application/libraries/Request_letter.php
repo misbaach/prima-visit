@@ -88,7 +88,8 @@ class Request_letter {
 	/** Surat yang baru selesai disetujui → email ke distributor (Produk Jual) / pabrik-gudang (Tester & Sample); selain itu NULL */
 	public function send_if_done(array $letter, $user_id)
 	{
-		return $letter['status'] === Stock_request_model::APPROVED ? $this->send_email($letter, $user_id) : NULL;
+		$email = $letter['status'] === Stock_request_model::APPROVED && $letter['jalur'] !== 'tl';   // stok TL: tidak ke pabrik
+		return $email ? $this->send_email($letter, $user_id) : NULL;
 	}
 
 	/** @return string penerima menurut jalur surat, untuk teks di halaman */

@@ -1,5 +1,5 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
-/** Variabel: $stores, $store_id, $prefill (isi otomatis dari stok menipis: produk_id, jumlah, stok, min), $isi (Jual|Sample|NULL), $keperluan, $products (Tester|Sample|Jual => [id, kode, nama, satuan] — kode hanya untuk Jual), $stok (store_id => produk_id => stok produk jual & sample), $my_ttd (data URI tanda tangan BA | NULL), $tanpa_tl (kota BA belum punya Team Leader → langsung Manager Retail) */
+/** Variabel: $stores, $store_id, $prefill (isi otomatis dari stok menipis: produk_id, jumlah, stok, min), $tersedia (store_id => produk_id => On Available stok TL kota toko), $isi (Jual|Sample|NULL), $keperluan, $products (Tester|Sample|Jual => [id, kode, nama, satuan] — kode hanya untuk Jual), $stok (store_id => produk_id => stok produk jual & sample), $my_ttd (data URI tanda tangan BA | NULL), $tanpa_tl (kota BA belum punya Team Leader → langsung Manager Retail) */
 $groups = array(
 	'Tester' => array('label' => 'Tester', 'hint' => 'Produk tester untuk dicobakan ke customer di toko. Tiap tester: pilih alasannya dan foto wadah tester lamanya.'),
 	'Sample' => array('label' => 'Sample', 'hint' => 'Sachet sample untuk dibagikan ke customer — stok saat ini ikut ditampilkan.'),
@@ -8,7 +8,7 @@ $groups = array(
 ?>
 
 <?= page_header('Buat Surat Permohonan', ($tanpa_tl ? 'Kota toko ini belum punya Team Leader: surat langsung ke Manager Retail.' : 'Divalidasi Team Leader lalu Manager Retail.')
-	.' Produk Jual yang disetujui langsung dikirim ke email distributor.') ?>
+	.' Produk Jual yang disetujui langsung dikirim ke email distributor.'.($tersedia ? ' Sample & Tester diambil dari stok Team Leader: paling banyak sejumlah yang tersedia, dan Produk Jual diajukan di surat tersendiri.' : '')) ?>
 
 <?php if ( ! $stores): ?>
 	<section class="<?= UI_CARD ?>"><?= empty_state('Belum ada toko di kota tugas Anda', 'Hubungi Admin untuk mengatur kota tugas dan toko.', 'store') ?></section>
@@ -160,7 +160,7 @@ $groups = array(
 	</div>
 </template>
 
-<?= page_data('permohonan-buat-data', array('products' => $products, 'stok' => $stok, 'hasSign' => (bool) $my_ttd, 'signedButtonClass' => UI_BTN.' shrink-0',
+<?= page_data('permohonan-buat-data', array('products' => $products, 'stok' => $stok, 'tersedia' => (object) $tersedia, 'hasSign' => (bool) $my_ttd, 'signedButtonClass' => UI_BTN.' shrink-0',
 	'prefill' => array('jenis' => $isi, 'items' => array_map(function ($l) { return array('id' => (int) $l['produk_id'], 'qty' => (int) $l['jumlah']); }, $prefill)))) ?>
 <?= page_script('photo-input') ?>
 <?= page_script('permohonan-buat') ?>
