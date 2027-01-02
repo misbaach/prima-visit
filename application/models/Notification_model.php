@@ -106,7 +106,9 @@ class Notification_model extends MY_Model {
 
 	protected function _approval_item(array $r)
 	{
-		return array('key' => 'setuju:'.$r['id'].':'.$r['tahap'], 'group' => 'aksi', 'waktu' => $r['waktu'], 'icon' => 'document', 'color' => 'text-accent', 'url' => 'permohonan/lihat/'.$r['id'],
+		$daily = $r['jalur'] === 'tl' && $r['tahap'] === 'TL' ? ':'.date('Y-m-d') : '';   // pengingat harian TL, tanpa batal otomatis
+		return array('key' => 'setuju:'.$r['id'].':'.$r['tahap'].$daily, 'group' => 'aksi', 'waktu' => $r['waktu'], 'icon' => 'document',
+			'color' => 'text-accent', 'url' => 'permohonan/lihat/'.$r['id'],
 			'html' => ($r['surat_asal_id'] ? 'Surat susulan ' : 'Surat ').self::b($r['nomor']).' dari '.html_escape($r['ba']).' · '.html_escape($r['nama_toko']).' menunggu validasi Anda.');
 	}
 

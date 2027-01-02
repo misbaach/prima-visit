@@ -36,6 +36,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   let x = await api(ayu, 'permohonan/simpan', { store_id: STORE, keperluan: 'Sample event (uji notifikasi)', lampiran_kondisi: '@foto',
     'items[0][produk_id]': s1, 'items[0][jumlah]': 10, 'items[1][produk_id]': s2, 'items[1][jumlah]': 4 });
   const a = sql('SELECT MAX(id) FROM stock_requests');
+  env.oldFlow(a);
   const nomorA = sql(`SELECT nomor FROM stock_requests WHERE id = ${a}`);
   ok(x.ok, 'Data uji: surat Tester & Sample ' + nomorA + ' dibuat');
   await home(bayu);

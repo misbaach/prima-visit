@@ -23,7 +23,7 @@ class Notification_feed_model extends MY_Model {
 	public function waiting(array $steps)
 	{
 		$waktu = 'COALESCE((SELECT MAX(a.waktu) FROM stock_request_approvals a WHERE a.request_id = r.id), r.dibuat_pada) AS waktu';
-		$this->db->select('r.id, r.nomor, r.tahap, r.surat_asal_id, s.nama_toko, u.nama_lengkap AS ba, '.$waktu, FALSE)
+		$this->db->select('r.id, r.nomor, r.tahap, r.jalur, r.surat_asal_id, s.nama_toko, u.nama_lengkap AS ba, '.$waktu, FALSE)
 			->from('stock_requests r')->join('stores s', 's.id = r.store_id')->join('users u', 'u.id = r.ba_id')
 			->where('r.status', Stock_request_model::PENDING)->where_in('r.tahap', $steps);
 		$this->where_kota('s.kota_id');
@@ -98,6 +98,7 @@ class Notification_feed_model extends MY_Model {
 		$columns = 'r.id, r.nomor, r.ekspedisi, r.no_resi, r.resi_diisi_pada, r.diputuskan_pada, s.nama_toko, u.nama_lengkap AS ba';
 		return $this->db->select($columns)
 			->from('stock_requests r')->join('stores s', 's.id = r.store_id')->join('users u', 'u.id = r.ba_id')
-			->where('r.status', Stock_request_model::APPROVED)->where('r.diterima_pada IS NULL', NULL, FALSE);
+			->where('r.status', Stock_request_model::APPROVED)->where('r.diterima_pada IS NULL', NULL, FALSE)
+			->where('r.jalur !=', 'tl');   // jalur tl: menunggu alokasi TL dulu (PR 3B)
 	}
 }

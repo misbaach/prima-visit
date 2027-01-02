@@ -80,6 +80,9 @@ env.month = (months = 0) => {
 env.lastStore = ba => +env.sql(`SELECT v.store_id FROM visits v JOIN users u ON u.id = v.ba_id WHERE ${/@/.test(ba) ? `u.email = '${ba}'` : `u.id = ${+ba}`}
   ORDER BY v.tanggal DESC, v.id DESC LIMIT 1`);
 
+/** Surat Sample & Tester baru lewat stok TL (migrasi 126); uji alur lama menjadikannya surat lama (jalur standar, tanpa TL stok) */
+env.oldFlow = id => env.sql(`UPDATE stock_requests SET jalur = 'standar', tl_id = NULL WHERE id = ${+id}`);
+
 /** window.api di halaman p (sesi pengguna itu); nilai '@foto' diganti foto JPEG kecil buatan kanvas (mis. lampiran permohonan) */
 env.api = (p, url, data) => p.evaluate(async ([u, d]) => {
   for (const k of Object.keys(d)) {

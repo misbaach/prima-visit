@@ -7,7 +7,7 @@
  * Toko: nama + lokasi (tanpa retailer).
  */
 $jenis_label = array('Tester' => 'Tester', 'Sample' => 'Sample', 'Jual' => 'Produk Jual');
-$warna = array(Stock_request_model::PENDING => '#663217', Stock_request_model::APPROVED => '#124E34', Stock_request_model::REJECTED => '#7A1623');
+$warna = array(Stock_request_model::PENDING => '#663217', Stock_request_model::APPROVED => '#124E34', Stock_request_model::REJECTED => '#7A1623', Stock_request_model::CANCELLED => '#5F5450');
 // Perihal mengikuti jenis yang benar-benar diminta, mis. "Permohonan Produk Jual dan Sample"
 $ada = array_values(array_intersect(array('Jual' => 'Produk Jual', 'Tester' => 'Tester', 'Sample' => 'Sample'), array_map(function ($j) { return $j === 'Jual' ? 'Produk Jual' : $j; }, array_column($r['items'], 'jenis'))));
 $perihal = 'Permohonan '.(count($ada) > 1 ? implode(', ', array_slice($ada, 0, -1)).' dan '.end($ada) : implode('', $ada));

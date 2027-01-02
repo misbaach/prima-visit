@@ -14,6 +14,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @property Request_receipt_model  $request_receipt_model
  * @property Request_shipping_model $request_shipping_model
  * @property Request_policy         $request_policy
+ * @property Tl_request_model       $tl_request_model
  */
 class Permohonan extends MY_Controller {
 
@@ -155,6 +156,20 @@ class Permohonan extends MY_Controller {
 		$this->json_ok('Pengiriman surat '.$x['nomor'].' diperbarui: '.($x['ekspedisi'] ?: 'ekspedisi belum diisi').' · '.($x['no_resi'] ? 'resi '.$x['no_resi'] : 'resi belum diisi').'.', array('reload' => TRUE));
 	}
 
+	/** Surat stok TL: BA pemohon membatalkan sebelum disetujui Team Leader; pesanan stok TL dilepas */
+	public function batal($id = 0)
+	{
+		$this->require_perm('permohonan.create');
+		$this->require_post();
+		$request = $this->_find_or_404($id);
+		if ( ! $this->request_policy->can_cancel($request, $this->user)){
+			return $this->json_error('Surat ini tidak bisa dibatalkan.', array(), 409);
+		}
+		$this->load->model('tl_request_model');
+		$nomor = $this->tl_request_model->cancel($request['id'], $this->user['id']);
+		$this->json_ok('Surat '.$nomor.' dibatalkan. Pesanan di stok Team Leader dilepas.', array('reload' => TRUE));
+	}
+
 	public function tolak($id = 0)
 	{
 		$this->require_post();
@@ -229,8 +244,10 @@ class Permohonan extends MY_Controller {
 	{
 		$this->load->model('daily_store_model');
 		$stores = $this->daily_store_model->stores_for($this->user);   // toko aktif yang ditugaskan ke BA
+		$this->load->model('tl_request_model');
 		$data   = array(
 			'stores'   => $stores,
+			'tersedia' => $this->tl_request_model->available($stores),   // On Available stok TL kota toko (jalur tl)
 			'products' => $this->stock_request_model->product_options(),
 			'stok'     => $this->stock_model->stock_map(array_column($stores, 'id')),
 			'my_ttd'   => $this->signature->url($this->user['tanda_tangan_url']),
@@ -264,7 +281,9 @@ class Permohonan extends MY_Controller {
 			'surat'       => $this->request_letter->html($request, FALSE),
 			'step_labels' => Request_approval_model::STEP_LABELS,
 			'can_decide'  => $decide,
-			'can_email'   => $request['status'] === Stock_request_model::APPROVED && $this->can('permohonan.email'),
+			'can_email'   => $request['status'] === Stock_request_model::APPROVED && $request['jalur'] !== 'tl'
+				&& $this->can('permohonan.email'),
+			'can_cancel'  => $this->request_policy->can_cancel($request, $this->user),
 			'penerima'    => $this->request_letter->recipients($request),
 			'my_ttd'      => $decide ? $this->signature->url($this->user['tanda_tangan_url']) : NULL,
 		);
@@ -345,7 +364,8 @@ class Permohonan extends MY_Controller {
 		$this->require_perm(Permission_model::REQUEST_APPROVE);
 		$this->require_post();
 		$decision = array('keputusan' => $verdict, 'alasan' => input_str($this->input->post('alasan')), 'lampiran_ok' => (bool) $this->input->post('lampiran_ok'),
-			'kirim' => $this->input->post(array('cara_kirim', 'pengantar', 'ekspedisi', 'no_resi')));
+			'kirim' => $this->input->post(array('cara_kirim', 'pengantar', 'ekspedisi', 'no_resi')),
+			'jumlah' => $this->input->post('jumlah'));
 		$result   = $this->request_approval_model->decide($id, $decision, $this->user + array('perms' => $this->perms));
 		$request  = $this->stock_request_model->find($id);
 		$this->load->library('request_letter');

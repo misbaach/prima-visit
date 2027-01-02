@@ -71,6 +71,7 @@ const PIN = '4826';
   // ---------------------------------------------------------------- Tester & Sample: tanpa email distributor
   r = await api(ayu, 'permohonan/simpan', { store_id: env.lastStore(10), keperluan: 'Sample event', 'items[0][produk_id]': 36, 'items[0][jumlah]': 5, lampiran_kondisi: '@foto' });
   const std = sql('SELECT MAX(id) FROM stock_requests');
+  env.oldFlow(std);
   await api(bayu, 'permohonan/setujui/' + std, { lampiran_ok: 1 });
   r = await api(sinta, 'permohonan/setujui/' + std, { cara_kirim: 'Antar', pengantar: 'TL' });
   ok(r.ok && req(std) === 'Disetujui|-' && lastMail(std) === 'Disimpan|gudang@primaderma.example.com, pabrik@primaderma.example.com',

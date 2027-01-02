@@ -45,6 +45,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- surat A → disetujui → tester diterima
   x = await api(ayu, 'permohonan/simpan', { ...base, 'items[0][produk_id]': P, 'items[0][jumlah]': 1, 'items[0][alasan]': 'Habis', foto_item_0: '@foto' });
   const A = +sql('SELECT MAX(id) FROM stock_requests');
+  env.oldFlow(A);
   ok(x.ok && /^Habis\|permohonan\/[0-9a-f-]{36}\.webp$/.test(sql(`SELECT CONCAT(alasan, '|', foto) FROM stock_request_items WHERE request_id = ${A}`)) && sql(`SELECT IFNULL(lampiran_kondisi, '-') FROM stock_requests WHERE id = ${A}`) === '-',
     'Surat tester: alasan & foto wadah lama tersimpan per item, tanpa foto kondisi umum');
   x = await api(bayu, 'permohonan/setujui/' + A, {});
@@ -80,6 +81,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   x = await api(ayu, 'permohonan/simpan', { ...base, 'items[0][produk_id]': P, 'items[0][jumlah]': 1, 'items[0][alasan]': 'Habis', foto_item_0: '@foto',
     'items[1][produk_id]': Q, 'items[1][jumlah]': 1, 'items[1][alasan]': 'Rusak', foto_item_1: '@foto' });
   const Bq = +sql('SELECT MAX(id) FROM stock_requests');
+  env.oldFlow(Bq);
   const triesP = +sql(`SELECT COUNT(*) FROM logbook_items li JOIN logbooks l ON l.id = li.logbook_id JOIN visits v ON v.id = l.visit_id
     WHERE v.store_id = ${STORE} AND li.produk_id = ${P} AND li.jenis_item = 'Tester' AND l.tanggal >= '${iso(20)}' AND l.tanggal <= CURDATE()`);
   const reqsP = sql(`SELECT COUNT(DISTINCT r.id) FROM stock_requests r JOIN stock_request_items i ON i.request_id = r.id WHERE r.store_id = ${STORE} AND i.produk_id = ${P}

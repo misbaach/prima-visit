@@ -21,6 +21,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   sql(`INSERT INTO users (nama_lengkap, email, kata_sandi, role_id, kota_id, status_aktif, wajib_ganti_sandi, dibuat_pada)
     SELECT 'UJI pe', 'pe@primaderma.id', kata_sandi, (SELECT id FROM roles WHERE kode = 'pe'), NULL, 1, 0, NOW() FROM users
     WHERE email = 'rina.admin@primaderma.id'`);
+  sql('DELETE FROM tl_stock_moves'); sql('DELETE FROM tl_stocks');   // mulai tanpa stok awal demo (Migrate::_demo_stok_tl)
   const id = email => sql(`SELECT id FROM users WHERE email = '${email}'`);
   const BAYU = id('bayu.tl@primaderma.id');
   const DEWI = id('dewi.tl@primaderma.id');
@@ -68,7 +69,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
     && await bayu.locator('[data-tl-koreksi]').count() === 0 && await row.getAttribute('data-status') === 'Menipis'
     && await row.locator('[data-col=reserved]').innerText() === '8' && /^2\b/.test(await row.locator('[data-col=available]').innerText()),
     'TL: hanya stoknya sendiri (?tl TL lain diabaikan), On Reserve 8 & On Available 2, tanpa tombol koreksi');
-  await bayu.click('[data-tl-tab="Tester"]');
+  await Promise.all([bayu.waitForURL(/jenis=Tester/), bayu.click('[data-tl-tab="Tester"]')]);
   ok(/jenis=Tester/.test(bayu.url()) && await bayu.locator(`[data-tl-item="${T1}"]`).count() === 1 && await bayu.locator(`[data-tl-item="${S1}"]`).count() === 0,
     'Tab Tester hanya menampilkan tester');
   ok((await bayu.request.get(B + '/stok-tl/koreksi')).status() === 403

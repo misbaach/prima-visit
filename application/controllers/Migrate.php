@@ -198,6 +198,7 @@ class Migrate extends CI_Controller {
 
 		$this->_demo_settings();
 		$this->_demo_permohonan($dd);
+		$this->_demo_stok_tl();
 		$this->_demo_kondisi_tester($dd);
 		$this->_demo_toko_hari_ini();
 		if ( ! class_exists('Migration_Tester_kewajaran', FALSE)) require_once APPPATH.'migrations/041_tester_kewajaran.php';
@@ -214,6 +215,16 @@ class Migrate extends CI_Controller {
 		$this->_out(sprintf('Surat permohonan demo: %d (tanda tangan contoh untuk %d penyetuju & BA).',
 			$this->db->count_all('stock_requests'), $this->db->where('tanda_tangan_url IS NOT NULL', NULL, FALSE)->count_all_results('users')));
 		$this->_out(sprintf('Kondisi tester demo: %d catatan.', $this->db->count_all('tester_conditions')));
+	}
+
+	/** Stok awal sample & tester tiap TL demo — surat Sample & Tester baru dipesan dari sini (migrasi 126) */
+	protected function _demo_stok_tl()
+	{
+		$this->db->query("INSERT INTO tl_stocks (user_id, produk_id, on_hand, reserved, diperbarui_pada)
+			SELECT u.id, p.id, 200, 0, NOW() FROM users u JOIN roles r ON r.id = u.role_id AND r.kode = 'tl'
+			JOIN products p ON p.jenis IN ('Sample', 'Tester') AND p.status_aktif = 1");
+		$this->db->query("INSERT INTO tl_stock_moves (user_id, produk_id, jenis, jumlah, saldo, catatan, pada)
+			SELECT user_id, produk_id, 'Penyesuaian Admin', on_hand, on_hand, 'Stok awal', diperbarui_pada FROM tl_stocks");
 	}
 
 	protected function _demo_master($dd)

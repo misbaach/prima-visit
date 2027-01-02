@@ -31,9 +31,17 @@ class Request_policy {
 	 */
 	public function can_receive(array $request, array $user, array $perms)
 	{
-		if ($request['status'] !== Stock_request_model::APPROVED || $request['diterima_pada']) return FALSE;
+		$open = $request['status'] === Stock_request_model::APPROVED && ! $request['diterima_pada'];
+		if ( ! $open || $request['jalur'] === 'tl') return FALSE;   // jalur tl: setelah dialokasikan TL (PR 3B)
 		$tl = $request['jalur'] === 'standar' && in_array('permohonan.approve', $perms, TRUE);
 		return $request['ba_id'] === (int) $user['id'] || in_array('permohonan.receive_any', $perms, TRUE) || $tl;
+	}
+
+	/** Surat stok TL (migrasi 126): BA pemohon membatalkan selama belum disetujui Team Leader */
+	public function can_cancel(array $request, array $user)
+	{
+		$open = $request['jalur'] === 'tl' && $request['status'] === Stock_request_model::PENDING && $request['tahap'] === 'TL';
+		return $open && $request['ba_id'] === (int) $user['id'];
 	}
 
 	/** Saat surat menunggu Manager Retail: BA pemohon, Team Leader, atau Admin boleh mengirim link TTD ke MR */

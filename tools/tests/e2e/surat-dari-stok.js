@@ -58,8 +58,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   await Promise.all([ayu.waitForURL(/permohonan\/lihat\//), ayu.click('button[type=submit]:has-text("Kirim Surat Permohonan")')]);
   const id = ayu.url().split('/').pop();
   const want = expSample.map((x, i) => i === 0 ? x.split(':')[0] + ':7' : x).join(',');
-  ok(sql(`SELECT GROUP_CONCAT(CONCAT(produk_id, ':', jumlah) ORDER BY produk_id) FROM stock_request_items WHERE request_id = ${id}`) === want && sql(`SELECT CONCAT(jalur, '|', store_id) FROM stock_requests WHERE id = ${id}`) === 'standar|' + STORE,
-    'Surat tersimpan: item & jumlah sesuai form (yang diubah ikut), jalur Tester & Sample');
+  ok(sql(`SELECT GROUP_CONCAT(CONCAT(produk_id, ':', jumlah) ORDER BY produk_id) FROM stock_request_items WHERE request_id = ${id}`) === want && sql(`SELECT CONCAT(jalur, '|', store_id) FROM stock_requests WHERE id = ${id}`) === 'tl|' + STORE,
+    'Surat tersimpan: item & jumlah sesuai form (yang diubah ikut), jalur Sample dari stok TL');
 
   // ---------------------------------------------------------------- Produk jual, parameter tidak sah, dashboard
   await ayu.goto(B + `/permohonan/buat?toko=${STORE}&isi=Jual`);

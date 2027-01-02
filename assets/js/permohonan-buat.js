@@ -4,11 +4,17 @@ document.addEventListener("DOMContentLoaded", function () {
 	var PRODUCTS = DATA.products;
 	var STOK = DATA.stok; // stok produk jual & sample saat ini: { toko: { produk: stok } }
 	var STOCKED = ['Jual', 'Sample'];
+	var TERSEDIA = DATA.tersedia; // On Available stok TL kota toko: { toko: { produk: tersedia } } — toko tanpa TL tidak ada
 	var form = document.querySelector('[data-request-form]');
 	var tpl = document.querySelector('[data-row-template]');
 	var testerTpl = document.querySelector('[data-tester-template]');
 	var seq = 0;
 
+	// Sample & Tester dari stok TL: jumlah tersedia, atau null bila toko ini tidak lewat stok TL
+	function free(key, id) {
+		var t = TERSEDIA[form.store_id.value];
+		return key === 'Jual' || !t ? null : (t[id] || 0);
+	}
 	function chosen(group, except) {
 		return Array.prototype.map.call(group.querySelectorAll('[data-product]'), function (s) { return s === except ? '' : s.value; }).filter(Boolean);
 	}
@@ -19,7 +25,10 @@ document.addEventListener("DOMContentLoaded", function () {
 			var sels = group.querySelectorAll('[data-product]');
 			sels.forEach(function (sel) {
 				var taken = chosen(group, sel);
-				Array.prototype.forEach.call(sel.options, function (o) { if (o.value) o.disabled = taken.indexOf(o.value) !== -1; });
+				Array.prototype.forEach.call(sel.options, function (o) { if (o.value) o.disabled = taken.indexOf(o.value) !== -1 || free(group.dataset.group, o.value) === 0; });
+				var n = sel.value ? free(group.dataset.group, sel.value) : null, q = sel.closest('[data-item]').querySelector('[data-qty]');
+				q.max = n === null ? 9999 : n;
+				if (n && +q.value > n) q.value = n;
 			});
 			group.querySelector('[data-empty]').classList.toggle('hidden', sels.length > 0);
 			group.querySelector('[data-add]').disabled = !PRODUCTS[group.dataset.group].length || sels.length >= PRODUCTS[group.dataset.group].length;
@@ -55,26 +64,26 @@ document.addEventListener("DOMContentLoaded", function () {
 	}
 	// Label pilihan produk; produk jual & sample ditambah stok saat ini di toko yang dipilih
 	function label(key, p) {
+		var n = free(key, p.id), tl = n === null ? '' : n > 0 ? 'tersedia di TL ' + n : 'habis di TL';
 		var t = (p.kode ? p.kode + ' · ' : '') + p.nama + ' (' + p.satuan + ')';
-		if (STOCKED.indexOf(key) === -1) return t;
+		if (STOCKED.indexOf(key) === -1) return t + (tl && ' — ' + tl);
 		if (!form.store_id.value) return t + ' — pilih toko untuk melihat stok';
 		var s = (STOK[form.store_id.value] || {})[p.id];
-		return t + (s === undefined ? ' — belum ada stok di toko ini' : s > 0 ? ' — stok saat ini ' + s : ' — stok habis');
+		return t + (s === undefined ? ' — belum ada stok di toko ini' : s > 0 ? ' — stok saat ini ' + s : ' — stok habis') + (tl && ', ' + tl);
 	}
 	function stockNote(row) {
-		var note = row.querySelector('[data-stock-note]'), id = row.querySelector('[data-product]').value;
-		if (!note) return;
-		var p = PRODUCTS.Jual.concat(PRODUCTS.Sample || []).filter(function (x) { return String(x.id) === id; })[0];
-		note.classList.toggle('hidden', !p || !form.store_id.value);
+		var note = row.querySelector('[data-stock-note]'), id = row.querySelector('[data-product]').value, key = row.closest('[data-group]').dataset.group;
+		var p = PRODUCTS[key].filter(function (x) { return String(x.id) === id; })[0], n = p ? free(key, p.id) : null;
+		var stocked = STOCKED.indexOf(key) !== -1;
+		note.classList.toggle('hidden', !p || !form.store_id.value || (!stocked && n === null));
 		if (!p || !form.store_id.value) return;
-		var s = (STOK[form.store_id.value] || {})[p.id];
-		note.innerHTML = s === undefined ? 'Belum ada stok produk ini di toko terpilih.'
-			: s > 0 ? 'Stok saat ini di toko: <b class="font-semibold text-ink-900">' + s + ' ' + escapeHtml(p.satuan) + '</b>'
-			: '<span class="font-medium text-red-700">Stok di toko habis</span>';
+		var s = (STOK[form.store_id.value] || {})[p.id], b = function (v) { return '<b class="font-semibold text-ink-900">' + v + ' ' + escapeHtml(p.satuan) + '</b>'; };
+		note.innerHTML = [!stocked ? '' : s === undefined ? 'Belum ada stok produk ini di toko terpilih.' : s > 0 ? 'Stok saat ini di toko: ' + b(s)
+			: '<span class="font-medium text-red-700">Stok di toko habis</span>', n === null ? '' : 'Tersedia di Team Leader: ' + b(n)].filter(Boolean).join(' · ');
 	}
-	// Ganti toko → angka stok di semua pilihan produk jual & sample ikut diperbarui (pilihan yang sudah dipilih tetap)
+	// Ganti toko → angka stok toko & stok TL di semua pilihan ikut diperbarui (pilihan yang sudah dipilih tetap)
 	form.store_id.addEventListener('change', function () {
-		STOCKED.forEach(function (key) {
+		Object.keys(PRODUCTS).forEach(function (key) {
 			form.querySelectorAll('[data-group="' + key + '"] [data-product]').forEach(function (sel) {
 				[].forEach.call(sel.options, function (o) {
 					var p = (PRODUCTS[key] || []).filter(function (x) { return String(x.id) === o.value; })[0];
@@ -95,8 +104,8 @@ document.addEventListener("DOMContentLoaded", function () {
 		sel.innerHTML = '<option value="">Pilih produk…</option>' + PRODUCTS[key].map(function (p) {
 			return '<option value="' + p.id + '">' + escapeHtml(label(key, p)) + '</option>';
 		}).join('');
-		// Produk jual & sample: stok saat ini juga tampil di bawah baris (teks pilihan terpotong di HP)
-		if (STOCKED.indexOf(key) !== -1) row.insertAdjacentHTML('beforeend', '<p class="col-span-12 -mt-1 hidden text-xs text-ink-600" data-stock-note></p>');
+		// Stok toko (jual & sample) & tersedia di TL (sample & tester) juga tampil di bawah baris (teks pilihan terpotong di HP)
+		row.insertAdjacentHTML('beforeend', '<p class="col-span-12 -mt-1 hidden text-xs text-ink-600" data-stock-note></p>');
 		// Tester: alasan + foto wadah lama per baris
 		if (key === 'Tester') {
 			row.insertAdjacentHTML('beforeend', testerTpl.innerHTML.replace(/__i__/g, i));
@@ -118,7 +127,7 @@ document.addEventListener("DOMContentLoaded", function () {
 	});
 	form.addEventListener('change', function (e) {
 		refresh();
-		var row = e.target.closest && e.target.closest('[data-group="Jual"] [data-item], [data-group="Sample"] [data-item]');
+		var row = e.target.closest && e.target.closest('[data-item]');
 		if (row && e.target.matches('[data-product]')) stockNote(row);
 	});
 	form.addEventListener('input', function (e) { if (e.target.matches('[data-qty]')) refresh(); });
@@ -126,6 +135,8 @@ document.addEventListener("DOMContentLoaded", function () {
 	if (DATA.prefill.jenis) DATA.prefill.items.forEach(function (it) { addRow(DATA.prefill.jenis, it.id, it.qty); });
 	form.addEventListener('ajax:before', function (e) {
 		if (!form.querySelector('[data-item]')) { e.preventDefault(); showToast('Tambahkan minimal satu produk yang diminta.', true); return; }
+		var mixed = form.querySelector('[data-group="Jual"] [data-item]') && form.querySelector('[data-group="Sample"] [data-item], [data-group="Tester"] [data-item]');
+		if (mixed && TERSEDIA[form.store_id.value]) { e.preventDefault(); showToast('Ajukan Produk Jual di surat tersendiri: Sample & Tester kini diminta dari stok Team Leader.', true); return; }
 		if (photoBusy(form)) { e.preventDefault(); showToast('Tunggu sebentar, foto lampiran masih diproses.', true); return; }
 		var missing = missingAttachments();
 		if (Object.keys(missing).length) { e.preventDefault(); showFieldErrors(form, missing); showToast(missing[Object.keys(missing)[0]], true); return; }

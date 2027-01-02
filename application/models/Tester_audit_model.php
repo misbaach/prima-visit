@@ -55,7 +55,8 @@ class Tester_audit_model extends MY_Model {
 	protected function _recent_requests($store_id, $produk_id, $until)
 	{
 		return $this->db->select('COUNT(DISTINCT r.id) AS n', FALSE)->from('stock_requests r')->join('stock_request_items i', 'i.request_id = r.id')
-			->where(array('r.store_id' => (int) $store_id, 'i.produk_id' => (int) $produk_id, 'r.status <>' => Stock_request_model::REJECTED))
+			->where(array('r.store_id' => (int) $store_id, 'i.produk_id' => (int) $produk_id))
+			->where_not_in('r.status', array(Stock_request_model::REJECTED, Stock_request_model::CANCELLED))
 			->where('r.dibuat_pada >', date('Y-m-d H:i:s', strtotime($until) - self::RECENT_DAYS * 86400))->where('r.dibuat_pada <=', $until)->get()->row('n');
 	}
 

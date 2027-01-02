@@ -29,6 +29,7 @@ const PIN = '4826';
   const atMr = async note => {
     await api(ayu, 'permohonan/simpan', { store_id: env.lastStore(10), keperluan: 'Sample untuk event ' + note, 'items[0][produk_id]': 36, 'items[0][jumlah]': 10, lampiran_kondisi: '@foto' });
     const id = sql('SELECT MAX(id) FROM stock_requests');
+    env.oldFlow(id);
     await api(bayu, 'permohonan/setujui/' + id, { lampiran_ok: 1 });   // tahap TL: tanpa cara kirim
     return id;
   };

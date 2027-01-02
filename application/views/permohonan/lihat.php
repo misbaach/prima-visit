@@ -41,7 +41,7 @@ $has_task  = $sticky || $link_mr || $can_receive;
 			<p class="mt-3 text-base font-semibold <?= $now['state'] === 'rejected' ? 'text-brand-pink-800' : 'text-ink-900' ?>" data-now><?= html_escape($now['judul']) ?></p>
 			<?php if ($now['ket'] !== ''): ?><p class="mt-0.5 text-sm text-ink-600"><?= html_escape($now['ket']) ?></p><?php endif; ?>
 			<div class="mt-4 flex gap-1" aria-hidden="true"><?php foreach ($timeline as $t): ?><span class="h-1.5 flex-1 rounded-full <?= $bar[$t['state']] ?>"></span><?php endforeach; ?></div>
-			<p class="mt-3 text-xs text-ink-600">Jalur <b class="font-medium text-ink-900"><?= $r['jalur'] === 'jual' ? 'Produk Jual' : 'Tester & Sample' ?></b> · <?= count($r['steps']) ?> tahap persetujuan<?= ! empty($r['tanpa_tl']) ? ' · tanpa Team Leader (kota belum punya Team Leader saat surat dibuat)' : '' ?></p>
+			<p class="mt-3 text-xs text-ink-600">Jalur <b class="font-medium text-ink-900"><?= array('jual' => 'Produk Jual', 'tl' => 'Tester & Sample dari stok Team Leader')[$r['jalur']] ?? 'Tester & Sample' ?></b> · <?= count($r['steps']) ?> tahap persetujuan<?= ! empty($r['tanpa_tl']) ? ' · tanpa Team Leader (kota belum punya Team Leader saat surat dibuat)' : '' ?></p>
 			<?php if ($r['status'] === Stock_request_model::REJECTED): ?>
 				<p class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800" data-alasan><span class="font-medium">Alasan penolakan:</span> <?= nl2br(html_escape($r['alasan_penolakan'])) ?></p>
 			<?php endif; ?>
@@ -81,7 +81,8 @@ $has_task  = $sticky || $link_mr || $can_receive;
 				<?php
 				$i_step = array_search($r['tahap'], $r['steps'], TRUE);
 				$next   = isset($r['steps'][$i_step + 1]) ? $r['steps'][$i_step + 1] : NULL;
-				$after  = $next === NULL ? 'Surat selesai dan langsung dikirim ke email '.Request_letter::recipient_label($r).'.' : 'Surat lanjut ke '.$step_title[$next].'.';
+				$done_to = $r['jalur'] === 'tl' ? 'Team Leader lalu mengalokasikan barangnya.' : 'dikirim ke email '.Request_letter::recipient_label($r).'.';
+				$after  = $next === NULL ? 'Surat selesai; '.$done_to : 'Surat lanjut ke '.$step_title[$next].'.';
 				?>
 				<?php if ($periksa): ?>
 					<label class="mt-4 flex cursor-pointer items-start gap-3 rounded-lg border border-line-200 bg-paper p-3 text-sm text-ink-700" data-periksa>
@@ -91,6 +92,20 @@ $has_task  = $sticky || $link_mr || $can_receive;
 					<p class="mt-2 text-xs text-ink-600">Lampiran tidak jelas atau tidak sesuai? Tolak surat ini — <?= html_escape($r['ba_nama']) ?> membuat surat baru dengan lampiran yang benar.</p>
 				<?php endif; ?>
 				<?php if ($ship_choice) $this->load->view('permohonan/_cara_kirim', array('prefix' => 'ship')); ?>
+				<?php if ($r['jalur'] === 'tl'): ?>
+					<details class="group mt-4 rounded-lg border border-line-200" data-kurangi>
+						<summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium text-ink-900 [&::-webkit-details-marker]:hidden">
+							Kurangi jumlah (opsional) <?= icon('chevron-down', 'h-4 w-4 text-ink-500 transition-transform group-open:rotate-180') ?>
+						</summary>
+						<div class="space-y-2 border-t border-line-200 p-3">
+							<p class="text-xs text-ink-600">Hanya bisa dikurangi. Selisihnya kembali tersedia di stok Team Leader.</p>
+							<?php foreach ($r['items'] as $it): ?>
+								<label class="flex items-center justify-between gap-3 text-sm text-ink-700"><span class="min-w-0 truncate" title="<?= html_escape($it['nama_produk']) ?>"><?= html_escape(nama_ringkas($it['nama_produk'])) ?></span>
+									<input type="number" min="1" max="<?= (int) $it['jumlah'] ?>" value="<?= (int) $it['jumlah'] ?>" name="jumlah[<?= (int) $it['id'] ?>]" class="<?= UI_INPUT ?> !mt-0 w-24 shrink-0 tabular" data-kurangi-qty></label>
+							<?php endforeach; ?>
+						</div>
+					</details>
+				<?php endif; ?>
 				<div class="mt-4 grid grid-cols-2 gap-2" data-action-target>
 					<button type="button" class="<?= UI_BTN_DANGER_OUTLINE ?>" data-modal-open="#reject-modal"><?= icon('x-circle', 'h-4 w-4') ?> Tolak</button>
 					<button type="button" class="<?= UI_BTN_PRIMARY ?>" <?= $my_ttd && ! $periksa && ! $ship_choice ? '' : 'disabled' ?> data-approve <?= $periksa ? 'data-needs-check' : '' ?>
@@ -98,6 +113,15 @@ $has_task  = $sticky || $link_mr || $can_receive;
 						data-confirm-tone="primary" data-confirm-title="Setujui surat permohonan?" data-confirm-ok="Setujui &amp; Tanda Tangani" data-confirm-url="permohonan/setujui/<?= $r['id'] ?>"><?= icon('check-circle', 'h-4 w-4') ?> Setujui</button>
 				</div>
 			</section>
+		<?php endif; ?>
+
+		<?php if ($can_cancel): ?>
+		<section class="<?= UI_CARD ?> p-5" data-cancel>
+			<h2 class="text-base font-semibold text-ink-900">Batalkan surat?</h2>
+			<p class="mt-1 text-sm text-ink-600">Bisa selama Team Leader belum menyetujui. Pesanan di stok Team Leader dilepas.</p>
+			<button type="button" class="<?= UI_BTN_DANGER_OUTLINE ?> mt-4 w-full" data-confirm="Surat <?= html_escape($r['nomor']) ?> dibatalkan dan pesanan di stok Team Leader dilepas."
+				data-confirm-title="Batalkan surat?" data-confirm-ok="Batalkan Surat" data-confirm-url="permohonan/batal/<?= $r['id'] ?>"><?= icon('x-circle', 'h-4 w-4') ?> Batalkan surat</button>
+		</section>
 		<?php endif; ?>
 
 		<?php if ($link_mr): $live = $link_mr['aktif'] && $link_mr['aktif']['url'] ? $link_mr['aktif'] : NULL; ?>
@@ -189,7 +213,8 @@ $has_task  = $sticky || $link_mr || $can_receive;
 								<?php if ($note !== ''): ?><p class="mt-0.5 text-xs text-ink-600"><?= html_escape($note) ?></p><?php endif; ?>
 								<?php if ($foto): ?><a href="<?= $foto ?>" target="_blank" rel="noopener" class="<?= UI_LINK ?> text-xs"><?= icon('camera', 'h-4 w-4') ?> Foto tester lama</a><?php endif; ?>
 							</div>
-							<p class="shrink-0 text-right text-sm font-semibold text-ink-900 tabular"><?= number_format((int) $it['jumlah'], 0, ',', '.') ?> <span class="font-normal text-ink-600"><?= html_escape($it['satuan']) ?></span></p>
+							<p class="shrink-0 text-right text-sm font-semibold text-ink-900 tabular"><?= number_format((int) $it['jumlah'], 0, ',', '.') ?> <span class="font-normal text-ink-600"><?= html_escape($it['satuan']) ?></span>
+								<?php if ($it['jumlah_diminta']): ?><span class="block text-xs font-normal text-ink-600" data-diminta>diminta <?= (int) $it['jumlah_diminta'] ?></span><?php endif; ?></p>
 						</li>
 					<?php endforeach; ?>
 				</ul>

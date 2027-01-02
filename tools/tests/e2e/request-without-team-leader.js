@@ -76,9 +76,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   ok(/LogBook hari ini/.test(main) && /Menunggu Validasi Anda/.test(main) && /belum punya Team Leader: Malang\./.test(main), 'Dashboard Manager Retail: ringkasan BA kota tanpa TL (Malang) + antrean surat');
 
   x = await api(admin, 'pengguna/simpan', { nama_lengkap: 'April Arza', email: 'april.tl@primaderma.id', role: 'tl', 'kota_ids[0]': kota, password: 'AwalSandi123', status_aktif: 1 });
+  sql("INSERT INTO tl_stocks (user_id, produk_id, on_hand, reserved, diperbarui_pada) SELECT id, 36, 50, 0, NOW() FROM users WHERE email = 'april.tl@primaderma.id'");
   x = await api(deca, 'permohonan/simpan', { store_id: toko, keperluan: 'Sample untuk event.', 'items[0][produk_id]': 36, 'items[0][jumlah]': 10, lampiran_kondisi: '@foto' });
   const after = sql('SELECT MAX(id) FROM stock_requests');
-  ok(x.ok && req(after) === 'Menunggu|TL|0', 'Setelah ada Team Leader Malang: surat baru mulai di Team Leader (tanpa_tl = 0)');
+  ok(x.ok && req(after) === 'Menunggu|TL|0' && sql(`SELECT jalur FROM stock_requests WHERE id = ${after}`) === 'tl',
+    'Setelah ada Team Leader Malang: surat baru mulai di Team Leader (tanpa_tl = 0), dipesan dari stok TL');
   ok(req(std).endsWith('|1'), 'Surat lama tetap tercatat tanpa Team Leader');
   await deca.goto(B + '/permohonan/buat');
   ok(!/belum punya Team Leader/.test(await deca.textContent('main')), 'Form surat tidak lagi menampilkan pemberitahuan tanpa Team Leader');

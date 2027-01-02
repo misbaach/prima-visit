@@ -10,6 +10,7 @@ require_once __DIR__.'/Stock_request_model.php';   // konstanta status surat (DE
  * dan tanda tangan toko ditiadakan.
  *
  * @property Permission_model $permission_model
+ * @property Tl_request_model $tl_request_model
  */
 class Request_approval_model extends MY_Model {
 
@@ -70,6 +71,7 @@ class Request_approval_model extends MY_Model {
 			$request = $this->_lock_pending($id, $approver['perms']);
 			$this->_check_attachments_reviewed($request, $decision);
 			$decision['kirim'] = $this->_shipping($request, $decision);   // Tester & Sample disetujui MR: cara kirim wajib (migrasi 047)
+			$decision['catatan'] = $this->_tl_stock($request, $decision);
 			$this->_record_decision($request, $decision, $approver);
 			return $this->_advance($request, $decision, $approver['id']);
 		}, 'Gagal menyimpan keputusan.');
@@ -97,9 +99,20 @@ class Request_approval_model extends MY_Model {
 		return $this->request_shipping_model->clean(isset($decision['kirim']) ? (array) $decision['kirim'] : array());
 	}
 
+	/** Jalur tl: ditolak = pesanan stok TL dilepas; disetujui = jumlah boleh dikurangi. @return string|NULL catatan pengurangan */
+	protected function _tl_stock(array $request, array $decision)
+	{
+		if ($request['jalur'] !== 'tl') return NULL;
+		$this->load->model('tl_request_model');
+		if ($decision['keputusan'] === Stock_request_model::REJECTED) return $this->tl_request_model->release($request);
+		return $this->tl_request_model->reduce($request, isset($decision['jumlah']) ? (array) $decision['jumlah'] : array());
+	}
+
 	protected function _lock_pending($id, array $perms)
 	{
-		$this->db->select('id, nomor, status, tahap, jalur, tanpa_tl, surat_asal_id, lampiran_surat, lampiran_kondisi, (SELECT COUNT(foto) FROM stock_request_items i WHERE i.request_id = stock_requests.id) AS foto_item', FALSE)->where('id', (int) $id);
+		$this->db->select('id, nomor, status, tahap, jalur, tl_id, tanpa_tl, surat_asal_id, lampiran_surat, lampiran_kondisi,
+			(SELECT COUNT(foto) FROM stock_request_items i WHERE i.request_id = stock_requests.id) AS foto_item', FALSE)
+			->where('id', (int) $id);
 		$this->where_store('store_id');
 		$request = $this->_get_for_update('stock_requests');
 		if ( ! $request) $this->_conflict('Surat permohonan tidak ditemukan.');
@@ -114,7 +127,8 @@ class Request_approval_model extends MY_Model {
 		$approved = $decision['keputusan'] === Stock_request_model::APPROVED;
 		$this->db->insert('stock_request_approvals', array(
 			'request_id' => (int) $request['id'], 'tahap' => $request['tahap'], 'user_id' => (int) $approver['id'], 'keputusan' => $decision['keputusan'],
-			'alasan' => $approved ? NULL : trim($decision['alasan']), 'ttd_file' => $approved ? $approver['tanda_tangan_url'] : NULL, 'waktu' => date('Y-m-d H:i:s'),
+			'alasan' => $approved ? $decision['catatan'] : trim($decision['alasan']),
+			'ttd_file' => $approved ? $approver['tanda_tangan_url'] : NULL, 'waktu' => date('Y-m-d H:i:s'),
 			'lewat_link' => empty($decision['lewat_link']) ? 0 : 1,
 		));
 	}
