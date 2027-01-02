@@ -41,7 +41,7 @@ bila dibuka lewat alamat langsung.
 | **Stok TL** (`/stok-tl`: sample & tester di Team Leader — On Hand / On Reserve / On Delivery / On Available; izin `stok_tl.view`, koreksi `stok_tl.manage`, migrasi 124, [keputusan 2 Jan 2027](keputusan/2027-01-02-stok-tl.md)) | — | Lihat — stoknya sendiri | Lihat — semua TL | Lihat semua TL; koreksi & stok awal |
 | **Kiriman TL** (`/stok-tl/kiriman`: kiriman PE → TL, konfirmasi terima per produk, selisih; izin `stok_tl.kirim` — PE & Admin, migrasi 125) | — | Lihat kirimannya; konfirmasi penerimaan | Lihat — semua | Lihat semua; catat & batalkan kiriman; putuskan selisih |
 | Selisih stok opname | — | — (disembunyikan sejak 25 Des 2026, migrasi 108) | — (disembunyikan sejak 26 Des 2026, migrasi 111) | Ubah (verifikasi; notifikasi semua kota — selisih kota ber-TL sejak 108 & kota tanpa TL sejak 111 dicek Admin) |
-| Surat permohonan produk | Ubah (buat) | Ubah (validasi tahap TL) | Ubah (validasi tahap MR) | Ubah (semua tahap, kirim ulang email, catat penerimaan) |
+| Surat permohonan produk | Ubah (buat; batalkan surat stok TL sebelum disetujui TL) | Ubah (validasi tahap TL; kurangi jumlah surat stok TL) | Ubah (validasi tahap MR; kurangi jumlah surat stok TL) | Ubah (semua tahap, kirim ulang email, catat penerimaan) |
 | Laporan kiriman | — | — | Lihat | Lihat |
 | Kunjungan toko TL | — | Ubah (catat kunjungan) | Lihat (pantau) | Lihat (pantau) |
 | Target & KPI | Lihat — miliknya | — (disembunyikan sejak 25 Des 2026, migrasi 108) | Ubah (semua BA) | Ubah |
