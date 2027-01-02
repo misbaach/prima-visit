@@ -90,9 +90,9 @@ if ( ! function_exists('status_badge_family')){
 			'Cukup' => 'menunggu', 'Perlu perbaikan' => 'menunggu', 'Tidak berlaku' => 'draft', 'Kurang' => 'ditolak', 'Sesuai' => 'disetujui',   // checklist kunjungan TL
 			'Disetujui' => 'disetujui', 'Valid' => 'disetujui', 'Selesai' => 'disetujui', 'Aman' => 'disetujui', 'Aktif' => 'disetujui', 'Baik' => 'disetujui',
 			'Ditolak' => 'ditolak', 'Habis' => 'ditolak', 'Gagal' => 'ditolak', 'Invalid' => 'ditolak', 'Tidak hadir' => 'ditolak',
-			'Hadir' => 'disetujui', 'Terlambat' => 'menunggu', 'Di luar jadwal' => 'draft',   // jadwal & kehadiran pabrik
+			'Hadir' => 'disetujui', 'Terlambat' => 'menunggu', 'Di luar jadwal' => 'draft', 'Diterima' => 'disetujui',   // jadwal pabrik
 			'Berhasil' => 'disetujui', 'Belum pernah' => 'menunggu', 'Belum diatur' => 'menunggu',   // Pengaturan (Menyusul: netral)
-			'Belum berjalan' => 'ditolak', 'Jumlah kurang' => 'menunggu', 'Rusak / ditolak' => 'ditolak',
+			'Belum berjalan' => 'ditolak', 'Jumlah kurang' => 'menunggu', 'Rusak / ditolak' => 'ditolak', 'Dikirim' => 'terkirim',
 			'Tidak sesuai' => 'ditolak', 'Normal' => 'disetujui', 'Perlu dicek' => 'ditolak', 'Tidak dipantau' => 'draft',
 			'Setia' => 'disetujui', 'Potensial' => 'terkirim', 'Perlu perhatian' => 'menunggu', 'Hampir hilang' => 'ditolak',   // 074
 			'Direncanakan' => 'draft', 'Dibalas' => 'menunggu', 'Membeli' => 'disetujui', 'Batal' => 'draft',   // follow up PDC (075)

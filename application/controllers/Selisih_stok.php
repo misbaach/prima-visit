@@ -27,7 +27,8 @@ class Selisih_stok extends MY_Controller {
 		$f      = $this->_filter();
 		$total  = $m->filtered_total($f);
 		$paging = $this->paginate($total, Stock_discrepancy_model::PER_PAGE);
-		$data   = array('rows' => $m->search($f, $paging['offset']), 'f' => $f, 'total' => $total, 'pending' => $m->count_pending());
+		$data   = array('rows' => $m->search($f, $paging['offset']), 'f' => $f, 'total' => $total, 'pending' => $m->count_pending(),
+			'tl_gaps' => $this->_tl_gaps());
 		$this->render('stok/selisih', $data + $paging, array('title' => 'Selisih Stok Opname', 'active' => 'selisih'));
 	}
 
@@ -47,6 +48,14 @@ class Selisih_stok extends MY_Controller {
 		$file = $this->photo_upload->path($this->stock_discrepancy_model->photo_of($id));
 		if ( ! $file) return $this->_not_found();
 		$this->photo_upload->send($file);
+	}
+
+	/** Kiriman PE → TL dengan selisih menunggu keputusan (Admin, migrasi 125) */
+	protected function _tl_gaps()
+	{
+		if ( ! $this->can('stok_tl.manage')) return 0;
+		$this->load->model('tl_shipment_model');
+		return $this->tl_shipment_model->counts(0)['selisih'];
 	}
 
 	/** @return array status (bawaan: menunggu; 'semua' = ''), toko */

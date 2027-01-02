@@ -1,7 +1,8 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Selisih stok opname (Stok::selisih, migrasi 067): barang yang dicatat BA kurang dari stok sistem, menunggu cek fisik TL.
- * Variabel: $rows (Stock_discrepancy_model::search), $f (status, toko), $total, $pending (jumlah menunggu di wilayah), $page_no, $pages, $per_page
+ * Variabel: $rows (Stock_discrepancy_model::search), $f (status, toko), $total, $pending (jumlah menunggu di wilayah), $page_no, $pages, $per_page,
+ * $tl_gaps (kiriman TL dengan selisih menunggu keputusan Admin, migrasi 125; 0 bila tanpa izin stok_tl.manage)
  */
 $tabs = array(Stock_discrepancy_model::PENDING => 'Menunggu', Stock_discrepancy_model::OK => 'Sesuai',
 	Stock_discrepancy_model::NOT_OK => 'Tidak sesuai', 'semua' => 'Semua');
@@ -10,6 +11,13 @@ $on   = $f['status'] === '' ? 'semua' : $f['status'];
 
 <?= page_header('Selisih Stok Opname', 'Barang yang dicatat BA kurang dari stok sistem. Cek fisiknya di toko, lalu tandai Sesuai atau Tidak sesuai.',
 	'<a href="'.site_url('stok/rekap-selisih').'" class="'.UI_BTN.'" data-rekap-selisih-link>'.icon('chart', 'h-4 w-4').' Rekap per bulan</a>') ?>
+
+<?php if ($tl_gaps): ?>
+	<a href="<?= site_url('stok-tl/kiriman?status=selisih') ?>" class="mb-4 flex items-center justify-between gap-3 rounded-lg border border-brand-peach-300 bg-brand-peach-50 px-4 py-3 text-sm text-brand-peach-800 hover:bg-brand-peach-100" data-selisih-tl>
+		<span><?= icon('truck', 'mr-1.5 inline h-4 w-4 align-[-3px]') ?><b class="font-semibold"><?= $tl_gaps ?> kiriman ke TL</b> punya produk kurang / rusak yang menunggu keputusan.</span>
+		<?= icon('chevron-right', 'h-4 w-4 shrink-0') ?>
+	</a>
+<?php endif; ?>
 
 <nav class="<?= UI_TABS ?> mb-4 w-full sm:w-fit" aria-label="Status verifikasi" data-selisih-tabs>
 	<?php foreach ($tabs as $key => $label): $active = $key === $on; ?>

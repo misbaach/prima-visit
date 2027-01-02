@@ -31,7 +31,8 @@ class Tl_stock_model extends MY_Model {
 		return array_column(array_map(function ($r) { return array('id' => (int) $r['id']) + $r; }, $rows), NULL, 'id');
 	}
 
-	/** @return array semua Sample & Tester aktif + on_hand, reserved, available, min, status, tercatat (baris stok TL sudah ada) */
+	/** @return array semua Sample & Tester aktif + on_hand, reserved, delivery (kiriman PE belum diterima), available, min, status,
+	 * tercatat */
 	public function items($tl_id)
 	{
 		$rows = $this->db->select('p.id, p.kode_barang, p.nama_produk, p.jenis, p.satuan, p.foto, p.batas_stok_tl AS min,
@@ -39,7 +40,11 @@ class Tl_stock_model extends MY_Model {
 			->from('products p')->join('tl_stocks t', 't.produk_id = p.id AND t.user_id = '.(int) $tl_id, 'left')
 			->where('p.status_aktif', 1)->where_in('p.jenis', self::TYPES)
 			->order_by("FIELD(p.jenis, 'Sample', 'Tester'), p.kode_barang", '', FALSE)->get()->result_array();
-		return array_map(array($this, '_item'), $rows);
+		$this->load->model('tl_shipment_model');
+		$transit = $this->tl_shipment_model->delivery($tl_id);
+		return array_map(function ($r) use ($transit) {
+			return $this->_item($r) + array('delivery' => isset($transit[$r['id']]) ? $transit[$r['id']] : 0);
+		}, $rows);
 	}
 
 	/** @return array pergerakan terbaru: pada, jenis, jumlah (±), saldo, catatan, produk, oleh_nama */
