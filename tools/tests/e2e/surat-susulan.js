@@ -38,6 +38,7 @@ const PIN = '4826';
   let x = await api(ayu, 'permohonan/simpan', { store_id: STORE, keperluan: 'Sample event akhir bulan (uji surat susulan)', lampiran_kondisi: '@foto',
     'items[0][produk_id]': s1, 'items[0][jumlah]': 10, 'items[1][produk_id]': s2, 'items[1][jumlah]': 5, 'items[2][produk_id]': T, 'items[2][jumlah]': 2, 'items[2][alasan]': 'Habis', foto_item_2: '@foto' });
   const a = sql('SELECT MAX(id) FROM stock_requests');
+  env.oldFlow(a);
   await api(bayu, 'permohonan/setujui/' + a, { lampiran_ok: 1 });
   await api(sinta, 'permohonan/setujui/' + a, { cara_kirim: 'Ekspedisi', ekspedisi: 'JNE' });
   ok(x.ok && req(a) === 'Disetujui|-|0', 'Data uji: surat Tester & Sample disetujui TL & MR');

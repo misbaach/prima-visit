@@ -21,6 +21,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   sql(`INSERT INTO users (nama_lengkap, email, kata_sandi, role_id, kota_id, status_aktif, wajib_ganti_sandi, dibuat_pada)
     SELECT 'UJI pe', 'pe@primaderma.id', kata_sandi, (SELECT id FROM roles WHERE kode = 'pe'), NULL, 1, 0, NOW() FROM users
     WHERE email = 'rina.admin@primaderma.id'`);
+  sql('DELETE FROM tl_stock_moves'); sql('DELETE FROM tl_stocks');   // mulai tanpa stok awal demo (Migrate::_demo_stok_tl)
   const BAYU = sql("SELECT id FROM users WHERE email = 'bayu.tl@primaderma.id'");
   const [S1, S2] = sql("SELECT id FROM products WHERE jenis = 'Sample' AND status_aktif = 1 ORDER BY id LIMIT 2").split('\n');
   const T1 = sql("SELECT id FROM products WHERE jenis = 'Tester' AND status_aktif = 1 ORDER BY id LIMIT 1");

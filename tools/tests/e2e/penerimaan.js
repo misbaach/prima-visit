@@ -29,9 +29,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
 
   // ---------------------------------------------------------------- data uji: surat Produk Jual (3 produk jual + 1 tester) disetujui
   let x = await api(ayu, 'permohonan/simpan', { store_id: STORE, keperluan: 'Restock produk jual & tester rusak (uji penerimaan)', lampiran_surat: '@foto',
-    'items[0][produk_id]': j1, 'items[0][jumlah]': 6, 'items[1][produk_id]': j2, 'items[1][jumlah]': 5, 'items[2][produk_id]': j3, 'items[2][jumlah]': 4,
-    'items[3][produk_id]': T, 'items[3][jumlah]': 1, 'items[3][alasan]': 'Habis', foto_item_3: '@foto' });
+    'items[0][produk_id]': j1, 'items[0][jumlah]': 6, 'items[1][produk_id]': j2, 'items[1][jumlah]': 5, 'items[2][produk_id]': j3, 'items[2][jumlah]': 4 });
   const id = sql('SELECT MAX(id) FROM stock_requests');
+  // surat lama campuran (sejak migrasi 126 Sample & Tester baru lewat stok TL, Produk Jual di surat tersendiri)
+  sql(`INSERT INTO stock_request_items (request_id, produk_id, jumlah, alasan, foto) SELECT id, ${T}, 1, 'Habis', lampiran_surat FROM stock_requests WHERE id = ${id}`);
   await api(bayu, 'permohonan/setujui/' + id, { lampiran_ok: 1 });
   await api(sinta, 'permohonan/setujui/' + id);
   ok(x.ok && sql(`SELECT CONCAT(status, '|', IFNULL(diterima_pada, '-')) FROM stock_requests WHERE id = ${id}`) === 'Disetujui|-', 'Data uji: surat Produk Jual disetujui, belum diterima');
@@ -106,6 +107,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   // ---------------------------------------------------------------- surat Tester & Sample: Team Leader boleh mencatat (sering mengantar sendiri)
   x = await api(ayu, 'permohonan/simpan', { store_id: STORE, keperluan: 'Sample untuk event akhir pekan', 'items[0][produk_id]': 36, 'items[0][jumlah]': 10, lampiran_kondisi: '@foto' });
   const std = sql('SELECT MAX(id) FROM stock_requests');
+  env.oldFlow(std);
   await api(bayu, 'permohonan/setujui/' + std, { lampiran_ok: 1 });
   await api(sinta, 'permohonan/setujui/' + std, { cara_kirim: 'Antar', pengantar: 'TL' });
   x = await api(bayu, 'permohonan/terima/' + std, { [`items[${sql(`SELECT id FROM stock_request_items WHERE request_id = ${std}`)}][kondisi]`]: 'Sesuai' });

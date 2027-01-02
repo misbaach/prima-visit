@@ -68,6 +68,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const sinta = await login('sinta.mr@primaderma.id');
   x = await api(ayu, 'permohonan/simpan', { store_id: STORE, keperluan: 'Stok sample habis untuk customer baru', 'items[0][produk_id]': S1, 'items[0][jumlah]': 10, 'items[1][produk_id]': S2, 'items[1][jumlah]': 5, lampiran_kondisi: '@foto' });
   const id = sql('SELECT MAX(id) FROM stock_requests');
+  env.oldFlow(id);
   await api(bayu, 'permohonan/setujui/' + id, { lampiran_ok: 1 });
   await api(sinta, 'permohonan/setujui/' + id, { cara_kirim: 'Antar', pengantar: 'TL' });
   const [i1, i2] = [S1, S2].map(p => sql(`SELECT id FROM stock_request_items WHERE request_id = ${id} AND produk_id = ${p}`));

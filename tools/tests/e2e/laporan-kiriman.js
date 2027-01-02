@@ -30,6 +30,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failure
   const newLetter = async note => {
     await api(ayu, 'permohonan/simpan', { store_id: STORE, keperluan: note, lampiran_kondisi: '@foto', 'items[0][produk_id]': s1, 'items[0][jumlah]': 10, 'items[1][produk_id]': s2, 'items[1][jumlah]': 4 });
     const id = sql('SELECT MAX(id) FROM stock_requests');
+    env.oldFlow(id);
     await api(bayu, 'permohonan/setujui/' + id, { lampiran_ok: 1 });
     await api(sinta, 'permohonan/setujui/' + id, { cara_kirim: 'Ekspedisi', ekspedisi: 'jne' });
     return id;
